@@ -24,6 +24,7 @@ async function renderWith(answer) {
     if (key === 'warmUp') return { ok: true };
     if (key === 'pageState') return globalThis.__pageState ?? { ok: true, saved: null };
     if (key === 'savePage') return globalThis.__savePage(payload);
+    if (key === 'createDossier') return globalThis.__createDossier(payload);
     return typeof answer === 'function' ? answer(payload, calls) : answer;
   };
   let renderer;
@@ -156,6 +157,24 @@ test('a result saved earlier is shown in the header when the panel opens', async
   assert.match(text(), /Saved on this page: Transparency duties on 1 Dec 2026/);
 });
 
+test('a page edited after its result was saved says so, and saving again clears the warning', async () => {
+  const result = fixture('classified-minimal');
+  globalThis.__pageState = {
+    ok: true,
+    saved: { riskLabel: 'HIGH-RISK', classifiedOn: '2026-12-01' },
+    freshness: { stale: true, recheck: { status: 'classified', riskLabel: 'MINIMAL', changed: true } },
+  };
+  globalThis.__savePage = async () => ({ ok: true, saved: { label: 'aiact-minimal', property: { riskLabel: 'MINIMAL' } }, result });
+  const { renderer, text } = await renderWith({ ok: true, result });
+  globalThis.__pageState = undefined;
+  assert.match(text(), /This page changed after the result was saved/);
+  assert.match(text(), /saved High-risk result from 1 Dec 2026 was for an earlier version/);
+  assert.match(text(), /re-check of the new text says Minimal risk instead/);
+  const save = renderer.root.findAll((n) => n.type === 'Button' && textOf(n.children) === 'Save to page')[0];
+  await act(async () => { await save.props.onClick(); });
+  assert.doesNotMatch(text(), /changed after the result was saved/);
+});
+
 test('a failed save shows an error box with its own retry, and the retry saves', async () => {
   const result = fixture('classified-minimal');
   let attempts = 0;
@@ -243,4 +262,23 @@ test('an out-of-scope result names the Article 2 exclusion and lists no duties',
   assert.match(text(), /Article 2\(3\)/);
   assert.match(text(), /not legal advice/);
   assert.doesNotMatch(text(), /answer this panel does not understand/);
+});
+
+test('the page panel creates the system dossier with the same answers and says what is left to complete', async () => {
+  const result = fixture('classified-high-risk');
+  let sent;
+  globalThis.__createDossier = async (payload) => {
+    sent = payload;
+    return { ok: true, created: true, url: '/wiki/spaces/ENGS/pages/555', title: 'AI Act dossier: CV ranking', fingerprint: 'ab'.repeat(32),
+      required: true, points: 23, prefilled: 1, related: 6, toComplete: 16 };
+  };
+  const { renderer, text } = await renderWith({ ok: true, pageId: '1', title: 'CV ranking', result });
+  const button = renderer.root.findAll((n) => n.type === 'Button' && textOf(n.children) === 'Create system dossier')[0];
+  assert.ok(button, 'dossier button shown with a result');
+  await act(async () => { await button.props.onClick(); });
+  assert.deepEqual(sent, {});
+  assert.match(text(), /System dossier created/);
+  assert.match(text(), /16 for the team to complete/);
+  assert.match(text(), /Article 11 requires/);
+  assert.ok(renderer.root.findAll((n) => n.type === 'Link' && n.props.href === '/wiki/spaces/ENGS/pages/555').length);
 });

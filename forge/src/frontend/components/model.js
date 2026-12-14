@@ -21,6 +21,18 @@ export const RISK_STYLES = {
 
 const UNKNOWN_STYLE = { appearance: 'default', tone: 'information', short: 'Not classified', meaning: 'ActPath could not reach a verdict for this description.' };
 
+/**
+ * The label to show for a verdict. ActPath can label a result PROHIBITED while its own words hedge ("Potentially
+ * prohibited practice"); it is then shown as "Possibly prohibited", so no badge claims more than the verdict does.
+ */
+export function displayLabel(label, plainLabel) {
+  const key = String(label ?? '').toUpperCase();
+  return key === 'PROHIBITED' && /potential|possibl|\bmay\b/i.test(String(plainLabel ?? '')) ? 'POSSIBLY PROHIBITED' : (label ?? null);
+}
+
+/** What leaves Atlassian, said the same way on every ActPath screen (details in docs/PRIVACY.md). */
+export const DATA_NOTICE = 'What leaves Atlassian: only the text being checked, sent to the ActPath API in the EU (Frankfurt). It is not stored or logged there, and the API calls no AI model.';
+
 export function riskStyle(label) {
   if (!label) return { ...UNKNOWN_STYLE, label: null };
   const key = String(label).toUpperCase();
@@ -303,13 +315,50 @@ export function registerSummary(jira, confluence) {
   const counts = {};
   for (const source of [jira, confluence]) {
     if (!source?.ok) continue;
-    for (const [label, n] of Object.entries(source.counts ?? {})) counts[label] = (counts[label] ?? 0) + n;
+    const rows = source.issues ?? source.pages;
+    if (Array.isArray(rows)) {
+      // Count what each row shows, so a hedged PROHIBITED verdict is counted as "Possibly prohibited".
+      for (const row of rows) { const label = displayLabel(row.riskLabel, row.plainLabel) ?? 'unknown'; counts[label] = (counts[label] ?? 0) + 1; }
+    } else {
+      for (const [label, n] of Object.entries(source.counts ?? {})) counts[label] = (counts[label] ?? 0) + n;
+    }
   }
   const order = (label) => { const i = RISK_ORDER.indexOf(label); return i === -1 ? RISK_ORDER.length : i; };
   const levels = Object.keys(counts).filter((l) => l !== 'unknown').sort((a, b) => order(a) - order(b))
     .map((label) => ({ label, count: counts[label], ...riskStyle(label) }));
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   return { total, levels };
+}
+
+/**
+ * Deadline figures for the register, from the dates saved with each result (the legal graph's next date for that
+ * system and role). `next`: the nearest date still ahead, how many days away and which systems it affects.
+ * `passed`: systems whose saved next date is already behind us, so those duties now apply and the result should be
+ * checked again to show the date after it. Sources that failed count as empty.
+ * @param {any} jira @param {any} confluence @param {string} [today] YYYY-MM-DD, defaults to today (UTC)
+ */
+export function registerDeadlines(jira, confluence, today = new Date().toISOString().slice(0, 10)) {
+  const rows = [
+    ...(jira?.ok ? (jira.issues ?? []).map((i) => ({ name: i.key, date: i.nextDeadline })) : []),
+    ...(confluence?.ok ? (confluence.pages ?? []).map((p) => ({ name: p.title || `Page ${p.id}`, date: p.nextDeadline })) : []),
+  ].filter((row) => /^\d{4}-\d{2}-\d{2}$/.test(String(row.date ?? '')));
+  const ahead = rows.filter((row) => row.date >= today).sort((a, b) => a.date.localeCompare(b.date));
+  const passed = rows.filter((row) => row.date < today);
+  let next = null;
+  if (ahead.length) {
+    const date = ahead[0].date;
+    const names = ahead.filter((row) => row.date === date).map((row) => row.name);
+    const days = Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+    next = { date, days, count: names.length, names };
+  }
+  return { next, passed: { count: passed.length, names: passed.map((row) => row.name) }, dated: rows.length };
+}
+
+/** "today", "tomorrow", "in 12 days" for a whole number of days ahead. */
+export function daysAway(days) {
+  if (days <= 0) return 'today';
+  if (days === 1) return 'tomorrow';
+  return `in ${days} days`;
 }
 
 /** Sort register rows: most serious risk first, then the nearest upcoming date. */
@@ -339,4 +388,57 @@ export function filterRegisterRows(rows, query) {
 export function productSearchUrl(kind, query) {
   if (!query) return null;
   return kind === 'issue' ? `/issues/?jql=${encodeURIComponent(query)}` : `/wiki/search?cql=${encodeURIComponent(query)}`;
+}
+
+/**
+ * The law timeline across the register: every date on which saved systems' duties apply, with the systems and
+ * the number of duties that start that day. Uses each saved result's full list of dates (dutyDates); results saved
+ * before that list existed only know their next date, and `partial` says so.
+ */
+export function registerTimeline(jira, confluence, today = new Date().toISOString().slice(0, 10)) {
+  const valid = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d ?? ''));
+  const systems = [
+    ...(jira?.ok ? (jira.issues ?? []).map((i) => ({ name: i.key, dates: i.dutyDates, next: i.nextDeadline })) : []),
+    ...(confluence?.ok ? (confluence.pages ?? []).map((p) => ({ name: p.title || `Page ${p.id}`, dates: p.dutyDates, next: p.nextDeadline })) : []),
+  ].map((s) => Array.isArray(s.dates)
+    ? { name: s.name, full: true, dates: s.dates.filter((d) => valid(d?.date)).map((d) => ({ date: d.date, count: Number(d.count) || 0 })) }
+    : { name: s.name, full: false, dates: valid(s.next) ? [{ date: s.next, count: null }] : [] });
+  const byDate = new Map();
+  for (const system of systems) {
+    for (const { date, count } of system.dates) {
+      const row = byDate.get(date) ?? { date, systems: [], duties: 0, dutiesKnown: true };
+      if (!row.systems.includes(system.name)) row.systems.push(system.name);
+      if (count === null) row.dutiesKnown = false; else row.duties += count;
+      byDate.set(date, row);
+    }
+  }
+  const dayMs = 86_400_000;
+  const dates = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)).map((row) => ({
+    ...row,
+    days: Math.round((Date.parse(`${row.date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / dayMs),
+  }));
+  return { dates, systems: systems.length, dated: systems.filter((s) => s.dates.length).length, partial: systems.some((s) => !s.full && s.dates.length) };
+}
+
+/**
+ * The register as it stands on one day: how many systems already have duties that apply, how many duties, and
+ * the next date on which more start. `asOf` is a yyyy-mm-dd day; dates on or before it apply.
+ */
+export function timelineAsOf(timeline, asOf) {
+  const dates = timeline?.dates ?? [];
+  const applying = dates.filter((d) => d.date <= asOf);
+  const systems = new Set(applying.flatMap((d) => d.systems));
+  const upcoming = dates.find((d) => d.date > asOf) ?? null;
+  return {
+    asOf,
+    systems: systems.size,
+    duties: applying.reduce((sum, d) => sum + d.duties, 0),
+    dutiesKnown: applying.every((d) => d.dutiesKnown),
+    next: upcoming ? {
+      date: upcoming.date,
+      days: Math.round((Date.parse(`${upcoming.date}T00:00:00Z`) - Date.parse(`${asOf}T00:00:00Z`)) / 86_400_000),
+      systems: upcoming.systems,
+      duties: upcoming.dutiesKnown ? upcoming.duties : null,
+    } : null,
+  };
 }

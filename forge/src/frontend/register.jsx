@@ -6,7 +6,7 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import {
-  ErrorState, LoadingState, filterRegisterRows, formatDate, plural, productSearchUrl, registerSummary, riskRank, riskStyle, roleText, sortRegisterRows,
+  DATA_NOTICE, ErrorState, LoadingState, displayLabel, filterRegisterRows, formatDate, plural, productSearchUrl, registerSummary, registerDeadlines, daysAway, riskRank, riskStyle, roleText, sortRegisterRows, SampleData, LawTimeline,
 } from './components/index.js';
 
 const tile = xcss({
@@ -28,12 +28,16 @@ const HEAD = (first) => ({
   ],
 });
 
-function riskCell(label) {
-  const style = riskStyle(label);
-  return <Lozenge appearance={style.appearance} isBold>{style.short}</Lozenge>;
+function riskCell(label, plainLabel, stale) {
+  const style = riskStyle(displayLabel(label, plainLabel));
+  const badge = <Lozenge appearance={style.appearance} isBold>{style.short}</Lozenge>;
+  if (!stale) return badge;
+  // Edited after the result was saved: the verdict may be out of date until someone saves it again.
+  return <Inline space="space.050" shouldWrap>{badge}<Lozenge appearance="moved">Edited since</Lozenge></Inline>;
 }
 
 // In DynamicTable a cell's key is its sort value, so each key is what that column sorts by.
+const TODAY = new Date().toISOString().slice(0, 10);
 const pad = (n) => String(n).padStart(2, '0');
 function rowsFor(items, kind) {
   return sortRegisterRows(items).map((item) => {
@@ -47,9 +51,11 @@ function rowsFor(items, kind) {
             ? <Link href={`/browse/${item.key}`}>{name}</Link>
             : (item.url ? <Link href={item.url}>{name}</Link> : <Text>{name}</Text>),
         },
-        { key: `${pad(riskRank(item.riskLabel))} ${item.nextDeadline ?? '9999'}`, content: riskCell(item.riskLabel) },
+        { key: `${pad(riskRank(item.riskLabel))} ${item.nextDeadline ?? '9999'}`, content: riskCell(item.riskLabel, item.plainLabel, item.stale) },
         { key: item.role ?? 'zz', content: <Text>{item.role ? roleText(item.role) : 'Not confirmed'}</Text> },
-        { key: item.nextDeadline ?? '9999-12-31', content: <Text>{formatDate(item.nextDeadline) ?? 'None upcoming'}</Text> },
+        { key: item.nextDeadline ?? '9999-12-31', content: <Text>{item.nextDeadline
+          ? `${formatDate(item.nextDeadline)}${item.nextDeadline < TODAY ? ' (passed, check again)' : ''}`
+          : 'None upcoming'}</Text> },
         { key: item.classifiedOn ?? '0000-00-00', content: <Text>{formatDate(item.classifiedOn) ?? 'Unknown'}</Text> },
       ],
     };
@@ -142,6 +148,7 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
   const choose = onChoose;
   const [search, setSearch] = useState('');
   const summary = data?.ok ? registerSummary(data.jira, data.confluence) : { total: 0, levels: [] };
+  const deadlines = data?.ok ? registerDeadlines(data.jira, data.confluence) : { next: null, passed: { count: 0, names: [] }, dated: 0 };
   const confluenceSection = data?.ok ? (
     <SourceSection
       title="Confluence pages"
@@ -176,6 +183,35 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
         </Inline>
       ) : null}
 
+      {data?.ok && !risk && deadlines.dated > 0 ? (
+        <Inline space="space.150" shouldWrap testId="actpath-register-deadlines">
+          {deadlines.next ? (
+            <Box xcss={tile}>
+              <Stack space="space.075">
+                <Text weight="medium">Next duties start</Text>
+                <Text size="large" weight="bold">{daysAway(deadlines.next.days)}</Text>
+                <Text size="small" color="color.text.subtle">
+                  {`${formatDate(deadlines.next.date)} · ${plural(deadlines.next.count, 'system')}: ${deadlines.next.names.slice(0, 3).join(', ')}${deadlines.next.count > 3 ? '…' : ''}`}
+                </Text>
+              </Stack>
+            </Box>
+          ) : null}
+          {deadlines.passed.count > 0 ? (
+            <Box xcss={tile}>
+              <Stack space="space.075">
+                <Text weight="medium">Check again</Text>
+                <Text size="large" weight="bold">{String(deadlines.passed.count)}</Text>
+                <Text size="small" color="color.text.subtle">
+                  {`Saved next date has passed, so those duties apply now: ${deadlines.passed.names.slice(0, 3).join(', ')}${deadlines.passed.count > 3 ? '…' : ''}`}
+                </Text>
+              </Stack>
+            </Box>
+          ) : null}
+        </Inline>
+      ) : null}
+
+      {data?.ok && !risk && !loading ? <LawTimeline jira={data.jira} confluence={data.confluence} today={TODAY} /> : null}
+
       <Inline space="space.075" shouldWrap alignBlock="center">
         <Text weight="medium">Show:</Text>
         <Button isSelected={!risk} onClick={() => choose(null)}>All</Button>
@@ -200,6 +236,8 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
         />
       </Stack>
 
+      {data?.ok && data.home !== 'confluence' && !risk ? <SampleData onCreated={onRetry} /> : null}
+
       {loading ? <LoadingState label="Loading the register…" slowAfterMs={0} /> : null}
       {!loading && data && !data.ok ? <ErrorState message={data.error} onRetry={onRetry} /> : null}
       {!loading && data?.ok ? (
@@ -217,7 +255,10 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
         </Stack>
       ) : null}
 
-      <Text size="small" color="color.text.subtle">Legal information, not legal advice. Each result links to the exact articles on EUR-Lex.</Text>
+      <Stack space="space.050">
+        <Text size="small" color="color.text.subtle">Legal information, not legal advice. Each result links to the exact articles on EUR-Lex.</Text>
+        <Text size="small" color="color.text.subtle">{DATA_NOTICE}</Text>
+      </Stack>
     </Stack>
   );
 }

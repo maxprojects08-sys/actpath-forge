@@ -8,6 +8,29 @@ Legal information, not legal advice.
 
 Prize requirements and where the app meets them: [forge/README.md](forge/README.md#codegeist-2026-prize-requirements). To see each bonus prize live in a minute: [forge/docs/BONUS-EVIDENCE.md](forge/docs/BONUS-EVIDENCE.md).
 
+## Judge quick path (90 seconds)
+
+You need a Jira site with Rovo, such as a Forge demo site.
+
+1. **Install** (20 s): open the [installation link](https://developer.atlassian.com/console/install/fd6b7919-80d6-43ce-a303-01f0496311c2?signature=AYABeGZYHC7dOWICUN%2F7q2OGgIoAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBfEpAoqGJfh32BPvvOaFWiwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDNvNhzfv64VtuBfoSwIBEIA7LSUAs1QtdQZ4OoucUso2lxI0DP1IJJCCd9WZxUy9fTIP%2BpnE6IHAD37n7bAlbvv9tPArKUC9OHNraMwAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFLoLEZk74YGWBMylH1WKN4AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMD0HrSEDayxRrSfdYAgEQgDvza6sBLZRn2l7NZy3vrn%2FDN0pKlsZrax6JnET5tylXSJCq5cqaDySDnkBjT0ZEubIzktbeoGzc4mtjvwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATYY8GGWRPOclcqfjPAAlbcAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzAHQb7IYoqO4SRDcECARCAO%2FYTqLvHobnJHrmAxCbiEFlJkp0v8LDaX16ebHaz2aT6rnQPdOrH38g3Yn%2BUQnRdK%2BvhOVJhSUJg6vxzAgAAAAAMAAAQAAAAAAAAAAAAAAAAAAd4RRLx%2F4D6CgMic1LWDrj%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLpj2aXqn%2ByifyZZuqgNhxHAEvKvhyItpWGue7V9T05jKdf%2Bb7KFXSVIMKyGQnsmGZxW3xi2hITgM6bZiIfdAxs1F4%3D&product=confluence&product=jira), pick your site, and approve. That one install covers
+   Jira and Confluence.
+2. **Make a work item** (30 s): in any Jira project, create an epic called "Hiring assistant" with the description
+   *"We build an AI that ranks job applicants for our HR team, so recruiters see the strongest CVs first. HR makes
+   the final decision on every candidate."* Under it, create a story with only *"Train the scoring model for the
+   new ranking service. Expose it behind the ranking service API."* Or let ActPath do it: **Apps** > **AI Act
+   register** > **Try with sample data** creates both, plus a support chatbot, in a project you pick.
+3. **See the value in three clicks** (40 s), on the story:
+   - **Apps** button under the title > **EU AI Act check**. The verdict is **High-risk**, Annex III point 4(a),
+     with the **Graph-checked** tag. Each duty shows its start date and an EUR-Lex link. The story alone says
+     nothing about hiring: the verdict comes from its epic, read through Teamwork Graph, and the panel tells you so.
+   - **Ask Rovo** > **Agents** > **ActPath EU AI Act** > "Is the AI system in this work item high-risk under the EU
+     AI Act?" The agent gives the same answer and cites the articles.
+   - **Publish to Teamwork Graph** in the panel. This needs an org admin to connect the "ActPath EU AI Act findings"
+     connector once in admin.atlassian.com > Connectors. The finding is then linked to the work item in Atlassian
+     search and Rovo.
+
+More checks, one per bonus prize, including Atlassian MCP: [forge/docs/BONUS-EVIDENCE.md](forge/docs/BONUS-EVIDENCE.md).
+
 ## Where to look
 
 | Path | What it is | Built for Codegeist? |

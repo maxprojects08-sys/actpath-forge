@@ -1,5 +1,6 @@
 // Shared ActPath UI for the Jira issue panel and the Confluence page panel.
 export { RiskBadge, RiskLozenge } from './RiskBadge.jsx';
+export { ReviewBox } from './ReviewBox.jsx';
 export { DutyList, DutyItem } from './DutyList.jsx';
 export { Citations } from './Citations.jsx';
 export { UnderstoodList } from './UnderstoodList.jsx';
@@ -9,5 +10,10 @@ export { LoadingState, ErrorState, EmptyPageState, NoVerdictState, NotAiState, N
 export { ClassificationView, ClassifiedResult } from './ResultView.jsx';
 export { SaveResult } from './SaveResult.jsx';
 export { GraphContext } from './GraphContext.jsx';
+export { SampleData } from './SampleData.jsx';
+export { DossierButton } from './DossierButton.jsx';
+export { LawTimeline } from './LawTimeline.jsx';
 export { useClassification } from './useClassification.js';
 export * from './model.js';
+export { StaleNotice } from './StaleNotice.jsx';
+export { DecisionLog, entryLine } from './DecisionLog.jsx';

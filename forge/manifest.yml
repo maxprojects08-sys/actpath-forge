@@ -57,7 +57,23 @@ modules:
         - path: nextDeadline
           type: date
           searchAlias: actpathNextDeadline
+        - path: freshness
+          type: string
+          searchAlias: actpathFreshness
 
+  jira:workflowValidator:
+    - key: actpath-ai-act-gate
+      name: EU AI Act review (ActPath)
+      description: Blocks the transition for work items whose saved ActPath result is HIGH-RISK or PROHIBITED until a person other than the reporter has reviewed it in the EU AI Act check panel.
+      function: fn-ai-act-gate
+      errorMessage: ActPath could not confirm an EU AI Act review for this work item. Open EU AI Act check and click Mark reviewed.
+  jira:adminPage:
+    - key: actpath-settings
+      title: ActPath settings
+      resource: settings
+      render: native
+      resolver:
+        function: ui-resolver
   jira:entityProperty:
     - key: actpath-issue-property
       entityType: issue
@@ -75,6 +91,9 @@ modules:
         - path: annexIiiPoints
           type: string
           searchAlias: aiActAnnexIii
+        - path: freshness
+          type: string
+          searchAlias: aiActFreshness
   rovo:agent:
     - key: actpath-agent
       name: ActPath EU AI Act
@@ -414,6 +433,24 @@ modules:
       handler: index.classifyJiraIssueWithContext
     - key: publish-finding-fn
       handler: index.publishFindingToGraph
+    - key: fn-ai-act-gate
+      handler: index.validateTransition
+    - key: issue-edited-fn
+      handler: index.onIssueUpdated
+    - key: page-edited-fn
+      handler: index.onPageUpdated
+  # Auto re-check on edit: a saved result whose text changed is marked stale and the new text is checked again.
+  trigger:
+    - key: actpath-issue-edited
+      function: issue-edited-fn
+      events:
+        - avi:jira:updated-issue
+      filter:
+        ignoreSelf: true
+    - key: actpath-page-edited
+      function: page-edited-fn
+      events:
+        - avi:confluence:updated:page
   graph:connector:
     - key: actpath-findings
       name: ActPath EU AI Act findings
@@ -438,6 +475,8 @@ resources:
     path: src/frontend/register.jsx
   - key: page-panel
     path: src/frontend/page-panel.jsx
+  - key: settings
+    path: src/frontend/settings.jsx
   - key: icons
     path: static/icons
   - key: prompts
@@ -452,6 +491,8 @@ permissions:
     - write:label:confluence
     # CQL search (/wiki/rest/api/search) for the AI Act register's page list. It has no granular scope.
     - search:confluence
+    # Page-edit events for the auto re-check (avi:confluence:updated:page).
+    - read:confluence-content.summary
     - read:graph:issue:jira
     - read:graph:issue-comment:jira
     - read:graph:goal:atlassian
