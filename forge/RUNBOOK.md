@@ -158,6 +158,9 @@ Deploy the backend once per batch of backend changes (`api/`, `actpath/`, `data/
    - the Article 6(3) guide, open and closed;
    - German, Spanish, French and Catalan coverage, and emotion read from workers' voices;
    - a live edit round trip on PLAT-33539 (edit trigger, `aiActFreshness`, `aiActReview`).
+6. Run `node forge/scripts/verify-rovo-lane.mjs` (no login, about 2 minutes) for the Rovo agent and MCP lane: the whole
+   legal audit, Rovo eval, injection attacks and what-if tests, the no-AI and removed-feature questions (Art. 3(1), 2(1)),
+   the Article 6(3) guide, the full plan, trigger quotes, the MCP tool list and OAuth discovery. It prints a pass/fail table.
 
    Then download the evidence CSV from the register and pass it with `--csv=<file>`. Checks 4a-4d report the
    negation cases of the backend thread without failing the run, unless you pass `--strict-negation`.
