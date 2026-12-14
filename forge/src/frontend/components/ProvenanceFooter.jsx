@@ -1,6 +1,6 @@
 import React from 'react';
 import { Inline, Link, Stack, Text } from '@forge/react';
-import { provenanceSentence } from './model.js';
+import { DATA_NOTICE, provenanceSentence } from './model.js';
 
 const DEFAULT_DISCLAIMER = 'Legal information, not legal advice. Check the cited articles before relying on this result.';
 
@@ -13,9 +13,7 @@ export function ProvenanceFooter({ provenance, disclaimer, webAppUrl, dataNotice
       {sentence ? <Text size="small" color="color.text.subtle">{sentence}</Text> : null}
       <Text size="small" color="color.text.subtle">{disclaimer || DEFAULT_DISCLAIMER}</Text>
       {dataNotice ? (
-        <Text size="small" color="color.text.subtle">
-          The text is sent to the ActPath API to be classified and is not stored there.
-        </Text>
+        <Text size="small" color="color.text.subtle">{DATA_NOTICE}</Text>
       ) : null}
       {webAppUrl ? (
         <Inline>
