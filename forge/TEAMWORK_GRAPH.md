@@ -136,11 +136,18 @@ needs an app token ("Caller token has no targetAudience claim"), so it is only e
 End to end in the deployed app (14 Dec 2026, 10:00 UTC, backend `actpath-forge-api.vercel.app`): on `PLAT-33511`
 the issue panel shows "Used 1 related work item, 1 comment and 1 linked Confluence page from Teamwork Graph.", so
 the saved Cypher query (UNION of both directions) returns the page too. "Check again with this context" turns the
-role question into High-risk with 20 duties. Publishing answered "not connected" because the connector had not been
-connected by an admin yet.
+role question into High-risk with 20 duties. Publishing first answered "not connected" because no admin had
+connected the connector yet.
 
-Not yet run live: the `graph:connector` publish path and the `issueIdOrKeys` association (waiting for an admin to
-connect the connector) and the Rovo agent flow. Whether the page link is stored in the
+Write half, same day after an org admin connected the connector (Atlassian Administration, organization,
+Connectors, Add connector, "ActPath EU AI Act findings"): Publish answered "Published to Teamwork Graph", the Forge
+log showed "Teamwork Graph connection created; 1 active.", and Rovo search with the "ActPath EU AI Act findings"
+filter returned the document "EU AI Act: PLAT-33511 is HIGH…". Withdraw answered "The finding was removed from
+Teamwork Graph." The admin dialog notes that the connector declares no capabilities ("Competencias"); the manifest
+could declare them later. The Rovo ActPath agent used the comment and the linked page and named Annex III 4(a), but
+still asked the role question before giving a verdict.
+
+Whether the page link is stored in the
 `content_entity_links_entity` direction the remote link creates is not known, which is why the query matches both
 directions with `UNION`. Teamwork Graph API is in Forge Preview, so field names can change with a month's notice in
 its changelog.
