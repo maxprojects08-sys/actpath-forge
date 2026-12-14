@@ -55,3 +55,12 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - questions: none
 - feedback-read: F-003
 - next: T3
+
+## S-007 · 2026-12-14T20:30Z · task T3 · started
+- branch: codex/metamorphic-tests
+- pr: none
+- tests: pending
+- blockers: none
+- questions: none
+- feedback-read: F-003
+- next: T4
