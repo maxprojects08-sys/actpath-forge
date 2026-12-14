@@ -15,9 +15,22 @@ Prize requirements and where the app meets them: [forge/README.md](forge/README.
 | [`forge/`](forge/README.md) | The Forge app: Jira issue panel, Confluence byline panel, AI Act register pages, Rovo agent, `rovo:mcp` tools and a Teamwork Graph connector | Yes |
 | `forge/TEAMWORK_GRAPH.md` | How the app reads from and writes to Teamwork Graph, with the live checks | Yes |
 | `forge/docs/` | [`ARCHITECTURE.md`](forge/docs/ARCHITECTURE.md) (what runs where, EU region, what leaves Atlassian, what is stored), `PRIVACY.md`, `SECURITY.md` | Yes |
-| `api/` | The classification API the app calls (`POST /api/forge/classify`), FastAPI on Vercel, region fra1 | The `/api/forge/*` endpoints, yes |
-| `actpath/`, `data/` | The graph engine and the legal graph it reads (`data/ai_act.rl`) | No, reused |
-| `scripts/`, `submission/`, `tests/` | Graph build and validation scripts, measured evaluation results, engine tests | No, reused (the API reads `submission/*.md`) |
+| `api/` | The classification API the app calls (`POST /api/forge/classify`), FastAPI on Vercel, region fra1 | `api/forge.py` and the request guard `api/guard.py`, yes |
+| `actpath/`, `data/` | The screening engine and the legal graph it reads (`data/ai_act.rl`) | No, reused (intake fixes found by the Forge evaluation, yes) |
+| `scripts/`, `evaluations/`, `tests/` | Graph build and validation scripts, measured evaluation results, engine tests | No, reused (the API reads `evaluations/*.md`) |
+
+## What was built during the contest
+
+The Codegeist 2026 submission period runs from 27 October 2026 (9:00 PT) to 22 December 2026 (12:00 PT). The
+rules accept projects that existed before it if they were updated or rebuilt on Forge after it started.
+
+- **Built for Codegeist (December 2026):** everything in `forge/` (manifest, panels, register pages, Rovo agent
+  and actions, MCP tools, Teamwork Graph read and write paths, their tests and docs), the compact classify
+  endpoint `api/forge.py`, the request guard `api/guard.py`, and the intake fixes the Forge evaluation found.
+  This repository's history starts on 14 December 2026 with the Forge app.
+- **Reused:** the screening engine, the legal graph and the evaluation reports come from ActPath, first
+  published on 8 December 2026, which is also inside the submission period. The Forge app is its first
+  Atlassian integration.
 
 ## Run the checks
 
@@ -65,3 +78,7 @@ Next:
 3. Re-check saved results automatically when the law or the graph changes, and flag work items whose next
    deadline is near.
 4. Add harmonised standards and Commission guidelines to the graph as they are published, each with its source.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

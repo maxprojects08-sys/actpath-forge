@@ -1,6 +1,6 @@
 """Run one real what-if through the API and record how it ran, for judge mode.
 
-Writes web/public/what_if_transaction.json and submission/what_if_transaction.json (same bytes).
+Writes web/public/what_if_transaction.json and evaluations/what_if_transaction.json (same bytes).
 The what-if runs on a /tmp copy of the store inside one Relate transaction that is rolled back;
 this script also hashes the canonical data/ai_act.rl and the served snapshot before and after.
 
@@ -20,7 +20,7 @@ import api.index as api
 from actpath.retrieval import DEFAULT_DATABASE
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUTS = (ROOT / "web" / "public" / "what_if_transaction.json", ROOT / "submission" / "what_if_transaction.json")
+OUTPUTS = (ROOT / "web" / "public" / "what_if_transaction.json", ROOT / "evaluations" / "what_if_transaction.json")
 REQUEST = {"demo_id": "cv-formatting-tool", "changes": {"profiles_natural_persons": True}, "as_of": "2027-12-02"}
 
 

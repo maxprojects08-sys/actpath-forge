@@ -69,6 +69,20 @@ export function NoVerdictState({ onRetry }) {
   );
 }
 
+/** Non-English text where ActPath found nothing to classify: ask for an English summary instead of a MINIMAL verdict. */
+/** @param {{ onRetry?: () => any }} props */
+export function NeedsEnglishState({ onRetry }) {
+  return (
+    <SectionMessage appearance="warning" title="ActPath needs more information" testId="actpath-needs-english">
+      <Stack space="space.100">
+        <Text>This text is not in English and ActPath found nothing it could classify in it. That does not mean the AI system is minimal risk: ActPath reads English, so it may have missed the facts that matter.</Text>
+        <Text>Add a short English summary of the AI system (what it does, who uses it and on whom), then check again.</Text>
+        {onRetry ? <Box><Button onClick={onRetry}>Check again</Button></Box> : null}
+      </Stack>
+    </SectionMessage>
+  );
+}
+
 /** The text does not sound like an AI system: say so instead of a verdict, and let the user check anyway. */
 /** @param {{ kind?: string, message?: string, onCheckAnyway?: () => any }} props */
 export function NotAiState({ kind = 'page', message, onCheckAnyway }) {

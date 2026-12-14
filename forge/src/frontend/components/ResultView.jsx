@@ -6,7 +6,7 @@ import { Citations } from './Citations.jsx';
 import { UnderstoodList } from './UnderstoodList.jsx';
 import { QuestionCard } from './QuestionCard.jsx';
 import { ProvenanceFooter } from './ProvenanceFooter.jsx';
-import { EmptyPageState, ErrorState, LoadingState, NoVerdictState, NotAiState, Notices } from './States.jsx';
+import { EmptyPageState, ErrorState, LoadingState, NeedsEnglishState, NoVerdictState, NotAiState, Notices } from './States.jsx';
 import { answeredSummary, deadlineSentence, isProhibited } from './model.js';
 
 const deadlineStyle = xcss({
@@ -112,6 +112,8 @@ export function ClassificationView({ state, kind = 'page', extraActions, loading
       );
     case 'no-verdict':
       return <NoVerdictState onRetry={retry} />;
+    case 'needs-english':
+      return <NeedsEnglishState onRetry={retry} />;
     case 'result':
       return (
         <ClassifiedResult

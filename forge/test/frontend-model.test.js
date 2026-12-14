@@ -123,3 +123,10 @@ test('annexUses names the Annex III area when the API gives only the point code'
   const { annexUses } = await import('../src/frontend/components/model.js');
   assert.deepEqual(annexUses({ annex_iii_points: [{ point_code: '1(c)' }, { point_code: '4(a)', area: 'Custom' }] }).map((u) => u.detail), ['Biometrics', 'Custom']);
 });
+
+test('non-English text with no trigger asks for an English summary instead of showing MINIMAL', () => {
+  const minimal = { status: 'classified', verdict: { label: 'MINIMAL' }, duties: [] };
+  assert.equal(viewState({ ok: true, result: minimal, notices: ['non_english'] }).kind, 'needs-english');
+  assert.equal(viewState({ ok: true, result: minimal, notices: [] }).kind, 'result');
+  assert.equal(viewState({ ok: true, result: highRisk, notices: ['non_english'] }).kind, 'result');
+});

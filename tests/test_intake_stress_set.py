@@ -10,9 +10,9 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 CASES: list[dict[str, Any]] = json.loads((ROOT / "tests" / "intake_stress_300.json").read_text(encoding="utf-8"))["cases"]
 DEV: list[dict[str, Any]] = json.loads((ROOT / "tests" / "intake_dev_200.json").read_text(encoding="utf-8"))["cases"]
-SCORE: dict[str, Any] = json.loads((ROOT / "submission" / "intake_stress_score.json").read_text(encoding="utf-8"))
-ANALYSIS: dict[str, Any] = json.loads((ROOT / "submission" / "intake_stress_analysis.json").read_text(encoding="utf-8"))
-REPORT = (ROOT / "submission" / "intake_failure_analysis.md").read_text(encoding="utf-8")
+SCORE: dict[str, Any] = json.loads((ROOT / "evaluations" / "intake_stress_score.json").read_text(encoding="utf-8"))
+ANALYSIS: dict[str, Any] = json.loads((ROOT / "evaluations" / "intake_stress_analysis.json").read_text(encoding="utf-8"))
+REPORT = (ROOT / "evaluations" / "intake_failure_analysis.md").read_text(encoding="utf-8")
 
 ANNEX_III = {"1(a)", "1(b)", "1(c)", "2", "3(a)", "3(b)", "3(c)", "3(d)", "4(a)", "4(b)", "5(a)", "5(b)", "5(c)", "5(d)",
              "6(a)", "6(b)", "6(c)", "6(d)", "6(e)", "7(a)", "7(b)", "7(c)", "7(d)", "8(a)", "8(b)"}

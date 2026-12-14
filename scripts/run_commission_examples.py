@@ -11,7 +11,7 @@ from actpath.api_models import AuditProfilePayload
 from actpath.audit import run_audit
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_OUTPUT = ROOT / "submission" / "commission_examples.md"
+DEFAULT_OUTPUT = ROOT / "evaluations" / "commission_examples.md"
 
 # Each profile contains only the concrete facts described by the corresponding
 # CommissionGuidance node. These are illustrative translations, not legal rules.

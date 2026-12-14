@@ -19,7 +19,7 @@ blind machine translation of the Dutch entries. ActPath's intake has English key
 
 A screen that raises is recorded as verdict ERROR (a disagreement) with its message. The first invocation of this
 script, before that was handled, aborted on a long UK entry (the screen's full-text search raised "more than 1024
-clauses") and wrote no output; see submission/scale_eval/registry.md.
+clauses") and wrote no output; see evaluations/scale_eval/registry.md.
 
 Usage: python -m scripts.run_registry_eval [--json OUT] [--md OUT]
 """
@@ -40,7 +40,7 @@ from actpath.stats import format_ci, wilson_interval
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES_PATH = ROOT / "tests" / "registry_cases.json"
-OUT_DIR = ROOT / "submission" / "scale_eval"
+OUT_DIR = ROOT / "evaluations" / "scale_eval"
 AS_OF = "2026-12-11"
 SURE = 0.8
 LEGAL_FLAGS = ("annex_i_product", "direct_human_interaction", "generates_synthetic_content", "emotion_recognition",

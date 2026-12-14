@@ -2,14 +2,14 @@
 
 Each batch is sent to a fresh ``claude -p`` process that runs in an empty scratch directory with every tool
 disabled and no MCP servers, so it sees only what is piped to it: the prompt in
-submission/scale_eval/registry_labels/<kind>_prompt.md, (for labels) the AI Act excerpts, and the entry texts.
+evaluations/scale_eval/registry_labels/<kind>_prompt.md, (for labels) the AI Act excerpts, and the entry texts.
 It never sees ActPath's code, graph, rules or outputs, and the translator never sees any label.
 
 Kinds:
   label      every entry (UK: the expected answer; NL: a second opinion that is not the expected answer)
   translate  Dutch entries only, Dutch -> English
 
-Outputs: submission/scale_eval/registry_labels/<kind>_out_<batch>.json (verbatim agent JSON, parsed).
+Outputs: evaluations/scale_eval/registry_labels/<kind>_out_<batch>.json (verbatim agent JSON, parsed).
 This script needs the Claude Code CLI; the rest of the evaluation does not.
 
 Usage: python -m scripts.run_registry_agents label|translate [--batch 25] [--jobs 4]
@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-LABELS = ROOT / "submission" / "scale_eval" / "registry_labels"
+LABELS = ROOT / "evaluations" / "scale_eval" / "registry_labels"
 DISALLOWED = ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "WebFetch", "WebSearch", "Task", "Agent", "NotebookEdit", "Skill"]
 MODEL = "opus"
 
