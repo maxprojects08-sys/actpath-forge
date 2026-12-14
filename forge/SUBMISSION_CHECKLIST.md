@@ -13,6 +13,7 @@ this page is the order and the owners.
 | Installation link | The one in [RUNBOOK.md](RUNBOOK.md#submission-freeze-from-submit-until-results-are-announced) and [README.md](README.md#install-judges-and-evaluators). Never regenerate it |
 | Backend | `https://actpath-forge-api.vercel.app`, Vercel project `actpath-forge`, region fra1; `/api/health` shows the deployed commit |
 | Runtimes | Forge `nodejs24.x`; CI on Node 22 and Python 3.11 |
+| Permissions | Major version 4 (since 14/12). Production 4.1.0 on 14/12. Any new scope, egress domain or permission makes a new major that every install must upgrade by hand, so none after 4.x |
 | Demo site | `one-atlas-swun.atlassian.net` (expires 14 March 2027, after judging ends on 3 February 2027) |
 
 ## Must be true before Submit
@@ -22,6 +23,12 @@ this page is the order and the owners.
 - [ ] Production is deployed from that commit and the tag is pushed.
 - [ ] `node forge/scripts/judge-dry-run.mjs` passes: one installation link everywhere and it answers, backend health,
       every link in the README files, `forge/docs` and the Marketplace listing.
+- [ ] The backend answers with the `deadlines` field (batched deploy of 15/12): `curl -s -X POST <backend>/api/forge/classify` with a
+      high-risk description returns `deadlines`; otherwise the law timeline falls back to counting returned duties.
+- [ ] The whole-workflow table in the root README matches production: save, decision log, dossier, review, gate,
+      edit re-check, register timeline (and the compliance plan and CSV export once merged).
+- [ ] On the demo site, a dossier page exists under "CV ranking" (Confluence page 4063233) and one HIGH-RISK work
+      item is reviewed, so the video can show both without waiting.
 - [ ] The installation link was tried on a second site in a private window, and the judge steps were followed there.
 - [ ] The video is under 5 minutes, public on YouTube, shows the app working end to end, and has no third-party
       music or trademarks without permission.
