@@ -1,7 +1,7 @@
 // Client for the ActPath graph API and the helpers that turn its answer into agent and Jira text.
 import { fetch } from '@forge/api';
 
-export const API_ORIGIN = 'https://actpath-forge.vercel.app';
+export const API_ORIGIN = 'https://actpath-forge-api.vercel.app';
 // UI resolvers get 25 s in total, so a first try and one retry must fit inside it.
 const TIMEOUT_MS = 12000;
 const RETRY_TIMEOUT_MS = 10000;

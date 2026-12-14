@@ -360,8 +360,8 @@ modules:
     - key: actpath-findings
       name: ActPath EU AI Act findings
       icons:
-        light: https://actpath-forge.vercel.app/forge/static/icons/actpath.svg
-        dark: https://actpath-forge.vercel.app/forge/static/icons/actpath.svg
+        light: https://actpath-forge-api.vercel.app/forge/static/icons/actpath.svg
+        dark: https://actpath-forge-api.vercel.app/forge/static/icons/actpath.svg
       objectTypes:
         - atlassian:document
       datasource:
@@ -399,7 +399,7 @@ permissions:
   external:
     fetch:
       backend:
-        - address: https://actpath-forge.vercel.app
+        - address: https://actpath-forge-api.vercel.app
           inScopeEUD: true
 app:
   runtime:

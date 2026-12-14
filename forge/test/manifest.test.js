@@ -75,7 +75,7 @@ test('the only writing action is the explicit save', () => {
 
 test('external fetch is limited to the ActPath API', () => {
   const backend = manifest.permissions.external.fetch.backend.map((entry) => (typeof entry === 'string' ? entry : entry.address));
-  assert.deepEqual(backend, ['https://actpath-forge.vercel.app']);
+  assert.deepEqual(backend, ['https://actpath-forge-api.vercel.app']);
 });
 
 test('manifest passes the Forge CLI schema and validators offline', async () => {

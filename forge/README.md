@@ -44,7 +44,7 @@ Jira panel · Confluence byline · Rovo agent · rovo:mcp (external MCP clients)
 1. The app collects the text of the work item or page. On a work item, the agent can add context from
    Teamwork Graph: parent epic, linked work items, comments, goals, pull requests and linked pages
    (see [TEAMWORK_GRAPH.md](TEAMWORK_GRAPH.md)).
-2. It sends the text to `POST /api/forge/classify` on `actpath-forge.vercel.app`, the only external call,
+2. It sends the text to `POST /api/forge/classify` on `actpath-forge-api.vercel.app`, the only external call,
    declared under `permissions.external.fetch.backend`.
 3. The engine runs read-only Cypher over one legal graph of the AI Act (built from the official EUR-Lex text),
    re-checks the graph path behind every claim and returns a compact result.

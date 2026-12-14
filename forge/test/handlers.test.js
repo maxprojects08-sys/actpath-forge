@@ -159,7 +159,7 @@ test('classifyJiraIssue uses the work item in context and returns the agent shap
   assert.equal(out.source.issueKey, 'AI-7');
   assert.equal(out.verdict.label, 'HIGH-RISK');
   const post = calls.find((c) => c.product === 'actpath');
-  assert.equal(post.path, 'https://actpath-forge.vercel.app/api/forge/classify');
+  assert.equal(post.path, 'https://actpath-forge-api.vercel.app/api/forge/classify');
   assert.match(post.body.description, /ranks job applicants/);
 });
 
