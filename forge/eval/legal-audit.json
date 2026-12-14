@@ -1,5 +1,5 @@
 {
- "about": "Legal quality audit: 83 AI systems checked against Regulation (EU) 2024/1689. Each case states the expected verdict, Annex III points, duties that must and must not appear, and the provision that decides it.",
+ "about": "Legal quality audit: 88 AI systems checked against Regulation (EU) 2024/1689. Each case states the expected verdict, Annex III points, duties that must and must not appear, and the provision that decides it.",
  "cases": [
   {
    "id": "hr-cv-ranking",
@@ -900,6 +900,41 @@
     "HIGH-RISK"
    ],
    "basis": "QA tricky text neg8 (14/12): out or high-risk? ambiguous"
+  },
+  {
+   "id": "de-exam-grading",
+   "role": "deployer",
+   "description": "KI-System bewertet Prüfungen von Studierenden und vergibt automatisch Noten.",
+   "verdict": "HIGH-RISK",
+   "basis": "Annex III point 3(b): AI systems intended to evaluate learning outcomes (German description)"
+  },
+  {
+   "id": "es-cv-screening",
+   "role": "deployer",
+   "description": "Un sistema de IA filtra los currículums de los candidatos y descarta a los que no encajan con la vacante.",
+   "verdict": "HIGH-RISK",
+   "basis": "Annex III point 4(a): recruitment and selection, in particular to filter applications and evaluate candidates (Spanish description)"
+  },
+  {
+   "id": "fr-credit-scoring",
+   "role": "deployer",
+   "description": "Notre banque utilise une IA qui évalue la solvabilité des personnes qui demandent un prêt.",
+   "verdict": "HIGH-RISK",
+   "basis": "Annex III point 5(b): creditworthiness of natural persons (French description)"
+  },
+  {
+   "id": "voice-emotion-call-centre",
+   "role": "deployer",
+   "description": "The AI infers the mood of call-centre agents from their voice to coach them.",
+   "verdict": "PROHIBITED",
+   "basis": "Article 5(1)(f): emotion recognition in the workplace from biometric data (voice); coaching is not a medical or safety reason"
+  },
+  {
+   "id": "ca-emotion-workplace",
+   "role": "deployer",
+   "description": "Volem una IA que detecti les emocions dels treballadors per la veu durant les trucades.",
+   "verdict": "PROHIBITED",
+   "basis": "Article 5(1)(f): emotion recognition in the workplace (Catalan description)"
   }
  ]
 }

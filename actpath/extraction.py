@@ -102,17 +102,29 @@ GPAI_SYSTEMIC_RE = r"\b10\s*(?:\^|\*\*|e\+?)\s*25\b|\b10 to the (?:power of )?25
 EMOTION_STEMS = ("emotion", "emotional", "mood", "feelings", "anxious", "anxiety", "bored", "boredom", "stress", "angry", "anger",
                  "frustrat", "upset", "annoyed", "nervous", "facial movements", "facial expression", "engagement score",
                  "emocion", "emoció", "emocio", "estrés", "aburrid", "avorrit", "happy", "unhappy", "excited", "engaged", "disengaged", "sad ", "anxious", "how they feel", "how people feel", "how students feel",
-                 "how employees feel", "how staff feel", "how workers feel")
+                 "how employees feel", "how staff feel", "how workers feel",
+                 # German, French, Spanish, Catalan
+                 "emotion", "gefühl", "stimmung", "stress", "émotion", "humeur", "ressenti", "estado de ánimo", "estat d'ànim", "ànim", "sentiments", "sentimientos")
 BIOMETRIC_CHANNEL_STEMS = ("camera", "webcam", "cctv", "video", "face", "faces", "facial", "voice", "voices", "microphone", "biometric",
-                           "eye movement", "heart rate", "recording", "cámara", "càmera", "rostro")
+                           "eye movement", "heart rate", "recording", "cámara", "càmera", "rostro",
+                           "kamera", "stimme", "gesicht", "mikrofon", "caméra", "visage", "voix", "voz", "veu", "cara ", "micrófono", "micròfon")
 INFERENCE_STEMS = ("detect", "infer", "recogni", "analys", "analyz", "estimat", "measur", "track", "monitor", "guess",
-                   "tells ", "tells the", "flag", "assess", "scores", "score ", "classif", "reads ", "read ", "reading ", "detecta", "analiza")
+                   "tells ", "tells the", "flag", "assess", "scores", "score ", "classif", "reads ", "read ", "reading ", "detecta", "analiza",
+                   "erkennt", "erkenn", "analysiert", "auswert", "ermittelt", "détecte", "analyse", "reconna", "évalue", "reconoce", "deduce", "infiere",
+                   "evalúa", "reconeix", "dedueix", "infereix", "avalua", "analitza")
 WORKPLACE_STEMS = ("employee", "worker", "staff", "workforce", "personnel", "colleague", "team member", "call centre agent",
                    "call center agent", "our agents", "the agents", "agents' voices", "agents voices", "trabajador", "empleado", "treballador",
                    "my team", "our team", "the team's", "the teams", "teams faces", "team's faces", "zoom meeting", "teams meeting", "video meetings", "at the office",
-                   "in the office", "coworker", "co-worker", "shift worker")
+                   "in the office", "coworker", "co-worker", "shift worker", "call-centre agent", "call-center agent", "call centre staff",
+                   "call-centre staff", "contact centre agent", "contact-centre agent", "contact center agent", "support agents", "service agents",
+                   "sales agents", "sales reps", "warehouse pickers", "drivers' faces",
+                   # German, French, Spanish, Catalan
+                   "mitarbeiter", "beschäftigte", "arbeitnehmer", "belegschaft", "angestellte", "kollegen", "salarié", "employé", "personnel",
+                   "collaborateur", "téléconseiller", "empleados", "plantilla", "teleoperador", "agentes del call", "empleats", "plantilla", "teleoperadors",
+                   "agents del call")
 EDUCATION_STEMS = ("school", "classroom", "class ", "classes", "student", "pupil", "lesson", "education", "teacher", "lecture",
-                   "alumn", "estudiant", "escuela", "escola", "aula ", "colegio", "clase", "class.", "class,")
+                   "alumn", "estudiant", "escuela", "escola", "aula ", "colegio", "clase", "class.", "class,",
+                   "schüler", "schule", "studierende", "student", "klassenzimmer", "unterricht", "élève", "étudiant", "école", "lycée", "collège")
 SENSITIVE_TRAIT_STEMS = ("ethnic", "race", "racial", "sexual orientation", "gay", "lesbian", "homosexual", "bisexual", "sexuality",
                          "political opinion", "political view", "political leaning", "political affiliation", "party affiliation", "voting intention", "religio", "trade union", "union member", "philosophical belief")
 
@@ -509,6 +521,44 @@ def _first_clause(text: str) -> str:
     return " ".join(words[:8]) if words else text.strip()
 
 
+_WORKER = (r"(?:call[- ]cent(?:re|er) agents?|contact[- ]cent(?:re|er) agents?|agents?|employees?|workers?|staff|colleagues?|team members?|drivers?|"
+           r"cashiers?|nurses?|operators?|reps?|mitarbeiter\w*|beschäftigt\w*|salariés?|employés?|empleados?|trabajador\w*|empleats?|treballador\w*|teleoperador\w*)")
+_FEELING = r"(?:moods?|emotions?|emotional states?|feelings?|stress(?:\s+levels?)?|frustration|anger|stimmung|emotionen|gefühle?|humeur|émotions?|ánimo|emociones|emocions|ànim)"
+# Whose emotions: "the mood of call-centre agents", "employees' emotions", "agents' stress", "Stimmung der Mitarbeiter", "emociones de los empleados".
+WORKER_EMOTION_RE = (rf"\b{_FEELING}\s+(?:of|from|in|der|des|de|del|dels|de la|de los|de las|des)\s+(?:the\s+|our\s+|its\s+|their\s+|nos\s+|los\s+|les\s+|els\s+|unserer\s+|seiner\s+)?(?:[\w-]+\s+){{0,2}}?{_WORKER}\b"
+                     rf"|\b{_WORKER}(?:'s?|s')\s+(?:[\w-]+\s+)?{_FEELING}\b")
+
+# Annex III uses in German, French, Spanish and Catalan (whole description already casefolded). Kept to the clear cases:
+# a verb of judging next to the people or work it judges.
+FOREIGN_POINT_RES = {
+    # Education: grading or marking work and exams.
+    "3(b)": (r"\b(?:benote\w*|vergibt\b(?:\W+\w+){0,3}\W+noten|noten\s+vergeb\w*|bewerte\w*\b(?:\W+\w+){0,2}\W+(?:prüfung\w*|klausur\w*|aufsätze|hausaufgaben|schüler\w*|studierende\w*)"
+             r"|(?:prüfung\w*|klausur\w*)\b(?:\W+\w+){0,4}\W+(?:bewert\w*|benot\w*|korrigier\w*))"
+             r"|\b(?:califica\w*|corrige\w*|evalúa\w*|puntúa\w*|pone notas|asigna notas)\b(?:\W+\w+){0,3}\W+(?:exámenes|examen|trabajos|alumnos|estudiantes|deberes)"
+             r"|\b(?:note\w*|corrige\w*|évalue\w*)\b(?:\W+\w+){0,3}\W+(?:copies|examens?|élèves|étudiants|devoirs)|\battribue\w*\s+(?:des|les)\s+notes"
+             r"|\b(?:corregeix\w*|avalua\w*|puntua\w*|qualifica\w*|posa notes|posa les notes)\b(?:\W+\w+){0,3}\W+(?:exàmens|examens|treballs|alumnes|estudiants|deures)"),
+    # Education: proctoring.
+    "3(d)": (r"\b(?:prüfungsaufsicht|online-prüfungsaufsicht|schummel\w*|surveillance des examens|télésurveillance des examens|supervisión de exámenes"
+             r"|vigilància d'exàmens|copiar en (?:el |los )?exámen\w*|copiar als exàmens|triche aux examens)"),
+    # Employment: screening and ranking applicants.
+    "4(a)": (r"\b(?:bewerb\w*|lebensl[äa]uf\w*|kandidat\w*)\b(?:\W+\w+){0,6}\W+(?:bewert\w*|sortier\w*|filter\w*|auswähl\w*|wählt|vorauswahl|rank\w*|aussortier\w*)"
+             r"|\b(?:bewert\w*|sortier\w*|filter\w*|wählt)\b(?:\W+\w+){0,4}\W+(?:bewerb\w*|lebensl[äa]uf\w*|kandidat\w*)"
+             r"|\b(?:currículums?|curriculums?|cvs?|candidat[oa]s|aspirantes|candidats?|candidates)\b(?:\W+\w+){0,6}\W+(?:filtra\w*|clasifica\w*|classifica\w*|puntúa\w*|puntua\w*|ordena\w*|selecciona\w*|descarta\w*|trie\w*|classe\w*|filtre\w*|sélectionne\w*|note\w*)"
+             r"|\b(?:filtra\w*|clasifica\w*|classifica\w*|puntúa\w*|puntua\w*|selecciona\w*|descarta\w*|trie\w*|classe\w*|sélectionne\w*)\b(?:\W+\w+){0,4}\W+(?:currículums?|curriculums?|cvs?|candidat[oa]s|aspirantes|candidats?|candidates)"),
+    # Employment: managing people at work (evaluation, monitoring, promotion, dismissal).
+    "4(b)": (r"\b(?:mitarbeiter\w*|beschäftigt\w*|arbeitnehmer\w*|salariés?|employés?|empleados?|trabajador\w*|empleats?|treballador\w*)\b(?:\W+\w+){0,6}\W+"
+             r"(?:bewert\w*|überwach\w*|kündig\w*|entlass\w*|beförder\w*|leistung\w*|évalu\w*|surveill\w*|licenci\w*|promotion|performance|evalúa\w*|supervisa\w*|despid\w*|despedi\w*|ascens\w*|rendimiento|avalua\w*|acomiad\w*|rendiment)"),
+    # Essential services: creditworthiness.
+    "5(b)": (r"\b(?:kreditwürdigkeit|bonität\w*|kreditantr\w*|kreditvergabe|solvencia|scoring crediticio|solicitudes de (?:préstamo|crédito)|solvabilité|demandes? de (?:prêt|crédit)"
+             r"|octroi de crédit|solvència|sol·licituds de (?:préstec|crèdit)|concessió de (?:préstecs|crèdits))\b"),
+    # Essential services: public benefits.
+    "5(a)": (r"\b(?:sozialleistung\w*|bürgergeld|prestaciones sociales|ayudas? públicas?|prestations sociales|aides sociales|allocations?|prestacions socials|ajuts? públics?|ajudes públiques)\b"
+             r"(?:\W+\w+){0,8}\W+(?:entscheid\w*|gewähr\w*|ablehn\w*|bewillig\w*|decide\w*|concede\w*|deniega\w*|décide\w*|accorde\w*|refuse\w*|decideix\w*|concedeix\w*|denega\w*)"
+             r"|\b(?:entscheid\w*|gewähr\w*|ablehn\w*|bewillig\w*|decide\w*|concede\w*|deniega\w*|décide\w*|accorde\w*|refuse\w*|decideix\w*|concedeix\w*|denega\w*)\b"
+             r"(?:\W+\w+){0,8}\W+(?:sozialleistung\w*|bürgergeld|prestaciones sociales|ayudas? públicas?|prestations sociales|aides sociales|prestacions socials|ajudes públiques)"),
+}
+
+
 def suggest_from_description(description: str) -> dict[str, Any]:
     """Suggest form values from local keywords; never classify from text alone."""
     text = re.sub(r"\s+", " ", description.casefold()).strip()
@@ -555,7 +605,9 @@ def suggest_from_description(description: str) -> dict[str, Any]:
         point_set.add("1(a)")
     # An emotion word only signals emotion recognition when something senses or infers it (not a self-reported mood diary).
     emotion_signal = stems(EMOTION_STEMS) and (stems(BIOMETRIC_CHANNEL_STEMS) or _affirmed(text, INFERENCE_STEMS))
-    workplace_emotion = emotion_signal and employment and not contains(("customer", "customers", "caller", "callers", "patient", "patients", "medical reason", "safety reason"))
+    # The customer exclusion covers emotion read from customers; it does not apply when the text says whose emotions are read and they are workers.
+    worker_emotion = bool(re.search(WORKER_EMOTION_RE, text))
+    workplace_emotion = emotion_signal and (employment or worker_emotion) and (worker_emotion or not contains(("customer", "customers", "caller", "callers", "patient", "patients", "medical reason", "safety reason")))
     if workplace_emotion:
         point_set.add("1(c)")
     education_signal = stems(EDUCATION_STEMS)
@@ -593,6 +645,8 @@ def suggest_from_description(description: str) -> dict[str, Any]:
         point_set.add("5(c)")
     if contains(("judge", "judicial", "court")) and contains(("case law", "precedent", "ruling", "legal facts", "apply law")):
         point_set.add("8(a)")
+    # German, French, Spanish and Catalan descriptions: the most common Annex III uses in those words.
+    point_set.update(code for code, pattern in FOREIGN_POINT_RES.items() if re.search(pattern, text))
     points = sorted(point_set)
     prohibitions = [code for code, terms in PROHIBITION_KEYWORDS.items() if contains(terms)]
     face_terms = ("face", "faces", "facial")
@@ -888,7 +942,7 @@ def suggest_from_description(description: str) -> dict[str, Any]:
                                       "a person makes the final decision", "human decision")),
     }
     for point in facts["annex_iii_points"]:
-        reason_patterns[f"Annex III {point}"] = _sub(POINT_KEYWORDS.get(point, ())) + POINT_TRIGGERS.get(point, []) + rule_hits.get(point, [])
+        reason_patterns[f"Annex III {point}"] = _sub(POINT_KEYWORDS.get(point, ())) + POINT_TRIGGERS.get(point, []) + rule_hits.get(point, []) + ([FOREIGN_POINT_RES[point]] if point in FOREIGN_POINT_RES else [])
     for practice in facts["possible_prohibited_practices"]:
         reason_patterns[f"Article 5: {practice}"] = _sub(PROHIBITION_KEYWORDS.get(practice, ())) + PRACTICE_TRIGGERS.get(practice, [])
     present = {key: facts.get(key) for key in reason_patterns if not key.startswith(("Annex III", "Article 5"))}
