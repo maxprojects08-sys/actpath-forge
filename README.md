@@ -6,7 +6,7 @@ built from the official text, not from a language model.
 
 Legal information, not legal advice.
 
-Prize requirements and where the app meets them: [forge/README.md](forge/README.md#codegeist-2026-prize-requirements).
+Prize requirements and where the app meets them: [forge/README.md](forge/README.md#codegeist-2026-prize-requirements). To see each bonus prize live in a minute: [forge/docs/BONUS-EVIDENCE.md](forge/docs/BONUS-EVIDENCE.md).
 
 ## Where to look
 
@@ -14,7 +14,7 @@ Prize requirements and where the app meets them: [forge/README.md](forge/README.
 | --- | --- | --- |
 | [`forge/`](forge/README.md) | The Forge app: Jira issue panel, Confluence byline panel, AI Act register pages, Rovo agent, `rovo:mcp` tools and a Teamwork Graph connector | Yes |
 | `forge/TEAMWORK_GRAPH.md` | How the app reads from and writes to Teamwork Graph, with the live checks | Yes |
-| `forge/docs/` | [`ARCHITECTURE.md`](forge/docs/ARCHITECTURE.md) (what runs where, EU region, what leaves Atlassian, what is stored), `PRIVACY.md`, `SECURITY.md` | Yes |
+| `forge/docs/` | [`BONUS-EVIDENCE.md`](forge/docs/BONUS-EVIDENCE.md) (each bonus prize and a 60-second check), [`ARCHITECTURE.md`](forge/docs/ARCHITECTURE.md) (what runs where, EU region, what leaves Atlassian, what is stored), `PRIVACY.md`, `SECURITY.md` | Yes |
 | `api/` | The classification API the app calls (`POST /api/forge/classify`), FastAPI on Vercel, region fra1 | `api/forge.py` and the request guard `api/guard.py`, yes |
 | `actpath/`, `data/` | The screening engine and the legal graph it reads (`data/ai_act.rl`) | No, reused (intake fixes found by the Forge evaluation, yes) |
 | `scripts/`, `evaluations/`, `tests/` | Graph build and validation scripts, measured evaluation results, engine tests | No, reused (the API reads `evaluations/*.md`) |
@@ -62,8 +62,9 @@ What ActPath does not do yet, stated plainly:
   question or a lower verdict.
 - **It asks when the text is thin.** The answer is only as complete as the work item. Teamwork Graph context
   (epic, comments, linked pages) fills many gaps, and when a decisive fact is still missing ActPath asks instead
-  of guessing. Each graph source has a 5-second budget; if one does not answer, the check goes on without it, so
-  a slow graph can mean one extra question (for example your role) that "Check again" usually removes.
+  of guessing. Each graph source gets 4 seconds and one retry, within 8 seconds for all of them; a source that
+  still does not answer is left out, so a slow graph can mean one extra question (for example your role) that
+  "Check again" usually removes.
 - **One step leaves Atlassian.** Classification runs on an EU-hosted backend (Vercel, Frankfurt), so the app is
   not "Runs on Atlassian" eligible. The backend stores nothing (see [ARCHITECTURE.md](forge/docs/ARCHITECTURE.md)).
 - **Preview platform features.** Teamwork Graph and Rovo MCP are in Preview. Publishing findings needs an org
