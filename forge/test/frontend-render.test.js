@@ -215,6 +215,8 @@ test('a hedged prohibited verdict gets a hedged Article 5 banner', async () => {
   const { text } = await renderWith({ ok: true, result: hedged });
   assert.match(text(), /narrow exceptions/);
   assert.match(text(), /Stop before anyone uses this in the EU/);
+  assert.match(text(), /Possibly prohibited/);
+  assert.match(text(), /may be banned/);
 });
 
 test('non-English text with a low verdict asks for more information instead of showing Minimal; the result stays one click away', async () => {
