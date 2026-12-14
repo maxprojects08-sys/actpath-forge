@@ -77,7 +77,7 @@ export function NotAiState({ kind = 'page', message, onCheckAnyway }) {
     <SectionMessage appearance="information" title="No AI system described" testId="actpath-not-ai">
       <Stack space="space.100">
         <Text>{message || `This ${thing} does not seem to describe an AI system, so the AI Act has nothing to check here.`}</Text>
-        <Text color="color.text.subtle">{`If it does use AI, add what the AI does, who uses it and on whom, or check it as it is.`}</Text>
+        {message ? null : <Text color="color.text.subtle">If it does use AI, add what the AI does, who uses it and on whom, or check it as it is.</Text>}
         {onCheckAnyway ? <Box><Button onClick={onCheckAnyway}>Check anyway</Button></Box> : null}
       </Stack>
     </SectionMessage>

@@ -293,3 +293,18 @@ test('non-English text is still checked, with a notice for the panel', async () 
   assert.equal(out.ok, true);
   assert.deepEqual(out.notices, ['non_english']);
 });
+
+test('registerLinks reads the app and environment from the module localId', () => {
+  const app = 'fd6b7919-80d6-43ce-a303-01f0496311c2';
+  const env = '20d03d6a-b29e-4a2c-b486-6f3c2369ca39';
+  assert.deepEqual(handlers.registerLinks(`ari:cloud:ecosystem::extension/${app}/${env}/static/actpath-register`), {
+    jira: `/jira/apps/${app}/${env}`,
+    confluence: `/wiki/apps/${app}/${env}/ai-act-register`,
+  });
+  assert.deepEqual(handlers.registerLinks(undefined), { jira: null, confluence: null });
+});
+
+test('a missing user consent is thrown on, so Atlassian can show its "Allow access" prompt', async () => {
+  jiraRoutes['GET /rest/api/3/issue/AI-30'] = () => { const e = new Error('Authentication Required'); e.name = 'NEEDS_AUTHENTICATION_ERR'; e.status = 401; throw e; };
+  await assert.rejects(handlers.resolver.classifyIssue({ payload: {}, context: { extension: { issue: { key: 'AI-30' } } } }), { name: 'NEEDS_AUTHENTICATION_ERR' });
+});
