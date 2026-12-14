@@ -1,7 +1,7 @@
 // Forge entry points: the UI resolver for the Jira and Confluence panels, and one handler per Rovo/MCP action.
 import * as resolverModule from '@forge/resolver';
 import { ActPathError, ERROR_CODES, userInputs, buildRequest, classify, forAgent, warmUp } from './actpath.js';
-import { listClassified, readIssue, readSavedResult, saveResult } from './jira.js';
+import { asUserJira, listClassified, readIssue, readSavedResult, saveResult, writeSavedResult } from './jira.js';
 import { issueTextWithGraph, panelClassifyWithGraph, panelGraphContext, panelPublishFinding, panelWithdrawFinding } from './twg/index.js';
 import { readPage } from './confluence.js';
 import { mentionsAiSystem, screeningNotices } from './screening.js';
@@ -250,6 +250,8 @@ uiResolver.define('markReviewed', async ({ payload, context }) => {
     if (problem) return { ok: false, code: problem.code, error: problem.message, retryable: false };
     const record = reviewRecord({ saved, reviewerId: context.accountId, reporterId: issue.reporterId, hash: currentHash, note: payload?.note });
     await writeReview(key, record, reviewRequest());
+    // Searchable review state on the saved result: aiActRisk = "HIGH-RISK" AND aiActReview != "current".
+    try { await writeSavedResult(key, { ...saved, reviewState: 'current' }, asUserJira); } catch (error) { console.error('ActPath review state not indexed', error?.message); }
     await recordDecision('issue', issue.id, { action: 'reviewed', riskLabel: saved?.riskLabel ?? null, plainLabel: saved?.plainLabel ?? null, textHash: currentHash });
     return { ok: true, review: record, status: reviewStatus({ saved, review: record, currentHash }) };
   } catch (error) { return panelFailure(error, 'save'); }

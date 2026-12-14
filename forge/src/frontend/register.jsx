@@ -28,12 +28,27 @@ const HEAD = (first) => ({
   ],
 });
 
-function riskCell(label, plainLabel, stale) {
+const REVIEW_TAG = {
+  reviewed: { text: 'Reviewed', appearance: 'success' },
+  stale: { text: 'Review out of date', appearance: 'moved' },
+  unreviewed: { text: 'Needs review', appearance: 'removed' },
+};
+
+function riskCell(label, plainLabel, stale, review) {
   const style = riskStyle(displayLabel(label, plainLabel));
   const badge = <Lozenge appearance={style.appearance} isBold>{style.short}</Lozenge>;
-  if (!stale) return badge;
-  // Edited after the result was saved: the verdict may be out of date until someone saves it again.
-  return <Inline space="space.050" shouldWrap>{badge}<Lozenge appearance="moved">Edited since</Lozenge></Inline>;
+  // Human review state, shown where the workflow gate needs one (HIGH-RISK, PROHIBITED) or where one exists.
+  const gated = ['HIGH-RISK', 'PROHIBITED'].includes(String(label ?? '').toUpperCase());
+  const tag = review && (gated || review.state === 'reviewed' || review.state === 'stale') ? REVIEW_TAG[review.state] : null;
+  if (!stale && !tag) return badge;
+  return (
+    <Inline space="space.050" shouldWrap>
+      {badge}
+      {/* Edited after the result was saved: the verdict may be out of date until someone saves it again. */}
+      {stale ? <Lozenge appearance="moved">Edited since</Lozenge> : null}
+      {tag ? <Lozenge appearance={tag.appearance}>{tag.text}</Lozenge> : null}
+    </Inline>
+  );
 }
 
 // In DynamicTable a cell's key is its sort value, so each key is what that column sorts by.
@@ -51,7 +66,7 @@ function rowsFor(items, kind) {
             ? <Link href={`/browse/${item.key}`}>{name}</Link>
             : (item.url ? <Link href={item.url}>{name}</Link> : <Text>{name}</Text>),
         },
-        { key: `${pad(riskRank(item.riskLabel))} ${item.nextDeadline ?? '9999'}`, content: riskCell(item.riskLabel, item.plainLabel, item.stale) },
+        { key: `${pad(riskRank(item.riskLabel))} ${item.nextDeadline ?? '9999'}`, content: riskCell(item.riskLabel, item.plainLabel, item.stale, item.review) },
         { key: item.role ?? 'zz', content: <Text>{item.role ? roleText(item.role) : 'Not confirmed'}</Text> },
         { key: item.nextDeadline ?? '9999-12-31', content: <Text>{item.nextDeadline
           ? `${formatDate(item.nextDeadline)}${item.nextDeadline < TODAY ? ' (passed, check again)' : ''}`

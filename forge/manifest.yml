@@ -94,6 +94,9 @@ modules:
         - path: freshness
           type: string
           searchAlias: aiActFreshness
+        - path: reviewState
+          type: string
+          searchAlias: aiActReview
   rovo:agent:
     - key: actpath-agent
       name: ActPath EU AI Act

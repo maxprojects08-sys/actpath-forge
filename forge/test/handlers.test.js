@@ -106,7 +106,8 @@ test('saveResult writes the property, swaps the aiact label and comments', async
   calls.length = 0;
   const saved = await saveResult(issue, classified(), { role: 'deployer' });
   assert.deepEqual(saved, { issueKey: 'AI-7', label: 'aiact-high-risk', property: saved.property, commentId: '10001', decision: null });
-  const [property, labels, comment] = calls;
+  const [review, property, labels, comment] = calls;
+  assert.match(review.path, /properties\/actpath-review$/);
   assert.equal(property.body.riskLabel, 'HIGH-RISK');
   assert.equal(property.body.nextDeadline, '2027-12-02');
   assert.deepEqual(labels.body, { update: { labels: [{ remove: 'aiact-minimal' }, { add: 'aiact-high-risk' }] } });
@@ -126,7 +127,9 @@ test('saveResult skips the label update when the label is already right', async 
   jiraRoutes['PUT /rest/api/3/issue/AI-7/properties/actpath-classification'] = () => reply(200, {});
   jiraRoutes['POST /rest/api/3/issue/AI-7/comment'] = () => reply(201, { id: '1' });
   await saveResult({ key: 'AI-7', labels: ['aiact-high-risk'] }, classified(), {});
-  assert.deepEqual(calls.map((c) => c.method), ['PUT', 'POST']);
+  // GET: the review record, so the searchable review state (aiActReview) is right after a re-save.
+  assert.deepEqual(calls.map((c) => c.method), ['GET', 'PUT', 'POST']);
+  assert.equal(calls[1].body.reviewState, 'needed');
 });
 
 test('saveResult refuses an unanswered classification', async () => {

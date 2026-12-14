@@ -133,6 +133,7 @@ test('edit triggers point to exported handlers, and Jira ignores the app\'s own 
   for (const trigger of modules.trigger) for (const event of trigger.events) assert.match(event, KNOWN, `${trigger.key} listens to ${event}`);
   const issueValues = modules['jira:entityProperty'][0].values.map((v) => v.searchAlias);
   assert.ok(issueValues.includes('aiActFreshness'));
+  assert.ok(issueValues.includes('aiActReview'));
 });
 
 test('write actions are explicit verbs and every agent action is also an MCP tool', () => {

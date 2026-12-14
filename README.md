@@ -48,7 +48,12 @@ show an auditor. Each step below is live in production.
 | 6. Gate | Jira workflow validator **EU AI Act review (ActPath)** | HIGH-RISK and PROHIBITED work items cannot move through the transition until a current, independent review exists; the message cites the articles |
 | 7. Stay current | Edit triggers | Editing a saved item marks its result **Edited since**, re-checks it and invalidates the review; nothing is rewritten silently |
 | 8. Portfolio | **Apps > AI Act register** | Every checked system with totals per risk level, the next deadline countdown, and a **Law timeline** with an *as of* day showing which duties apply when |
-| 9. Export | Register > **Export evidence (CSV)** | One row per system: verdict, articles, duties, dates, human review state, whether the text changed since, its SHA-256 fingerprint and the decision log check |
+| 9. Export | Register > **Export evidence (CSV)** | One row per system: verdict, articles, duties, dates, human review state, whether the text changed since, its SHA-256 fingerprint and the full decision log |
+| 10. Verify anywhere | `node forge/scripts/verify-evidence.mjs <export>.csv` | Re-checks every decision log in the file without Jira or the app (Node only, no dependencies): each hash, the chain order, and that the newest save matches the row. Exit code 1 if anything was altered |
+
+Search it with JQL too: `aiActRisk = "HIGH-RISK" AND aiActReview != "current"` lists the high-risk systems that still
+need a valid human review (`aiActReview` is `current`, `stale`, `needed` or `not-required`), and
+`aiActFreshness = "stale"` lists the ones edited since their result was saved.
 
 To try steps 5 and 6 on a demo site with a single account: in Jira settings > Apps > **ActPath settings**, switch
 off **Independent reviewer** (the panel then shows "Self-review"), and add the validator to a transition as
@@ -85,6 +90,7 @@ make forge-test   # Forge app: unit and render tests plus the UI Kit type check 
 make setup && make test   # engine and API tests (Python 3.11)
 make judge        # read-only smoke of the legal graph: store hash, layer counts, three timed queries
 node forge/scripts/healthcheck.mjs   # the deployed backend: health, region, one classification, latency
+node forge/scripts/verify-evidence.mjs export.csv   # re-check the decision logs in an evidence export, offline
 ```
 
 CI (`.github/workflows/tests.yml`) runs the Forge tests, the UI type check, a 34-conversation agent evaluation and a
