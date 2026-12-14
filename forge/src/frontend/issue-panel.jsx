@@ -49,7 +49,11 @@ export function IssuePanel() {
       </Stack>
       <ClassificationView state={state} kind="issue" extraActions={save} />
       {state.view.kind === 'result' || state.view.kind === 'question' ? (
-        <GraphContext answers={state.answers} canPublish={state.view.kind === 'result'} />
+        <GraphContext
+          answers={state.answers}
+          canPublish={state.view.kind === 'result'}
+          inCheck={Number(state.response?.graph?.used) > 0}
+        />
       ) : null}
     </Stack>
   );

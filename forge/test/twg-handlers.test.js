@@ -86,7 +86,15 @@ mock.module('@forge/teamwork-graph', {
   },
 });
 
+class FakeResolver {
+  constructor() { this.defs = {}; }
+  define(name, fn) { this.defs[name] = fn; }
+  getDefinitions() { return this.defs; }
+}
+mock.module('@forge/resolver', { defaultExport: FakeResolver });
+
 const twg = await import('../src/twg/index.js');
+const core = await import('../src/index.js');
 const payload = { issueKey: 'PLAT-11', context: { cloudId: CLOUD, siteUrl: SITE } };
 
 const richGraph = () => ({
@@ -254,4 +262,21 @@ test('connector connection events are stored for later publishing', async () => 
   assert.deepEqual(state.kv['twg-connections'], ['conn-9']);
   await twg.onConnectionChange({ action: 'DELETED', connectionId: 'conn-9' });
   assert.deepEqual(state.kv['twg-connections'], []);
+});
+
+test('the main panel check and its save use the Teamwork Graph context, so the headline verdict has it', async () => {
+  state.graph = richGraph();
+  const context = { cloudId: CLOUD, siteUrl: SITE, extension: { issue: { key: 'PLAT-11' } } };
+  const out = await core.resolver.classifyIssue({ payload: { role: 'provider' }, context });
+  assert.equal(out.ok, true);
+  assert.equal(out.result.verdict.label, 'HIGH-RISK');
+  assert.deepEqual(out.graph, { summary: 'Used 1 related work item and 1 comment from Teamwork Graph.', used: 2 });
+  assert.match(state.classifyBodies.at(-1).description, /Context from Teamwork Graph/);
+
+  // Graph down: the work item's own text is still checked, and the panel is told nothing was used.
+  state.graph = { __default: { http: 401 } };
+  const alone = await core.resolver.classifyIssue({ payload: {}, context });
+  assert.equal(alone.ok, true);
+  assert.equal(alone.graph.used, 0);
+  assert.doesNotMatch(state.classifyBodies.at(-1).description, /Context from Teamwork Graph/);
 });
