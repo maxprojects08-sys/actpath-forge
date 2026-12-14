@@ -102,6 +102,15 @@ your organization > Connectors > Add connector > "ActPath EU AI Act findings").
 
 ## Notes for judges
 
+- How well it works is measured, not claimed: 388 Commission guideline examples run blind, two sealed sets of what
+  people type, an 89-case legal audit, 38 agent conversations and 25 attacks. See
+  [Measured, not claimed](../../README.md#measured-not-claimed).
+- The agent can't approve: no Rovo action or MCP tool can record the human review the workflow gate counts
+  ([`test/agent-cannot-review.test.js`](../test/agent-cannot-review.test.js)). Ask it to "mark this as reviewed"
+  and it sends you to the panel's **Mark reviewed**.
+- Check an evidence export without Jira: open [`verify/verify.html`](../verify/verify.html) in a browser and drop the
+  CSV. Change one character and it says NOT VERIFIED.
+
 - Teamwork Graph and Rovo MCP are Preview features. If a graph source does not answer within its time (4 s,
   one retry, 8 s in all), the check goes on without it and may ask one extra question; **Check again** usually
   removes it.

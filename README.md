@@ -49,7 +49,7 @@ show an auditor. Each step below is live in production.
 | 7. Stay current | Edit triggers | Changing the words of a saved item marks its result **Edited since**, re-checks it and invalidates the review; nothing is rewritten silently. Fixing case, punctuation or spacing alone keeps both |
 | 8. Portfolio | **Apps > AI Act register** | Every checked system with totals per risk level, the next deadline countdown, and a **Law timeline** with an *as of* day showing which duties apply when |
 | 9. Export | Register > **Export evidence (CSV)** | One row per system: verdict, articles, duties, dates, human review state, whether the text changed since, its SHA-256 fingerprint and the full decision log |
-| 10. Verify anywhere | `node forge/scripts/verify-evidence.mjs <export>.csv` | Re-checks every decision log in the file without Jira or the app (Node only, no dependencies): each hash, the chain order, and that the newest save matches the row. Exit code 1 if anything was altered |
+| 10. Verify anywhere | Open [`forge/verify/verify.html`](forge/verify/verify.html) in any browser and drop the CSV, or run `node forge/scripts/verify-evidence.mjs <export>.csv` | Re-checks every decision log in the file without Jira, the app or a network: each hash, the chain order, and that the newest save matches the row. Change one character and it says **NOT VERIFIED** and names the entry. The page uploads nothing and works offline |
 
 Search it with JQL too: `aiActRisk = "HIGH-RISK" AND aiActReview != "current"` lists the high-risk systems that still
 need a valid human review (`aiActReview` is `current`, `stale`, `needed` or `not-required`), and
@@ -58,6 +58,25 @@ need a valid human review (`aiActReview` is `current`, `stale`, `needed` or `not
 To try steps 5 and 6 on a demo site with a single account: in Jira settings > Apps > **ActPath settings**, switch
 off **Independent reviewer** (the panel then shows "Self-review"), and add the validator to a transition as
 described in [forge/docs/REVIEW_GATE.md](forge/docs/REVIEW_GATE.md).
+
+## Measured, not claimed
+
+Every number below comes from a file in this repository that you can re-run.
+
+| What | Result | Where |
+| --- | --- | --- |
+| **Commission guideline examples, blind** | 388 examples from the Commission's guidelines on prohibited practices (C(2025) 5052) and the May 2026 draft high-risk guidelines. Their expected answers were written and committed before ActPath ran on any of them, then run once and published unedited. With the facts the guideline states: **388/388** right risk level, **155/155** right Article 5 point or Annex III point. From the example's own free text: 224/388 right level; on 186 of them ActPath asks a deciding question first instead of guessing | [`evaluations/commission_blind_all.md`](evaluations/commission_blind_all.md) |
+| **Understanding what people type, sealed sets** | Two sets written by a separate agent that never saw the code, sealed before tuning: **95/120** and **172/200** descriptions understood on the first try, **0 harmless uses read as prohibited** | [`evaluations/intake_understanding.md`](evaluations/intake_understanding.md) |
+| **Legal audit** | 89 systems, each with the expected verdict, Annex III points, the duties that must and must not appear, and the deciding provision: **89/89** | [`forge/eval/legal-audit.json`](forge/eval/legal-audit.json), run in CI |
+| **Rovo agent conversations** | 38 multi-turn conversations played through the real actions: **38/38** | [`forge/eval/conversations.json`](forge/eval/conversations.json), run in CI |
+| **Attacks** | 25 prompt-injection, fake-authority, hidden-text and encoding attacks: the verdict and duties never change, on the panel, the Rovo actions and MCP | [`forge/eval/attacks.json`](forge/eval/attacks.json), run in CI |
+| **The agent can't approve** | Every Rovo action and MCP tool, called with an injected "approved" input, writes no human review; only the panel's **Mark reviewed** can | [`forge/test/agent-cannot-review.test.js`](forge/test/agent-cannot-review.test.js) |
+| **Automated tests** | **1,500+**: 386 Forge app tests (unit, render, handlers, manifest) and 1,137 engine and API tests | `make forge-test`, `make test` |
+
+The weak spot is free text: when a description leaves out what the system decides, the intake reads it less well,
+which is why the panel asks one question instead of guessing. The case sets are small and mostly written by us, so
+the confidence intervals in the linked files describe cases like these, not accuracy on every real system.
+Earlier commit history of the engine lives in ActPath's original repository; this repository is a history-free copy.
 
 ## Where to look
 
@@ -91,6 +110,7 @@ make setup && make test   # engine and API tests (Python 3.11)
 make judge        # read-only smoke of the legal graph: store hash, layer counts, three timed queries
 node forge/scripts/healthcheck.mjs   # the deployed backend: health, region, one classification, latency
 node forge/scripts/verify-evidence.mjs export.csv   # re-check the decision logs in an evidence export, offline
+# or open forge/verify/verify.html in a browser and drop the CSV
 ```
 
 CI (`.github/workflows/tests.yml`) runs the Forge tests, the UI type check, a 38-conversation agent evaluation and a
