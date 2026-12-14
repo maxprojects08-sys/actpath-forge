@@ -3,6 +3,10 @@ import { fetch } from '@forge/api';
 import { kvs } from '@forge/kvs';
 import { createHash } from 'node:crypto';
 import { looksEnglish, mayNotDescribeRealUse } from './screening.js';
+import { penaltyFor } from './legal/penalties.js';
+import { factSource, GRAPH_CONTEXT_HEADING } from './frontend/components/model.js';
+
+const screenedText = Symbol('screenedText');
 
 export const API_ORIGIN = 'https://actpath-forge-api.vercel.app';
 // UI resolvers get 25 s in total, so a first try and one retry must fit inside it.
@@ -219,7 +223,7 @@ export async function classify(request, { now = Date.now(), fresh = false } = {}
   const key = classifyCacheKey(request);
   if (!fresh) {
     const cached = await cacheRead(key, now, request);
-    if (cached) return cached;
+    if (cached) return withDisplayEvidence(cached, request);
   }
   let result;
   try {
@@ -231,7 +235,23 @@ export async function classify(request, { now = Date.now(), fresh = false } = {}
     } else throw error;
   }
   await cacheWrite(key, result, now);
-  return result;
+  return withDisplayEvidence(result, request);
+}
+
+function withDisplayEvidence(result, request) {
+  if (!result) return result;
+  const penalty = penaltyFor(result.verdict);
+  const answers = confirmedFacts(request);
+  const understood = result.system?.understood;
+  const system = Array.isArray(understood) ? {
+    ...result.system,
+    understood: understood.map((item) => ({
+      ...item, source: factSource(item, { answers, text: request?.description }),
+    })),
+  } : result.system;
+  const output = { ...result, ...(system ? { system } : {}), ...(penalty ? { penalty } : {}) };
+  Object.defineProperty(output, screenedText, { value: request?.description });
+  return output;
 }
 
 const LABEL_SLUG = { 'HIGH-RISK': 'high-risk', PROHIBITED: 'prohibited', 'POSSIBLY PROHIBITED': 'prohibited' };
@@ -313,10 +333,20 @@ export const NOT_REAL_USE_NOTE = 'This text says that something is not used, was
 
 export function forAgent(result, source, request, { text } = {}) {
   const known = request ? confirmedFacts(request) : null;
+  const rawText = typeof text === 'string' ? text.trim() : null;
+  const prefix = rawText ? `${rawText}\n\n${GRAPH_CONTEXT_HEADING}\n` : null;
+  const screened = result[screenedText];
+  const linkedText = prefix && screened?.startsWith(prefix) ? screened.slice(prefix.length) : undefined;
+  const system = linkedText && Array.isArray(result.system?.understood) ? {
+    ...result.system,
+    understood: result.system.understood.map((item) => ({
+      ...item, source: factSource(item, { answers: known, text: rawText, linkedText }),
+    })),
+  } : result.system;
   const out = {
     status: result.status,
     source: source ?? undefined,
-    system: result.system,
+    system,
     disclaimer: result.disclaimer,
   };
   const read = text ?? request?.description;
@@ -342,6 +372,8 @@ export function forAgent(result, source, request, { text } = {}) {
     return out;
   }
   out.verdict = result.verdict;
+  const penalty = result.penalty ?? penaltyFor(result.verdict);
+  if (penalty) out.penalty = penalty;
   out.duties = (result.duties ?? []).map((d) => ({
     id: d.id, title: d.title, summary: d.summary, article: d.article, url: d.eurlex_url, appliesFrom: d.applies_from, inForce: d.in_force,
   }));

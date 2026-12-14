@@ -6,6 +6,31 @@ import { ANNEX_III } from '../../legal/annex-iii.js';
 export const EURLEX_BASE = 'https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727';
 
 /**
+ * Use the evidence phrase only when it can be located. A match in both inputs has no clear origin.
+ * @param {{fact?: string, phrase?: string, source?: string}} item
+ * @param {{answers?: any, text?: string, linkedText?: string, hasLinkedWork?: boolean}} [evidence]
+ */
+export function factSource(item, { answers, text, linkedText, hasLinkedWork = false } = {}) {
+  const phrase = String(item?.phrase ?? '').trim().toLowerCase();
+  if (!phrase) return undefined;
+  const key = String(item?.fact ?? '').toLowerCase().replaceAll(' ', '_');
+  if (Object.hasOwn(answers ?? {}, key) || (answers?.role && /^you (build|use) (the|an) ai/i.test(item?.fact ?? ''))) return 'answer';
+  const point = /^annex iii (.+)$/i.exec(item?.fact ?? '')?.[1];
+  if (point && answers?.annex_iii_points?.includes(point)) return 'answer';
+  if (item?.source === 'answer') return 'answer';
+  if (phrase.startsWith('similar to:') || phrase.startsWith('similar to the matcher')) return undefined;
+  if (typeof text !== 'string') return item?.source ?? (hasLinkedWork ? undefined : 'text');
+  const inText = text.toLowerCase().includes(phrase);
+  const inLinked = typeof linkedText === 'string' && linkedText.toLowerCase().includes(phrase);
+  if (inText && !inLinked) return 'text';
+  if (!inText && inLinked) return 'graph';
+  return undefined;
+}
+
+// Keep this delimiter in step with describeWithContext in twg/context.js.
+export const GRAPH_CONTEXT_HEADING = 'Context from Teamwork Graph (linked work, comments, goals and documents):';
+
+/**
  * How each verdict label is shown. Colour is never the only signal: every badge carries its label as text, and
  * `meaning` is the plain-language sentence a screen reader (and everyone else) reads next to it.
  */

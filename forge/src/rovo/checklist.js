@@ -2,6 +2,7 @@
 // checklist grouped by the date each applies, with the exact article and EUR-Lex link, ready to paste into a
 // Confluence page, a Jira description or a pull request. Everything in it comes from /api/forge/classify.
 import { ActPathError, buildRequest, confirmedFacts } from '../actpath.js';
+import { penaltyFor } from '../legal/penalties.js';
 
 const DISCLAIMER = 'Legal information, not legal advice. Check the cited articles before relying on this result.';
 const humanise = (id) => String(id).replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
@@ -45,6 +46,7 @@ export function shortTitle(text, max = 70) {
 export function checklistMarkdown(result, { title, sourceLine } = {}) {
   if (result?.status !== 'classified' || !result.verdict) throw new ActPathError('Answer the open question before exporting a checklist.', 400);
   const v = result.verdict;
+  const penalty = result.penalty ?? penaltyFor(v);
   const system = result.system ?? {};
   const name = clean(shortTitle(title || system.title || 'AI system'));
   // The graph's title is often just "Annex III point 4(a)": show the area instead, so the line is not repeated.
@@ -54,6 +56,7 @@ export function checklistMarkdown(result, { title, sourceLine } = {}) {
     `# EU AI Act obligations: ${name}`,
     '',
     `**Verdict:** ${clean(v.label)}: ${clean(v.plain_label)}`,
+    ...(penalty ? ['', `${penalty.text} [${penalty.article}](${penalty.url})`] : []),
     '',
     clean(v.why),
     ...((v.triggers ?? []).length ? ['', ...v.triggers.map((t) => `- **Because the text says** "…${clean(t.quote)}…" → ${clean(t.provision)}`)] : []),

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Article63 } from './Article63.jsx';
-import { Box, Button, Inline, SectionMessage, Stack, Text, xcss } from '@forge/react';
+import { Box, Button, Inline, Link, SectionMessage, Stack, Text, xcss } from '@forge/react';
 import { RiskBadge } from './RiskBadge.jsx';
 import { DutyList } from './DutyList.jsx';
 import { Citations } from './Citations.jsx';
@@ -8,7 +8,8 @@ import { UnderstoodList } from './UnderstoodList.jsx';
 import { QuestionCard } from './QuestionCard.jsx';
 import { ProvenanceFooter } from './ProvenanceFooter.jsx';
 import { EmptyPageState, ErrorState, LanguageUnsureState, LoadingState, NoVerdictState, NotAiState, Notices } from './States.jsx';
-import { answeredSummary, deadlineSentence, isProhibited } from './model.js';
+import { answeredSummary, deadlineSentence, GRAPH_CONTEXT_HEADING, isProhibited } from './model.js';
+import { penaltyFor } from '../../legal/penalties.js';
 
 const deadlineStyle = xcss({
   backgroundColor: 'color.background.warning',
@@ -46,13 +47,15 @@ function AnsweredBar({ answers, onStartOver, isBusy }) {
 
 /**
  * A classified result: verdict, next date, duties by date, sources, what was read, and provenance.
- * @param {{ result: any, answers?: any, onStartOver?: () => any, onRecheck?: () => any, extraActions?: any, isBusy?: boolean }} props
+ * @param {{ result: any, answers?: any, evidence?: any, onStartOver?: () => any, onRecheck?: () => any, extraActions?: any, isBusy?: boolean }} props
  */
-export function ClassifiedResult({ result, answers, onStartOver, onRecheck, extraActions, isBusy }) {
+export function ClassifiedResult({ result, answers, evidence, onStartOver, onRecheck, extraActions, isBusy }) {
   const deadline = deadlineSentence(result.next_deadline);
+  const penalty = result.penalty ?? penaltyFor(result.verdict);
   return (
     <Stack space="space.250">
       <RiskBadge verdict={result.verdict} />
+      {penalty ? <Text size="small" color="color.text.subtle">{penalty.text}{' '}<Link href={penalty.url} openNewTab>{penalty.article}</Link></Text> : null}
       {isProhibited(result.verdict?.label) ? (
         <SectionMessage appearance="error" title="Stop before anyone uses this in the EU" testId="actpath-prohibited">
           <Text>{prohibitionNotice(result.verdict)}</Text>
@@ -72,7 +75,7 @@ export function ClassifiedResult({ result, answers, onStartOver, onRecheck, extr
       <Article63 guide={result.article_6_3} />
       <Citations result={result} />
       <Box xcss={divider}>
-        <UnderstoodList system={result.system} collapsible />
+        <UnderstoodList system={result.system} evidence={evidence} answers={answers} collapsible />
       </Box>
       <Box xcss={divider}>
         <ProvenanceFooter provenance={result.provenance} disclaimer={result.disclaimer} webAppUrl={result.web_app_url} />
@@ -88,6 +91,13 @@ export function ClassifiedResult({ result, answers, onStartOver, onRecheck, extr
  */
 export function ClassificationView({ state, kind = 'page', extraActions, loadingDetail }) {
   const { view, answers, answer, retry, startOver, checkAnyway, loading } = state;
+  const description = state.response?.request?.description;
+  const hasLinkedWork = Number(state.response?.graph?.used) > 0;
+  const delimiter = `\n\n${GRAPH_CONTEXT_HEADING}\n`;
+  const split = hasLinkedWork ? description?.lastIndexOf(delimiter) ?? -1 : -1;
+  const evidence = split >= 0
+    ? { text: description.slice(0, split), linkedText: description.slice(split + delimiter.length), hasLinkedWork }
+    : { text: hasLinkedWork ? undefined : description, hasLinkedWork };
   const [showLowAnyway, setShowLowAnyway] = useState(false);
   const body = renderView();
   const notices = view.notices?.length ? <Notices notices={view.notices} /> : null;
@@ -109,7 +119,7 @@ export function ClassificationView({ state, kind = 'page', extraActions, loading
         <Stack space="space.250">
           <QuestionCard question={view.result.question} onAnswer={answer} isBusy={loading} />
           <AnsweredBar answers={answers} onStartOver={startOver} isBusy={loading} />
-          <UnderstoodList system={view.result.system} />
+          <UnderstoodList system={view.result.system} evidence={evidence} answers={answers} />
           <ProvenanceFooter disclaimer={view.result.disclaimer} webAppUrl={view.result.web_app_url} />
         </Stack>
       );
@@ -123,6 +133,7 @@ export function ClassificationView({ state, kind = 'page', extraActions, loading
         <ClassifiedResult
           result={view.result}
           answers={answers}
+          evidence={evidence}
           onStartOver={startOver}
           onRecheck={retry}
           extraActions={extraActions}
