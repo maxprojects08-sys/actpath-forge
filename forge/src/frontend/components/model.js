@@ -203,7 +203,7 @@ export function answeredSummary(answers) {
 /** Which screen to show for a resolver error: an empty page is not a failure, it is an empty state. */
 export function errorKind(message) {
   const text = String(message ?? '').toLowerCase();
-  if (/no (summary or description|text) to read/.test(text)) return 'empty';
+  if (/no (summary or description|text|description) to read/.test(text)) return 'empty';
   if (/did not answer in time|could not reach|http 5\d\d|try again/.test(text)) return 'retryable';
   return 'error';
 }
@@ -217,6 +217,8 @@ export const ERROR_TITLES = {
   api_auth: 'The ActPath service refused the request',
   api_rejected: 'The ActPath service could not use this text',
   invalid_input: 'Something in the request needs fixing',
+  empty_input: 'Nothing to check yet',
+  no_ai_described: 'No AI system described',
   not_found: 'Not found, or no permission to see it',
   forbidden: 'You do not have permission',
   site_error: 'Atlassian did not answer',
@@ -243,23 +245,31 @@ export function bridgeErrorResponse(error) {
 
 /**
  * Turn a resolver response ({ok, result} or {ok:false, error}) into one UI state:
- * idle | loading | empty | error | question | result | no-verdict.
+ * idle | loading | empty | not-ai | error | question | result | no-verdict. Successful states carry `notices`
+ * (for example 'non_english') for a banner above the result.
  */
 export function viewState(response) {
   if (!response) return { kind: 'idle' };
   if (response.ok === false || response.status === 'error') {
     const message = response.error || 'Something went wrong while checking this against the EU AI Act.';
+    if (response.code === 'no_ai_described') return { kind: 'not-ai', message };
     const kind = errorKind(message);
-    if (kind === 'empty') return { kind: 'empty', message, retryable: false };
+    if (kind === 'empty' || response.code === 'empty_input') return { kind: 'empty', message, retryable: false };
     const code = response.code && ERROR_TITLES[response.code] ? response.code : 'unknown';
     const retryable = typeof response.retryable === 'boolean' ? response.retryable : kind === 'retryable' || code === 'unknown';
     return { kind: 'error', message, code, title: ERROR_TITLES[code], retryable };
   }
   const result = response.result ?? response;
-  if (result.status === 'needs_input' && result.question) return { kind: 'question', result };
-  if (result.status === 'classified' && !result.verdict) return { kind: 'no-verdict', result };
-  if (result.status === 'classified') return { kind: 'result', result };
+  const notices = Array.isArray(response.notices) ? response.notices : [];
+  if (result.status === 'needs_input' && result.question) return { kind: 'question', result, notices };
+  if (result.status === 'classified' && !result.verdict) return { kind: 'no-verdict', result, notices };
+  if (result.status === 'classified') return { kind: 'result', result, notices };
   return { kind: 'error', message: 'ActPath returned an answer this panel does not understand.', retryable: true };
+}
+
+/** True for verdicts that mean the practice is (or may be) banned under Article 5. */
+export function isProhibited(label) {
+  return /PROHIBITED/.test(String(label ?? '').toUpperCase());
 }
 
 /** Risk levels in the order the register lists them: most serious first. */

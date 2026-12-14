@@ -34,6 +34,8 @@ export const ERROR_CODES = {
   api_auth: { retryable: false },
   api_rejected: { retryable: false },
   invalid_input: { retryable: false },
+  empty_input: { retryable: false },
+  no_ai_described: { retryable: false },
   not_found: { retryable: false },
   forbidden: { retryable: false },
   site_error: { retryable: true },

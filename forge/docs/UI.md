@@ -13,8 +13,14 @@ Every panel is in exactly one state, decided by `viewState()` in `components/mod
 | question | a decisive fact is missing | one question, each answer a button; the answer is resent with every later check |
 | result | a verdict was reached | risk badge, next date, duties grouped by date, legal sources, what was read, provenance |
 | no-verdict | classified, but no AI system found | a short explanation and "Check again" |
-| empty | the page or work item has no text | guidance on what to write, not an error |
+| empty | the page or work item has no description (code `empty_input`) | guidance on what to write, not an error |
+| not-ai | the text mentions no AI or automated system (code `no_ai_described`) | "No AI system described" and "Check anyway", which resends with `force: true` for the rest of the session |
 | error | the API or Forge failed | what happened, and "Try again" when retrying can help |
+
+Banners above a question or result: a warning when the text does not look like English (notice `non_english`, from
+`src/screening.js`; the text is still checked), and for PROHIBITED or POSSIBLY PROHIBITED verdicts a red Article 5
+warning that the practice is banned in the EU since 2 February 2025. The screening heuristics run only for the panels;
+the Rovo and MCP actions send the text as given.
 
 ## Citations
 
