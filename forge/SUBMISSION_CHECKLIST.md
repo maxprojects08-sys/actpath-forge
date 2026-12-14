@@ -26,7 +26,7 @@ this page is the order and the owners.
 - [ ] The backend answers with the `deadlines` field (batched deploy of 15/12): `curl -s -X POST <backend>/api/forge/classify` with a
       high-risk description returns `deadlines`; otherwise the law timeline falls back to counting returned duties.
 - [ ] The whole-workflow table in the root README matches production: save, decision log, dossier, review, gate,
-      edit re-check, register timeline (and the compliance plan and CSV export once merged).
+      edit re-check, register timeline, CSV export (and the compliance plan once merged).
 - [ ] On the demo site, a dossier page exists under "CV ranking" (Confluence page 4063233) and one HIGH-RISK work
       item is reviewed, so the video can show both without waiting.
 - [ ] The installation link was tried on a second site in a private window, and the judge steps were followed there.

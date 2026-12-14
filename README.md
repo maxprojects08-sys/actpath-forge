@@ -45,6 +45,7 @@ show an auditor. Each step below is live in production.
 | 5. Gate | Jira workflow validator **EU AI Act review (ActPath)** | HIGH-RISK and PROHIBITED work items cannot move through the transition until a current, independent review exists; the message cites the articles |
 | 6. Stay current | Edit triggers | Editing a saved item marks its result **Edited since**, re-checks it and invalidates the review; nothing is rewritten silently |
 | 7. Portfolio | **Apps > AI Act register** | Every checked system with totals per risk level, the next deadline countdown, and a **Law timeline** with an *as of* day showing which duties apply when |
+| 8. Export | Register > **Export evidence (CSV)** | One row per system: verdict, articles, duties, dates, human review state, whether the text changed since, its SHA-256 fingerprint and the decision log check |
 
 To try steps 4 and 5 on a demo site with a single account: in Jira settings > Apps > **ActPath settings**, switch
 off **Independent reviewer** (the panel then shows "Self-review"), and add the validator to a transition as
