@@ -37,7 +37,7 @@ export function reviewProblem({ saved, reviewerId, reporterId, settings }) {
     const who = reviewerId === saved.savedBy ? 'You saved this result' : 'You reported this work item';
     return {
       code: 'self_review',
-      message: `${who}, so someone else must review it (separation of duties). A Jira admin can allow self-review for small teams in Apps > ActPath settings.`,
+      message: `${who}, so someone else must review it (separation of duties). A Jira admin can allow self-review for small teams in Jira settings > Apps > ActPath settings.`,
     };
   }
   return null;
@@ -67,8 +67,8 @@ export function reviewStatus({ saved, review, currentHash }) {
 }
 
 const ARTICLES = {
-  PROHIBITED: 'Article 5 of the EU AI Act bans this practice unless a narrow exception applies',
-  'HIGH-RISK': 'High-risk AI needs human oversight and documented checks (EU AI Act Articles 14 and 26)',
+  PROHIBITED: 'Article 5 bans this practice unless a narrow exception applies',
+  'HIGH-RISK': 'Articles 14 and 26 require human oversight',
 };
 
 /** The workflow validator's answer: {result, errorMessage}. */
@@ -82,7 +82,7 @@ export function gateDecision({ saved, review, currentHash, settings, issueKey = 
   const why = status.state === 'stale' ? `${status.reason} ` : status.state === 'reviewed' ? 'The review was not independent. ' : '';
   return {
     result: false,
-    errorMessage: `ActPath: ${issueKey} is ${shown} under the EU AI Act. ${why}${ARTICLES[label]}. Before it moves on, ${s.requireIndependentReviewer ? 'someone other than its reporter must' : 'someone must'} open EU AI Act check and click "Mark reviewed".`,
+    errorMessage: `EU AI Act: ${issueKey} is ${shown}. ${why}${ARTICLES[label]}. ${s.requireIndependentReviewer ? 'Someone other than its reporter must' : 'Someone must'} review it first: EU AI Act check > Mark reviewed.`,
   };
 }
 
