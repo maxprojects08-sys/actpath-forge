@@ -148,3 +148,23 @@ test('the register summary counts a hedged PROHIBITED row as "Possibly prohibite
   assert.deepEqual(summary.levels.map((l) => [l.label, l.count]), [['PROHIBITED', 1], ['POSSIBLY PROHIBITED', 1], ['HIGH-RISK', 1]]);
   assert.equal(summary.total, 3);
 });
+
+test('annex III quotes come word for word from the official text, cut at a word, with the EUR-Lex link', async () => {
+  const { annexQuote, annexUses } = await import('../src/frontend/components/model.js');
+  const q = annexQuote('4(a)');
+  assert.match(q.text, /^AI systems intended to be used for the recruitment or selection of natural persons/);
+  assert.ok(q.text.length <= 261);
+  assert.ok(q.url.startsWith('https://eur-lex.europa.eu/'));
+  assert.equal(annexQuote('9(z)'), null);
+  const short = annexQuote('4(a)', 2000);
+  assert.equal(short.cut, false);
+  assert.ok(!short.text.endsWith('…'));
+  assert.equal(annexUses({ annex_iii_points: [{ point_code: '4(a)' }] })[0].quote.text, q.text);
+});
+
+test('annexPointOf reads the Annex III point a trigger names', async () => {
+  const { annexPointOf } = await import('../src/frontend/components/model.js');
+  assert.equal(annexPointOf('Annex III point 4(a)'), '4(a)');
+  assert.equal(annexPointOf('Annex III, point 2'), '2');
+  assert.equal(annexPointOf('Article 50(1)'), null);
+});

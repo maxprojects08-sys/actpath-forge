@@ -1,5 +1,6 @@
 // Pure helpers behind the ActPath panels (Jira and Confluence). No React and no Forge imports, so they are unit-tested
 // with `node --test` and shared by every panel: the same verdict looks and reads the same everywhere.
+import { ANNEX_III } from '../../legal/annex-iii.js';
 
 /** EUR-Lex consolidated text of Regulation (EU) 2024/1689, the version the legal graph cites. */
 export const EURLEX_BASE = 'https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727';
@@ -31,7 +32,7 @@ export function displayLabel(label, plainLabel) {
 }
 
 /** What leaves Atlassian, said the same way on every ActPath screen (details in docs/PRIVACY.md). */
-export const DATA_NOTICE = 'What leaves Atlassian: only the text being checked, sent to the ActPath API in the EU (Frankfurt). It is not stored or logged there, and the API calls no AI model.';
+export const DATA_NOTICE = 'What leaves Atlassian: only the text being checked (plus linked context when Teamwork Graph is used) and your answers, with no names or account ids, sent to the ActPath API in the EU (Frankfurt). It is not stored there, and the API calls no AI model.';
 
 export function riskStyle(label) {
   if (!label) return { ...UNKNOWN_STYLE, label: null };
@@ -166,11 +167,30 @@ export const ANNEX_III_AREAS = {
   8: 'Administration of justice and democratic processes',
 };
 
+/**
+ * The official wording of an Annex III point, cut at a word boundary to `max` characters, with its EUR-Lex link.
+ * Null for a code the Annex does not have.
+ */
+export function annexQuote(code, max = 260) {
+  const point = ANNEX_III[String(code ?? '')];
+  if (!point) return null;
+  const full = point.text.replace(/\s+/g, ' ').trim();
+  if (full.length <= max) return { text: full, url: point.url, cut: false };
+  const cut = full.slice(0, max).replace(/[\s,;:]+\S*$/, '');
+  return { text: `${cut}…`, url: point.url, cut: true };
+}
+
+/** The Annex III point a trigger provision names ("Annex III point 4(a)" → "4(a)"), or null. */
+export function annexPointOf(provision) {
+  return /Annex III,? (?:point )?(\d(?:\([a-z]\))?)/.exec(String(provision ?? ''))?.[1] ?? null;
+}
+
 export function annexUses(system) {
   return (system?.annex_iii_points ?? []).map((p) => ({
     code: p.point_code,
     label: `Annex III ${p.point_code}`,
     detail: p.area || p.title || ANNEX_III_AREAS[parseInt(String(p.point_code), 10)] || null,
+    quote: annexQuote(p.point_code),
   }));
 }
 
