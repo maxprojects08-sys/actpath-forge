@@ -17,7 +17,8 @@ You need a Jira site with Rovo, such as a Forge demo site.
 2. **Make a work item** (30 s): in any Jira project, create an epic called "Hiring assistant" with the description
    *"We build an AI that ranks job applicants for our HR team, so recruiters see the strongest CVs first. HR makes
    the final decision on every candidate."* Under it, create a story with only *"Train the scoring model for the
-   new ranking service. Expose it behind the ranking service API."*
+   new ranking service. Expose it behind the ranking service API."* Or let ActPath do it: **Apps** > **AI Act
+   register** > **Try with sample data** creates both, plus a support chatbot, in a project you pick.
 3. **See the value in three clicks** (40 s), on the story:
    - **Apps** button under the title > **EU AI Act check**. The verdict is **High-risk**, Annex III point 4(a),
      with the **Graph-checked** tag. Each duty shows its start date and an EUR-Lex link. The story alone says

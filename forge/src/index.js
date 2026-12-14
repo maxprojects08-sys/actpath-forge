@@ -6,6 +6,7 @@ import { issueTextWithGraph, panelClassifyWithGraph, panelGraphContext, panelPub
 import { readPage } from './confluence.js';
 import { mentionsAiSystem, screeningNotices } from './screening.js';
 import { bylineProperties, listClassifiedPages, readSavedPageResult, savePageResult } from './confluenceSave.js';
+import { createSampleData, sampleProjects } from './sample.js';
 import { makeCompareWhatIf } from './rovo/whatif.js';
 import { makeExportChecklist } from './rovo/checklist.js';
 
@@ -243,6 +244,24 @@ uiResolver.define('registerList', async ({ payload, context }) => {
     settle('confluence', () => listClassifiedPages({ riskLabel: filter.riskLabel })),
   ]);
   return { ok: true, home, links, jira, confluence };
+});
+
+// "Try with sample data" on the register: projects the user can create in, then the samples, saved like the panel saves.
+uiResolver.define('sampleProjects', async () => {
+  try { return { ok: true, projects: await sampleProjects() }; } catch (error) { return panelFailure(error); }
+});
+uiResolver.define('createSampleData', async ({ payload }) => {
+  try {
+    const classifyAndSave = async (key) => {
+      const issue = await readIssue(key);
+      const request = buildRequest({ description: issue.text });
+      const result = await classify(request);
+      if (result.status !== 'classified') return { verdict: null, question: result.question?.question ?? null };
+      await saveResult(issue, result, request);
+      return { verdict: result.verdict?.label ?? null };
+    };
+    return { ok: true, ...(await createSampleData(payload?.projectKey, { classifyAndSave })) };
+  } catch (error) { return panelFailure(error, 'save'); }
 });
 
 /** dynamicProperties of the Confluence byline item: "AI Act: High-risk" once a result is saved on the page. */
