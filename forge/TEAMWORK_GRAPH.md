@@ -133,8 +133,14 @@ query here has. The persisted Cypher query registered (201) once its relationshi
 answers "Bidirectional relationships are not supported" to `-[:rel]-`. `customQuery` validates, but running it
 needs an app token ("Caller token has no targetAudience claim"), so it is only exercised from the deployed app.
 
-Not yet run live: the `graph:connector` publish path, the `issueIdOrKeys` association and the full panel/Rovo flow,
-which wait for the production backend to serve `/api/forge/classify`. Whether the page link is stored in the
+End to end in the deployed app (14 Dec 2026, 10:00 UTC, backend `actpath-forge-api.vercel.app`): on `PLAT-33511`
+the issue panel shows "Used 1 related work item, 1 comment and 1 linked Confluence page from Teamwork Graph.", so
+the saved Cypher query (UNION of both directions) returns the page too. "Check again with this context" turns the
+role question into High-risk with 20 duties. Publishing answered "not connected" because the connector had not been
+connected by an admin yet.
+
+Not yet run live: the `graph:connector` publish path and the `issueIdOrKeys` association (waiting for an admin to
+connect the connector) and the Rovo agent flow. Whether the page link is stored in the
 `content_entity_links_entity` direction the remote link creates is not known, which is why the query matches both
 directions with `UNION`. Teamwork Graph API is in Forge Preview, so field names can change with a month's notice in
 its changelog.
