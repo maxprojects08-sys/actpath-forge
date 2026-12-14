@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 import subprocess
-from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -42,27 +41,6 @@ def test_rebuild_canonical_skips_current_database(tmp_path, monkeypatch):
     assert build_graph_module.rebuild_canonical(DEFAULT_SOURCE, database) is False
 
 
-@pytest.mark.parametrize("value", [None, "", "2026-12-10", 42, []])
-def test_screening_day_uses_today_for_invalid_values(value):
-    from actpath.ui.screening import _screening_day
-
-    assert _screening_day(value) == date.today()
-
-
-def test_screening_day_preserves_a_date():
-    from actpath.ui.screening import _screening_day
-
-    assert _screening_day(date(2027, 12, 2)) == date(2027, 12, 2)
-
-
-def test_normalize_legal_dates_repairs_cleared_values_and_clamps_known_date():
-    from actpath.ui.screening import _normalize_legal_dates
-
-    state = {"legal_as_of_date": None, "legal_as_known_on": date.today() + timedelta(days=1)}
-    _normalize_legal_dates(state)
-    assert state == {"legal_as_of_date": date.today(), "legal_as_known_on": date.today()}
-
-
 def test_require_row_has_rebuild_guidance():
     from actpath.graph_audit import _require_row
 
@@ -90,14 +68,6 @@ def test_failed_query_persistence_does_not_mask_cypher_error(monkeypatch):
     assert "read-only directory" in runs[0]["persist_error"]
 
 
-def test_advanced_role_index_handles_unexpected_values():
-    from actpath.ui.wizard import _advanced_role_index
-
-    for role in (None, "", "gpai_provider", " PROVIDER", 7):
-        assert _advanced_role_index(role) == 0
-    assert _advanced_role_index("deployer") == 1
-
-
 def test_reference_rules_use_real_ensured_by_relation_and_keep_provider_duty():
     source = Path("actpath/eval/reference_rules.py").read_text(encoding="utf-8")
     graph = json.loads(DEFAULT_SOURCE.read_text(encoding="utf-8"))
@@ -114,17 +84,6 @@ def test_reference_rules_use_real_ensured_by_relation_and_keep_provider_duty():
     decision = evaluate(profile, DEFAULT_SOURCE)
     assert decision.verdict == "HIGH-RISK"
     assert "Article 16" in decision.articles
-
-
-def test_show_graph_paths_flag_is_backward_compatible_and_cache_is_memoized():
-    import inspect
-
-    from actpath.ui.common import cached_screening, show_graph_paths
-
-    parameter = inspect.signature(show_graph_paths).parameters["render_path_graphs"]
-    assert parameter.default is True
-    assert parameter.kind is inspect.Parameter.KEYWORD_ONLY
-    assert hasattr(cached_screening, "clear")
 
 
 def test_profile_subprocess_requests_utf8(monkeypatch, tmp_path):

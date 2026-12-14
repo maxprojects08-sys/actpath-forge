@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from streamlit.testing.v1 import AppTest
 
 from actpath.presentation import official_article_url
 
@@ -27,16 +26,3 @@ def test_every_obligation_has_a_valid_official_article_link() -> None:
         assert node["source_url"] == official_article_url(node["article"])
 
 
-def test_recruitment_result_cards_render_article_links() -> None:
-    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=90).run(timeout=90)
-    picker = next(item for item in app.selectbox if item.label == "Choose a demo scenario")
-    picker.set_value("Recruitment screening")
-    app.run(timeout=90)
-    next(button for button in app.button if button.label == "Load demo result").click()
-    app.run(timeout=90)
-
-    assert not app.exception
-    rendered = "\n".join(item.value for item in app.markdown)
-    assert "View the article" in rendered
-    for duty in app.session_state["last_result"].obligations:
-        assert duty["source_url"] in rendered

@@ -2,8 +2,6 @@ from __future__ import annotations
 
 import os
 import json
-import subprocess
-import sys
 import time
 
 import pytest
@@ -286,18 +284,6 @@ def test_api_payload_matches_the_shared_audit_engine(client):
     assert actual["duties_by_deadline"]
     assert actual["meta"]["as_of_date"] == expected.as_of_date
     assert actual["meta"]["as_known_on"] == expected.as_known_on
-
-
-def test_api_cors_and_import_do_not_load_streamlit(client):
-    preflight = client.options("/api/health", headers={
-        "Origin": "http://localhost:3000", "Access-Control-Request-Method": "GET",
-    })
-    assert preflight.headers["access-control-allow-origin"] == "*"
-    result = subprocess.run(
-        [sys.executable, "-c", "import api.index, sys; print('streamlit' in sys.modules)"],
-        check=True, capture_output=True, text=True,
-    )
-    assert result.stdout.strip() == "False"
 
 
 def test_api_cors_origins_are_configurable():

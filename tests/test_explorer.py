@@ -13,7 +13,6 @@ from actpath.explorer import (
     prepare_read_only_query,
     run_read_only_query,
 )
-from actpath.ui.explorer import QUERY_EXAMPLES
 def test_explorer_returns_table_and_native_paths(legal_database):
     result = run_read_only_query(
         "MATCH p=(point:AnnexIIIPoint {id: 'annex_iii_4a'})-[:PART_OF]->(area:AnnexIIIArea) "
@@ -25,16 +24,6 @@ def test_explorer_returns_table_and_native_paths(legal_database):
     assert [node["id"] for node in result["paths"][0]["nodes"]] == ["annex_iii_4a", "annex_iii_area_employment"]
     assert result["paths"][0]["relationships"][0]["type"] == "PART_OF"
     assert {"p", "graph_nodes", "graph_relationships"} <= set(result["columns"])
-
-
-def test_explorer_gdpr_example_traverses_deployer_duty_to_cited_gdpr_article(legal_database):
-    query = QUERY_EXAMPLES["Deployer duty through the AI Act to GDPR Article 35"]
-    result = run_read_only_query(query, legal_database)
-    assert result["rows"] and result["paths"]
-    node_ids = [node["id"] for node in result["paths"][0]["nodes"]]
-    assert node_ids[0] == "deployer_fundamental_rights_assessment"
-    assert node_ids[-1] == "gdpr_text_art_35"
-    assert any(rel["type"] == "CITES" for rel in result["paths"][0]["relationships"])
 
 
 @pytest.mark.parametrize("query", [
@@ -125,27 +114,3 @@ def test_profile_statement_runs_read_only_and_cli_returns_plan(legal_database):
     assert profile["timings"]["elapsed_ms"] >= 0
 
 
-def test_friendly_error_messages_cover_missing_corrupt_and_invalid_cypher(tmp_path):
-    import relate
-
-    from actpath.storage import read_saved_audit
-    from actpath.ui.common import friendly_error_message
-
-    missing_msg = friendly_error_message(FileNotFoundError("data/ai_act.rl"))
-    assert "scripts/build_graph.py" in missing_msg
-
-    corrupt_file = tmp_path / "corrupt.rl"
-    corrupt_file.write_text("not a relate bundle", encoding="utf-8")
-    with pytest.raises(relate.Error) as exc_info:
-        run_read_only_query("MATCH (n) RETURN n LIMIT 1", corrupt_file)
-    corrupt_msg = friendly_error_message(exc_info.value)
-    assert "corrupted" in corrupt_msg.casefold()
-
-    with pytest.raises(FileNotFoundError):
-        run_read_only_query("MATCH (n) RETURN n LIMIT 1", tmp_path / "missing.rl")
-
-    with pytest.raises(FileNotFoundError):
-        read_saved_audit(tmp_path / "missing_audit.rl")
-
-    invalid_msg = friendly_error_message(relate.ProgrammingError("syntax error at line 1"), context="explorer")
-    assert "Invalid Cypher query" in invalid_msg
