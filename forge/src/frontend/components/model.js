@@ -141,11 +141,23 @@ export function citationGroups(result) {
 }
 
 /** The Annex III uses the result is based on, as short readable strings. */
+/** Annex III area titles, by the area number that starts each point code ("4(a)" is in area 4). */
+export const ANNEX_III_AREAS = {
+  1: 'Biometrics',
+  2: 'Critical infrastructure',
+  3: 'Education and vocational training',
+  4: 'Employment, workers management and access to self-employment',
+  5: 'Access to essential private and public services and benefits',
+  6: 'Law enforcement',
+  7: 'Migration, asylum and border control management',
+  8: 'Administration of justice and democratic processes',
+};
+
 export function annexUses(system) {
   return (system?.annex_iii_points ?? []).map((p) => ({
     code: p.point_code,
     label: `Annex III ${p.point_code}`,
-    detail: p.area || p.title || null,
+    detail: p.area || p.title || ANNEX_III_AREAS[parseInt(String(p.point_code), 10)] || null,
   }));
 }
 

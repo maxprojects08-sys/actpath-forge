@@ -22,6 +22,14 @@ const divider = xcss({
   paddingTop: 'space.150',
 });
 
+/** The Article 5 banner text. When the verdict itself is hedged ("potentially", "possibly"), so is the banner. */
+function prohibitionNotice(verdict) {
+  const hedged = /POSSIBLY/.test(String(verdict?.label ?? '').toUpperCase()) || /potential|possibl|may /i.test(String(verdict?.plain_label ?? ''));
+  return hedged
+    ? 'Article 5 of the AI Act bans practices like this in the EU since 2 February 2025, with narrow exceptions. Do not use the system until a lawyer has checked whether an exception applies.'
+    : 'Article 5 of the AI Act bans this practice in the EU since 2 February 2025. Stop or redesign the system before anyone uses it, and get legal advice.';
+}
+
 /** The answers the user gave, with a way to undo them. */
 /** @param {{ answers: any, onStartOver?: () => any, isBusy?: boolean }} props */
 function AnsweredBar({ answers, onStartOver, isBusy }) {
@@ -45,8 +53,8 @@ export function ClassifiedResult({ result, answers, onStartOver, onRecheck, extr
     <Stack space="space.250">
       <RiskBadge verdict={result.verdict} />
       {isProhibited(result.verdict?.label) ? (
-        <SectionMessage appearance="error" title="Do not use this practice in the EU" testId="actpath-prohibited">
-          <Text>Article 5 of the AI Act bans this practice in the EU. The ban applies since 2 February 2025. Stop or redesign the system before anyone uses it, and get legal advice.</Text>
+        <SectionMessage appearance="error" title="Stop before anyone uses this in the EU" testId="actpath-prohibited">
+          <Text>{prohibitionNotice(result.verdict)}</Text>
         </SectionMessage>
       ) : null}
       {deadline ? (
