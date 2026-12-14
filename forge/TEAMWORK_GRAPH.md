@@ -144,8 +144,10 @@ Connectors, Add connector, "ActPath EU AI Act findings"): Publish answered "Publ
 log showed "Teamwork Graph connection created; 1 active.", and Rovo search with the "ActPath EU AI Act findings"
 filter returned the document "EU AI Act: PLAT-33511 is HIGH…". Withdraw answered "The finding was removed from
 Teamwork Graph." The admin dialog notes that the connector declares no capabilities ("Competencias"); the manifest
-could declare them later. The Rovo ActPath agent used the comment and the linked page and named Annex III 4(a), but
-still asked the role question before giving a verdict.
+could declare them later. The Rovo ActPath agent on `PLAT-33511` used the epic, the comment and the linked page and answered High-risk
+(Article 6(2), Annex III 4(a)) for the provider role, with 20 duties and the 2027-12-02 deadline, without asking a
+follow-up question. The issue panel on the story text alone still asks the role question, which is the gap the
+Teamwork Graph context closes.
 
 Whether the page link is stored in the
 `content_entity_links_entity` direction the remote link creates is not known, which is why the query matches both
