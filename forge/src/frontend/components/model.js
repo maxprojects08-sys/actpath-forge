@@ -161,7 +161,7 @@ export function annexUses(system) {
   }));
 }
 
-const ROLE_TEXT = { provider: 'Provider (you build or sell it)', deployer: 'Deployer (you use it)' };
+const ROLE_TEXT = { provider: 'Provider (you build it, or have it built, under your name)', deployer: 'Deployer (you use it)' };
 
 export function roleText(role) {
   return ROLE_TEXT[role] ?? 'Role not confirmed';

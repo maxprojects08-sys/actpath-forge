@@ -35,7 +35,7 @@ AREA_OPTIONS: tuple[dict[str, Any], ...] = (
 )
 
 ROLE_OPTIONS: tuple[dict[str, Any], ...] = (
-    {"id": "provider", "label": "I or my organisation built it or sell it", "facts": {"role": "provider"}},
+    {"id": "provider", "label": "I or my organisation built it, or had it built, under our name", "facts": {"role": "provider"}},
     {"id": "deployer", "label": "I or my organisation use it, but someone else built it", "facts": {"role": "deployer"}},
     {"id": "gpai_provider", "label": "I or my organisation provide the general-purpose model itself", "facts": {"role": "provider", "provides_gpai_model": True}},
 )

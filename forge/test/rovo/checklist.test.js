@@ -94,3 +94,12 @@ test('a prohibited verdict opens the checklist with a stop warning, not a compli
   assert.match(md, /\*\*Stop:\*\* Article 5 prohibitions have applied since 2 February 2025/);
   assert.ok(md.indexOf('Stop:') < md.indexOf('Help your staff'));
 });
+
+test('the use line names the Annex III area instead of repeating the point code', () => {
+  const md = checklistMarkdown({
+    status: 'classified', verdict: { label: 'HIGH-RISK', plain_label: 'p', why: 'w' }, duties: [], disclaimer: 'Legal information, not legal advice.',
+    system: { role: 'provider', annex_iii_points: [{ point_code: '4(a)', title: 'Annex III point 4(a)', area: 'Employment, workers management and access to self-employment' }] },
+  });
+  assert.match(md, /\*\*Use:\*\* Annex III 4\(a\) \(Employment, workers management and access to self-employment\)/);
+  assert.doesNotMatch(md, /Annex III point 4\(a\)/);
+});

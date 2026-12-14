@@ -167,7 +167,7 @@
           }
         },
         {
-          "choose": "build it or sell it",
+          "choose": "build it, or have it built",
           "expect": {
             "status": "classified",
             "verdict": "TRANSPARENCY",
@@ -588,7 +588,7 @@
           }
         },
         {
-          "choose": "build it or sell it",
+          "choose": "build it, or have it built",
           "expect": {
             "status": "classified",
             "verdict": "TRANSPARENCY",

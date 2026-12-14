@@ -32,7 +32,7 @@ claude mcp add --transport http actpath https://mcp.atlassian.com/forge/<appId>
 | `publish-finding-to-graph` | The user asks to publish or share the finding with the organisation | `issueKey`, same optional inputs. Needs the ActPath findings connector |
 | `list-classified-issues` | Portfolio questions: "which AI work items are high-risk?", "what is due next?" | `projectKey`, `riskLabel` |
 
-All inputs are strings. `role` is `provider` (builds or sells the AI) or `deployer` (uses an AI built by someone else). `annexIiiPoints` is a comma-separated list such as `4(a), 5(b)`, or `none`. `asOf` is `YYYY-MM-DD`.
+All inputs are strings. `role` is `provider` (builds the AI, or has it built, and offers or uses it under its own name or trademark, Article 3(3); a reseller is a distributor, not a provider) or `deployer` (uses an AI built by someone else). `annexIiiPoints` is a comma-separated list such as `4(a), 5(b)`, or `none`. `asOf` is `YYYY-MM-DD`.
 
 ## Workflow
 
@@ -58,7 +58,7 @@ Only set a fact the user confirmed. A missing fact is not a "no": leave it out a
 ## Examples
 
 - "Is the CV ranker in AI-12 high-risk?" → `classify-jira-issue-with-context {"issueKey": "AI-12"}`.
-- "We are building it, not buying it" after a role question → same tool, with the "We build it or sell it" option's `answersJson`.
+- "We are building it, not buying it" after a role question → same tool, with the "We build it, or have it built, under our name" option's `answersJson`.
 - "What if a recruiter always makes the final decision?" → `compare-what-if {"issueKey": "AI-12", "change": "{\"human_final_decision\": true}"}`.
 - "Save that on the ticket" → `save-classification-to-issue {"issueKey": "AI-12", "answersJson": "<answersJson of the result>"}`.
 - "Share this with the org" → `publish-finding-to-graph {"issueKey": "AI-12", "answersJson": "<answersJson of the result>"}`.

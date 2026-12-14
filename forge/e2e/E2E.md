@@ -35,7 +35,7 @@ Mark every line PASS or FAIL with the time. Seed texts: `../demo-seed.md`.
 | 2.7 | Jira search, JQL `aiActRisk = "HIGH-RISK"` | HR-12 is listed (allow a minute for indexing). Also try `aiActNextDeadline <= "2027-12-31"`. |
 | 2.8 | Reload HR-12 | "Saved result: HIGH-RISK" line still shows. |
 | 2.9 | Create PROD-13 with the chatbot text, open the panel | Question card: "Did you build or provide the AI, or do you use an AI built by someone else?" with three buttons. |
-| 2.10 | Click "We build it or sell it" | TRANSPARENCY, Article 50(1). |
+| 2.10 | Click "We build it, or have it built, under our name" | TRANSPARENCY, Article 50(1). |
 | 2.11 | HR-15, HR-16, PROD-7, PROD-9, PROD-11 | PROHIBITED; HIGH-RISK 4(b) with 8 duties; TRANSPARENCY 50(1); MINIMAL; TRANSPARENCY 50(2). |
 | 2.12 | Create a work item with an empty description | "Empty" state with guidance, not an error. |
 | 2.13 | A work item about something that is not AI ("Update the office printer drivers") | No-verdict or MINIMAL state with "Check again"; no crash. |

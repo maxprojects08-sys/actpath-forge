@@ -46,7 +46,7 @@
  "verdict": {
   "label": "HIGH-RISK",
   "plain_label": "Potential high-risk AI system \u2014 Article 6(2) and Annex III",
-  "why": "The confirmed use matches a high-impact activity listed in Annex III.",
+  "why": "The confirmed use is listed as high-risk in Annex III (Article 6(2)).",
   "legal_basis": [
    "Article 1(5) and Article 4, Regulation (EU) 2026/1744",
    "Article 3(4)",
