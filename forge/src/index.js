@@ -148,6 +148,8 @@ uiResolver.define('classifyIssue', async ({ payload, context }) => {
     const notices = screenForPanel('work item', issue.body, description, payload);
     const request = buildRequest({ ...userInputs(payload), description });
     const graph = { summary: graphContext.summary, used: graphContext.used.length };
+    // The panel's Teamwork Graph strip shows what this check already read, so it needs no second graph read.
+    if (graphContext.sources.length) graph.context = { status: 'ok', summary: graphContext.summary, used: graphContext.used, sources: graphContext.sources.map(({ id, label, status }) => ({ id, label, status })) };
     return { ok: true, issueKey: key, request, notices, graph, result: await classify(request, { fresh: payload?.fresh === true }) };
   } catch (error) { return panelFailure(error); }
 });
