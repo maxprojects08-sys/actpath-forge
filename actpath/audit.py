@@ -97,7 +97,13 @@ def run_audit(profile: AuditProfile, database: Path = DEFAULT_DATABASE, *,
             result.risk_categories.append("Minimum-risk screening baseline — no higher-risk trigger selected")
         result.findings.append("This screening does not establish that the system is outside the AI Act or legally low-risk; review all applicable definitions, scope rules and use cases.")
 
-    result.obligations = list({item["obligation_id"]: item for item in graph["obligations"]}.values())
+    # A duty reached through both Annex III and Annex I applies from the earlier of the two dates.
+    merged: dict[str, dict] = {}
+    for item in graph["obligations"]:
+        kept = merged.get(item["obligation_id"])
+        if kept is None or str(item.get("applies_from") or "9999") < str(kept.get("applies_from") or "9999"):
+            merged[item["obligation_id"]] = item
+    result.obligations = list(merged.values())
     result.transparency_obligations = list({item["obligation_id"]: item for item in graph["transparency"]}.values())
     graph_obligations = {
         node["id"]: node
