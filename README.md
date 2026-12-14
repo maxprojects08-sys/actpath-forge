@@ -49,7 +49,8 @@ What ActPath does not do yet, stated plainly:
   question or a lower verdict.
 - **It asks when the text is thin.** The answer is only as complete as the work item. Teamwork Graph context
   (epic, comments, linked pages) fills many gaps, and when a decisive fact is still missing ActPath asks instead
-  of guessing.
+  of guessing. Each graph source has a 5-second budget; if one does not answer, the check goes on without it, so
+  a slow graph can mean one extra question (for example your role) that "Check again" usually removes.
 - **One step leaves Atlassian.** Classification runs on an EU-hosted backend (Vercel, Frankfurt), so the app is
   not "Runs on Atlassian" eligible. The backend stores nothing (see [ARCHITECTURE.md](forge/docs/ARCHITECTURE.md)).
 - **Preview platform features.** Teamwork Graph and Rovo MCP are in Preview. Publishing findings needs an org
