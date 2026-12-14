@@ -113,6 +113,15 @@ test('saveResult writes the property, swaps the aiact label and comments', async
   assert.equal(comment.body.body.type, 'doc');
 });
 
+test('saveResult accepts the empty body Jira sends when an issue property is created', async () => {
+  // Live Jira answers PUT .../properties/... with 201 and no body; parsing it as JSON failed every first save.
+  const empty = (status) => ({ ok: true, status, text: async () => '', json: async () => { throw new SyntaxError('Unexpected end of JSON input'); } });
+  jiraRoutes['PUT /rest/api/3/issue/AI-7/properties/actpath-classification'] = () => empty(201);
+  jiraRoutes['POST /rest/api/3/issue/AI-7/comment'] = () => ({ ok: true, status: 201, text: async () => '{"id":"77"}' });
+  const saved = await saveResult({ key: 'AI-7', labels: ['aiact-high-risk'] }, classified(), {});
+  assert.equal(saved.commentId, '77');
+});
+
 test('saveResult skips the label update when the label is already right', async () => {
   jiraRoutes['PUT /rest/api/3/issue/AI-7/properties/actpath-classification'] = () => reply(200, {});
   jiraRoutes['POST /rest/api/3/issue/AI-7/comment'] = () => reply(201, { id: '1' });
