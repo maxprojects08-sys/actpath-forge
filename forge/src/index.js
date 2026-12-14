@@ -185,16 +185,40 @@ uiResolver.define('savePage', async ({ payload, context }) => {
 
 // AI Act register (Jira global page): every work item and design page with a saved result. Each source fails
 // on its own, so a site without Confluence still shows the Jira list.
-uiResolver.define('registerList', async ({ payload }) => {
+/**
+ * Where the register lives in each product, from the module's localId
+ * ("ari:cloud:ecosystem::extension/<appId>/<environmentId>/static/<moduleKey>").
+ */
+export function registerLinks(localId) {
+  const match = /extension\/([0-9a-f-]{36})\/([0-9a-f-]{36})\//i.exec(String(localId ?? ''));
+  if (!match) return { jira: null, confluence: null };
+  const [, appId, envId] = match;
+  return { jira: `/jira/apps/${appId}/${envId}`, confluence: `/wiki/apps/${appId}/${envId}/ai-act-register` };
+}
+
+/** Forge refuses user calls to the other product (consent or token errors): send the user to that product's register. */
+function isCrossProductRefusal(error) {
+  const text = `${error?.name ?? ''} ${error?.code ?? ''} ${error?.message ?? ''}`;
+  return error?.status === 401 || /NEEDS_AUTHENTICATION|NeedsAuthentication|scope does not match|not installed/i.test(text);
+}
+
+uiResolver.define('registerList', async ({ payload, context }) => {
   const filter = { projectKey: payload?.projectKey || undefined, riskLabel: payload?.riskLabel || undefined };
-  const settle = async (load) => {
-    try { return { ok: true, ...(await load()) }; } catch (error) { return panelFailure(error); }
+  const home = String(context?.extension?.type ?? '').startsWith('confluence:') ? 'confluence' : 'jira';
+  const links = registerLinks(context?.localId);
+  const settle = async (product, load) => {
+    try { return { ok: true, ...(await load()) }; } catch (error) {
+      if (product !== home && isCrossProductRefusal(error)) {
+        return { ok: false, code: 'other_product', retryable: false, link: links[product], error: `Open the AI Act register in ${product === 'jira' ? 'Jira' : 'Confluence'} to see these.` };
+      }
+      return panelFailure(error);
+    }
   };
   const [jira, confluence] = await Promise.all([
-    settle(() => listClassified(filter)),
-    settle(() => listClassifiedPages({ riskLabel: filter.riskLabel })),
+    settle('jira', () => listClassified(filter)),
+    settle('confluence', () => listClassifiedPages({ riskLabel: filter.riskLabel })),
   ]);
-  return { ok: true, jira, confluence };
+  return { ok: true, home, links, jira, confluence };
 });
 
 /** dynamicProperties of the Confluence byline item: "AI Act: High-risk" once a result is saved on the page. */
