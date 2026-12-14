@@ -143,3 +143,8 @@ test('prompt and skill cover every agent action, the error status and the discla
   assert.match(prompt, /Legal information, not legal advice\./);
   assert.match(skill, /Legal information, not legal advice\./);
 });
+
+test('the checklist and Jira comment quote the words that triggered the verdict', async () => {
+  const exported = await exportObligationsChecklist({ description: CV, role: 'deployer' });
+  assert.match(JSON.stringify(exported), /Because the text says.*job applicants.*Annex III point 4\(a\)/);
+});

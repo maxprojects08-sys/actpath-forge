@@ -63,7 +63,7 @@ CONCEPTS: dict[str, str] = {
            r"|job apps?|job interviews?|video interviews?|next round|graduate (?:applicants|scheme|programme|program)|trainee programmes?|internships?|talent|hired|hr"
            r"|linkedin profiles|hir(?:e|es|ing)(?!\s+(?:\w+\s+)?(?:equipment|cars?|vans?|tools?|machines?|machinery|scaffold\w*|venues?|rooms?))|recruit\w*(?!\s+into)|for (?:the|a|an|our|every|each) (?:job|role|position))\b",
     "applicant": r"\b(candidates?|applicants?)\b",
-    "other_applicant": r"\b(loans?|credit|mortgages?|insur\w*|visas?|asylum|admissions?|universit\w*|college|schools?|degree|programmes?|programs?|mba|benefits?|elections?|voters?|permits?)\b",
+    "other_applicant": r"\b(loans?|credit|mortgages?|insur\w*|visas?|asylum|admissions?|universit\w*|college|schools?|degree|programmes?|programs?|mba|benefits?|elections?|voters?|permits?|rent\w*|tenan\w*|landlords?|leases?|lettings?|apartments?|flats?|housing|grants?|scholarships?)\b",
     "job_pick": r"\b(auto-rank\w*|rank\w*|best[- ]fit|good fit|fit for the job|surfac\w*|target\w*|only to|rates?|rating|assess\w*|evaluat\w*|judg\w*|picks?|choos\w*|selects?|filters?|screens?|ranks?|scor\w*|sorts?|sorting|shortlist\w*|tells? us who|who to (?:call|interview|hire|invite)|best (?:ppl|people|candidates|ones)"
                 r"|good ones|fit score|decid\w*|moves? on|rejects?)\b",
     "workers": r"\b(employees?|staff|workers?|reps|sales reps|cashiers|associates|drivers?|couriers?|riders?|pickers?|agents|nurses?|team members|workforce|my people|warehouse)\b",
@@ -148,7 +148,8 @@ _COMPILED = {name: re.compile(pattern) for name, pattern in CONCEPTS.items()}
 # What the AI does to people: "it does not grade anything" must not count as grading.
 _NEGATABLE = {"grade", "decide", "job_pick", "work_decision", "entitle", "credit_decide", "examine", "operate", "identify_person", "categorise", "sense", "judicial_task",
               "persuade", "level", "cheating", "profile"}
-_NEGATION = re.compile(r"\b(?:no|not|never|without|nothing|doesn't|does not|don't|do not|isn't|is not|won't|cannot|can't|nor)\b(?:\W+\w+){0,2}\W*$")
+# "does not screen, rank or evaluate": a negated list keeps its negation up to the last item after "or"/"nor".
+_NEGATION = re.compile(r"\b(?:no|not|never|without|nothing|doesn't|does not|don't|do not|isn't|is not|won't|cannot|can't|nor)\b(?:\W+\w+){0,2}(?:\W+(?:or|nor))?\W*$")
 
 
 def _affirmed(regex: re.Pattern[str], text: str) -> bool:

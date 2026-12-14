@@ -16,6 +16,7 @@ export const RISK_STYLES = {
   GPAI: { appearance: 'new', tone: 'discovery', short: 'General-purpose AI', meaning: 'Duties for general-purpose AI models apply.' },
   'NOT HIGH-RISK': { appearance: 'success', tone: 'success', short: 'Not high-risk', meaning: 'The high-risk duties do not apply to this use. General duties may still apply.' },
   MINIMAL: { appearance: 'success', tone: 'success', short: 'Minimal risk', meaning: 'No specific AI Act duties beyond the general ones apply.' },
+  'OUT OF SCOPE': { appearance: 'default', tone: 'information', short: 'Outside the AI Act', meaning: 'An Article 2 exclusion applies, so the AI Act does not apply to this use as described.' },
 };
 
 const UNKNOWN_STYLE = { appearance: 'default', tone: 'information', short: 'Not classified', meaning: 'ActPath could not reach a verdict for this description.' };
@@ -304,7 +305,7 @@ export function isProhibited(label) {
 }
 
 /** Risk levels in the order the register lists them: most serious first. */
-export const RISK_ORDER = ['PROHIBITED', 'POSSIBLY PROHIBITED', 'HIGH-RISK', 'TRANSPARENCY', 'GPAI', 'NOT HIGH-RISK', 'MINIMAL'];
+export const RISK_ORDER = ['PROHIBITED', 'POSSIBLY PROHIBITED', 'HIGH-RISK', 'TRANSPARENCY', 'GPAI', 'NOT HIGH-RISK', 'MINIMAL', 'OUT OF SCOPE'];
 
 /**
  * Totals for the AI Act register across Jira and Confluence: one entry per risk level present, most serious first,
