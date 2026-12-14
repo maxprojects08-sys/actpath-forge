@@ -91,7 +91,8 @@ each list. If one product is not available, its section shows a warning and the 
 
 **Export evidence (CSV)** puts the register (with the current risk filter) into one file: source, key or page id,
 name, link, risk level, verdict, role, Annex III points, articles, number of duties, next date, checked on, edited
-since saved, what the re-check of the new text says, the text fingerprint and the decision-log check (entries,
+since saved, what the re-check of the new text says, the human review (Reviewed / Out of date / Not reviewed, the day,
+whether the reviewer was independent; never who), the text fingerprint and the decision-log check (entries,
 Verified / Saved result differs from the log / Log altered, latest hash). The file is built as the current user, so
 it lists only what they can see. It is kept in app storage under a random 48-character token for 10 minutes and
 served by a web trigger as a download (`Content-Disposition: attachment`). Cells that a spreadsheet would run as a

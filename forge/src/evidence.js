@@ -22,7 +22,7 @@ const LOG_STATE = { intact: 'Verified', mismatch: 'Saved result differs from the
 export const COLUMNS = [
   'Source', 'Key or page id', 'Name', 'Link', 'Risk level', 'Verdict', 'Role', 'Annex III points', 'Articles',
   'Duties', 'Next duties start', 'Checked on', 'Edited since saved', 'Re-check of the new text',
-  'Text fingerprint (SHA-256)', 'Decision log entries', 'Decision log check', 'Latest log hash',
+  'Human review', 'Reviewed on', 'Independent reviewer', 'Text fingerprint (SHA-256)', 'Decision log entries', 'Decision log check', 'Latest log hash',
 ];
 
 /** A CSV cell: quoted when needed, and text that a spreadsheet would run as a formula is prefixed with '. */
@@ -36,6 +36,15 @@ export function csvCell(value) {
 export function toCsv(rows) {
   // A byte-order mark so Excel opens UTF-8 (em dashes, accents) correctly; CRLF line ends as RFC 4180 asks.
   return `﻿${[COLUMNS, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n')}\r\n`;
+}
+
+const REVIEW_STATE = { reviewed: 'Reviewed', stale: 'Out of date', unreviewed: 'Not reviewed', none: 'n/a' };
+
+/** Human review columns: state, day, and whether the reviewer was independent (no names). Pages have no review. */
+export function reviewCells(review) {
+  if (!review) return ['n/a', '', ''];
+  const independent = review.independent === true ? 'Yes' : review.independent === false ? 'No' : '';
+  return [REVIEW_STATE[review.state] ?? review.state, review.reviewedAt ? String(review.reviewedAt).slice(0, 10) : '', review.state === 'unreviewed' ? '' : independent];
 }
 
 function logSummary(log, saved) {
@@ -54,7 +63,7 @@ export async function evidenceRows({ jira, confluence }, { siteUrl = '', readLog
     rows.push([
       'Jira', issue.key, issue.summary ?? '', `${base}/browse/${issue.key}`, issue.riskLabel, issue.plainLabel, issue.role,
       issue.annexIiiPoints, issue.articles, issue.dutyCount, issue.nextDeadline, issue.classifiedOn,
-      issue.stale ? 'Yes' : 'No', recheckText(issue), issue.textHash, ...logSummary(log, issue),
+      issue.stale ? 'Yes' : 'No', recheckText(issue), ...reviewCells(issue.review), issue.textHash, ...logSummary(log, issue),
     ]);
   }
   for (const page of confluence?.ok ? confluence.pages ?? [] : []) {
@@ -62,7 +71,7 @@ export async function evidenceRows({ jira, confluence }, { siteUrl = '', readLog
     rows.push([
       'Confluence', page.id, page.title ?? '', page.url ? `${base}${page.url}` : '', page.riskLabel, page.plainLabel, page.role,
       page.annexIiiPoints, page.articles, page.dutyCount, page.nextDeadline, page.classifiedOn,
-      page.stale ? 'Yes' : 'No', recheckText(page), page.textHash, ...logSummary(log, page),
+      page.stale ? 'Yes' : 'No', recheckText(page), ...reviewCells(null), page.textHash, ...logSummary(log, page),
     ]);
   }
   return rows;

@@ -144,7 +144,7 @@ test('listClassified builds safe JQL and counts by risk', async () => {
   assert.equal(out.jql, 'aiActRisk IS NOT EMPTY AND project = "AI" AND aiActRisk = "HIGH-RISK" ORDER BY aiActNextDeadline ASC, updated DESC');
   assert.deepEqual(out.counts, { 'HIGH-RISK': 2, unknown: 1 });
   assert.equal(out.issues[0].nextDeadline, '2027-12-02');
-  assert.deepEqual(calls[0].body.properties, ['actpath-classification']);
+  assert.deepEqual(calls[0].body.properties, ['actpath-classification', 'actpath-review']);
   await assert.rejects(listClassified({ projectKey: 'AI" OR 1=1' }), /not a Jira project key/);
   await assert.rejects(listClassified({ riskLabel: 'SCARY' }), /riskLabel must be one of/);
 });
