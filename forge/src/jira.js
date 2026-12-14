@@ -138,6 +138,7 @@ export async function listClassified({ projectKey, riskLabel } = {}) {
       role: saved.role ?? null,
       annexIiiPoints: saved.annexIiiPoints ?? null,
       nextDeadline: saved.nextDeadline ?? null,
+      dutyDates: Array.isArray(saved.dutyDates) ? saved.dutyDates : null,
       classifiedOn: saved.classifiedOn ?? null,
       stale: saved.stale === true,
       recheck: saved.recheck ?? null,

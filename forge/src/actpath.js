@@ -228,6 +228,25 @@ export function labelFor(verdictLabel) {
   return slug ? `aiact-${slug}` : null;
 }
 
+/**
+ * Every date on which this system's duties apply, as [{date, count}] sorted by date: the backend's full list
+ * ("deadlines") when it sends one, otherwise counted from the duties it returned (at most 12).
+ */
+export function dutyDates(result) {
+  const valid = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d ?? ''));
+  if (Array.isArray(result?.deadlines) && result.deadlines.length) {
+    return result.deadlines.filter((g) => valid(g.date)).map((g) => ({ date: g.date, count: Number(g.duty_count) || 0 }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+  }
+  const counts = new Map();
+  for (const duty of result?.duties ?? []) {
+    if (valid(duty.applies_from)) counts.set(duty.applies_from, (counts.get(duty.applies_from) ?? 0) + 1);
+  }
+  const next = result?.next_deadline;
+  if (next && valid(next.date)) counts.set(next.date, Math.max(counts.get(next.date) ?? 0, Number(next.duty_count) || 0));
+  return [...counts.entries()].map(([date, count]) => ({ date, count })).sort((a, b) => a.date.localeCompare(b.date));
+}
+
 /** What is stored on the work item as the searchable issue property. */
 export function issueProperty(result, request) {
   return {
@@ -237,6 +256,7 @@ export function issueProperty(result, request) {
     annexIiiPoints: (result.system?.annex_iii_points ?? []).map((p) => p.point_code).join(',') || null,
     nextDeadline: result.next_deadline?.date ?? null,
     dutyCount: result.duty_count ?? 0,
+    dutyDates: dutyDates(result),
     articles: (result.citations ?? []).map((c) => c.article),
     graphVersion: result.provenance?.graph_version ?? null,
     // The day the result was saved, never a date the caller sent: an as-of view must not backdate the record.

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { importBundled } from './support/bundle.js';
-import { daysAway, registerDeadlines, registerSummary, sortRegisterRows } from '../src/frontend/components/model.js';
+import { daysAway, registerDeadlines, registerSummary, registerTimeline, sortRegisterRows, timelineAsOf } from '../src/frontend/components/model.js';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const { Register } = await importBundled('src/frontend/register.jsx');
@@ -46,7 +46,7 @@ test('the register lists work items and pages with links, totals and the queries
   assert.match(page, /aiActRisk IS NOT EMPTY/);
   assert.match(page, /High-risk/);
   assert.match(page, /2 Dec 2027/);
-  const tables = r.root.findAll((n) => n.type === 'DynamicTable');
+  const tables = r.root.findAll((n) => n.type === 'DynamicTable' && n.props.head.cells[0].key === 'item');
   assert.equal(tables.length, 2);
 });
 
@@ -74,9 +74,9 @@ test('a source that failed shows a warning while the other still lists its items
 test('the register search narrows both tables by name, and each table sorts by its sort values', async () => {
   const { r, text } = await render(() => ({ ok: true, jira, confluence }));
   const field = r.root.findAll((n) => n.type === 'Textfield')[0];
-  assert.equal(r.root.findAll((n) => n.type === 'Label')[0].props.labelFor, field.props.id);
+  assert.equal(r.root.findAll((n) => n.type === 'Label' && n.props.labelFor === field.props.id).length, 1);
   await act(async () => { field.props.onChange({ target: { value: 'cv' } }); });
-  const tables = r.root.findAll((n) => n.type === 'DynamicTable');
+  const tables = r.root.findAll((n) => n.type === 'DynamicTable' && n.props.head.cells[0].key === 'item');
   assert.equal(tables.length, 1);
   assert.deepEqual(tables[0].props.rows.map((row) => row.key), ['AI-1']);
   assert.match(text(), /1 of 2/);
@@ -148,4 +148,47 @@ test('the Jira register offers sample data, creates it in the chosen project and
   assert.match(page, /Sample work items ready in AI/);
   assert.match(page, /open AI-2/);
   assert.deepEqual(calls, ['registerList', 'sampleProjects', 'createSampleData', 'registerList']);
+});
+
+test('law timeline: every saved date with its systems and duties, and the register as of a chosen day', () => {
+  const j = { ok: true, issues: [
+    { key: 'AI-1', nextDeadline: '2027-12-02', dutyDates: [{ date: '2025-02-02', count: 2 }, { date: '2027-12-02', count: 9 }] },
+    { key: 'AI-4', nextDeadline: '2027-12-02', dutyDates: [{ date: '2027-12-02', count: 3 }] },
+  ] };
+  const c = { ok: true, pages: [{ id: '11', title: 'Old page', nextDeadline: '2026-08-02' }] };
+  const t = registerTimeline(j, c, '2026-12-14');
+  assert.deepEqual(t.dates.map((d) => d.date), ['2025-02-02', '2026-08-02', '2027-12-02']);
+  assert.deepEqual(t.dates[2].systems, ['AI-1', 'AI-4']);
+  assert.equal(t.dates[2].duties, 12);
+  assert.equal(t.dates[1].dutiesKnown, false);
+  assert.equal(t.partial, true);
+  assert.equal(t.systems, 3);
+  const now = timelineAsOf(t, '2026-12-14');
+  assert.equal(now.systems, 2);
+  assert.equal(now.dutiesKnown, false);
+  assert.equal(now.next.date, '2027-12-02');
+  assert.equal(now.next.duties, 12);
+  const later = timelineAsOf(t, '2027-12-02');
+  assert.equal(later.systems, 3);
+  assert.equal(later.next, null);
+  assert.equal(registerTimeline({ ok: false }, { ok: false }).dates.length, 0);
+});
+
+test('the register shows the law timeline and recounts when another day is chosen', async () => {
+  const today = new Date().toISOString().slice(0, 10);
+  const ahead = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+  const j = { ...jira, issues: [
+    { key: 'AI-1', summary: 'CV ranking', riskLabel: 'HIGH-RISK', role: 'provider', nextDeadline: ahead, classifiedOn: today,
+      dutyDates: [{ date: '2025-02-02', count: 1 }, { date: ahead, count: 7 }] },
+  ] };
+  const { r, text } = await render(() => ({ ok: true, jira: j, confluence: { ok: true, pages: [] } }));
+  assert.match(text(), /Law timeline/);
+  assert.match(text(), /1 of 1/);
+  assert.match(text(), /in 30 days/);
+  const select = r.root.findAll((n) => n.type === 'Select' && n.props.inputId === 'actpath-register-asof')[0];
+  assert.ok(select.props.options.some((o) => o.value === ahead));
+  await act(async () => { select.props.onChange({ value: ahead }); });
+  assert.match(text(), /Duties that apply/);
+  assert.match(text(), /\b8\b/);
+  assert.match(text(), /No later date in the saved results/);
 });

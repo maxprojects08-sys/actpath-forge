@@ -28,6 +28,16 @@ def test_recruitment_provider_is_high_risk_with_cited_duties():
     assert "not legal advice" in data["disclaimer"]
 
 
+def test_deadlines_list_every_date_with_its_duty_count():
+    _, data = classify(description="We are building an AI tool that ranks job applicants for our recruiting customers.")
+    deadlines = data["deadlines"]
+    assert deadlines and [g["date"] for g in deadlines] == sorted(g["date"] for g in deadlines)
+    assert sum(g["duty_count"] for g in deadlines) <= data["duty_count"]
+    if data["next_deadline"]:
+        match = next(g for g in deadlines if g["date"] == data["next_deadline"]["date"])
+        assert match["duty_count"] == data["next_deadline"]["duty_count"]
+
+
 def test_unknown_role_asks_instead_of_guessing():
     status, data = classify(description="Chatbot answering customer questions about our return policy")
     assert status == 200

@@ -388,3 +388,56 @@ export function productSearchUrl(kind, query) {
   if (!query) return null;
   return kind === 'issue' ? `/issues/?jql=${encodeURIComponent(query)}` : `/wiki/search?cql=${encodeURIComponent(query)}`;
 }
+
+/**
+ * The law timeline across the register: every date on which saved systems' duties apply, with the systems and
+ * the number of duties that start that day. Uses each saved result's full list of dates (dutyDates); results saved
+ * before that list existed only know their next date, and `partial` says so.
+ */
+export function registerTimeline(jira, confluence, today = new Date().toISOString().slice(0, 10)) {
+  const valid = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d ?? ''));
+  const systems = [
+    ...(jira?.ok ? (jira.issues ?? []).map((i) => ({ name: i.key, dates: i.dutyDates, next: i.nextDeadline })) : []),
+    ...(confluence?.ok ? (confluence.pages ?? []).map((p) => ({ name: p.title || `Page ${p.id}`, dates: p.dutyDates, next: p.nextDeadline })) : []),
+  ].map((s) => Array.isArray(s.dates)
+    ? { name: s.name, full: true, dates: s.dates.filter((d) => valid(d?.date)).map((d) => ({ date: d.date, count: Number(d.count) || 0 })) }
+    : { name: s.name, full: false, dates: valid(s.next) ? [{ date: s.next, count: null }] : [] });
+  const byDate = new Map();
+  for (const system of systems) {
+    for (const { date, count } of system.dates) {
+      const row = byDate.get(date) ?? { date, systems: [], duties: 0, dutiesKnown: true };
+      if (!row.systems.includes(system.name)) row.systems.push(system.name);
+      if (count === null) row.dutiesKnown = false; else row.duties += count;
+      byDate.set(date, row);
+    }
+  }
+  const dayMs = 86_400_000;
+  const dates = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)).map((row) => ({
+    ...row,
+    days: Math.round((Date.parse(`${row.date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / dayMs),
+  }));
+  return { dates, systems: systems.length, dated: systems.filter((s) => s.dates.length).length, partial: systems.some((s) => !s.full && s.dates.length) };
+}
+
+/**
+ * The register as it stands on one day: how many systems already have duties that apply, how many duties, and
+ * the next date on which more start. `asOf` is a yyyy-mm-dd day; dates on or before it apply.
+ */
+export function timelineAsOf(timeline, asOf) {
+  const dates = timeline?.dates ?? [];
+  const applying = dates.filter((d) => d.date <= asOf);
+  const systems = new Set(applying.flatMap((d) => d.systems));
+  const upcoming = dates.find((d) => d.date > asOf) ?? null;
+  return {
+    asOf,
+    systems: systems.size,
+    duties: applying.reduce((sum, d) => sum + d.duties, 0),
+    dutiesKnown: applying.every((d) => d.dutiesKnown),
+    next: upcoming ? {
+      date: upcoming.date,
+      days: Math.round((Date.parse(`${upcoming.date}T00:00:00Z`) - Date.parse(`${asOf}T00:00:00Z`)) / 86_400_000),
+      systems: upcoming.systems,
+      duties: upcoming.dutiesKnown ? upcoming.duties : null,
+    } : null,
+  };
+}
