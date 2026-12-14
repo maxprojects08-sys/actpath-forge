@@ -143,8 +143,9 @@ Write half, same day after an org admin connected the connector (Atlassian Admin
 Connectors, Add connector, "ActPath EU AI Act findings"): Publish answered "Published to Teamwork Graph", the Forge
 log showed "Teamwork Graph connection created; 1 active.", and Rovo search with the "ActPath EU AI Act findings"
 filter returned the document "EU AI Act: PLAT-33511 is HIGH…". Withdraw answered "The finding was removed from
-Teamwork Graph." The admin dialog notes that the connector declares no capabilities ("Competencias"); the manifest
-could declare them later. The Rovo ActPath agent on `PLAT-33511` used the epic, the comment and the linked page and answered High-risk
+Teamwork Graph." The admin dialog then said the connector declared no capabilities, so the manifest now declares
+them (`replicatesPermissions: false`, `syncFidelity: upsert`, `supportsIncrementalSync: false`): findings are pushed
+one at a time on Publish, are visible to the whole workspace, and are replaced or deleted by key. The Rovo ActPath agent on `PLAT-33511` used the epic, the comment and the linked page and answered High-risk
 (Article 6(2), Annex III 4(a)) for the provider role, with 20 duties and the 2027-12-02 deadline, without asking a
 follow-up question. The issue panel on the story text alone still asks the role question, which is the gap the
 Teamwork Graph context closes.

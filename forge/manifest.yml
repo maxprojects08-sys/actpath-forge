@@ -364,6 +364,12 @@ modules:
         dark: https://actpath-forge-api.vercel.app/forge/static/icons/actpath.svg
       objectTypes:
         - atlassian:document
+      # Shown to the org admin before connecting. Findings are pushed one at a time when someone publishes,
+      # visible to the whole workspace (see docs/PRIVACY.md), and replaced or deleted by key.
+      capabilities:
+        replicatesPermissions: false
+        syncFidelity: upsert
+        supportsIncrementalSync: false
       datasource:
         onConnectionChange:
           function: twg-connection-fn
