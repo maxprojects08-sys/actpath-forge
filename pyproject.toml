@@ -1,5 +1,5 @@
 # Vercel's Python runtime installs [project].dependencies when pyproject.toml exists,
-# so the API-only runtime is declared here (Streamlit stays out of the serverless bundle).
+# so the API-only runtime is declared here.
 [project]
 name = "actpath"
 version = "1.0.0"
@@ -12,10 +12,10 @@ dependencies = [
   "uvicorn==0.56.0",
 ]
 
-# `pip install -e .` uses setuptools; the repository root also holds api/, web/, data/ and scripts/,
+# `pip install -e .` uses setuptools; the repository root also holds api/, data/, forge/ and scripts/,
 # so automatic flat-layout discovery refuses to guess. Only the `actpath` library is a package.
 # No [build-system] table on purpose: Vercel's Python runtime keeps treating this file as a plain
-# dependency list (deploy/vercel-api/build.sh excludes it entirely).
+# dependency list .
 [tool.setuptools.packages.find]
 include = ["actpath", "actpath.*"]
 
@@ -38,7 +38,7 @@ check_untyped_defs = true
 testpaths = ["tests"]
 norecursedirs = [".git", ".venv", ".venv311", "work"]
 markers = [
-  "slow: full graph builds, whole-app Streamlit runs and full evaluation sweeps (> ~5 s); run with `pytest -m slow`",
+  "slow: full graph builds and full evaluation sweeps (> ~5 s); run with `pytest -m slow`",
 ]
 # Fast by default (about a minute); CI also runs `pytest -m slow`.
 addopts = "-m 'not slow'"

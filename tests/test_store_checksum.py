@@ -1,4 +1,4 @@
-"""data/ai_act.rl.sha256 is the published SHA-256 of the shipped Relate store; setup.sh/setup.ps1 check it."""
+"""data/ai_act.rl.sha256 is the published SHA-256 of the shipped Relate store; CI checks it."""
 
 from __future__ import annotations
 
@@ -24,8 +24,3 @@ def test_published_store_checksum_matches_the_committed_store() -> None:
     assert digest == expected, "data/ai_act.rl changed: run `cd data && sha256sum ai_act.rl > ai_act.rl.sha256`"
 
 
-def test_setup_scripts_read_the_published_checksum() -> None:
-    for script in ("setup.sh", "setup.ps1"):
-        text = (ROOT / script).read_text(encoding="utf-8")
-        assert "ai_act.rl.sha256" in text
-        assert "?mode=judge" in text

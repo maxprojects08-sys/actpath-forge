@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from streamlit.testing.v1 import AppTest
 
 from actpath.audit import run_audit
 from actpath.audit_types import AuditProfile
@@ -25,16 +24,3 @@ def test_current_high_risk_result_exposes_the_native_omnibus_path() -> None:
     assert any(edge["type"] == "SUPERSEDED_BY" for edge in impact["path"]["relationships"])
 
 
-def test_screening_displays_original_and_current_deadlines() -> None:
-    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=90).run(timeout=90)
-    picker = next(item for item in app.selectbox if item.label == "Choose a demo scenario")
-    picker.set_value("Recruitment screening")
-    app.run(timeout=90)
-    next(button for button in app.button if button.label == "Load demo result").click()
-    app.run(timeout=90)
-
-    assert not app.exception
-    assert any(item.value == "What changed with the 2026 Digital Omnibus" for item in app.subheader)
-    metrics = {item.label: item.value for item in app.metric}
-    assert metrics["Original deadline"] == "2 August 2026"
-    assert metrics["Current deadline"] == "2 December 2027"

@@ -6,12 +6,10 @@ from types import SimpleNamespace
 
 import pytest
 import relate
-from streamlit.testing.v1 import AppTest
 
 from actpath.agent import ask_actpath, plan_with_optional_llm, read_agent_session
 
 SOURCE = Path(__file__).resolve().parents[1] / "data" / "ai_act.json"
-APP_FILE = SOURCE.parents[1] / "app.py"
 
 
 def test_ask_actpath_routes_offline_and_persists_session_trajectory(
@@ -134,20 +132,3 @@ def test_failed_agent_tool_call_is_recorded_as_rolled_back(monkeypatch, tmp_path
         assert connection.execute("MATCH (:LegalRef) RETURN count(*) AS n").single()["n"] == 0
 
 
-@pytest.mark.slow
-def test_ask_actpath_tab_runs_a_legal_date_question_and_renders_saved_trajectory():
-    app = AppTest.from_file(APP_FILE, default_timeout=60).run(timeout=60)
-    agent_tab = next(tab for tab in app.tabs if tab.label == "Ask ActPath")
-
-    agent_tab.text_input(key="agent_question_input").set_value(
-        "What are the dates for Annex III point 4(a)?"
-    )
-    app.run(timeout=60)
-    agent_tab = next(tab for tab in app.tabs if tab.label == "Ask ActPath")
-    agent_tab.button[0].click()
-    app.run(timeout=60)
-
-    assert not app.exception
-    assert any("read_only_explorer" in element.value for element in app.success)
-    assert any("trajectory" in element.value.casefold() for element in app.subheader)
-    assert any("Stored in" in element.value for element in app.caption)

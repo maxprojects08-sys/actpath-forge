@@ -24,7 +24,7 @@ jobs:
       - name: Validate legal graph integrity
         run: python scripts/validate_graph.py
       - name: Ruff lint
-        run: python -m ruff check actpath api scripts tests app.py
+        run: python -m ruff check actpath api scripts tests
       - name: Forge classify endpoint tests
         run: python -m pytest -q tests/test_forge_api.py
       - name: Full engine and API test suite (slow tests deselected)

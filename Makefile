@@ -2,9 +2,9 @@ PYTHON ?= python
 
 .PHONY: setup judge verify test test-slow eval forge-test forge-deploy
 
-# One command: venv, requirements, store SHA-256 check, web build, then API + web app (see README "One command").
+# Python environment for the engine and the classify API.
 setup:
-	./setup.sh
+	$(PYTHON) -m pip install -r requirements.txt -r requirements-api.txt
 
 # Read-only judge smoke: store hash, layer counts and three timed headline Cypher queries (< 30 s).
 judge:
