@@ -3,7 +3,7 @@
 // The saved verdict, its label and any review stay as they were until a person saves again: the app never
 // changes a recorded decision on its own, it only says that the decision may be out of date.
 import { buildRequest, classify } from './actpath.js';
-import { isStale, textHash } from './integrity.js';
+import { fingerprint, isStale, textHash } from './integrity.js';
 import { asAppJira, readIssue, readReviewRecord, readSavedResult, writeSavedResult } from './jira.js';
 import { reviewIndex } from './review.js';
 import { readPage } from './confluence.js';
@@ -47,7 +47,8 @@ export async function recheck(text, saved, hash, { classifyFn = classify, today 
 export async function nextSavedValue(saved, text, deps = {}) {
   if (!saved?.riskLabel || !saved.textHash) return null; // nothing saved, or saved before fingerprints existed
   const hash = textHash(text);
-  if (!isStale(saved, hash)) {
+  // An edit of case, punctuation or spacing only (same textKey) is editorial: the result and its review still count.
+  if (!isStale(saved, fingerprint(text))) {
     // Edited back to the saved text: the result counts again.
     if (!saved.stale) return null;
     return { ...saved, stale: false, freshness: 'current', staleSince: null, recheck: null };
@@ -83,7 +84,7 @@ export async function onIssueUpdated(event, deps = {}) {
     let next = await nextSavedValue(saved, issue.text, deps);
     if (!next) return { done: false, reason: 'up to date' };
     // Keep the searchable review state (aiActReview) in step: an edit makes a review stale, undoing it restores it.
-    next = { ...next, reviewState: reviewIndex(next, await readReviewRecord(key, request), textHash(issue.text)) };
+    next = { ...next, reviewState: reviewIndex(next, await readReviewRecord(key, request), fingerprint(issue.text)) };
     await writeSavedResult(key, next, request);
     await recordDecision('issue', issue.id ?? event.issue.id, editDecision(next));
     return { done: true, key, stale: next.stale, recheck: next.recheck };
@@ -119,6 +120,6 @@ export async function onPageUpdated(event, deps = {}) {
 export function freshnessFor(saved, text) {
   if (!saved?.riskLabel) return null;
   const hash = textHash(text);
-  const stale = isStale(saved, hash);
+  const stale = isStale(saved, fingerprint(text));
   return { stale, staleSince: stale ? (saved.staleSince ?? null) : null, recheck: stale && saved.recheck?.textHash === hash ? saved.recheck : null };
 }

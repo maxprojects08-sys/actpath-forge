@@ -175,6 +175,13 @@ test('a page edited after its result was saved says so, and saving again clears 
   assert.doesNotMatch(text(), /changed after the result was saved/);
 });
 
+test('a re-check that keeps the verdict says so', async () => {
+  globalThis.__pageState = { ok: true, saved: { riskLabel: 'HIGH-RISK', classifiedOn: '2026-12-01' }, freshness: { stale: true, recheck: { status: 'classified', riskLabel: 'HIGH-RISK', changed: false } } };
+  const { text } = await renderWith({ ok: true, result: fixture('classified-high-risk') });
+  globalThis.__pageState = undefined;
+  assert.match(text(), /re-check of the new text gives the same verdict \(High-risk\)/);
+});
+
 test('a failed save shows an error box with its own retry, and the retry saves', async () => {
   const result = fixture('classified-minimal');
   let attempts = 0;

@@ -27,7 +27,7 @@ test('separation of duties: the reporter and the saver may not review; others ma
 
 test('a review records who, when, the verdict, the text hash and whether it was independent', () => {
   const r = reviewRecord({ saved, reviewerId: 'colleague', reporterId: 'reporter', hash, at: '2026-12-14T14:00:00Z' });
-  assert.deepEqual({ ...r }, { reviewer: 'colleague', reviewedAt: '2026-12-14T14:00:00Z', riskLabel: 'HIGH-RISK', plainLabel: saved.plainLabel, classifiedOn: '2026-12-14', textHash: hash, independent: true, note: null });
+  assert.deepEqual({ ...r }, { reviewer: 'colleague', reviewedAt: '2026-12-14T14:00:00Z', riskLabel: 'HIGH-RISK', plainLabel: saved.plainLabel, classifiedOn: '2026-12-14', textHash: hash, textKey: null, independent: true, note: null });
   assert.equal(reviewRecord({ saved, reviewerId: 'saver', reporterId: 'reporter', hash }).independent, false);
 });
 
@@ -113,4 +113,18 @@ test('Mark reviewed calls the resolver and reloads', async () => {
   const button = tree.root.find((n) => n.type === 'Button');
   await act(async () => { await button.props.onClick(); });
   assert.deepEqual(calls.map((c) => c[0]), ['reviewState', 'markReviewed', 'reviewState']);
+});
+
+test('editorial edits (case, punctuation, spacing) keep a review; a changed word or number does not', async () => {
+  const { fingerprint, isStale } = await import('../src/integrity.js');
+  const text = 'CV ranker\n\nWe use a vendor AI that ranks job applicants (top 10).';
+  const review = reviewRecord({ saved, reviewerId: 'colleague', reporterId: 'reporter', hash: fingerprint(text) });
+  assert.equal(review.textKey, fingerprint(text).textKey);
+  const status = (t) => reviewStatus({ saved, review, currentHash: fingerprint(t) }).state;
+  assert.equal(status('cv ranker - we use a vendor AI, that ranks job applicants: top 10'), 'reviewed');
+  assert.equal(status('CV ranker\n\nWe use a vendor AI that ranks job applicants (top 20).'), 'stale');
+  assert.equal(status('CV ranker\n\nWe do not use a vendor AI that ranks job applicants (top 10).'), 'stale');
+  // A record without a textKey (saved before this change) keeps the strict rule.
+  assert.equal(isStale({ textHash: textHash(text) }, fingerprint(text.toLowerCase())), true);
+  assert.equal(isStale({ textHash: textHash(text) }, textHash(text.toLowerCase())), true);
 });

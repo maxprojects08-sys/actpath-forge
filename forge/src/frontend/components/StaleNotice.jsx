@@ -12,9 +12,12 @@ export function StaleNotice({ freshness, saved, target }) {
   const thing = target === 'issue' ? 'work item' : 'page';
   const savedOn = formatDate(saved.classifiedOn) ?? saved.classifiedOn;
   const recheck = freshness.recheck;
-  const changed = recheck?.status === 'classified' && recheck.changed
-    ? ` A re-check of the new text says ${riskStyle(recheck.riskLabel).short} instead.`
-    : '';
+  // What the automatic re-check of the new text said: a different verdict, or the same one (then saving again only
+  // records that the edit did not change the outcome).
+  const changed = recheck?.status !== 'classified' ? ''
+    : recheck.changed
+      ? ` A re-check of the new text says ${riskStyle(recheck.riskLabel).short} instead.`
+      : ` A re-check of the new text gives the same verdict (${riskStyle(recheck.riskLabel).short}).`;
   return (
     <SectionMessage appearance="warning" title={`This ${thing} changed after the result was saved`} testId="actpath-stale">
       <Text>{`The saved ${riskStyle(saved.riskLabel).short} result${savedOn ? ` from ${savedOn}` : ''} was for an earlier version of the text, so it no longer counts as evidence.${changed} The check below reads the text as it is now: save it again to update the record.`}</Text>
