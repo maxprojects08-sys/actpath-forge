@@ -32,6 +32,18 @@ modules:
       title: AI Act register
       icon: resource:icons;actpath.svg
 
+  # The same register inside Confluence. Forge cannot call one product as the user from a module of the other, so
+  # each register lists its own product and links to the other one.
+  confluence:globalPage:
+    - key: actpath-register-wiki
+      resource: register
+      resolver:
+        function: ui-resolver
+      render: native
+      title: AI Act register
+      route: ai-act-register
+      icon: resource:icons;actpath.svg
+
   confluence:contentProperty:
     - key: actpath-page-property
       propertyKey: actpath_classification

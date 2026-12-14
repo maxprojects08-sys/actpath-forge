@@ -38,7 +38,8 @@ async function render(answer) {
 test('the register lists work items and pages with links, totals and the queries to find them', async () => {
   const { r, text } = await render(() => ({ ok: true, jira, confluence }));
   const page = text();
-  assert.match(page, /AI Act register/);
+  // Jira shows the page title itself, so the Jira register has no title of its own.
+  assert.doesNotMatch(page, /AI Act register/);
   const links = r.root.findAll((n) => n.type === 'Link').map((l) => l.props.href);
   assert.deepEqual(links.filter((h) => !h.includes('?')), ['/browse/AI-1', '/browse/AI-2', '/wiki/spaces/CS/pages/11']);
   assert.deepEqual(links.filter((h) => h.includes('?')).map((h) => h.split('?')[0]), ['/issues/', '/wiki/search']);
@@ -46,7 +47,13 @@ test('the register lists work items and pages with links, totals and the queries
   assert.match(page, /High-risk/);
   assert.match(page, /2 Dec 2027/);
   const tables = r.root.findAll((n) => n.type === 'DynamicTable');
-  assert.deepEqual(tables.map((t) => t.props.caption), ['Jira work items', 'Confluence pages']);
+  assert.equal(tables.length, 2);
+});
+
+test('in Confluence the register has its own title and lists pages first', async () => {
+  const { text } = await render(() => ({ ok: true, home: 'confluence', jira, confluence }));
+  assert.match(text(), /^AI Act register/);
+  assert.ok(text().indexOf('Confluence pages 1 page') < text().indexOf('Jira work items 2 work items'));
 });
 
 test('filtering by risk asks the resolver for that level only', async () => {
@@ -81,4 +88,11 @@ test('the register search narrows both tables by name, and each table sorts by i
   await act(async () => { field.props.onChange({ target: { value: '' } }); });
   const links = r.root.findAll((n) => n.type === 'Link').map((l) => l.props.href);
   assert.ok(links.includes(`/issues/?jql=${encodeURIComponent(jira.jql)}`));
+});
+
+test('a product the register cannot read from here links to that product\'s register instead of an error', async () => {
+  const { r, text } = await render(() => ({ ok: true, home: 'jira', jira: { ok: true, jql: 'q', counts: {}, issues: [] }, confluence: { ok: false, code: 'other_product', link: '/wiki/apps/a/b/ai-act-register', error: 'x' } }));
+  assert.doesNotMatch(text(), /not available/);
+  assert.match(text(), /Open the register in Confluence/);
+  assert.equal(r.root.findAll((n) => n.type === 'Link' && n.props.href === '/wiki/apps/a/b/ai-act-register').length, 1);
 });

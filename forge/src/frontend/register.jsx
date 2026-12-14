@@ -1,4 +1,4 @@
-// AI Act register (Jira global page): every AI system the teams have checked, across Jira work items and
+// AI Act register (Jira and Confluence global pages): every AI system the teams have checked, across Jira work items and
 // Confluence design pages, most serious first, with the query to find them again.
 import React, { useCallback, useEffect, useState } from 'react';
 import ForgeReconciler, {
@@ -59,6 +59,16 @@ function rowsFor(items, kind) {
 /** @param {{ title: string, source: any, kind: 'issue' | 'page', query: string | null, howTo: string, search?: string }} props */
 function SourceSection({ title, source, kind, query, howTo, search = '' }) {
   if (!source) return null;
+  if (!source.ok && source.code === 'other_product') {
+    return (
+      <SectionMessage appearance="information" title={title} testId={`actpath-register-other-${kind}`}>
+        <Stack space="space.100">
+          <Text>{`${title} are listed in the ${kind === 'issue' ? 'Jira' : 'Confluence'} version of this register.`}</Text>
+          {source.link ? <Link href={source.link}>{kind === 'issue' ? 'Open the register in Jira' : 'Open the register in Confluence'}</Link> : null}
+        </Stack>
+      </SectionMessage>
+    );
+  }
   if (!source.ok) {
     return (
       <SectionMessage appearance="warning" title={`${title}: not available`}>
@@ -77,7 +87,7 @@ function SourceSection({ title, source, kind, query, howTo, search = '' }) {
         <Lozenge>{search.trim() ? `${items.length} of ${all?.length ?? 0}` : plural(items?.length ?? 0, kind === 'issue' ? 'work item' : 'page')}</Lozenge>
       </Inline>
       {items?.length ? (
-        <DynamicTable caption={title} head={HEAD(kind === 'issue' ? 'Work item' : 'Page')} rows={rowsFor(items, kind)} rowsPerPage={10} />
+        <DynamicTable head={HEAD(kind === 'issue' ? 'Work item' : 'Page')} rows={rowsFor(items, kind)} rowsPerPage={10} />
       ) : all?.length ? (
         <Text color="color.text.subtle">{`No ${noun} match “${search.trim()}”.`}</Text>
       ) : (
@@ -132,11 +142,22 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
   const choose = onChoose;
   const [search, setSearch] = useState('');
   const summary = data?.ok ? registerSummary(data.jira, data.confluence) : { total: 0, levels: [] };
+  const confluenceSection = data?.ok ? (
+    <SourceSection
+      title="Confluence pages"
+      kind="page"
+      source={data.confluence}
+      query={risk ? `actpathRisk = "${risk}"` : (data.confluence?.cql ?? null)}
+      howTo='Open a design page, use "EU AI Act check" in the byline and choose "Save to page".'
+      search={search}
+    />
+  ) : null;
 
   return (
     <Stack space="space.300">
       <Stack space="space.075">
-        <Heading as="h1" size="large">AI Act register</Heading>
+        {/* Jira already shows the page title above a global page; Confluence does not. */}
+        {data?.home === 'confluence' ? <Heading as="h1" size="large">AI Act register</Heading> : null}
         <Text>Every AI system your teams have checked with ActPath, across Jira work items and Confluence design pages. Most serious first.</Text>
       </Stack>
 
@@ -178,6 +199,7 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
       {!loading && data && !data.ok ? <ErrorState message={data.error} onRetry={onRetry} /> : null}
       {!loading && data?.ok ? (
         <Stack space="space.400">
+          {data.home === 'confluence' ? confluenceSection : null}
           <SourceSection
             title="Jira work items"
             kind="issue"
@@ -186,14 +208,7 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
             howTo='Open a work item that describes an AI system, run "EU AI Act check" and choose "Save to work item".'
             search={search}
           />
-          <SourceSection
-            title="Confluence pages"
-            kind="page"
-            source={data.confluence}
-            query={risk ? `actpathRisk = "${risk}"` : (data.confluence?.cql ?? null)}
-            howTo='Open a design page, use "EU AI Act check" in the byline and choose "Save to page".'
-            search={search}
-          />
+          {data.home === 'confluence' ? null : confluenceSection}
         </Stack>
       ) : null}
 

@@ -293,3 +293,13 @@ test('non-English text is still checked, with a notice for the panel', async () 
   assert.equal(out.ok, true);
   assert.deepEqual(out.notices, ['non_english']);
 });
+
+test('registerLinks reads the app and environment from the module localId', () => {
+  const app = 'fd6b7919-80d6-43ce-a303-01f0496311c2';
+  const env = '20d03d6a-b29e-4a2c-b486-6f3c2369ca39';
+  assert.deepEqual(handlers.registerLinks(`ari:cloud:ecosystem::extension/${app}/${env}/static/actpath-register`), {
+    jira: `/jira/apps/${app}/${env}`,
+    confluence: `/wiki/apps/${app}/${env}/ai-act-register`,
+  });
+  assert.deepEqual(handlers.registerLinks(undefined), { jira: null, confluence: null });
+});
