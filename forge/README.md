@@ -15,15 +15,25 @@ Built for Atlassian Codegeist 2026 (Apps for Business Teams).
 | `jira:issuePanel` | `actpath-issue-panel` | "EU AI Act check": checks the open work item when the panel opens; "Save to work item" |
 | `jira:entityProperty` | `actpath-issue-property` | Saved results searchable with JQL: `aiActRisk`, `aiActRole`, `aiActNextDeadline`, `aiActAnnexIii` |
 | `confluence:contentBylineItem` | `actpath-page-byline` | "EU AI Act check" on any page; after saving, the byline shows the risk level |
+| `jira:globalPage`, `confluence:globalPage` | `actpath-register`, `actpath-register-wiki` | "AI Act register": every classified work item or page, searchable and sortable |
 | `confluence:contentProperty` | `actpath-page-property` | Saved page results searchable with CQL: `actpathRisk`, `actpathRole`, `actpathNextDeadline` |
 | `rovo:agent` | `actpath-agent` | "ActPath EU AI Act" agent, prompt in `prompts/agent.md` |
-| `action` (x8) | see below | Shared by the agent and MCP |
-| `rovo:mcp` | `actpath-mcp` | The eight actions as MCP tools; skill in `skills/actpath-eu-ai-act/SKILL.md` |
+| `action` (x9) | see below | Shared by the agent and MCP |
+| `rovo:mcp` | `actpath-mcp` | The nine actions as MCP tools; skill in `skills/actpath-eu-ai-act/SKILL.md` |
 | `graph:connector` | `actpath-findings` | Publishes findings to Teamwork Graph as `atlassian:document` |
 
 Actions: `classify-ai-system`, `classify-jira-issue`, `classify-confluence-page`,
-`classify-jira-issue-with-context`, `compare-what-if`, `save-classification-to-issue`, `list-classified-issues`,
-`publish-finding-to-graph`.
+`classify-jira-issue-with-context`, `compare-what-if`, `export-obligations-checklist`, `save-classification-to-issue`,
+`list-classified-issues`, `publish-finding-to-graph`.
+
+## Codegeist 2026 prize requirements
+
+| Prize | Requirement (Codegeist 2026 rules) | Where this app meets it |
+| --- | --- | --- |
+| Apps for Business Teams | A Forge app with a manifest and at least one Forge module, built in the submission period, that installs from the install link | `manifest.yml`: Jira, Confluence, Rovo and Teamwork Graph modules; `forge install` from the install link |
+| Best Rovo Agent | Uses the `rovo:agent` (or `rovo:agentConnector`) module | `rovo:agent` `actpath-agent` with 9 actions, prompt `prompts/agent.md`, 15-conversation eval in `eval/conversations.json` |
+| Best App with Atlassian MCP | Exposes tools through the Atlassian MCP server with the `rovo:mcp` module | `rovo:mcp` `actpath-mcp` with the same 9 tools; `scripts/mcp-demo.mjs` calls them from an MCP client |
+| Best Teamwork Graph Integration | Connects data into the Teamwork Graph and/or consumes data from the Teamwork Graph API | Both: `classify-jira-issue-with-context` reads epics, links, comments, goals, pull requests and pages; `graph:connector` `actpath-findings` publishes findings as `atlassian:document` ([TEAMWORK_GRAPH.md](TEAMWORK_GRAPH.md)) |
 
 ## How it works
 
@@ -98,5 +108,6 @@ from the command line.
 
 ## The engine
 
-The engine, its evaluations and the legal graph live in the repository root. See the [root README](../README.md)
-for measured results and how to reproduce them.
+The engine (`actpath/`), the classify API (`api/`) and the legal graph (`data/`) live in the repository root;
+`tests/` holds their tests. The backend health check, `GET /api/health`, reports the graph version, the API
+version and the deployed commit and region.

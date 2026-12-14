@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import threading
 from pathlib import Path
@@ -9,6 +10,9 @@ from typing import Any, Iterator
 
 import pytest
 import relate
+
+# The API's per-client rate limit would throttle the suite's thousands of TestClient calls; test_api_guard.py tests it.
+os.environ.setdefault("ACTPATH_RATE_PER_MINUTE", "0")
 
 from scripts.build_graph import DEFAULT_DATABASE, DEFAULT_SOURCE, create_database
 from actpath.db import cached_reads, clear_read_connections

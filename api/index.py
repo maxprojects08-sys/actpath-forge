@@ -1,4 +1,4 @@
-"""Read-only HTTP API for ActPath; Streamlit remains the local interface."""
+"""HTTP API behind the ActPath Forge app: health, intake, screening and the compact Forge classify endpoint."""
 
 from __future__ import annotations
 
@@ -46,6 +46,7 @@ from actpath.api_models import (
     WhatIfResponse,
 )
 from actpath.audit import run_audit
+from api.guard import guard_request
 from actpath.db import cached_reads, read_connection
 from actpath.demos import DEMOS
 from actpath.evidence import decorate_screen, verify_claim
@@ -86,6 +87,12 @@ app.add_middleware(
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization"],
 )
+
+
+@app.middleware("http")
+async def guard(request: Request, call_next: Any) -> Any:
+    """Body size cap and per-client rate limit (see api/guard.py)."""
+    return await guard_request(request, call_next)
 
 
 @app.middleware("http")
@@ -382,6 +389,9 @@ def _screen_payload(
 async def validation_error_handler(_request: Request, exc: RequestValidationError) -> JSONResponse:
     error = exc.errors()[0] if exc.errors() else {}
     message = str(error.get("msg", "Invalid request."))
+    field = ".".join(str(part) for part in error.get("loc", ()) if part != "body")
+    if field:
+        message = f"{field}: {message}"
     return JSONResponse(status_code=422, content={"error": {"message": message}, "cypher_queries": 0})
 
 
@@ -421,7 +431,8 @@ def health() -> HealthResponse:
     database, _ = legal_graph_snapshot()
     graph = _graph_metadata(database)
     return HealthResponse(ok=True, **graph, relate_version=_relate_version(), api_version=API_VERSION,
-                          cypher_queries=1)
+                          commit=(os.getenv("VERCEL_GIT_COMMIT_SHA") or "")[:7] or None,
+                          region=os.getenv("VERCEL_REGION") or None, cypher_queries=1)
 
 
 @app.get("/api/demos", response_model=DemosResponse)

@@ -9,4 +9,6 @@ built from the official text, not from a language model.
 - `api/` is the classification API the app calls (`POST /api/forge/classify`), a FastAPI app deployed on Vercel.
 - `actpath/` and `data/` are the graph engine and the legal graph it reads.
 
+Prize requirements and where the app meets them: [forge/README.md](forge/README.md#codegeist-2026-prize-requirements).
+
 Legal information, not legal advice.
