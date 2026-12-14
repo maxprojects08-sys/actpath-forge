@@ -128,6 +128,7 @@ export async function listClassified({ projectKey, riskLabel } = {}) {
     const saved = issue.properties?.[PROPERTY_KEY] ?? {};
     return {
       key: issue.key,
+      id: issue.id ? String(issue.id) : null,
       summary: issue.fields?.summary,
       status: issue.fields?.status?.name,
       riskLabel: saved.riskLabel ?? null,
@@ -138,6 +139,9 @@ export async function listClassified({ projectKey, riskLabel } = {}) {
       classifiedOn: saved.classifiedOn ?? null,
       stale: saved.stale === true,
       recheck: saved.recheck ?? null,
+      articles: saved.articles ?? [],
+      dutyCount: saved.dutyCount ?? null,
+      textHash: saved.textHash ?? null,
     };
   });
   const counts = {};

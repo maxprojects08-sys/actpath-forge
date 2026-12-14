@@ -167,6 +167,10 @@ export async function listClassifiedPages({ riskLabel } = {}, call = asUser) {
       classifiedOn: saved?.classifiedOn ?? null,
       stale: saved?.stale === true,
       recheck: saved?.recheck ?? null,
+      annexIiiPoints: saved?.annexIiiPoints ?? null,
+      articles: saved?.articles ?? [],
+      dutyCount: saved?.dutyCount ?? null,
+      textHash: saved?.textHash ?? null,
     };
   }));
   const counts = {};

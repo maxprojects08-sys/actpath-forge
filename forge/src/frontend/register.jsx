@@ -6,7 +6,7 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import {
-  ErrorState, LoadingState, displayLabel, filterRegisterRows, formatDate, plural, productSearchUrl, registerSummary, riskRank, riskStyle, roleText, sortRegisterRows,
+  ErrorState, ExportEvidence, LoadingState, displayLabel, filterRegisterRows, formatDate, plural, productSearchUrl, registerSummary, riskRank, riskStyle, roleText, sortRegisterRows,
 } from './components/index.js';
 
 const tile = xcss({
@@ -100,7 +100,7 @@ function SourceSection({ title, source, kind, query, howTo, search = '' }) {
         <Inline space="space.100" shouldWrap alignBlock="center">
           <Text size="small" color="color.text.subtle">{'Find them again with '}<Code>{query}</Code></Text>
           {searchUrl && all?.length ? (
-            <Link href={searchUrl} openNewTab>{kind === 'issue' ? 'Open in Jira search (export to CSV there)' : 'Open in Confluence search'}</Link>
+            <Link href={searchUrl} openNewTab>{kind === 'issue' ? 'Open in Jira search' : 'Open in Confluence search'}</Link>
           ) : null}
         </Inline>
       ) : null}
@@ -190,6 +190,8 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
           {risk ? `Showing ${riskStyle(risk).short} only` : 'Showing all levels'}
         </Text>
       </Inline>
+
+      {data?.ok && summary.total > 0 ? <ExportEvidence key={risk ?? 'all'} riskLabel={risk} /> : null}
 
       <Stack space="space.050">
         <Label labelFor="actpath-register-search">Search by name</Label>

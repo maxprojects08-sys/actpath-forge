@@ -420,10 +420,18 @@ modules:
       handler: index.classifyJiraIssueWithContext
     - key: publish-finding-fn
       handler: index.publishFindingToGraph
+    - key: evidence-download-fn
+      handler: index.evidenceDownload
     - key: issue-edited-fn
       handler: index.onIssueUpdated
     - key: page-edited-fn
       handler: index.onPageUpdated
+  # Evidence export from the AI Act register: serves the CSV a user prepared, by a short-lived random token.
+  webtrigger:
+    - key: actpath-evidence-download
+      function: evidence-download-fn
+      response:
+        type: dynamic
   # Auto re-check on edit: a saved result whose text changed is marked stale and the new text is checked again.
   trigger:
     - key: actpath-issue-edited

@@ -13,3 +13,4 @@ export { useClassification } from './useClassification.js';
 export * from './model.js';
 export { StaleNotice } from './StaleNotice.jsx';
 export { DecisionLog, entryLine } from './DecisionLog.jsx';
+export { ExportEvidence } from './ExportEvidence.jsx';
