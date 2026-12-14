@@ -18,6 +18,24 @@ const ENGLISH_WORDS = new Set([
   'our', 'from', 'or', 'an', 'will', 'which', 'who', 'their', 'they', 'uses', 'use', 'used', 'its', 'can', 'not',
 ]);
 
+const AI_WORDS = String.raw`(?:ai|a\.i\.|artificial intelligence|machine[- ]learning|ml|deep learning|neural networks?|llms?|large language models?)`;
+// Same signals as the backend (api/forge.py NO_AI_SIGNAL): the text says outright that no AI is used.
+const NO_AI = new RegExp([
+  String.raw`\bno\s+(?:${AI_WORDS}\s+)?(?:models?|algorithms?)\s+(?:is|are|was|were)\s+(?:used|involved)\b`,
+  String.raw`\bno\s+${AI_WORDS}\b(?!\s+(?:act|literacy|regulation|office))`,
+  String.raw`\b(?:does|do|did|will)\s*(?:not|n't)\s+(?:use|involve|rely on|contain|include)\s+(?:any\s+)?(?:an?\s+)?${AI_WORDS}\b`,
+  String.raw`\bwithout\s+(?:any\s+|using\s+)?${AI_WORDS}\b`,
+  String.raw`\bnot\s+(?:an?\s+)?ai(?:\s+system|-based|\s+based|\s+tool)?\b`,
+  String.raw`\bnon-ai\b`,
+  String.raw`\brules?\s+(?:defined|written|set)\s+(?:only|solely|entirely)\s+by\s+(?:people|humans|us|our team|staff)\b`,
+].join('|'), 'i');
+
+/** The words where the text says no AI is used ("No AI model is used"), or null. */
+export function saysNoAi(text) {
+  const found = NO_AI.exec(String(text ?? ''));
+  return found ? found[0] : null;
+}
+
 /** True when the text mentions an AI or automated system in any common way. */
 export function mentionsAiSystem(text) {
   const t = String(text ?? '').toLowerCase();
