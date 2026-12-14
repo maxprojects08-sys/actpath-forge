@@ -229,3 +229,11 @@ test('searchable review state: an edit makes a valid review stale, and undoing t
   assert.equal(written.stale, false);
   assert.equal(written.reviewState, 'current');
 });
+
+test('an editorial edit (case, punctuation, spacing) does not mark a result stale', async () => {
+  const { fingerprint } = await import('../src/integrity.js');
+  const saved = { riskLabel: 'HIGH-RISK', ...fingerprint(OLD) };
+  assert.equal(await nextSavedValue(saved, 'cv ranker: we use a vendor AI, that ranks job applicants'), null);
+  assert.equal((await nextSavedValue(saved, 'CV ranker. We use a vendor AI that ranks job applicants weekly.', { classifyFn: async () => classified('HIGH-RISK') })).stale, true);
+  assert.equal(freshnessFor(saved, 'CV RANKER -- we use a vendor AI that ranks job applicants!').stale, false);
+});

@@ -2,7 +2,7 @@
 import api, { route } from '@forge/api';
 import { adfToText, describe } from './text.js';
 import { ActPathError, commentAdf, issueProperty, labelFor } from './actpath.js';
-import { textHash } from './integrity.js';
+import { textHash, textKey } from './integrity.js';
 import { REVIEW_PROPERTY, reviewIndex, reviewStatus } from './review.js';
 import { recordDecision } from './decisions.js';
 
@@ -87,11 +87,11 @@ export async function saveResult(issue, result, request, { savedBy = null } = {}
   if (result.status !== 'classified') throw new ActPathError('Answer the open question before saving a result.', 400);
   const key = issue.key;
   // textHash: which text this result is for, so an edit afterwards marks it stale (see freshness.js).
-  const value = { ...issueProperty(result, request), textHash: textHash(issue.text), freshness: 'current' };
+  const value = { ...issueProperty(result, request), textHash: textHash(issue.text), textKey: textKey(issue.text), freshness: 'current' };
   // Who saved it: the human review must come from someone else (separation of duties, see review.js).
   if (savedBy) value.savedBy = savedBy;
   // Searchable review state (aiActReview): a review of the same verdict and text still counts after a re-save.
-  value.reviewState = reviewIndex(value, await readReviewRecord(key), value.textHash);
+  value.reviewState = reviewIndex(value, await readReviewRecord(key), { textHash: value.textHash, textKey: value.textKey });
   await json(await api.asUser().requestJira(route`/rest/api/3/issue/${key}/properties/${PROPERTY_KEY}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },

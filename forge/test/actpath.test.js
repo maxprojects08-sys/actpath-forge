@@ -174,3 +174,12 @@ test('the app key header is sent only when the encrypted Forge variable is set',
   assert.deepEqual(keyHeader({ ACTPATH_API_KEY: '  ' }), {});
   assert.deepEqual(keyHeader({ ACTPATH_API_KEY: 'k1' }), { 'X-ActPath-Key': 'k1' });
 });
+
+test('forAgent tells the agent when the text negates, removes or quotes the AI practice', () => {
+  const result = { status: 'classified', verdict: { label: 'PROHIBITED' }, system: {} };
+  const out = forAgent(result, { kind: 'text' }, { description: 'The emotion recognition feature for employees was removed in v2.' });
+  assert.deepEqual(out.notices, ['not_real_use']);
+  assert.match(out.realUseNote, /ask whether the system really does/);
+  const plain = forAgent(result, { kind: 'text' }, { description: 'The AI detects the emotions of employees on camera.' });
+  assert.equal(plain.notices, undefined);
+});

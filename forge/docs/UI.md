@@ -18,7 +18,12 @@ Every panel is in exactly one state, decided by `viewState()` in `components/mod
 | error | the API or Forge failed | what happened, and "Try again" when retrying can help |
 
 Banners above a question or result: a warning when the text does not look like English (notice `non_english`, from
-`src/screening.js`; the text is still checked), and for PROHIBITED or POSSIBLY PROHIBITED verdicts a red Article 5
+`src/screening.js`; the text is still checked; texts of 6 to 11 words count as non-English only when they have no
+common English word and at least two common Catalan, Spanish, French, German, Italian, Portuguese or Dutch ones), a
+"Check what this text says the AI really does" warning when the text says the AI is not used, was removed or turned
+down, is hypothetical or a joke, or quotes the law, a customer or a vendor (notice `not_real_use`; the classifier can
+read a named practice as real, so "the emotion recognition feature was removed" could otherwise show as prohibited
+with no hint; the Rovo and MCP actions get the same notice with `realUseNote`), and for PROHIBITED or POSSIBLY PROHIBITED verdicts a red Article 5
 warning that the practice is banned in the EU since 2 February 2025. The screening heuristics run only for the panels;
 the Rovo and MCP actions send the text as given.
 
@@ -66,7 +71,10 @@ possible; it approximates UI Kit and is not a substitute for screenshots from a 
   rewrites a decision on its own. The panel opens with a warning ("This work item changed after the result was
   saved", plus what the re-check says if it differs), the register shows an "Edited since" tag, and
   `aiActFreshness = "stale"` (JQL) or `actpathFreshness = "stale"` (CQL) finds them all. Saving again clears it;
-  editing back to the saved text clears it too. The panel also compares fingerprints when it opens, so the warning
+  editing back to the saved text clears it too. Editorial edits do not count: each result and review also keeps a looser fingerprint
+  (`textKey`: case, punctuation and spacing ignored, every word and number kept), so fixing "Ranks CVs." to
+  "ranks CVs" keeps the result and its review, while changing a word or a number does not. When the re-check of an
+  edited text gives the same verdict, the warning says so ("gives the same verdict"), and saving again records it. The panel also compares fingerprints when it opens, so the warning
   shows even before the trigger has run. The trigger re-check reads the item's own text only (Teamwork Graph needs
   a user), so the panel's own check stays the reference.
 - **Decision log with Verify.** Every save, edit after a save and review adds an entry to a hash-chained log in

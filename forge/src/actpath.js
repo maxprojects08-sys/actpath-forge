@@ -2,7 +2,7 @@
 import { fetch } from '@forge/api';
 import { kvs } from '@forge/kvs';
 import { createHash } from 'node:crypto';
-import { looksEnglish } from './screening.js';
+import { looksEnglish, mayNotDescribeRealUse } from './screening.js';
 
 export const API_ORIGIN = 'https://actpath-forge-api.vercel.app';
 // UI resolvers get 25 s in total, so a first try and one retry must fit inside it.
@@ -306,6 +306,11 @@ export const NON_ENGLISH_NOTE = 'This text does not look like English. ActPath r
   + 'and this result must not be presented as final. Tell the user, then call classify-ai-system with a faithful English '
   + 'translation of the description (add and drop nothing) and present that result instead.';
 
+export const NOT_REAL_USE_NOTE = 'This text says that something is not used, was removed or turned down, is hypothetical, or it '
+  + 'quotes someone else. The classifier can read a practice named in the text as if the system does it. Before presenting '
+  + 'the result, tell the user this and ask whether the system really does what the verdict relies on; if not, classify a '
+  + 'description of only what the system does today.';
+
 export function forAgent(result, source, request, { text } = {}) {
   const known = request ? confirmedFacts(request) : null;
   const out = {
@@ -318,6 +323,10 @@ export function forAgent(result, source, request, { text } = {}) {
   if (read && !looksEnglish(read)) {
     out.notices = ['non_english'];
     out.languageNote = NON_ENGLISH_NOTE;
+  }
+  if (read && mayNotDescribeRealUse(read)) {
+    out.notices = [...(out.notices ?? []), 'not_real_use'];
+    out.realUseNote = NOT_REAL_USE_NOTE;
   }
   if (result.status === 'needs_input') {
     out.question = known && result.question

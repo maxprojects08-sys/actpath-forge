@@ -175,6 +175,13 @@ test('a page edited after its result was saved says so, and saving again clears 
   assert.doesNotMatch(text(), /changed after the result was saved/);
 });
 
+test('a re-check that keeps the verdict says so', async () => {
+  globalThis.__pageState = { ok: true, saved: { riskLabel: 'HIGH-RISK', classifiedOn: '2026-12-01' }, freshness: { stale: true, recheck: { status: 'classified', riskLabel: 'HIGH-RISK', changed: false } } };
+  const { text } = await renderWith({ ok: true, result: fixture('classified-high-risk') });
+  globalThis.__pageState = undefined;
+  assert.match(text(), /re-check of the new text gives the same verdict \(High-risk\)/);
+});
+
 test('a failed save shows an error box with its own retry, and the retry saves', async () => {
   const result = fixture('classified-minimal');
   let attempts = 0;
@@ -216,6 +223,18 @@ test('non-English text shows a warning above the result', async () => {
   const { renderer, text } = await renderWith({ ok: true, result: fixture('classified-high-risk'), notices: ['non_english'] });
   assert.equal(renderer.root.findAll((n) => typeof n.type === 'string' && n.props?.testId === 'actpath-notice-language').length, 1);
   assert.match(text(), /High-risk/);
+});
+
+test('a negated, removed or quoted text shows a check-the-wording warning above the result', async () => {
+  const minimal = fixture('classified-minimal');
+  const prohibited = { ...minimal, verdict: { ...minimal.verdict, label: 'PROHIBITED' } };
+  const { renderer, text } = await renderWith({ ok: true, result: prohibited, notices: ['not_real_use'] });
+  assert.equal(renderer.root.findAll((n) => typeof n.type === 'string' && n.props?.testId === 'actpath-notice-not-real-use').length, 1);
+  assert.match(text(), /Check what this text says the AI really does/);
+  assert.match(text(), /Article 5/);
+  const both = await renderWith({ ok: true, result: fixture('classified-high-risk'), notices: ['non_english', 'not_real_use'] });
+  assert.match(both.text(), /This text may not be in English/);
+  assert.match(both.text(), /Check what this text says/);
 });
 
 test('a prohibited result carries a prominent Article 5 warning; other results do not', async () => {

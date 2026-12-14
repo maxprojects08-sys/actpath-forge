@@ -84,14 +84,26 @@ export function NotAiState({ kind = 'page', message, onCheckAnyway }) {
   );
 }
 
-/** Banners above a result, such as a warning that the text is not in English. */
+/** Banners above a result: the text may not be in English, or it may not describe AI that is really in use. */
 /** @param {{ notices?: string[] }} props */
 export function Notices({ notices }) {
-  if (!notices?.includes('non_english')) return null;
+  const language = notices?.includes('non_english');
+  const notReal = notices?.includes('not_real_use');
+  if (!language && !notReal) return null;
   return (
-    <SectionMessage appearance="warning" title="This text may not be in English" testId="actpath-notice-language">
-      <Text>ActPath reads English best. In other languages it can miss facts, so the result below may be incomplete. An English summary of the AI system gives a more reliable check.</Text>
-    </SectionMessage>
+    <Stack space="space.100">
+      {language ? (
+        <SectionMessage appearance="warning" title="This text may not be in English" testId="actpath-notice-language">
+          <Text>ActPath reads English best. In other languages it can miss facts, so the result below may be incomplete. An English summary of the AI system gives a more reliable check.</Text>
+        </SectionMessage>
+      ) : null}
+      {notReal ? (
+        <SectionMessage appearance="warning" title="Check what this text says the AI really does" testId="actpath-notice-not-real-use">
+          <Text>This text says that something is not used, was removed or turned down, is only an idea, or it quotes someone else (the law, a customer, a vendor). ActPath can read a practice named in the text as if the system does it, so the result below may be stricter than the facts.</Text>
+          <Text>If the system does what the result says, keep it. If not, describe only what the system does today and check again.</Text>
+        </SectionMessage>
+      ) : null}
+    </Stack>
   );
 }
 

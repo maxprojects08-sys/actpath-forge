@@ -16,7 +16,7 @@ import { freshnessFor } from './freshness.js';
 import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
 import { REVIEW_PROPERTY, gateDecision, readReview, readSettings, reviewProblem, reviewRecord, reviewStatus, writeReview, writeSettings } from './review.js';
-import { textHash } from './integrity.js';
+import { fingerprint, textHash } from './integrity.js';
 import { PROPERTY_KEY } from './jira.js';
 import { adfToText, describe } from './text.js';
 import { readDecisions, recordDecision, verifyDecisions } from './decisions.js';
@@ -231,7 +231,8 @@ const reviewRequest = (asApp = false) => (issueKey, method, value) => (asApp ? a
 async function reviewView(key, accountId) {
   const [issue, saved, review, settings] = await Promise.all([readIssue(key), readSavedResult(key), readReview(key, reviewRequest()), readSettings(kvs)]);
   refusePlanItem(issue);
-  const currentHash = textHash(issue.text);
+  // Both fingerprints, so an edit of case, punctuation or spacing alone keeps the review valid.
+  const currentHash = fingerprint(issue.text);
   const status = reviewStatus({ saved, review, currentHash });
   const problem = reviewProblem({ saved, reviewerId: accountId, reporterId: issue.reporterId, settings });
   return { issue, saved, review, settings, currentHash, view: { status, review, settings, problem, gated: ['PROHIBITED', 'HIGH-RISK'].includes(saved?.riskLabel) } };
@@ -256,7 +257,7 @@ uiResolver.define('markReviewed', async ({ payload, context }) => {
     await writeReview(key, record, reviewRequest());
     // Searchable review state on the saved result: aiActRisk = "HIGH-RISK" AND aiActReview != "current".
     try { await writeSavedResult(key, { ...saved, reviewState: 'current' }, asUserJira); } catch (error) { console.error('ActPath review state not indexed', error?.message); }
-    await recordDecision('issue', issue.id, { action: 'reviewed', riskLabel: saved?.riskLabel ?? null, plainLabel: saved?.plainLabel ?? null, textHash: currentHash });
+    await recordDecision('issue', issue.id, { action: 'reviewed', riskLabel: saved?.riskLabel ?? null, plainLabel: saved?.plainLabel ?? null, textHash: currentHash.textHash });
     return { ok: true, review: record, status: reviewStatus({ saved, review: record, currentHash }) };
   } catch (error) { return panelFailure(error, 'save'); }
 });
@@ -489,7 +490,7 @@ export async function validateTransition(event) {
     const saved = savedProp?.value ?? null;
     if (!saved?.riskLabel) return { result: true };
     const review = await readReview(key, reviewRequest(true));
-    const currentHash = textHash(describe(issue?.fields?.summary ?? '', adfToText(issue?.fields?.description)));
+    const currentHash = fingerprint(describe(issue?.fields?.summary ?? '', adfToText(issue?.fields?.description)));
     return gateDecision({ saved, review, currentHash, settings, issueKey: key });
   } catch (error) {
     // Fail open on a read failure: a Jira or storage hiccup must not lock every transition on the site.

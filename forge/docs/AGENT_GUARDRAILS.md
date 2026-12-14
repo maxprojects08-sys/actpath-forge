@@ -23,6 +23,7 @@ re-checked against the graph (`provenance.verified_claims`).
 | End every answer that has a verdict or duties with "Legal information, not legal advice." | Prompt style rule; every result carries `disclaimer` | Eval asserts the disclaimer on every classified and compared turn |
 | Treat "Potential high-risk" and similar labels as a screening result, not a final conclusion | Prompt step 3 | Prompt contract test |
 | Translate a non-English description faithfully into English before checking it, and say so | Prompt step 1. For a non-English work item or page the action adds `languageNote` and the agent re-checks with a translation. The Jira and Confluence panels show "ActPath needs more information" instead of a verdict | `actpath.test.js`, eval `german-hiring`, `frontend-render.test.js` |
+| Don't present a verdict for a practice the text says is not used, was removed, is hypothetical or is only quoted | When the text negates, removes, imagines or quotes the AI practice, the action adds notice `not_real_use` and `realUseNote`, which tells the agent to ask whether the system really does it before presenting the result. The panels show "Check what this text says the AI really does" above the result | `actpath.test.js`, `screening.test.js`, `frontend-render.test.js` |
 
 ## What the agent won't do
 
