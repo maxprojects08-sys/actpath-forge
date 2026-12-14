@@ -24,6 +24,7 @@ async function renderWith(answer) {
     if (key === 'warmUp') return { ok: true };
     if (key === 'pageState') return globalThis.__pageState ?? { ok: true, saved: null };
     if (key === 'savePage') return globalThis.__savePage(payload);
+    if (key === 'createDossier') return globalThis.__createDossier(payload);
     return typeof answer === 'function' ? answer(payload, calls) : answer;
   };
   let renderer;
@@ -233,4 +234,23 @@ test('non-English text with a serious verdict still shows it directly', async ()
   const { text } = await renderWith({ ok: true, result: fixture('classified-high-risk'), notices: ['non_english'] });
   assert.match(text(), /High-risk/);
   assert.doesNotMatch(text(), /needs more information/);
+});
+
+test('the page panel creates the system dossier with the same answers and says what is left to complete', async () => {
+  const result = fixture('classified-high-risk');
+  let sent;
+  globalThis.__createDossier = async (payload) => {
+    sent = payload;
+    return { ok: true, created: true, url: '/wiki/spaces/ENGS/pages/555', title: 'AI Act dossier: CV ranking', fingerprint: 'ab'.repeat(32),
+      required: true, points: 23, prefilled: 1, related: 6, toComplete: 16 };
+  };
+  const { renderer, text } = await renderWith({ ok: true, pageId: '1', title: 'CV ranking', result });
+  const button = renderer.root.findAll((n) => n.type === 'Button' && textOf(n.children) === 'Create system dossier')[0];
+  assert.ok(button, 'dossier button shown with a result');
+  await act(async () => { await button.props.onClick(); });
+  assert.deepEqual(sent, {});
+  assert.match(text(), /System dossier created/);
+  assert.match(text(), /16 for the team to complete/);
+  assert.match(text(), /Article 11 requires/);
+  assert.ok(renderer.root.findAll((n) => n.type === 'Link' && n.props.href === '/wiki/spaces/ENGS/pages/555').length);
 });

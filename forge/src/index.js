@@ -7,6 +7,8 @@ import { readPage } from './confluence.js';
 import { mentionsAiSystem, screeningNotices } from './screening.js';
 import { bylineProperties, listClassifiedPages, readSavedPageResult, savePageResult } from './confluenceSave.js';
 import { createSampleData, sampleProjects } from './sample.js';
+import { buildDossier } from './dossier/build.js';
+import { publishDossier } from './dossier/publish.js';
 import { makeCompareWhatIf } from './rovo/whatif.js';
 import { makeExportChecklist } from './rovo/checklist.js';
 import api, { route } from '@forge/api';
@@ -251,6 +253,24 @@ uiResolver.define('savePage', async ({ payload, context }) => {
     const result = await classify(request);
     const saved = await savePageResult(page, result, request);
     return { ok: true, saved, result };
+  } catch (error) { return panelFailure(error, 'save'); }
+});
+
+// System dossier: an Annex IV-style technical documentation draft as a child page of the open page.
+uiResolver.define('createDossier', async ({ payload, context }) => {
+  try {
+    const id = context?.extension?.content?.id;
+    if (!id) throw new ActPathError('Open a page to create its dossier.', 400);
+    const page = await readPage(id);
+    const request = buildRequest({ ...userInputs(payload), description: page.text });
+    const result = await classify(request);
+    if (result.status !== 'classified') throw new ActPathError('Answer the open question first, then create the dossier.', 400);
+    const dossier = buildDossier({ page, request, result, pageUrl: `/wiki/pages/viewpage.action?pageId=${page.id}` });
+    const written = await publishDossier(page, dossier);
+    return {
+      ok: true, ...written, title: dossier.title, fingerprint: dossier.fingerprint, required: dossier.required,
+      prefilled: dossier.prefilled, related: dossier.related, toComplete: dossier.toComplete, points: dossier.points,
+    };
   } catch (error) { return panelFailure(error, 'save'); }
 });
 
