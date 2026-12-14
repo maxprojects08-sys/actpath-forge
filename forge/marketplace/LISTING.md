@@ -16,7 +16,7 @@ Limits are the Marketplace form's own; counts are checked against them below.
 | Pricing | Free during launch |
 | Logo | `logo-144.png` (from `forge/static/icons/actpath.svg`) |
 | Banner | `banner-1120x548.png` |
-| Screenshots | `screenshot-1..6-1840x900.png`, in this order: issue panel with a high-risk result; question card; Teamwork Graph box with "Check again with this context"; AI Act register page; Confluence byline; Rovo agent answer |
+| Screenshots | `screenshot-1..6-1840x900.png`, in this order: issue panel with a high-risk result; question card; Teamwork Graph box with a published finding; Confluence page check; AI Act register; Rovo agent answer |
 
 ## Summary (max 80 characters)
 
@@ -67,7 +67,9 @@ was verified against its source. ActPath gives legal information, not legal advi
 - Privacy policy URL: https://github.com/maxprojects08-sys/actpath-forge/blob/main/forge/docs/PRIVACY.md
 - Security page URL: https://github.com/maxprojects08-sys/actpath-forge/blob/main/forge/docs/SECURITY.md
 - Data processing: the text being classified is sent to the ActPath backend (EU region, `fra1`) for the request
-  only; nothing is stored outside the customer's Jira, Confluence and Teamwork Graph.
+  only. The backend stores nothing. Inside Atlassian, the app keeps saved results in the customer's Jira, Confluence
+  and Teamwork Graph. Forge storage holds a 6-hour cache of recent answers and the connector ids. The cache key is a
+  hash, and the cached answer never includes the text or its title.
 - Data residency: not applicable to the external call; app data lives in the customer's products and Forge storage.
 - Answers for the Marketplace privacy and security tab: the app stores end-user data (results saved on work items
   and pages, in the customer's own products); it sends end-user data to one external host; it does not use
@@ -90,7 +92,7 @@ was verified against its source. ActPath gives legal information, not legal advi
       (done 14 Dec: Sharing with anyone, Jira and Confluence; the same URLs are set in the developer console).
 - [ ] Make the repository public, so the privacy, security, support and documentation links resolve.
 - [x] Logo, banner and six framed screenshots rendered from real demo-site captures (project files, codegeist/marketplace/).
-- [ ] Retake the captures on an English-language account at 1920x1080 and re-render (see that folder's README).
+- [x] Captures retaken on the production install with the account language set to English (14 Dec).
 - [ ] Check the summary and tagline against the form's live character limits.
-- [ ] Production backend serves `/api/forge/classify` from `fra1` (`curl -sI .../api/health` shows `fra1` in
-      `x-vercel-id`).
+- [x] Production backend serves `/api/forge/classify` from `fra1` (checked 14 Dec with
+      `node forge/scripts/healthcheck.mjs`).
