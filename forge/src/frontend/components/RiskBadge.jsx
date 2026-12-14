@@ -17,6 +17,9 @@ export function RiskBadge({ verdict, headingLevel = 'h2' }) {
       {verdict?.plain_label ? <Heading as={headingLevel} size="small">{verdict.plain_label}</Heading> : null}
       <Text>{style.meaning}</Text>
       {verdict?.why ? <Text color="color.text.subtle">{verdict.why}</Text> : null}
+      {(verdict?.triggers ?? []).slice(0, 3).map((t) => (
+        <Text key={t.provision} testId="actpath-trigger">{`Because the text says "…${t.quote}…" → ${t.provision}`}</Text>
+      ))}
     </Stack>
   );
 }

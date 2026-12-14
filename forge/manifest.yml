@@ -299,7 +299,7 @@ modules:
           title: Risk label
           type: string
           required: false
-          description: "Only items with this verdict label: PROHIBITED, HIGH-RISK, TRANSPARENCY, GPAI, NOT HIGH-RISK or MINIMAL."
+          description: "Only items with this verdict label: PROHIBITED, HIGH-RISK, TRANSPARENCY, GPAI, NOT HIGH-RISK, MINIMAL or OUT OF SCOPE."
     - key: compare-what-if
       name: Compare an EU AI Act what-if
       function: compare-what-if-fn
@@ -470,10 +470,18 @@ modules:
       handler: index.publishFindingToGraph
     - key: fn-ai-act-gate
       handler: index.validateTransition
+    - key: evidence-download-fn
+      handler: index.evidenceDownload
     - key: issue-edited-fn
       handler: index.onIssueUpdated
     - key: page-edited-fn
       handler: index.onPageUpdated
+  # Evidence export from the AI Act register: serves the CSV a user prepared, by a short-lived random token.
+  webtrigger:
+    - key: actpath-evidence-download
+      function: evidence-download-fn
+      response:
+        type: dynamic
   # Auto re-check on edit: a saved result whose text changed is marked stale and the new text is checked again.
   trigger:
     - key: actpath-issue-edited

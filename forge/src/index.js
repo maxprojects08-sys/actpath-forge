@@ -20,6 +20,7 @@ import { textHash } from './integrity.js';
 import { PROPERTY_KEY } from './jira.js';
 import { adfToText, describe } from './text.js';
 import { readDecisions, recordDecision, verifyDecisions } from './decisions.js';
+import { evidenceRows, exportFilename, exportUrl, serveExport, stashExport, toCsv, EXPORT_TTL_MINUTES } from './evidence.js';
 
 
 function failure(error) {
@@ -350,7 +351,7 @@ function isCrossProductRefusal(error) {
   return error?.status === 401 || /NEEDS_AUTHENTICATION|NeedsAuthentication|scope does not match|not installed/i.test(text);
 }
 
-uiResolver.define('registerList', async ({ payload, context }) => {
+async function loadRegister(payload, context) {
   const filter = { projectKey: payload?.projectKey || undefined, riskLabel: payload?.riskLabel || undefined };
   const home = String(context?.extension?.type ?? '').startsWith('confluence:') ? 'confluence' : 'jira';
   const links = registerLinks(context?.localId);
@@ -367,6 +368,21 @@ uiResolver.define('registerList', async ({ payload, context }) => {
     settle('confluence', () => listClassifiedPages({ riskLabel: filter.riskLabel })),
   ]);
   return { ok: true, home, links, jira, confluence };
+}
+
+uiResolver.define('registerList', async ({ payload, context }) => loadRegister(payload, context));
+
+// One-click evidence export: the register as a CSV file (what the user can see, with log checks), downloaded
+// through a web trigger link that works for a few minutes.
+uiResolver.define('exportEvidence', async ({ payload, context }) => {
+  try {
+    const register = await loadRegister(payload, context);
+    const rows = await evidenceRows(register, { siteUrl: context?.siteUrl });
+    if (!rows.length) throw new ActPathError('There is nothing to export yet: no AI system in this list has a saved result.', 400, 'empty_input');
+    const filename = exportFilename(new Date(), payload?.riskLabel || null);
+    const token = await stashExport(toCsv(rows), filename);
+    return { ok: true, url: await exportUrl(token), filename, rows: rows.length, minutes: EXPORT_TTL_MINUTES };
+  } catch (error) { return panelFailure(error); }
 });
 
 // "Try with sample data" on the register: projects the user can create in, then the samples, saved like the panel saves.
@@ -420,6 +436,11 @@ uiResolver.define('verifyDecisions', async ({ context }) => {
 });
 
 export const resolver = uiResolver.getDefinitions();
+
+/** Web trigger that serves an evidence export by its token. */
+export async function evidenceDownload(request) {
+  return serveExport(request);
+}
 
 /**
  * Workflow validator (jira:workflowValidator): a HIGH-RISK or PROHIBITED work item may not take the transitions an

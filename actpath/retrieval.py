@@ -19,6 +19,13 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DATABASE = ROOT / "data" / "ai_act.rl"
 VECTOR_DIMENSIONS = 512
 TOKEN_PATTERN = re.compile(r"[a-z0-9]+")
+# Relate's full-text parser rejects very long queries (a 500-word work item failed). Distinct tokens in text order,
+# capped, keep every word that can matter for ranking while staying well under that limit.
+MAX_FULLTEXT_TOKENS = 128
+
+
+def fulltext_query(tokens: list[str]) -> str:
+    return " ".join(list(dict.fromkeys(tokens))[:MAX_FULLTEXT_TOKENS])
 MIN_RELATED_TEXT_SCORE = 0.018
 STOP_WORDS = {
     "a", "an", "and", "are", "as", "at", "be", "been", "being", "by", "for", "from", "has", "have",
@@ -144,14 +151,14 @@ def retrieve_legal_nodes(
     runs the Cypher RRF oracle over the same candidate lists.
     """
     query_tokens = TOKEN_PATTERN.findall(query.casefold())
-    fulltext_query = " ".join(query_tokens)
-    if not fulltext_query:
+    fulltext = fulltext_query(query_tokens)
+    if not fulltext:
         return []
     vector = hashed_embedding(query)
     # Retrieve a broad candidate set before fusion so focused legal duties are not
     # displaced by generic umbrella categories that happen to share a few tokens.
     candidate_limit = max(limit * 5, 25)
-    params = {"embedding": vector, "query": fulltext_query, "candidate_limit": candidate_limit}
+    params = {"embedding": vector, "query": fulltext, "candidate_limit": candidate_limit}
     rows: Any = None
     if fusion == "native":
         try:
@@ -278,7 +285,7 @@ def annex_iii_match_provenance(
         if tokens:
             rows = connection.execute(
                 ANNEX_III_MATCH_QUERY,
-                vector_params | {"query": " ".join(tokens)},
+                vector_params | {"query": fulltext_query(tokens)},
             ).fetchall()
             index_names = ["legal_node_embedding", "legal_node_text"]
         else:

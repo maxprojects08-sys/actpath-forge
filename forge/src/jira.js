@@ -106,7 +106,7 @@ export async function saveResult(issue, result, request, { savedBy = null } = {}
   return { issueKey: key, label, property: value, commentId: comment?.id ?? null, decision: decision ? { seq: decision.seq, hash: decision.hash } : null };
 }
 
-const RISK_LABELS = new Set(['PROHIBITED', 'HIGH-RISK', 'TRANSPARENCY', 'GPAI', 'NOT HIGH-RISK', 'MINIMAL']);
+const RISK_LABELS = new Set(['PROHIBITED', 'HIGH-RISK', 'TRANSPARENCY', 'GPAI', 'NOT HIGH-RISK', 'MINIMAL', 'OUT OF SCOPE']);
 
 /** Work items that carry a saved ActPath result, found with the property's JQL alias. */
 export async function listClassified({ projectKey, riskLabel } = {}) {
@@ -132,6 +132,7 @@ export async function listClassified({ projectKey, riskLabel } = {}) {
     const saved = issue.properties?.[PROPERTY_KEY] ?? {};
     return {
       key: issue.key,
+      id: issue.id ? String(issue.id) : null,
       summary: issue.fields?.summary,
       status: issue.fields?.status?.name,
       riskLabel: saved.riskLabel ?? null,
@@ -143,6 +144,9 @@ export async function listClassified({ projectKey, riskLabel } = {}) {
       classifiedOn: saved.classifiedOn ?? null,
       stale: saved.stale === true,
       recheck: saved.recheck ?? null,
+      articles: saved.articles ?? [],
+      dutyCount: saved.dutyCount ?? null,
+      textHash: saved.textHash ?? null,
     };
   });
   const counts = {};

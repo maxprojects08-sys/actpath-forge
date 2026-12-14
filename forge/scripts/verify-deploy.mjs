@@ -25,7 +25,7 @@ const steps = [
 ];
 if (!skipEvals) {
   steps.push(['rovo evals', 'node', ['--test', '--experimental-test-module-mocks',
-    'test/rovo/eval.live.test.js', 'test/rovo/whatif.live.test.js'], { ACTPATH_LIVE_URL: base }]);
+    'test/rovo/eval.live.test.js', 'test/rovo/whatif.live.test.js', 'test/rovo/attacks.live.test.js'], { ACTPATH_LIVE_URL: base }]);
 }
 const hasForge = spawnSync('forge', ['--version'], { encoding: 'utf8' }).status === 0;
 if (hasForge) steps.push(['forge installs', 'forge', ['install', 'list', '-e', 'production']]);

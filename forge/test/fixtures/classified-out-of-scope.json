@@ -1,0 +1,34 @@
+{
+    "status": "classified",
+    "system": {
+        "title": "Our defence ministry uses AI exclusively for military targeting decisions",
+        "role": "deployer",
+        "annex_iii_points": [],
+        "understood": []
+    },
+    "question": null,
+    "verdict": {
+        "label": "OUT OF SCOPE",
+        "plain_label": "Outside the AI Act: exclusively military, defence or national security use (Article 2(3))",
+        "why": "Article 2(3): the AI Act does not apply to AI systems placed on the market, put into service or used exclusively for military, defence or national security purposes. If the system is also used for other purposes, such as civilian or law enforcement use, the AI Act applies to that use.",
+        "legal_basis": [
+            "Article 2(3)"
+        ],
+        "verified": true
+    },
+    "duties": [],
+    "duty_count": 0,
+    "duty_ids": [],
+    "next_deadline": null,
+    "omnibus_changes": 0,
+    "candidate_uses": [],
+    "citations": [
+        {
+            "article": "Article 2(3)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_2"
+        }
+    ],
+    "provenance": null,
+    "disclaimer": "Legal information, not legal advice. Check the cited articles before relying on this result.",
+    "web_app_url": null
+}
