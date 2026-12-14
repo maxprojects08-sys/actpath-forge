@@ -31,9 +31,10 @@ working days and fix confirmed issues before disclosing them.
 | `write:jira-work` | Save a result: issue property, `aiact-*` label, one comment (only on an explicit save) |
 | `read:page:confluence`, `write:page:confluence` | Read a page; save its result as a content property |
 | `read:label:confluence`, `write:label:confluence` | Add or replace the page's `aiact-*` label |
+| `search:confluence` | CQL search for pages with a saved result, for the AI Act register (read-only; this endpoint has no granular scope) |
 | `read:graph:issue:jira`, `read:graph:issue-comment:jira`, `read:graph:goal:atlassian`, `read:graph:pull-request:external`, `read:graph:repository:external`, `read:graph:page:confluence` | Teamwork Graph context around one work item (parent, links, comments, goals, pull requests, linked pages). Teamwork Graph returns nothing for an object type whose scope is missing, so each hop needs its own scope |
 | `read:object:jira`, `write:object:jira`, `delete:object:jira` | The findings connector: publish and withdraw one finding per work item |
-| `storage:app` | Remember the connector's connection ids |
+| `storage:app` | Remember the connector's connection ids; cache classification results for 6 hours |
 
 There are no admin, user-management or account scopes, and no `manage:*` scopes.
 

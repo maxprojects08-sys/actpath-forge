@@ -303,3 +303,8 @@ test('registerLinks reads the app and environment from the module localId', () =
   });
   assert.deepEqual(handlers.registerLinks(undefined), { jira: null, confluence: null });
 });
+
+test('a missing user consent is thrown on, so Atlassian can show its "Allow access" prompt', async () => {
+  jiraRoutes['GET /rest/api/3/issue/AI-30'] = () => { const e = new Error('Authentication Required'); e.name = 'NEEDS_AUTHENTICATION_ERR'; e.status = 401; throw e; };
+  await assert.rejects(handlers.resolver.classifyIssue({ payload: {}, context: { extension: { issue: { key: 'AI-30' } } } }), { name: 'NEEDS_AUTHENTICATION_ERR' });
+});
