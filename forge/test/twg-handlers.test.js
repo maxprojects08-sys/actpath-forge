@@ -157,7 +157,7 @@ test('fallback: a hanging Teamwork Graph query is cut off and the classification
   state.graph.jiraWorkItemGoals = 'hang';
   const started = Date.now();
   const out = await twg.classifyJiraIssueWithContext(payload);
-  assert.ok(Date.now() - started < 8000, 'answered within the per-query limit');
+  assert.ok(Date.now() - started < 10000, 'answered within the context deadline (one retry included)');
   assert.equal(out.status, 'classified');
   const goals = out.teamworkGraph.sources.find((s) => s.id === 'goals');
   assert.equal(goals.status, 'error');

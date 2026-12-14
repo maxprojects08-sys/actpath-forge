@@ -19,7 +19,7 @@ never law.
 | File | What it does |
 | --- | --- |
 | `src/twg/queries.js` | The four curated GraphQL queries, the persisted Cypher query, and the scopes they need. |
-| `src/twg/context.js` | Runs each source on its own (5 s limit each), turns results into a capped, clearly marked context block, and reports what was used. Pure and unit tested. |
+| `src/twg/context.js` | Runs each source on its own (4 s per try, one retry on a timeout or 5xx, 8 s for all sources together), turns results into a capped, clearly marked context block, and reports what was used. Pure and unit tested. |
 | `src/twg/findings.js` | Builds the `atlassian:document` for a finding, keeps connector connection ids, publishes and withdraws findings. Pure and unit tested. |
 | `src/twg/index.js` | Forge glue: `api.asUser().requestTeamworkGraph`, `@forge/teamwork-graph`, `@forge/kvs`, the two Rovo/MCP actions and the panel resolver helpers. |
 | `scripts/register-twg-queries.mjs` | Registers the persisted Cypher query for this app and prints the `forge variables set` command. |
