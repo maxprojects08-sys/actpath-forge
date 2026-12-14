@@ -59,6 +59,16 @@ possible; it approximates UI Kit and is not a substitute for screenshots from a 
   was written (risk level, `aiact-*` label) and the query to find it again.
 - In Confluence the saved verdict also shows in the page byline ("AI Act: High-risk") on every view, and the
   content property `actpath_classification` is indexed for CQL: `actpathRisk = "HIGH-RISK"`.
+- **Edited since saved.** Each saved result keeps a SHA-256 fingerprint of the text it was for (never the text).
+  When someone edits the summary, description or page, an edit trigger (`avi:jira:updated-issue`,
+  `avi:confluence:updated:page`) marks the result stale and re-checks the new text with the facts already
+  confirmed (role, Annex III points, answers). The recorded verdict and label stay as they were: the app never
+  rewrites a decision on its own. The panel opens with a warning ("This work item changed after the result was
+  saved", plus what the re-check says if it differs), the register shows an "Edited since" tag, and
+  `aiActFreshness = "stale"` (JQL) or `actpathFreshness = "stale"` (CQL) finds them all. Saving again clears it;
+  editing back to the saved text clears it too. The panel also compares fingerprints when it opens, so the warning
+  shows even before the trigger has run. The trigger re-check reads the item's own text only (Teamwork Graph needs
+  a user), so the panel's own check stays the reference.
 
 ## AI Act register (Jira global page)
 

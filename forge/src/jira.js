@@ -2,9 +2,13 @@
 import api, { route } from '@forge/api';
 import { adfToText, describe } from './text.js';
 import { ActPathError, commentAdf, issueProperty, labelFor } from './actpath.js';
+import { textHash } from './integrity.js';
 
 export const PROPERTY_KEY = 'actpath-classification';
 const ISSUE_KEY = /^[A-Z][A-Z0-9_]+-\d+$/;
+/** Jira calls as the current user (panels, actions); triggers pass asApp, since no user is present. */
+export const asUserJira = (path, init) => api.asUser().requestJira(path, init);
+export const asAppJira = (path, init) => api.asApp().requestJira(path, init);
 
 function checkKey(issueKey) {
   const key = String(issueKey ?? '').trim().toUpperCase();
@@ -24,9 +28,9 @@ async function json(response, what) {
 }
 
 /** Summary, description and labels of a work item, as the current user sees it. */
-export async function readIssue(issueKey) {
+export async function readIssue(issueKey, request = asUserJira) {
   const key = checkKey(issueKey);
-  const response = await api.asUser().requestJira(
+  const response = await request(
     route`/rest/api/3/issue/${key}?fields=summary,description,labels,issuetype,project,reporter`,
     { headers: { Accept: 'application/json' } },
   );
@@ -35,6 +39,7 @@ export async function readIssue(issueKey) {
   const body = adfToText(issue.fields?.description);
   return {
     key,
+    id: issue.id ? String(issue.id) : null,
     summary,
     body,
     labels: issue.fields?.labels ?? [],
@@ -44,9 +49,9 @@ export async function readIssue(issueKey) {
   };
 }
 
-export async function readSavedResult(issueKey) {
+export async function readSavedResult(issueKey, request = asUserJira) {
   const key = checkKey(issueKey);
-  const response = await api.asUser().requestJira(route`/rest/api/3/issue/${key}/properties/${PROPERTY_KEY}`, {
+  const response = await request(route`/rest/api/3/issue/${key}/properties/${PROPERTY_KEY}`, {
     headers: { Accept: 'application/json' },
   });
   if (response.status === 404) return null;
@@ -54,11 +59,22 @@ export async function readSavedResult(issueKey) {
   return data?.value ?? null;
 }
 
+/** Replace the saved property as is (the edit trigger marks it stale or current again). */
+export async function writeSavedResult(issueKey, value, request = asAppJira) {
+  const key = checkKey(issueKey);
+  await json(await request(route`/rest/api/3/issue/${key}/properties/${PROPERTY_KEY}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(value),
+  }), `Update the saved result of ${key}`);
+}
+
 /** Store the result on the work item: searchable property, verdict label (old ActPath labels replaced) and a comment. */
 export async function saveResult(issue, result, request, { savedBy = null } = {}) {
   if (result.status !== 'classified') throw new ActPathError('Answer the open question before saving a result.', 400);
   const key = issue.key;
-  const value = issueProperty(result, request);
+  // textHash: which text this result is for, so an edit afterwards marks it stale (see freshness.js).
+  const value = { ...issueProperty(result, request), textHash: textHash(issue.text), freshness: 'current' };
   // Who saved it: the human review must come from someone else (separation of duties, see review.js).
   if (savedBy) value.savedBy = savedBy;
   await json(await api.asUser().requestJira(route`/rest/api/3/issue/${key}/properties/${PROPERTY_KEY}`, {
@@ -121,6 +137,8 @@ export async function listClassified({ projectKey, riskLabel } = {}) {
       annexIiiPoints: saved.annexIiiPoints ?? null,
       nextDeadline: saved.nextDeadline ?? null,
       classifiedOn: saved.classifiedOn ?? null,
+      stale: saved.stale === true,
+      recheck: saved.recheck ?? null,
     };
   });
   const counts = {};

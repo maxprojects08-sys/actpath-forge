@@ -156,6 +156,24 @@ test('a result saved earlier is shown in the header when the panel opens', async
   assert.match(text(), /Saved on this page: Transparency duties on 1 Dec 2026/);
 });
 
+test('a page edited after its result was saved says so, and saving again clears the warning', async () => {
+  const result = fixture('classified-minimal');
+  globalThis.__pageState = {
+    ok: true,
+    saved: { riskLabel: 'HIGH-RISK', classifiedOn: '2026-12-01' },
+    freshness: { stale: true, recheck: { status: 'classified', riskLabel: 'MINIMAL', changed: true } },
+  };
+  globalThis.__savePage = async () => ({ ok: true, saved: { label: 'aiact-minimal', property: { riskLabel: 'MINIMAL' } }, result });
+  const { renderer, text } = await renderWith({ ok: true, result });
+  globalThis.__pageState = undefined;
+  assert.match(text(), /This page changed after the result was saved/);
+  assert.match(text(), /saved High-risk result from 1 Dec 2026 was for an earlier version/);
+  assert.match(text(), /re-check of the new text says Minimal risk instead/);
+  const save = renderer.root.findAll((n) => n.type === 'Button' && textOf(n.children) === 'Save to page')[0];
+  await act(async () => { await save.props.onClick(); });
+  assert.doesNotMatch(text(), /changed after the result was saved/);
+});
+
 test('a failed save shows an error box with its own retry, and the retry saves', async () => {
   const result = fixture('classified-minimal');
   let attempts = 0;

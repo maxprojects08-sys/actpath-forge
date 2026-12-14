@@ -13,3 +13,4 @@ export { GraphContext } from './GraphContext.jsx';
 export { SampleData } from './SampleData.jsx';
 export { useClassification } from './useClassification.js';
 export * from './model.js';
+export { StaleNotice } from './StaleNotice.jsx';

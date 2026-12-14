@@ -3,6 +3,7 @@
 // so teams can find every high-risk design page the same way they find high-risk Jira work items.
 import api, { route } from '@forge/api';
 import { ActPathError, issueProperty, labelFor } from './actpath.js';
+import { textHash } from './integrity.js';
 
 /** Content property keys may only use letters, digits and underscores (Forge confluence:contentProperty). */
 export const PAGE_PROPERTY_KEY = 'actpath_classification';
@@ -34,7 +35,8 @@ async function json(response, what) {
 
 /** What is stored on the page: the same fields as the Jira issue property, plus the page title it was read from. */
 export function pageProperty(result, request, page) {
-  return { ...issueProperty(result, request), pageTitle: page?.title ?? null };
+  // textHash: which text this result is for, so an edit afterwards marks it stale (see freshness.js).
+  return { ...issueProperty(result, request), pageTitle: page?.title ?? null, textHash: page?.text ? textHash(page.text) : null, freshness: 'current' };
 }
 
 /** Byline text for a saved value: "AI Act: High-risk", or the default title when nothing is saved. */
@@ -68,6 +70,16 @@ async function pageLabels(id, request) {
   const response = await request(route`/wiki/api/v2/pages/${id}/labels?limit=100`, { headers: { Accept: 'application/json' } });
   const data = await json(response, `Read the labels of page ${id}`);
   return (data?.results ?? []).map((l) => l.name);
+}
+
+/** Replace the saved property value as is, bumping its version (the edit trigger marks it stale or current). */
+export async function writePageProperty(pageId, existing, value, call = asApp) {
+  const id = checkId(pageId);
+  await json(await call(route`/wiki/api/v2/pages/${id}/properties/${existing.id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ key: PAGE_PROPERTY_KEY, value, version: { number: existing.version + 1, message: 'ActPath: page edited since the check' } }),
+  }), `Update the saved result of page ${id}`);
 }
 
 /** Store the result on the page: property (create or bump its version) and one aiact-* label, replacing older ones. */
@@ -151,6 +163,8 @@ export async function listClassifiedPages({ riskLabel } = {}, call = asUser) {
       role: saved?.role ?? null,
       nextDeadline: saved?.nextDeadline ?? null,
       classifiedOn: saved?.classifiedOn ?? null,
+      stale: saved?.stale === true,
+      recheck: saved?.recheck ?? null,
     };
   }));
   const counts = {};
