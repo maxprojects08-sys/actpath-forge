@@ -8,6 +8,7 @@ import { asAppJira, readIssue, readSavedResult, writeSavedResult } from './jira.
 import { readPage } from './confluence.js';
 import { readPageProperty, writePageProperty } from './confluenceSave.js';
 import api from '@forge/api';
+import { recordDecision } from './decisions.js';
 
 /** Jira fields whose change can change the verdict: the text ActPath reads. */
 const TEXT_FIELDS = new Set(['summary', 'description']);
@@ -61,6 +62,14 @@ export async function nextSavedValue(saved, text, deps = {}) {
   };
 }
 
+/** The log entry for an edit: what the re-check of the new text said, or that the edit was undone. */
+export function editDecision(next) {
+  if (!next.stale) return { action: 'edit-reverted', riskLabel: next.riskLabel, plainLabel: next.plainLabel, textHash: next.textHash };
+  const r = next.recheck ?? {};
+  const note = r.status === 'classified' ? `Re-check of the new text: ${r.riskLabel}${r.changed ? ' (differs from the saved result)' : ''}` : 'Re-check of the new text needs the panel';
+  return { action: 'edited', riskLabel: r.riskLabel ?? null, plainLabel: r.plainLabel ?? null, textHash: r.textHash ?? null, note };
+}
+
 /** Trigger handler for avi:jira:updated-issue. */
 export async function onIssueUpdated(event, deps = {}) {
   try {
@@ -73,6 +82,7 @@ export async function onIssueUpdated(event, deps = {}) {
     const next = await nextSavedValue(saved, issue.text, deps);
     if (!next) return { done: false, reason: 'up to date' };
     await writeSavedResult(key, next, request);
+    await recordDecision('issue', issue.id ?? event.issue.id, editDecision(next));
     return { done: true, key, stale: next.stale, recheck: next.recheck };
   } catch (error) {
     console.error('ActPath edit trigger (Jira) failed', error?.message ?? error);
@@ -94,6 +104,7 @@ export async function onPageUpdated(event, deps = {}) {
     const next = await nextSavedValue(existing.value, page.text, deps);
     if (!next) return { done: false, reason: 'up to date' };
     await writePageProperty(id, existing, next, request);
+    await recordDecision('page', String(id), editDecision(next));
     return { done: true, pageId: String(id), stale: next.stale, recheck: next.recheck };
   } catch (error) {
     console.error('ActPath edit trigger (Confluence) failed', error?.message ?? error);

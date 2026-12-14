@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, { Inline, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { ClassificationView, GraphContext, ReviewBox, RiskLozenge, SaveResult, StaleNotice, formatDate, roleText, useClassification } from './components/index.js';
+import { ClassificationView, DecisionLog, GraphContext, ReviewBox, RiskLozenge, SaveResult, StaleNotice, formatDate, roleText, useClassification } from './components/index.js';
 
 /** @param {{ saved: any }} props */
 function SavedLine({ saved }) {
@@ -57,6 +57,7 @@ export function IssuePanel() {
           initial={state.response?.graph?.context ?? null}
         />
       ) : null}
+      {saved?.riskLabel ? <DecisionLog /> : null}
     </Stack>
   );
 }

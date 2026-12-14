@@ -105,7 +105,7 @@ test('saveResult writes the property, swaps the aiact label and comments', async
   const issue = await readIssue('AI-7');
   calls.length = 0;
   const saved = await saveResult(issue, classified(), { role: 'deployer' });
-  assert.deepEqual(saved, { issueKey: 'AI-7', label: 'aiact-high-risk', property: saved.property, commentId: '10001' });
+  assert.deepEqual(saved, { issueKey: 'AI-7', label: 'aiact-high-risk', property: saved.property, commentId: '10001', decision: null });
   const [property, labels, comment] = calls;
   assert.equal(property.body.riskLabel, 'HIGH-RISK');
   assert.equal(property.body.nextDeadline, '2027-12-02');
