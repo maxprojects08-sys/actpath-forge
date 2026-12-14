@@ -75,3 +75,59 @@ forge logs -e development      # runtime errors from resolvers and actions
 Sources: [Distribute your apps](https://developer.atlassian.com/platform/forge/distribute-your-apps/),
 [Listing Forge apps](https://developer.atlassian.com/platform/marketplace/listing-forge-apps),
 [Provision a demo site](https://developer.atlassian.com/platform/forge/provision-a-demo-development-site/).
+
+## Monitoring
+
+- `node forge/scripts/healthcheck.mjs` checks `/api/health`, one classification, the serving region (`fra1`) and
+  latency. `node forge/e2e/check-backend.mjs https://actpath-forge-api.vercel.app` checks the 11 demo cases.
+- `.github/workflows/healthcheck.yml` runs both every day at 06:00 UTC (and on demand from the Actions tab).
+  A failed run emails the repository owner.
+- Installed app: `forge install list -e production` shows every site and version; `forge logs -e production --since 1h`
+  shows resolver and action errors.
+
+## Capacity for judging
+
+- Measured 14 Dec: 30 simultaneous classifications all returned 200, slowest 6.8 s, average 3.8 s; a warm call takes
+  about 0.5 s. Vercel functions allow 30 s (`maxDuration` in `vercel.json`); Forge resolvers stop at 25 s and the app
+  retries one cold-start failure within that limit.
+- The app caches each classification for 6 hours in Forge storage, so reopening a panel does not call the API again.
+- Dozens of judges are well inside the Vercel Hobby and Forge free limits. Watch the Vercel project's Usage tab if
+  traffic is much higher than that.
+
+## Submission freeze (from Submit until results are announced)
+
+The installation link belongs to the app's production environment and never changes when you redeploy. Judges who
+installed the app get every new production deploy automatically, unless it is a new major version.
+
+Before pressing Submit:
+
+1. Merge everything into `main`, wait for CI (`tests`) to pass, run `node forge/scripts/healthcheck.mjs`.
+2. `forge deploy -e production --non-interactive` from that `main`, then `forge version details -e production` and note
+   the version number.
+3. Tag the commit: `git tag -a codegeist-2026-submission -m "Forge production <version>" && git push origin codegeist-2026-submission`.
+4. Install from the link on a second site in a private window, as a judge would, and run through the judge steps.
+
+During judging, do not:
+
+- add or remove scopes, egress domains or modules (a new major version leaves judges on the old one and asks their
+  admin to approve again);
+- change Distribution in the developer console, rename the app, or delete the ActPath Developer Space;
+- change the `actpath-forge` Vercel project's domains, region or protection (the app only trusts
+  `https://actpath-forge-api.vercel.app`);
+- push to `main` without CI passing, because every push redeploys the backend;
+- let the demo site expire (`one-atlas-swun` expires 2027-03-14).
+
+If something breaks:
+
+- Backend: in Vercel, project `actpath-forge` → Deployments → pick the last good production deployment → Instant
+  Rollback. This changes nothing in Forge.
+- Forge app: check out the `codegeist-2026-submission` tag (or the last good commit) and `forge deploy -e production`.
+  Same scopes means judges move to it without any prompt.
+
+## Vercel build quota
+
+The Hobby plan allows 100 deployments a day per team. To save it, preview deployments are turned off for the
+`actpath-forge` project, and `vercel.json` has an `ignoreCommand` that skips the production build when a commit to
+`main` changes only `forge/` (except `forge/static/`, which the backend serves), `docs/`, `tests/`, `.github/`,
+`README.md` or `AGENTS.md`. `submission/*.md` is read by the API, so a change there still builds. To force a build,
+use **Redeploy** on the latest production deployment in the Vercel dashboard.

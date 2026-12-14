@@ -1,0 +1,25 @@
+name: backend-health
+
+# Daily check that the backend the Forge app calls is up, in fra1, and still gives the expected answers.
+# A failed run emails the repository owner (GitHub's default workflow notifications).
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Health, region and latency
+        run: node forge/scripts/healthcheck.mjs https://actpath-forge-api.vercel.app
+      - name: Demo cases still match
+        run: node forge/e2e/check-backend.mjs https://actpath-forge-api.vercel.app
