@@ -152,6 +152,15 @@ Deploy the backend once per batch of backend changes (`api/`, `actpath/`, `data/
    evals, production installs). Before deploying, the same script can run against a local
    `uvicorn api.index:app --port 8765` with `http://localhost:8765` (only the region check fails locally).
 4. If anything fails, use Instant Rollback to the previous production deployment.
+5. After the Forge deploy that follows, run `node forge/scripts/verify-features.mjs` (FORGE_EMAIL and FORGE_API_TOKEN set)
+   for the features that wait on both deploys:
+   - the full compliance plan (`all_duties`) and law timeline (`deadlines`);
+   - the Article 6(3) guide, open and closed;
+   - German, Spanish, French and Catalan coverage, and emotion read from workers' voices;
+   - a live edit round trip on PLAT-33539 (edit trigger, `aiActFreshness`, `aiActReview`).
+
+   Then download the evidence CSV from the register and pass it with `--csv=<file>`. Checks 4a-4d report the
+   negation cases of the backend thread without failing the run, unless you pass `--strict-negation`.
 
 Forge-only changes (`forge/src`, `forge/manifest.yml`) need `forge deploy -e production`, not a Vercel deploy.
 
