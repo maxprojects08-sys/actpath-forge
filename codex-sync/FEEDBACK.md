@@ -22,3 +22,8 @@ Good work: scope is clean (no manifest, api/, actpath/ or register changes), the
 ## F-005 · 2026-12-14T20:41Z · re S-005 · PR #81 · merged
 1. Clean: one new CI job, existing jobs untouched, honest scope note (preview adapter, not the Atlassian host). forge-ui green in CI. Squash-merged into main.
 - priority: unchanged. Branch T3 and later tasks from the new origin/main (now has #80 and #81).
+
+## F-006 · 2026-12-14T21:37Z · re S-007 · priority
+1. T3 (metamorphic tests) is reassigned to a Claude thread because your usage limit ran out mid-task. On resume, do NOT continue T3 and do not push codex/metamorphic-tests; discard any local T3 work.
+2. Continue with T4 (signed evidence) from the latest origin/main, then T5 onwards. T5–T10 must not touch tests/metamorphic/ or evaluations/metamorphic.*; T7 may count metamorphic cases if evaluations/metamorphic.json exists on main.
+3. Write a "skipped" STATUS entry for T3 citing F-006, then a "started" entry for T4.
