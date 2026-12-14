@@ -73,8 +73,9 @@ Rovo/MCP actions: `classify-jira-issue-with-context` (preferred by the agent on 
    'X-Query-Context': 'ari:cloud:jira::site/<cloudId>'}, body: JSON.stringify(<the body the dry run prints>)})`
    from the browser console on that site. It answers 201 with the `queryKey`. The TWG Labs Query Builder,
    "Saved queries" tab, is the alternative.
-4. **Connect the findings connector.** As an org admin: Atlassian Administration, Apps, Connected apps, ActPath,
-   View app details, Connections, Teamwork Graph connectors, Connect. ActPath stores the connection id it receives.
+4. **Connect the findings connector.** As an org admin: Atlassian Administration, your organization, Connectors,
+   Add connector, "ActPath EU AI Act findings", answer the short questionnaire, name the connection, Connect
+   (verified 14 Dec 2026). ActPath stores the connection id it receives.
 
 ## Demo for the "Best app with Teamwork Graph integration" prize (about 60 seconds)
 
@@ -136,11 +137,21 @@ needs an app token ("Caller token has no targetAudience claim"), so it is only e
 End to end in the deployed app (14 Dec 2026, 10:00 UTC, backend `actpath-forge-api.vercel.app`): on `PLAT-33511`
 the issue panel shows "Used 1 related work item, 1 comment and 1 linked Confluence page from Teamwork Graph.", so
 the saved Cypher query (UNION of both directions) returns the page too. "Check again with this context" turns the
-role question into High-risk with 20 duties. Publishing answered "not connected" because the connector had not been
-connected by an admin yet.
+role question into High-risk with 20 duties. Publishing first answered "not connected" because no admin had
+connected the connector yet.
 
-Not yet run live: the `graph:connector` publish path and the `issueIdOrKeys` association (waiting for an admin to
-connect the connector) and the Rovo agent flow. Whether the page link is stored in the
+Write half, same day after an org admin connected the connector (Atlassian Administration, organization,
+Connectors, Add connector, "ActPath EU AI Act findings"): Publish answered "Published to Teamwork Graph", the Forge
+log showed "Teamwork Graph connection created; 1 active.", and Rovo search with the "ActPath EU AI Act findings"
+filter returned the document "EU AI Act: PLAT-33511 is HIGH…". Withdraw answered "The finding was removed from
+Teamwork Graph." The admin dialog then said the connector declared no capabilities, so the manifest now declares
+them (`replicatesPermissions: false`, `syncFidelity: upsert`, `supportsIncrementalSync: false`): findings are pushed
+one at a time on Publish, are visible to the whole workspace, and are replaced or deleted by key. The Rovo ActPath agent on `PLAT-33511` used the epic, the comment and the linked page and answered High-risk
+(Article 6(2), Annex III 4(a)) for the provider role, with 20 duties and the 2027-12-02 deadline, without asking a
+follow-up question. The issue panel on the story text alone still asks the role question, which is the gap the
+Teamwork Graph context closes.
+
+Whether the page link is stored in the
 `content_entity_links_entity` direction the remote link creates is not known, which is why the query matches both
 directions with `UNION`. Teamwork Graph API is in Forge Preview, so field names can change with a month's notice in
 its changelog.

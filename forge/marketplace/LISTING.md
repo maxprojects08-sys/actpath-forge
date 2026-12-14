@@ -64,8 +64,8 @@ was verified against its source. ActPath gives legal information, not legal advi
 
 ## Privacy and security
 
-- Privacy policy URL: `{{PRIVACY_URL}}` (publish `forge/docs/PRIVACY.md`)
-- Security page URL: `{{SECURITY_URL}}` (publish `forge/docs/SECURITY.md`)
+- Privacy policy URL: https://github.com/maxprojects08-sys/actpath-forge/blob/main/forge/docs/PRIVACY.md
+- Security page URL: https://github.com/maxprojects08-sys/actpath-forge/blob/main/forge/docs/SECURITY.md
 - Data processing: the text being classified is sent to the ActPath backend (EU region, `fra1`) for the request
   only; nothing is stored outside the customer's Jira, Confluence and Teamwork Graph.
 - Data residency: not applicable to the external call; app data lives in the customer's products and Forge storage.
@@ -77,16 +77,18 @@ was verified against its source. ActPath gives legal information, not legal advi
 
 | Field | Value |
 | --- | --- |
-| Support URL | `{{SUPPORT_URL}}` |
+| Support URL | https://github.com/maxprojects08-sys/actpath-forge/issues |
 | Support email | `{{SUPPORT_EMAIL}}` |
-| Documentation URL | `{{DOCS_URL}}` (forge/README.md) |
+| Documentation URL | https://github.com/maxprojects08-sys/actpath-forge/blob/main/forge/README.md |
 | End user terms | `{{EULA_URL}}` |
 | Support hours | Weekdays, 09:00 to 17:00 CET; answer within two working days |
 
 ## Before submitting
 
 - [ ] Replace every `{{...}}` placeholder.
-- [ ] Deploy to the production environment (`forge deploy -e production`) and generate the distribution link.
+- [x] Deploy to the production environment (`forge deploy -e production`) and generate the distribution link
+      (done 14 Dec: Sharing with anyone, Jira and Confluence; the same URLs are set in the developer console).
+- [ ] Make the repository public, so the privacy, security, support and documentation links resolve.
 - [ ] Export the logo and banner PNGs at the sizes above; take screenshots on the demo site.
 - [ ] Check the summary and tagline against the form's live character limits.
 - [ ] Production backend serves `/api/forge/classify` from `fra1` (`curl -sI .../api/health` shows `fra1` in

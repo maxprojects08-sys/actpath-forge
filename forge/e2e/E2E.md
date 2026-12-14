@@ -20,7 +20,7 @@ Mark every line PASS or FAIL with the time. Seed texts: `../demo-seed.md`.
 | --- | --- | --- |
 | 1.1 | `forge install --site one-atlas-swun.atlassian.net --product jira`, then `--product confluence` | Both succeed; the app appears under Apps > Manage apps. |
 | 1.2 | Open the install link `{{INSTALL_LINK}}` in a private window with a second site | Consent screen lists Jira, Confluence, Teamwork Graph scopes and the egress to `{{BACKEND_URL}}`. |
-| 1.3 | Atlassian Administration > Apps > Connected apps > ActPath | Teamwork Graph read scopes granted; findings connector connected; MCP tools turned on. |
+| 1.3 | Atlassian Administration > Apps > Connected apps > ActPath, then organization > Connectors > Add connector > "ActPath EU AI Act findings" | Teamwork Graph read scopes granted; findings connector connected; MCP tools turned on. |
 
 ## 2. Jira panel (no Rovo needed)
 

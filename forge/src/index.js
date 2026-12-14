@@ -2,7 +2,7 @@
 import * as resolverModule from '@forge/resolver';
 import { ActPathError, ERROR_CODES, userInputs, buildRequest, classify, forAgent, warmUp } from './actpath.js';
 import { listClassified, readIssue, readSavedResult, saveResult } from './jira.js';
-import { panelClassifyWithGraph, panelGraphContext, panelPublishFinding, panelWithdrawFinding } from './twg/index.js';
+import { issueTextWithGraph, panelClassifyWithGraph, panelGraphContext, panelPublishFinding, panelWithdrawFinding } from './twg/index.js';
 import { readPage } from './confluence.js';
 import { mentionsAiSystem, screeningNotices } from './screening.js';
 import { bylineProperties, listClassifiedPages, readSavedPageResult, savePageResult } from './confluenceSave.js';
@@ -21,6 +21,8 @@ function failure(error) {
 
 /** For the panels: the same error, plus a code and whether retrying can help, so the panel picks the right words. */
 function panelFailure(error, action = 'check') {
+  // The user has not granted the app access yet: let the error through, so Atlassian shows its "Allow access" prompt.
+  if (needsConsent(error)) throw error;
   const code = error instanceof ActPathError ? error.code : 'unknown';
   const out = { ok: false, ...failure(error), code, retryable: ERROR_CODES[code]?.retryable ?? true };
   if (code === 'unknown' && action === 'save') out.error = 'Something went wrong while saving the result. Nothing may have been saved. Try again in a moment.';
@@ -139,9 +141,14 @@ uiResolver.define('classifyIssue', async ({ payload, context }) => {
     const key = context?.extension?.issue?.key;
     if (!key) throw new ActPathError('Open a work item to check it.', 400);
     const issue = await readIssue(key);
-    const notices = screenForPanel('work item', issue.body, issue.text, payload);
-    const request = buildRequest({ ...userInputs(payload), description: issue.text });
-    return { ok: true, issueKey: key, request, notices, result: await classify(request, { fresh: payload?.fresh === true }) };
+    if (!String(issue.body ?? '').trim()) screenForPanel('work item', issue.body, issue.text, payload);
+    // Linked work, comments and pages often say what the work item alone does not (who the AI decides about), so
+    // the headline verdict uses the Teamwork Graph context whenever it can be read.
+    const { description, graphContext } = await issueTextWithGraph(issue, context?.cloudId, context?.siteUrl);
+    const notices = screenForPanel('work item', issue.body, description, payload);
+    const request = buildRequest({ ...userInputs(payload), description });
+    const graph = { summary: graphContext.summary, used: graphContext.used.length };
+    return { ok: true, issueKey: key, request, notices, graph, result: await classify(request, { fresh: payload?.fresh === true }) };
   } catch (error) { return panelFailure(error); }
 });
 
@@ -152,7 +159,8 @@ uiResolver.define('saveIssue', async ({ payload, context }) => {
     const issue = await readIssue(key);
     // Re-run the classification server-side (usually a cache hit from the check just shown), so what is saved comes
     // from the graph, not from what the browser sent.
-    const request = buildRequest({ ...userInputs(payload), description: issue.text });
+    const { description } = await issueTextWithGraph(issue, context?.cloudId, context?.siteUrl);
+    const request = buildRequest({ ...userInputs(payload), description });
     const result = await classify(request);
     const saved = await saveResult(issue, result, request);
     return { ok: true, saved, result };
@@ -203,6 +211,11 @@ export function registerLinks(localId) {
   if (!match) return { jira: null, confluence: null };
   const [, appId, envId] = match;
   return { jira: `/jira/apps/${appId}/${envId}`, confluence: `/wiki/apps/${appId}/${envId}/ai-act-register` };
+}
+
+/** Forge's NeedsAuthenticationError: the user must allow the app before it can act as them. */
+function needsConsent(error) {
+  return error?.name === 'NEEDS_AUTHENTICATION_ERR';
 }
 
 /** Forge refuses user calls to the other product (consent or token errors): send the user to that product's register. */
