@@ -44,7 +44,7 @@ re-checked against the graph (`provenance.verified_claims`).
 
 ## Legal quality checks
 
-- `eval/legal-audit.json`: 88 AI systems with the expected verdict, Annex III points, and the duties that must and
+- `eval/legal-audit.json`: 89 AI systems with the expected verdict, Annex III points, and the duties that must and
   must not apply, each with the provision that decides it. Examples: fraud detection is carved out of Annex III
   5(b); Article 86 does not apply to critical infrastructure (Annex III point 2); point 2 systems register at
   national level (Article 49(5)); a team building on a GPAI model is not a GPAI model provider. Run by
