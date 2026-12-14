@@ -121,13 +121,16 @@ test('every requested scope is used by the app code', async () => {
 test('edit triggers point to exported handlers, and Jira ignores the app\'s own edits', () => {
   const index = readFileSync(join(root, 'src/index.js'), 'utf8');
   const triggers = new Map(modules.trigger.map((t) => [t.events[0], t]));
-  for (const event of ['avi:jira:updated-issue', 'avi:confluence:updated:page']) {
+  for (const event of ['avi:jira:updated:issue', 'avi:confluence:updated:page']) {
     const trigger = triggers.get(event);
     assert.ok(trigger, event);
     const [, name] = functions.get(trigger.function).handler.split('.');
     assert.match(index, new RegExp(`export \\{[^}]*\\b${name}\\b[^}]*\\}`), `${name} exported`);
   }
-  assert.equal(triggers.get('avi:jira:updated-issue').filter?.ignoreSelf, true);
+  assert.equal(triggers.get('avi:jira:updated:issue').filter?.ignoreSelf, true);
+  // The CLI accepts any event name, and a misspelt one simply never fires (it shipped as "avi:jira:updated-issue").
+  const KNOWN = /^avi:(jira:(created|updated|deleted|assigned|viewed|mentioned):issue|confluence:(created|updated|deleted|viewed):page)$/;
+  for (const trigger of modules.trigger) for (const event of trigger.events) assert.match(event, KNOWN, `${trigger.key} listens to ${event}`);
   const issueValues = modules['jira:entityProperty'][0].values.map((v) => v.searchAlias);
   assert.ok(issueValues.includes('aiActFreshness'));
 });
