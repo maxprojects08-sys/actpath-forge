@@ -54,6 +54,8 @@ jobs:
           python -m pip install -r ../requirements-api.txt
       - name: Unit tests (manifest, Rovo actions, MCP client)
         run: npm test
+      - name: UI type check against @forge/react
+        run: npm run check:ui
       - name: What-if tool and the 15-conversation evaluation against the real classify endpoint
         run: |
           (cd .. && python -m uvicorn api.index:app --port 8765 > /tmp/actpath-api.log 2>&1 &)

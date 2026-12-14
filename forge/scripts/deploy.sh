@@ -50,6 +50,12 @@ fi
 step "Linting the manifest"
 forge lint
 
+step "Checking Forge variables for ${ENVIRONMENT}"
+if ! forge variables list -e "${ENVIRONMENT}" 2>/dev/null | grep -q TWG_QUERY_KEY_LINKED_PAGES; then
+  echo "Warning: TWG_QUERY_KEY_LINKED_PAGES is not set in ${ENVIRONMENT}, so linked Confluence pages will not be read"
+  echo "from Teamwork Graph. See TEAMWORK_GRAPH.md, Setup step 3."
+fi
+
 step "Deploying to ${ENVIRONMENT}"
 forge deploy -e "${ENVIRONMENT}" --non-interactive
 
@@ -65,3 +71,6 @@ else
   echo
   echo "Deployed. Set FORGE_SITE=your-site.atlassian.net to install it on a site in the same command."
 fi
+
+step "Post-deploy smoke test of the backend"
+node scripts/healthcheck.mjs "${BACKEND_URL:-https://actpath-forge-api.vercel.app}"
