@@ -7,7 +7,7 @@ import { readPage } from './confluence.js';
 import { mentionsAiSystem, screeningNotices } from './screening.js';
 import { bylineProperties, listClassifiedPages, readSavedPageResult, savePageResult } from './confluenceSave.js';
 import { createSampleData, sampleProjects } from './sample.js';
-import { buildDossier } from './dossier/build.js';
+import { DOSSIER_PREFIX, buildDossier } from './dossier/build.js';
 import { publishDossier } from './dossier/publish.js';
 import { makeCompareWhatIf } from './rovo/whatif.js';
 import { makeExportChecklist } from './rovo/checklist.js';
@@ -19,6 +19,7 @@ import { textHash } from './integrity.js';
 import { PROPERTY_KEY } from './jira.js';
 import { adfToText, describe } from './text.js';
 import { readDecisions, recordDecision, verifyDecisions } from './decisions.js';
+import { evidenceRows, exportFilename, exportUrl, serveExport, stashExport, toCsv, EXPORT_TTL_MINUTES } from './evidence.js';
 
 
 function failure(error) {
@@ -234,6 +235,7 @@ uiResolver.define('classifyPage', async ({ payload, context }) => {
     const id = context?.extension?.content?.id;
     if (!id) throw new ActPathError('Open a page to check it.', 400);
     const page = await readPage(id);
+    notDossier(page);
     const notices = screenForPanel('page', page.body, page.text, payload);
     const request = buildRequest({ ...userInputs(payload), description: page.text });
     return { ok: true, pageId: page.id, title: page.title, request, notices, result: await classify(request, { fresh: payload?.fresh === true }) };
@@ -255,6 +257,7 @@ uiResolver.define('savePage', async ({ payload, context }) => {
     const id = context?.extension?.content?.id;
     if (!id) throw new ActPathError('Open a page to save the result.', 400);
     const page = await readPage(id);
+    notDossier(page);
     // Re-run the classification server-side (usually a cache hit from the check just shown), so what is saved comes
     // from the graph, not from what the browser sent.
     const request = buildRequest({ ...userInputs(payload), description: page.text });
@@ -264,17 +267,29 @@ uiResolver.define('savePage', async ({ payload, context }) => {
   } catch (error) { return panelFailure(error, 'save'); }
 });
 
+/** A dossier page describes an AI system in legal words: checking it would classify the dossier, not the system. */
+function notDossier(page) {
+  if (String(page.title ?? '').startsWith(DOSSIER_PREFIX)) {
+    throw new ActPathError('This page is an ActPath system dossier. Run the check on the design page it was made from (its parent page): generating the dossier again there updates this page.', 400, 'dossier_page');
+  }
+}
+
 // System dossier: an Annex IV-style technical documentation draft as a child page of the open page.
 uiResolver.define('createDossier', async ({ payload, context }) => {
   try {
     const id = context?.extension?.content?.id;
     if (!id) throw new ActPathError('Open a page to create its dossier.', 400);
     const page = await readPage(id);
+    notDossier(page);
     const request = buildRequest({ ...userInputs(payload), description: page.text });
     const result = await classify(request);
     if (result.status !== 'classified') throw new ActPathError('Answer the open question first, then create the dossier.', 400);
     const dossier = buildDossier({ page, request, result, pageUrl: `/wiki/pages/viewpage.action?pageId=${page.id}` });
     const written = await publishDossier(page, dossier);
+    await recordDecision('page', page.id, {
+      action: 'dossier', riskLabel: result.verdict?.label ?? null, plainLabel: result.verdict?.plain_label ?? null,
+      textHash: textHash(page.text), note: `fingerprint ${dossier.fingerprint.slice(0, 16)}, page ${written.id}`,
+    });
     return {
       ok: true, ...written, title: dossier.title, fingerprint: dossier.fingerprint, required: dossier.required,
       prefilled: dossier.prefilled, related: dossier.related, toComplete: dossier.toComplete, points: dossier.points,
@@ -306,7 +321,7 @@ function isCrossProductRefusal(error) {
   return error?.status === 401 || /NEEDS_AUTHENTICATION|NeedsAuthentication|scope does not match|not installed/i.test(text);
 }
 
-uiResolver.define('registerList', async ({ payload, context }) => {
+async function loadRegister(payload, context) {
   const filter = { projectKey: payload?.projectKey || undefined, riskLabel: payload?.riskLabel || undefined };
   const home = String(context?.extension?.type ?? '').startsWith('confluence:') ? 'confluence' : 'jira';
   const links = registerLinks(context?.localId);
@@ -323,6 +338,21 @@ uiResolver.define('registerList', async ({ payload, context }) => {
     settle('confluence', () => listClassifiedPages({ riskLabel: filter.riskLabel })),
   ]);
   return { ok: true, home, links, jira, confluence };
+}
+
+uiResolver.define('registerList', async ({ payload, context }) => loadRegister(payload, context));
+
+// One-click evidence export: the register as a CSV file (what the user can see, with log checks), downloaded
+// through a web trigger link that works for a few minutes.
+uiResolver.define('exportEvidence', async ({ payload, context }) => {
+  try {
+    const register = await loadRegister(payload, context);
+    const rows = await evidenceRows(register, { siteUrl: context?.siteUrl });
+    if (!rows.length) throw new ActPathError('There is nothing to export yet: no AI system in this list has a saved result.', 400, 'empty_input');
+    const filename = exportFilename(new Date(), payload?.riskLabel || null);
+    const token = await stashExport(toCsv(rows), filename);
+    return { ok: true, url: await exportUrl(token), filename, rows: rows.length, minutes: EXPORT_TTL_MINUTES };
+  } catch (error) { return panelFailure(error); }
 });
 
 // "Try with sample data" on the register: projects the user can create in, then the samples, saved like the panel saves.
@@ -376,6 +406,11 @@ uiResolver.define('verifyDecisions', async ({ context }) => {
 });
 
 export const resolver = uiResolver.getDefinitions();
+
+/** Web trigger that serves an evidence export by its token. */
+export async function evidenceDownload(request) {
+  return serveExport(request);
+}
 
 /**
  * Workflow validator (jira:workflowValidator): a HIGH-RISK or PROHIBITED work item may not take the transitions an

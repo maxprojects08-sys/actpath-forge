@@ -37,6 +37,7 @@ export const ERROR_CODES = {
   invalid_input: { retryable: false },
   empty_input: { retryable: false },
   no_ai_described: { retryable: false },
+  dossier_page: { retryable: false },
   not_found: { retryable: false },
   forbidden: { retryable: false },
   site_error: { retryable: true },
@@ -340,6 +341,7 @@ export function commentAdf(result) {
     paragraph(text('EU AI Act check (ActPath): ', [{ type: 'strong' }]), text(`${v?.label ?? 'No verdict'}${v?.plain_label ? ` · ${v.plain_label}` : ''}`)),
   ];
   if (v?.why) content.push(paragraph(text(v.why)));
+  for (const t of (v?.triggers ?? []).slice(0, 3)) content.push(paragraph(text('Because the text says '), text(`"…${t.quote}…"`, [{ type: 'em' }]), text(` → ${t.provision}`)));
   const role = result.system?.role;
   const points = (result.system?.annex_iii_points ?? []).map((p) => `Annex III ${p.point_code}`).join(', ');
   content.push(paragraph(text(`Role: ${role ?? 'not confirmed'}${points ? ` · Use: ${points}` : ''}`)));

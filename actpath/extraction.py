@@ -92,7 +92,7 @@ def _affirmed(text: str, stems: tuple[str, ...]) -> bool:
     for stem in stems:
         for match in re.finditer(rf"\b{re.escape(stem)}", text):
             before = text[max(0, match.start() - 40):match.start()]
-            if not re.search(rf"\b{_NEGATION}\b(?:\W+\w+){{0,2}}\W*$", before):
+            if not re.search(rf"\b{_NEGATION}\b(?:\W+\w+){{0,2}}(?:\W+(?:or|nor))?\W*$", before):
                 return True
     return False
 
@@ -528,8 +528,10 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     employment = stems(WORKPLACE_STEMS) or _words(text, ("hr",))
     recruiting = contains(("cv", "cvs", "resume", "resumes", "résumé", "résumés", "applicant", "applicants", "candidate", "candidates", "job seeker", "job seekers"))
     job_context = contains(("job", "cv", "cvs", "resume", "résumé", "hire", "hiring", "recruit", "vacanc", "interview", "employer"))
-    other_applicant_context = contains(("credit", "loan", "lender", "mortgage", "insurance", "insurer", "admission", "admit", "universit", "visa", "asylum", "benefit"))
-    if recruiting and contains(("screen", "filter", "rank", "ranking", "shortlist", "score", "suitability", "select", "hire", "recruit")) and (job_context or not other_applicant_context):
+    other_applicant_context = contains(("credit", "loan", "lender", "mortgage", "insurance", "insurer", "admission", "admit", "universit", "visa", "asylum", "benefit",
+                                        "rental", "tenant", "landlord", "lease", "apartment", "housing", "scholarship"))
+    # Negation-aware: "it does not screen, rank or evaluate any candidates" is not recruitment screening.
+    if recruiting and _affirmed(text, ("screen", "filter", "rank", "shortlist", "score", "suitability", "select", "hire", "recruit")) and (job_context or not other_applicant_context):
         point_set.add("4(a)")
     if not job_context and other_applicant_context and "4(a)" in point_set and not contains(POINT_KEYWORDS["4(a)"]):
         point_set.discard("4(a)")
@@ -735,10 +737,11 @@ def suggest_from_description(description: str) -> dict[str, Any]:
         and not stems(("on top of gpt", "on top of an llm", "on top of a language model", "using gpt", "using an llm", "using chatgpt", "fine-tun", "we use "))
     )
     # Annex I products in everyday words: medical device software, machine and lift safety functions, vehicles and aircraft.
-    medical_device = stems(("medical device", "class ii", "class iii", "mdr", "ivdr", "mammogra", "ultrasound", "ecg", "ekg", "electrocardiogram", "infusion",
+    # Acronyms are whole words: "ecg" must not match a word that merely starts with those letters.
+    medical_device = _words(text, ("class ii", "class iii", "mdr", "ivdr", "ecg", "ecgs", "ekg", "ekgs")) or stems(("medical device", "mammogra", "ultrasound", "electrocardiogram", "infusion",
                             "drug-delivery", "drug delivery", "stethoscope", "heart murmur", "surgical robot", "retinal", "glucose monitor",
                             "pacemaker", "insulin pump", "infusion pump", "ventilator", "defibrillator", "hearing aid", "glucose monitor", "dermatoscop")) or (
-        stems(("x-ray", "mri", "ct scan", "radiolog", "medical imaging", "scans of patients", "patient scans"))
+        (stems(("x-ray", "ct scan", "radiolog", "medical imaging", "scans of patients", "patient scans")) or _words(text, ("mri", "mris")))
     ) or (
         stems(("cancer", "tumour", "tumor", "melanoma", "stroke", "strokes", "arrhythmia", "atrial fibrillation", "sepsis", "diabetic retinopathy", "pneumonia",
                "eye disease", "heart disease", "murmur", "seizure", "epilep", "fracture"))

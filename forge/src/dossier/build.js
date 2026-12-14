@@ -5,6 +5,9 @@
 import { createHash } from 'node:crypto';
 import { ANNEX_IV } from './annex-iv.js';
 
+/** Every dossier page title starts with this, so the panel can tell a dossier from a design page. */
+export const DOSSIER_PREFIX = 'AI Act dossier: ';
+
 export const DOSSIER_DISCLAIMER = 'Legal information, not legal advice. This is a starting draft: the team that builds the system completes it and stays responsible for it.';
 
 const ROLE_TEXT = { provider: 'Provider (builds the system or has it built)', deployer: 'Deployer (uses the system)' };
@@ -62,7 +65,7 @@ export function buildDossier({ page, request, result, today = new Date().toISOSt
   const required = verdict.label === 'HIGH-RISK' && role === 'provider';
   const duties = result.duties ?? [];
   const fingerprint = dossierFingerprint({ pageText: page.text ?? page.body, request, result });
-  const title = `AI Act dossier: ${String(page.title || `Page ${page.id}`).slice(0, 200)}`;
+  const title = `${DOSSIER_PREFIX}${String(page.title || `Page ${page.id}`).slice(0, 200)}`;
   const points = (result.system?.annex_iii_points ?? []).map((p) => `${p.point_code}${p.title ? ` ${p.title}` : ''}`);
 
   // What ActPath knows for a point: only facts from the result or the source page, never invented content.

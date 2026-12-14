@@ -72,7 +72,7 @@ script sends it only in the `Authorization` header and never prints it.
 ## What was tested
 
 - The tool handlers are the same functions the Rovo agent calls. They are covered by `npm test` and by the live
-  evaluation set (`eval/conversations.json`, 32 conversations, `test/rovo/eval.live.test.js`).
+  evaluation set (`eval/conversations.json`, 34 conversations, `test/rovo/eval.live.test.js`).
 - The MCP client in `src/rovo/mcpClient.js` (initialize, session id, paged `tools/list`, `tools/call`, 401/403
   messages, OAuth discovery) is unit-tested in `test/rovo/mcpClient.test.js`.
 - OAuth discovery against the production endpoint: `--check` above.

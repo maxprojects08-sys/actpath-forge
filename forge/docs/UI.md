@@ -89,6 +89,14 @@ One list of every AI system the teams have checked, across Jira work items and C
 risk level, a filter, tables sorted most serious first and then by the nearest date, and the JQL/CQL behind
 each list. If one product is not available, its section shows a warning and the other still loads.
 
+**Export evidence (CSV)** puts the register (with the current risk filter) into one file: source, key or page id,
+name, link, risk level, verdict, role, Annex III points, articles, number of duties, next date, checked on, edited
+since saved, what the re-check of the new text says, the text fingerprint and the decision-log check (entries,
+Verified / Saved result differs from the log / Log altered, latest hash). The file is built as the current user, so
+it lists only what they can see. It is kept in app storage under a random 48-character token for 10 minutes and
+served by a web trigger as a download (`Content-Disposition: attachment`). Cells that a spreadsheet would run as a
+formula are prefixed with `'`.
+
 The **Law timeline** lists every date on which the saved systems' duties apply, with the systems and the number
 of duties that start that day. **Show the register as of** picks a day and recounts the systems and duties that
 apply then, and the next change with its countdown. The dates come from each saved result (`dutyDates`).
