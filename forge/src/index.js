@@ -4,6 +4,7 @@ import { ActPathError, ERROR_CODES, userInputs, buildRequest, classify, forAgent
 import { listClassified, readIssue, readSavedResult, saveResult } from './jira.js';
 import { panelClassifyWithGraph, panelGraphContext, panelPublishFinding, panelWithdrawFinding } from './twg/index.js';
 import { readPage } from './confluence.js';
+import { mentionsAiSystem, screeningNotices } from './screening.js';
 import { bylineProperties, listClassifiedPages, readSavedPageResult, savePageResult } from './confluenceSave.js';
 import { makeCompareWhatIf } from './rovo/whatif.js';
 
@@ -23,6 +24,21 @@ function panelFailure(error, action = 'check') {
   const out = { ok: false, ...failure(error), code, retryable: ERROR_CODES[code]?.retryable ?? true };
   if (code === 'unknown' && action === 'save') out.error = 'Something went wrong while saving the result. Nothing may have been saved. Try again in a moment.';
   return out;
+}
+
+/**
+ * Checks before a panel sends text to ActPath, so a panel never shows a confident verdict for text that is not an AI
+ * system description: no description at all, or nothing that sounds like AI (the user can still say "check anyway").
+ * Returns notices for the panel, such as non-English text.
+ */
+function screenForPanel(thing, body, text, payload) {
+  if (!String(body ?? '').trim()) {
+    throw new ActPathError(`This ${thing} has no description to read yet. Describe the AI system: what it does, who uses it and on whom.`, 400, 'empty_input');
+  }
+  if (payload?.force !== true && !mentionsAiSystem(text)) {
+    throw new ActPathError(`This ${thing} does not seem to describe an AI system, so there is nothing to check under the AI Act. If it does use AI, check it anyway or add what the AI does.`, 400, 'no_ai_described');
+  }
+  return screeningNotices(text);
 }
 
 const issueKeyFrom = (payload) => payload?.issueKey || payload?.context?.jira?.issueKey || payload?.context?.jira?.issue?.key;
@@ -114,9 +130,9 @@ uiResolver.define('classifyIssue', async ({ payload, context }) => {
     const key = context?.extension?.issue?.key;
     if (!key) throw new ActPathError('Open a work item to check it.', 400);
     const issue = await readIssue(key);
-    if (!issue.text.trim()) throw new ActPathError('This work item has no summary or description to read.', 400);
+    const notices = screenForPanel('work item', issue.body, issue.text, payload);
     const request = buildRequest({ ...userInputs(payload), description: issue.text });
-    return { ok: true, issueKey: key, request, result: await classify(request, { fresh: payload?.fresh === true }) };
+    return { ok: true, issueKey: key, request, notices, result: await classify(request, { fresh: payload?.fresh === true }) };
   } catch (error) { return panelFailure(error); }
 });
 
@@ -139,9 +155,9 @@ uiResolver.define('classifyPage', async ({ payload, context }) => {
     const id = context?.extension?.content?.id;
     if (!id) throw new ActPathError('Open a page to check it.', 400);
     const page = await readPage(id);
-    if (!page.text.trim()) throw new ActPathError('This page has no text to read.', 400);
+    const notices = screenForPanel('page', page.body, page.text, payload);
     const request = buildRequest({ ...userInputs(payload), description: page.text });
-    return { ok: true, pageId: page.id, title: page.title, request, result: await classify(request, { fresh: payload?.fresh === true }) };
+    return { ok: true, pageId: page.id, title: page.title, request, notices, result: await classify(request, { fresh: payload?.fresh === true }) };
   } catch (error) { return panelFailure(error); }
 });
 

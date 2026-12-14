@@ -12,13 +12,19 @@ export function useClassification(resolverKey, { autoRun = true, invoke = bridge
   const [response, setResponse] = useState(null);
   const [loading, setLoading] = useState(autoRun);
   const latest = useRef(0);
+  // Once the user says "check anyway" for text that does not look like AI, every later run (answers, retries) keeps it.
+  const forced = useRef(false);
 
   const run = useCallback(async (nextAnswers, { fresh = false } = {}) => {
     const ticket = ++latest.current;
     setLoading(true);
     try {
       // "Check again" asks for a fresh answer; everything else may reuse the server's cached one.
-      const result = await invoke(resolverKey, fresh ? { ...requestPayload(nextAnswers), fresh: true } : requestPayload(nextAnswers));
+      /** @type {Record<string, any>} */
+      const payload = { ...requestPayload(nextAnswers) };
+      if (fresh) payload.fresh = true;
+      if (forced.current) payload.force = true;
+      const result = await invoke(resolverKey, payload);
       if (ticket === latest.current) setResponse(result);
     } catch (error) {
       if (ticket === latest.current) {
@@ -44,11 +50,16 @@ export function useClassification(resolverKey, { autoRun = true, invoke = bridge
 
   const retry = useCallback(() => run(answers, { fresh: true }), [answers, run]);
 
+  const checkAnyway = useCallback(() => {
+    forced.current = true;
+    return run(answers);
+  }, [answers, run]);
+
   const startOver = useCallback(() => {
     setAnswers({});
     return run({});
   }, [run]);
 
   const view = loading ? { kind: 'loading' } : viewState(response);
-  return { view, response, answers, loading, run, answer, retry, startOver };
+  return { view, response, answers, loading, run, answer, retry, startOver, checkAnyway };
 }

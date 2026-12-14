@@ -256,3 +256,31 @@ test('an unexpected failure while saving says saving, not checking', async () =>
   assert.match(out.error, /while saving/);
   assert.equal(out.code, 'unknown');
 });
+
+// ---- Screening: no verdict for an empty description or a ticket that is not about AI --------------------------
+
+test('panel checks refuse an empty description and text that does not describe AI, unless the user forces it', async () => {
+  fetchReply = () => reply(200, classified('MINIMAL'));
+  const ctx = (key) => ({ extension: { issue: { key } } });
+  jiraRoutes['GET /rest/api/3/issue/AI-20'] = () => reply(200, { key: 'AI-20', fields: { summary: 'New hiring tool', description: null, labels: [] } });
+  const empty = await handlers.resolver.classifyIssue({ payload: {}, context: ctx('AI-20') });
+  assert.deepEqual([empty.ok, empty.code, empty.retryable], [false, 'empty_input', false]);
+  assert.match(empty.error, /no description/);
+
+  jiraRoutes['GET /rest/api/3/issue/AI-21'] = () => reply(200, { key: 'AI-21', fields: { summary: 'Fix the login button colour', description: adf('The button on the settings page is the wrong shade of blue.'), labels: [] } });
+  calls.length = 0;
+  const notAi = await handlers.resolver.classifyIssue({ payload: {}, context: ctx('AI-21') });
+  assert.deepEqual([notAi.ok, notAi.code], [false, 'no_ai_described']);
+  assert.equal(calls.filter((c) => c.product === 'actpath').length, 0, 'nothing sent to ActPath');
+  const forced = await handlers.resolver.classifyIssue({ payload: { force: true }, context: ctx('AI-21') });
+  assert.equal(forced.ok, true);
+  assert.deepEqual(forced.notices, []);
+});
+
+test('non-English text is still checked, with a notice for the panel', async () => {
+  fetchReply = () => reply(200, classified('PROHIBITED'));
+  jiraRoutes['GET /rest/api/3/issue/AI-22'] = () => reply(200, { key: 'AI-22', fields: { summary: 'Monitor d\'emocions', description: adf('Volem una IA que reconeix les emocions dels treballadors amb la càmera durant la jornada per detectar estrès i avisar els caps d\'equip cada setmana.'), labels: [] } });
+  const out = await handlers.resolver.classifyIssue({ payload: {}, context: { extension: { issue: { key: 'AI-22' } } } });
+  assert.equal(out.ok, true);
+  assert.deepEqual(out.notices, ['non_english']);
+});

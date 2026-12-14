@@ -68,3 +68,29 @@ export function NoVerdictState({ onRetry }) {
     </SectionMessage>
   );
 }
+
+/** The text does not sound like an AI system: say so instead of a verdict, and let the user check anyway. */
+/** @param {{ kind?: string, message?: string, onCheckAnyway?: () => any }} props */
+export function NotAiState({ kind = 'page', message, onCheckAnyway }) {
+  const thing = kind === 'issue' ? 'work item' : 'page';
+  return (
+    <SectionMessage appearance="information" title="No AI system described" testId="actpath-not-ai">
+      <Stack space="space.100">
+        <Text>{message || `This ${thing} does not seem to describe an AI system, so the AI Act has nothing to check here.`}</Text>
+        <Text color="color.text.subtle">{`If it does use AI, add what the AI does, who uses it and on whom, or check it as it is.`}</Text>
+        {onCheckAnyway ? <Box><Button onClick={onCheckAnyway}>Check anyway</Button></Box> : null}
+      </Stack>
+    </SectionMessage>
+  );
+}
+
+/** Banners above a result, such as a warning that the text is not in English. */
+/** @param {{ notices?: string[] }} props */
+export function Notices({ notices }) {
+  if (!notices?.includes('non_english')) return null;
+  return (
+    <SectionMessage appearance="warning" title="This text may not be in English" testId="actpath-notice-language">
+      <Text>ActPath reads English best. In other languages it can miss facts, so the result below may be incomplete. An English summary of the AI system gives a more reliable check.</Text>
+    </SectionMessage>
+  );
+}
