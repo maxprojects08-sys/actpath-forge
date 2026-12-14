@@ -19,10 +19,16 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-      - name: Install API dependencies
-        run: python -m pip install -r requirements-api.txt pytest
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt -r requirements-api.txt ruff==0.17.6
+      - name: Validate legal graph integrity
+        run: python scripts/validate_graph.py
+      - name: Ruff lint
+        run: python -m ruff check actpath api scripts tests app.py
       - name: Forge classify endpoint tests
         run: python -m pytest -q tests/test_forge_api.py
+      - name: Full engine and API test suite (slow tests deselected)
+        run: python -m pytest -q
 
   forge-app:
     runs-on: ubuntu-latest
