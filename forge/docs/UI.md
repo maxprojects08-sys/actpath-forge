@@ -112,3 +112,10 @@ always a text label in the lozenge, never colour alone, and green is only used f
   request (no page text is stored). Saving after a check reuses it; "Check again" bypasses it (`fresh: true`).
 - `warmUp` pings `/api/health` while the panel loads, so a cold serverless start overlaps with reading the page.
 - Timeouts: 12 s first try plus one 10 s retry for timeouts, network errors and 5xx, inside Forge's 25 s resolver limit.
+- One Teamwork Graph read per panel load: the main check returns the context it read (summary, sources, refs),
+  and the graph strip shows that instead of reading the graph again. The strip still reads it itself when the
+  check could not.
+- Measured on production, 14 Dec 2026: warm `/api/forge/classify` about 0.8 s on the server (1.0–1.2 s from the
+  US east coast, fra1 backend), cold start about 3.5 s; in Jira the panel frame appears about 5 s after the page
+  starts loading (Jira's own work), and the verdict about 2.7 s after that. Before this change the panel made four
+  resolver calls on load, two of them reading the graph (1.7 s and 1.3 s, in parallel); now three.

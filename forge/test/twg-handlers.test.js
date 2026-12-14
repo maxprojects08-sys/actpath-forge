@@ -270,7 +270,13 @@ test('the main panel check and its save use the Teamwork Graph context, so the h
   const out = await core.resolver.classifyIssue({ payload: { role: 'provider' }, context });
   assert.equal(out.ok, true);
   assert.equal(out.result.verdict.label, 'HIGH-RISK');
-  assert.deepEqual(out.graph, { summary: 'Used 1 related work item and 1 comment from Teamwork Graph.', used: 2 });
+  assert.equal(out.graph.summary, 'Used 1 related work item and 1 comment from Teamwork Graph.');
+  assert.equal(out.graph.used, 2);
+  // The panel's graph strip reuses what this check read: summary, sources by status, and refs, never the text.
+  assert.equal(out.graph.context.status, 'ok');
+  assert.equal(out.graph.context.summary, out.graph.summary);
+  assert.deepEqual(out.graph.context.used.map((u) => u.id), ['relatedWorkItems', 'comments']);
+  assert.ok(out.graph.context.sources.every((s) => Object.keys(s).sort().join() === 'id,label,status'));
   assert.match(state.classifyBodies.at(-1).description, /Context from Teamwork Graph/);
 
   // Graph down: the work item's own text is still checked, and the panel is told nothing was used.
