@@ -116,6 +116,8 @@ class HealthResponse(BaseModel):
     relationships: int
     relate_version: str
     api_version: str
+    commit: str | None = None
+    region: str | None = None
     cypher_queries: int
 
 

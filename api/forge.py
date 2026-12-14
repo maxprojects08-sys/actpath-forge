@@ -1,6 +1,6 @@
 """Compact classification endpoint for the Atlassian Forge app (Jira, Confluence, Rovo and MCP).
 
-`POST /api/forge/classify` runs the same intake and graph-backed screen as the web app in one call and
+`POST /api/forge/classify` runs the intake and the graph-backed screen in one call and
 returns a short answer that fits in a Jira panel or a Rovo agent's context: verdict, the duties for the
 role, their dates and the exact article with a EUR-Lex link. When a decisive fact is missing it returns
 the question to ask instead of guessing, with answer options whose `facts` can be sent back as `answers`.
@@ -23,7 +23,7 @@ from actpath.intake import apply_intent_matcher, needs_one_more_fact, suggest_an
 
 router = APIRouter()
 
-# Same threshold as the web wizard (web/components/Wizard.tsx, SURE): below it a fact read from text is asked, not assumed.
+# Below this confidence a fact read from the text is asked, not assumed.
 SURE = 0.8
 MAX_DUTIES = 12
 DISCLAIMER = "Legal information, not legal advice. Check the cited articles before relying on this result."
@@ -126,7 +126,7 @@ def _question(missing: dict[str, Any], facts: dict[str, Any]) -> dict[str, Any]:
 
 def build_profile(request: ForgeClassifyRequest, facts: dict[str, Any],
                   rule_points: set[str] | None = None) -> tuple[AuditProfilePayload, dict[str, Any]]:
-    """Turn intake facts plus the caller's answers into a screening profile, as the web wizard does."""
+    """Turn intake facts plus the caller's answers into a screening profile."""
     answers = dict(request.answers)
     unknown = sorted(set(answers) - set(ANSWERABLE_FACTS) - {"role", "annex_iii_points"})
     if unknown:
