@@ -3,7 +3,7 @@
   "installCommand": "pip install -r requirements-api.txt",
   "functions": {
     "api/index.py": {
-      "includeFiles": "{data,submission}/**",
+      "includeFiles": "{data,evaluations}/**",
       "maxDuration": 30
     }
   },

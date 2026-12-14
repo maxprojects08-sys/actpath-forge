@@ -32,8 +32,8 @@ from scripts.run_commission_extra import _intake_profile, _points
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES_PATH = ROOT / "tests" / "commission_blind_all.json"
-DEFAULT_OUTPUT = ROOT / "submission" / "commission_blind_all.md"
-DEFAULT_JSON = ROOT / "submission" / "commission_blind_all.json"
+DEFAULT_OUTPUT = ROOT / "evaluations" / "commission_blind_all.md"
+DEFAULT_JSON = ROOT / "evaluations" / "commission_blind_all.json"
 EXPECTATIONS_COMMIT = "d717905"
 AS_OF = "2026-12-11"
 NOT_HIGH = {"MINIMAL", "TRANSPARENCY", "NOT HIGH-RISK", "GPAI"}

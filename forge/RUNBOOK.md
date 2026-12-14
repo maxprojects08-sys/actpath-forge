@@ -141,7 +141,7 @@ The Hobby plan allows 100 deployments a day per team, and the limit was hit on 1
 deploy the backend: `vercel.json` sets `"git": {"deploymentEnabled": false}` and preview deployments are turned off for
 the `actpath-forge` project. Merge freely; the backend changes only when someone deploys on purpose.
 
-Deploy the backend once per batch of backend changes (`api/`, `actpath/`, `data/`, `submission/`, `forge/static/`,
+Deploy the backend once per batch of backend changes (`api/`, `actpath/`, `data/`, `evaluations/`, `forge/static/`,
 `requirements-api.txt`, `vercel.json`), not per commit:
 
 1. Make sure `main` has every change of the batch and CI (`tests`) is green.

@@ -8,7 +8,7 @@ Every case is an example from the Commission's (draft or interpretive, non-bindi
 | `tests/eval_commission_extra.json` | 41 | 2026-12-11 | 5784c35 | Claude agent session |
 | `tests/commission_blind_all.json` | 388 | 2026-12-11 | d717905 | Claude agent session |
 
-The 388 new examples are read from their single published pass (`submission/commission_blind_all.json`); they are not rerun or tuned here. The 51 older examples are scored again with the same two tracks and rules (confirmed facts and intake, level match as defined in `tests/commission_blind_all.json`), so their numbers can differ from the older reports, which used other rules (Article 5 point match for the 41; a broad reading for the 10). For the 10 older scenarios the intake reads their authored one-line summary, not a verbatim excerpt.
+The 388 new examples are read from their single published pass (`evaluations/commission_blind_all.json`); they are not rerun or tuned here. The 51 older examples are scored again with the same two tracks and rules (confirmed facts and intake, level match as defined in `tests/commission_blind_all.json`), so their numbers can differ from the older reports, which used other rules (Article 5 point match for the 41; a broad reading for the 10). For the 10 older scenarios the intake reads their authored one-line summary, not a verbatim excerpt.
 
 The Commission guidelines on the AI system definition (C(2025) 924) are not in the repository, and their host (digital-strategy.ec.europa.eu) is refused by this environment's network proxy, so no definition examples are included.
 
@@ -66,4 +66,4 @@ Asked, verdict if forced without the answer still correct: 144/205
 - `pp10_8_hotel_vip_rbi` (expected NOT_PROHIBITED): confirmed facts PROHIBITED, intake MINIMAL, asks 'area'.
 - `pp10_8_mall_rbi_entrusted_by_police` (expected PROHIBITED): confirmed facts PROHIBITED, intake MINIMAL, asks 'area'.
 
-Misses of the 388 new examples, each with its reason, are listed in `submission/commission_blind_all.md`.
+Misses of the 388 new examples, each with its reason, are listed in `evaluations/commission_blind_all.md`.

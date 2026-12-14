@@ -4,7 +4,7 @@ Usage:
     python -m scripts.score_llm_baseline            # writes the .json, the .md report and the web copy
     python -m scripts.score_llm_baseline --print    # print per-run totals only
 
-Answers are read from ``submission/llm_baseline/respostes_<model>_<run>.json``. ActPath's per-case
+Answers are read from ``evaluations/llm_baseline/respostes_<model>_<run>.json``. ActPath's per-case
 results come from the same checks ``scripts/run_eval.py`` publishes (30/30). The statistics are an
 exact two-sided McNemar test per model run (binomial on the discordant cases, no continuity
 approximation) and a weighted 0-100 score; both are defined below and in the report.
@@ -23,9 +23,9 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 CASES_PATH = ROOT / "tests" / "eval_traps.json"
 CASES: list[dict[str, Any]] = json.loads(CASES_PATH.read_text(encoding="utf-8"))
-ANSWERS_DIR = ROOT / "submission" / "llm_baseline"
-JSON_PATH = ROOT / "submission" / "llm_baseline.json"
-REPORT_PATH = ROOT / "submission" / "llm_baseline.md"
+ANSWERS_DIR = ROOT / "evaluations" / "llm_baseline"
+JSON_PATH = ROOT / "evaluations" / "llm_baseline.json"
+REPORT_PATH = ROOT / "evaluations" / "llm_baseline.md"
 WEB_JSON_PATH = ROOT / "web" / "public" / "llm_baseline.json"
 
 ALPHA = 0.05
@@ -241,7 +241,7 @@ def build(actpath_rows: list[dict[str, Any]], actpath_as_model: list[dict[str, A
         rows = case_results(loaded[path.name])
         t = totals(rows)
         runs.append({
-            "id": f"{model}_{run}", "file": f"submission/llm_baseline/{path.name}",
+            "id": f"{model}_{run}", "file": f"evaluations/llm_baseline/{path.name}",
             "name": name if run_counts[model] == 1 else f"{name} (run {run})",
             "totals": t, "weighted_score": weighted_score(t),
             "mcnemar": {"strict": compare(actpath_rows, rows, "all_strict"),
@@ -329,7 +329,7 @@ def render_markdown(data: dict[str, Any]) -> str:
         "**Method**",
         f"- Same {cases} cases as `tests/eval_traps.json` ({traps} traps), given with their description and confirmed facts only; case names were removed because they hint at the answer.",
         "- Each model was asked in a fresh, temporary chat with web search and tools off, to return JSON: verdict, articles, key date, reason, confidence. "
-        f"Prompt: `submission/llm_baseline/prompt.txt`. Raw answers: `submission/llm_baseline/respostes_*.json`. Screening date {data['screening_date']}.",
+        f"Prompt: `evaluations/llm_baseline/prompt.txt`. Raw answers: `evaluations/llm_baseline/respostes_*.json`. Screening date {data['screening_date']}.",
         "- Scored by `python -m scripts.score_llm_baseline` against the same expected answers ActPath is scored on (`expected_verdict`, `required_articles`, `forbidden_articles`, `expected_date`). "
         "ActPath's per-case results are the checks published by `scripts/run_eval.py`.",
         f"- **Strict** = the exact provision required (e.g. \"Article 27(1)\"). **Lenient** = the whole article also counts (e.g. \"Article 27\"), and the date is only checked on the {dated} cases that have one. "
@@ -389,10 +389,10 @@ def render_markdown(data: dict[str, Any]) -> str:
         "The per-provision table above shows where the runs differ from the expected answers.",
         *([f"- No model run listed {' or '.join(zero)} in any of the cases that require {'it' if len(zero) == 1 else 'them'} on this set."]
           if (zero := _never_listed(data["runs"])) else []),
-        "- ActPath additionally cites a graph path for every claim it shows (808/808 in `submission/eval_results.md`); the model answers carry a short reason but no path to check.", "",
+        "- ActPath additionally cites a graph path for every claim it shows (808/808 in `evaluations/eval_results.md`); the model answers carry a short reason but no path to check.", "",
         "## Caveats", "",
         *[f"- {c}" for c in data["caveats"]], "",
-        f"Model names are as displayed in each app on {data['run_date']}. Machine-readable numbers: `submission/llm_baseline.json`.", "",
+        f"Model names are as displayed in each app on {data['run_date']}. Machine-readable numbers: `evaluations/llm_baseline.json`.", "",
     ]
     return "\n".join(lines)
 
@@ -456,7 +456,7 @@ def write_outputs(data: dict[str, Any]) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("paths", nargs="*", type=Path, help="answer files (default: submission/llm_baseline/respostes_*.json)")
+    parser.add_argument("paths", nargs="*", type=Path, help="answer files (default: evaluations/llm_baseline/respostes_*.json)")
     parser.add_argument("--print", dest="print_only", action="store_true", help="print per-run totals; write nothing")
     args = parser.parse_args(argv)
     paths = args.paths or answer_files()

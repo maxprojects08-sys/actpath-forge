@@ -5,7 +5,7 @@ tool calls for each case is written below by hand. The script starts `scripts/ac
 subprocess and talks to it through a real MCP client session (the `mcp` Python package, stdio
 transport): initialize, list_tools, then call_tool for every step.
 
-Writes submission/agent_demo.md (results trimmed for reading) and submission/agent_demo.json (every
+Writes evaluations/agent_demo.md (results trimmed for reading) and evaluations/agent_demo.json (every
 result in full). The legal store is opened read-only by the server; the one proposal tool call
 writes to a throwaway proposals store in a temporary directory, never to data/.
 
@@ -30,8 +30,8 @@ from mcp.client.stdio import stdio_client
 
 ROOT = Path(__file__).resolve().parents[1]
 SERVER = ROOT / "scripts" / "actpath_mcp.py"
-MARKDOWN = ROOT / "submission" / "agent_demo.md"
-FULL_JSON = ROOT / "submission" / "agent_demo.json"
+MARKDOWN = ROOT / "evaluations" / "agent_demo.md"
+FULL_JSON = ROOT / "evaluations" / "agent_demo.json"
 
 # Fields whose values change on every run; they are replaced by a placeholder in both files.
 VOLATILE_KEYS = {"elapsed_ms": "<ms>", "ms": "<ms>", "total_ms": "<ms>", "duration_ms": "<ms>"}

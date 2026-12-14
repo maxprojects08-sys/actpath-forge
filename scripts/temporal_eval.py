@@ -44,8 +44,8 @@ from scripts.build_graph import DEFAULT_DATABASE, DEFAULT_SOURCE
 
 ROOT = Path(__file__).resolve().parents[1]
 CASE_FILES = (("eval", ROOT / "tests" / "eval_traps.json"), ("golden", ROOT / "tests" / "golden_cases.json"))
-JSON_PATH = ROOT / "submission" / "temporal_eval.json"
-REPORT_PATH = ROOT / "submission" / "temporal_eval.md"
+JSON_PATH = ROOT / "evaluations" / "temporal_eval.json"
+REPORT_PATH = ROOT / "evaluations" / "temporal_eval.md"
 WEB_PATH = ROOT / "web" / "public" / "temporal_eval.json"
 
 AS_OF_DATES = ("2025-01-15", "2025-03-01", "2025-09-01", "2026-09-01", "2027-12-03", "2028-08-03")
@@ -297,7 +297,7 @@ def render_report(summary: dict[str, Any]) -> str:
 OBSERVATIONS = [
     "Article 5 practices: a selected practice gives the PROHIBITED verdict on every date; before 2 February 2025 "
     "it is listed as not yet applicable, as the dates in the graph say. The verdict label itself does not change "
-    "with the date (also noted in `submission/exhaustive_parity.md`).",
+    "with the date (also noted in `evaluations/exhaustive_parity.md`).",
     "Article 4 AI literacy is dated 2 February 2025 in both engines. The graph records the Omnibus replacement of "
     "Article 4 (in force 27 July 2026) as a separate `AMENDED_FROM` date, and the node is marked `needs_review`; "
     "neither engine changes the duty's status on that date.",

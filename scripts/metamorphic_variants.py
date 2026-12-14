@@ -24,7 +24,7 @@ Every profile-level source is pinned to an explicit as-of date (``ANCHOR_DATE`` 
 so the variant set and the reference expectations do not depend on the day the script runs.
 
 Usage: ``python -m scripts.metamorphic_variants [--write]`` prints the count and SHA-256 of the set;
-``--write`` also records them in ``submission/scale_eval/metamorphic_variants.manifest.json``.
+``--write`` also records them in ``evaluations/scale_eval/metamorphic_variants.manifest.json``.
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "data" / "ai_act.json"
 EVAL_CASES = ROOT / "tests" / "eval_traps.json"
 GOLDEN_CASES = ROOT / "tests" / "golden_cases.json"
-MANIFEST_PATH = ROOT / "submission" / "scale_eval" / "metamorphic_variants.manifest.json"
+MANIFEST_PATH = ROOT / "evaluations" / "scale_eval" / "metamorphic_variants.manifest.json"
 
 GENERATOR_VERSION = 1
 ANCHOR_DATE = "2026-12-11"

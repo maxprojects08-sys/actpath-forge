@@ -105,7 +105,7 @@ export function LanguageUnsureState({ kind = 'page', onShowAnyway }) {
   return (
     <SectionMessage appearance="warning" title="ActPath needs more information" testId="actpath-language-unsure">
       <Stack space="space.100">
-        <Text>{`ActPath found nothing that triggers an AI Act duty, but this ${thing} does not look like English, so it may have missed what matters.`}</Text>
+        <Text>{`ActPath found nothing that triggers an AI Act duty, but this ${thing} does not look like English. That does not mean the system is low risk: ActPath reads English, so it may have missed the facts that matter.`}</Text>
         <Text>Add a short English description of the AI system: what it does, who uses it and on whom. Then check again.</Text>
         {onShowAnyway ? <Box><Button onClick={onShowAnyway}>Show the low-risk result anyway</Button></Box> : null}
       </Stack>
