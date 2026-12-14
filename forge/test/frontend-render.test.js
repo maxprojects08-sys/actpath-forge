@@ -196,14 +196,7 @@ test('an empty description shows guidance by its code', async () => {
 test('non-English text shows a warning above the result', async () => {
   const { renderer, text } = await renderWith({ ok: true, result: fixture('classified-high-risk'), notices: ['non_english'] });
   assert.equal(renderer.root.findAll((n) => typeof n.type === 'string' && n.props?.testId === 'actpath-notice-language').length, 1);
-  assert.match(text(), /High-risk/i);
-});
-
-test('non-English text with nothing found asks for an English summary instead of a MINIMAL verdict', async () => {
-  const { renderer, text } = await renderWith({ ok: true, result: fixture('classified-minimal'), notices: ['non_english'] });
-  assert.equal(renderer.root.findAll((n) => typeof n.type === 'string' && n.props?.testId === 'actpath-needs-english').length, 1);
-  assert.match(text(), /ActPath needs more information/);
-  assert.doesNotMatch(text(), /Minimal risk/);
+  assert.match(text(), /High-risk/);
 });
 
 test('a prohibited result carries a prominent Article 5 warning; other results do not', async () => {
@@ -222,4 +215,20 @@ test('a hedged prohibited verdict gets a hedged Article 5 banner', async () => {
   const { text } = await renderWith({ ok: true, result: hedged });
   assert.match(text(), /narrow exceptions/);
   assert.match(text(), /Stop before anyone uses this in the EU/);
+});
+
+test('non-English text with a low verdict asks for more information instead of showing Minimal; the result stays one click away', async () => {
+  const { renderer, text } = await renderWith({ ok: true, result: fixture('classified-minimal'), notices: ['non_english'] });
+  assert.match(text(), /ActPath needs more information/);
+  assert.doesNotMatch(text(), /Minimal risk/);
+  const button = renderer.root.findAll((n) => n.type === 'Button' && textOf(n.children) === 'Show the low-risk result anyway')[0];
+  await act(async () => { button.props.onClick(); });
+  assert.match(text(), /Minimal risk/);
+  assert.match(text(), /This text may not be in English/);
+});
+
+test('non-English text with a serious verdict still shows it directly', async () => {
+  const { text } = await renderWith({ ok: true, result: fixture('classified-high-risk'), notices: ['non_english'] });
+  assert.match(text(), /High-risk/);
+  assert.doesNotMatch(text(), /needs more information/);
 });

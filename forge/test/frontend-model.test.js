@@ -126,7 +126,8 @@ test('annexUses names the Annex III area when the API gives only the point code'
 
 test('non-English text with no trigger asks for an English summary instead of showing MINIMAL', () => {
   const minimal = { status: 'classified', verdict: { label: 'MINIMAL' }, duties: [] };
-  assert.equal(viewState({ ok: true, result: minimal, notices: ['non_english'] }).kind, 'needs-english');
+  assert.equal(viewState({ ok: true, result: minimal, notices: ['non_english'] }).kind, 'language-unsure');
+  assert.equal(viewState({ ok: true, result: { ...minimal, verdict: { label: 'NOT HIGH-RISK' } }, notices: ['non_english'] }).kind, 'language-unsure');
   assert.equal(viewState({ ok: true, result: minimal, notices: [] }).kind, 'result');
   assert.equal(viewState({ ok: true, result: highRisk, notices: ['non_english'] }).kind, 'result');
 });

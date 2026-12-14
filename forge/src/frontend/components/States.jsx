@@ -69,20 +69,6 @@ export function NoVerdictState({ onRetry }) {
   );
 }
 
-/** Non-English text where ActPath found nothing to classify: ask for an English summary instead of a MINIMAL verdict. */
-/** @param {{ onRetry?: () => any }} props */
-export function NeedsEnglishState({ onRetry }) {
-  return (
-    <SectionMessage appearance="warning" title="ActPath needs more information" testId="actpath-needs-english">
-      <Stack space="space.100">
-        <Text>This text is not in English and ActPath found nothing it could classify in it. That does not mean the AI system is minimal risk: ActPath reads English, so it may have missed the facts that matter.</Text>
-        <Text>Add a short English summary of the AI system (what it does, who uses it and on whom), then check again.</Text>
-        {onRetry ? <Box><Button onClick={onRetry}>Check again</Button></Box> : null}
-      </Stack>
-    </SectionMessage>
-  );
-}
-
 /** The text does not sound like an AI system: say so instead of a verdict, and let the user check anyway. */
 /** @param {{ kind?: string, message?: string, onCheckAnyway?: () => any }} props */
 export function NotAiState({ kind = 'page', message, onCheckAnyway }) {
@@ -105,6 +91,24 @@ export function Notices({ notices }) {
   return (
     <SectionMessage appearance="warning" title="This text may not be in English" testId="actpath-notice-language">
       <Text>ActPath reads English best. In other languages it can miss facts, so the result below may be incomplete. An English summary of the AI system gives a more reliable check.</Text>
+    </SectionMessage>
+  );
+}
+
+/**
+ * Non-English text with nothing found that triggers a duty: ActPath may simply not have understood it. Ask for an
+ * English summary instead of showing "Minimal risk" as if it were checked.
+ * @param {{ kind?: string, onShowAnyway?: () => any }} props
+ */
+export function LanguageUnsureState({ kind = 'page', onShowAnyway }) {
+  const thing = kind === 'issue' ? 'work item' : 'page';
+  return (
+    <SectionMessage appearance="warning" title="ActPath needs more information" testId="actpath-language-unsure">
+      <Stack space="space.100">
+        <Text>{`ActPath found nothing that triggers an AI Act duty, but this ${thing} does not look like English. That does not mean the system is low risk: ActPath reads English, so it may have missed the facts that matter.`}</Text>
+        <Text>Add a short English description of the AI system: what it does, who uses it and on whom. Then check again.</Text>
+        {onShowAnyway ? <Box><Button onClick={onShowAnyway}>Show the low-risk result anyway</Button></Box> : null}
+      </Stack>
     </SectionMessage>
   );
 }
