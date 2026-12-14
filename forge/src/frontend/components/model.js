@@ -29,6 +29,9 @@ export function displayLabel(label, plainLabel) {
   return key === 'PROHIBITED' && /potential|possibl|\bmay\b/i.test(String(plainLabel ?? '')) ? 'POSSIBLY PROHIBITED' : (label ?? null);
 }
 
+/** What leaves Atlassian, said the same way on every ActPath screen (details in docs/PRIVACY.md). */
+export const DATA_NOTICE = 'What leaves Atlassian: only the text being checked, sent to the ActPath API in the EU (Frankfurt). It is not stored or logged there, and the API calls no AI model.';
+
 export function riskStyle(label) {
   if (!label) return { ...UNKNOWN_STYLE, label: null };
   const key = String(label).toUpperCase();

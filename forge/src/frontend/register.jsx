@@ -6,7 +6,7 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import {
-  ErrorState, LoadingState, displayLabel, filterRegisterRows, formatDate, plural, productSearchUrl, registerSummary, registerDeadlines, daysAway, riskRank, riskStyle, roleText, sortRegisterRows, SampleData,
+  DATA_NOTICE, ErrorState, LoadingState, displayLabel, filterRegisterRows, formatDate, plural, productSearchUrl, registerSummary, registerDeadlines, daysAway, riskRank, riskStyle, roleText, sortRegisterRows, SampleData,
 } from './components/index.js';
 
 const tile = xcss({
@@ -250,7 +250,10 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
         </Stack>
       ) : null}
 
-      <Text size="small" color="color.text.subtle">Legal information, not legal advice. Each result links to the exact articles on EUR-Lex.</Text>
+      <Stack space="space.050">
+        <Text size="small" color="color.text.subtle">Legal information, not legal advice. Each result links to the exact articles on EUR-Lex.</Text>
+        <Text size="small" color="color.text.subtle">{DATA_NOTICE}</Text>
+      </Stack>
     </Stack>
   );
 }

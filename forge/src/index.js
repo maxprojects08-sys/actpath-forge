@@ -9,6 +9,12 @@ import { bylineProperties, listClassifiedPages, readSavedPageResult, savePageRes
 import { createSampleData, sampleProjects } from './sample.js';
 import { makeCompareWhatIf } from './rovo/whatif.js';
 import { makeExportChecklist } from './rovo/checklist.js';
+import api, { route } from '@forge/api';
+import { kvs } from '@forge/kvs';
+import { REVIEW_PROPERTY, gateDecision, readReview, readSettings, reviewProblem, reviewRecord, reviewStatus, writeReview, writeSettings } from './review.js';
+import { textHash } from './integrity.js';
+import { PROPERTY_KEY } from './jira.js';
+import { adfToText, describe } from './text.js';
 
 
 function failure(error) {
@@ -165,9 +171,54 @@ uiResolver.define('saveIssue', async ({ payload, context }) => {
     const { description } = await issueTextWithGraph(issue, context?.cloudId, context?.siteUrl);
     const request = buildRequest({ ...userInputs(payload), description });
     const result = await classify(request);
-    const saved = await saveResult(issue, result, request);
+    const saved = await saveResult(issue, result, request, { savedBy: context?.accountId ?? null });
     return { ok: true, saved, result };
   } catch (error) { return panelFailure(error, 'save'); }
+});
+
+// ---- Human review (separation of duties) and the settings behind the workflow gate ----------------------
+
+/** Issue property access for the review record, as the user (panel) or as the app (workflow validator). */
+const reviewRequest = (asApp = false) => (issueKey, method, value) => (asApp ? api.asApp() : api.asUser()).requestJira(
+  route`/rest/api/3/issue/${issueKey}/properties/${REVIEW_PROPERTY}`,
+  { method, headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, ...(value ? { body: JSON.stringify(value) } : {}) },
+);
+
+async function reviewView(key, accountId) {
+  const [issue, saved, review, settings] = await Promise.all([readIssue(key), readSavedResult(key), readReview(key, reviewRequest()), readSettings(kvs)]);
+  const currentHash = textHash(issue.text);
+  const status = reviewStatus({ saved, review, currentHash });
+  const problem = reviewProblem({ saved, reviewerId: accountId, reporterId: issue.reporterId, settings });
+  return { issue, saved, review, settings, currentHash, view: { status, review, settings, problem, gated: ['PROHIBITED', 'HIGH-RISK'].includes(saved?.riskLabel) } };
+}
+
+uiResolver.define('reviewState', async ({ context }) => {
+  try {
+    const key = context?.extension?.issue?.key;
+    if (!key) throw new ActPathError('Open a work item to review it.', 400);
+    return { ok: true, ...(await reviewView(key, context?.accountId)).view };
+  } catch (error) { return panelFailure(error); }
+});
+
+uiResolver.define('markReviewed', async ({ payload, context }) => {
+  try {
+    const key = context?.extension?.issue?.key;
+    if (!key) throw new ActPathError('Open a work item to review it.', 400);
+    const { issue, saved, settings, currentHash } = await reviewView(key, context?.accountId);
+    const problem = reviewProblem({ saved, reviewerId: context?.accountId, reporterId: issue.reporterId, settings });
+    if (problem) return { ok: false, code: problem.code, error: problem.message, retryable: false };
+    const record = reviewRecord({ saved, reviewerId: context.accountId, reporterId: issue.reporterId, hash: currentHash, note: payload?.note });
+    await writeReview(key, record, reviewRequest());
+    return { ok: true, review: record, status: reviewStatus({ saved, review: record, currentHash }) };
+  } catch (error) { return panelFailure(error, 'save'); }
+});
+
+uiResolver.define('getSettings', async () => ({ ok: true, settings: await readSettings(kvs) }));
+
+uiResolver.define('saveSettings', async ({ payload, context }) => {
+  // Only the Jira admin page (shown to Jira admins only) may change the settings.
+  if (context?.moduleKey !== 'actpath-settings') return { ok: false, code: 'forbidden', error: 'Change ActPath settings from Jira settings > Apps > ActPath settings.', retryable: false };
+  return { ok: true, settings: await writeSettings(kvs, payload?.settings) };
 });
 
 uiResolver.define('classifyPage', async ({ payload, context }) => {
@@ -278,5 +329,33 @@ uiResolver.define('classifyWithGraph', async ({ payload, context }) => panelClas
 uiResolver.define('withdrawFinding', async ({ context }) => panelWithdrawFinding({ context }));
 
 export const resolver = uiResolver.getDefinitions();
+
+/**
+ * Workflow validator (jira:workflowValidator): a HIGH-RISK or PROHIBITED work item may not take the transitions an
+ * admin adds this to until a person (by default not its reporter or whoever saved the result) has reviewed the
+ * saved result, and the description has not changed since. Items without a saved result always pass.
+ */
+export async function validateTransition(event) {
+  const key = event?.issue?.key;
+  if (!key) return { result: true };
+  try {
+    const app = api.asApp();
+    const read = async (path) => { const r = await app.requestJira(path, { headers: { Accept: 'application/json' } }); return r.status === 404 ? null : r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)); };
+    const [savedProp, issue, settings] = await Promise.all([
+      read(route`/rest/api/3/issue/${key}/properties/${PROPERTY_KEY}`),
+      read(route`/rest/api/3/issue/${key}?fields=summary,description`),
+      readSettings(kvs),
+    ]);
+    const saved = savedProp?.value ?? null;
+    if (!saved?.riskLabel) return { result: true };
+    const review = await readReview(key, reviewRequest(true));
+    const currentHash = textHash(describe(issue?.fields?.summary ?? '', adfToText(issue?.fields?.description)));
+    return gateDecision({ saved, review, currentHash, settings, issueKey: key });
+  } catch (error) {
+    // Fail open on a read failure: a Jira or storage hiccup must not lock every transition on the site.
+    console.error('ActPath workflow gate could not read the work item', key, error?.message);
+    return { result: true };
+  }
+}
 
 export { classifyJiraIssueWithContext, publishFindingToGraph, onConnectionChange as twgOnConnectionChange } from './twg/index.js';

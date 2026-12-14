@@ -37,3 +37,5 @@ export default ForgeReconciler;
 export const Label = host('Label');
 export const Textfield = host('Textfield');
 export const Select = host('Select');
+export const User = host('User');
+export const Toggle = host('Toggle');

@@ -58,6 +58,19 @@ modules:
           type: date
           searchAlias: actpathNextDeadline
 
+  jira:workflowValidator:
+    - key: actpath-ai-act-gate
+      name: EU AI Act review (ActPath)
+      description: Blocks the transition for work items whose saved ActPath result is HIGH-RISK or PROHIBITED until a person other than the reporter has reviewed it in the EU AI Act check panel.
+      function: fn-ai-act-gate
+      errorMessage: ActPath could not confirm an EU AI Act review for this work item. Open EU AI Act check and click Mark reviewed.
+  jira:adminPage:
+    - key: actpath-settings
+      title: ActPath settings
+      resource: settings
+      render: native
+      resolver:
+        function: ui-resolver
   jira:entityProperty:
     - key: actpath-issue-property
       entityType: issue
@@ -414,6 +427,8 @@ modules:
       handler: index.classifyJiraIssueWithContext
     - key: publish-finding-fn
       handler: index.publishFindingToGraph
+    - key: fn-ai-act-gate
+      handler: index.validateTransition
   graph:connector:
     - key: actpath-findings
       name: ActPath EU AI Act findings
@@ -438,6 +453,8 @@ resources:
     path: src/frontend/register.jsx
   - key: page-panel
     path: src/frontend/page-panel.jsx
+  - key: settings
+    path: src/frontend/settings.jsx
   - key: icons
     path: static/icons
   - key: prompts
