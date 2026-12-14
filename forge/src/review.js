@@ -51,7 +51,9 @@ export function reviewRecord({ saved, reviewerId, reporterId, hash, at = new Dat
     riskLabel: saved.riskLabel,
     plainLabel: saved.plainLabel ?? null,
     classifiedOn: saved.classifiedOn ?? null,
-    textHash: hash,
+    // hash: the reviewed text's fingerprint ({textHash, textKey}) or, from older callers, its hash alone.
+    textHash: typeof hash === 'string' ? hash : hash?.textHash ?? null,
+    textKey: typeof hash === 'string' ? null : hash?.textKey ?? null,
     independent: reviewerId !== reporterId && reviewerId !== saved.savedBy,
     note: note ? String(note).slice(0, 500) : null,
   };
