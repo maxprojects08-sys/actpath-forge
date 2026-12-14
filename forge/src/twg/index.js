@@ -78,6 +78,18 @@ const issueKeyFrom = (payload) => payload?.issueKey || payload?.context?.jira?.i
  */
 export async function classifyIssueWithGraph(issueKey, cloudId, inputs = {}, siteUrl) {
   const issue = await readIssue(issueKey);
+  const { description, graphContext, identity } = await issueTextWithGraph(issue, cloudId, siteUrl);
+  const request = buildRequest({ ...inputs, description });
+  const result = await classify(request);
+  return { issue: { ...issue, ...(identity ?? {}) }, request, result, graphContext };
+}
+
+/**
+ * The work item's text plus its Teamwork Graph context (parent, links, comments, linked pages), as the current user.
+ * The panel's main check and its save use this, so the headline verdict is the one with context. Graph trouble
+ * never blocks: on any error the work item's own text is returned, and graphContext says so.
+ */
+export async function issueTextWithGraph(issue, cloudId, siteUrl) {
   let identity = null;
   let description = issue.text;
   let graphContext = { summary: 'Teamwork Graph context was not read.', used: [], sources: [] };
@@ -96,9 +108,7 @@ export async function classifyIssueWithGraph(issueKey, cloudId, inputs = {}, sit
     console.warn('Teamwork Graph context skipped', error?.message ?? error);
     graphContext.summary = 'Teamwork Graph context could not be read, so only the work item itself was screened.';
   }
-  const request = buildRequest({ ...inputs, description });
-  const result = await classify(request);
-  return { issue: { ...issue, ...(identity ?? {}) }, request, result, graphContext };
+  return { description, graphContext, identity };
 }
 
 /** Classify on the server and publish. Never takes a result or URL from the caller. */
