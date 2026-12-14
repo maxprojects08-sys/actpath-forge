@@ -54,6 +54,23 @@ Rovo/MCP actions: `classify-jira-issue-with-context` (preferred by the agent on 
   is published.
 - The registration script reads the API token from the environment and never prints or stores it.
 
+## What a judge or new customer has to do (fresh-install rehearsal, 14 Dec 2026)
+
+Rehearsed on the demo site with the production environment, after uninstalling every earlier install:
+`forge install -e production` for Jira and Confluence, which is what the installation link does.
+
+- Nothing to do for reading the graph. The Teamwork Graph scopes are accepted with the install. The persisted
+  linked-pages query is owned by the app, not the site, so the key in the production variable
+  `TWG_QUERY_KEY_LINKED_PAGES` works on any site. On the first open the panel read the epic, the comment and the
+  linked Confluence page, and "Check again with this context" answered High-risk with 20 duties.
+- Open the panel once per work item view: the work item's app actions button, then "EU AI Act check" (standard
+  Jira behaviour for issue panels).
+- One admin step for publishing: an org admin connects the findings connector (step 4 below). Until then Publish
+  says so and points to the right page. After connecting, Publish answered "Published to Teamwork Graph".
+- Uninstalling the app removes the connector connection, so after a reinstall step 4 is needed again.
+
+The steps below are for developers who deploy their own copy of the app.
+
 ## Setup (once a valid Forge token exists)
 
 1. Install and deploy as usual: `npm install`, `forge deploy`, `forge install --site <site>.atlassian.net

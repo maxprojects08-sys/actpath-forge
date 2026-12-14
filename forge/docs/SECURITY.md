@@ -56,6 +56,21 @@ There are no admin, user-management or account scopes, and no `manage:*` scopes.
 - **Dependencies.** `npm ci` from a lockfile; CI runs `npm test` (unit, render and manifest validation) and the
   backend test suite on every push.
 
+## Checked on 14 Dec 2026
+
+- **Backend error messages do not echo input.** A request with an extra field or a wrong type gets a generic
+  message ("Extra inputs are not permitted", "Input should be a valid string") that repeats none of the values sent.
+- **Logs hold no content.** The app logs only unexpected exceptions and connector connection counts, never work
+  item text, page text, Teamwork Graph context or results.
+- **People without permission get a plain refusal.** A Jira or Confluence 401/403 becomes "You do not have
+  permission to ...", and a 404 becomes "not found, or you do not have permission to see it". Publishing a finding
+  requires the Administer Projects permission and refuses work items under an issue security level (unit tested).
+- **Without Rovo or Teamwork Graph the panels still work.** A site without Rovo just does not show the agent. If the
+  graph scopes are missing or the graph fails, the check screens the work item's own text and says so (unit tested
+  for 401, empty results, schema errors and timeouts).
+- **Fresh install.** On a site with no earlier install, the production app read Teamwork Graph context with no
+  manual step. The only admin step is connecting the findings connector, which is needed only for publishing.
+
 ## Known limits
 
 - The backend endpoint is public and unauthenticated, as it holds no data and needs no key. It has input size

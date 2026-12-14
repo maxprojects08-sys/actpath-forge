@@ -11,7 +11,7 @@ const SOURCE_STATUS = {
 };
 
 const PUBLISH_REASONS = {
-  not_connected: 'An admin has not connected the ActPath findings connector yet (Atlassian Administration, Connected apps, ActPath, Connections).',
+  not_connected: 'An admin has not connected the ActPath findings connector yet (Atlassian Administration > your organization > Connectors > Add connector > ActPath EU AI Act findings).',
 };
 
 /**
