@@ -18,7 +18,12 @@ Every panel is in exactly one state, decided by `viewState()` in `components/mod
 | error | the API or Forge failed | what happened, and "Try again" when retrying can help |
 
 Banners above a question or result: a warning when the text does not look like English (notice `non_english`, from
-`src/screening.js`; the text is still checked), and for PROHIBITED or POSSIBLY PROHIBITED verdicts a red Article 5
+`src/screening.js`; the text is still checked; texts of 6 to 11 words count as non-English only when they have no
+common English word and at least two common Catalan, Spanish, French, German, Italian, Portuguese or Dutch ones), a
+"Check what this text says the AI really does" warning when the text says the AI is not used, was removed or turned
+down, is hypothetical or a joke, or quotes the law, a customer or a vendor (notice `not_real_use`; the classifier can
+read a named practice as real, so "the emotion recognition feature was removed" could otherwise show as prohibited
+with no hint; the Rovo and MCP actions get the same notice with `realUseNote`), and for PROHIBITED or POSSIBLY PROHIBITED verdicts a red Article 5
 warning that the practice is banned in the EU since 2 February 2025. The screening heuristics run only for the panels;
 the Rovo and MCP actions send the text as given.
 

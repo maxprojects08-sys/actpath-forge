@@ -225,6 +225,18 @@ test('non-English text shows a warning above the result', async () => {
   assert.match(text(), /High-risk/);
 });
 
+test('a negated, removed or quoted text shows a check-the-wording warning above the result', async () => {
+  const minimal = fixture('classified-minimal');
+  const prohibited = { ...minimal, verdict: { ...minimal.verdict, label: 'PROHIBITED' } };
+  const { renderer, text } = await renderWith({ ok: true, result: prohibited, notices: ['not_real_use'] });
+  assert.equal(renderer.root.findAll((n) => typeof n.type === 'string' && n.props?.testId === 'actpath-notice-not-real-use').length, 1);
+  assert.match(text(), /Check what this text says the AI really does/);
+  assert.match(text(), /Article 5/);
+  const both = await renderWith({ ok: true, result: fixture('classified-high-risk'), notices: ['non_english', 'not_real_use'] });
+  assert.match(both.text(), /This text may not be in English/);
+  assert.match(both.text(), /Check what this text says/);
+});
+
 test('a prohibited result carries a prominent Article 5 warning; other results do not', async () => {
   const minimal = fixture('classified-minimal');
   const prohibited = { ...minimal, verdict: { ...minimal.verdict, label: 'PROHIBITED' } };
