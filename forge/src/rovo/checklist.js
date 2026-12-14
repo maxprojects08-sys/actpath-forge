@@ -56,6 +56,7 @@ export function checklistMarkdown(result, { title, sourceLine } = {}) {
     `**Verdict:** ${clean(v.label)}: ${clean(v.plain_label)}`,
     '',
     clean(v.why),
+    ...((v.triggers ?? []).length ? ['', ...v.triggers.map((t) => `- **Because the text says** "…${clean(t.quote)}…" → ${clean(t.provision)}`)] : []),
     '',
     ...(v.label === 'PROHIBITED'
       ? ['> **Stop:** Article 5 prohibitions have applied since 2 February 2025. A prohibited practice must not be placed on the market, put into service or used in the EU unless an Article 5 exception applies. Get a legal review before going further; the items below are not a way to comply.', '']

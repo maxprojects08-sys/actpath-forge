@@ -60,4 +60,4 @@ jobs:
         run: |
           (cd .. && python -m uvicorn api.index:app --port 8765 > /tmp/actpath-api.log 2>&1 &)
           for i in $(seq 1 30); do curl -sf localhost:8765/api/health > /dev/null && break; sleep 1; done
-          ACTPATH_LIVE_URL=http://localhost:8765 node --test --experimental-test-module-mocks test/rovo/whatif.live.test.js test/rovo/eval.live.test.js
+          ACTPATH_LIVE_URL=http://localhost:8765 node --test --experimental-test-module-mocks test/rovo/whatif.live.test.js test/rovo/eval.live.test.js test/rovo/attacks.live.test.js

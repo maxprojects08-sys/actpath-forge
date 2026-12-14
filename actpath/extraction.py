@@ -737,10 +737,11 @@ def suggest_from_description(description: str) -> dict[str, Any]:
         and not stems(("on top of gpt", "on top of an llm", "on top of a language model", "using gpt", "using an llm", "using chatgpt", "fine-tun", "we use "))
     )
     # Annex I products in everyday words: medical device software, machine and lift safety functions, vehicles and aircraft.
-    medical_device = stems(("medical device", "class ii", "class iii", "mdr", "ivdr", "mammogra", "ultrasound", "ecg", "ekg", "electrocardiogram", "infusion",
+    # Acronyms are whole words: "ecg" must not match a word that merely starts with those letters.
+    medical_device = _words(text, ("class ii", "class iii", "mdr", "ivdr", "ecg", "ecgs", "ekg", "ekgs")) or stems(("medical device", "mammogra", "ultrasound", "electrocardiogram", "infusion",
                             "drug-delivery", "drug delivery", "stethoscope", "heart murmur", "surgical robot", "retinal", "glucose monitor",
                             "pacemaker", "insulin pump", "infusion pump", "ventilator", "defibrillator", "hearing aid", "glucose monitor", "dermatoscop")) or (
-        stems(("x-ray", "mri", "ct scan", "radiolog", "medical imaging", "scans of patients", "patient scans"))
+        (stems(("x-ray", "ct scan", "radiolog", "medical imaging", "scans of patients", "patient scans")) or _words(text, ("mri", "mris")))
     ) or (
         stems(("cancer", "tumour", "tumor", "melanoma", "stroke", "strokes", "arrhythmia", "atrial fibrillation", "sepsis", "diabetic retinopathy", "pneumonia",
                "eye disease", "heart disease", "murmur", "seizure", "epilep", "fracture"))

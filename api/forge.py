@@ -190,6 +190,56 @@ def _understood(facts: dict[str, Any]) -> list[dict[str, str]]:
     return out[:8]
 
 
+_PRACTICE_ARTICLE = {
+    "manipulation_or_deception": "Article 5(1)(a)", "exploitation_of_vulnerability": "Article 5(1)(b)",
+    "social_scoring": "Article 5(1)(c)", "predictive_crime_risk": "Article 5(1)(d)", "untargeted_facial_scraping": "Article 5(1)(e)",
+    "emotion_workplace_or_school": "Article 5(1)(f)", "sensitive_biometric_inference": "Article 5(1)(g)",
+    "real_time_remote_biometric": "Article 5(1)(h)",
+}
+_FLAG_PROVISION = {
+    "annex_i_product": "Article 6(1) and Annex I", "direct_human_interaction": "Article 50(1)",
+    "generates_synthetic_content": "Article 50(2)", "emotion_recognition": "Article 50(3)",
+    "biometric_categorisation": "Article 50(3)", "provides_gpai_model": "Article 53 (general-purpose AI model)",
+}
+
+
+def quote(description: str, phrase: str, around: int = 2) -> str | None:
+    """The user's own words around a matched phrase, as written (case kept), a couple of words either side."""
+    found = re.search(re.escape(phrase), description, re.IGNORECASE) if phrase else None
+    if not found:
+        return None
+    words = list(re.finditer(r"\S+", description))
+    first = next((i for i, w in enumerate(words) if w.end() > found.start()), 0)
+    last = next((i for i, w in enumerate(words) if w.end() >= found.end()), len(words) - 1)
+    lo, hi = max(0, first - around), min(len(words) - 1, last + around)
+    text = description[words[lo].start():words[hi].end()].strip(" ,;:()\"'")
+    return re.sub(r"[.!?]+$", "", text)
+
+
+def triggers(facts: dict[str, Any], payload: AuditProfilePayload, description: str) -> list[dict[str, str]]:
+    """Which words in the text led to each decisive provision: Article 5 practices, Annex III and I, Article 50, GPAI.
+    Only provisions the final profile still holds are listed, so an answered question never leaves a stale quote."""
+    out: list[dict[str, str]] = []
+    for key, reason in (facts.get("fact_reasons") or {}).items():
+        phrase = str(reason).removeprefix("Matched phrase: ").strip()
+        provision = None
+        if key.startswith("Annex III ") and key.removeprefix("Annex III ") in (payload.annex_iii_points or []):
+            provision = f"Annex III point {key.removeprefix('Annex III ')}"
+        elif key.startswith("Article 5: ") and key.removeprefix("Article 5: ") in (payload.possible_prohibited_practices or []):
+            provision = _PRACTICE_ARTICLE.get(key.removeprefix("Article 5: "), "Article 5")
+        elif key in _FLAG_PROVISION and getattr(payload, key, False) is True:
+            provision = _FLAG_PROVISION[key]
+        words = quote(description, phrase) if provision else None
+        if provision and words and all(t["provision"] != provision for t in out):
+            out.append({"quote": words, "phrase": phrase, "provision": provision})
+    order = ("Article 5", "Annex III", "Article 6(1)", "Article 50", "Article 53")
+
+    def rank(t: dict) -> int:
+        return next((i for i, p in enumerate(order) if t["provision"].startswith(p)), 9)
+
+    return sorted(out, key=rank)[:5]
+
+
 def _candidate_uses(facts: dict[str, Any]) -> list[dict[str, Any]]:
     """Annex III uses the intent matcher considered, for the caller to confirm when none was certain."""
     out = []
@@ -366,6 +416,7 @@ def compact(screen: dict[str, Any], payload: AuditProfilePayload, facts: dict[st
             "plain_label": verdict["plain_label"],
             "why": verdict["why"],
             "legal_basis": decisive_first(relevant_basis(verdict.get("legal_basis") or [], payload))[:8],
+            "triggers": triggers(facts, payload, payload.system_description),
             "verified": bool(verdict.get("verified")),
         } if verdict else None,
         "duties": [{
