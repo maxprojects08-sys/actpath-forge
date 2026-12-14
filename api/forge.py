@@ -228,7 +228,8 @@ def nothing_to_classify(title: str, role: str | None) -> dict[str, Any]:
 # Annex I Section B: vehicles, aviation, rail and marine equipment are regulated through their own type-approval laws.
 _SECTION_B = re.compile(
     r"\b(?:cars?|vehicles?|trucks?|lorr(?:y|ies)|buses|coaches|motorcycles?|tractors?|trailers?|aircraft|aeroplanes?|"
-    r"airplanes?|drones?|unmanned aircraft|helicopters?|trains?|railways?|rail systems?|locomotives?|ships?|vessels?|"
+    r"airplanes?|drones?|unmanned aircraft|helicopters?|(?:passenger|freight|high-speed) trains?|railways?|rail systems?|"
+    r"rolling stock|locomotives?|trams?|ships?|vessels?|"
     r"marine equipment|self-driving|autonomous driving|driver assistance)\b")
 SECTION_B_WHY = (
     "Article 2(2): for high-risk AI in products covered by the Union harmonisation legislation listed in Section B of "
@@ -242,7 +243,8 @@ def section_b(result: dict[str, Any], text: str) -> dict[str, Any]:
     """Article 2(2): an Annex I high-risk result for a Section B product carries no direct AI Act duties."""
     verdict = result.get("verdict") or {}
     lowered = text.lower()
-    if "Annex I" not in str(verdict.get("plain_label", "")) or not _SECTION_B.search(lowered) or re.search(r"\btoys?\b", lowered):
+    # "Annex I" must not match inside "Annex III" (an Annex III verdict is never a Section B product).
+    if not re.search(r"\bAnnex I\b", str(verdict.get("plain_label", ""))) or not _SECTION_B.search(lowered) or re.search(r"\btoys?\b", lowered):
         return result
     article = "Article 2(2)"
     return {

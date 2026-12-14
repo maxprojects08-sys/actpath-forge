@@ -94,7 +94,7 @@ node forge/scripts/verify-evidence.mjs export.csv   # re-check the decision logs
 ```
 
 CI (`.github/workflows/tests.yml`) runs the Forge tests, the UI type check, a 38-conversation agent evaluation and a
-88-case legal audit, a 25-attack prompt-injection suite against a local copy of the API, the graph integrity check, ruff and the Python suite on every pull request.
+89-case legal audit, a 25-attack prompt-injection suite against a local copy of the API, the graph integrity check, ruff and the Python suite on every pull request.
 
 ## Deploy your own copy
 

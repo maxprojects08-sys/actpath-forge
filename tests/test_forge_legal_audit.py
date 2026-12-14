@@ -92,3 +92,14 @@ def test_a_toy_car_is_not_treated_as_a_section_b_vehicle() -> None:
     result = {"verdict": {"plain_label": "Potential high-risk product AI — Article 6(1) and Annex I"}, "duties": [{"id": "x"}]}
     assert section_b(result, "A remote-controlled toy car with an AI voice assistant")["duties"] == [{"id": "x"}]
     assert section_b(result, "An AI driver assistance system for cars")["duties"] == []
+
+
+def test_an_annex_iii_verdict_is_never_a_section_b_product() -> None:
+    """Regression (demo item PLAT-33511): "Annex I" inside "Annex III" and "train the model" read as a rail product."""
+    from api.forge import section_b
+    annex_iii = {"verdict": {"plain_label": "Potential high-risk AI system — Article 6(2) and Annex III"}, "duties": [{"id": "x"}]}
+    assert section_b(annex_iii, "Train the scoring model that ranks job applicants for the bus company")["duties"] == [{"id": "x"}]
+    annex_i = {"verdict": {"plain_label": "Potential high-risk product AI — Article 6(1) and Annex I"}, "duties": [{"id": "x"}]}
+    assert section_b(annex_i, "We train the safety model of an AI-based medical device")["duties"] == [{"id": "x"}]
+    assert section_b(annex_i, "AI braking safety component for high-speed trains")["duties"] == []
+    assert section_b(annex_i, "AI collision avoidance for railway rolling stock")["duties"] == []

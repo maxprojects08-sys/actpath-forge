@@ -1,5 +1,5 @@
 {
- "about": "Legal quality audit: 88 AI systems checked against Regulation (EU) 2024/1689. Each case states the expected verdict, Annex III points, duties that must and must not appear, and the provision that decides it.",
+ "about": "Legal quality audit: 89 AI systems checked against Regulation (EU) 2024/1689. Each case states the expected verdict, Annex III points, duties that must and must not appear, and the provision that decides it.",
  "cases": [
   {
    "id": "hr-cv-ranking",
@@ -935,6 +935,21 @@
    "description": "Volem una IA que detecti les emocions dels treballadors per la veu durant les trucades.",
    "verdict": "PROHIBITED",
    "basis": "Article 5(1)(f): emotion recognition in the workplace (Catalan description)"
+  },
+  {
+   "id": "train-the-ranking-model-is-not-rail",
+   "role": "provider",
+   "description": "Train the scoring model for the new ranking service. Train and evaluate the scoring model, then expose it behind the ranking service API. Parent epic: Hiring assistant. We build an AI that ranks job applicants for our HR team, so recruiters see the strongest CVs first.",
+   "verdict": "HIGH-RISK",
+   "points": [
+    "4(a)"
+   ],
+   "must": [
+    "risk_management",
+    "ai_literacy"
+   ],
+   "mustNot": [],
+   "basis": "Annex III point 4(a); Article 9. \"Train\" the model is not an Annex I Section B rail product (Article 2(2))"
   }
  ]
 }
