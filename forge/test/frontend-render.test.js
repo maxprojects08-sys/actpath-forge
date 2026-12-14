@@ -194,9 +194,16 @@ test('an empty description shows guidance by its code', async () => {
 });
 
 test('non-English text shows a warning above the result', async () => {
-  const { renderer, text } = await renderWith({ ok: true, result: fixture('classified-minimal'), notices: ['non_english'] });
+  const { renderer, text } = await renderWith({ ok: true, result: fixture('classified-high-risk'), notices: ['non_english'] });
   assert.equal(renderer.root.findAll((n) => typeof n.type === 'string' && n.props?.testId === 'actpath-notice-language').length, 1);
-  assert.match(text(), /Minimal risk/);
+  assert.match(text(), /High-risk/i);
+});
+
+test('non-English text with nothing found asks for an English summary instead of a MINIMAL verdict', async () => {
+  const { renderer, text } = await renderWith({ ok: true, result: fixture('classified-minimal'), notices: ['non_english'] });
+  assert.equal(renderer.root.findAll((n) => typeof n.type === 'string' && n.props?.testId === 'actpath-needs-english').length, 1);
+  assert.match(text(), /ActPath needs more information/);
+  assert.doesNotMatch(text(), /Minimal risk/);
 });
 
 test('a prohibited result carries a prominent Article 5 warning; other results do not', async () => {
