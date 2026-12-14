@@ -261,6 +261,9 @@ def compact(screen: dict[str, Any], payload: AuditProfilePayload, facts: dict[st
             "date": upcoming[0]["date"], "days": upcoming[0]["countdown_days"],
             "duty_count": len(upcoming[0]["duty_ids"]),
         } if upcoming else None,
+        # Every date on which duties apply (also for duties cut from "duties"), for the register's law timeline.
+        "deadlines": [{"date": g["date"], "duty_count": len(g.get("duty_ids") or [])}
+                      for g in screen.get("duties_by_deadline") or [] if g.get("date")],
         "omnibus_changes": len(screen.get("omnibus_changes") or []),
         "candidate_uses": [] if payload.annex_iii_points else _candidate_uses(facts),
         "citations": [{"article": a, "eurlex_url": u} for a, u in list(citations.items())[:12]],
@@ -300,7 +303,7 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
                        "annex_iii_points": [{"point_code": c} for c in payload.annex_iii_points],
                        "understood": _understood(facts)},
             "question": _question(missing, facts),
-            "verdict": None, "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None, "omnibus_changes": 0,
+            "verdict": None, "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None, "deadlines": [], "omnibus_changes": 0,
             "candidate_uses": _candidate_uses(facts), "citations": [], "provenance": None,
             "disclaimer": DISCLAIMER, "web_app_url": WEB_APP_URL,
         }

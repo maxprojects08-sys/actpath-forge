@@ -23,7 +23,7 @@ function checkId(pageId) {
   return id;
 }
 
-async function json(response, what) {
+export async function json(response, what) {
   if (response.status === 404) throw new ActPathError(`${what}: not found, or you do not have permission.`, 404);
   if (response.status === 401 || response.status === 403) throw new ActPathError(`You do not have permission to ${what.toLowerCase()}.`, 403);
   if (!response.ok) throw new ActPathError(`Confluence returned HTTP ${response.status} (${what.toLowerCase()}).`, response.status);
@@ -164,6 +164,7 @@ export async function listClassifiedPages({ riskLabel } = {}, call = asUser) {
       plainLabel: saved?.plainLabel ?? null,
       role: saved?.role ?? null,
       nextDeadline: saved?.nextDeadline ?? null,
+      dutyDates: Array.isArray(saved?.dutyDates) ? saved?.dutyDates : null,
       classifiedOn: saved?.classifiedOn ?? null,
       stale: saved?.stale === true,
       recheck: saved?.recheck ?? null,

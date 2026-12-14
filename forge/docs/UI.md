@@ -76,6 +76,12 @@ possible; it approximates UI Kit and is not a substitute for screenshots from a 
   "The decision log has been altered") and compares the newest save with what is saved on the item now (a property
   edited through the REST API shows as "The saved result does not match the decision log"). Who did each step is
   in Jira's and Confluence's own history: the save comment and the edit history.
+- **Create system dossier** (Confluence page panel) writes a draft of the Annex IV technical documentation
+  (Article 11(1)) as a child page. Every Annex IV point is quoted word for word from the legal graph
+  (`scripts/export_annex_iv.py`, checked in the Python tests). ActPath fills in only what it knows: the
+  classification, the duties whose article a point cites, and the source page. Every other point is marked
+  **To complete**. The page carries a SHA-256 fingerprint of the page text, answers, result and law version,
+  so a team can tell when the draft no longer matches. Generating again updates the same page.
 
 ## AI Act register (Jira global page)
 
@@ -90,6 +96,10 @@ Verified / Saved result differs from the log / Log altered, latest hash). The fi
 it lists only what they can see. It is kept in app storage under a random 48-character token for 10 minutes and
 served by a web trigger as a download (`Content-Disposition: attachment`). Cells that a spreadsheet would run as a
 formula are prefixed with `'`.
+
+The **Law timeline** lists every date on which the saved systems' duties apply, with the systems and the number
+of duties that start that day. **Show the register as of** picks a day and recounts the systems and duties that
+apply then, and the next change with its countdown. The dates come from each saved result (`dutyDates`).
 
 ## Error messages
 
