@@ -88,9 +88,8 @@ was verified against its source. ActPath gives legal information, not legal advi
   and Teamwork Graph. Forge storage holds a 6-hour cache of recent answers and the connector ids. The cache key is a
   hash, and the cached answer never includes the text or its title.
 - Data residency: not applicable to the external call; app data lives in the customer's products and Forge storage.
-- Answers for the Marketplace privacy and security tab: the app stores end-user data (results saved on work items
-  and pages, in the customer's own products); it sends end-user data to one external host; it does not use
-  third-party subprocessors beyond Vercel (hosting); it does not log content.
+- Answers for the Marketplace Privacy & Security tab, the scope justifications, the egress statement and the Forge
+  security questionnaire: [PRIVACY-SECURITY-TAB.md](PRIVACY-SECURITY-TAB.md).
 
 ## Support
 
@@ -99,12 +98,22 @@ was verified against its source. ActPath gives legal information, not legal advi
 | Support URL | https://github.com/maxprojects08-sys/actpath-forge/issues |
 | Support email | `{{SUPPORT_EMAIL}}` |
 | Documentation URL | https://github.com/maxprojects08-sys/actpath-forge/blob/main/forge/README.md |
-| End user terms | `{{EULA_URL}}` |
+| End user terms | https://github.com/maxprojects08-sys/actpath-forge/blob/main/forge/docs/TERMS.md (or Atlassian's standard terms if the form offers them) |
 | Support hours | Weekdays, 09:00 to 17:00 CET; answer within two working days |
+
+## Which app is listed
+
+Once an app is listed, Atlassian no longer lets it be distributed through the developer console's installation link.
+The judged app (`fd6b7919-…`, the `app.id` in `manifest.yml`) keeps its installation link for the Codegeist
+judging period, so the listing uses a **twin**: a second Forge app in the same Developer Space, deployed from the
+same code with only the app id changed (`scripts/deploy-listing-twin.sh`). Enable Sharing for the twin in the
+developer console (same privacy and support URLs), then pick it as the app when creating the listing.
 
 ## Before submitting
 
-- [ ] Replace every `{{...}}` placeholder.
+- [ ] Replace every `{{...}}` placeholder (only the support email is left).
+- [ ] Register and deploy the listing twin (`scripts/deploy-listing-twin.sh`) and enable Sharing for it.
+- [ ] Publish the Developer Space (accept the Marketplace Partner Agreement) and complete partner verification.
 - [x] Deploy to the production environment (`forge deploy -e production`) and generate the distribution link
       (done 14 Dec: Sharing with anyone, Jira and Confluence; the same URLs are set in the developer console).
 - [ ] Make the repository public, so the privacy, security, support and documentation links resolve.
