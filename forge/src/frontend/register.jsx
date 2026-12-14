@@ -167,7 +167,7 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
             <Box key={level.label} xcss={tile}>
               <Stack space="space.075">
                 <Lozenge appearance={level.appearance} isBold>{level.short}</Lozenge>
-                <Heading as="h3" size="large">{String(level.count)}</Heading>
+                <Text size="large" weight="bold">{String(level.count)}</Text>
                 <Text size="small" color="color.text.subtle">{level.meaning}</Text>
               </Stack>
             </Box>
@@ -181,6 +181,10 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
         {['PROHIBITED', 'HIGH-RISK', 'TRANSPARENCY', 'GPAI', 'NOT HIGH-RISK', 'MINIMAL'].map((label) => (
           <Button key={label} isSelected={risk === label} onClick={() => choose(label)}>{riskStyle(label).short}</Button>
         ))}
+        {/* The selected button is shown by colour only; say it in words too, for screen readers and low vision. */}
+        <Text size="small" color="color.text.subtle" testId="actpath-register-filter">
+          {risk ? `Showing ${riskStyle(risk).short} only` : 'Showing all levels'}
+        </Text>
       </Inline>
 
       <Stack space="space.050">
