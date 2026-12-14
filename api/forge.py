@@ -165,6 +165,66 @@ def not_an_ai_system(title: str, role: str | None) -> dict[str, Any]:
     }
 
 
+# ---- Removed, declined, hypothetical or quoted: the text may not describe a real AI system ------------------------
+
+NOT_REAL_SIGNAL = re.compile(
+    r"\b(?:was|were|has been|have been|got)\s+(?:removed|switched off|turned off|shut down|deleted|decommissioned|retired|discontinued)\b"
+    r"|\bremoved in v\d|\bno longer (?:used|in use|running|active)\b"
+    r"|\bdecided\s+not\s+to\s+(?:build|use|buy|deploy|develop)\b|\b(?:will|would|shall)\s*(?:not|n't)\s+(?:build|buy|deploy|develop)\b"
+    r"|\bwe\s+declined\b|\bdeclined\s+the\s+(?:offer|pitch|proposal)\b"
+    r"|\bnothing\s+is\s+(?:being\s+)?(?:built|deployed|planned|developed)\b|\bnot\s+a\s+real\s+(?:project|system|product|tool)\b"
+    r"|\bdiscussion\s+only\b|\bhypothetical\b|\bwhat\s+would\s+happen\s+if\b|\bwhat\s+if\s+(?:our|we|a|the)\b|\bcould\s+we\s+(?:ever\s+)?use\b"
+    r"|\bno\s+(?:ai\s+)?projects?\s+(?:are|is)\s+planned\b|\blol\b|\bjok(?:e|ing)\b"
+    r"|\b(?:the\s+)?(?:eu\s+)?ai\s+act\s+(?:says|states|prohibits|bans|requires|lists)\b|\bsummari[sz]es\s+the\s+(?:rule|law|regulation|act)\b"
+    r"|\ba\s+customer\s+(?:wrote|said|complained)\b|\bvendor\s+pitch\b|\bpitch\s+quoted\b",
+    re.IGNORECASE)
+NOT_REAL_QUESTION = {
+    "id": "real_system",
+    "question": ("Your text reads as if no AI system is in use here: it was removed, declined, is hypothetical, or the "
+                 "text only discusses AI or quotes someone. Is there an AI system that you use, build or plan to build?"),
+    "article": "Article 2(1)",
+    "options": [
+        {"value": "yes", "label": "Yes, we use, build or plan one", "facts": {"real_system": "yes"}},
+        {"value": "no", "label": "No, nothing is used or planned", "facts": {"real_system": "no"}},
+    ],
+}
+NOT_REAL_WHY = (
+    "Article 2(1) applies the AI Act to AI systems that are placed on the market, put into service or used. On your answer "
+    "no AI system is used, built or planned here, so there is nothing to classify. Check again if that changes.")
+
+# A prohibited or biometric practice the text denies ("not facial recognition", "does not perform remote biometric
+# identification", "the emotion recognition feature was removed") must not count as one. The clause is masked before
+# the rules read the text; the user's own words are still quoted unchanged.
+_PRACTICE = (r"(?:emotion\s+(?:recognition|detection)|facial\s+recognition|face\s+recognition|biometric\s+\w+|"
+             r"remote\s+biometric\s+identification|social\s+scoring|predictive\s+policing|untargeted\s+scraping)")
+_NEGATED_PRACTICE = re.compile(
+    rf"\b(?:not|no|never|without|nor|doesn't|don't|isn't)\b[^,.;:!?]{{0,60}}?{_PRACTICE}[^,.;:!?]*"
+    rf"|[^.;!?]*{_PRACTICE}[^.;!?]*\b(?:was|were|has been|have been)\s+(?:removed|switched off|turned off|deleted|dropped|discontinued)\b[^.;!?]*",
+    re.IGNORECASE)
+
+
+def not_real_signal(text: str) -> str | None:
+    found = NOT_REAL_SIGNAL.search(text or "")
+    return found.group(0) if found else None
+
+
+def mask_denied_practices(text: str) -> str:
+    return _NEGATED_PRACTICE.sub(" ", text or "")
+
+
+def nothing_to_classify(title: str, role: str | None) -> dict[str, Any]:
+    return {
+        "status": "classified",
+        "system": {"title": title, "role": role, "annex_iii_points": [], "understood": []},
+        "question": None,
+        "verdict": {"label": "OUT OF SCOPE", "plain_label": "Nothing to classify: no AI system is used, built or planned",
+                    "why": NOT_REAL_WHY, "legal_basis": ["Article 2(1)"], "verified": True},
+        "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None, "omnibus_changes": 0,
+        "candidate_uses": [], "citations": [{"article": "Article 2(1)", "eurlex_url": official_article_url("Article 2")}],
+        "provenance": None, "disclaimer": DISCLAIMER, "web_app_url": WEB_APP_URL,
+    }
+
+
 # Annex I Section B: vehicles, aviation, rail and marine equipment are regulated through their own type-approval laws.
 _SECTION_B = re.compile(
     r"\b(?:cars?|vehicles?|trucks?|lorr(?:y|ies)|buses|coaches|motorcycles?|tractors?|trailers?|aircraft|aeroplanes?|"
@@ -605,19 +665,24 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
     text = "\n".join(part for part in (request.title, request.description) if part)
     scope = request.answers.get("scope_exclusion")
     is_ai = request.answers.get("ai_system")
-    if scope is not None or is_ai is not None:
+    is_real = request.answers.get("real_system")
+    if scope is not None or is_ai is not None or is_real is not None:
         request = request.model_copy(update={"answers": {k: v for k, v in request.answers.items()
-                                                         if k not in ("scope_exclusion", "ai_system")}})
+                                                         if k not in ("scope_exclusion", "ai_system", "real_system")}})
     role_hint = request.role or request.answers.get("role")
     title = (request.title or request.description.strip().split("\n")[0].split(".")[0])[:80] or "AI system"
     # The text says no AI is used: ask rather than classify it as AI, and never downgrade on the wording alone.
     if is_ai in ("no", False):
         return not_an_ai_system(title, role_hint)
-    if is_ai is None and no_ai_signal(text):
+    if is_real in ("no", False):
+        return nothing_to_classify(title, role_hint)
+    first_question = (NO_AI_QUESTION if is_ai is None and no_ai_signal(text)
+                      else NOT_REAL_QUESTION if is_real is None and not_real_signal(text) else None)
+    if first_question is not None:
         return {
             "status": "needs_input",
             "system": {"title": title, "role": role_hint, "annex_iii_points": [], "understood": []},
-            "question": NO_AI_QUESTION,
+            "question": first_question,
             "verdict": None, "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None, "omnibus_changes": 0,
             "candidate_uses": [], "citations": [], "provenance": None, "disclaimer": DISCLAIMER, "web_app_url": WEB_APP_URL,
         }
@@ -632,9 +697,10 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
             "verdict": None, "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None, "omnibus_changes": 0,
             "candidate_uses": [], "citations": [], "provenance": None, "disclaimer": DISCLAIMER, "web_app_url": WEB_APP_URL,
         }
-    rule_facts = suggest_analysis_facts(text, database)
+    read = mask_denied_practices(text)
+    rule_facts = suggest_analysis_facts(read, database)
     rule_points = {str(code) for code in rule_facts.get("annex_iii_points") or []}
-    facts = apply_intent_matcher(copy.deepcopy(rule_facts), text)
+    facts = apply_intent_matcher(copy.deepcopy(rule_facts), read)
     payload, screen_facts = build_profile(request, facts, rule_points)
 
     missing = needs_one_more_fact(screen_facts)

@@ -47,3 +47,42 @@ def test_negations_are_read(text: str) -> None:
 ])
 def test_positive_texts_are_not_read_as_negations(text: str) -> None:
     assert no_ai_signal(text) is None
+
+
+@pytest.mark.parametrize("text", [
+    "The emotion recognition feature was removed in v2.", "We decided NOT to build the AI CV ranking tool.",
+    "Vendor pitch quoted: our AI ranks candidates. We declined the offer.", "Hypothetical for training only.",
+    "Could we ever use social scoring of citizens? No.", "It was switched off in 2021 and deleted.",
+    "The EU AI Act says emotion recognition at work is prohibited.", "lol what if our coffee machine judged our mood",
+])
+def test_removed_declined_hypothetical_or_quoted_texts_ask_first(text: str) -> None:
+    from api.forge import not_real_signal
+    assert not_real_signal(text)
+    result = client.post("/api/forge/classify", json={"description": text, "role": "deployer"}).json()
+    assert result["status"] == "needs_input" and result["question"]["id"] in ("real_system", "ai_system")
+
+
+@pytest.mark.parametrize("text", [
+    "Next year we plan an AI model that predicts which employees will resign.",
+    "Our HR team uses a vendor AI tool that ranks job applicants.",
+])
+def test_planned_or_real_systems_are_not_asked(text: str) -> None:
+    from api.forge import not_real_signal
+    assert not_real_signal(text) is None
+
+
+def test_denied_practices_do_not_count() -> None:
+    from api.forge import mask_denied_practices
+    assert "biometric" not in mask_denied_practices("The door uses a PIN pad, not facial recognition or any biometric system.")
+    masked = mask_denied_practices("We never use emotion recognition, except that the AI infers the mood of agents from their voice.")
+    assert "emotion recognition" not in masked and "infers the mood" in masked
+    out = client.post("/api/forge/classify", json={"description": "This system does not perform real-time remote biometric identification in public spaces. It counts people entering the shop with an anonymous sensor.", "role": "deployer"}).json()
+    assert (out.get("verdict") or {}).get("label") != "PROHIBITED"
+
+
+def test_real_system_no_means_nothing_to_classify() -> None:
+    text = "Could we ever use social scoring of citizens? No, this is banned; we are writing that into our policy."
+    out = client.post("/api/forge/classify", json={"description": text, "role": "deployer", "answers": {"real_system": "no"}}).json()
+    assert out["verdict"]["label"] == "OUT OF SCOPE" and out["verdict"]["legal_basis"] == ["Article 2(1)"]
+    yes = client.post("/api/forge/classify", json={"description": text, "role": "deployer", "answers": {"real_system": "yes"}}).json()
+    assert yes["verdict"]["label"] == "PROHIBITED"
