@@ -1,11 +1,12 @@
 // Forge entry points: the UI resolver for the Jira and Confluence panels, and one handler per Rovo/MCP action.
 import * as resolverModule from '@forge/resolver';
-import { ActPathError, userInputs, buildRequest, classify, forAgent, warmUp } from './actpath.js';
+import { ActPathError, ERROR_CODES, userInputs, buildRequest, classify, forAgent, warmUp } from './actpath.js';
 import { listClassified, readIssue, readSavedResult, saveResult } from './jira.js';
 import { panelClassifyWithGraph, panelGraphContext, panelPublishFinding, panelWithdrawFinding } from './twg/index.js';
 import { readPage } from './confluence.js';
 import { bylineProperties, listClassifiedPages, readSavedPageResult, savePageResult } from './confluenceSave.js';
 import { makeCompareWhatIf } from './rovo/whatif.js';
+
 
 function failure(error) {
   const known = error instanceof ActPathError;
@@ -14,6 +15,14 @@ function failure(error) {
     status: 'error',
     error: known ? error.message : 'Something went wrong while checking this against the EU AI Act. Try again in a moment.',
   };
+}
+
+/** For the panels: the same error, plus a code and whether retrying can help, so the panel picks the right words. */
+function panelFailure(error, action = 'check') {
+  const code = error instanceof ActPathError ? error.code : 'unknown';
+  const out = { ok: false, ...failure(error), code, retryable: ERROR_CODES[code]?.retryable ?? true };
+  if (code === 'unknown' && action === 'save') out.error = 'Something went wrong while saving the result. Nothing may have been saved. Try again in a moment.';
+  return out;
 }
 
 const issueKeyFrom = (payload) => payload?.issueKey || payload?.context?.jira?.issueKey || payload?.context?.jira?.issue?.key;
@@ -97,7 +106,7 @@ uiResolver.define('issueState', async ({ context }) => {
     const key = context?.extension?.issue?.key;
     if (!key) throw new ActPathError('Open a work item to check it.', 400);
     return { ok: true, issueKey: key, saved: await readSavedResult(key) };
-  } catch (error) { return { ok: false, ...failure(error) }; }
+  } catch (error) { return panelFailure(error); }
 });
 
 uiResolver.define('classifyIssue', async ({ payload, context }) => {
@@ -107,8 +116,8 @@ uiResolver.define('classifyIssue', async ({ payload, context }) => {
     const issue = await readIssue(key);
     if (!issue.text.trim()) throw new ActPathError('This work item has no summary or description to read.', 400);
     const request = buildRequest({ ...userInputs(payload), description: issue.text });
-    return { ok: true, issueKey: key, request, result: await classify(request) };
-  } catch (error) { return { ok: false, ...failure(error) }; }
+    return { ok: true, issueKey: key, request, result: await classify(request, { fresh: payload?.fresh === true }) };
+  } catch (error) { return panelFailure(error); }
 });
 
 uiResolver.define('saveIssue', async ({ payload, context }) => {
@@ -116,12 +125,13 @@ uiResolver.define('saveIssue', async ({ payload, context }) => {
     const key = context?.extension?.issue?.key;
     if (!key) throw new ActPathError('Open a work item to save the result.', 400);
     const issue = await readIssue(key);
-    // Re-run the classification server-side, so what is saved is what the graph says now, not what the browser sent.
+    // Re-run the classification server-side (usually a cache hit from the check just shown), so what is saved comes
+    // from the graph, not from what the browser sent.
     const request = buildRequest({ ...userInputs(payload), description: issue.text });
     const result = await classify(request);
     const saved = await saveResult(issue, result, request);
     return { ok: true, saved, result };
-  } catch (error) { return { ok: false, ...failure(error) }; }
+  } catch (error) { return panelFailure(error, 'save'); }
 });
 
 uiResolver.define('classifyPage', async ({ payload, context }) => {
@@ -131,8 +141,8 @@ uiResolver.define('classifyPage', async ({ payload, context }) => {
     const page = await readPage(id);
     if (!page.text.trim()) throw new ActPathError('This page has no text to read.', 400);
     const request = buildRequest({ ...userInputs(payload), description: page.text });
-    return { ok: true, pageId: page.id, title: page.title, request, result: await classify(request) };
-  } catch (error) { return { ok: false, ...failure(error) }; }
+    return { ok: true, pageId: page.id, title: page.title, request, result: await classify(request, { fresh: payload?.fresh === true }) };
+  } catch (error) { return panelFailure(error); }
 });
 
 uiResolver.define('pageState', async ({ context }) => {
@@ -140,7 +150,7 @@ uiResolver.define('pageState', async ({ context }) => {
     const id = context?.extension?.content?.id;
     if (!id) throw new ActPathError('Open a page to check it.', 400);
     return { ok: true, pageId: String(id), saved: await readSavedPageResult(id) };
-  } catch (error) { return { ok: false, ...failure(error) }; }
+  } catch (error) { return panelFailure(error); }
 });
 
 uiResolver.define('savePage', async ({ payload, context }) => {
@@ -148,12 +158,13 @@ uiResolver.define('savePage', async ({ payload, context }) => {
     const id = context?.extension?.content?.id;
     if (!id) throw new ActPathError('Open a page to save the result.', 400);
     const page = await readPage(id);
-    // Re-run the classification server-side, so what is saved is what the graph says now, not what the browser sent.
+    // Re-run the classification server-side (usually a cache hit from the check just shown), so what is saved comes
+    // from the graph, not from what the browser sent.
     const request = buildRequest({ ...userInputs(payload), description: page.text });
     const result = await classify(request);
     const saved = await savePageResult(page, result, request);
     return { ok: true, saved, result };
-  } catch (error) { return { ok: false, ...failure(error) }; }
+  } catch (error) { return panelFailure(error, 'save'); }
 });
 
 // AI Act register (Jira global page): every work item and design page with a saved result. Each source fails
@@ -161,7 +172,7 @@ uiResolver.define('savePage', async ({ payload, context }) => {
 uiResolver.define('registerList', async ({ payload }) => {
   const filter = { projectKey: payload?.projectKey || undefined, riskLabel: payload?.riskLabel || undefined };
   const settle = async (load) => {
-    try { return { ok: true, ...(await load()) }; } catch (error) { return { ok: false, ...failure(error) }; }
+    try { return { ok: true, ...(await load()) }; } catch (error) { return panelFailure(error); }
   };
   const [jira, confluence] = await Promise.all([
     settle(() => listClassified(filter)),
