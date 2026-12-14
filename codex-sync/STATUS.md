@@ -10,3 +10,12 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - questions: none
 - feedback-read: F-002
 - next: T1
+
+## S-002 · 2026-12-14T20:15Z · task T1 · started
+- branch: codex/penalty-and-sources
+- pr: none
+- tests: pending
+- blockers: none
+- questions: none
+- feedback-read: F-002
+- next: T2
