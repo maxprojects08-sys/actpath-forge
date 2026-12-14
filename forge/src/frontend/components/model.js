@@ -243,6 +243,7 @@ export const ERROR_TITLES = {
   invalid_input: 'Something in the request needs fixing',
   empty_input: 'Nothing to check yet',
   no_ai_described: 'No AI system described',
+  dossier_page: 'This page is a system dossier',
   not_found: 'Not found, or no permission to see it',
   forbidden: 'You do not have permission',
   site_error: 'Atlassian did not answer',

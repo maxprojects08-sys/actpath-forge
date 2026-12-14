@@ -37,6 +37,7 @@ export const ERROR_CODES = {
   invalid_input: { retryable: false },
   empty_input: { retryable: false },
   no_ai_described: { retryable: false },
+  dossier_page: { retryable: false },
   not_found: { retryable: false },
   forbidden: { retryable: false },
   site_error: { retryable: true },
