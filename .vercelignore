@@ -1,0 +1,15 @@
+.git
+.venv
+.venv311
+__pycache__
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+htmlcov
+tests
+_inputs
+data/audits
+work
+*.mp4
+*.webm

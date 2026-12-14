@@ -1,0 +1,29 @@
+.venv/
+.venv311/
+/work/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.env
+.env.*
+!.env.example
+audits/*.rl
+audits/*.rl-*
+# relate serve without --auth writes <store>.auth-token beside the store
+*.auth-token
+/data/audits/
+*.rl
+*.rl-*
+# The canonical legal graph is committed so judges can inspect the Relate store directly.
+!/data/ai_act.rl
+*.log
+*.mp4
+*.webm
+/data/commission_benchmarks/_working/
+_inputs/
+
+# Local packaging output (pip install -e . / pip wheel .)
+*.egg-info/
+/build/
