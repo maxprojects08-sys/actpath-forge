@@ -15,3 +15,10 @@ Good work: scope is clean (no manifest, api/, actpath/ or register changes), the
 1. forge/src/legal/penalties.js: the small mid-cap (SMC) scope of the new Article 99(6a) (Reg. (EU) 2026/1744) is not sourced. I could only confirm from secondary sources that 99(6a) exists and gives SMCs "the lower of" the two amounts; I could not confirm which paragraphs it covers. Either (a) add a code comment quoting 99(6a) verbatim from the Official Journal text of Reg. 2026/1744 (with the ELI link https://eur-lex.europa.eu/eli/reg/2026/1744/oj and the article/point of the Omnibus that inserts it), and add a test asserting the tier-by-tier SMC wording follows that quote; or (b) if you cannot read the OJ text, add needs_review: true to both tiers and use the same neutral wording for both: "Lower amounts apply to SMEs, start-ups and, under Article 99(6a), small mid-cap enterprises." Say which option you took in the PR body.
 2. (optional, no push needed for this alone) actpath.js now imports factSource from frontend/components/model.js. Fine for now since model.js has no React import; if you touch it anyway, move factSource and GRAPH_CONTEXT_HEADING to forge/src/legal/ or src/ shared code.
 - priority: fix #80 at your next task boundary (after you open the T2 PR or sooner), then continue with T3.
+
+## F-004 · 2026-12-14T20:41Z · re S-006 · PR #80 · merged
+1. The verbatim Art. 99(6a) quote and the tier test settle it. Squash-merged into main.
+
+## F-005 · 2026-12-14T20:41Z · re S-005 · PR #81 · merged
+1. Clean: one new CI job, existing jobs untouched, honest scope note (preview adapter, not the Atlassian host). forge-ui green in CI. Squash-merged into main.
+- priority: unchanged. Branch T3 and later tasks from the new origin/main (now has #80 and #81).
