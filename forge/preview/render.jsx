@@ -5,6 +5,7 @@ import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { ClassificationView } from '../src/frontend/components';
 import { Heading, Stack, Text } from '@forge/react';
 import { RegisterView } from '../src/frontend/register.jsx';
+import { interactiveStates, previewDocument } from './states.js';
 
 const fixture = (n) => JSON.parse(readFileSync(`${process.cwd()}/test/fixtures/${n}.json`));
 const noop = () => {};
@@ -21,6 +22,7 @@ const states = {
   'not-ai': state({ kind: 'not-ai', message: 'This page does not seem to describe an AI system, so there is nothing to check under the AI Act. If it does use AI, check it anyway or add what the AI does.' }),
   'non-english': state({ kind: 'question', result: fixture('needs-input-role'), notices: ['non_english'] }),
   prohibited: state({ kind: 'result', result: prohibited }),
+  'possibly-prohibited': state({ kind: 'result', result: { ...prohibited, verdict: { ...prohibited.verdict, label: 'POSSIBLY PROHIBITED', plain_label: 'Possibly prohibited' } } }),
   'language-unsure': state({ kind: 'language-unsure', result: fixture('classified-minimal'), notices: ['non_english'] }),
   error: state({ kind: 'error', message: 'The ActPath API did not answer in time. Try again in a moment.', retryable: true }),
 };
@@ -36,7 +38,10 @@ for (const [name, s] of Object.entries(states)) {
       <ClassificationView state={s} kind="page" />
     </Stack>,
   );
-  writeFileSync(`${out}${name}.html`, `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${name}</title><style>body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#F8F8F8}main{width:520px;margin:24px;background:#fff;border-radius:8px;box-shadow:0 8px 12px #1E1F2126,0 0 1px #1E1F214f;padding:20px}</style></head><body><main>${body}</main></body></html>`);
+  writeFileSync(`${out}${name}.html`, previewDocument(name, body));
+}
+for (const name of Object.keys(interactiveStates)) {
+  writeFileSync(`${out}${name}.html`, previewDocument(name, '', { interactive: true }));
 }
 
 // The Jira "AI Act register" global page, filled with the five Confluence demo pages and three work items.
@@ -55,6 +60,8 @@ const registerData = {
     { id: '4030487', title: 'Meeting notes summariser', url: '#', riskLabel: 'MINIMAL', role: 'deployer', nextDeadline: null, classifiedOn: '2026-12-14' },
   ] },
 };
-const registerBody = renderToStaticMarkup(<RegisterView risk={null} data={registerData} loading={false} onChoose={noop} onRetry={noop} />);
-writeFileSync(`${out}register.html`, `<!DOCTYPE html><html><head><meta charset="utf-8"><title>register</title><style>body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#fff}main{width:1040px;margin:32px 40px}</style></head><body><main>${registerBody}</main></body></html>`);
-console.log([...Object.keys(states), 'register'].join(' '));
+const registerBody = renderToStaticMarkup(<RegisterView risk={null} data={{ ...registerData, home: 'confluence' }} loading={false} onChoose={noop} onRetry={noop} />);
+writeFileSync(`${out}register.html`, previewDocument('register', registerBody, { wide: true }));
+const names = [...Object.keys(states), ...Object.keys(interactiveStates), 'register'];
+writeFileSync(`${out}states.json`, JSON.stringify(names));
+console.log(names.join(' '));
