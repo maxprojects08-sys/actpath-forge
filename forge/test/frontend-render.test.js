@@ -101,8 +101,23 @@ test('an API failure shows the message and a working retry', async () => {
 
 test('a thrown invoke (Forge timeout) is caught and shown as a retryable error', async () => {
   const { text } = await renderWith(() => { throw new Error('Function timed out'); });
-  assert.match(text(), /did not finish/);
+  assert.match(text(), /The check took too long/);
+  assert.match(text(), /25 seconds/);
   assert.match(text(), /Try again/);
+});
+
+test('a missing backend (404) says the service is unavailable, not that Forge timed out, and offers a retry', async () => {
+  const { text, renderer } = await renderWith({ ok: false, status: 'error', code: 'api_not_found', retryable: true, error: 'The ActPath service did not answer at its usual address (HTTP 404). It may be redeploying.' });
+  assert.match(text(), /The ActPath service is unavailable/);
+  assert.match(text(), /HTTP 404/);
+  assert.doesNotMatch(text(), /timed out/);
+  assert.equal(renderer.root.findAll((n) => n.type === 'SectionMessageAction').length, 1);
+});
+
+test('a refused request has no retry button, since retrying cannot help', async () => {
+  const { text, renderer } = await renderWith({ ok: false, status: 'error', code: 'api_auth', retryable: false, error: 'The ActPath service refused this app\'s request (HTTP 401).' });
+  assert.match(text(), /refused the request/);
+  assert.equal(renderer.root.findAll((n) => n.type === 'SectionMessageAction').length, 0);
 });
 
 test('transparency and minimal results render with their own badge text', async () => {
@@ -139,4 +154,23 @@ test('a result saved earlier is shown in the header when the panel opens', async
   const { text } = await renderWith({ ok: true, result: fixture('classified-chatbot') });
   globalThis.__pageState = undefined;
   assert.match(text(), /Saved on this page: Transparency duties on 1 Dec 2026/);
+});
+
+test('a failed save shows an error box with its own retry, and the retry saves', async () => {
+  const result = fixture('classified-minimal');
+  let attempts = 0;
+  globalThis.__savePage = async () => {
+    attempts += 1;
+    return attempts === 1
+      ? { ok: false, code: 'forbidden', retryable: true, error: 'You do not have permission to update page properties.' }
+      : { ok: true, saved: { label: 'aiact-minimal', cql: 'actpathRisk = "MINIMAL"', property: { riskLabel: 'MINIMAL' } }, result };
+  };
+  const { renderer, text } = await renderWith({ ok: true, result });
+  const save = renderer.root.findAll((n) => n.type === 'Button' && textOf(n.children) === 'Save to page')[0];
+  await act(async () => { await save.props.onClick(); });
+  assert.match(text(), /Not saved on this page/);
+  assert.match(text(), /permission/);
+  const retry = renderer.root.findAll((n) => n.type === 'SectionMessageAction' && textOf(n.children) === 'Try saving again')[0];
+  await act(async () => { await retry.props.onClick(); });
+  assert.match(text(), /Saved on this page/);
 });
