@@ -81,3 +81,16 @@ test('long titles are cut at a word boundary', () => {
   const t = shortTitle('We are building an AI tool that ranks job applicants for our recruiting customer');
   assert.ok(t.endsWith('…') && t.length <= 71 && !t.includes('custome…'), t);
 });
+
+test('a prohibited verdict opens the checklist with a stop warning, not a compliance path', () => {
+  const md = checklistMarkdown({
+    status: 'classified',
+    verdict: { label: 'PROHIBITED', plain_label: 'Potentially prohibited practice — Article 5', why: 'Matches Article 5(1)(c).' },
+    system: { role: 'deployer', annex_iii_points: [] },
+    duties: [{ id: 'ai_literacy', title: 'Help your staff understand the AI they use', article: 'Article 4(1)', eurlex_url: 'https://eur-lex.europa.eu/x', applies_from: '2025-02-02', in_force: true }],
+    duty_ids: ['ai_literacy'], duty_count: 1,
+    disclaimer: 'Legal information, not legal advice.',
+  });
+  assert.match(md, /\*\*Stop:\*\* Article 5 prohibitions have applied since 2 February 2025/);
+  assert.ok(md.indexOf('Stop:') < md.indexOf('Help your staff'));
+});

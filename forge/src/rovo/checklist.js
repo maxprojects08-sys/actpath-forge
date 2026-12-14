@@ -55,6 +55,9 @@ export function checklistMarkdown(result, { title, sourceLine } = {}) {
     '',
     clean(v.why),
     '',
+    ...(v.label === 'PROHIBITED'
+      ? ['> **Stop:** Article 5 prohibitions have applied since 2 February 2025. A prohibited practice must not be placed on the market, put into service or used in the EU unless an Article 5 exception applies. Get a legal review before going further; the items below are not a way to comply.', '']
+      : []),
     `- **Role:** ${system.role ?? 'not confirmed'}`,
   ];
   if (points.length) lines.push(`- **Use:** ${points.join('; ')}`);
