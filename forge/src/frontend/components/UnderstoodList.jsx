@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Heading, Inline, List, ListItem, Stack, Text, Em } from '@forge/react';
+import { Button, Heading, Inline, Link, List, ListItem, Stack, Text, Em } from '@forge/react';
 import { annexUses, roleText } from './model.js';
 
 /** What ActPath read from the text, each with the user's own words that led to it, so nothing looks like magic. */
@@ -19,7 +19,19 @@ export function UnderstoodList({ system, collapsible = false }) {
         <Stack space="space.050">
           <Text weight="medium">High-impact uses (Annex III)</Text>
           <List type="unordered">
-            {uses.map((u) => <ListItem key={u.code}><Text>{u.detail ? `${u.label}: ${u.detail}` : u.label}</Text></ListItem>)}
+            {uses.map((u) => (
+              <ListItem key={u.code}>
+                <Stack space="space.050">
+                  <Text>{u.detail ? `${u.label}: ${u.detail}` : u.label}</Text>
+                  {u.quote ? (
+                    // The law's own words for the use, so the verdict can be checked against the source at a glance.
+                    <Text size="small" color="color.text.subtle">
+                      <Em>{`“${u.quote.text}”`}</Em>{' '}<Link href={u.quote.url} openNewTab>{`Annex III ${u.code} on EUR-Lex`}</Link>
+                    </Text>
+                  ) : null}
+                </Stack>
+              </ListItem>
+            ))}
           </List>
         </Stack>
       ) : <Text color="color.text.subtle">No Annex III use confirmed.</Text>}
