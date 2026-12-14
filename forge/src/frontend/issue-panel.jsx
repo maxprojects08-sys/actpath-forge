@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, { Inline, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { ClassificationView, GraphContext, RiskLozenge, SaveResult, formatDate, roleText, useClassification } from './components/index.js';
+import { ClassificationView, GraphContext, RiskLozenge, SaveResult, StaleNotice, formatDate, roleText, useClassification } from './components/index.js';
 
 /** @param {{ saved: any }} props */
 function SavedLine({ saved }) {
@@ -25,10 +25,11 @@ function SavedLine({ saved }) {
 export function IssuePanel() {
   const state = useClassification('classifyIssue');
   const [saved, setSaved] = useState(/** @type {any} */ (null));
+  const [freshness, setFreshness] = useState(/** @type {any} */ (null));
 
   useEffect(() => {
     invoke('issueState')
-      .then((/** @type {any} */ reply) => { if (reply?.ok && reply.saved) setSaved(reply.saved); })
+      .then((/** @type {any} */ reply) => { if (reply?.ok && reply.saved) { setSaved(reply.saved); setFreshness(reply.freshness ?? null); } })
       .catch(() => {});
   }, []);
 
@@ -38,13 +39,14 @@ export function IssuePanel() {
       resolverKey="saveIssue"
       answers={state.answers}
       target="issue"
-      onSaved={(reply) => setSaved(reply.saved?.property ?? null)}
+      onSaved={(reply) => { setSaved(reply.saved?.property ?? null); setFreshness(null); }}
     />
   );
   return (
     <Stack space="space.200">
       {/* Jira already titles the panel "EU AI Act check", so no heading of our own. */}
       <SavedLine saved={saved} />
+      <StaleNotice freshness={freshness} saved={saved} target="issue" />
       <ClassificationView state={state} kind="issue" extraActions={save} />
       {state.view.kind === 'result' || state.view.kind === 'question' ? (
         <GraphContext

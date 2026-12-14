@@ -8,6 +8,7 @@ import { mentionsAiSystem, screeningNotices } from './screening.js';
 import { bylineProperties, listClassifiedPages, readSavedPageResult, savePageResult } from './confluenceSave.js';
 import { makeCompareWhatIf } from './rovo/whatif.js';
 import { makeExportChecklist } from './rovo/checklist.js';
+import { freshnessFor } from './freshness.js';
 
 
 function failure(error) {
@@ -132,7 +133,10 @@ uiResolver.define('issueState', async ({ context }) => {
   try {
     const key = context?.extension?.issue?.key;
     if (!key) throw new ActPathError('Open a work item to check it.', 400);
-    return { ok: true, issueKey: key, saved: await readSavedResult(key) };
+    const saved = await readSavedResult(key);
+    // Compare with the text now, so an edit shows at once even before the edit trigger has run.
+    const freshness = saved?.textHash ? freshnessFor(saved, (await readIssue(key)).text) : null;
+    return { ok: true, issueKey: key, saved, freshness };
   } catch (error) { return panelFailure(error); }
 });
 
@@ -184,7 +188,9 @@ uiResolver.define('pageState', async ({ context }) => {
   try {
     const id = context?.extension?.content?.id;
     if (!id) throw new ActPathError('Open a page to check it.', 400);
-    return { ok: true, pageId: String(id), saved: await readSavedPageResult(id) };
+    const saved = await readSavedPageResult(id);
+    const freshness = saved?.textHash ? freshnessFor(saved, (await readPage(id)).text) : null;
+    return { ok: true, pageId: String(id), saved, freshness };
   } catch (error) { return panelFailure(error); }
 });
 
@@ -259,5 +265,8 @@ uiResolver.define('classifyWithGraph', async ({ payload, context }) => panelClas
 uiResolver.define('withdrawFinding', async ({ context }) => panelWithdrawFinding({ context }));
 
 export const resolver = uiResolver.getDefinitions();
+
+// Edit triggers: mark a saved result stale when the text it was for changes, and re-check the new text.
+export { onIssueUpdated, onPageUpdated } from './freshness.js';
 
 export { classifyJiraIssueWithContext, publishFindingToGraph, onConnectionChange as twgOnConnectionChange } from './twg/index.js';

@@ -3,14 +3,15 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, { Heading, Inline, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { ClassificationView, SaveResult, RiskLozenge, formatDate, useClassification } from './components/index.js';
+import { ClassificationView, SaveResult, RiskLozenge, StaleNotice, formatDate, useClassification } from './components/index.js';
 
 export function PagePanel() {
   const state = useClassification('classifyPage');
   const [saved, setSaved] = useState(/** @type {any} */ (null));
+  const [freshness, setFreshness] = useState(/** @type {any} */ (null));
 
   useEffect(() => {
-    invoke('pageState').then((/** @type {any} */ r) => { if (r?.ok && r.saved) setSaved(r.saved); }).catch(() => {});
+    invoke('pageState').then((/** @type {any} */ r) => { if (r?.ok && r.saved) { setSaved(r.saved); setFreshness(r.freshness ?? null); } }).catch(() => {});
   }, []);
 
   const title = state.response?.title;
@@ -20,7 +21,7 @@ export function PagePanel() {
       resolverKey="savePage"
       answers={state.answers}
       target="page"
-      onSaved={(r) => setSaved(r.saved?.property ?? null)}
+      onSaved={(r) => { setSaved(r.saved?.property ?? null); setFreshness(null); }}
     />
   );
   return (
@@ -36,6 +37,7 @@ export function PagePanel() {
           </Inline>
         ) : null}
       </Stack>
+      <StaleNotice freshness={freshness} saved={saved} target="page" />
       <ClassificationView state={state} kind="page" extraActions={save} />
     </Stack>
   );
