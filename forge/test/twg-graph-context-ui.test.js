@@ -51,6 +51,13 @@ test('shows what context was used, source by source', async () => {
   assert.match(text(), /Linked pull requests: not available/);
 });
 
+test('reuses the context the main check already read, without a second graph read', async () => {
+  const { text, calls } = await render({ graphContext: () => { throw new Error('must not read the graph again'); } }, { initial: CONTEXT });
+  assert.deepEqual(calls, []);
+  assert.match(text(), /Used 1 related work item and 1 comment from Teamwork Graph\./);
+  assert.match(text(), /Goals: nothing found/);
+});
+
 test('says the check falls back to the work item text when the graph is unavailable', async () => {
   const { text } = await render({ graphContext: { status: 'error', error: 'Teamwork Graph returned HTTP 401.' } });
   assert.match(text(), /Context not read: Teamwork Graph returned HTTP 401\. The check uses the work item's own text\./);

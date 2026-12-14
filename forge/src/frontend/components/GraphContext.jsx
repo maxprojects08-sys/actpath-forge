@@ -20,20 +20,25 @@ const PUBLISH_REASONS = {
  * the resolvers take the work item from the panel context, never from this component.
  * `inCheck` is true when the panel's main check already used this context: the verdict above is the one with
  * context, so there is nothing to compare and no second check to offer.
- * @param {{ answers?: any, canPublish?: boolean, inCheck?: boolean, invoke?: (key: string, payload?: any) => Promise<any> }} props
+ * `initial` is the context the panel's main check already read; when given, the strip does not read the graph again.
+ * @param {{ answers?: any, canPublish?: boolean, inCheck?: boolean, initial?: any, invoke?: (key: string, payload?: any) => Promise<any> }} props
  */
-export function GraphContext({ answers, canPublish = true, inCheck = false, invoke = bridgeInvoke }) {
-  const [context, setContext] = useState(/** @type {any} */ ({ status: 'loading' }));
+export function GraphContext({ answers, canPublish = true, inCheck = false, initial = null, invoke = bridgeInvoke }) {
+  const [context, setContext] = useState(/** @type {any} */ (initial ?? { status: 'loading' }));
   const [check, setCheck] = useState(/** @type {any} */ ({ status: 'idle' }));
   const [publish, setPublish] = useState(/** @type {{ kind: string, message?: string, objectId?: string }} */ ({ kind: 'idle' }));
 
   useEffect(() => {
+    if (initial) {
+      setContext(initial);
+      return undefined;
+    }
     let live = true;
     invoke('graphContext')
       .then((reply) => { if (live) setContext(reply ?? { status: 'error', error: 'No answer from Teamwork Graph.' }); })
       .catch(() => { if (live) setContext({ status: 'error', error: 'Teamwork Graph could not be read.' }); });
     return () => { live = false; };
-  }, [invoke]);
+  }, [invoke, initial]);
 
   const run = async (key, payload) => {
     setPublish({ kind: key === 'publishFinding' ? 'publishing' : 'withdrawing' });
