@@ -1,9 +1,13 @@
 #!/usr/bin/env node
 // Quick health check of the ActPath backend the Forge app calls.
-// Usage: node forge/scripts/healthcheck.mjs [baseUrl]   (default https://actpath-forge-api.vercel.app)
+// Usage: node forge/scripts/healthcheck.mjs [baseUrl] [--expect-commit=<sha>]
+//        (default base https://actpath-forge-api.vercel.app; EXPECT_COMMIT works too)
 // Checks GET /api/health, one POST /api/forge/classify, the serving region (expects fra1) and latency.
+// With --expect-commit it also checks that /api/health reports that commit (first 7 characters).
 // Exit code 0 when all pass, 1 otherwise. Node 18+, no dependencies.
-const base = (process.argv[2] || process.env.BACKEND_URL || 'https://actpath-forge-api.vercel.app').replace(/\/$/, '');
+const args = process.argv.slice(2);
+const expectCommit = (args.find((a) => a.startsWith('--expect-commit='))?.split('=')[1] || process.env.EXPECT_COMMIT || '').slice(0, 7);
+const base = (args.find((a) => !a.startsWith('--')) || process.env.BACKEND_URL || 'https://actpath-forge-api.vercel.app').replace(/\/$/, '');
 const SLOW_MS = 15000;
 let failed = 0;
 const check = (ok, label, detail) => { if (!ok) failed++; console.log(`${ok ? 'PASS' : 'FAIL'} ${label}${detail ? ` (${detail})` : ''}`); };
@@ -22,6 +26,7 @@ try {
   check(h.res.ok && h.json?.ok === true, 'health', `HTTP ${h.res.status}, graph ${h.json?.graph_version ?? '?'}, ${h.ms} ms`);
   const region = (h.res.headers.get('x-vercel-id') || '').split('::').slice(-2, -1)[0] || '?';
   check(region === 'fra1', 'region', `served from ${region}`);
+  if (expectCommit) check(h.json?.commit === expectCommit, 'commit', `serving ${h.json?.commit ?? '?'}, expected ${expectCommit}`);
 
   const c = await timed('/api/forge/classify', {
     method: 'POST',
