@@ -42,7 +42,7 @@ ANSWERABLE_FACTS = (
 PROFILE_FACTS = ("annex_iii_areas",) + ANSWERABLE_FACTS
 
 ROLE_OPTIONS = [
-    {"value": "provider", "label": "We build it or sell it", "facts": {"role": "provider"}},
+    {"value": "provider", "label": "We build it, or have it built, under our name", "facts": {"role": "provider"}},
     {"value": "deployer", "label": "We use an AI built by someone else", "facts": {"role": "deployer"}},
     {"value": "gpai_provider", "label": "We provide the general-purpose AI model itself",
      "facts": {"role": "provider", "provides_gpai_model": True}},
@@ -90,7 +90,7 @@ def _understood(facts: dict[str, Any]) -> list[dict[str, str]]:
             topic = next((t for t in facts.get("topics") or [] if t.get("id") == key[6:]), None)
             label = str(topic["label"]) if topic else key[6:].replace("_", " ")
         elif key == "role":
-            label = {"provider": "You build or provide the AI", "deployer": "You use an AI built by someone else"}.get(
+            label = {"provider": "You build the AI, or have it built, under your name", "deployer": "You use an AI built by someone else"}.get(
                 str(facts.get("role")), "Role")
         else:
             label = key.replace("_", " ")

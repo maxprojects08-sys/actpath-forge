@@ -44,7 +44,7 @@
   "options": [
    {
     "value": "provider",
-    "label": "We build it or sell it",
+    "label": "We build it, or have it built, under our name",
     "facts": {
      "role": "provider"
     }

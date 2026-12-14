@@ -47,7 +47,9 @@ export function checklistMarkdown(result, { title, sourceLine } = {}) {
   const v = result.verdict;
   const system = result.system ?? {};
   const name = clean(shortTitle(title || system.title || 'AI system'));
-  const points = (system.annex_iii_points ?? []).map((p) => `Annex III ${p.point_code}${p.title ? ` (${clean(p.title)})` : ''}`);
+  // The graph's title is often just "Annex III point 4(a)": show the area instead, so the line is not repeated.
+  const pointName = (p) => (p.title && !/^Annex III point/i.test(p.title) ? p.title : p.area);
+  const points = (system.annex_iii_points ?? []).map((p) => `Annex III ${p.point_code}${pointName(p) ? ` (${clean(pointName(p))})` : ''}`);
   const lines = [
     `# EU AI Act obligations: ${name}`,
     '',

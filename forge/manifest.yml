@@ -128,7 +128,7 @@ modules:
           title: Role
           type: string
           required: false
-          description: '"provider" if the organisation builds or sells the AI, "deployer" if it uses an AI built by someone else.'
+          description: '"provider" if the organisation builds the AI or has it built and offers or uses it under its own name, "deployer" if it uses an AI built by someone else.'
         annexIiiPoints:
           title: Annex III points
           type: string
