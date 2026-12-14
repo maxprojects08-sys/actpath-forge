@@ -101,6 +101,10 @@ always a text label in the lozenge, never colour alone, and green is only used f
 - Loading has a labelled spinner, and after 6 s a line explaining that the service may be starting.
 - The register search field has a visible label tied to it with `labelFor`/`id`; tables have captions and sortable headers.
 - External links (EUR-Lex, product search) open in a new tab and say where they go.
+- Register (rechecked 14 Dec): the count tiles are bold text, not headings, so heading navigation lists only the
+  sections; the selected risk filter is also said in words ("Showing High-risk only"), not by button colour alone.
+- Known UI Kit limits: `Button` takes no ARIA props, so the "Show the phrases" toggle says its state in its label
+  ("Show…"/"Hide…") instead of `aria-expanded`.
 
 ## Performance
 
