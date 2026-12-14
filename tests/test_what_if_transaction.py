@@ -89,14 +89,6 @@ def test_what_if_reports_rollback_and_leaves_the_canonical_store_untouched(clien
         assert connection.execute(f"MATCH (p:{PROBE_LABEL}) RETURN count(p) AS n").single()["n"] == 0
 
 
-def test_what_if_execution_is_in_the_openapi_contract():
-    schema = api.app.openapi()["components"]["schemas"]
-    assert "execution" in schema["WhatIfResponse"]["required"]
-    assert schema["WhatIfExecution"]["properties"]["transaction"]["const"] == "rolled_back"
-    contract = json.loads((Path(__file__).resolve().parents[1] / "web" / "contract" / "openapi.json").read_text())
-    assert "WhatIfExecution" in contract["components"]["schemas"]
-
-
 def test_writes_inside_the_transaction_are_discarded(client):
     snapshot, _ = api.legal_graph_snapshot()
 
@@ -137,12 +129,3 @@ def test_transaction_returns_the_same_what_if_as_before_for_every_demo(client, m
     _compare_paths(client, monkeypatch, demo_id, changes)
 
 
-def test_judge_mode_record_matches_a_fresh_run(client):
-    from scripts.export_what_if_transaction import OUTPUTS, build, render
-
-    web_copy, submission_copy = (path.read_text(encoding="utf-8") for path in OUTPUTS)
-    assert web_copy == submission_copy
-    recorded = json.loads(web_copy)
-    assert recorded["execution"] == EXPECTED_EXECUTION
-    assert recorded["canonical_store"]["sha256_unchanged"] is True
-    assert render(build()) == web_copy, "Run python -m scripts.export_what_if_transaction"

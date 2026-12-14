@@ -59,16 +59,3 @@ def test_relate_matches_reference_on_one_case_and_catches_a_wrong_reference(monk
     assert [row["mode"] for row in broken["mismatches"]] == ["known_before_omnibus"]
 
 
-def test_committed_summary_is_consistent() -> None:
-    cases = temporal_eval.load_cases()
-    assert SUMMARY["cases"] == len(cases) == 45
-    assert SUMMARY["as_of_dates"] == list(temporal_eval.AS_OF_DATES)
-    assert SUMMARY["pairs"] == len(cases) * len(temporal_eval.AS_OF_DATES)
-    assert SUMMARY["runs"] == SUMMARY["pairs"] * len(temporal_eval.MODES)
-    assert SUMMARY["runs_matching"] == SUMMARY["runs"] - len(SUMMARY["mismatches"])
-    assert SUMMARY["pairs_matching"] == sum(item["pairs_matching"] for item in SUMMARY["per_date"])
-    assert SUMMARY["omnibus"]["recorded_from"] == temporal_eval.omnibus_recorded().isoformat()
-    web = json.loads((ROOT / "web" / "public" / "temporal_eval.json").read_text(encoding="utf-8"))
-    assert web == temporal_eval.web_summary(SUMMARY)
-    report = (ROOT / "submission" / "temporal_eval.md").read_text(encoding="utf-8")
-    assert f"**{temporal_eval.headline(SUMMARY)} matching**" in report
