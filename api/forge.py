@@ -150,6 +150,11 @@ def build_profile(request: ForgeClassifyRequest, facts: dict[str, Any],
             area_unclear = bool(guessed) and not points
     values: dict[str, Any] = {key: facts[key] for key in PROFILE_FACTS if key in facts}
     values.update(answers)
+    # Annex III 1(b) and 1(c) are, by definition, biometric categorisation and emotion recognition systems, so the
+    # Article 50(3) notice applies to their deployers even when the text never set the transparency fact.
+    for code, fact in (("1(b)", "biometric_categorisation"), ("1(c)", "emotion_recognition")):
+        if code in points and fact not in answers:
+            values[fact] = True
     # Same rule as the intake (actpath/extraction.py): a narrow Article 6(3) task with a person making the final
     # decision meets both exception conditions, unless the caller answered them separately.
     if values.get("exception_task_codes") and values.get("human_final_decision") is True:

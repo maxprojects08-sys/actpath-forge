@@ -138,6 +138,17 @@ def test_role_read_from_plans_and_organisations():
     assert data["system"]["role"] == "provider"
 
 
+def test_annex_iii_emotion_recognition_adds_the_article_50_3_notice():
+    # Annex III 1(c) is an emotion recognition system by definition, so its deployer must inform the people exposed.
+    status, data = classify(description="We plan an AI that reads photos of customers in our shops to guess their mood.",
+                            role="deployer", annex_iii_points=["1(c)"])
+    assert status == 200 and data["status"] == "classified"
+    assert "emotion_biometric_notice" in data["duty_ids"]
+    status, other = classify(description="An AI tool that ranks job applicants for our recruiters.",
+                             role="deployer", annex_iii_points=["4(a)"])
+    assert status == 200
+    assert "emotion_biometric_notice" not in other["duty_ids"]
+
 def test_public_agency_deciding_benefits_is_a_public_body_deployer():
     status, data = classify(description="A public agency uses AI to decide who gets social security benefits.")
     assert status == 200
