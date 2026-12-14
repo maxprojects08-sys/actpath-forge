@@ -96,6 +96,13 @@ Sources: [Distribute your apps](https://developer.atlassian.com/platform/forge/d
 
 ## Submission freeze (from Submit until results are announced)
 
+**Installation link (production, Jira + Confluence; created 14/12, do not regenerate):**
+
+<https://developer.atlassian.com/console/install/fd6b7919-80d6-43ce-a303-01f0496311c2?signature=AYABeGZYHC7dOWICUN%2F7q2OGgIoAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBfEpAoqGJfh32BPvvOaFWiwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDNvNhzfv64VtuBfoSwIBEIA7LSUAs1QtdQZ4OoucUso2lxI0DP1IJJCCd9WZxUy9fTIP%2BpnE6IHAD37n7bAlbvv9tPArKUC9OHNraMwAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFLoLEZk74YGWBMylH1WKN4AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMD0HrSEDayxRrSfdYAgEQgDvza6sBLZRn2l7NZy3vrn%2FDN0pKlsZrax6JnET5tylXSJCq5cqaDySDnkBjT0ZEubIzktbeoGzc4mtjvwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATYY8GGWRPOclcqfjPAAlbcAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzAHQb7IYoqO4SRDcECARCAO%2FYTqLvHobnJHrmAxCbiEFlJkp0v8LDaX16ebHaz2aT6rnQPdOrH38g3Yn%2BUQnRdK%2BvhOVJhSUJg6vxzAgAAAAAMAAAQAAAAAAAAAAAAAAAAAAd4RRLx%2F4D6CgMic1LWDrj%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLpj2aXqn%2ByifyZZuqgNhxHAEvKvhyItpWGue7V9T05jKdf%2Bb7KFXSVIMKyGQnsmGZxW3xi2hITgM6bZiIfdAxs1F4%3D&product=confluence&product=jira>
+
+Use this exact link in Devpost, the README and the judge instructions. Redeploying production keeps it valid;
+changing Distribution settings or creating a new app would not.
+
 The installation link belongs to the app's production environment and never changes when you redeploy. Judges who
 installed the app get every new production deploy automatically, unless it is a new major version.
 
@@ -124,10 +131,20 @@ If something breaks:
 - Forge app: check out the `codegeist-2026-submission` tag (or the last good commit) and `forge deploy -e production`.
   Same scopes means judges move to it without any prompt.
 
-## Vercel build quota
+## Vercel backend deploys (manual, in batches)
 
-The Hobby plan allows 100 deployments a day per team. To save it, preview deployments are turned off for the
-`actpath-forge` project, and `vercel.json` has an `ignoreCommand` that skips the production build when a commit to
-`main` changes only `forge/` (except `forge/static/`, which the backend serves), `docs/`, `tests/`, `.github/`,
-`README.md` or `AGENTS.md`. `submission/*.md` is read by the API, so a change there still builds. To force a build,
-use **Redeploy** on the latest production deployment in the Vercel dashboard.
+The Hobby plan allows 100 deployments a day per team, and the limit was hit on 14/12. So pushes to `main` no longer
+deploy the backend: `vercel.json` sets `"git": {"deploymentEnabled": false}` and preview deployments are turned off for
+the `actpath-forge` project. Merge freely; the backend changes only when someone deploys on purpose.
+
+Deploy the backend once per batch of backend changes (`api/`, `actpath/`, `data/`, `submission/`, `forge/static/`,
+`requirements-api.txt`, `vercel.json`), not per commit:
+
+1. Make sure `main` has every change of the batch and CI (`tests`) is green.
+2. Vercel dashboard -> `actpath-forge` -> Deployments -> **Create Deployment** from branch `main` (or the Vercel API
+   `POST /v13/deployments` with `gitSource` `{type: github, repo: actpath-forge, org: maxprojects08-sys, ref: main}`
+   and `target: production`).
+3. Run `node forge/scripts/healthcheck.mjs` and `node forge/e2e/check-backend.mjs https://actpath-forge-api.vercel.app`.
+4. If anything fails, use Instant Rollback to the previous production deployment.
+
+Forge-only changes (`forge/src`, `forge/manifest.yml`) need `forge deploy -e production`, not a Vercel deploy.
