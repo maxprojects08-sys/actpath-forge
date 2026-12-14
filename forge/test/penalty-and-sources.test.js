@@ -29,6 +29,20 @@ test('penalty tiers cite Article 99 and hedge possible prohibited practices', ()
   for (const label of ['MINIMAL', 'NOT HIGH-RISK', 'GPAI', 'OUT OF SCOPE', 'UNKNOWN']) assert.equal(penaltyFor({ label }), undefined);
 });
 
+test('the Article 99(6a) small mid-cap ceiling is limited to the duties tier shown', () => {
+  for (const label of ['HIGH-RISK', 'TRANSPARENCY']) {
+    const { article, text } = penaltyFor({ label });
+    assert.match(article, /\(6a\)/);
+    assert.match(text, /The lower cap applies to SMEs \(including start-ups\) and small mid-cap enterprises/);
+  }
+  for (const label of ['PROHIBITED', 'POSSIBLY PROHIBITED']) {
+    const { article, text } = penaltyFor({ label });
+    assert.doesNotMatch(article, /\(6a\)/);
+    assert.match(text, /The lower cap applies to SMEs \(including start-ups\)\./);
+    assert.doesNotMatch(text, /small mid-cap/);
+  }
+});
+
 test('fact sources require matching evidence and prefer a confirmed answer', () => {
   const item = { fact: 'human final decision', phrase: 'review by a person' };
   assert.equal(factSource(item, { text: 'Requires review by a person' }), 'text');
