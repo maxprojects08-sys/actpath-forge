@@ -77,7 +77,7 @@ export function GraphContext({ answers, canPublish = true, inCheck = false, invo
       {sources.length ? (
         <Inline space="space.075" shouldWrap>
           {sources.map((s) => (
-            <Lozenge key={s.id} appearance={(SOURCE_STATUS[s.status] ?? SOURCE_STATUS.error).appearance}>
+            <Lozenge key={s.id} maxWidth="none" appearance={(SOURCE_STATUS[s.status] ?? SOURCE_STATUS.error).appearance}>
               {`${s.label}: ${(SOURCE_STATUS[s.status] ?? SOURCE_STATUS.error).text}`}
             </Lozenge>
           ))}
