@@ -234,3 +234,13 @@ test('non-English text with a serious verdict still shows it directly', async ()
   assert.match(text(), /High-risk/);
   assert.doesNotMatch(text(), /needs more information/);
 });
+
+test('an out-of-scope result names the Article 2 exclusion and lists no duties', async () => {
+  const { renderer, text } = await renderWith({ ok: true, pageId: '1', title: 'Targeting aid', result: fixture('classified-out-of-scope') });
+  const badge = renderer.root.findAll((n) => n.type === 'Lozenge' && n.props.testId === 'actpath-risk-badge');
+  assert.equal(badge.length, 1);
+  assert.match(textOf(badge[0].children), /Outside the AI Act/);
+  assert.match(text(), /Article 2\(3\)/);
+  assert.match(text(), /not legal advice/);
+  assert.doesNotMatch(text(), /answer this panel does not understand/);
+});

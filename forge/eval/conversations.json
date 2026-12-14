@@ -1,5 +1,5 @@
 {
-  "about": "32 multi-turn conversations with the ActPath Rovo agent's actions. Each turn is what the agent prompt tells the model to do; expectations come from Regulation (EU) 2024/1689 as amended by 2026/1744. Run with ACTPATH_LIVE_URL set (see test/rovo/eval.live.test.js).",
+  "about": "34 multi-turn conversations with the ActPath Rovo agent's actions. Each turn is what the agent prompt tells the model to do; expectations come from Regulation (EU) 2024/1689 as amended by 2026/1744. Run with ACTPATH_LIVE_URL set (see test/rovo/eval.live.test.js).",
   "conversations": [
     {
       "id": "cv-ranker-deployer",
@@ -821,6 +821,49 @@
             "added": [
               "deployer_human_oversight"
             ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "military-scope",
+      "theme": "Article 2(3) exclusion is asked, not assumed",
+      "description": "Our defence ministry uses AI exclusively for military targeting decisions.",
+      "turns": [
+        {
+          "tool": "classify-ai-system",
+          "input": {
+            "role": "deployer"
+          },
+          "expect": {
+            "status": "needs_input",
+            "question": "scope_exclusion"
+          }
+        },
+        {
+          "choose": "only for that",
+          "expect": {
+            "status": "classified",
+            "verdict": "OUT OF SCOPE",
+            "maxDuties": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "autonomous-car",
+      "theme": "Annex I Section B: no direct AI Act duties (Article 2(2))",
+      "description": "We build an AI that drives cars autonomously.",
+      "turns": [
+        {
+          "tool": "classify-ai-system",
+          "input": {
+            "role": "provider"
+          },
+          "expect": {
+            "status": "classified",
+            "verdict": "HIGH-RISK",
+            "maxDuties": 0
           }
         }
       ]

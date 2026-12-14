@@ -179,7 +179,7 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
       <Inline space="space.075" shouldWrap alignBlock="center">
         <Text weight="medium">Show:</Text>
         <Button isSelected={!risk} onClick={() => choose(null)}>All</Button>
-        {['PROHIBITED', 'HIGH-RISK', 'TRANSPARENCY', 'GPAI', 'NOT HIGH-RISK', 'MINIMAL'].map((label) => (
+        {['PROHIBITED', 'HIGH-RISK', 'TRANSPARENCY', 'GPAI', 'NOT HIGH-RISK', 'MINIMAL', 'OUT OF SCOPE'].map((label) => (
           <Button key={label} isSelected={risk === label} onClick={() => choose(label)}>{riskStyle(label).short}</Button>
         ))}
         {/* The selected button is shown by colour only; say it in words too, for screen readers and low vision. */}

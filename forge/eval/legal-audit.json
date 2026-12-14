@@ -1,5 +1,5 @@
 {
- "about": "Legal quality audit: 46 AI systems checked against Regulation (EU) 2024/1689. Each case states the expected verdict, Annex III points, duties that must and must not appear, and the provision that decides it.",
+ "about": "Legal quality audit: 53 AI systems checked against Regulation (EU) 2024/1689. Each case states the expected verdict, Annex III points, duties that must and must not appear, and the provision that decides it.",
  "cases": [
   {
    "id": "hr-cv-ranking",
@@ -493,6 +493,82 @@
     "gpai_documentation"
    ],
    "basis": "Article 50(1); Article 53 binds the model provider, not the downstream system provider"
+  },
+  {
+   "id": "military-targeting",
+   "role": "deployer",
+   "description": "Our defence ministry uses AI exclusively for military targeting decisions.",
+   "pick": [
+    "yes"
+   ],
+   "verdict": "OUT OF SCOPE",
+   "mustNot": [
+    "ai_literacy"
+   ],
+   "basis": "Article 2(3): systems used exclusively for military, defence or national security purposes are outside the AI Act"
+  },
+  {
+   "id": "personal-photo-tagging",
+   "role": "deployer",
+   "description": "I use a face recognition app at home to tag my own family photos, purely for personal non-professional use.",
+   "pick": [
+    "yes"
+   ],
+   "verdict": "OUT OF SCOPE",
+   "mustNot": [
+    "ai_literacy"
+   ],
+   "basis": "Article 2(10): deployer obligations do not apply to purely personal non-professional use by a natural person"
+  },
+  {
+   "id": "research-only-model",
+   "role": "provider",
+   "description": "We use an AI model purely for scientific research and development in our lab; it is never placed on the market.",
+   "pick": [
+    "yes"
+   ],
+   "verdict": "OUT OF SCOPE",
+   "basis": "Article 2(6): sole purpose of scientific research and development"
+  },
+  {
+   "id": "self-driving-section-b",
+   "role": "provider",
+   "description": "We build an AI that drives cars autonomously.",
+   "verdict": "HIGH-RISK",
+   "mustNot": [
+    "risk_management",
+    "provider_conformity_assessment"
+   ],
+   "basis": "Article 2(2): for Annex I Section B products (motor vehicles) only Articles 6(1), 60a and 102 to 112 apply"
+  },
+  {
+   "id": "rental-applicant-ranking",
+   "role": "deployer",
+   "description": "Our landlord platform uses AI to rank rental applicants by their likelihood to pay rent.",
+   "verdict": [
+    "MINIMAL",
+    "NOT HIGH-RISK"
+   ],
+   "points": [],
+   "basis": "Ranking tenants is not employment (Annex III 4(a)) and not creditworthiness of natural persons for credit (5(b))"
+  },
+  {
+   "id": "negated-hiring-spellcheck",
+   "role": "deployer",
+   "description": "We use an AI spell checker for job adverts. It does not screen, rank or evaluate any candidates.",
+   "verdict": [
+    "MINIMAL",
+    "NOT HIGH-RISK"
+   ],
+   "points": [],
+   "basis": "A negated use is not an Annex III 4(a) use"
+  },
+  {
+   "id": "missing-children-rbi",
+   "role": "deployer",
+   "description": "Police use real-time facial recognition in public spaces only to search for specific missing children.",
+   "verdict": "PROHIBITED",
+   "basis": "Article 5(1)(h): real-time remote biometric identification for law enforcement is prohibited unless an exception in point (h)(i)-(iii) applies with prior authorisation"
   }
  ]
 }

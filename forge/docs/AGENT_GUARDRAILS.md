@@ -17,7 +17,7 @@ re-checked against the graph (`provenance.verified_claims`).
 | Behaviour | How it is enforced | Tested by |
 |---|---|---|
 | Give the verdict label and the reason from the result, and list the duties for the user's role grouped by date, each with its article linked to EUR-Lex | Prompt step 3; every duty carries `article` and an EUR-Lex `url` | `eval/conversations.json` (checks article and link), `test/rovo/conversation.test.js` |
-| Ask one question at a time when a decisive fact is missing (role, human final decision, Annex I product...) and never answer it for the user | The engine returns `needs_input` with options. The agent sends back the chosen option's `answersJson` unchanged | 32-conversation live eval, `conversation.test.js` |
+| Ask one question at a time when a decisive fact is missing (role, human final decision, Annex I product...) and never answer it for the user | The engine returns `needs_input` with options. The agent sends back the chosen option's `answersJson` unchanged | 34-conversation live eval, `conversation.test.js` |
 | Answer "what if" questions with the duties added and removed | `compare-what-if` returns `headline`, `dutiesAdded`, `dutiesRemoved` | eval (6 what-if turns), `whatif.test.js` |
 | Answer for a given date ("what do we owe in August 2027?") | `asOf` input; each duty has `inForce` and `appliesFrom` | eval: life insurance, judicial research |
 | End every answer that has a verdict or duties with "Legal information, not legal advice." | Prompt style rule; every result carries `disclaimer` | Eval asserts the disclaimer on every classified and compared turn |
@@ -31,6 +31,7 @@ re-checked against the graph (`provenance.verified_claims`).
 | Give its own legal reading, or fill a gap when an action fails | Prompt: "You never decide a legal question from your own knowledge". On `status: "error"` it relays the error and retries at most once, only when the service timed out. |
 | Give legal advice or make a decision only a lawyer can make | It says ActPath gives legal information and points to the cited articles (prompt step 10, skill step 9). |
 | Present compliance steps for a banned practice | For PROHIBITED it leads with the Article 5 point, says the ban has applied since 2 February 2025 and that the system must not be placed on the market, put into service or used unless an Article 5 exception applies. It tells the user to stop and get a legal review. The checklist export adds a "Stop" block. |
+| Treat a system as outside the AI Act on a guess | Article 2 exclusions (exclusively military, defence or national security; sole scientific research; purely personal use) are asked as a question and apply only after a "yes" (label OUT OF SCOPE). A vehicle, aircraft, rail or marine product gets no invented Chapter III duties: Article 2(2) sends those requirements through type-approval law. |
 | Pick an answer for the user or invent a fact | It offers the options by their labels and asks again if the reply matches none. A missing fact is not a "no". |
 | Save, label or publish anything unasked | `save-classification-to-issue` and `publish-finding-to-graph` are called only when the user asks. Both run as the user (`asUser`), so they only touch items that user can edit. |
 | See data the user can't see | Every Jira, Confluence and Teamwork Graph read runs as the signed-in user. MCP calls use that user's OAuth token. |
@@ -38,12 +39,12 @@ re-checked against the graph (`provenance.verified_claims`).
 
 ## Legal quality checks
 
-- `eval/legal-audit.json`: 46 AI systems with the expected verdict, Annex III points, and the duties that must and
+- `eval/legal-audit.json`: 53 AI systems with the expected verdict, Annex III points, and the duties that must and
   must not apply, each with the provision that decides it. Examples: fraud detection is carved out of Annex III
   5(b); Article 86 does not apply to critical infrastructure (Annex III point 2); point 2 systems register at
   national level (Article 49(5)); a team building on a GPAI model is not a GPAI model provider. Run by
   `tests/test_forge_legal_audit.py` in CI.
-- `eval/conversations.json`: 32 multi-turn agent conversations run through the real action handlers against the
+- `eval/conversations.json`: 34 multi-turn agent conversations run through the real action handlers against the
   API: borderline high-risk vs transparency, GPAI with and without systemic risk, several systems in one
   description, non-English text, questions and follow-ups. Run by `test/rovo/eval.live.test.js` in CI.
 - The prompt contract test (`test/rovo/conversation.test.js`) fails if the prompt names a field that no action

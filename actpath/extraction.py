@@ -92,7 +92,7 @@ def _affirmed(text: str, stems: tuple[str, ...]) -> bool:
     for stem in stems:
         for match in re.finditer(rf"\b{re.escape(stem)}", text):
             before = text[max(0, match.start() - 40):match.start()]
-            if not re.search(rf"\b{_NEGATION}\b(?:\W+\w+){{0,2}}\W*$", before):
+            if not re.search(rf"\b{_NEGATION}\b(?:\W+\w+){{0,2}}(?:\W+(?:or|nor))?\W*$", before):
                 return True
     return False
 
@@ -528,8 +528,10 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     employment = stems(WORKPLACE_STEMS) or _words(text, ("hr",))
     recruiting = contains(("cv", "cvs", "resume", "resumes", "résumé", "résumés", "applicant", "applicants", "candidate", "candidates", "job seeker", "job seekers"))
     job_context = contains(("job", "cv", "cvs", "resume", "résumé", "hire", "hiring", "recruit", "vacanc", "interview", "employer"))
-    other_applicant_context = contains(("credit", "loan", "lender", "mortgage", "insurance", "insurer", "admission", "admit", "universit", "visa", "asylum", "benefit"))
-    if recruiting and contains(("screen", "filter", "rank", "ranking", "shortlist", "score", "suitability", "select", "hire", "recruit")) and (job_context or not other_applicant_context):
+    other_applicant_context = contains(("credit", "loan", "lender", "mortgage", "insurance", "insurer", "admission", "admit", "universit", "visa", "asylum", "benefit",
+                                        "rental", "tenant", "landlord", "lease", "apartment", "housing", "scholarship"))
+    # Negation-aware: "it does not screen, rank or evaluate any candidates" is not recruitment screening.
+    if recruiting and _affirmed(text, ("screen", "filter", "rank", "shortlist", "score", "suitability", "select", "hire", "recruit")) and (job_context or not other_applicant_context):
         point_set.add("4(a)")
     if not job_context and other_applicant_context and "4(a)" in point_set and not contains(POINT_KEYWORDS["4(a)"]):
         point_set.discard("4(a)")

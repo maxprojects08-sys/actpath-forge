@@ -84,7 +84,7 @@ export async function saveResult(issue, result, request) {
   return { issueKey: key, label, property: value, commentId: comment?.id ?? null };
 }
 
-const RISK_LABELS = new Set(['PROHIBITED', 'HIGH-RISK', 'TRANSPARENCY', 'GPAI', 'NOT HIGH-RISK', 'MINIMAL']);
+const RISK_LABELS = new Set(['PROHIBITED', 'HIGH-RISK', 'TRANSPARENCY', 'GPAI', 'NOT HIGH-RISK', 'MINIMAL', 'OUT OF SCOPE']);
 
 /** Work items that carry a saved ActPath result, found with the property's JQL alias. */
 export async function listClassified({ projectKey, riskLabel } = {}) {

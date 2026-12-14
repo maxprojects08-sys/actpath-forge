@@ -9,7 +9,7 @@ export const PAGE_PROPERTY_KEY = 'actpath_classification';
 const DEFAULT_TITLE = 'EU AI Act check';
 const SHORT = {
   PROHIBITED: 'Prohibited', 'POSSIBLY PROHIBITED': 'Possibly prohibited', 'HIGH-RISK': 'High-risk', TRANSPARENCY: 'Transparency duties',
-  GPAI: 'General-purpose AI', 'NOT HIGH-RISK': 'Not high-risk', MINIMAL: 'Minimal risk',
+  GPAI: 'General-purpose AI', 'NOT HIGH-RISK': 'Not high-risk', MINIMAL: 'Minimal risk', 'OUT OF SCOPE': 'Outside the AI Act',
 };
 
 const asUser = (path, init) => api.asUser().requestConfluence(path, init);
@@ -119,7 +119,7 @@ export async function bylineProperties(payload, request = asApp) {
   }
 }
 
-const RISK_LABELS = ['PROHIBITED', 'HIGH-RISK', 'TRANSPARENCY', 'GPAI', 'NOT HIGH-RISK', 'MINIMAL'];
+const RISK_LABELS = ['PROHIBITED', 'HIGH-RISK', 'TRANSPARENCY', 'GPAI', 'NOT HIGH-RISK', 'MINIMAL', 'OUT OF SCOPE'];
 
 /** CQL for pages that carry an ActPath label, optionally one risk level only. */
 export function classifiedPagesCql(riskLabel) {

@@ -19,6 +19,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from actpath.api_models import AuditProfilePayload
+from actpath.presentation import official_article_url
 from actpath.intake import apply_intent_matcher, needs_one_more_fact, suggest_analysis_facts
 
 router = APIRouter()
@@ -51,6 +52,97 @@ YES_NO = [
     {"value": "yes", "label": "Yes", "facts": {"human_final_decision": True}},
     {"value": "no", "label": "No", "facts": {"human_final_decision": False}},
 ]
+
+
+# Article 2 scope exclusions. A text that hints at one gets a confirming question; only a "yes" takes the system out
+# of scope, so a stray word ("defence lawyer", "research team") never removes duties on its own.
+SCOPE_EXCLUSIONS = {
+    "2(3)": {
+        "signal": re.compile(r"\b(?:military|armed forces|national security|ministry of defen[cs]e|defen[cs]e (?:ministry|forces|purposes|sector))\b"),
+        "question": "Is the AI system placed on the market, put into service or used only for military, defence or national security purposes?",
+        "why": ("Article 2(3): the AI Act does not apply to AI systems placed on the market, put into service or used exclusively "
+                "for military, defence or national security purposes. If the system is also used for other purposes, such as "
+                "civilian or law enforcement use, the AI Act applies to that use."),
+        "plain": "Outside the AI Act: exclusively military, defence or national security use (Article 2(3))",
+    },
+    "2(6)": {
+        "signal": re.compile(r"\b(?:purely|solely|only|exclusively)\s+(?:for\s+|used\s+for\s+)?(?:scientific\s+)?research\b|\bscientific research and development\b|\bnever placed on the market\b"),
+        "question": "Is the AI system developed and put into service only for scientific research and development?",
+        "why": ("Article 2(6): the AI Act does not apply to AI systems or models, including their output, specifically developed "
+                "and put into service for the sole purpose of scientific research and development. It applies once the system "
+                "is placed on the market or used for another purpose."),
+        "plain": "Outside the AI Act: sole purpose of scientific research and development (Article 2(6))",
+    },
+    "2(10)": {
+        "signal": re.compile(r"\bpersonal,?\s+non-professional\b|\bpurely personal\b|\b(?:my|our) own family\b|\bas a private person\b|\bfor (?:my|our) (?:own )?(?:personal|private) use\b"),
+        "question": "Do you use the AI only as a private person, in a purely personal, non-professional activity?",
+        "why": ("Article 2(10): the AI Act's obligations do not apply to deployers who are natural persons using AI systems in "
+                "a purely personal, non-professional activity. The provider of the system still has its own duties."),
+        "plain": "Outside the AI Act for you: purely personal, non-professional use (Article 2(10))",
+        "deployer_only": True,
+    },
+}
+
+
+def scope_signal(text: str, role: str | None) -> str | None:
+    lowered = text.lower()
+    for article, rule in SCOPE_EXCLUSIONS.items():
+        if rule.get("deployer_only") and role == "provider":
+            continue
+        if rule["signal"].search(lowered):
+            return article
+    return None
+
+
+def scope_question(article: str) -> dict[str, Any]:
+    return {"id": "scope_exclusion", "question": SCOPE_EXCLUSIONS[article]["question"], "options": [
+        {"value": "yes", "label": "Yes, only for that", "facts": {"scope_exclusion": article}},
+        {"value": "no", "label": "No, also for other purposes", "facts": {"scope_exclusion": "none"}},
+    ]}
+
+
+def out_of_scope(article: str, title: str, role: str | None) -> dict[str, Any]:
+    rule = SCOPE_EXCLUSIONS[article]
+    url = official_article_url("Article 2")
+    return {
+        "status": "classified",
+        "system": {"title": title, "role": role, "annex_iii_points": [], "understood": []},
+        "question": None,
+        "verdict": {"label": "OUT OF SCOPE", "plain_label": rule["plain"], "why": rule["why"],
+                    "legal_basis": [f"Article {article}"], "verified": True},
+        "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None, "omnibus_changes": 0,
+        "candidate_uses": [], "citations": [{"article": f"Article {article}", "eurlex_url": url}],
+        "provenance": None, "disclaimer": DISCLAIMER, "web_app_url": WEB_APP_URL,
+    }
+
+
+# Annex I Section B: vehicles, aviation, rail and marine equipment are regulated through their own type-approval laws.
+_SECTION_B = re.compile(
+    r"\b(?:cars?|vehicles?|trucks?|lorr(?:y|ies)|buses|coaches|motorcycles?|tractors?|trailers?|aircraft|aeroplanes?|"
+    r"airplanes?|drones?|unmanned aircraft|helicopters?|trains?|railways?|rail systems?|locomotives?|ships?|vessels?|"
+    r"marine equipment|self-driving|autonomous driving|driver assistance)\b")
+SECTION_B_WHY = (
+    "Article 2(2): for high-risk AI in products covered by the Union harmonisation legislation listed in Section B of "
+    "Annex I (such as motor vehicles, agricultural vehicles, civil aviation, rail and marine equipment), only Article "
+    "6(1), Article 60a and Articles 102 to 112 of the AI Act apply. The high-risk requirements reach these products "
+    "through the sector's own type-approval rules, which Articles 102 to 110 amend, so the AI Act duties are not listed "
+    "here. Check the type-approval rules for your product.")
+
+
+def section_b(result: dict[str, Any], text: str) -> dict[str, Any]:
+    """Article 2(2): an Annex I high-risk result for a Section B product carries no direct AI Act duties."""
+    verdict = result.get("verdict") or {}
+    lowered = text.lower()
+    if "Annex I" not in str(verdict.get("plain_label", "")) or not _SECTION_B.search(lowered) or re.search(r"\btoys?\b", lowered):
+        return result
+    article = "Article 2(2)"
+    return {
+        **result,
+        "verdict": {**verdict, "plain_label": "High-risk product AI regulated through sector type-approval law (Article 2(2) and Annex I, Section B)",
+                    "why": SECTION_B_WHY, "legal_basis": [article, "Article 6(1)", "Annex I, Section B", "Articles 102 to 112"]},
+        "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None,
+        "citations": [{"article": article, "eurlex_url": official_article_url(article)}],
+    }
 
 
 class ForgeClassifyRequest(BaseModel):
@@ -223,6 +315,33 @@ def decisive_first(legal_basis: list[str]) -> list[str]:
     return sorted(legal_basis, key=lambda entry: 0 if _DECISIVE.search(str(entry)) else 1)
 
 
+# Article 5(1) point per prohibited practice the profile names.
+_PRACTICE_POINT = {
+    "manipulation_or_deception": "a", "exploitation_of_vulnerability": "b", "social_scoring": "c",
+    "predictive_crime_risk": "d", "untargeted_facial_scraping": "e", "emotion_workplace_or_school": "f",
+    "sensitive_biometric_inference": "g", "real_time_remote_biometric": "h",
+}
+_ART5_POINT = re.compile(r"^Article 5\(1\)(?:\(([a-h])\)|, point ([a-h]))")
+_ANNEX_III_POINT = re.compile(r"^Annex III, point (\d+(?:\([a-z]\))?)$")
+
+
+def relevant_basis(legal_basis: list[str], payload: AuditProfilePayload) -> list[str]:
+    """The graph paths also pass through neighbouring provisions. Keep only the Article 5 points of the practices the
+    profile names and the Annex III points it confirmed, so an agent quoting the first entries cites the right ones."""
+    letters = {_PRACTICE_POINT[p] for p in payload.possible_prohibited_practices or [] if p in _PRACTICE_POINT}
+    points = set(payload.annex_iii_points or [])
+    kept = []
+    for entry in legal_basis:
+        art5 = _ART5_POINT.match(str(entry))
+        if art5 and letters and (art5.group(1) or art5.group(2)) not in letters:
+            continue
+        annex = _ANNEX_III_POINT.match(str(entry))
+        if annex and points and annex.group(1) not in points:
+            continue
+        kept.append(entry)
+    return kept
+
+
 def compact(screen: dict[str, Any], payload: AuditProfilePayload, facts: dict[str, Any],
             point_titles: dict[str, dict[str, str]]) -> dict[str, Any]:
     verdict = screen.get("verdict")
@@ -246,7 +365,7 @@ def compact(screen: dict[str, Any], payload: AuditProfilePayload, facts: dict[st
             "label": verdict["label"],
             "plain_label": verdict["plain_label"],
             "why": verdict["why"],
-            "legal_basis": decisive_first(verdict.get("legal_basis") or [])[:8],
+            "legal_basis": decisive_first(relevant_basis(verdict.get("legal_basis") or [], payload))[:8],
             "verified": bool(verdict.get("verified")),
         } if verdict else None,
         "duties": [{
@@ -285,6 +404,22 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
 
     database, _ = legal_graph_snapshot()
     text = "\n".join(part for part in (request.title, request.description) if part)
+    scope = request.answers.get("scope_exclusion")
+    if scope is not None:
+        request = request.model_copy(update={"answers": {k: v for k, v in request.answers.items() if k != "scope_exclusion"}})
+    role_hint = request.role or request.answers.get("role")
+    title = (request.title or request.description.strip().split("\n")[0].split(".")[0])[:80] or "AI system"
+    if scope in SCOPE_EXCLUSIONS and not (SCOPE_EXCLUSIONS[scope].get("deployer_only") and role_hint == "provider"):
+        return out_of_scope(scope, title, role_hint)
+    signal = scope_signal(text, role_hint) if scope is None else None
+    if signal:
+        return {
+            "status": "needs_input",
+            "system": {"title": title, "role": role_hint, "annex_iii_points": [], "understood": []},
+            "question": scope_question(signal),
+            "verdict": None, "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None, "omnibus_changes": 0,
+            "candidate_uses": [], "citations": [], "provenance": None, "disclaimer": DISCLAIMER, "web_app_url": WEB_APP_URL,
+        }
     rule_facts = suggest_analysis_facts(text, database)
     rule_points = {str(code) for code in rule_facts.get("annex_iii_points") or []}
     facts = apply_intent_matcher(copy.deepcopy(rule_facts), text)
@@ -317,4 +452,4 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
         for row in rows:
             item = dict(row)
             point_titles[str(item["code"])] = {"title": str(item["title"]), "area": str(item["area"] or "")}
-    return compact(screen, payload, facts, point_titles)
+    return section_b(compact(screen, payload, facts, point_titles), text)
