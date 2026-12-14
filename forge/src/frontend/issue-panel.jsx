@@ -51,6 +51,7 @@ export function IssuePanel() {
           answers={state.answers}
           canPublish={state.view.kind === 'result'}
           inCheck={Number(state.response?.graph?.used) > 0}
+          initial={state.response?.graph?.context ?? null}
         />
       ) : null}
     </Stack>
