@@ -58,8 +58,8 @@ Images: `highlight-1-580x330.png` (verdict), `highlight-2-580x330.png` (question
 | 2 | When a deciding fact is missing, ActPath asks one plain question instead of guessing. | The panel asking whether the team builds the AI or uses one built by someone else, with three answer buttons. |
 | 3 | The panel reads the epic, comments and linked pages through Teamwork Graph, and can publish the finding back to it. | Teamwork Graph box listing the sources used and a green "Published to Teamwork Graph" message. |
 | 4 | The same check on a Confluence design page, from the page byline. | Confluence page with the EU AI Act check byline popup showing a saved High-risk result. |
-| 5 | The AI Act register: every AI system your teams checked, most serious first. | AI Act register page in Jira with risk counts and a filterable list of checked work items. |
-| 6 | Ask the ActPath Rovo agent about a work item and get the verdict, duties and articles in chat. | Rovo chat with the ActPath agent answering that the work item is high-risk under Annex III point 4(a). |
+| 5 | The AI Act register: every AI system your teams checked in Jira and Confluence, most serious first. | AI Act register page in Jira with a High-risk count, risk filters, and lists of checked work items and Confluence pages. |
+| 6 | The ActPath Rovo agent answers on the work item, using its Teamwork Graph context, with the verdict and the duties for your role. | The ActPath EU AI Act agent's answer in the work item's Agent sessions: HIGH-RISK under Annex III point 4(a), then the provider's duties. |
 
 ## More details (long description)
 
