@@ -247,3 +247,12 @@ test('Jira and Confluence failures keep their own codes, separate from the ActPa
   // The agent actions keep their plain { status, error } shape.
   assert.deepEqual(Object.keys(await handlers.classifyJiraIssue({})), ['status', 'error']);
 });
+
+test('an unexpected failure while saving says saving, not checking', async () => {
+  jiraRoutes['PUT /rest/api/3/issue/AI-7/properties/actpath-classification'] = () => { throw new Error('boom'); };
+  fetchReply = () => reply(200, classified());
+  const out = await handlers.resolver.saveIssue({ payload: { role: 'deployer' }, context: { extension: { issue: { key: 'AI-7' } } } });
+  assert.equal(out.ok, false);
+  assert.match(out.error, /while saving/);
+  assert.equal(out.code, 'unknown');
+});

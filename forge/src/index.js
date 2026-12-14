@@ -18,9 +18,11 @@ function failure(error) {
 }
 
 /** For the panels: the same error, plus a code and whether retrying can help, so the panel picks the right words. */
-function panelFailure(error) {
+function panelFailure(error, action = 'check') {
   const code = error instanceof ActPathError ? error.code : 'unknown';
-  return { ok: false, ...failure(error), code, retryable: ERROR_CODES[code]?.retryable ?? true };
+  const out = { ok: false, ...failure(error), code, retryable: ERROR_CODES[code]?.retryable ?? true };
+  if (code === 'unknown' && action === 'save') out.error = 'Something went wrong while saving the result. Nothing may have been saved. Try again in a moment.';
+  return out;
 }
 
 const issueKeyFrom = (payload) => payload?.issueKey || payload?.context?.jira?.issueKey || payload?.context?.jira?.issue?.key;
@@ -129,7 +131,7 @@ uiResolver.define('saveIssue', async ({ payload, context }) => {
     const result = await classify(request);
     const saved = await saveResult(issue, result, request);
     return { ok: true, saved, result };
-  } catch (error) { return panelFailure(error); }
+  } catch (error) { return panelFailure(error, 'save'); }
 });
 
 uiResolver.define('classifyPage', async ({ payload, context }) => {
@@ -162,7 +164,7 @@ uiResolver.define('savePage', async ({ payload, context }) => {
     const result = await classify(request);
     const saved = await savePageResult(page, result, request);
     return { ok: true, saved, result };
-  } catch (error) { return panelFailure(error); }
+  } catch (error) { return panelFailure(error, 'save'); }
 });
 
 // AI Act register (Jira global page): every work item and design page with a saved result. Each source fails
