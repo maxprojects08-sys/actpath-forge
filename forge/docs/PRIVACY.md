@@ -14,7 +14,7 @@ classification call to the ActPath backend. Contact for privacy questions: `{{SU
 
 ## What the app reads
 
-All reads run as the person using the app (`asUser`), so the app never sees anything that person cannot see.
+Reads that a person starts run as that person (`asUser`), so the app never sees anything they cannot see. Three paths run `asApp()`, because no person is present or the viewer may not be able to read the saved result: (1) the Confluence byline title reads the saved label of the page the viewer has open; (2) the edit triggers (`avi:jira:updated:issue`, `avi:confluence:updated:page`, with `ignoreSelf`) act only on a work item or page that already carries a saved ActPath result: they read its new text, re-check it with the backend and update only ActPath's own saved property (stale flag, re-check result, review state), plus a decision-log entry in Forge storage; (3) the Jira workflow validator reads the saved result and review of the work item being transitioned. None of them writes anything else.
 
 | Where | What is read | When |
 | --- | --- | --- |
@@ -22,6 +22,7 @@ All reads run as the person using the app (`asUser`), so the app never sees anyt
 | Confluence page | Title and body | Someone opens the byline item or asks the agent about the page |
 | Teamwork Graph | For one work item: parent, child and linked work items (key, summary, description), comments from the last 90 days, goals, pull requests, linked Confluence page titles | Only the "with context" check, the panel's Teamwork Graph box and publishing |
 | Jira and Confluence search | Work items and pages that already carry a saved ActPath result | The AI Act register page and the "list classified" action |
+| Edited work item or page (as the app) | The same fields as above, and the saved ActPath result | Only when an item that already carries a saved result is edited (automatic re-check) |
 
 ## What leaves Atlassian
 
@@ -40,6 +41,8 @@ any other third party for this endpoint, does not store the text and does not lo
 Vercel; the function region is pinned to Frankfurt (`fra1`, `vercel.json`), so the text is processed in the EU.
 Vercel keeps standard request metadata (time, path, status, IP address) in its platform logs for a short period.
 
+The same request is sent, as the app, when a work item or page that already carries a saved result is edited, to re-check its new text.
+
 A health check (`GET /api/health`) is sent when a panel opens, to wake the backend. It carries no content.
 
 ## What the app stores, and where
@@ -52,9 +55,11 @@ A health check (`GET /api/health`) is sent when a panel opens, to wake the backe
 | Recent answers (cache) | Forge storage (`storage:app`), key `classify:v1:<SHA-256 of the request>` | The API's answer to one request: verdict, duties, articles, dates and the short phrases ActPath matched (for example "job applicants"). The title the API derives from the text is dropped before storing, so no sentence of the work item or page is kept. Used for 6 hours, then ignored and overwritten | Uninstalling the app deletes all Forge storage |
 | Connector connection ids | Forge storage (`storage:app`, key `twg-connections`) | Opaque ids Atlassian sends when an admin connects the connector | Disconnecting; all Forge storage is deleted when the app is uninstalled |
 | Decision log | Forge storage (`storage:app`), key `decisions:issue:<id>` or `decisions:page:<id>` | One hash-chained entry per save, edit after a save, or review: time, action, verdict, SHA-256 fingerprint of the text and the previous entry's hash. No names, account ids or text. At most 300 entries per item | Uninstalling the app deletes all Forge storage |
+| Compliance plan (only when a person clicks Create plan or asks the agent) | Jira sub-tasks under the work item, labels `actpath-plan` and `actpath-duty-<id>` | One sub-task per duty: the duty title and summary, article and EUR-Lex link, and the date it applies from as due date where the project allows it | Deleting the sub-tasks |
+| System dossier (only when a person clicks Create system dossier) | A Confluence child page "AI Act dossier: <page title>" | Annex IV headings, the verdict, duties and articles, a SHA-256 fingerprint of the source text | Deleting the page |
 | Evidence export | Forge storage (`storage:app`), key `export:<random token>` | The CSV a user asked for from the AI Act register: the register rows they could see (names of work items and pages, verdicts, dates, fingerprints, decision logs) | Expires after 10 minutes |
 
-Results are only saved to Jira, Confluence or Teamwork Graph when a person clicks Save or Publish, or asks the agent to. Viewing a result saves nothing there; only the cache above is written, inside Forge storage. Saved results also keep a SHA-256 fingerprint of the text they were for (`textHash`), so an edit afterwards can be noticed; the fingerprint cannot be turned back into the text.
+Results are only saved to Jira, Confluence or Teamwork Graph when a person clicks Save or Publish, or asks the agent to. After that, an edit to the work item or page re-checks its new text automatically and updates only ActPath's saved property on it (marked stale, with the re-check result). Viewing a result saves nothing there; only the cache above is written, inside Forge storage. Saved results also keep a SHA-256 fingerprint of the text they were for (`textHash`), so an edit afterwards can be noticed; the fingerprint cannot be turned back into the text.
 
 ## Who can see saved results
 
