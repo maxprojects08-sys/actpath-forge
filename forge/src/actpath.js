@@ -154,7 +154,9 @@ const RETRYABLE = new Set(['api_timeout', 'api_network', 'api_server']);
 
 // Classification results are cached in app storage for a few hours, keyed by a hash of the exact request (text,
 // role, answers, date). Opening the panel again, saving after a check and the byline all reuse it, so the
-// ActPath API is called once per distinct question. Only the hash and the answer are stored, never the text.
+// ActPath API is called once per distinct question. The key is a hash, and the stored answer drops the system title
+// the API derives from the text, so no sentence of the work item or page is kept (only the short phrases ActPath
+// matched, such as "job applicants", stay in `system.understood`). Entries are ignored after CACHE_TTL_MS.
 export const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 let cacheStore = { get: (key) => kvs.get(key), set: (key, value) => kvs.set(key, value) };
 
@@ -174,23 +176,33 @@ export function classifyCacheKey(request) {
   return `classify:v1:${createHash('sha256').update(canonical).digest('hex')}`;
 }
 
-async function cacheRead(key, now) {
+/** The result as stored in the cache: everything except the title the API derived from the text. */
+export function forCache(result) {
+  if (!result?.system || !('title' in result.system)) return result;
+  const { title: _dropped, ...system } = result.system;
+  return { ...result, system };
+}
+
+async function cacheRead(key, now, request) {
   if (!cacheStore) return null;
   try {
     const entry = await cacheStore.get(key);
-    return entry && typeof entry.at === 'number' && now - entry.at < CACHE_TTL_MS ? entry.result : null;
+    if (!entry || typeof entry.at !== 'number' || now - entry.at >= CACHE_TTL_MS) return null;
+    const result = entry.result;
+    // Give back the title the caller sent (a work item summary or page title); text-only requests get none.
+    return result?.system ? { ...result, system: { title: request?.title ?? null, ...result.system } } : result;
   } catch { return null; }
 }
 
 async function cacheWrite(key, result, now) {
   if (!cacheStore || !result || !['classified', 'needs_input'].includes(result.status)) return;
-  try { await cacheStore.set(key, { at: now, result }); } catch { /* a cache miss next time is fine */ }
+  try { await cacheStore.set(key, { at: now, result: forCache(result) }); } catch { /* a cache miss next time is fine */ }
 }
 
 export async function classify(request, { now = Date.now(), fresh = false } = {}) {
   const key = classifyCacheKey(request);
   if (!fresh) {
-    const cached = await cacheRead(key, now);
+    const cached = await cacheRead(key, now, request);
     if (cached) return cached;
   }
   let result;
