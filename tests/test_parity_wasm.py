@@ -24,13 +24,6 @@ def test_canonicalisation_keeps_int_float_and_order_distinct() -> None:
     assert parity_wasm.canon_rows(ba["rows"], ordered=False) == ab["rows"]
 
 
-@needs_node
-def test_wasm_parity_fast_subset() -> None:
-    report = parity_wasm.run(limit=40, write=False, with_rl=False)
-    assert report["total"] == 40
-    assert report["identical"] == report["total"], report["mismatches"][:3]
-
-
 @pytest.mark.slow
 @needs_node
 def test_wasm_parity_full() -> None:

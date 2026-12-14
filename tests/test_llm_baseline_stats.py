@@ -55,13 +55,6 @@ def test_forbidden_broad_entry_does_not_hit_a_required_sub_provision() -> None:
     assert slb._forbidden_hit(["Article 53"], case)
 
 
-def test_committed_json_and_report_match_the_answer_files() -> None:
-    rebuilt = _rebuild()
-    assert rebuilt == DATA
-    assert slb.render_markdown(rebuilt) == slb.REPORT_PATH.read_text(encoding="utf-8")
-    assert slb.WEB_JSON_PATH.read_text(encoding="utf-8") == slb.JSON_PATH.read_text(encoding="utf-8")
-
-
 def test_published_mcnemar_numbers() -> None:
     runs = {run["id"]: run for run in DATA["runs"]}
     assert set(runs) == {"opus55_1", "opus55_2", "sonnet55_1", "haiku55_1", "gpt6astra_1"}

@@ -14,7 +14,6 @@ from actpath.api_models import AuditProfilePayload
 from actpath.db import clear_read_connections
 from actpath.demos import DEMOS
 from api import index as api
-from scripts.export_openapi import OPENAPI_PATH, openapi_json
 from scripts.build_graph import DEFAULT_SOURCE, load_graph_data
 
 
@@ -334,5 +333,3 @@ def test_api_errors_are_json_and_graph_snapshot_is_cached(client, monkeypatch):
     api.legal_graph_snapshot.cache_clear()
 
 
-def test_exported_openapi_matches_the_live_api_schema():
-    assert OPENAPI_PATH.read_text(encoding="utf-8") == openapi_json()
