@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { importBundled } from './support/bundle.js';
-import { registerSummary, sortRegisterRows } from '../src/frontend/components/model.js';
+import { daysAway, registerDeadlines, registerSummary, sortRegisterRows } from '../src/frontend/components/model.js';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const { Register } = await importBundled('src/frontend/register.jsx');
@@ -116,4 +116,56 @@ test('Export evidence (CSV) asks for the current filter, opens the download and 
 test('an empty register offers no export', async () => {
   const { r } = await render(() => ({ ok: true, jira: { ok: true, issues: [] }, confluence: { ok: true, pages: [] } }));
   assert.equal(r.root.findAll((n) => n.type === 'Button' && textOf(n.children) === 'Export evidence (CSV)').length, 0);
+});
+
+test('register deadlines: the nearest date ahead with its systems, and saved dates that have passed', () => {
+  const j = { ok: true, issues: [
+    { key: 'AI-1', nextDeadline: '2027-08-02' }, { key: 'AI-2', nextDeadline: '2027-08-02' },
+    { key: 'AI-3', nextDeadline: '2028-08-02' }, { key: 'AI-4', nextDeadline: '2026-08-02' }, { key: 'AI-5', nextDeadline: null },
+  ] };
+  const c = { ok: true, pages: [{ id: '9', title: 'Loan scoring', nextDeadline: '2027-08-02' }] };
+  const d = registerDeadlines(j, c, '2027-07-31');
+  assert.deepEqual(d.next, { date: '2027-08-02', days: 2, count: 3, names: ['AI-1', 'AI-2', 'Loan scoring'] });
+  assert.deepEqual(d.passed, { count: 1, names: ['AI-4'] });
+  assert.equal(d.dated, 5);
+  assert.equal(registerDeadlines(j, { ok: false }, '2027-08-02').next.days, 0);
+  assert.equal(registerDeadlines({ ok: false }, { ok: false }).next, null);
+  assert.deepEqual([daysAway(0), daysAway(1), daysAway(12)], ['today', 'tomorrow', 'in 12 days']);
+});
+
+test('the register shows when the next duties start and which results to check again', async () => {
+  const soon = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
+  const j = { ...jira, issues: [
+    { key: 'AI-1', summary: 'CV ranking', riskLabel: 'HIGH-RISK', role: 'deployer', nextDeadline: soon, classifiedOn: '2026-12-14' },
+    { key: 'AI-3', summary: 'Exam scoring', riskLabel: 'HIGH-RISK', role: 'provider', nextDeadline: '2020-08-02', classifiedOn: '2020-01-01' },
+  ] };
+  const { text } = await render(() => ({ ok: true, jira: j, confluence }));
+  const page = text();
+  assert.match(page, /Next duties start/);
+  assert.match(page, /in 10 days/);
+  assert.match(page, /Check again/);
+  assert.match(page, /passed, check again/);
+});
+
+test('the Jira register offers sample data, creates it in the chosen project and reloads', async () => {
+  const replies = {
+    registerList: () => ({ ok: true, home: 'jira', jira: { ...jira, issues: [], counts: {}, total: 0 }, confluence }),
+    sampleProjects: () => ({ ok: true, projects: [{ key: 'AI', name: 'AI systems' }] }),
+    createSampleData: () => ({ ok: true, projectKey: 'AI', items: [
+      { role: 'epic', key: 'AI-1', summary: 'Hiring assistant', verdict: 'HIGH-RISK' },
+      { role: 'story', key: 'AI-2', summary: 'Train the scoring model for the new ranking service' },
+      { role: 'task', key: 'AI-3', summary: 'Customer support chatbot', verdict: 'TRANSPARENCY' },
+    ] }),
+  };
+  const calls = [];
+  globalThis.__invoke = async (key, payload) => { calls.push(key); return replies[key](payload); };
+  let r;
+  await act(async () => { r = TestRenderer.create(React.createElement(Register)); });
+  const button = (label) => r.root.findAll((n) => n.type === 'Button' && textOf(n.props.children).includes(label))[0];
+  await act(async () => { await button('Try with sample data').props.onClick(); });
+  await act(async () => { await button('Create 3 sample work items').props.onClick(); });
+  const page = textOf(r.toJSON());
+  assert.match(page, /Sample work items ready in AI/);
+  assert.match(page, /open AI-2/);
+  assert.deepEqual(calls, ['registerList', 'sampleProjects', 'createSampleData', 'registerList']);
 });
