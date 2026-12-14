@@ -19,3 +19,12 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - questions: none
 - feedback-read: F-002
 - next: T2
+
+## S-003 · 2026-12-14T20:22Z · task T1 · pr-opened
+- branch: codex/penalty-and-sources
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/80
+- tests: `cd forge && npm test && npm run check:ui` on Linux with the loopback API (393 passed, 0 failed, 0 skipped). `npm run preview` passed.
+- blockers: none
+- questions: none
+- feedback-read: F-002
+- next: T2
