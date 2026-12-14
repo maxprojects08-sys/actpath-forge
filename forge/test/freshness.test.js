@@ -36,7 +36,10 @@ const { textHash, isStale } = await import('../src/integrity.js');
 const { textChanged, nextSavedValue, onIssueUpdated, onPageUpdated, freshnessFor } = await import('../src/freshness.js');
 const { saveResult } = await import('../src/jira.js');
 const handlers = await import('../src/index.js');
+const { readDecisions, setDecisionStore } = await import('../src/decisions.js');
 setClassifyCache(null);
+let logs = new Map();
+setDecisionStore({ get: async (k) => logs.get(k), set: async (k, v) => { logs.set(k, v); } });
 
 const adf = (text) => ({ type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] });
 const classified = (label) => ({
@@ -48,7 +51,7 @@ const classified = (label) => ({
 const OLD = 'CV ranker\n\nWe use a vendor AI that ranks job applicants.';
 const issueWith = (description) => ({ key: 'AI-7', id: '10007', fields: { summary: 'CV ranker', description: adf(description), labels: [] } });
 
-beforeEach(() => { calls.length = 0; jiraRoutes = {}; confluenceRoutes = {}; fetchReply = async () => reply(200, classified('MINIMAL')); });
+beforeEach(() => { logs = new Map(); calls.length = 0; jiraRoutes = {}; confluenceRoutes = {}; fetchReply = async () => reply(200, classified('MINIMAL')); });
 
 test('textHash ignores whitespace only, and isStale needs both hashes', () => {
   assert.equal(textHash('a  b\n c '), textHash('a b c'));
@@ -165,4 +168,31 @@ test('freshnessFor only passes on a re-check made for the current text', () => {
   const saved = { riskLabel: 'HIGH-RISK', textHash: 'old', staleSince: 's', recheck: { textHash: textHash('older edit') } };
   assert.equal(freshnessFor(saved, 'newest edit').recheck, null);
   assert.equal(freshnessFor(null, 'x'), null);
+});
+
+test('decision log: a save and a later edit are recorded, and Verify checks them against the work item', async () => {
+  let stored = null;
+  jiraRoutes['PUT /rest/api/3/issue/AI-7/properties/actpath-classification'] = (body) => { stored = body; return reply(200); };
+  jiraRoutes['POST /rest/api/3/issue/AI-7/comment'] = () => reply(201, { id: '1' });
+  jiraRoutes['PUT /rest/api/3/issue/AI-7'] = () => reply(204);
+  jiraRoutes['GET /rest/api/3/issue/AI-7/properties/actpath-classification'] = () => reply(200, { value: stored });
+  jiraRoutes['GET /rest/api/3/issue/AI-7'] = () => reply(200, issueWith('We use a vendor AI that ranks job applicants.'));
+  const saved = await saveResult({ key: 'AI-7', id: '10007', labels: [], text: OLD }, classified('HIGH-RISK'), { description: OLD });
+  assert.equal(saved.decision.seq, 1);
+
+  const ctx = { context: { extension: { issue: { key: 'AI-7' } } } };
+  const ok = await handlers.resolver.verifyDecisions(ctx);
+  assert.equal(ok.status, 'intact');
+
+  jiraRoutes['GET /rest/api/3/issue/AI-7'] = () => reply(200, issueWith('Now we only sort CVs by date.'));
+  await onIssueUpdated({ issue: { key: 'AI-7', id: '10007' }, changelog: { items: [{ fieldId: 'description' }] } });
+  const log = await readDecisions('issue', '10007');
+  assert.deepEqual(log.entries.map((e) => e.action), ['saved', 'edited']);
+  assert.match(log.entries[1].note, /Re-check of the new text: MINIMAL \(differs/);
+
+  // Someone edits the saved property through the REST API: Verify notices.
+  stored = { ...stored, riskLabel: 'MINIMAL' };
+  const tampered = await handlers.resolver.verifyDecisions(ctx);
+  assert.equal(tampered.status, 'mismatch');
+  assert.match(tampered.findings.join(' '), /changed outside ActPath/);
 });

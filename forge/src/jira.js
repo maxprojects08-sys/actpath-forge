@@ -3,6 +3,7 @@ import api, { route } from '@forge/api';
 import { adfToText, describe } from './text.js';
 import { ActPathError, commentAdf, issueProperty, labelFor } from './actpath.js';
 import { textHash } from './integrity.js';
+import { recordDecision } from './decisions.js';
 
 export const PROPERTY_KEY = 'actpath-classification';
 const ISSUE_KEY = /^[A-Z][A-Z0-9_]+-\d+$/;
@@ -97,7 +98,8 @@ export async function saveResult(issue, result, request) {
     body: JSON.stringify({ body: commentAdf(result) }),
   }), `Comment on ${key}`);
 
-  return { issueKey: key, label, property: value, commentId: comment?.id ?? null };
+  const decision = await recordDecision('issue', issue.id, { action: 'saved', riskLabel: value.riskLabel, plainLabel: value.plainLabel, textHash: value.textHash });
+  return { issueKey: key, label, property: value, commentId: comment?.id ?? null, decision: decision ? { seq: decision.seq, hash: decision.hash } : null };
 }
 
 const RISK_LABELS = new Set(['PROHIBITED', 'HIGH-RISK', 'TRANSPARENCY', 'GPAI', 'NOT HIGH-RISK', 'MINIMAL']);

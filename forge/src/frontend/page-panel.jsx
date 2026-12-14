@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, { Heading, Inline, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { ClassificationView, SaveResult, RiskLozenge, StaleNotice, formatDate, useClassification } from './components/index.js';
+import { ClassificationView, SaveResult, RiskLozenge, StaleNotice, DecisionLog, formatDate, useClassification } from './components/index.js';
 
 export function PagePanel() {
   const state = useClassification('classifyPage');
@@ -39,6 +39,7 @@ export function PagePanel() {
       </Stack>
       <StaleNotice freshness={freshness} saved={saved} target="page" />
       <ClassificationView state={state} kind="page" extraActions={save} />
+      {saved?.riskLabel ? <DecisionLog /> : null}
     </Stack>
   );
 }

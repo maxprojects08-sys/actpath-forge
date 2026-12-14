@@ -9,6 +9,8 @@ import { bylineProperties, listClassifiedPages, readSavedPageResult, savePageRes
 import { makeCompareWhatIf } from './rovo/whatif.js';
 import { makeExportChecklist } from './rovo/checklist.js';
 import { freshnessFor } from './freshness.js';
+import { textHash } from './integrity.js';
+import { readDecisions, verifyDecisions } from './decisions.js';
 
 
 function failure(error) {
@@ -263,6 +265,25 @@ uiResolver.define('graphContext', async ({ context }) => panelGraphContext({ con
 uiResolver.define('publishFinding', async ({ payload, context }) => panelPublishFinding({ ...(payload ?? {}), context, issueKey: undefined }));
 uiResolver.define('classifyWithGraph', async ({ payload, context }) => panelClassifyWithGraph({ context, answers: payload?.answers }));
 uiResolver.define('withdrawFinding', async ({ context }) => panelWithdrawFinding({ context }));
+
+// "Verify decision log": the hash chain, and whether what is saved on the item now is the last recorded decision.
+uiResolver.define('verifyDecisions', async ({ context }) => {
+  try {
+    const key = context?.extension?.issue?.key;
+    const pageId = context?.extension?.content?.id;
+    if (key) {
+      const issue = await readIssue(key);
+      const [saved, log] = await Promise.all([readSavedResult(key), readDecisions('issue', issue.id)]);
+      return { ok: true, ...verifyDecisions(log, saved, textHash(issue.text)) };
+    }
+    if (pageId) {
+      const page = await readPage(pageId);
+      const [saved, log] = await Promise.all([readSavedPageResult(pageId), readDecisions('page', String(pageId))]);
+      return { ok: true, ...verifyDecisions(log, saved, textHash(page.text)) };
+    }
+    throw new ActPathError('Open a work item or page to verify its decision log.', 400);
+  } catch (error) { return panelFailure(error); }
+});
 
 export const resolver = uiResolver.getDefinitions();
 

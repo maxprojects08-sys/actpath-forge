@@ -4,6 +4,7 @@
 import api, { route } from '@forge/api';
 import { ActPathError, issueProperty, labelFor } from './actpath.js';
 import { textHash } from './integrity.js';
+import { recordDecision } from './decisions.js';
 
 /** Content property keys may only use letters, digits and underscores (Forge confluence:contentProperty). */
 export const PAGE_PROPERTY_KEY = 'actpath_classification';
@@ -115,7 +116,8 @@ export async function savePageResult(page, result, request, call = asUser) {
       body: JSON.stringify([{ prefix: 'global', name: label }]),
     }), `Label page ${id}`);
   }
-  return { pageId: id, label, property: value, byline: bylineFor(value), cql: `actpathRisk = "${value.riskLabel}"` };
+  const decision = await recordDecision('page', id, { action: 'saved', riskLabel: value.riskLabel, plainLabel: value.plainLabel, textHash: value.textHash });
+  return { pageId: id, label, property: value, decision: decision ? { seq: decision.seq, hash: decision.hash } : null, byline: bylineFor(value), cql: `actpathRisk = "${value.riskLabel}"` };
 }
 
 /**

@@ -69,6 +69,13 @@ possible; it approximates UI Kit and is not a substitute for screenshots from a 
   editing back to the saved text clears it too. The panel also compares fingerprints when it opens, so the warning
   shows even before the trigger has run. The trigger re-check reads the item's own text only (Teamwork Graph needs
   a user), so the panel's own check stays the reference.
+- **Decision log with Verify.** Every save, edit after a save and review adds an entry to a hash-chained log in
+  Forge app storage (time, action, verdict, text fingerprint, previous hash; no names). People cannot write app
+  storage through Jira or Confluence, while the saved issue property and label can be edited by anyone with edit
+  rights. "Verify decision log" in the panel recomputes the chain (an entry changed, removed or reordered shows as
+  "The decision log has been altered") and compares the newest save with what is saved on the item now (a property
+  edited through the REST API shows as "The saved result does not match the decision log"). Who did each step is
+  in Jira's and Confluence's own history: the save comment and the edit history.
 
 ## AI Act register (Jira global page)
 
