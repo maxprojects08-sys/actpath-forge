@@ -1,0 +1,434 @@
+{
+ "about": "Legal quality audit: 40 AI systems checked against Regulation (EU) 2024/1689. Each case states the expected verdict, Annex III points, duties that must and must not appear, and the provision that decides it.",
+ "cases": [
+  {
+   "id": "hr-cv-ranking",
+   "role": "deployer",
+   "description": "Our HR team uses a vendor AI tool that ranks job applicants and filters out CVs before a recruiter sees them.",
+   "verdict": "HIGH-RISK",
+   "points": [
+    "4(a)"
+   ],
+   "must": [
+    "deployer_human_oversight",
+    "deployer_worker_notice",
+    "ai_literacy"
+   ],
+   "mustNot": [
+    "risk_management"
+   ],
+   "basis": "Annex III point 4(a); Article 26(2), 26(7)"
+  },
+  {
+   "id": "hr-performance-promotion",
+   "role": "deployer",
+   "description": "We use an AI system that monitors employees' work output and recommends who gets promoted or let go.",
+   "verdict": "HIGH-RISK",
+   "points": [
+    "4(b)"
+   ],
+   "must": [
+    "deployer_worker_notice"
+   ],
+   "basis": "Annex III point 4(b); Article 26(7)"
+  },
+  {
+   "id": "gig-task-allocation",
+   "role": "provider",
+   "description": "Our delivery platform's AI allocates shifts and tasks to couriers based on their individual behaviour and ratings.",
+   "verdict": "HIGH-RISK",
+   "points": [
+    "4(b)"
+   ],
+   "must": [
+    "risk_management",
+    "provider_conformity_assessment",
+    "provider_registration"
+   ],
+   "basis": "Annex III point 4(b); Articles 9, 43, 49(1)"
+  },
+  {
+   "id": "bank-credit-scoring",
+   "role": "deployer",
+   "description": "Our bank uses an AI model that evaluates the creditworthiness of consumers applying for loans and sets their credit score.",
+   "verdict": "HIGH-RISK",
+   "points": [
+    "5(b)"
+   ],
+   "must": [
+    "deployer_fundamental_rights_assessment",
+    "deployer_explanation_right"
+   ],
+   "basis": "Annex III point 5(b); Article 27(1), Article 86"
+  },
+  {
+   "id": "payment-fraud-detection",
+   "role": "deployer",
+   "description": "Our bank uses AI only to detect fraudulent card payments and block suspicious transactions.",
+   "verdict": [
+    "MINIMAL",
+    "NOT HIGH-RISK"
+   ],
+   "points": [],
+   "mustNot": [
+    "deployer_fundamental_rights_assessment"
+   ],
+   "basis": "Annex III point 5(b) excludes AI used to detect financial fraud"
+  },
+  {
+   "id": "life-insurance-pricing",
+   "role": "deployer",
+   "description": "Our insurer uses AI to assess risk and set premiums for individual life and health insurance customers.",
+   "verdict": "HIGH-RISK",
+   "points": [
+    "5(c)"
+   ],
+   "must": [
+    "deployer_fundamental_rights_assessment"
+   ],
+   "basis": "Annex III point 5(c); Article 27(1)"
+  },
+  {
+   "id": "car-insurance-pricing",
+   "role": "deployer",
+   "description": "Our insurer uses AI to price car insurance policies based on driving data.",
+   "verdict": [
+    "MINIMAL",
+    "NOT HIGH-RISK"
+   ],
+   "points": [],
+   "basis": "Annex III point 5(c) covers only life and health insurance"
+  },
+  {
+   "id": "public-benefits-eligibility",
+   "role": "deployer",
+   "description": "A public agency uses AI to decide whether citizens are eligible for housing benefits and to cut benefits it flags.",
+   "verdict": "HIGH-RISK",
+   "points": [
+    "5(a)"
+   ],
+   "must": [
+    "deployer_fundamental_rights_assessment",
+    "deployer_public_registration"
+   ],
+   "basis": "Annex III point 5(a); Article 27(1), Article 49(3)"
+  },
+  {
+   "id": "emergency-call-triage",
+   "role": "deployer",
+   "description": "The regional emergency service uses AI to triage 112 calls and set the priority of ambulance dispatch.",
+   "verdict": "HIGH-RISK",
+   "points": [
+    "5(d)"
+   ],
+   "basis": "Annex III point 5(d)"
+  },
+  {
+   "id": "university-admissions",
+   "role": "deployer",
+   "description": "Our university uses AI to decide which applicants are admitted to its degree programmes.",
+   "verdict": "HIGH-RISK",
+   "points": [
+    "3(a)"
+   ],
+   "basis": "Annex III point 3(a)"
+  },
+  {
+   "id": "exam-grading",
+   "role": "provider",
+   "description": "We sell an AI that grades students' written exams and assigns their final marks.",
+   "verdict": "HIGH-RISK",
+   "points": [
+    "3(b)"
+   ],
+   "must": [
+    "technical_documentation"
+   ],
+   "basis": "Annex III point 3(b); Article 11"
+  },
+  {
+   "id": "exam-proctoring",
+   "role": "deployer",
+   "description": "Our school uses AI proctoring software that watches students during online tests and flags cheating.",
+   "verdict": "HIGH-RISK",
+   "points": [
+    "3(d)"
+   ],
+   "basis": "Annex III point 3(d)"
+  },
+  {
+   "id": "kids-toy-chatbot",
+   "role": "provider",
+   "description": "We make a talking toy for children that chats with them using an AI language model.",
+   "verdict": "TRANSPARENCY",
+   "must": [
+    "ai_interaction_notice"
+   ],
+   "basis": "Article 50(1); Article 6(1)(b): a toy is high-risk only if it needs third-party conformity assessment, so this is asked",
+   "pick": [
+    "no"
+   ]
+  },
+  {
+   "id": "toy-notified-body",
+   "role": "provider",
+   "description": "Our AI is the safety component of a smart toy that must pass a notified body conformity assessment under the Toy Safety Directive.",
+   "verdict": "HIGH-RISK",
+   "must": [
+    "risk_management",
+    "provider_conformity_assessment"
+   ],
+   "basis": "Article 6(1) and Annex I Section A (Directive 2009/48/EC)"
+  },
+  {
+   "id": "city-social-scoring",
+   "role": "deployer",
+   "description": "The city council gives residents an AI trustworthiness score based on their social behaviour and uses it to decide access to public services.",
+   "verdict": "PROHIBITED",
+   "basis": "Article 5(1)(c)"
+  },
+  {
+   "id": "callcentre-emotion",
+   "role": "deployer",
+   "description": "We use AI to recognise the emotions of our call centre employees from their voice during calls.",
+   "verdict": "PROHIBITED",
+   "basis": "Article 5(1)(f)"
+  },
+  {
+   "id": "school-emotion",
+   "role": "deployer",
+   "description": "A school uses AI emotion recognition on classroom webcams to infer whether pupils are bored.",
+   "verdict": "PROHIBITED",
+   "basis": "Article 5(1)(f)"
+  },
+  {
+   "id": "retail-emotion",
+   "role": "deployer",
+   "description": "We plan an AI that reads photos of customers in our shops to guess their mood.",
+   "verdict": "HIGH-RISK",
+   "points": [
+    "1(c)"
+   ],
+   "must": [
+    "emotion_biometric_notice"
+   ],
+   "basis": "Annex III point 1(c); Article 50(3)"
+  },
+  {
+   "id": "police-realtime-faces",
+   "role": "deployer",
+   "description": "Police use live facial recognition on street cameras to identify people in real time in public spaces.",
+   "verdict": "PROHIBITED",
+   "basis": "Article 5(1)(h)"
+  },
+  {
+   "id": "face-scraping-database",
+   "role": "provider",
+   "description": "We build a face recognition database by scraping facial images from social media and CCTV footage without targeting anyone.",
+   "verdict": "PROHIBITED",
+   "basis": "Article 5(1)(e)"
+  },
+  {
+   "id": "biometric-orientation",
+   "role": "provider",
+   "description": "Our AI analyses face photos to infer people's sexual orientation and religion.",
+   "verdict": "PROHIBITED",
+   "basis": "Article 5(1)(g)"
+  },
+  {
+   "id": "post-remote-biometric-id",
+   "role": "deployer",
+   "description": "Investigators use AI to identify suspects by matching faces in recorded CCTV footage against a database, days after the event.",
+   "verdict": "HIGH-RISK",
+   "points": [
+    "1(a)"
+   ],
+   "basis": "Annex III point 1(a); Article 26(10)"
+  },
+  {
+   "id": "phone-face-unlock",
+   "role": "provider",
+   "description": "Our phone uses face verification only to confirm that the owner is the person unlocking it.",
+   "verdict": [
+    "MINIMAL",
+    "NOT HIGH-RISK"
+   ],
+   "points": [],
+   "basis": "Annex III point 1(a) excludes biometric verification of a claimed identity"
+  },
+  {
+   "id": "predictive-policing-profile",
+   "role": "deployer",
+   "description": "Police use AI to predict whether an individual will commit a crime based solely on profiling their personality traits.",
+   "verdict": "PROHIBITED",
+   "basis": "Article 5(1)(d)"
+  },
+  {
+   "id": "evidence-reliability",
+   "role": "deployer",
+   "description": "Police investigators use AI to evaluate the reliability of evidence in criminal investigations.",
+   "verdict": "HIGH-RISK",
+   "points": [
+    "6(c)"
+   ],
+   "basis": "Annex III point 6(c)"
+  },
+  {
+   "id": "border-lie-detector",
+   "role": "deployer",
+   "description": "Border authorities use an AI lie detector to question travellers at the border.",
+   "verdict": "HIGH-RISK",
+   "points": [
+    "7(a)"
+   ],
+   "basis": "Annex III point 7(a)"
+  },
+  {
+   "id": "asylum-assessment",
+   "role": "deployer",
+   "description": "The migration office uses AI to examine asylum applications and assess the reliability of applicants' evidence.",
+   "verdict": "HIGH-RISK",
+   "points": [
+    "7(c)"
+   ],
+   "basis": "Annex III point 7(c)"
+  },
+  {
+   "id": "judicial-assistant",
+   "role": "deployer",
+   "description": "Courts use an AI assistant to help judges research and interpret the facts and the law and apply the law to a case.",
+   "verdict": "HIGH-RISK",
+   "points": [
+    "8(a)"
+   ],
+   "basis": "Annex III point 8(a)"
+  },
+  {
+   "id": "election-influence",
+   "role": "provider",
+   "description": "Our AI targets voters with tailored political messages to influence the outcome of an election.",
+   "verdict": "HIGH-RISK",
+   "points": [
+    "8(b)"
+   ],
+   "basis": "Annex III point 8(b)"
+  },
+  {
+   "id": "subliminal-manipulation",
+   "role": "provider",
+   "description": "Our app uses subliminal AI techniques beyond people's awareness to distort their behaviour and push them into harmful gambling.",
+   "verdict": "PROHIBITED",
+   "basis": "Article 5(1)(a)"
+  },
+  {
+   "id": "children-vulnerability",
+   "role": "provider",
+   "description": "Our game's AI exploits the age-related vulnerabilities of children to push them into buying loot boxes, causing them financial harm.",
+   "verdict": "PROHIBITED",
+   "basis": "Article 5(1)(b)"
+  },
+  {
+   "id": "support-chatbot",
+   "role": "provider",
+   "description": "We build a chatbot on our website that answers customer questions about orders and returns.",
+   "verdict": "TRANSPARENCY",
+   "must": [
+    "ai_interaction_notice"
+   ],
+   "basis": "Article 50(1)"
+  },
+  {
+   "id": "deepfake-ads",
+   "role": "deployer",
+   "description": "Our marketing team uses AI to create deep fake videos of real people for advertisements.",
+   "verdict": "TRANSPARENCY",
+   "must": [
+    "deepfake_disclosure"
+   ],
+   "basis": "Article 50(4)"
+  },
+  {
+   "id": "image-generator",
+   "role": "provider",
+   "description": "We offer an AI service that generates synthetic images from text prompts.",
+   "verdict": "TRANSPARENCY",
+   "must": [
+    "synthetic_content_marking"
+   ],
+   "basis": "Article 50(2)"
+  },
+  {
+   "id": "ai-news-text",
+   "role": "deployer",
+   "description": "We publish AI-generated news articles on matters of public interest without human editorial review.",
+   "verdict": "TRANSPARENCY",
+   "must": [
+    "deepfake_disclosure"
+   ],
+   "basis": "Article 50(4), second subparagraph"
+  },
+  {
+   "id": "spam-filter",
+   "role": "deployer",
+   "description": "We use an AI spam filter for our company email.",
+   "verdict": "MINIMAL",
+   "points": [],
+   "basis": "No Annex III use, no Article 50 trigger"
+  },
+  {
+   "id": "game-npc",
+   "role": "provider",
+   "description": "Our video game uses AI to control the behaviour of non-player characters.",
+   "verdict": "MINIMAL",
+   "basis": "No Annex III use, no Article 50 trigger"
+  },
+  {
+   "id": "demand-forecasting",
+   "role": "deployer",
+   "description": "We use AI to forecast product demand and plan warehouse inventory.",
+   "verdict": "MINIMAL",
+   "basis": "No Annex III use, no Article 50 trigger"
+  },
+  {
+   "id": "gpai-provider",
+   "role": "provider",
+   "description": "We train and release a general-purpose AI language model that other companies build products on.",
+   "verdict": "GPAI",
+   "must": [
+    "gpai_documentation"
+   ],
+   "basis": "Article 53"
+  },
+  {
+   "id": "gpai-systemic",
+   "role": "provider",
+   "description": "We train a general-purpose AI model with more than 10^25 FLOPs of training compute and offer it in the EU.",
+   "verdict": "GPAI",
+   "must": [
+    "gpai_documentation",
+    "gpai_systemic_risk"
+   ],
+   "basis": "Articles 51(2), 53, 55"
+  },
+  {
+   "id": "medical-device-diagnosis",
+   "role": "provider",
+   "description": "Our AI software is a medical device under the MDR that analyses scans to diagnose cancer and needs a notified body assessment.",
+   "verdict": "HIGH-RISK",
+   "must": [
+    "risk_management"
+   ],
+   "basis": "Article 6(1) and Annex I (Regulation (EU) 2017/745)"
+  },
+  {
+   "id": "water-network-safety",
+   "role": "provider",
+   "description": "Our AI is a safety component that controls valves and pressure in a city's drinking water supply network.",
+   "verdict": "HIGH-RISK",
+   "points": [
+    "2"
+   ],
+   "basis": "Annex III point 2"
+  }
+ ]
+}

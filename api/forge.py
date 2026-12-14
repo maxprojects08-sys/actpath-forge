@@ -109,9 +109,34 @@ def _candidate_uses(facts: dict[str, Any]) -> list[dict[str, Any]]:
     return out[:3]
 
 
+# Article 6(1) makes an Annex I product's AI high-risk only when the product needs a third-party conformity
+# assessment. Most toys are self-assessed under the Toy Safety Directive, so "a talking toy" alone is asked, not assumed.
+ANNEX_I_QUESTION = {
+    "id": "annex_i_product",
+    "label": "Regulated product",
+    "question": ("Is the AI a safety component of the product (or the product itself), and must the product pass a "
+                 "third-party (notified body) conformity assessment under EU product law?"),
+}
+ANNEX_I_OPTIONS = [
+    {"value": "yes", "label": "Yes, a notified body assesses it", "facts": {"annex_i_product": True}},
+    {"value": "no", "label": "No, or we self-assess it", "facts": {"annex_i_product": False}},
+]
+_TOY_ONLY = re.compile(r"\b(?:toys?|teddy(?: bear)?|dolls?)\b", re.IGNORECASE)
+_ANNEX_I_STRONG = re.compile(r"notified body|third-party conformity|third party conformity|safety component|"
+                             r"toy safety|ce[- ]mark|medical device|\bmdr\b|\bivdr\b|type approval", re.IGNORECASE)
+
+
+def _annex_i_unconfirmed(payload: AuditProfilePayload, request: ForgeClassifyRequest, text: str) -> bool:
+    """True when Annex I was read only from a toy word, so the decisive Article 6(1)(b) condition is unknown."""
+    return (bool(payload.annex_i_product) and "annex_i_product" not in request.answers
+            and bool(_TOY_ONLY.search(text)) and not _ANNEX_I_STRONG.search(text))
+
+
 def _question(missing: dict[str, Any], facts: dict[str, Any]) -> dict[str, Any]:
     options: list[dict[str, Any]]
-    if missing["id"] == "role":
+    if missing["id"] == "annex_i_product":
+        options = ANNEX_I_OPTIONS
+    elif missing["id"] == "role":
         options = ROLE_OPTIONS
     elif missing["id"] == "human_final_decision":
         options = YES_NO
@@ -155,6 +180,11 @@ def build_profile(request: ForgeClassifyRequest, facts: dict[str, Any],
     for code, fact in (("1(b)", "biometric_categorisation"), ("1(c)", "emotion_recognition")):
         if code in points and fact not in answers:
             values[fact] = True
+    # Article 86: a person affected by a deployer's decision based on an Annex III system (other than point 2) may ask
+    # for an explanation. The Forge flow never asks this, so it is assumed for deployers unless the caller answered it.
+    if (role == "deployer" and any(not str(code).startswith("2") for code in points)
+            and "affected_person_explanation_trigger" not in answers):
+        values["affected_person_explanation_trigger"] = True
     # Same rule as the intake (actpath/extraction.py): a narrow Article 6(3) task with a person making the final
     # decision meets both exception conditions, unless the caller answered them separately.
     if values.get("exception_task_codes") and values.get("human_final_decision") is True:
@@ -261,6 +291,8 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
     payload, screen_facts = build_profile(request, facts, rule_points)
 
     missing = needs_one_more_fact(screen_facts)
+    if missing is None and _annex_i_unconfirmed(payload, request, text):
+        missing = ANNEX_I_QUESTION
     if missing is not None:
         return {
             "status": "needs_input",
