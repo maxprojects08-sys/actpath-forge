@@ -1,7 +1,7 @@
 # ActPath for Jira and Confluence
 
 An Atlassian Forge app that checks AI systems described in Jira work items and Confluence pages against the
-EU AI Act (Regulation (EU) 2024/1689). Every verdict, duty, date and article comes from a legal knowledge graph
+EU AI Act (Regulation (EU) 2024/1689). Every verdict, duty, date and article comes from a rule engine and a legal knowledge graph
 built from the official text, not from a language model.
 
 Legal information, not legal advice.
@@ -41,8 +41,8 @@ make judge        # read-only smoke of the legal graph: store hash, layer counts
 node forge/scripts/healthcheck.mjs   # the deployed backend: health, region, one classification, latency
 ```
 
-CI (`.github/workflows/tests.yml`) runs the Forge tests, the UI type check, a 15-conversation evaluation against
-a local copy of the API, the graph integrity check, ruff and the Python suite on every pull request.
+CI (`.github/workflows/tests.yml`) runs the Forge tests, the UI type check, a 34-conversation agent evaluation and a
+53-case legal audit against a local copy of the API, the graph integrity check, ruff and the Python suite on every pull request.
 
 ## Deploy your own copy
 
@@ -58,8 +58,8 @@ What ActPath does not do yet, stated plainly:
 - **The law as of 27 July 2026.** That includes the 2026 Digital Omnibus date changes. It does not include national
   implementing law, harmonised standards or guidance published later.
 - **English text.** The matcher reads English. In other languages the panel warns that facts may be missed, and
-  the Rovo agent translates chat descriptions first. Work items written in another language may get a follow-up
-  question or a lower verdict.
+  the Rovo agent translates chat descriptions first. For a work item or page in another language the panel asks
+  for an English summary instead of showing a verdict, and the agent re-checks a translation.
 - **It asks when the text is thin.** The answer is only as complete as the work item. Teamwork Graph context
   (epic, comments, linked pages) fills many gaps, and when a decisive fact is still missing ActPath asks instead
   of guessing. Each graph source gets 4 seconds and one retry, within 8 seconds for all of them; a source that
