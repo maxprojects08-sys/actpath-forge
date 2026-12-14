@@ -166,7 +166,8 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
           {summary.levels.map((level) => (
             <Box key={level.label} xcss={tile}>
               <Stack space="space.075">
-                <Lozenge appearance={level.appearance} isBold>{level.short}</Lozenge>
+                {/* In a Stack a Lozenge stretches to the tile's width; an Inline keeps it at its natural size. */}
+                <Inline><Lozenge appearance={level.appearance} isBold>{level.short}</Lozenge></Inline>
                 <Text size="large" weight="bold">{String(level.count)}</Text>
                 <Text size="small" color="color.text.subtle">{level.meaning}</Text>
               </Stack>
@@ -195,7 +196,7 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
           placeholder="Work item key, summary or page title"
           value={search}
           onChange={(event) => setSearch(event?.target?.value ?? '')}
-          width="medium"
+          width="large"
         />
       </Stack>
 
