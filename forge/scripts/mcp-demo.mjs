@@ -2,6 +2,7 @@
 // Call ActPath's Forge MCP tools from outside Atlassian, as an external AI client would.
 //
 //   node scripts/mcp-demo.mjs --print-config          # endpoint and client setup for this app
+//   node scripts/mcp-demo.mjs --check                 # no token: check the OAuth discovery an MCP client relies on
 //   MCP_ACCESS_TOKEN=... node scripts/mcp-demo.mjs    # list tools, classify a system, run a what-if
 //   MCP_ACCESS_TOKEN=... node scripts/mcp-demo.mjs --issue AI-12 --change '{"human_final_decision": true}'
 //
@@ -13,7 +14,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { parse } from 'yaml';
-import { createMcpClient, findTool, mcpUrl } from '../src/rovo/mcpClient.js';
+import { createMcpClient, discoverAuth, findTool, mcpUrl } from '../src/rovo/mcpClient.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -46,6 +47,12 @@ const show = (label, value) => console.log(`\n── ${label}\n${typeof value ==
 async function main() {
   const url = endpoint();
   if (flag('--print-config') || flag('-h') || flag('--help')) return printConfig(url);
+  if (flag('--check')) {
+    const report = await discoverAuth(url);
+    for (const s of report.steps) console.log(`${s.ok ? 'ok  ' : 'FAIL'} ${s.name}${s.detail ? ` (${s.detail})` : ''}`);
+    if (!report.ok) process.exitCode = 1;
+    return;
+  }
   const token = process.env.MCP_ACCESS_TOKEN;
   if (!token) {
     printConfig(url);
@@ -72,7 +79,8 @@ async function main() {
     const first = result.question?.options?.[0];
     if (first) {
       console.log(`(demo picks "${first.label}")`);
-      answers = first.facts ?? {};
+      // answersJson already holds every earlier answer; facts is the fallback for older servers.
+      answers = first.answersJson ? JSON.parse(first.answersJson) : (first.facts ?? {});
       result = (await client.callTool(classifyTool.name, { ...base, answersJson: JSON.stringify(answers) })).data;
     }
   }

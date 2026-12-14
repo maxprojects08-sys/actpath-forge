@@ -78,8 +78,9 @@ Seed AI-1 and AI-12 as in `forge/TEAMWORK_GRAPH.md` (epic, story, comment, goal,
 
 | # | Do | Must happen |
 | --- | --- | --- |
-| 6.1 | `cd forge && node scripts/mcp-demo.mjs` (see the script header for its env vars) | OAuth consent, then lists 8 tools and classifies HR-12 as HIGH-RISK. |
-| 6.2 | Add `https://mcp.atlassian.com/forge/<appId>` to an MCP client | Same 8 tools; a call on a work item the user cannot see is refused. |
+| 6.0 | `cd forge && node scripts/mcp-demo.mjs --check` (no sign-in) | Four `ok` lines: 401 with resource metadata, authorization server, dynamic client registration, PKCE S256. |
+| 6.1 | `cd forge && node scripts/mcp-demo.mjs` (see the script header for its env vars) | OAuth consent, then lists 9 tools and classifies HR-12 as HIGH-RISK. |
+| 6.2 | Add `https://mcp.atlassian.com/forge/<appId>` to an MCP client ([docs/MCP.md](../docs/MCP.md)) | Same 9 tools; a call on a work item the user cannot see is refused. |
 
 ## 7. Before recording and before Submit
 

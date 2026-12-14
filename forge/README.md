@@ -89,7 +89,8 @@ see [TEAMWORK_GRAPH.md](TEAMWORK_GRAPH.md).
 
 External MCP access: Atlassian Administration > Apps > Sites > your site > Connected apps > ActPath > turn on
 the tools. Server URL: `https://mcp.atlassian.com/forge/<appId>`. `node scripts/mcp-demo.mjs` calls the tools
-from the command line.
+from the command line. Step-by-step client setup: [docs/MCP.md](docs/MCP.md). What the agent will and won't say:
+[docs/AGENT_GUARDRAILS.md](docs/AGENT_GUARDRAILS.md).
 
 ## Checks
 

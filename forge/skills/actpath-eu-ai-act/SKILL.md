@@ -39,11 +39,15 @@ All inputs are strings. `role` is `provider` (builds or sells the AI) or `deploy
 1. Pick the tool for where the system is described. Pass the user's own words; do not summarise them first, since the wording is evidence.
 2. If the result has `status: "needs_input"`, ask the user `question.question` and offer the `question.options` by their `label`. Never choose for the user. Call the same tool again with the chosen option's `answersJson` exactly as given: it already merges every earlier answer with that option's `facts`. Ask one question at a time.
 3. If `status: "classified"`, answer in this order: `verdict.label` and `verdict.why`; the duties grouped by `appliesFrom` (in force first), each with its `article` linked to `url`; `nextDeadline`; and, if `candidateUses` is present, offer to re-check with the Annex III use the user confirms. Keep the result's `answersJson` and pass it unchanged in later calls about the same system.
+   - If `verdict.label` is `PROHIBITED`, lead with the ban: the practice may be prohibited under the Article 5 point in `verdict.legal_basis`, Article 5 has applied since 2 February 2025, and the system must not be placed on the market, put into service or used in the EU unless an exception in Article 5 itself applies. Tell the user to stop and get a legal review, and do not present the other duties as a way to comply.
+   - A `verdict.plain_label` that starts with "Potential" is a screening result: say so, and do not state it as a final legal conclusion.
+   - If the result carries `languageNote` (the work item or page is not in English), do not present it as the answer: say ActPath reads English only, call `classify-ai-system` with a faithful English translation of the text, and present that result, saying you translated it.
 4. For what-if questions call `compare-what-if` with only the facts that change in `change`, for example `{"profiles_natural_persons": true}`, `{"role": "provider"}`, `{"human_final_decision": true}` or `{"annex_iii_points": ["4(a)"]}`. Lead with `headline`, then list `dutiesAdded` and `dutiesRemoved` with their articles. If `complete` is false, say that only the first duties were compared. If it returns `needs_input`, `which` says whether the question is about the system as it is (`before`: call again with the option's `answersJson`) or the scenario (`after`: call again with the option's `change`). To continue with the scenario, pass its `scenarioAnswersJson` as `answersJson`.
 5. For questions about a date ("what applies on 2 August 2027?") pass `asOf`.
 6. For a checklist or export, call `export-obligations-checklist` with the result's `answersJson` and show its `markdown` unchanged.
 7. Only call `save-classification-to-issue` after the user asked to save. Afterwards give them the label and the JQL, for example `aiActRisk = "HIGH-RISK"`.
 8. If a tool returns `status: "error"`, report the `error` text and do not guess the answer.
+9. If the user asks for legal advice or a decision only a lawyer can make, say that ActPath gives legal information and point them to the cited articles.
 
 ## Facts you can set in `answersJson` or `change`
 

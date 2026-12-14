@@ -1,0 +1,79 @@
+# Using ActPath from an external MCP client
+
+ActPath exposes its nine actions as MCP tools through the `rovo:mcp` module `actpath-mcp`. Atlassian hosts the
+server, so any MCP client that speaks Streamable HTTP and OAuth 2.1 can use it: Claude Code, Claude Desktop,
+MCP Inspector, Cursor or your own agent. Every tool returns the same JSON as the Rovo agent's actions, with
+EUR-Lex links on every duty and the line "Legal information, not legal advice".
+
+## Endpoint
+
+```
+https://mcp.atlassian.com/forge/fd6b7919-80d6-43ce-a303-01f0496311c2
+```
+
+`node scripts/mcp-demo.mjs --print-config` prints it from the manifest for any other app id.
+
+## Connect
+
+1. **An admin turns the tools on.** In Atlassian Administration, open Apps > Sites > your site > Connected apps >
+   ActPath > Tools, and enable the tools. Do this once per site.
+   - Known Atlassian Preview issue (community thread 103670): if the switch does not appear for an app installed
+     in both Jira and Confluence, turn on "Expose tools" while the app is installed in Jira only, then install it in
+     Confluence again.
+2. **Add the server to your client.**
+   - Claude Code: `claude mcp add --transport http actpath https://mcp.atlassian.com/forge/fd6b7919-80d6-43ce-a303-01f0496311c2`, then run `/mcp` and sign in.
+   - Any client that reads `.mcp.json`:
+     ```json
+     { "mcpServers": { "actpath": { "type": "http", "url": "https://mcp.atlassian.com/forge/fd6b7919-80d6-43ce-a303-01f0496311c2" } } }
+     ```
+   - MCP Inspector: `npx @modelcontextprotocol/inspector`, Transport "Streamable HTTP", the URL above.
+3. **Sign in.** The client opens an Atlassian consent page. Choose the site, then approve the scopes and the tools.
+   The client registers itself (dynamic client registration) and uses PKCE, so there is no client secret to copy.
+
+## Tools
+
+| Tool | What it does |
+|---|---|
+| `classify-ai-system` | Classifies a system described in plain language: verdict, duties for the role, dates, EUR-Lex articles. May return `needs_input` with one question. |
+| `classify-jira-issue` | The same, for a Jira work item (`issueKey`). |
+| `classify-confluence-page` | The same, for a Confluence page (`pageId`). |
+| `classify-jira-issue-with-context` | Classifies a work item with Teamwork Graph context (epic, links, comments, goals, PRs, pages). |
+| `compare-what-if` | Re-runs a check with one fact changed (role, human final decision, profiling...) and lists duties added and removed. |
+| `export-obligations-checklist` | Markdown checklist of duties grouped by date, ready to paste into Confluence, Jira or a PR. |
+| `save-classification-to-issue` | Writes the result to the work item: label, issue property (JQL `aiActRisk`), comment. |
+| `list-classified-issues` | Lists classified work items, filtered by project or risk label. |
+| `publish-finding-to-graph` | Publishes the finding to Teamwork Graph through the ActPath findings connector. |
+
+How to answer a question: when a tool returns `status: "needs_input"`, show `question.question` and the option
+labels, then call the same tool again with the chosen option's `answersJson` unchanged. The skill file
+[`skills/actpath-eu-ai-act/SKILL.md`](../skills/actpath-eu-ai-act/SKILL.md) gives an MCP client's model the same
+rules as the Rovo agent (see [AGENT_GUARDRAILS.md](AGENT_GUARDRAILS.md)).
+
+## Check it from the command line
+
+```bash
+node scripts/mcp-demo.mjs --check            # no sign-in needed
+MCP_ACCESS_TOKEN=... node scripts/mcp-demo.mjs   # list tools, classify, ask/answer, what-if
+```
+
+`--check` sends no token and walks the chain an MCP client follows before sign-in. Result on 14 Dec 2026 against
+the production app:
+
+```
+ok   Endpoint asks for OAuth sign-in (HTTP 401 with resource_metadata)
+ok   Protected-resource metadata names an authorization server
+ok   Authorization server supports dynamic client registration (https://mcp.atlassian.com/v1/register)
+ok   Authorization server supports PKCE (S256)
+```
+
+The token for the full demo comes from a client that has signed in (for example MCP Inspector shows it). The
+script sends it only in the `Authorization` header and never prints it.
+
+## What was tested
+
+- The tool handlers are the same functions the Rovo agent calls. They are covered by `npm test` and by the live
+  evaluation set (`eval/conversations.json`, 32 conversations, `test/rovo/eval.live.test.js`).
+- The MCP client in `src/rovo/mcpClient.js` (initialize, session id, paged `tools/list`, `tools/call`, 401/403
+  messages, OAuth discovery) is unit-tested in `test/rovo/mcpClient.test.js`.
+- OAuth discovery against the production endpoint: `--check` above.
+- A signed-in call needs a person to complete the Atlassian consent page; it is step 6 in [e2e/E2E.md](../e2e/E2E.md).

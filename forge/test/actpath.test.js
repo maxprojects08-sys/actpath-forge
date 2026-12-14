@@ -105,6 +105,19 @@ test('forAgent returns verdict, duties with links and provenance when classified
   assert.equal(out.source.issueKey, 'AI-1');
 });
 
+test('forAgent tells the agent to translate when the work item text is not English', () => {
+  const german = 'Wir nutzen eine KI, die Bewerbungen automatisch sortiert und die besten Kandidaten für Vorstellungsgespräche auswählt und bewertet.';
+  const out = forAgent({ ...classified, verdict: { ...classified.verdict, label: 'MINIMAL' } }, { kind: 'jira', issueKey: 'AI-2' }, {}, { text: german });
+  assert.deepEqual(out.notices, ['non_english']);
+  assert.match(out.languageNote, /English translation/);
+  assert.match(out.languageNote, /must not be presented as final/);
+  const fromRequest = forAgent(classified, { kind: 'text' }, { description: german });
+  assert.deepEqual(fromRequest.notices, ['non_english']);
+  const english = forAgent(classified, { kind: 'text' }, { description: 'Our HR team uses a vendor AI tool that ranks job applicants and filters out CVs before a recruiter sees them.' });
+  assert.equal(english.notices, undefined);
+  assert.equal(english.languageNote, undefined);
+});
+
 test('issueProperty stores searchable fields', () => {
   const value = issueProperty(classified, { role: 'deployer' });
   assert.equal(value.riskLabel, 'HIGH-RISK');
