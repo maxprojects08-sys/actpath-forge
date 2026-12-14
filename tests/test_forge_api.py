@@ -136,3 +136,30 @@ def test_role_read_from_plans_and_organisations():
     assert data["system"]["role"] == "deployer"
     _, data = classify(description="Our bank builds an AI model that evaluates creditworthiness")
     assert data["system"]["role"] == "provider"
+
+
+def test_public_agency_deciding_benefits_is_a_public_body_deployer():
+    status, data = classify(description="A public agency uses AI to decide who gets social security benefits.")
+    assert status == 200
+    assert data["system"]["role"] == "deployer"
+    assert "5(a)" in [p["point_code"] for p in data["system"]["annex_iii_points"]]
+    if data["status"] == "classified":
+        articles = " ".join(d["article"] for d in data["duties"])
+        assert "Article 27" in articles  # fundamental rights impact assessment for public bodies
+
+
+def test_synthetic_videos_of_people_reach_the_deep_fake_disclosure():
+    status, data = classify(description="Our marketing team uses a tool that generates synthetic videos of people for ads.")
+    assert status == 200
+    assert data["status"] == "classified"
+    assert any("Article 50" in d["article"] for d in data["duties"])
+    assert any("50(4)" in d["article"] or "deep" in (d.get("title") or "").lower() for d in data["duties"])
+
+
+def test_photos_of_people_who_do_not_exist_are_not_deep_fakes():
+    from actpath.extraction import suggest_from_description
+
+    facts = suggest_from_description("Our app generates realistic photos of people who do not exist, for use in advertising campaigns.")
+    facts = facts.get("suggested_facts", facts)
+    assert facts["generates_synthetic_content"] is True
+    assert facts["public_interest_text"] is False
