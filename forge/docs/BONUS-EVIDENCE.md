@@ -81,8 +81,9 @@ your organization > Connectors > Add connector > "ActPath EU AI Act findings").
 
 ## Notes for judges
 
-- Teamwork Graph and Rovo MCP are Preview features. If a graph source does not answer within 5 seconds, the
-  check goes on without it and may ask one extra question; **Check again** usually removes it.
+- Teamwork Graph and Rovo MCP are Preview features. If a graph source does not answer within its time (4 s,
+  one retry, 8 s in all), the check goes on without it and may ask one extra question; **Check again** usually
+  removes it.
 - Only one step leaves Atlassian: the text sent to the ActPath engine in Frankfurt, which stores nothing. See
   [`ARCHITECTURE.md`](ARCHITECTURE.md) and [`PRIVACY.md`](PRIVACY.md).
 - Legal information, not legal advice.
