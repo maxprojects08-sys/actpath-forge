@@ -35,3 +35,32 @@ a local copy of the API, the graph integrity check, ruff and the Python suite on
 
 See [`forge/README.md`](forge/README.md) (install) and [`forge/RUNBOOK.md`](forge/RUNBOOK.md) (deploy and
 operations). `make forge-deploy` runs tests, deploys, installs on `FORGE_SITE` and smoke-tests the backend.
+
+## Known limits and roadmap
+
+What ActPath does not do yet, stated plainly:
+
+- **It screens. It does not certify.** It gives legal information with the exact article, not legal advice, and
+  it is no substitute for a conformity assessment.
+- **The law as of 27 July 2026.** That includes the 2026 Digital Omnibus date changes. It does not include national
+  implementing law, harmonised standards or guidance published later.
+- **English text.** The matcher reads English. In other languages the panel warns that facts may be missed, and
+  the Rovo agent translates chat descriptions first. Work items written in another language may get a follow-up
+  question or a lower verdict.
+- **It asks when the text is thin.** The answer is only as complete as the work item. Teamwork Graph context
+  (epic, comments, linked pages) fills many gaps, and when a decisive fact is still missing ActPath asks instead
+  of guessing.
+- **One step leaves Atlassian.** Classification runs on an EU-hosted backend (Vercel, Frankfurt), so the app is
+  not "Runs on Atlassian" eligible. The backend stores nothing (see [ARCHITECTURE.md](forge/docs/ARCHITECTURE.md)).
+- **Preview platform features.** Teamwork Graph and Rovo MCP are in Preview. Publishing findings needs an org
+  admin to connect the connector once, and findings are visible workspace-wide, so only project admins can
+  publish.
+
+Next:
+
+1. Move the rule engine and legal graph into Forge functions, so no data leaves Atlassian and the app qualifies
+   for Runs on Atlassian.
+2. Read Spanish, French, German and Italian work items directly.
+3. Re-check saved results automatically when the law or the graph changes, and flag work items whose next
+   deadline is near.
+4. Add harmonised standards and Commission guidelines to the graph as they are published, each with its source.

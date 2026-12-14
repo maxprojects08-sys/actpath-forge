@@ -62,7 +62,8 @@ Rehearsed on the demo site with the production environment, after uninstalling e
 - Nothing to do for reading the graph. The Teamwork Graph scopes are accepted with the install. The persisted
   linked-pages query is owned by the app, not the site, so the key in the production variable
   `TWG_QUERY_KEY_LINKED_PAGES` works on any site. On the first open the panel read the epic, the comment and the
-  linked Confluence page, and "Check again with this context" answered High-risk with 20 duties.
+  linked Confluence page, and the context check answered High-risk with 20 duties. (Since app 3.1 the panel's main
+  verdict already includes the graph context.)
 - Open the panel once per work item view: the work item's app actions button, then "EU AI Act check" (standard
   Jira behaviour for issue panels).
 - One admin step for publishing: an org admin connects the findings connector (step 4 below). Until then Publish
