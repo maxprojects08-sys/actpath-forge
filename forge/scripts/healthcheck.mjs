@@ -30,7 +30,7 @@ try {
 
   const c = await timed('/api/forge/classify', {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { ...(process.env.ACTPATH_API_KEY ? { 'X-ActPath-Key': process.env.ACTPATH_API_KEY } : {}), 'content-type': 'application/json' },
     body: JSON.stringify({ description: 'An AI model ranks job applicants and shortlists CVs for our recruiters.', role: 'deployer' }),
   });
   check(c.res.ok && c.json?.status === 'classified', 'classify', `HTTP ${c.res.status}, status ${c.json?.status ?? '?'}, ${c.ms} ms`);

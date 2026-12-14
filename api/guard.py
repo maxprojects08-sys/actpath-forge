@@ -1,13 +1,15 @@
 """Request guards for the public API: a body size cap and a per-client rate limit.
 
 The API is public (the Forge app calls it through Atlassian's egress proxy, and judges may call it directly), so
-every POST is capped in size and each client address gets a token bucket. The limiter is per process: on Vercel
+every POST is capped in size and each client address gets a token bucket. Optionally (ACTPATH_FORGE_KEYS set),
+/api/forge/ only answers callers that send the shared app key in X-ActPath-Key. The limiter is per process: on Vercel
 each function instance keeps its own buckets, which is enough to stop a single noisy client without a shared store.
 Limits are generous because Forge traffic from many sites can share a few egress addresses.
 """
 
 from __future__ import annotations
 
+import hmac
 import os
 import threading
 import time
@@ -62,8 +64,26 @@ def _error(status: int, message: str, headers: dict[str, str] | None = None) -> 
     return JSONResponse(status_code=status, content={"error": {"message": message}, "cypher_queries": 0}, headers=headers)
 
 
+KEY_HEADER = "x-actpath-key"
+
+
+def app_keys() -> list[str]:
+    """Shared keys the Forge app may send, comma separated so a key can be rotated. Unset: no key is required.
+    Read per request, so setting or clearing ACTPATH_FORGE_KEYS on Vercel needs only a redeploy, no code change."""
+    return [key.strip() for key in os.getenv("ACTPATH_FORGE_KEYS", "").split(",") if key.strip()]
+
+
+def key_accepted(request: Request) -> bool:
+    keys = app_keys()
+    if not keys or not request.url.path.startswith("/api/forge/"):
+        return True
+    sent = request.headers.get(KEY_HEADER, "")
+    return any(hmac.compare_digest(sent.encode(), key.encode()) for key in keys)
+
+
 async def guard_request(request: Request, call_next: Any) -> Any:
-    """Reject oversized POST bodies (413) and clients over the rate limit (429) before any work is done."""
+    """Reject oversized POST bodies (413), calls to /api/forge/ without the app key when one is configured (401),
+    and clients over the rate limit (429) before any work is done."""
     if request.method == "POST":
         length = request.headers.get("content-length")
         if length is not None and (not length.isdigit() or int(length) > MAX_BODY_BYTES):
@@ -72,6 +92,8 @@ async def guard_request(request: Request, call_next: Any) -> Any:
             body = await request.body()
             if len(body) > MAX_BODY_BYTES:
                 return _error(413, f"Request body is larger than {MAX_BODY_BYTES // 1024} KB.")
+    if not key_accepted(request):
+        return _error(401, "This endpoint only answers the ActPath Forge app.")
     if RATE_PER_MINUTE and request.url.path.startswith("/api/") and request.url.path != "/api/health":
         wait = buckets.take(client_key(request))
         if wait:

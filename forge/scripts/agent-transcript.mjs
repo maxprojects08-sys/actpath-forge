@@ -16,7 +16,7 @@ const AS_OF = process.env.AS_OF ?? '2026-12-14';
 
 async function classify(request) {
   const response = await fetch(`${API}/api/forge/classify`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request),
+    method: 'POST', headers: { ...(process.env.ACTPATH_API_KEY ? { 'X-ActPath-Key': process.env.ACTPATH_API_KEY } : {}), 'Content-Type': 'application/json' }, body: JSON.stringify(request),
   });
   const data = await response.json();
   if (!response.ok) throw new Error(`classify ${response.status}: ${JSON.stringify(data)}`);

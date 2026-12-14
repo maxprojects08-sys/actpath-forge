@@ -14,7 +14,7 @@ const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].s
 
 async function classify(body) {
   for (let attempt = 0; attempt < 4; attempt++) {
-    const res = await fetch(`${base}/api/forge/classify`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const res = await fetch(`${base}/api/forge/classify`, { method: 'POST', headers: { ...(process.env.ACTPATH_API_KEY ? { 'X-ActPath-Key': process.env.ACTPATH_API_KEY } : {}), 'content-type': 'application/json' }, body: JSON.stringify(body) });
     if (res.status === 429 || res.status >= 500) { await sleep(1500 * (attempt + 1)); continue; }
     if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
     return res.json();
