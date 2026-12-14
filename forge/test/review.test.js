@@ -1,0 +1,115 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import React from 'react';
+import TestRenderer, { act } from 'react-test-renderer';
+import { DEFAULT_SETTINGS, gateDecision, normaliseSettings, readSettings, reviewProblem, reviewRecord, reviewStatus, writeSettings } from '../src/review.js';
+import { isStale, textHash } from '../src/integrity.js';
+import { importBundled } from './support/bundle.js';
+
+const saved = { riskLabel: 'HIGH-RISK', plainLabel: 'Potential high-risk AI system', savedBy: 'saver', classifiedOn: '2026-12-14' };
+const hash = textHash('AI ranking of job applicants\nOur recruiting team ...');
+
+test('the text hash ignores whitespace changes but not words', () => {
+  assert.equal(textHash('a  b\n c'), textHash('a b c'));
+  assert.notEqual(textHash('a b c'), textHash('a b d'));
+  assert.equal(isStale({ textHash: textHash('x') }, textHash('y')), true);
+  assert.equal(isStale({ textHash: textHash('x') }, textHash('x')), false);
+  assert.equal(isStale({}, textHash('x')), false);
+});
+
+test('separation of duties: the reporter and the saver may not review; others may', () => {
+  assert.equal(reviewProblem({ saved, reviewerId: 'reporter', reporterId: 'reporter' }).code, 'self_review');
+  assert.equal(reviewProblem({ saved, reviewerId: 'saver', reporterId: 'reporter' }).code, 'self_review');
+  assert.equal(reviewProblem({ saved, reviewerId: 'colleague', reporterId: 'reporter' }), null);
+  assert.equal(reviewProblem({ saved: null, reviewerId: 'colleague', reporterId: 'reporter' }).code, 'not_saved');
+  assert.equal(reviewProblem({ saved, reviewerId: 'saver', reporterId: 'reporter', settings: { requireIndependentReviewer: false } }), null);
+});
+
+test('a review records who, when, the verdict, the text hash and whether it was independent', () => {
+  const r = reviewRecord({ saved, reviewerId: 'colleague', reporterId: 'reporter', hash, at: '2026-12-14T14:00:00Z' });
+  assert.deepEqual({ ...r }, { reviewer: 'colleague', reviewedAt: '2026-12-14T14:00:00Z', riskLabel: 'HIGH-RISK', plainLabel: saved.plainLabel, classifiedOn: '2026-12-14', textHash: hash, independent: true, note: null });
+  assert.equal(reviewRecord({ saved, reviewerId: 'saver', reporterId: 'reporter', hash }).independent, false);
+});
+
+test('a review goes stale when the description or the saved verdict changes', () => {
+  const review = reviewRecord({ saved, reviewerId: 'colleague', reporterId: 'reporter', hash });
+  assert.equal(reviewStatus({ saved, review, currentHash: hash }).state, 'reviewed');
+  assert.equal(reviewStatus({ saved, review, currentHash: textHash('edited') }).state, 'stale');
+  assert.equal(reviewStatus({ saved: { ...saved, riskLabel: 'PROHIBITED' }, review, currentHash: hash }).state, 'stale');
+  assert.equal(reviewStatus({ saved, review: null, currentHash: hash }).state, 'unreviewed');
+  assert.equal(reviewStatus({ saved: null, review, currentHash: hash }).state, 'none');
+});
+
+test('the workflow gate blocks unreviewed HIGH-RISK and PROHIBITED items, citing the article', () => {
+  const blocked = gateDecision({ saved, review: null, currentHash: hash, issueKey: 'PLAT-1' });
+  assert.equal(blocked.result, false);
+  assert.match(blocked.errorMessage, /PLAT-1 is HIGH-RISK/);
+  assert.match(blocked.errorMessage, /Articles 14 and 26/);
+  assert.match(blocked.errorMessage, /Mark reviewed/);
+  const prohibited = gateDecision({ saved: { riskLabel: 'PROHIBITED', plainLabel: 'Potentially prohibited practice — Article 5' }, review: null, currentHash: hash });
+  assert.match(prohibited.errorMessage, /POSSIBLY PROHIBITED/);
+  assert.match(prohibited.errorMessage, /Article 5/);
+  assert.ok(prohibited.errorMessage.length < 400);
+});
+
+test('the gate passes reviewed, ungated and switched-off cases, and catches stale or self reviews', () => {
+  const review = reviewRecord({ saved, reviewerId: 'colleague', reporterId: 'reporter', hash });
+  assert.equal(gateDecision({ saved, review, currentHash: hash }).result, true);
+  assert.equal(gateDecision({ saved: { riskLabel: 'TRANSPARENCY' }, review: null, currentHash: hash }).result, true);
+  assert.equal(gateDecision({ saved: null, review: null, currentHash: hash }).result, true);
+  assert.equal(gateDecision({ saved, review: null, currentHash: hash, settings: { gateEnabled: false } }).result, true);
+  const stale = gateDecision({ saved, review, currentHash: textHash('changed') });
+  assert.equal(stale.result, false);
+  assert.match(stale.errorMessage, /description changed after the review/);
+  const self = reviewRecord({ saved, reviewerId: 'saver', reporterId: 'reporter', hash });
+  assert.equal(gateDecision({ saved, review: self, currentHash: hash }).result, false);
+  assert.equal(gateDecision({ saved, review: self, currentHash: hash, settings: { requireIndependentReviewer: false } }).result, true);
+});
+
+test('settings default to a strict gate and ignore junk', async () => {
+  assert.deepEqual(normaliseSettings(null), DEFAULT_SETTINGS);
+  assert.deepEqual(normaliseSettings({ gateEnabled: 'no', requireIndependentReviewer: false, extra: 1 }), { gateEnabled: true, requireIndependentReviewer: false });
+  const store = new Map();
+  const kv = { get: async (k) => store.get(k), set: async (k, v) => store.set(k, v) };
+  assert.deepEqual(await readSettings(kv), DEFAULT_SETTINGS);
+  await writeSettings(kv, { gateEnabled: false });
+  assert.equal((await readSettings(kv)).gateEnabled, false);
+  assert.deepEqual(await readSettings({ get: async () => { throw new Error('down'); } }), DEFAULT_SETTINGS);
+});
+
+const { ReviewBox } = await importBundled('src/frontend/components/ReviewBox.jsx');
+const textOf = (tree) => JSON.stringify(tree.toJSON());
+
+async function renderBox(reply) {
+  const calls = [];
+  const invoke = async (key, payload) => { calls.push([key, payload]); return key === 'reviewState' ? reply : { ok: true }; };
+  let tree;
+  await act(async () => { tree = TestRenderer.create(React.createElement(ReviewBox, { invoke })); });
+  return { tree, calls };
+}
+
+test('the review box asks for a review on a gated result and says why the author cannot give it', async () => {
+  const { tree } = await renderBox({ ok: true, gated: true, status: { state: 'unreviewed' }, problem: { code: 'self_review', message: 'You saved this result, so someone else must review it.' } });
+  const text = textOf(tree);
+  assert.match(text, /Human review needed/);
+  assert.match(text, /someone else must review it/);
+  const button = tree.root.find((n) => n.type === 'Button');
+  assert.equal(button.props.isDisabled, true);
+});
+
+test('the review box shows who reviewed and whether it was independent, and hides when nothing is saved', async () => {
+  const { tree } = await renderBox({ ok: true, gated: true, status: { state: 'reviewed' }, review: { reviewer: 'acc-1', reviewedAt: '2026-12-14T14:00:00Z', independent: true } });
+  assert.match(textOf(tree), /Reviewed by a person/);
+  assert.match(textOf(tree), /14 Dec 2026/);
+  assert.equal(tree.root.find((n) => n.type === 'User').props.accountId, 'acc-1');
+  const none = await renderBox({ ok: true, status: { state: 'none' } });
+  assert.equal(none.tree.toJSON(), null);
+});
+
+test('Mark reviewed calls the resolver and reloads', async () => {
+  const { tree, calls } = await renderBox({ ok: true, gated: true, status: { state: 'stale', reason: 'The description changed after the review.' }, problem: null });
+  assert.match(textOf(tree), /Review out of date/);
+  const button = tree.root.find((n) => n.type === 'Button');
+  await act(async () => { await button.props.onClick(); });
+  assert.deepEqual(calls.map((c) => c[0]), ['reviewState', 'markReviewed', 'reviewState']);
+});
