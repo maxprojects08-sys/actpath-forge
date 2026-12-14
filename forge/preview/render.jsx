@@ -43,8 +43,8 @@ for (const [name, s] of Object.entries(states)) {
 const registerData = {
   ok: true,
   jira: { ok: true, jql: 'aiActRisk IS NOT EMPTY ORDER BY aiActNextDeadline ASC, updated DESC', counts: { 'HIGH-RISK': 1, TRANSPARENCY: 1, MINIMAL: 1 }, issues: [
-    { key: 'HR-12', summary: 'Rank incoming CVs for recruiters', riskLabel: 'HIGH-RISK', role: 'deployer', nextDeadline: '2027-12-02', classifiedOn: '2026-12-14' },
-    { key: 'CS-40', summary: 'Customer support chatbot on the help centre', riskLabel: 'TRANSPARENCY', role: 'provider', nextDeadline: null, classifiedOn: '2026-12-14' },
+    { key: 'HR-12', summary: 'Rank incoming CVs for recruiters', riskLabel: 'HIGH-RISK', role: 'deployer', nextDeadline: '2027-12-02', classifiedOn: '2026-12-14', dutyDates: [{ date: '2025-02-02', count: 1 }, { date: '2027-12-02', count: 8 }] },
+    { key: 'CS-40', summary: 'Customer support chatbot on the help centre', riskLabel: 'TRANSPARENCY', role: 'provider', nextDeadline: null, classifiedOn: '2026-12-14', dutyDates: [{ date: '2025-02-02', count: 1 }, { date: '2026-08-02', count: 2 }] },
     { key: 'OPS-7', summary: 'Spam filter for the shared inbox', riskLabel: 'MINIMAL', role: 'deployer', nextDeadline: null, classifiedOn: '2026-12-13' },
   ] },
   confluence: { ok: true, cql: 'actpathRisk IS NOT NULL', counts: { PROHIBITED: 1, 'HIGH-RISK': 2, TRANSPARENCY: 1, MINIMAL: 1 }, pages: [
