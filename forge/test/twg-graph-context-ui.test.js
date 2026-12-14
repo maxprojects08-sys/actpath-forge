@@ -107,3 +107,10 @@ test('says when the context still leaves a question open, and hides the button w
   const nothing = await render({ graphContext: { ...CONTEXT, used: [] } });
   assert.doesNotMatch(nothing.text(), /Check again with this context/);
 });
+
+test('when the main check already used the context, it says so and offers no second check', async () => {
+  const { text } = await render({ graphContext: { ...CONTEXT, used: [{ label: 'Comment', text: 'x' }] } }, { inCheck: true });
+  assert.match(text(), /already includes this context/);
+  assert.doesNotMatch(text(), /Check again with this context/);
+  assert.match(text(), /Publish to Teamwork Graph/);
+});

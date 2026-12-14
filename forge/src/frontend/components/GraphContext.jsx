@@ -18,9 +18,11 @@ const PUBLISH_REASONS = {
  * Teamwork Graph strip for the Jira issue panel: what context ActPath read around this work item, and a button to
  * publish the finding into Teamwork Graph (or withdraw it). Every action re-reads and re-classifies on the server;
  * the resolvers take the work item from the panel context, never from this component.
- * @param {{ answers?: any, canPublish?: boolean, invoke?: (key: string, payload?: any) => Promise<any> }} props
+ * `inCheck` is true when the panel's main check already used this context: the verdict above is the one with
+ * context, so there is nothing to compare and no second check to offer.
+ * @param {{ answers?: any, canPublish?: boolean, inCheck?: boolean, invoke?: (key: string, payload?: any) => Promise<any> }} props
  */
-export function GraphContext({ answers, canPublish = true, invoke = bridgeInvoke }) {
+export function GraphContext({ answers, canPublish = true, inCheck = false, invoke = bridgeInvoke }) {
   const [context, setContext] = useState(/** @type {any} */ ({ status: 'loading' }));
   const [check, setCheck] = useState(/** @type {any} */ ({ status: 'idle' }));
   const [publish, setPublish] = useState(/** @type {{ kind: string, message?: string, objectId?: string }} */ ({ kind: 'idle' }));
@@ -81,7 +83,10 @@ export function GraphContext({ answers, canPublish = true, invoke = bridgeInvoke
           ))}
         </Inline>
       ) : null}
-      {context.status === 'ok' && Array.isArray(context.used) && context.used.length ? (
+      {inCheck ? (
+        <Text color="color.text.subtle" testId="actpath-graph-in-check">The verdict above already includes this context.</Text>
+      ) : null}
+      {!inCheck && context.status === 'ok' && Array.isArray(context.used) && context.used.length ? (
         <Stack space="space.075">
           {check.status === 'ok' ? (
             <Inline space="space.100" alignBlock="center" shouldWrap testId="actpath-graph-verdict">
