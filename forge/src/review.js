@@ -1,0 +1,114 @@
+// Human review of a saved ActPath result, with separation of duties, and the workflow gate that relies on it.
+//
+// A saved HIGH-RISK or PROHIBITED result is only a screening. Before such a work item may move on (for example to
+// Done), a person must review it. By default that person must not be the item's reporter or the person who saved
+// the result. The review is stored on the work item (issue property actpath-review) together with a hash of the
+// description it was made on, so an edit after the review makes it stale.
+// The per-item decision log lives in its own property (see the integrity and decision-log modules).
+import { ActPathError } from './actpath.js';
+import { isStale } from './integrity.js';
+
+export const REVIEW_PROPERTY = 'actpath-review';
+export const SETTINGS_KEY = 'actpath-settings';
+
+/** Verdicts the workflow gate holds until reviewed. */
+export const GATED = new Set(['PROHIBITED', 'HIGH-RISK']);
+
+export const DEFAULT_SETTINGS = Object.freeze({
+  /** The workflow validator blocks unreviewed HIGH-RISK and PROHIBITED items (on the transitions an admin adds it to). */
+  gateEnabled: true,
+  /** The reviewer may not be the reporter or whoever saved the result. Small teams can switch it off. */
+  requireIndependentReviewer: true,
+});
+
+/** Settings with defaults for anything missing or of the wrong type. */
+export function normaliseSettings(raw) {
+  const out = { ...DEFAULT_SETTINGS };
+  for (const key of Object.keys(DEFAULT_SETTINGS)) if (typeof raw?.[key] === 'boolean') out[key] = raw[key];
+  return out;
+}
+
+/** Why this person may not review this result now, or null when they may. */
+export function reviewProblem({ saved, reviewerId, reporterId, settings }) {
+  if (!saved?.riskLabel) return { code: 'not_saved', message: 'Save the result to the work item first, then review it.' };
+  if (!reviewerId) return { code: 'no_user', message: 'Sign in to review this result.' };
+  const s = normaliseSettings(settings);
+  if (s.requireIndependentReviewer && (reviewerId === reporterId || reviewerId === saved.savedBy)) {
+    const who = reviewerId === saved.savedBy ? 'You saved this result' : 'You reported this work item';
+    return {
+      code: 'self_review',
+      message: `${who}, so someone else must review it (separation of duties). A Jira admin can allow self-review for small teams in Apps > ActPath settings.`,
+    };
+  }
+  return null;
+}
+
+/** The review record stored on the work item. */
+export function reviewRecord({ saved, reviewerId, reporterId, hash, at = new Date().toISOString(), note = null }) {
+  return {
+    reviewer: reviewerId,
+    reviewedAt: at,
+    riskLabel: saved.riskLabel,
+    plainLabel: saved.plainLabel ?? null,
+    classifiedOn: saved.classifiedOn ?? null,
+    textHash: hash,
+    independent: reviewerId !== reporterId && reviewerId !== saved.savedBy,
+    note: note ? String(note).slice(0, 500) : null,
+  };
+}
+
+/** Is the stored review still valid for this saved result and description? */
+export function reviewStatus({ saved, review, currentHash }) {
+  if (!saved?.riskLabel) return { state: 'none' };
+  if (!review?.reviewedAt) return { state: 'unreviewed' };
+  if (review.riskLabel !== saved.riskLabel) return { state: 'stale', reason: 'The saved verdict changed after the review.' };
+  if (isStale(review, currentHash)) return { state: 'stale', reason: 'The description changed after the review.' };
+  return { state: 'reviewed' };
+}
+
+const ARTICLES = {
+  PROHIBITED: 'Article 5 of the EU AI Act bans this practice unless a narrow exception applies',
+  'HIGH-RISK': 'High-risk AI needs human oversight and documented checks (EU AI Act Articles 14 and 26)',
+};
+
+/** The workflow validator's answer: {result, errorMessage}. */
+export function gateDecision({ saved, review, currentHash, settings, issueKey = 'This work item' }) {
+  const s = normaliseSettings(settings);
+  const label = String(saved?.riskLabel ?? '').toUpperCase();
+  if (!s.gateEnabled || !GATED.has(label)) return { result: true };
+  const status = reviewStatus({ saved, review, currentHash });
+  if (status.state === 'reviewed' && (review.independent || !s.requireIndependentReviewer)) return { result: true };
+  const shown = label === 'PROHIBITED' && /potential|possibl|\bmay\b/i.test(String(saved.plainLabel ?? '')) ? 'POSSIBLY PROHIBITED' : label;
+  const why = status.state === 'stale' ? `${status.reason} ` : status.state === 'reviewed' ? 'The review was not independent. ' : '';
+  return {
+    result: false,
+    errorMessage: `ActPath: ${issueKey} is ${shown} under the EU AI Act. ${why}${ARTICLES[label]}. Before it moves on, ${s.requireIndependentReviewer ? 'someone other than its reporter must' : 'someone must'} open EU AI Act check and click "Mark reviewed".`,
+  };
+}
+
+/** Read the review property of a work item, or null. */
+export async function readReview(issueKey, request) {
+  const response = await request(issueKey, 'GET');
+  if (response.status === 404) return null;
+  if (!response.ok) throw new ActPathError(`Jira returned HTTP ${response.status} reading the review of ${issueKey}.`, response.status);
+  const data = await response.json();
+  return data?.value ?? null;
+}
+
+/** Write the review property. */
+export async function writeReview(issueKey, value, request) {
+  const response = await request(issueKey, 'PUT', value);
+  if (!response.ok) throw new ActPathError(`Jira returned HTTP ${response.status} saving the review of ${issueKey}.`, response.status);
+  return value;
+}
+
+/** Read settings from app storage; defaults when nothing is stored or storage fails. */
+export async function readSettings(store) {
+  try { return normaliseSettings(await store.get(SETTINGS_KEY)); } catch { return { ...DEFAULT_SETTINGS }; }
+}
+
+export async function writeSettings(store, raw) {
+  const settings = normaliseSettings(raw);
+  await store.set(SETTINGS_KEY, settings);
+  return settings;
+}
