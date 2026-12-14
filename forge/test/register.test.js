@@ -97,6 +97,26 @@ test('a product the register cannot read from here links to that product\'s regi
   assert.equal(r.root.findAll((n) => n.type === 'Link' && n.props.href === '/wiki/apps/a/b/ai-act-register').length, 1);
 });
 
+test('Export evidence (CSV) asks for the current filter, opens the download and keeps a link', async () => {
+  globalThis.__opened = [];
+  const url = 'https://abc.hello.atlassian-dev.net/x1/zz?t=' + 'ab'.repeat(24);
+  let exporting = false;
+  const { r, calls, text } = await render(() => (exporting
+    ? { ok: true, url, filename: 'actpath-ai-act-evidence-2026-12-14.csv', rows: 3, minutes: 10 }
+    : { ok: true, jira, confluence }));
+  exporting = true;
+  const button = r.root.findAll((n) => n.type === 'Button' && textOf(n.children) === 'Export evidence (CSV)')[0];
+  assert.ok(button, 'export button shown when the register has results');
+  await act(async () => { await button.props.onClick(); });
+  assert.deepEqual(calls.at(-1), { key: 'exportEvidence', payload: {} });
+  assert.deepEqual(globalThis.__opened, [url]);
+  assert.match(text(), /3 AI systems exported\. +Download actpath-ai-act-evidence-2026-12-14\.csv/);
+});
+
+test('an empty register offers no export', async () => {
+  const { r } = await render(() => ({ ok: true, jira: { ok: true, issues: [] }, confluence: { ok: true, pages: [] } }));
+  assert.equal(r.root.findAll((n) => n.type === 'Button' && textOf(n.children) === 'Export evidence (CSV)').length, 0);
+});
 
 test('register deadlines: the nearest date ahead with its systems, and saved dates that have passed', () => {
   const j = { ok: true, issues: [
