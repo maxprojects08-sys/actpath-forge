@@ -19,7 +19,7 @@ function backend(request) {
   if (Array.isArray(request.annex_iii_points) && request.annex_iii_points.length === 0) return fixture('classified-minimal');
   const high = fixture('classified-high-risk');
   if (request.role === 'provider') {
-    return { ...high, system: { ...high.system, role: 'provider' }, duty_count: high.duty_count + 2,
+    return { ...high, system: { ...high.system, role: 'provider' }, duty_count: high.duty_count + 2, article_6_3: fixture('article-6-3-closed'),
       duty_ids: [...(high.duty_ids ?? high.duties.map((d) => d.id)), 'risk_management', 'technical_documentation'] };
   }
   return { ...high, duty_ids: high.duty_ids ?? high.duties.map((d) => d.id), duty_count: high.duties.length };
@@ -134,7 +134,9 @@ test('the prompt names only fields the actions return', async () => {
   assert.equal(planned.status, 'plan_preview', JSON.stringify(planned));
   const created = await createCompliancePlan({ issueKey: 'AI-1', role: 'deployer', confirm: true });
   assert.equal(created.status, 'plan_created', JSON.stringify(created));
-  const seen = JSON.stringify([classified, asking, compared, pending, exported, german, planned, created]);
+  const provider = await classifyAiSystem({ description: CV, role: 'provider' });
+  assert.equal(provider.article63.open, false);
+  const seen = JSON.stringify([classified, asking, compared, pending, exported, german, planned, created, provider]);
   for (const field of FIELDS) {
     if (prompt.includes(`"${field}"`) || prompt.includes(field)) assert.ok(seen.includes(field), `prompt mentions ${field}`);
   }

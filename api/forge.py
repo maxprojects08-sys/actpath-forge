@@ -452,6 +452,100 @@ def compact(screen: dict[str, Any], payload: AuditProfilePayload, facts: dict[st
     }
 
 
+# ---- "What would take it out of high-risk?": the Article 6(3) route, read from the graph --------------------------
+
+ARTICLE_6_3_TASKS = ("narrow_procedural", "improve_human_work", "pattern_detection", "preparatory")
+ARTICLE_6_3_NODES = ["text_art_6_par_3", "text_art_6_par_4", "text_art_49_par_2", "profiling_natural_persons",
+                     *(f"exception_{code}" for code in ARTICLE_6_3_TASKS)]
+ARTICLE_6_3_CAVEAT = (
+    "Article 6(3) is a narrow exception for Annex III systems. Only the provider can rely on it: it must assess the "
+    "system, document that assessment before placing it on the market or putting it into service (Article 6(4)) and "
+    "register the system in the EU database (Article 49(2)). A market surveillance authority can review the "
+    "classification (Article 80). This is a hypothetical check, not a finding that the exception applies. "
+    "Legal information, not legal advice."
+)
+
+
+# Ranking, scoring or assessing people is profiling (GDPR Article 4(4)): the intake only sets the fact on explicit
+# wording, so the guide also reads it here and treats the route as closed rather than suggest an exception.
+_PROFILING_VERB = (r"\b(?:rank\w*|scor\w*|rate[sd]?|rating|evaluat\w*|assess\w*|predict\w*|profil\w*|shortlist\w*|"
+                   r"filter\w*|select\w*|match\w*|recommend\w*|monitor\w*|track\w*)")
+_PERSON = (r"\b(?:applicants?|candidates?|people|persons?|students?|pupils?|learners?|employees?|workers?|staff|"
+           r"customers?|borrowers?|tenants?|patients?|individuals?|citizens?|claimants?|beneficiaries|drivers?|"
+           r"job seekers?|CVs?|résumés?|resumes?)\b")
+_PROFILING = re.compile(rf"{_PROFILING_VERB}(?:\W+\w+){{0,5}}?\W+{_PERSON}|{_PERSON}(?:\W+\w+){{0,3}}?\W+(?:are|is|get|gets)\W+{_PROFILING_VERB}",
+                        re.IGNORECASE)
+
+
+def profiling_words(description: str) -> str | None:
+    found = _PROFILING.search(description or "")
+    return quote(description, found.group(0), around=0) if found else None
+
+
+def article_6_3_guide(result: dict[str, Any], payload: AuditProfilePayload) -> dict[str, Any] | None:
+    """Whether the Article 6(3) route is open for this high-risk result, and why not when it is closed."""
+    verdict = result.get("verdict") or {}
+    if result.get("status") != "classified" or verdict.get("label") != "HIGH-RISK" or not payload.annex_iii_points:
+        return None
+    blocked = None
+    words = profiling_words(payload.system_description)
+    if payload.profiles_natural_persons or words:
+        blocked = "profiling"
+    elif payload.annex_i_product and not payload.annex_i_non_safety_only_use:
+        blocked = "annex_i"
+    return {"open": blocked is None, "blocked_by": blocked, "role": payload.role, "profiling_quote": words}
+
+
+def fill_article_6_3(guide: dict[str, Any], nodes: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """The Article 6(3) test, its four tasks and what using it costs, all quoted from the graph."""
+    def node(node_id: str) -> dict[str, Any]:
+        return nodes.get(node_id) or {}
+
+    test = node("text_art_6_par_3")
+    out: dict[str, Any] = {
+        **guide,
+        "test": test.get("summary"),
+        "url": test.get("url"),
+        "tasks": [],
+        "if_used": [
+            {"article": "Article 6(4)", "text": node("text_art_6_par_4").get("summary"), "url": node("text_art_6_par_4").get("url")},
+            {"article": "Article 49(2)", "text": node("text_art_49_par_2").get("summary"), "url": node("text_art_49_par_2").get("url")},
+        ],
+        "caveat": ARTICLE_6_3_CAVEAT,
+    }
+    if guide["blocked_by"] == "profiling":
+        said = f' ("{guide["profiling_quote"]}")' if guide.get("profiling_quote") else ""
+        out["why_closed"] = (f"{node('profiling_natural_persons').get('summary') or 'Profiling of natural persons is always high-risk.'} "
+                             f"The description says the system evaluates people{said}. Evaluating people's "
+                             "personal aspects, such as ranking or scoring them, is profiling, so the exception cannot "
+                             "apply while the system does that. If it does not evaluate people, describe what it does "
+                             "more precisely and check again.")
+    elif guide["blocked_by"] == "annex_i":
+        out["why_closed"] = ("The system is also high-risk as an Annex I product (Article 6(1)). Article 6(3) only covers "
+                             "the Annex III route, so the product route still applies.")
+    if guide["open"]:
+        for code in ARTICLE_6_3_TASKS:
+            task = node(f"exception_{code}")
+            if not task:
+                continue
+            out["tasks"].append({
+                "code": code,
+                "article": task.get("article"),
+                "title": task.get("title"),
+                "summary": task.get("summary"),
+                # For compare-what-if: the same system, limited to this task, with no significant risk of harm, no
+                # material influence on the decision (a person decides), and no profiling.
+                "change": {"exception_task_codes": [code], "exception_no_significant_risk": True,
+                           "exception_no_material_influence": True, "human_final_decision": True,
+                           "profiles_natural_persons": False},
+            })
+    if guide["role"] == "deployer":
+        out["deployer_note"] = ("Only the provider can classify its system as not high-risk under Article 6(3). As a "
+                                "deployer, ask the provider whether it registered the system under Article 49(2).")
+    out.pop("profiling_quote", None)
+    return out
+
+
 @router.post("/api/forge/classify")
 def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
     # Imported lazily to avoid a circular import with api.index, which includes this router.
@@ -509,4 +603,14 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
             item = dict(row)
             point_titles[str(item["code"])] = {"title": str(item["title"]), "area": str(item["area"] or "")}
     limit = None if request.all_duties else MAX_DUTIES
-    return section_b(compact(screen, payload, facts, point_titles, limit), text)
+    result = section_b(compact(screen, payload, facts, point_titles, limit), text)
+    guide = article_6_3_guide(result, payload)
+    if guide is not None:
+        with read_connection(database) as connection:
+            rows = connection.execute(
+                "MATCH (n:LegalNode) WHERE n.id IN $ids RETURN n.id AS id, n.title AS title, n.summary AS summary, "
+                "n.article AS article, n.source_url AS url",
+                {"ids": ARTICLE_6_3_NODES},
+            ).fetchall()
+        result["article_6_3"] = fill_article_6_3(guide, {str(dict(r)["id"]): dict(r) for r in rows})
+    return result

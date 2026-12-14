@@ -9,6 +9,7 @@ export { ProvenanceFooter } from './ProvenanceFooter.jsx';
 export { LoadingState, ErrorState, EmptyPageState, NoVerdictState, NotAiState, Notices, LanguageUnsureState } from './States.jsx';
 export { ClassificationView, ClassifiedResult } from './ResultView.jsx';
 export { SaveResult } from './SaveResult.jsx';
+export { Article63 } from './Article63.jsx';
 export { CompliancePlan } from './CompliancePlan.jsx';
 export { GraphContext } from './GraphContext.jsx';
 export { SampleData } from './SampleData.jsx';

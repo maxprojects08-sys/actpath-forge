@@ -332,8 +332,26 @@ export function forAgent(result, source, request, { text } = {}) {
   out.nextDeadline = result.next_deadline;
   out.candidateUses = result.candidate_uses?.length ? result.candidate_uses : undefined;
   out.provenance = result.provenance;
+  if (result.article_6_3) out.article63 = article63ForAgent(result.article_6_3);
   if (known && Object.keys(known).length) out.answersJson = JSON.stringify(known);
   return out;
+}
+
+/**
+ * The Article 6(3) route for a high-risk Annex III result: whether it is open, the four tasks with the change to try
+ * in compare-what-if (as a JSON string the agent passes on unchanged), and what relying on it requires.
+ */
+export function article63ForAgent(guide) {
+  return {
+    open: guide.open === true,
+    whyClosed: guide.why_closed ?? undefined,
+    test: guide.test,
+    url: guide.url,
+    tasks: (guide.tasks ?? []).map((t) => ({ article: t.article, title: t.title, summary: t.summary, change: JSON.stringify(t.change ?? {}) })),
+    ifUsed: guide.if_used ?? [],
+    deployerNote: guide.deployer_note ?? undefined,
+    caveat: guide.caveat,
+  };
 }
 
 /** The Jira comment written when a result is saved, as ADF. */

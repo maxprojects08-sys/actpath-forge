@@ -1,0 +1,22 @@
+{
+ "open": false,
+ "blocked_by": "profiling",
+ "role": "provider",
+ "test": "3. By derogation from paragraph 2, an AI system referred to in Annex III shall not be considered to be high-risk where it does not pose a significant risk of harm to the health, safety or fundamental rights of natural persons, including by not materially influencing the outcome of decision making.",
+ "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#art_6.par_3",
+ "tasks": [],
+ "if_used": [
+  {
+   "article": "Article 6(4)",
+   "text": "4. A provider who considers that an AI system referred to in Annex III is not high-risk shall document its assessment before that system is placed on the market or put into service. Such provider shall be subject to the registration obligation set out in Article 49(2). Upon request of national competent authorities, the provider shall provide the documentation of the assessment.",
+   "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#art_6.par_4"
+  },
+  {
+   "article": "Article 49(2)",
+   "text": "2. Before placing on the market or putting into service an AI system for which the provider has concluded that it is not high-risk according to Article 6(3), that provider or, where applicable, the authorised representative shall register themselves and that system in the EU database referred to in Article 71.",
+   "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#art_49.par_2"
+  }
+ ],
+ "caveat": "Article 6(3) is a narrow exception for Annex III systems. Only the provider can rely on it: it must assess the system, document that assessment before placing it on the market or putting it into service (Article 6(4)) and register the system in the EU database (Article 49(2)). A market surveillance authority can review the classification (Article 80). This is a hypothetical check, not a finding that the exception applies. Legal information, not legal advice.",
+ "why_closed": "An AI system that performs profiling of natural persons within the meaning of Article 4(4) GDPR is always considered high-risk under Article 6(3), regardless of the exception conditions. The description says the system evaluates people (\"ranks job applicants\"). Evaluating people's personal aspects, such as ranking or scoring them, is profiling, so the exception cannot apply while the system does that. If it does not evaluate people, describe what it does more precisely and check again."
+}

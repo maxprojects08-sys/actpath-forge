@@ -1,5 +1,5 @@
 {
-  "about": "34 multi-turn conversations with the ActPath Rovo agent's actions. Each turn is what the agent prompt tells the model to do; expectations come from Regulation (EU) 2024/1689 as amended by 2026/1744. Run with ACTPATH_LIVE_URL set (see test/rovo/eval.live.test.js).",
+  "about": "36 multi-turn conversations with the ActPath Rovo agent's actions. Each turn is what the agent prompt tells the model to do; expectations come from Regulation (EU) 2024/1689 as amended by 2026/1744. Run with ACTPATH_LIVE_URL set (see test/rovo/eval.live.test.js).",
   "conversations": [
     {
       "id": "cv-ranker-deployer",
@@ -864,6 +864,66 @@
             "status": "classified",
             "verdict": "HIGH-RISK",
             "maxDuties": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "cv-converter-article-6-3",
+      "theme": "high-risk, provider, what would take it out of high-risk (Article 6(3))",
+      "description": "We build an AI that converts CVs into a standard format and anonymises them before recruiters read them; recruiters decide.",
+      "turns": [
+        {
+          "tool": "classify-ai-system",
+          "input": {
+            "role": "provider"
+          },
+          "expect": {
+            "status": "classified",
+            "verdict": "HIGH-RISK",
+            "role": "provider",
+            "points": [
+              "4(a)"
+            ],
+            "duties": [
+              "risk_management"
+            ],
+            "article63Open": true
+          }
+        },
+        {
+          "tool": "compare-what-if",
+          "article63Task": "Article 6(3)(d)",
+          "expect": {
+            "status": "compared",
+            "verdictChanged": true,
+            "after": "NOT HIGH-RISK",
+            "added": [
+              "article_6_4_assessment_record",
+              "article_49_2_exception_registration"
+            ],
+            "removed": [
+              "risk_management",
+              "provider_conformity_assessment"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "cv-ranker-article-6-3-closed",
+      "theme": "high-risk, profiling closes the Article 6(3) route",
+      "description": "We build an AI tool that ranks job applicants and sell it to employers.",
+      "turns": [
+        {
+          "tool": "classify-ai-system",
+          "input": {
+            "role": "provider"
+          },
+          "expect": {
+            "status": "classified",
+            "verdict": "HIGH-RISK",
+            "article63Open": false
           }
         }
       ]

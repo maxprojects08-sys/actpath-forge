@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Article63 } from './Article63.jsx';
 import { Box, Button, Inline, SectionMessage, Stack, Text, xcss } from '@forge/react';
 import { RiskBadge } from './RiskBadge.jsx';
 import { DutyList } from './DutyList.jsx';
@@ -68,6 +69,7 @@ export function ClassifiedResult({ result, answers, onStartOver, onRecheck, extr
         {onRecheck ? <Button appearance="subtle" iconBefore="refresh" isDisabled={isBusy} onClick={onRecheck}>Check again</Button> : null}
       </Inline>
       <DutyList duties={result.duties} dutyCount={result.duty_count} webAppUrl={result.web_app_url} />
+      <Article63 guide={result.article_6_3} />
       <Citations result={result} />
       <Box xcss={divider}>
         <UnderstoodList system={result.system} collapsible />
