@@ -115,3 +115,34 @@ export function toolData(result) {
 export function findTool(tools, actionKey) {
   return tools.find((t) => t.name === actionKey) ?? tools.find((t) => t.name.endsWith(actionKey) || t.name.includes(actionKey));
 }
+
+/**
+ * What an MCP client sees before anyone signs in: the endpoint answers 401 and points to its OAuth protected-resource
+ * metadata (RFC 9728), which names the authorization server (RFC 8414) with dynamic client registration and PKCE.
+ * Sends no token. Returns a report with one entry per step, so a broken link in the chain is easy to spot.
+ */
+export async function discoverAuth(url, fetchImpl = globalThis.fetch) {
+  const steps = [];
+  const step = (name, ok, detail) => { steps.push({ name, ok, detail }); return ok; };
+  const getJson = async (target) => {
+    const response = await fetchImpl(target, { headers: { Accept: 'application/json' } });
+    return response.ok ? response.json() : null;
+  };
+  const probe = await fetchImpl(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', 'MCP-Protocol-Version': PROTOCOL_VERSION },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: PROTOCOL_VERSION, capabilities: {}, clientInfo: { name: 'actpath-discovery', version: '1.0.0' } } }),
+  });
+  const challenge = probe.headers?.get?.('www-authenticate') ?? '';
+  const metadataUrl = challenge.match(/resource_metadata="([^"]+)"/)?.[1];
+  if (!step('Endpoint asks for OAuth sign-in (HTTP 401 with resource_metadata)', probe.status === 401 && Boolean(metadataUrl), `HTTP ${probe.status}`)) return { ok: false, steps };
+  const resource = await getJson(metadataUrl);
+  const server = resource?.authorization_servers?.[0];
+  if (!step('Protected-resource metadata names an authorization server', Boolean(resource?.resource === url && server), metadataUrl)) return { ok: false, steps };
+  const origin = new URL(url).origin;
+  // Atlassian serves the authorization-server metadata on the MCP host itself.
+  const as = (await getJson(`${origin}/.well-known/oauth-authorization-server`)) ?? (await getJson(`${server.replace(/\/$/, '')}/.well-known/oauth-authorization-server`));
+  step('Authorization server supports dynamic client registration', Boolean(as?.registration_endpoint), as?.registration_endpoint ?? 'missing');
+  step('Authorization server supports PKCE (S256)', Boolean(as?.code_challenge_methods_supported?.includes('S256')), (as?.code_challenge_methods_supported ?? []).join(', '));
+  return { ok: steps.every((s) => s.ok), steps, scopes: resource.scopes_supported ?? [] };
+}

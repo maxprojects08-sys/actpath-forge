@@ -1,4 +1,4 @@
-// The 15-conversation evaluation set (eval/conversations.json), played turn by turn through the real action
+// The evaluation set (eval/conversations.json), played turn by turn through the real action
 // handlers against a real ActPath API. Skipped unless ACTPATH_LIVE_URL is set, e.g.
 //   uvicorn api.index:app --port 8765 &  ACTPATH_LIVE_URL=http://localhost:8765 npm test
 import { test, mock } from 'node:test';
@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const base = process.env.ACTPATH_LIVE_URL;
+// Kept in sync with src/actpath.js by the test below; not imported, so the module mock above is in place first.
+const API_ORIGIN = 'https://actpath-forge-api.vercel.app';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const { conversations } = JSON.parse(readFileSync(join(root, 'eval/conversations.json'), 'utf8'));
 
@@ -16,7 +18,7 @@ mock.module('@forge/api', {
   namedExports: {
     route: (s, ...v) => s.reduce((o, p, i) => o + p + (i < v.length ? v[i] : ''), ''),
     // Send the app's classify calls to the API under test instead of production.
-    fetch: (url, init) => fetch(String(url).replace('https://actpath-eu.vercel.app', base), init),
+    fetch: (url, init) => fetch(String(url).replace(API_ORIGIN, base), init),
   },
 });
 class FakeResolver { define() {} getDefinitions() { return {}; } }
@@ -34,6 +36,10 @@ function check(out, expect, where) {
   if (expect.role) assert.equal(out.system?.role, expect.role, say('role'));
   if (expect.points) assert.deepEqual((out.system?.annex_iii_points ?? []).map((p) => p.point_code).sort(), [...expect.points].sort(), say('Annex III points'));
   for (const id of expect.duties ?? []) assert.ok(ids(out).includes(id), say(`missing duty ${id}`));
+  for (const id of expect.absent ?? []) assert.ok(!ids(out).includes(id), say(`duty must not apply: ${id}`));
+  if (expect.notices) assert.deepEqual(out.notices, expect.notices, say('notices'));
+  if (expect.notices) assert.match(out.languageNote ?? '', /English translation/, say('languageNote'));
+  if (expect.noNotices) assert.equal(out.notices, undefined, say('no notices'));
   if (expect.maxDuties !== undefined) assert.ok(out.dutyCount <= expect.maxDuties, say('too many duties'));
   for (const article of expect.articles ?? []) assert.ok(out.duties.some((d) => d.article === article && d.url?.startsWith('https://eur-lex.europa.eu/')), say(`article ${article} with EUR-Lex link`));
   for (const id of expect.inForce ?? []) assert.equal(out.duties.find((d) => d.id === id)?.inForce, true, say(`${id} in force`));
@@ -46,9 +52,14 @@ function check(out, expect, where) {
   if (out.status === 'compared') assert.equal(out.complete, true, say('what-if compared every duty'));
 }
 
-test('the evaluation set has 15 conversations with unique ids', () => {
-  assert.equal(conversations.length, 15);
-  assert.equal(new Set(conversations.map((c) => c.id)).size, 15);
+test('the evaluation set has at least 30 conversations with unique ids', () => {
+  assert.ok(conversations.length >= 30);
+  assert.equal(new Set(conversations.map((c) => c.id)).size, conversations.length);
+});
+
+test('live calls are redirected from the real API origin', () => {
+  const source = readFileSync(join(root, 'src/actpath.js'), 'utf8');
+  assert.ok(source.includes(`API_ORIGIN = '${API_ORIGIN}'`));
 });
 
 for (const conversation of conversations) {

@@ -213,7 +213,7 @@ POINT_TRIGGERS: dict[str, list[str]] = {
     "5(c)": _sub(("life cover", "insurance", "insurer")),
     "5(d)": _sub(("emergency call", "ambulance", "first responder", "triage", "emergency")),
     "6(d)": _sub(("reoffend", "re-offend", "offend", "criminal", "crime")),
-    "7(a)": _sub(("polygraph", "lie detector", "detects lies", "detect lies", "not telling the truth", "lying", "deception")),
+    "7(a)": _sub(("polygraph", "lie detector", "detects lies", "detect lies", "not telling the truth", "deception")) + [r"\blying\b"],
     "8(a)": _sub(("case law", "precedent", "judge", "judicial", "court")),
     "8(b)": _sub(("political campaign", "voters", "voter", "electoral", "election")),
 }
@@ -563,7 +563,8 @@ def suggest_from_description(description: str) -> dict[str, Any]:
         point_set.add("5(a)")
     if contains(("housing support", "housing assistance", "housing benefit")) and contains(("municipal", "town hall", "council", "public authority", "government")):
         point_set.add("5(a)")
-    if contains(("polygraph", "lie detector", "detect lies", "detects lies", "lying", "not telling the truth", "deception")) and stems((
+    # "lying" as a whole word only: "applying" (for a visa) is not about lies.
+    if (contains(("polygraph", "lie detector", "detect lies", "detects lies", "not telling the truth", "deception")) or _words(text, ("lying",))) and stems((
             "border", "airport", "migra", "immigra", "asylum", "visa", "traveller", "traveler", "arriving")):
         point_set.add("7(a)")
         if not stems(("police", "law enforcement", "criminal", "suspect", "detective")):

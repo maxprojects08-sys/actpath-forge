@@ -119,7 +119,9 @@ test('the prompt names only fields the actions return', async () => {
   const pending = await compareWhatIf({ description: CV, change: 'role=provider' });
   const exported = await exportObligationsChecklist({ description: CV, role: 'deployer' });
   assert.equal(exported.status, 'exported');
-  const seen = JSON.stringify([classified, asking, compared, pending, exported]);
+  const german = await classifyAiSystem({ description: 'Wir nutzen eine KI, die Bewerbungen automatisch sortiert und die besten Kandidaten für Vorstellungsgespräche auswählt und bewertet.', role: 'deployer' });
+  assert.ok(german.languageNote, 'non-English text carries languageNote');
+  const seen = JSON.stringify([classified, asking, compared, pending, exported, german]);
   for (const field of FIELDS) {
     if (prompt.includes(`"${field}"`) || prompt.includes(field)) assert.ok(seen.includes(field), `prompt mentions ${field}`);
   }

@@ -135,7 +135,7 @@ export async function classifyJiraIssueWithContext(payload) {
     const key = issueKeyFrom(payload);
     if (!key) throw new ActPathError('Which work item? Give a key such as AI-12, or open the work item first.', 400);
     const { issue, result, graphContext } = await classifyIssueWithGraph(key, cloudIdFrom(payload), payload ?? {}, siteUrlFrom(payload));
-    return { ...forAgent(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, payload ?? {}), teamworkGraph: graphContext };
+    return { ...forAgent(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, payload ?? {}, { text: issue.text }), teamworkGraph: graphContext };
   } catch (error) { return failure(error); }
 }
 
@@ -146,7 +146,7 @@ export async function publishFindingToGraph(payload) {
     if (!key) throw new ActPathError('Which work item? Give a key such as AI-12, or open the work item first.', 400);
     const { issue, result, graphContext, publication } = await classifyAndPublish(key, cloudIdFrom(payload), payload ?? {}, siteUrlFrom(payload));
     return {
-      ...forAgent(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, payload ?? {}),
+      ...forAgent(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, payload ?? {}, { text: issue.text }),
       teamworkGraph: { ...graphContext, publication },
     };
   } catch (error) { return failure(error); }

@@ -82,10 +82,10 @@ modules:
       icon: resource:icons;actpath.svg
       prompt: resource:prompts;agent.md
       conversationStarters:
-        - Is the AI system in this work item high-risk under the EU AI Act?
-        - Which duties apply to us, and from when?
+        - Is the AI in this work item high-risk under the EU AI Act?
         - What changes if we build this AI ourselves instead of buying it?
-        - Which AI work items in this project are already classified?
+        - Give me a checklist of our duties to paste into Confluence
+        - Which AI work items in this project are high-risk?
       followUpPrompt: >-
         Suggest up to three short next questions the user could ask ActPath about this AI system, for example a
         what-if on one of its facts, the duties that apply on a specific date, or saving the result to the work item.
