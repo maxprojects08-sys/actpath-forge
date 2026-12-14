@@ -16,11 +16,11 @@ async function json(response, what) {
   if (response.status === 404) throw new ActPathError(`${what} was not found, or you do not have permission to see it.`, 404);
   if (response.status === 403 || response.status === 401) throw new ActPathError(`You do not have permission to ${what.toLowerCase()}.`, 403);
   if (!response.ok) throw new ActPathError(`Jira returned HTTP ${response.status} for ${what.toLowerCase()}.`, response.status);
-  // Setting an issue property answers 200 or 201 with an empty body, so read text and parse only when there is some.
   if (response.status === 204) return null;
-  const text = typeof response.text === 'function' ? await response.text() : null;
-  if (text === null) return response.json();
-  return text.trim() ? JSON.parse(text) : null;
+  // Some writes (issue property PUT: 200/201) answer with an empty body, so parse only what is there.
+  if (typeof response.text !== 'function') return response.json();
+  const text = await response.text();
+  return text ? JSON.parse(text) : null;
 }
 
 /** Summary, description and labels of a work item, as the current user sees it. */
