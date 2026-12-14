@@ -11,7 +11,7 @@ Three case sets, each with expectations written and committed before ActPath was
 
 The two older sets are scored here with the same rules and tracks as the new one
 (scripts/run_commission_blind_all.py). The new set is not rerun: its single published pass
-(submission/commission_blind_all.json) is read as it is, so it is scored once and never tuned on.
+(evaluations/commission_blind_all.json) is read as it is, so it is scored once and never tuned on.
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ from scripts.run_commission_examples import SCENARIOS
 from scripts.run_commission_extra import load_cases as load_extra_cases
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT_DIR = ROOT / "submission" / "scale_eval"
+OUT_DIR = ROOT / "evaluations" / "scale_eval"
 DEFAULT_OUTPUT = OUT_DIR / "official_examples.md"
 DEFAULT_JSON = OUT_DIR / "official_examples.json"
 PROVENANCE = {
@@ -139,7 +139,7 @@ def build(output: Path = DEFAULT_OUTPUT, json_output: Path = DEFAULT_JSON) -> st
         lines.append(f"| `{prov['file']}` | {by_set[name]['cases']} | {prov['date']} | {prov['commit']} | {prov['written_by']} |")
     lines.extend([
         "",
-        "The 388 new examples are read from their single published pass (`submission/commission_blind_all.json`); they are not "
+        "The 388 new examples are read from their single published pass (`evaluations/commission_blind_all.json`); they are not "
         "rerun or tuned here. The 51 older examples are scored again with the same two tracks and rules (confirmed facts and "
         "intake, level match as defined in `tests/commission_blind_all.json`), so their numbers can differ from the older "
         "reports, which used other rules (Article 5 point match for the 41; a broad reading for the 10). For the 10 older "
@@ -183,7 +183,7 @@ def build(output: Path = DEFAULT_OUTPUT, json_output: Path = DEFAULT_JSON) -> st
         if not row["confirmed_match"] or not row["intake_match"]:
             lines.append(f"- `{row['id']}` (expected {row['expected']}): confirmed facts {row['confirmed_verdict']}, "
                          f"intake {row['intake_verdict']}" + (f", asks '{row['asked']}'" if row["asked"] else "") + ".")
-    lines.extend(["", "Misses of the 388 new examples, each with its reason, are listed in `submission/commission_blind_all.md`.", ""])
+    lines.extend(["", "Misses of the 388 new examples, each with its reason, are listed in `evaluations/commission_blind_all.md`.", ""])
     content = "\n".join(lines)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(content, encoding="utf-8")

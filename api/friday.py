@@ -495,11 +495,11 @@ class HeldoutResponse(BaseModel):
 
 @router.get("/api/heldout", response_model=HeldoutResponse)
 def heldout() -> HeldoutResponse:
-    """Report the held-out natural-language evaluation exactly as written in submission/heldout_eval.md."""
+    """Report the held-out natural-language evaluation exactly as written in evaluations/heldout_eval.md."""
     import re
     from pathlib import Path
 
-    path = Path(__file__).resolve().parents[1] / "submission" / "heldout_eval.md"
+    path = Path(__file__).resolve().parents[1] / "evaluations" / "heldout_eval.md"
     if not path.is_file():
         raise ValueError("The held-out evaluation report is not available in this deployment.")
     lines = path.read_text(encoding="utf-8").splitlines()
@@ -517,14 +517,14 @@ def heldout() -> HeldoutResponse:
         data = json.loads(answered_path.read_text(encoding="utf-8"))
         with_answers = HeldoutWithAnswers(
             label="Measured as the app is used: intake questions answered from each case's own text",
-            source="submission/heldout_eval.json",
+            source="evaluations/heldout_eval.json",
             answers_file="tests/heldout_nl_answers.json",
             **{key: data[key] for key in (
                 "cases", "verdict_match_before_questions", "verdict_match_after_questions", "questions_asked",
                 "cases_with_questions", "unresolved_after_questions", "misses",
             )},
         )
-    return HeldoutResponse(source="submission/heldout_eval.md", summary=summary, metrics=metrics,
+    return HeldoutResponse(source="evaluations/heldout_eval.md", summary=summary, metrics=metrics,
                            with_answers=with_answers, cypher_queries=0)
 
 

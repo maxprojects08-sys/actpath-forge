@@ -35,5 +35,5 @@ None.
 
 ## Observations (both engines agree; not changed here)
 
-- Article 5 practices: a selected practice gives the PROHIBITED verdict on every date; before 2 February 2025 it is listed as not yet applicable, as the dates in the graph say. The verdict label itself does not change with the date (also noted in `submission/exhaustive_parity.md`).
+- Article 5 practices: a selected practice gives the PROHIBITED verdict on every date; before 2 February 2025 it is listed as not yet applicable, as the dates in the graph say. The verdict label itself does not change with the date (also noted in `evaluations/exhaustive_parity.md`).
 - Article 4 AI literacy is dated 2 February 2025 in both engines. The graph records the Omnibus replacement of Article 4 (in force 27 July 2026) as a separate `AMENDED_FROM` date, and the node is marked `needs_review`; neither engine changes the duty's status on that date.

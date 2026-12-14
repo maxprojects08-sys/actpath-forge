@@ -6,7 +6,7 @@
 
 **Method**
 - Same 30 cases as `tests/eval_traps.json` (17 traps), given with their description and confirmed facts only; case names were removed because they hint at the answer.
-- Each model was asked in a fresh, temporary chat with web search and tools off, to return JSON: verdict, articles, key date, reason, confidence. Prompt: `submission/llm_baseline/prompt.txt`. Raw answers: `submission/llm_baseline/respostes_*.json`. Screening date 10 December 2026.
+- Each model was asked in a fresh, temporary chat with web search and tools off, to return JSON: verdict, articles, key date, reason, confidence. Prompt: `evaluations/llm_baseline/prompt.txt`. Raw answers: `evaluations/llm_baseline/respostes_*.json`. Screening date 10 December 2026.
 - Scored by `python -m scripts.score_llm_baseline` against the same expected answers ActPath is scored on (`expected_verdict`, `required_articles`, `forbidden_articles`, `expected_date`). ActPath's per-case results are the checks published by `scripts/run_eval.py`.
 - **Strict** = the exact provision required (e.g. "Article 27(1)"). **Lenient** = the whole article also counts (e.g. "Article 27"), and the date is only checked on the 25 cases that have one. Listing a forbidden provision (e.g. a provider duty for a deployer) fails the case in both; a listed provision that is itself required (e.g. Article 53(1)(b)) does not count as the broader forbidden entry ("Article 53").
 - A trap is fallen when the case is not correct under the strict metric. Run on 11 December 2026.
@@ -84,7 +84,7 @@ Cases where a run listed a forbidden provision (for example a provider duty for 
 - Verdict: every model run returned the expected verdict in 29-30/30 cases; ActPath in 30/30.
 - Provisions (strict): model runs listed all required provisions, with no forbidden one, in 14-23/30 cases; ActPath in 30/30. The per-provision table above shows where the runs differ from the expected answers.
 - No model run listed Article 4(1) or Article 53(1)(b) in any of the cases that require them on this set.
-- ActPath additionally cites a graph path for every claim it shows (808/808 in `submission/eval_results.md`); the model answers carry a short reason but no path to check.
+- ActPath additionally cites a graph path for every claim it shows (808/808 in `evaluations/eval_results.md`); the model answers carry a short reason but no path to check.
 
 ## Caveats
 
@@ -93,4 +93,4 @@ Cases where a run listed a forbidden provision (for example a provider duty for 
 - One run per model, except Claude Opus 5.5 (two runs). The two Opus runs differ, so a single run is a sample, not the model's fixed score.
 - Some expected answers are debatable (for example whether a date applies under the Article 6(3) exception, or whether Article 53(1)(b) is a duty of the downstream user); this is why strict and lenient scores are both shown.
 
-Model names are as displayed in each app on 11 December 2026. Machine-readable numbers: `submission/llm_baseline.json`.
+Model names are as displayed in each app on 11 December 2026. Machine-readable numbers: `evaluations/llm_baseline.json`.

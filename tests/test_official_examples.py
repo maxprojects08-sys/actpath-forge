@@ -15,9 +15,9 @@ import pytest
 from actpath.stats import with_ci
 
 ROOT = Path(__file__).resolve().parents[1]
-REPORT_PATH = ROOT / "submission" / "scale_eval" / "official_examples.md"
-JSON_PATH = ROOT / "submission" / "scale_eval" / "official_examples.json"
-BLIND_JSON = ROOT / "submission" / "commission_blind_all.json"
+REPORT_PATH = ROOT / "evaluations" / "scale_eval" / "official_examples.md"
+JSON_PATH = ROOT / "evaluations" / "scale_eval" / "official_examples.json"
+BLIND_JSON = ROOT / "evaluations" / "commission_blind_all.json"
 
 PUBLISHED = json.loads(JSON_PATH.read_text(encoding="utf-8"))
 REPORT = REPORT_PATH.read_text(encoding="utf-8")

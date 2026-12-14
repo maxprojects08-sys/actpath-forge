@@ -92,7 +92,7 @@ Normalisation: scripts.import_act_text._text: XHTML text nodes joined with singl
 
 ## Paragraph hashes
 
-552 numbered paragraphs hashed; the full table is in `submission/coverage.json` (`paragraph_hashes.rows`).
+552 numbered paragraphs hashed; the full table is in `evaluations/coverage.json` (`paragraph_hashes.rows`).
 
 - Digest of the graph list: `21d59ac3204f3cece7fbe539732566cf679b793c8473189cff98e3c5092319c1`
 - Digest of the official list: `21d59ac3204f3cece7fbe539732566cf679b793c8473189cff98e3c5092319c1`

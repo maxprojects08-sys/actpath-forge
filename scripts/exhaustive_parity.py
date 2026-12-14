@@ -52,9 +52,9 @@ from actpath.audit_types import AuditProfile
 from scripts.build_graph import DEFAULT_DATABASE
 
 ROOT = Path(__file__).resolve().parents[1]
-JSON_PATH = ROOT / "submission" / "exhaustive_parity.json"
-BEFORE_FIX_PATH = ROOT / "submission" / "exhaustive_parity_before_fix.json"
-REPORT_PATH = ROOT / "submission" / "exhaustive_parity.md"
+JSON_PATH = ROOT / "evaluations" / "exhaustive_parity.json"
+BEFORE_FIX_PATH = ROOT / "evaluations" / "exhaustive_parity_before_fix.json"
+REPORT_PATH = ROOT / "evaluations" / "exhaustive_parity.md"
 WEB_PATH = ROOT / "web" / "public" / "exhaustive_parity.json"
 
 AS_OF_DATES = ("2025-03-01", "2026-09-01", "2027-12-03", "2028-08-03")
@@ -375,7 +375,7 @@ def render_report(summary: dict[str, Any], before: dict[str, Any] | None) -> str
     if before:
         lines += [
             "## Before and after the reference-engine fix", "",
-            f"- Before (commit `{FIX_NOTE['commit_before_fix']}`, `submission/exhaustive_parity_before_fix.json`): "
+            f"- Before (commit `{FIX_NOTE['commit_before_fix']}`, `evaluations/exhaustive_parity_before_fix.json`): "
             f"**{before['matching']}/{before['profiles']}** profiles matching (verdict "
             f"{before['field_matching']['verdict']}/{before['profiles']}, articles "
             f"{before['field_matching']['articles']}/{before['profiles']}, date "

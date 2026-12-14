@@ -1,6 +1,6 @@
-"""Publish the one registry run: submission/scale_eval/registry.md and registry.json.
+"""Publish the one registry run: evaluations/scale_eval/registry.md and registry.json.
 
-Reads the run output written by scripts/run_registry_eval.py (submission/scale_eval/registry_run.json) and the
+Reads the run output written by scripts/run_registry_eval.py (evaluations/scale_eval/registry_run.json) and the
 cases file; it does not run ActPath again. Every number on the page is printed from those two files.
 
 Every case where ActPath's verdict differs from the expected answer is listed with a one-line explanation and
@@ -26,7 +26,7 @@ from actpath.stats import format_ci
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES_PATH = ROOT / "tests" / "registry_cases.json"
-OUT_DIR = ROOT / "submission" / "scale_eval"
+OUT_DIR = ROOT / "evaluations" / "scale_eval"
 RUN_PATH = OUT_DIR / "registry_run.json"
 BUCKETS = ("ActPath wrong", "label debatable", "entry text lacks the deciding fact")
 GROUPS = (
@@ -146,7 +146,7 @@ def render(run: dict[str, Any], data: dict[str, Any], found: list[dict[str, Any]
         "",
         f"- Cases file: `tests/registry_cases.json`, SHA-256 `{run['cases_sha256']}`.",
         f"- Code commit of the run: `{run['code_commit']}`; screening date {run['as_of']}.",
-        "- Raw snapshots and their SHA-256: `submission/scale_eval/registry_raw/` (official hosts were refused by the "
+        "- Raw snapshots and their SHA-256: `evaluations/scale_eval/registry_raw/` (official hosts were refused by the "
         "container's proxy; the snapshots are byte-for-byte copies of the official downloads from public GitHub mirrors, "
         "see `SOURCES.json`). The Amsterdam and Helsinki registers could not be reached and are not included.",
         "",
@@ -167,7 +167,7 @@ def render(run: dict[str, Any], data: dict[str, Any], found: list[dict[str, Any]
         f"- **Agent-labelled ({n_agent}, UK).** ATRS records carry no AI Act classification. A separate Claude process "
         "that never saw ActPath's code or outputs read only the entry text and the AI Act text (Articles 3(1), 5, 6, 50, "
         "Annex III) and fixed the answer with a one-sentence justification "
-        "(`submission/scale_eval/registry_labels/`). The same blind agent also read every NL entry; that second "
+        "(`evaluations/scale_eval/registry_labels/`). The same blind agent also read every NL entry; that second "
         "opinion is not the expected answer and is used only to sort discrepancies.",
         "- **Input text.** NL: name, short description and goal; UK: name and Tier 1 description. NL entries were also "
         "translated into English by a separate process that saw only the Dutch text (ActPath's intake rules are English).",
