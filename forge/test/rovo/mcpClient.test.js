@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createMcpClient, findTool, mcpUrl, parseMessages, toolData } from '../../src/rovo/mcpClient.js';
+import { createMcpClient, findTool, mcpUrl, parseMessages, toolData, discoverAuth } from '../../src/rovo/mcpClient.js';
 
 const UUID = '3f2a9c1e-1b2c-4d5e-8f90-1234567890ab';
 
@@ -78,4 +78,27 @@ test('client surfaces JSON-RPC errors', async () => {
   const { fetchImpl } = fakeServer((m) => ({ body: JSON.stringify({ jsonrpc: '2.0', id: m.id, error: { code: -32602, message: 'Unknown tool' } }) }));
   const client = createMcpClient({ url: 'https://mcp.test', token: 't', fetchImpl });
   await assert.rejects(client.callTool('x', {}), /Unknown tool/);
+});
+
+test('discoverAuth follows the 401 challenge to the OAuth metadata without sending a token', async () => {
+  const url = 'https://mcp.atlassian.com/forge/11111111-2222-4333-8444-555555555555';
+  const meta = 'https://mcp.atlassian.com/.well-known/oauth-protected-resource/forge/11111111-2222-4333-8444-555555555555';
+  const seen = [];
+  const json = (body) => ({ ok: true, status: 200, json: async () => body, headers: { get: () => null } });
+  const fake = async (target, init = {}) => {
+    seen.push({ target, auth: init.headers?.Authorization });
+    if (target === url) return { ok: false, status: 401, headers: { get: (h) => (h === 'www-authenticate' ? `Bearer resource_metadata="${meta}"` : null) } };
+    if (target === meta) return json({ resource: url, authorization_servers: ['https://auth.atlassian.com/x'], scopes_supported: ['read:jira-work'] });
+    if (target === 'https://mcp.atlassian.com/.well-known/oauth-authorization-server') return json({ registration_endpoint: 'https://mcp.atlassian.com/v1/register', code_challenge_methods_supported: ['S256'] });
+    return { ok: false, status: 404, headers: { get: () => null } };
+  };
+  const report = await discoverAuth(url, fake);
+  assert.equal(report.ok, true, JSON.stringify(report.steps));
+  assert.equal(report.steps.length, 4);
+  assert.deepEqual(report.scopes, ['read:jira-work']);
+  assert.ok(seen.every((c) => c.auth === undefined));
+
+  const open = await discoverAuth(url, async () => ({ ok: true, status: 200, headers: { get: () => null } }));
+  assert.equal(open.ok, false);
+  assert.equal(open.steps.length, 1);
 });

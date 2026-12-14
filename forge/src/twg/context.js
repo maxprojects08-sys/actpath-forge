@@ -25,7 +25,15 @@ export const ACTPATH_MAX_CHARS = 10000;
 /** Items per source, so one busy source (25 linked work items) cannot crowd out comments or pages. */
 export const MAX_ITEMS_PER_SOURCE = 6;
 /** Per-query time limit: graph context is a bonus and must never push the action past Forge's time limit. */
-export const QUERY_TIMEOUT_MS = 5000;
+export const QUERY_TIMEOUT_MS = 4000;
+/**
+ * All sources together must finish within this, retries included. A source that times out or fails on a
+ * transient error is tried once more inside what is left, so one slow answer does not drop the context (which
+ * can turn a High-risk verdict into a role question).
+ */
+export const CONTEXT_DEADLINE_MS = 8000;
+const MIN_RETRY_MS = 1500;
+const transient = (error) => error?.code === 'TIMEOUT' || (typeof error?.status === 'number' && (error.status >= 500 || error.status === 429));
 const MAX_ITEM_CHARS = 600;
 const COMMENT_WINDOW = 'P90D';
 
@@ -204,12 +212,22 @@ export function contextSources(queryKeys = {}) {
  * `status: 'empty'` is also what a missing or ungranted scope looks like, so the panel says "nothing found or not
  * shared with ActPath" rather than "nothing exists".
  */
-export async function gatherWorkItemContext({ request, ari, queryKeys = {}, skipRefs = [] }) {
+export async function gatherWorkItemContext({ request, ari, queryKeys = {}, skipRefs = [], deadlineMs = CONTEXT_DEADLINE_MS, timeoutMs = QUERY_TIMEOUT_MS, now = Date.now }) {
   if (typeof request !== 'function') throw new TeamworkGraphError('No Teamwork Graph request function was given.');
   const skip = new Set(skipRefs.filter(Boolean));
+  const end = now() + deadlineMs;
+  const query = async (source) => {
+    try {
+      return await runQuery(request, source.query, source.variables(ari), { timeoutMs: Math.min(timeoutMs, end - now()) });
+    } catch (error) {
+      const left = end - now();
+      if (!transient(error) || left < MIN_RETRY_MS) throw error;
+      return runQuery(request, source.query, source.variables(ari), { timeoutMs: Math.min(timeoutMs, left) });
+    }
+  };
   const results = await Promise.all(contextSources(queryKeys).map(async (source) => {
     try {
-      const data = await runQuery(request, source.query, source.variables(ari));
+      const data = await query(source);
       const items = source.read(data).filter((item) => item.text && !skip.has(item.ref));
       return { id: source.id, label: source.label, status: items.length ? 'ok' : 'empty', items };
     } catch (error) {

@@ -1,4 +1,4 @@
-"""Legal quality audit of the Forge classify endpoint: 42 AI systems checked against Regulation (EU) 2024/1689.
+"""Legal quality audit of the Forge classify endpoint: 46 AI systems checked against Regulation (EU) 2024/1689.
 
 The cases live in forge/eval/legal-audit.json with the provision that decides each one. Each case is played the
 way the Rovo agent plays it: when the endpoint asks a question, the option matching the case is picked.

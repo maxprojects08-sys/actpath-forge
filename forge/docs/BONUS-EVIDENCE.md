@@ -35,12 +35,13 @@ missing it asks one question instead of guessing. Measured on the 15-conversatio
 server, so an agent outside Atlassian (Claude, Cursor, any MCP client) can run the same screening on the same
 site, with the user's own permissions. An open skill,
 [`skills/actpath-eu-ai-act/SKILL.md`](../skills/actpath-eu-ai-act/SKILL.md), tells a client which tool to use
-when. [`scripts/mcp-demo.mjs`](../scripts/mcp-demo.mjs) is a scripted client.
+when. [`scripts/mcp-demo.mjs`](../scripts/mcp-demo.mjs) is a scripted client; [`MCP.md`](MCP.md) has setup
+for Claude Code, `.mcp.json` clients and MCP Inspector.
 
 **Check it in 60 seconds.**
 
 1. An admin turns the tools on: Atlassian Administration > Apps > Sites > your site > Connected apps >
-   ActPath > turn on the tools.
+   ActPath > Tools, and enable the tools (if the switch is missing, see the Preview note in [`MCP.md`](MCP.md)).
 2. In an MCP client, add the server
    `https://mcp.atlassian.com/forge/fd6b7919-80d6-43ce-a303-01f0496311c2` (for example
    `claude mcp add --transport http actpath <url>`, then `/mcp` to sign in).

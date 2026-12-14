@@ -1,5 +1,5 @@
 {
- "about": "Legal quality audit: 40 AI systems checked against Regulation (EU) 2024/1689. Each case states the expected verdict, Annex III points, duties that must and must not appear, and the provision that decides it.",
+ "about": "Legal quality audit: 46 AI systems checked against Regulation (EU) 2024/1689. Each case states the expected verdict, Annex III points, duties that must and must not appear, and the provision that decides it.",
  "cases": [
   {
    "id": "hr-cv-ranking",
@@ -429,6 +429,70 @@
     "2"
    ],
    "basis": "Annex III point 2"
+  },
+  {
+   "id": "visa-security-risk",
+   "role": "deployer",
+   "description": "Border authorities use AI to assess the security risk of travellers applying for visas.",
+   "verdict": "HIGH-RISK",
+   "points": [
+    "7(b)",
+    "7(c)"
+   ],
+   "must": [
+    "deployer_human_oversight",
+    "deployer_explanation_right"
+   ],
+   "mustNot": [
+    "risk_management"
+   ],
+   "basis": "Annex III points 7(b) and 7(c) (not 7(a): no polygraph); Article 26; Article 86(1)"
+  },
+  {
+   "id": "grid-safety-deployer",
+   "role": "deployer",
+   "description": "We use an AI system from a supplier as a safety component in the management and operation of the electricity grid.",
+   "verdict": "HIGH-RISK",
+   "points": [
+    "2"
+   ],
+   "must": [
+    "deployer_human_oversight"
+   ],
+   "mustNot": [
+    "deployer_explanation_right"
+   ],
+   "basis": "Annex III point 2; Article 86(1) excludes Annex III point 2 systems"
+  },
+  {
+   "id": "grid-safety-provider",
+   "role": "provider",
+   "description": "We supply an AI system used as a safety component in the management and operation of the electricity grid.",
+   "verdict": "HIGH-RISK",
+   "points": [
+    "2"
+   ],
+   "must": [
+    "risk_management",
+    "provider_conformity_assessment"
+   ],
+   "mustNot": [
+    "provider_registration"
+   ],
+   "basis": "Annex III point 2; Article 49(1) excludes point 2 systems, which are registered at national level (Article 49(5))"
+  },
+  {
+   "id": "gpai-downstream-chatbot",
+   "role": "provider",
+   "description": "We build a customer-support chatbot on top of a third-party general-purpose model and offer it to our customers.",
+   "verdict": "TRANSPARENCY",
+   "must": [
+    "ai_interaction_notice"
+   ],
+   "mustNot": [
+    "gpai_documentation"
+   ],
+   "basis": "Article 50(1); Article 53 binds the model provider, not the downstream system provider"
   }
  ]
 }

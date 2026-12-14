@@ -2,6 +2,7 @@
 import { fetch } from '@forge/api';
 import { kvs } from '@forge/kvs';
 import { createHash } from 'node:crypto';
+import { looksEnglish } from './screening.js';
 
 export const API_ORIGIN = 'https://actpath-forge-api.vercel.app';
 // UI resolvers get 25 s in total, so a first try and one retry must fit inside it.
@@ -266,7 +267,11 @@ export function confirmedFacts(input) {
  * With the request, every answer option carries a ready answersJson (earlier answers plus that option), and a
  * classified result carries the answersJson to reuse for follow-ups, so the agent never has to merge JSON itself.
  */
-export function forAgent(result, source, request) {
+export const NON_ENGLISH_NOTE = 'This text does not look like English. ActPath reads English only, so it may have missed facts '
+  + 'and this result must not be presented as final. Tell the user, then call classify-ai-system with a faithful English '
+  + 'translation of the description (add and drop nothing) and present that result instead.';
+
+export function forAgent(result, source, request, { text } = {}) {
   const known = request ? confirmedFacts(request) : null;
   const out = {
     status: result.status,
@@ -274,6 +279,11 @@ export function forAgent(result, source, request) {
     system: result.system,
     disclaimer: result.disclaimer,
   };
+  const read = text ?? request?.description;
+  if (read && !looksEnglish(read)) {
+    out.notices = ['non_english'];
+    out.languageNote = NON_ENGLISH_NOTE;
+  }
   if (result.status === 'needs_input') {
     out.question = known && result.question
       ? {

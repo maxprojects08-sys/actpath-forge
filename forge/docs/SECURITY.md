@@ -45,7 +45,7 @@ There are no admin, user-management or account scopes, and no `manage:*` scopes.
   contains the work item's description, comments or graph context.
 - **Input limits.** Description at most 10,000 characters, title 255, at most 10 Annex III points and 40 answers,
   both in the app (`buildRequest`) and in the backend (Pydantic models with `extra = "forbid"`). Teamwork Graph
-  context is capped at 6,000 characters, 6 items per source and 5 seconds per query.
+  context is capped at 6,000 characters, 6 items per source and 4 seconds per query (one retry on a timeout or 5xx, 8 seconds in total).
 - **Strict validation.** Role must be `provider` or `deployer`; risk labels used in JQL and CQL come from a fixed
   list, so search strings cannot be injected. Paths to Atlassian APIs are built with Forge's `route` template,
   which encodes every value.
