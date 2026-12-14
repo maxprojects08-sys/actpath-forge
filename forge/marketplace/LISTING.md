@@ -14,9 +14,9 @@ Limits are the Marketplace form's own; counts are checked against them below.
 | Categories | Security & compliance; Project management |
 | Keywords | EU AI Act, AI governance, compliance, risk assessment, AI register, Rovo, high-risk AI |
 | Pricing | Free during launch |
-| Logo | `forge/static/icons/actpath.svg` exported to 144x144 PNG |
-| Banner | 1120x548 PNG from `codegeist/graphics/` (thumbnail) |
-| Screenshots | 1840x900 PNG: issue panel with a high-risk result; question card; Teamwork Graph box with "Check again with this context"; AI Act register page; Confluence byline; Rovo agent answer |
+| Logo | `logo-144.png` (from `forge/static/icons/actpath.svg`) |
+| Banner | `banner-1120x548.png` |
+| Screenshots | `screenshot-1..6-1840x900.png`, in this order: issue panel with a high-risk result; question card; Teamwork Graph box with "Check again with this context"; AI Act register page; Confluence byline; Rovo agent answer |
 
 ## Summary (max 80 characters)
 
@@ -89,7 +89,8 @@ was verified against its source. ActPath gives legal information, not legal advi
 - [x] Deploy to the production environment (`forge deploy -e production`) and generate the distribution link
       (done 14 Dec: Sharing with anyone, Jira and Confluence; the same URLs are set in the developer console).
 - [ ] Make the repository public, so the privacy, security, support and documentation links resolve.
-- [ ] Export the logo and banner PNGs at the sizes above; take screenshots on the demo site.
+- [x] Logo, banner and six framed screenshots rendered from real demo-site captures (project files, codegeist/marketplace/).
+- [ ] Retake the captures on an English-language account at 1920x1080 and re-render (see that folder's README).
 - [ ] Check the summary and tagline against the form's live character limits.
 - [ ] Production backend serves `/api/forge/classify` from `fra1` (`curl -sI .../api/health` shows `fra1` in
       `x-vercel-id`).
