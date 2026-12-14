@@ -1,0 +1,32 @@
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import { Heading, Stack } from '@forge/react';
+import { ReviewBox } from '../src/frontend/components/ReviewBox.jsx';
+import { CompliancePlan } from '../src/frontend/components/CompliancePlan.jsx';
+import { DossierButton } from '../src/frontend/components/DossierButton.jsx';
+import { DecisionLog } from '../src/frontend/components/DecisionLog.jsx';
+import { SettingsView } from '../src/frontend/settings.jsx';
+
+const mount = document.querySelector('main');
+const state = mount.dataset.state;
+const ok = (fields) => async () => ({ ok: true, ...fields });
+const review = (status, fields = {}) => (
+  <ReviewBox invoke={ok({ status, gated: true, ...fields })} />
+);
+const screens = {
+  stale: review({ state: 'stale', reason: 'The work item changed after the review.' }),
+  reviewed: review({ state: 'reviewed' }, { review: { reviewer: 'demo', reviewedAt: '2026-12-14', independent: true } }),
+  'review-blocked': review({ state: 'unreviewed' }, { problem: { message: 'Someone else must review this result.' } }),
+  'plan-preview': <CompliancePlan answers={{}} invoke={ok({ plan: { toCreate: 1, items: [{ dutyId: 'human_oversight', summary: 'Plan human oversight' }] } })} />,
+  dossier: <DossierButton answers={{}} invoke={ok({ created: true, url: '#dossier', title: 'System dossier draft', points: 1, prefilled: 0, related: 0, toComplete: 1, fingerprint: 'demo' })} />,
+  'decision-log-verified': <DecisionLog invoke={ok({ status: 'intact', findings: ['The saved result matches the decision log.'] })} />,
+  'decision-log-broken': <DecisionLog invoke={ok({ status: 'broken', findings: ['An entry differs from its stored hash.'] })} />,
+  settings: <SettingsView settings={{ gateEnabled: true, requireIndependentReviewer: true }} onSave={ok({})} />,
+};
+
+createRoot(mount).render(
+  <Stack space="space.200">
+    <Heading as="h1" size="medium">{state === 'settings' ? 'ActPath settings' : 'EU AI Act check'}</Heading>
+    {screens[state]}
+  </Stack>,
+);
