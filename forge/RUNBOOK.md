@@ -123,3 +123,11 @@ If something breaks:
   Rollback. This changes nothing in Forge.
 - Forge app: check out the `codegeist-2026-submission` tag (or the last good commit) and `forge deploy -e production`.
   Same scopes means judges move to it without any prompt.
+
+## Vercel build quota
+
+The Hobby plan allows 100 deployments a day per team. To save it, preview deployments are turned off for the
+`actpath-forge` project, and `vercel.json` has an `ignoreCommand` that skips the production build when a commit to
+`main` changes only `forge/` (except `forge/static/`, which the backend serves), `docs/`, `tests/`, `.github/`,
+`README.md` or `AGENTS.md`. `submission/*.md` is read by the API, so a change there still builds. To force a build,
+use **Redeploy** on the latest production deployment in the Vercel dashboard.
