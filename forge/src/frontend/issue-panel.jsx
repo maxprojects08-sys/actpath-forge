@@ -1,7 +1,7 @@
 // Jira issue panel: classify the AI system the work item describes and save the result on it
 // (searchable issue property, aiact-* label and a comment with the duties and articles).
 import React, { useEffect, useState } from 'react';
-import ForgeReconciler, { Heading, Inline, Stack, Text } from '@forge/react';
+import ForgeReconciler, { Inline, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { ClassificationView, GraphContext, RiskLozenge, SaveResult, formatDate, roleText, useClassification } from './components/index.js';
 
@@ -43,10 +43,8 @@ export function IssuePanel() {
   );
   return (
     <Stack space="space.200">
-      <Stack space="space.050">
-        <Heading as="h1" size="medium">EU AI Act check</Heading>
-        <SavedLine saved={saved} />
-      </Stack>
+      {/* Jira already titles the panel "EU AI Act check", so no heading of our own. */}
+      <SavedLine saved={saved} />
       <ClassificationView state={state} kind="issue" extraActions={save} />
       {state.view.kind === 'result' || state.view.kind === 'question' ? (
         <GraphContext

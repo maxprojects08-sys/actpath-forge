@@ -8,7 +8,9 @@ import { RegisterView } from '../src/frontend/register.jsx';
 
 const fixture = (n) => JSON.parse(readFileSync(`${process.cwd()}/test/fixtures/${n}.json`));
 const noop = () => {};
-const state = (view, answers = {}) => ({ view, answers, answer: noop, retry: noop, startOver: noop, loading: false });
+const state = (view, answers = {}) => ({ view, answers, answer: noop, retry: noop, startOver: noop, checkAnyway: noop, loading: false });
+const highRisk = fixture('classified-high-risk');
+const prohibited = { ...highRisk, verdict: { ...highRisk.verdict, label: 'PROHIBITED', plain_label: 'Prohibited AI practice: emotion recognition at work (Article 5(1)(f))', why: 'Inferring the emotions of workers in the workplace is banned, except for medical or safety reasons.' } };
 const states = {
   'high-risk': state({ kind: 'result', result: fixture('classified-high-risk') }, { role: 'deployer' }),
   question: state({ kind: 'question', result: fixture('needs-input-role') }),
@@ -16,6 +18,9 @@ const states = {
   minimal: state({ kind: 'result', result: fixture('classified-minimal') }),
   loading: state({ kind: 'loading' }),
   empty: state({ kind: 'empty' }),
+  'not-ai': state({ kind: 'not-ai', message: 'This page does not seem to describe an AI system, so there is nothing to check under the AI Act. If it does use AI, check it anyway or add what the AI does.' }),
+  'non-english': state({ kind: 'question', result: fixture('needs-input-role'), notices: ['non_english'] }),
+  prohibited: state({ kind: 'result', result: prohibited }),
   error: state({ kind: 'error', message: 'The ActPath API did not answer in time. Try again in a moment.', retryable: true }),
 };
 const out = `${process.cwd()}/preview/out/`;

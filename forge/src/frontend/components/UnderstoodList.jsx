@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Heading, Inline, List, ListItem, Stack, Tag, TagGroup, Text, Em } from '@forge/react';
+import { Button, Heading, Inline, List, ListItem, Stack, Text, Em } from '@forge/react';
 import { annexUses, roleText } from './model.js';
 
 /** What ActPath read from the text, each with the user's own words that led to it, so nothing looks like magic. */
@@ -15,9 +15,10 @@ export function UnderstoodList({ system, collapsible = false }) {
         <Text><Em>Role:</Em> {roleText(system?.role)}</Text>
       </Inline>
       {uses.length ? (
-        <TagGroup>
-          {uses.map((u) => <Tag key={u.code} text={u.detail ? `${u.label}: ${u.detail}` : u.label} />)}
-        </TagGroup>
+        // Plain text, not tags: tags cut long Annex III names, and the name is the point.
+        <List type="unordered">
+          {uses.map((u) => <ListItem key={u.code}><Text>{u.detail ? `${u.label}: ${u.detail}` : u.label}</Text></ListItem>)}
+        </List>
       ) : <Text color="color.text.subtle">No Annex III use confirmed.</Text>}
       {understood.length && collapsible ? (
         <Inline>
