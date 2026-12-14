@@ -74,13 +74,22 @@ export function apiHttpError(status, serverMessage) {
   return new ActPathError(serverMessage ?? `The ActPath service could not use this request (HTTP ${status}).`, status, 'api_rejected');
 }
 
+/**
+ * The shared key the backend can require (ACTPATH_FORGE_KEYS on Vercel), from the encrypted Forge variable
+ * ACTPATH_API_KEY. Unset: no header, and the backend answers as before.
+ */
+export function keyHeader(env = process.env) {
+  const key = String(env?.ACTPATH_API_KEY ?? '').trim();
+  return key ? { 'X-ActPath-Key': key } : {};
+}
+
 async function call(path, { method = 'GET', body, timeoutMs = TIMEOUT_MS } = {}) {
   const controller = typeof AbortController === 'function' ? new AbortController() : null;
   const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
   try {
     const response = await fetch(`${API_ORIGIN}${path}`, {
       method,
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...keyHeader() },
       body: body ? JSON.stringify(body) : undefined,
       signal: controller?.signal,
     });

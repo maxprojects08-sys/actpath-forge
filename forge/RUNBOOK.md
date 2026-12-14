@@ -154,3 +154,23 @@ Deploy the backend once per batch of backend changes (`api/`, `actpath/`, `data/
 4. If anything fails, use Instant Rollback to the previous production deployment.
 
 Forge-only changes (`forge/src`, `forge/manifest.yml`) need `forge deploy -e production`, not a Vercel deploy.
+
+## Optional app key between Forge and the backend
+
+Off by default: with `ACTPATH_FORGE_KEYS` unset on Vercel, `/api/forge/` answers any caller, as before. To make it answer
+only the Forge app (and the repo's own checks), turn it on in this order, so nothing breaks in between:
+
+1. Generate a key: `openssl rand -hex 32`. Never commit it or paste it into chat or a PR.
+2. Forge: `forge variables set --encrypt -e production ACTPATH_API_KEY <key>`, then `forge deploy -e production`.
+   The app now sends `X-ActPath-Key`; the backend still ignores it.
+3. GitHub: add the repository secret `ACTPATH_API_KEY` (the daily healthcheck sends it). For local checks against
+   production (verify-deploy, legal audit, live eval), export `ACTPATH_API_KEY` in the shell.
+4. Vercel: set `ACTPATH_FORGE_KEYS=<key>` (Production) on project actpath-forge and redeploy in the next batch. From now on a call
+   without the key gets 401 "This endpoint only answers the ActPath Forge app". `/api/health` stays open.
+5. Check: `node scripts/healthcheck.mjs https://actpath-forge-api.vercel.app` with and without `ACTPATH_API_KEY`.
+
+Rotate: set `ACTPATH_FORGE_KEYS=<old>,<new>`, switch the Forge variable and the GitHub secret to `<new>`, redeploy
+Forge, then drop `<old>`. Turn off: clear `ACTPATH_FORGE_KEYS` and redeploy the backend.
+
+Trade-off before turning it on: judges and reviewers can then no longer call the API directly with curl; the app
+itself is unaffected. Each step needs no manifest, scope or egress change.

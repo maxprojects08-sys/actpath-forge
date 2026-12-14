@@ -167,3 +167,10 @@ test('dutyDates prefers the full deadline list and falls back to counting the re
   assert.deepEqual(dutyDates({}), []);
   assert.ok(Array.isArray(issueProperty({ verdict: {}, duties: [] }, {}).dutyDates));
 });
+
+test('the app key header is sent only when the encrypted Forge variable is set', async () => {
+  const { keyHeader } = await import('../src/actpath.js');
+  assert.deepEqual(keyHeader({}), {});
+  assert.deepEqual(keyHeader({ ACTPATH_API_KEY: '  ' }), {});
+  assert.deepEqual(keyHeader({ ACTPATH_API_KEY: 'k1' }), { 'X-ActPath-Key': 'k1' });
+});
