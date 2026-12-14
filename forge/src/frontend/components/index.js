@@ -11,5 +11,6 @@ export { ClassificationView, ClassifiedResult } from './ResultView.jsx';
 export { SaveResult } from './SaveResult.jsx';
 export { GraphContext } from './GraphContext.jsx';
 export { SampleData } from './SampleData.jsx';
+export { LawTimeline } from './LawTimeline.jsx';
 export { useClassification } from './useClassification.js';
 export * from './model.js';

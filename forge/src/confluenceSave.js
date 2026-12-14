@@ -150,6 +150,7 @@ export async function listClassifiedPages({ riskLabel } = {}, call = asUser) {
       plainLabel: saved?.plainLabel ?? null,
       role: saved?.role ?? null,
       nextDeadline: saved?.nextDeadline ?? null,
+      dutyDates: Array.isArray(saved?.dutyDates) ? saved?.dutyDates : null,
       classifiedOn: saved?.classifiedOn ?? null,
     };
   }));

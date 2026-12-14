@@ -6,7 +6,7 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import {
-  DATA_NOTICE, ErrorState, LoadingState, displayLabel, filterRegisterRows, formatDate, plural, productSearchUrl, registerSummary, registerDeadlines, daysAway, riskRank, riskStyle, roleText, sortRegisterRows, SampleData,
+  DATA_NOTICE, ErrorState, LoadingState, displayLabel, filterRegisterRows, formatDate, plural, productSearchUrl, registerSummary, registerDeadlines, daysAway, riskRank, riskStyle, roleText, sortRegisterRows, SampleData, LawTimeline,
 } from './components/index.js';
 
 const tile = xcss({
@@ -206,6 +206,8 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
           ) : null}
         </Inline>
       ) : null}
+
+      {data?.ok && !risk && !loading ? <LawTimeline jira={data.jira} confluence={data.confluence} today={TODAY} /> : null}
 
       <Inline space="space.075" shouldWrap alignBlock="center">
         <Text weight="medium">Show:</Text>
