@@ -98,6 +98,7 @@ def _affirmed(text: str, stems: tuple[str, ...]) -> bool:
 
 
 # Emotion recognition is inference from biometric data (Art 3(39)): a sensing channel or an inference verb must be present.
+GPAI_SYSTEMIC_RE = r"\b10\s*(?:\^|\*\*|e\+?)\s*25\b|\b10 to the (?:power of )?25\b|\bsystemic risks?\b|\bhigh-impact capabilit"
 EMOTION_STEMS = ("emotion", "emotional", "mood", "feelings", "anxious", "anxiety", "bored", "boredom", "stress", "angry", "anger",
                  "frustrat", "upset", "annoyed", "nervous", "facial movements", "facial expression", "engagement score",
                  "emocion", "emoció", "emocio", "estrés", "aburrid", "avorrit", "happy", "unhappy", "excited", "engaged", "disengaged", "sad ", "anxious", "how they feel", "how people feel", "how students feel",
@@ -790,6 +791,8 @@ def suggest_from_description(description: str) -> dict[str, Any]:
         "uses_gpai_model": contains(("gpt", "llama", "foundation model", "general-purpose model", "general purpose model", "general purpose ai model", "chatgpt", "copilot", "midjourney"))
         or _words(text, ("claude", "gemini", "mistral")),
         "provides_gpai_model": contains(("we provide a general-purpose model", "we provide a general-purpose ai model", "we provide a gpai model", "our model is a general-purpose model", "we develop and sell a general purpose foundation model", "we develop a foundation model")),
+        # Article 51(2): a model trained with more than 10^25 FLOPs is presumed to have high-impact capabilities (systemic risk).
+        "gpai_systemic_risk": bool(re.search(GPAI_SYSTEMIC_RE, text)),
         "uses_third_party_gpai_model": contains(("third-party gpai", "third party gpai", "third-party gpt", "third party gpt", "third-party general-purpose model", "third party general-purpose model", "third-party llama model", "third-party general purpose ai model")),
         "deployer_is_employer": contains(("at work", "at the workplace", "employee", "worker", "our hr team", "staff", "workforce tool", "people analytics")),
         "used_at_workplace": contains(("at work", "at the workplace", "employee", "worker", "our hr team", "staff", "workforce tool", "people analytics")),
@@ -871,6 +874,7 @@ def suggest_from_description(description: str) -> dict[str, Any]:
         "provides_gpai_model": _sub(("general-purpose model", "general-purpose ai model", "gpai model", "general purpose foundation model", "foundation model",
                                      "large language model", "language model", "llm", "multimodal model", "general purpose model")) + _stem(("model",)),
         "annex_i_product": annex_i_patterns,
+        "gpai_systemic_risk": [GPAI_SYSTEMIC_RE],
         "public_interest_text": (deepfake_patterns if deepfake else []) + _sub(("public interest", "public news", "inform the public")) + ai_writing_patterns,
         "deployer_is_public_body": _sub(("town hall", "municipality", "municipal", "council", "public authority", "benefits office", "social services department",
                                          "government", "ministry", "police") + PUBLIC_BODY_TERMS),

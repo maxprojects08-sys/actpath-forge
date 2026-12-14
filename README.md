@@ -14,7 +14,7 @@ Prize requirements and where the app meets them: [forge/README.md](forge/README.
 | --- | --- | --- |
 | [`forge/`](forge/README.md) | The Forge app: Jira issue panel, Confluence byline panel, AI Act register pages, Rovo agent, `rovo:mcp` tools and a Teamwork Graph connector | Yes |
 | `forge/TEAMWORK_GRAPH.md` | How the app reads from and writes to Teamwork Graph, with the live checks | Yes |
-| `forge/docs/` | `PRIVACY.md` and `SECURITY.md` (data flows, scopes, controls) | Yes |
+| `forge/docs/` | [`ARCHITECTURE.md`](forge/docs/ARCHITECTURE.md) (what runs where, EU region, what leaves Atlassian, what is stored), `PRIVACY.md`, `SECURITY.md` | Yes |
 | `api/` | The classification API the app calls (`POST /api/forge/classify`), FastAPI on Vercel, region fra1 | `api/forge.py` and the request guard `api/guard.py`, yes |
 | `actpath/`, `data/` | The screening engine and the legal graph it reads (`data/ai_act.rl`) | No, reused (intake fixes found by the Forge evaluation, yes) |
 | `scripts/`, `evaluations/`, `tests/` | Graph build and validation scripts, measured evaluation results, engine tests | No, reused (the API reads `evaluations/*.md`) |
@@ -36,7 +36,7 @@ rules accept projects that existed before it if they were updated or rebuilt on 
 
 ```bash
 make forge-test   # Forge app: unit and render tests plus the UI Kit type check (Node 22)
-make test         # engine and API tests (Python 3.11, pip install -r requirements.txt -r requirements-api.txt)
+make setup && make test   # engine and API tests (Python 3.11)
 make judge        # read-only smoke of the legal graph: store hash, layer counts, three timed queries
 node forge/scripts/healthcheck.mjs   # the deployed backend: health, region, one classification, latency
 ```

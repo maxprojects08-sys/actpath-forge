@@ -108,7 +108,8 @@ installed the app get every new production deploy automatically, unless it is a 
 
 Before pressing Submit:
 
-1. Merge everything into `main`, wait for CI (`tests`) to pass, run `node forge/scripts/healthcheck.mjs`.
+1. Merge everything into `main`, wait for CI (`tests`) to pass, deploy the backend if `main` has backend changes
+   (see Vercel backend deploys), then run `node forge/scripts/verify-deploy.mjs --expect-commit=<main sha>`.
 2. `forge deploy -e production --non-interactive` from that `main`, then `forge version details -e production` and note
    the version number.
 3. Tag the commit: `git tag -a codegeist-2026-submission -m "Forge production <version>" && git push origin codegeist-2026-submission`.
@@ -121,13 +122,16 @@ During judging, do not:
 - change Distribution in the developer console, rename the app, or delete the ActPath Developer Space;
 - change the `actpath-forge` Vercel project's domains, region or protection (the app only trusts
   `https://actpath-forge-api.vercel.app`);
-- push to `main` without CI passing, because every push redeploys the backend;
+- deploy the backend from a `main` without passing CI (pushes no longer deploy it, but the next manual deploy will);
 - let the demo site expire (`one-atlas-swun` expires 2027-03-14).
 
 If something breaks:
 
 - Backend: in Vercel, project `actpath-forge` → Deployments → pick the last good production deployment → Instant
-  Rollback. This changes nothing in Forge.
+  Rollback. This changes nothing in Forge and costs no deployment quota. Only deployments marked as rollback
+  candidates qualify (`isRollbackCandidate` in the Vercel API): READY production builds. After a rollback, run
+  `node forge/scripts/verify-deploy.mjs` (no `--expect-commit`). Note: after a rollback Vercel stops auto-assigning
+  the domain to new deployments until you **Promote** one, so the next batched deploy must be promoted by hand.
 - Forge app: check out the `codegeist-2026-submission` tag (or the last good commit) and `forge deploy -e production`.
   Same scopes means judges move to it without any prompt.
 
@@ -144,7 +148,9 @@ Deploy the backend once per batch of backend changes (`api/`, `actpath/`, `data/
 2. Vercel dashboard -> `actpath-forge` -> Deployments -> **Create Deployment** from branch `main` (or the Vercel API
    `POST /v13/deployments` with `gitSource` `{type: github, repo: actpath-forge, org: maxprojects08-sys, ref: main}`
    and `target: production`).
-3. Run `node forge/scripts/healthcheck.mjs` and `node forge/e2e/check-backend.mjs https://actpath-forge-api.vercel.app`.
+3. Run `node forge/scripts/verify-deploy.mjs --expect-commit=<sha>` (health, fra1, commit, 11 demo cases, Rovo live
+   evals, production installs). Before deploying, the same script can run against a local
+   `uvicorn api.index:app --port 8765` with `http://localhost:8765` (only the region check fails locally).
 4. If anything fails, use Instant Rollback to the previous production deployment.
 
 Forge-only changes (`forge/src`, `forge/manifest.yml`) need `forge deploy -e production`, not a Vercel deploy.
