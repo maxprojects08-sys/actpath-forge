@@ -1,10 +1,17 @@
 import React, { useState } from 'react';
-import { Button, Heading, Inline, Link, List, ListItem, Stack, Text, Em } from '@forge/react';
-import { annexUses, roleText } from './model.js';
+import { Button, Heading, Inline, Link, List, ListItem, Lozenge, Stack, Text, Em } from '@forge/react';
+import { annexUses, factSource, roleText } from './model.js';
+
+/** @type {Record<string, {label: string, appearance: 'default' | 'success' | 'new'}>} */
+const sources = {
+  text: { label: 'from the text', appearance: 'default' },
+  answer: { label: 'your answer', appearance: 'success' },
+  graph: { label: 'from linked work', appearance: 'new' },
+};
 
 /** What ActPath read from the text, each with the user's own words that led to it, so nothing looks like magic. */
-/** @param {{ system: any, collapsible?: boolean }} props */
-export function UnderstoodList({ system, collapsible = false }) {
+/** @param {{ system: any, collapsible?: boolean, answers?: any, evidence?: any }} props */
+export function UnderstoodList({ system, collapsible = false, answers, evidence }) {
   const [open, setOpen] = useState(!collapsible);
   const understood = system?.understood ?? [];
   const uses = annexUses(system);
@@ -44,11 +51,17 @@ export function UnderstoodList({ system, collapsible = false }) {
       ) : null}
       {understood.length && open ? (
         <List type="unordered">
-          {understood.map((item) => (
-            <ListItem key={`${item.fact}-${item.phrase}`}>
-              <Text>{`${item.fact} `}<Em>{`(from “${item.phrase}”)`}</Em></Text>
-            </ListItem>
-          ))}
+          {understood.map((item) => {
+            const tag = sources[factSource(item, { ...evidence, answers }) ?? ''];
+            return (
+              <ListItem key={`${item.fact}-${item.phrase}`}>
+                <Inline space="space.050" alignBlock="center" shouldWrap>
+                  <Text>{`${item.fact} `}<Em>{`(from “${item.phrase}”)`}</Em></Text>
+                  {tag ? <Lozenge appearance={tag.appearance}>{tag.label}</Lozenge> : null}
+                </Inline>
+              </ListItem>
+            );
+          })}
         </List>
       ) : null}
     </Stack>
