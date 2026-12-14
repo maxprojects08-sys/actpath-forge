@@ -1,13 +1,16 @@
 # Atlassian Marketplace listing (draft)
 
 Draft text and settings for the ActPath listing. Placeholders in `{{...}}` are filled in before submitting.
-Limits are the Marketplace form's own; counts are checked against them below.
+Limits come from Atlassian's [Marketplace app listing principles](https://developer.atlassian.com/platform/marketplace/marketplace-app-listing-principles/)
+(checked 14 Dec 2026): app name max 60 characters, no "Atlassian", "plugin", "beta", "add-on" or "app", and not starting
+with a product name; tagline max 130; summary max 250; three highlights, each a title of max 50, a summary of max 220
+and a 580x330 crop; screenshots 1840x900 that show the app inside the Atlassian UI, each with a caption of max 220.
 
 ## Basics
 
 | Field | Value |
 | --- | --- |
-| App name | ActPath: EU AI Act screening |
+| App name | ActPath: EU AI Act screening (28 characters; no product name first, no banned words) |
 | Partner name | `{{PARTNER_NAME}}` |
 | Hosting | Cloud (Forge) |
 | Products | Jira, Confluence |
@@ -18,19 +21,22 @@ Limits are the Marketplace form's own; counts are checked against them below.
 | Banner | `banner-1120x548.png` |
 | Screenshots | `screenshot-1..6-1840x900.png`, in this order: issue panel with a high-risk result; question card; Teamwork Graph box with a published finding; Confluence page check; AI Act register; Rovo agent answer |
 
-## Summary (max 80 characters)
+## Tagline (max 130 characters)
 
 Check if your AI systems are high-risk under the EU AI Act, inside Jira.
 
 (72 characters)
 
-## Tagline (max 120 characters)
+## Summary (max 250 characters)
 
 See the EU AI Act risk class, duties, dates and exact articles for every AI system your teams build or buy.
 
 (107 characters)
 
-## Highlights (three, each a title of max 50 characters and a short paragraph)
+## Highlights (three, each a title of max 50 characters, a summary of max 220 and a 580x330 image)
+
+Images: `highlight-1-580x330.png` (verdict), `highlight-2-580x330.png` (question card), `highlight-3-580x330.png`
+(Teamwork Graph box), cropped from the English production captures. Summary lengths: 214, 191 and 216 characters.
 
 1. **Risk class and duties on the work item**
    Open a Jira work item or Confluence page about an AI system and see whether it is prohibited, high-risk,
@@ -43,6 +49,17 @@ See the EU AI Act risk class, duties, dates and exact articles for every AI syst
 3. **Uses the work around it**
    With Teamwork Graph, ActPath reads the parent epic, linked work and recent comments, so a story that never says
    "hiring" is still recognised as part of a hiring system. The Rovo agent and MCP tools work the same way.
+
+## Screenshot captions and alt text (captions max 220 characters)
+
+| Screenshot | Caption | Alt text |
+| --- | --- | --- |
+| 1 | The EU AI Act check panel on a Jira work item: risk level, the duties for your role grouped by start date, and the exact article on EUR-Lex. | Jira work item with the EU AI Act check panel showing High-risk, Article 6(2) and Annex III, and the next duty date. |
+| 2 | When a deciding fact is missing, ActPath asks one plain question instead of guessing. | The panel asking whether the team builds the AI or uses one built by someone else, with three answer buttons. |
+| 3 | The panel reads the epic, comments and linked pages through Teamwork Graph, and can publish the finding back to it. | Teamwork Graph box listing the sources used and a green "Published to Teamwork Graph" message. |
+| 4 | The same check on a Confluence design page, from the page byline. | Confluence page with the EU AI Act check byline popup showing a saved High-risk result. |
+| 5 | The AI Act register: every AI system your teams checked, most serious first. | AI Act register page in Jira with risk counts and a filterable list of checked work items. |
+| 6 | Ask the ActPath Rovo agent about a work item and get the verdict, duties and articles in chat. | Rovo chat with the ActPath agent answering that the work item is high-risk under Annex III point 4(a). |
 
 ## More details (long description)
 
@@ -93,6 +110,9 @@ was verified against its source. ActPath gives legal information, not legal advi
 - [ ] Make the repository public, so the privacy, security, support and documentation links resolve.
 - [x] Logo, banner and six framed screenshots rendered from real demo-site captures (project files, codegeist/marketplace/).
 - [x] Captures retaken on the production install with the account language set to English (14 Dec).
-- [ ] Check the summary and tagline against the form's live character limits.
+- [x] Name, tagline, summary, highlights and captions checked against the listing principles (14 Dec).
+- [ ] Screenshots are 800x600 captures framed at 1840x900, so the app UI is slightly soft. If the listing is
+      pursued, retake at a larger browser window for sharper frames.
+- [ ] Fill in the Privacy and security tab in full; the principles call an incomplete tab a risk signal.
 - [x] Production backend serves `/api/forge/classify` from `fra1` (checked 14 Dec with
       `node forge/scripts/healthcheck.mjs`).
