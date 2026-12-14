@@ -46,3 +46,12 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - questions: none
 - feedback-read: F-003
 - next: PR #80 feedback, then T3
+
+## S-006 · 2026-12-14T20:30Z · task T1 · pr-updated
+- branch: codex/penalty-and-sources
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/80
+- tests: `cd forge && npm test && npm run check:ui` on Linux with the loopback API (394 passed, 0 failed, 0 skipped). `npm run preview` passed.
+- blockers: none
+- questions: none
+- feedback-read: F-003
+- next: T3
