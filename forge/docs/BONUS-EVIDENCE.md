@@ -17,7 +17,7 @@ work item, a page or a work item with its Teamwork Graph context; compare a what
 items; save a result; plan the duties as Jira sub-tasks; export the obligations checklist; publish a finding to Teamwork Graph. The prompt is
 [`prompts/agent.md`](../prompts/agent.md). The agent never decides the law itself: each action calls the
 legal graph, and the agent repeats the verdict, duties and article links it gets back. When a decisive fact is
-missing it asks one question instead of guessing. Measured on the 34-conversation set in
+missing it asks one question instead of guessing. Measured on the 36-conversation set in
 [`eval/conversations.json`](../eval/conversations.json), which CI runs on every pull request.
 
 **Every verdict shows its evidence.** The result quotes the user's own words that triggered it, for example
@@ -46,7 +46,8 @@ rule engine that reads facts, not instructions.
    each with an EUR-Lex link.
 4. Ask "Plan these duties as sub-tasks". Expected: a preview of one sub-task per duty with its due date; after you
    agree, the sub-task keys. Asking again creates none (`create-compliance-plan`).
-5. Follow up with "What changes if we buy this AI instead of building it?". Expected: role deployer, and a
+5. Follow up with "What changes if we buy this AI instead of building it?".
+6. Ask "What would take it out of high-risk?". Expected: the Article 6(3) route is closed for this system, because ranking applicants is profiling, and the answer quotes the words. For a CV format converter, the agent offers the four Article 6(3) tasks, runs the chosen one as a what-if (20 duties → 3: Article 4, 6(4), 49(2)) and gives the caveat. Expected: role deployer, and a
    shorter list of duties (the what-if action).
 
 ## Best App with Atlassian MCP

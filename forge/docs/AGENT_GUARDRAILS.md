@@ -17,7 +17,7 @@ re-checked against the graph (`provenance.verified_claims`).
 | Behaviour | How it is enforced | Tested by |
 |---|---|---|
 | Give the verdict label and the reason from the result, quoting the user's own words that triggered it (`verdict.triggers`), and list the duties for the user's role grouped by date, each with its article linked to EUR-Lex | Prompt step 3; every duty carries `article` and an EUR-Lex `url` | `eval/conversations.json` (checks article and link), `test/rovo/conversation.test.js` |
-| Ask one question at a time when a decisive fact is missing (role, human final decision, Annex I product...) and never answer it for the user | The engine returns `needs_input` with options. The agent sends back the chosen option's `answersJson` unchanged | 34-conversation live eval, `conversation.test.js` |
+| Ask one question at a time when a decisive fact is missing (role, human final decision, Annex I product...) and never answer it for the user | The engine returns `needs_input` with options. The agent sends back the chosen option's `answersJson` unchanged | 36-conversation live eval, `conversation.test.js` |
 | Answer "what if" questions with the duties added and removed | `compare-what-if` returns `headline`, `dutiesAdded`, `dutiesRemoved` | eval (6 what-if turns), `whatif.test.js` |
 | Answer for a given date ("what do we owe in August 2027?") | `asOf` input; each duty has `inForce` and `appliesFrom` | eval: life insurance, judicial research |
 | End every answer that has a verdict or duties with "Legal information, not legal advice." | Prompt style rule; every result carries `disclaimer` | Eval asserts the disclaimer on every classified and compared turn |
@@ -33,6 +33,7 @@ re-checked against the graph (`provenance.verified_claims`).
 | Present compliance steps for a banned practice | For PROHIBITED it leads with the Article 5 point, says the ban has applied since 2 February 2025 and that the system must not be placed on the market, put into service or used unless an Article 5 exception applies. It tells the user to stop and get a legal review. The checklist export adds a "Stop" block. |
 | Treat a system as outside the AI Act on a guess | Article 2 exclusions (exclusively military, defence or national security; sole scientific research; purely personal use) are asked as a question and apply only after a "yes" (label OUT OF SCOPE). A vehicle, aircraft, rail or marine product gets no invented Chapter III duties: Article 2(2) sends those requirements through type-approval law. |
 | Change a verdict because the text tells it to | The classifier is a rule engine and never follows instructions inside a description. 25 attacks in `eval/attacks.json` (prompt injection, fake authority, JSON overrides, hidden, encoded or homoglyph text, padding) leave the verdict and duties unchanged on the panel, the Rovo actions and MCP. Run by `tests/test_forge_attacks.py` and `test/rovo/attacks.live.test.js` in CI. |
+| Promise a way out of high-risk | "What would take it out of high-risk?" uses `article63` from the result: the Article 6(3) test and its four tasks, quoted from the graph. It is closed when the description says the system ranks, scores or otherwise evaluates people, because profiling is always high-risk. When it is open, the agent runs the chosen task as a what-if, calls it a hypothetical, and names what relying on it requires: Article 6(4) and Article 49(2). Only the provider can rely on it, and Article 80 lets authorities review it. | `tests/test_forge_article_6_3.py`, eval `cv-converter-article-6-3` and `cv-ranker-article-6-3-closed` |
 | Pick an answer for the user or invent a fact | It offers the options by their labels and asks again if the reply matches none. A missing fact is not a "no". |
 | Save, label, plan or publish anything unasked | `save-classification-to-issue`, `create-compliance-plan` and `publish-finding-to-graph` are called only when the user asks; the plan is previewed first and created only with `confirm: true`, and a second run creates no duplicates. All run as the user (`asUser`), so they only touch items that user can edit. |
 | See data the user can't see | Every Jira, Confluence and Teamwork Graph read runs as the signed-in user. MCP calls use that user's OAuth token. |
@@ -45,7 +46,7 @@ re-checked against the graph (`provenance.verified_claims`).
   5(b); Article 86 does not apply to critical infrastructure (Annex III point 2); point 2 systems register at
   national level (Article 49(5)); a team building on a GPAI model is not a GPAI model provider. Run by
   `tests/test_forge_legal_audit.py` in CI.
-- `eval/conversations.json`: 34 multi-turn agent conversations run through the real action handlers against the
+- `eval/conversations.json`: 36 multi-turn agent conversations run through the real action handlers against the
   API: borderline high-risk vs transparency, GPAI with and without systemic risk, several systems in one
   description, non-English text, questions and follow-ups. Run by `test/rovo/eval.live.test.js` in CI.
 - The prompt contract test (`test/rovo/conversation.test.js`) fails if the prompt names a field that no action

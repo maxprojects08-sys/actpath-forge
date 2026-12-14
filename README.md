@@ -87,7 +87,7 @@ make judge        # read-only smoke of the legal graph: store hash, layer counts
 node forge/scripts/healthcheck.mjs   # the deployed backend: health, region, one classification, latency
 ```
 
-CI (`.github/workflows/tests.yml`) runs the Forge tests, the UI type check, a 34-conversation agent evaluation and a
+CI (`.github/workflows/tests.yml`) runs the Forge tests, the UI type check, a 36-conversation agent evaluation and a
 53-case legal audit, a 25-attack prompt-injection suite against a local copy of the API, the graph integrity check, ruff and the Python suite on every pull request.
 
 ## Deploy your own copy

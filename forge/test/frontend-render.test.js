@@ -282,3 +282,16 @@ test('the page panel creates the system dossier with the same answers and says w
   assert.match(text(), /Article 11 requires/);
   assert.ok(renderer.root.findAll((n) => n.type === 'Link' && n.props.href === '/wiki/spaces/ENGS/pages/555').length);
 });
+
+test('a high-risk result says whether Article 6(3) could apply, as a hypothetical', async () => {
+  const open = fixture('classified-high-risk');
+  const { text } = await renderWith({ ok: true, pageId: '1', title: 'CV converter', result: open });
+  assert.match(text(), /Could Article 6\(3\) take this out of high-risk\?/);
+  assert.match(text(), /Article 6\(3\)\(d\): Perform a preparatory task/);
+  assert.match(text(), /document the assessment first \(Article 6\(4\)\) and register the system \(Article 49\(2\)\)/);
+  assert.match(text(), /not a finding that the exception applies/);
+  const closed = { ...open, article_6_3: fixture('article-6-3-closed') };
+  const second = await renderWith({ ok: true, pageId: '2', title: 'CV ranking', result: closed });
+  assert.match(second.text(), /Article 6\(3\) exception: not available here/);
+  assert.match(second.text(), /"ranks job applicants"/);
+});
