@@ -10,7 +10,7 @@ import { kvs } from '@forge/kvs';
 export const GENESIS = '0'.repeat(64);
 /** At most this many entries are kept; older ones are dropped and the chain is then verified from `anchor`. */
 export const MAX_ENTRIES = 300;
-const ACTIONS = new Set(['saved', 'edited', 'edit-reverted', 'reviewed', 'review-withdrawn']);
+const ACTIONS = new Set(['saved', 'edited', 'edit-reverted', 'reviewed', 'review-withdrawn', 'dossier']);
 
 let store = { get: (key) => kvs.get(key), set: (key, value) => kvs.set(key, value) };
 /** Replace the store (tests). */

@@ -9,6 +9,7 @@ const ACTION_TEXT = {
   'edit-reverted': 'Edit undone: text matches the save again',
   reviewed: 'Reviewed',
   'review-withdrawn': 'Review withdrawn',
+  dossier: 'System dossier generated',
 };
 const TITLE = {
   intact: 'Decision log verified',
