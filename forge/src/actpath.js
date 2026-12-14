@@ -44,6 +44,7 @@ export const ERROR_CODES = {
   no_duties: { retryable: false },
   is_subtask: { retryable: false },
   no_subtask_type: { retryable: false },
+  plan_item: { retryable: false },
   unknown: { retryable: true },
 };
 

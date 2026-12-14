@@ -154,6 +154,8 @@ class ForgeClassifyRequest(BaseModel):
     annex_iii_points: list[str] | None = Field(default=None, max_length=10)
     answers: dict[str, Any] = Field(default_factory=dict, max_length=40)
     as_of: date | None = None
+    # The compliance plan needs every duty; panels and the agent get the first MAX_DUTIES.
+    all_duties: bool = False
 
     @field_validator("answers")
     @classmethod
@@ -393,7 +395,7 @@ def relevant_basis(legal_basis: list[str], payload: AuditProfilePayload) -> list
 
 
 def compact(screen: dict[str, Any], payload: AuditProfilePayload, facts: dict[str, Any],
-            point_titles: dict[str, dict[str, str]]) -> dict[str, Any]:
+            point_titles: dict[str, dict[str, str]], max_duties: int | None = MAX_DUTIES) -> dict[str, Any]:
     verdict = screen.get("verdict")
     duties = screen.get("duties") or []
     citations: dict[str, str | None] = {}
@@ -423,7 +425,7 @@ def compact(screen: dict[str, Any], payload: AuditProfilePayload, facts: dict[st
             "id": d["id"], "title": d["plain_title"], "summary": d["plain_summary"], "article": d["article"],
             "eurlex_url": d.get("eurlex_url"), "applies_from": d.get("applies_from"),
             "in_force": bool(d.get("in_force_on_as_of")), "verified": bool(d.get("verified")),
-        } for d in duties[:MAX_DUTIES]],
+        } for d in duties[:max_duties]],
         "duty_count": len(duties),
         # Every duty id, also those cut from "duties", so the what-if tool can diff complete sets.
         "duty_ids": [str(d["id"]) for d in duties],
@@ -506,4 +508,5 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
         for row in rows:
             item = dict(row)
             point_titles[str(item["code"])] = {"title": str(item["title"]), "area": str(item["area"] or "")}
-    return section_b(compact(screen, payload, facts, point_titles), text)
+    limit = None if request.all_duties else MAX_DUTIES
+    return section_b(compact(screen, payload, facts, point_titles, limit), text)

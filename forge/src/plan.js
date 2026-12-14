@@ -23,6 +23,26 @@ async function json(response, what) {
 
 const today = () => new Date().toISOString().slice(0, 10);
 
+/** A sub-task the plan created is a task, not an AI system: refuse to classify, save or review it. */
+export function refusePlanItem(issue) {
+  if (!(issue?.labels ?? []).includes(PLAN_LABEL)) return;
+  const parent = issue.parentKey ?? 'its parent work item';
+  throw new ActPathError(`This sub-task is part of the ActPath compliance plan for ${parent}. Run the check on ${parent}.`, 400, 'plan_item');
+}
+
+/**
+ * Classify for the plan with every duty (all_duties). A backend that predates the flag rejects it; then fall back to
+ * the usual list, and the preview says how many duties it covers.
+ */
+export async function classifyForPlan(classify, request) {
+  try {
+    return await classify({ ...request, all_duties: true });
+  } catch (error) {
+    if (error instanceof ActPathError && error.code === 'api_rejected') return classify(request);
+    throw error;
+  }
+}
+
 /** One sub-task per duty of the result, in date order. Pure: no Jira calls. */
 export function planItems(result) {
   if (result?.status !== 'classified') throw new ActPathError('Answer the open question first: the plan needs a verdict.', 400);
@@ -93,6 +113,7 @@ async function subtaskType(projectKey) {
 
 /** What the plan would add: every item, marked with the sub-task that already covers it. */
 export async function previewPlan(issue, result) {
+  refusePlanItem(issue);
   if (issue.isSubtask) throw new ActPathError(`${issue.key} is a sub-task. Run the plan on its parent work item.`, 400, 'is_subtask');
   const items = planItems(result);
   const existing = await existingDuties(issue.key);
@@ -104,6 +125,9 @@ export async function previewPlan(issue, result) {
     items: withState,
     toCreate: withState.filter((i) => !i.existingKey).length,
     alreadyPlanned: withState.filter((i) => i.existingKey).length,
+    dutyCount: Math.max(Number(result.duty_count) || 0, items.length),
+    // Duties the backend did not list (an older backend sends at most 12): run the plan again once it lists them.
+    notListed: Math.max((Number(result.duty_count) || 0) - (result.duties ?? []).length, 0),
   };
 }
 

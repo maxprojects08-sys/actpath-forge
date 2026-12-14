@@ -102,3 +102,27 @@ test('clear errors: sub-task parent, project without sub-tasks, Jira refusal', a
   createReplies = [() => reply(400, { issues: [], errors: [{ status: 400, elementErrors: { errors: { summary: 'Summary is required.' } } }] })];
   await assert.rejects(createPlan(ISSUE, RESULT), /did not create the sub-tasks: Summary is required/);
 });
+
+test('plan sub-tasks are refused as AI systems and point to the parent', async () => {
+  const { refusePlanItem } = await import('../src/plan.js');
+  assert.throws(() => refusePlanItem({ labels: [PLAN_LABEL], parentKey: 'AI-7' }), (e) => e.code === 'plan_item' && /compliance plan for AI-7\. Run the check on AI-7/.test(e.message));
+  assert.doesNotThrow(() => refusePlanItem({ labels: ['aiact-high-risk'] }));
+});
+
+test('the plan asks for every duty and falls back on a backend without the flag', async () => {
+  const { classifyForPlan } = await import('../src/plan.js');
+  const { ActPathError } = await import('../src/actpath.js');
+  const seen = [];
+  const full = await classifyForPlan(async (r) => { seen.push(r); return { ok: 1 }; }, { description: 'x' });
+  assert.deepEqual(seen.at(-1), { description: 'x', all_duties: true });
+  assert.deepEqual(full, { ok: 1 });
+  const old = async (r) => { seen.push(r); if (r.all_duties) throw new ActPathError('Extra inputs are not permitted', 422, 'api_rejected'); return { ok: 2 }; };
+  assert.deepEqual(await classifyForPlan(old, { description: 'x' }), { ok: 2 });
+  assert.deepEqual(seen.at(-1), { description: 'x' });
+});
+
+test('the preview says when the backend listed only part of the duties', async () => {
+  const plan = await previewPlan(ISSUE, { ...RESULT, duty_count: 20 });
+  assert.equal(plan.dutyCount, 20);
+  assert.equal(plan.notListed, 18);
+});

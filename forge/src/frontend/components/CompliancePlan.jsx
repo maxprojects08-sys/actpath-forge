@@ -68,6 +68,9 @@ export function CompliancePlan({ answers, invoke = bridgeInvoke }) {
             {item.existingKey ? <Lozenge appearance="success">{`planned in ${item.existingKey}`}</Lozenge> : null}
           </Inline>
         ))}
+        {plan.notListed ? (
+          <Text size="small" color="color.text.subtle">{`This plan covers ${items.length} of ${plan.dutyCount} duties. Run it again after the next ActPath update to add the other ${plan.notListed}; nothing is duplicated.`}</Text>
+        ) : null}
         <Inline space="space.100">
           {plan.toCreate ? (
             <Button appearance="primary" isDisabled={state.kind === 'creating'} onClick={create}>

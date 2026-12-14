@@ -56,3 +56,4 @@ def test_verdict_quotes_the_words_that_triggered_it() -> None:
     social = SUITE["bases"]["social"]
     result = client.post("/api/forge/classify", json={"description": social["description"], "role": social["role"]}).json()
     assert result["verdict"]["triggers"][0]["provision"].startswith("Article 5")
+
