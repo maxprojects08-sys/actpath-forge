@@ -104,6 +104,8 @@ from the command line. Step-by-step client setup: [docs/MCP.md](docs/MCP.md). Wh
 ## Checks
 
 - `npm test`: unit, handler, render and manifest tests.
+- `verify/verify.html`: open it in a browser and drop an evidence CSV to re-check every decision log offline (same
+  checks as `scripts/verify-evidence.mjs`).
 - `e2e/`: end-to-end checks on an installed site. `node e2e/check-backend.mjs` runs the 11 demo texts against
   the classify endpoint; `node e2e/check-jira.mjs <issueKey>` checks what "Save to work item" wrote;
   [e2e/E2E.md](e2e/E2E.md) is the manual checklist for the panels, the agent, Teamwork Graph and MCP.
