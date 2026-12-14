@@ -20,6 +20,15 @@ export const RISK_STYLES = {
 
 const UNKNOWN_STYLE = { appearance: 'default', tone: 'information', short: 'Not classified', meaning: 'ActPath could not reach a verdict for this description.' };
 
+/**
+ * The label to show for a verdict. ActPath can label a result PROHIBITED while its own words hedge ("Potentially
+ * prohibited practice"); it is then shown as "Possibly prohibited", so no badge claims more than the verdict does.
+ */
+export function displayLabel(label, plainLabel) {
+  const key = String(label ?? '').toUpperCase();
+  return key === 'PROHIBITED' && /potential|possibl|\bmay\b/i.test(String(plainLabel ?? '')) ? 'POSSIBLY PROHIBITED' : (label ?? null);
+}
+
 export function riskStyle(label) {
   if (!label) return { ...UNKNOWN_STYLE, label: null };
   const key = String(label).toUpperCase();
@@ -302,7 +311,13 @@ export function registerSummary(jira, confluence) {
   const counts = {};
   for (const source of [jira, confluence]) {
     if (!source?.ok) continue;
-    for (const [label, n] of Object.entries(source.counts ?? {})) counts[label] = (counts[label] ?? 0) + n;
+    const rows = source.issues ?? source.pages;
+    if (Array.isArray(rows)) {
+      // Count what each row shows, so a hedged PROHIBITED verdict is counted as "Possibly prohibited".
+      for (const row of rows) { const label = displayLabel(row.riskLabel, row.plainLabel) ?? 'unknown'; counts[label] = (counts[label] ?? 0) + 1; }
+    } else {
+      for (const [label, n] of Object.entries(source.counts ?? {})) counts[label] = (counts[label] ?? 0) + n;
+    }
   }
   const order = (label) => { const i = RISK_ORDER.indexOf(label); return i === -1 ? RISK_ORDER.length : i; };
   const levels = Object.keys(counts).filter((l) => l !== 'unknown').sort((a, b) => order(a) - order(b))

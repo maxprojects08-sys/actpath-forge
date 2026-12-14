@@ -71,6 +71,9 @@ test('the byline shows the saved verdict and falls back to the default title on 
   const broken = await bylineProperties({ extension: { content: { id: '5' } } }, async () => { throw new Error('down'); });
   assert.equal(broken.title, 'EU AI Act check');
   assert.equal((await bylineProperties({}, fake.request)).title, 'EU AI Act check');
+
+  assert.equal(bylineFor({ riskLabel: 'PROHIBITED', plainLabel: 'Potentially prohibited practice — Article 5' }).title, 'AI Act: Possibly prohibited');
+  assert.equal(bylineFor({ riskLabel: 'PROHIBITED', plainLabel: 'Prohibited practice' }).title, 'AI Act: Prohibited');
 });
 
 test('the register finds labelled pages with CQL and reads each saved result', async () => {

@@ -1,14 +1,11 @@
 import React from 'react';
 import { Heading, Inline, Lozenge, Stack, Text } from '@forge/react';
-import { riskStyle } from './model.js';
+import { displayLabel, riskStyle } from './model.js';
 
 /** Verdict header: a bold lozenge with the label as text (never colour alone), the plain label and what it means. */
 /** @param {{ verdict: any, headingLevel?: 'h2' | 'h3' | 'h4' }} props */
 export function RiskBadge({ verdict, headingLevel = 'h2' }) {
-  // ActPath can label a result PROHIBITED while its own words hedge ("Potentially prohibited practice"). The badge
-  // then says "Possibly prohibited", so it never claims more than the verdict does.
-  const hedged = String(verdict?.label ?? '').toUpperCase() === 'PROHIBITED' && /potential|possibl/i.test(String(verdict?.plain_label ?? ''));
-  const style = riskStyle(hedged ? 'POSSIBLY PROHIBITED' : verdict?.label);
+  const style = riskStyle(displayLabel(verdict?.label, verdict?.plain_label));
   return (
     <Stack space="space.075">
       <Inline space="space.100" alignBlock="center" shouldWrap>
@@ -25,7 +22,8 @@ export function RiskBadge({ verdict, headingLevel = 'h2' }) {
 }
 
 /** Small inline version for list rows and bylines. */
-export function RiskLozenge({ label }) {
-  const style = riskStyle(label);
+/** @param {{ label: any, plainLabel?: any }} props */
+export function RiskLozenge({ label, plainLabel }) {
+  const style = riskStyle(displayLabel(label, plainLabel));
   return <Lozenge appearance={style.appearance} isBold>{style.short}</Lozenge>;
 }
