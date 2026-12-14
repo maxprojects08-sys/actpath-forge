@@ -23,6 +23,7 @@ export const COLUMNS = [
   'Source', 'Key or page id', 'Name', 'Link', 'Risk level', 'Verdict', 'Role', 'Annex III points', 'Articles',
   'Duties', 'Next duties start', 'Checked on', 'Edited since saved', 'Re-check of the new text',
   'Human review', 'Reviewed on', 'Independent reviewer', 'Text fingerprint (SHA-256)', 'Decision log entries', 'Decision log check', 'Latest log hash',
+  'Decision log (JSON)',
 ];
 
 /** A CSV cell: quoted when needed, and text that a spreadsheet would run as a formula is prefixed with '. */
@@ -47,9 +48,14 @@ export function reviewCells(review) {
   return [REVIEW_STATE[review.state] ?? review.state, review.reviewedAt ? String(review.reviewedAt).slice(0, 10) : '', review.state === 'unreviewed' ? '' : independent];
 }
 
+/**
+ * The log columns. The full chain goes in as JSON (anchor and entries: times, actions, verdicts, fingerprints and
+ * hashes, no names), so `node scripts/verify-evidence.mjs <file>.csv` can re-check it without Jira or this app.
+ */
 function logSummary(log, saved) {
   const check = verifyDecisions(log, saved, null);
-  return [check.count, LOG_STATE[check.status] ?? check.status, check.head];
+  const chain = log?.entries?.length ? JSON.stringify({ anchor: log.anchor ?? null, entries: log.entries }) : '';
+  return [check.count, LOG_STATE[check.status] ?? check.status, check.head, chain];
 }
 
 /** Rows for every item in a register load ({ jira, confluence } as registerList returns them). */

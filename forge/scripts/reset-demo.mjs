@@ -155,7 +155,15 @@ async function main(argv) {
       console.log(`${verb} ${key}: review`);
       if (send) await call(`/rest/api/3/issue/${key}/properties/${REVIEW_PROPERTY}`, { method: 'DELETE' });
     }
-    savedIssues[key] = (await call(`/rest/api/3/issue/${key}/properties/${JIRA_PROPERTY}`, {}, { allow404: true }))?.value?.riskLabel;
+    const kept = (await call(`/rest/api/3/issue/${key}/properties/${JIRA_PROPERTY}`, {}, { allow404: true }))?.value;
+    // With the review gone, the searchable review state (aiActReview) goes back to "needed".
+    if (kept && ['current', 'stale'].includes(kept.reviewState)) {
+      changes += 1;
+      console.log(`${verb} ${key}: review state ${kept.reviewState}`);
+      const reviewState = ['HIGH-RISK', 'PROHIBITED'].includes(kept.riskLabel) ? 'needed' : 'not-required';
+      if (send) await call(`/rest/api/3/issue/${key}/properties/${JIRA_PROPERTY}`, { method: 'PUT', body: JSON.stringify({ ...kept, reviewState }) });
+    }
+    savedIssues[key] = kept?.riskLabel;
   }
   const savedPages = {};
   for (const id of Object.keys(DEMO.keepPages)) {

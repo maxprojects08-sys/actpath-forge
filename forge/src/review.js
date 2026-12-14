@@ -66,6 +66,18 @@ export function reviewStatus({ saved, review, currentHash }) {
   return { state: 'reviewed' };
 }
 
+/**
+ * The review state as stored on the saved result for JQL (aiActReview): current (a valid review), stale (reviewed,
+ * then the text or verdict changed), needed (HIGH-RISK or PROHIBITED, not reviewed) or not-required.
+ */
+export function reviewIndex(saved, review, currentHash) {
+  if (!saved?.riskLabel) return null;
+  const { state } = reviewStatus({ saved, review, currentHash });
+  if (state === 'reviewed') return 'current';
+  if (state === 'stale') return 'stale';
+  return GATED.has(String(saved.riskLabel).toUpperCase()) ? 'needed' : 'not-required';
+}
+
 const ARTICLES = {
   PROHIBITED: 'Article 5 bans this practice unless a narrow exception applies',
   'HIGH-RISK': 'Articles 14 and 26 require human oversight',

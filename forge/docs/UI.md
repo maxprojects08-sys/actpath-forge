@@ -96,7 +96,12 @@ whether the reviewer was independent; never who), the text fingerprint and the d
 Verified / Saved result differs from the log / Log altered, latest hash). The file is built as the current user, so
 it lists only what they can see. It is kept in app storage under a random 48-character token for 10 minutes and
 served by a web trigger as a download (`Content-Disposition: attachment`). Cells that a spreadsheet would run as a
-formula are prefixed with `'`.
+formula are prefixed with `'`. The last column holds each item's full decision log as JSON (anchor and entries, no
+names), so `node scripts/verify-evidence.mjs <file>.csv` can re-check the chain without Jira or the app.
+
+The register also tags HIGH-RISK and PROHIBITED rows with their human review state (Needs review, Reviewed, Review out
+of date), and the saved issue property indexes it for JQL as `aiActReview` (`current`, `stale`, `needed`,
+`not-required`): `aiActRisk = "HIGH-RISK" AND aiActReview != "current"`.
 
 The **Law timeline** lists every date on which the saved systems' duties apply, with the systems and the number
 of duties that start that day. **Show the register as of** picks a day and recounts the systems and duties that

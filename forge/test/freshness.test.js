@@ -205,3 +205,27 @@ test('register review summary: an edit the trigger saw makes a review out of dat
   assert.deepEqual(reviewSummary({ riskLabel: 'HIGH-RISK', textHash: 'h1' }, null), { state: 'unreviewed', reviewedAt: null, independent: null });
   assert.ok(!('reviewer' in reviewSummary({ riskLabel: 'HIGH-RISK', textHash: 'h1' }, { ...review, reviewer: 'acc-1' })));
 });
+
+test('searchable review state: an edit makes a valid review stale, and undoing the edit restores it', async () => {
+  const { reviewIndex } = await import('../src/review.js');
+  const saved = { riskLabel: 'HIGH-RISK', textHash: textHash(OLD) };
+  const review = { reviewedAt: '2026-12-14T11:00:00Z', riskLabel: 'HIGH-RISK', textHash: textHash(OLD), independent: true };
+  assert.equal(reviewIndex(saved, review, textHash(OLD)), 'current');
+  assert.equal(reviewIndex(saved, null, textHash(OLD)), 'needed');
+  assert.equal(reviewIndex({ riskLabel: 'MINIMAL' }, null, 'x'), 'not-required');
+  assert.equal(reviewIndex(saved, review, 'other'), 'stale');
+
+  let written = null;
+  jiraRoutes['GET /rest/api/3/issue/AI-7/properties/actpath-classification'] = () => reply(200, { value: { ...saved, reviewState: 'current' } });
+  jiraRoutes['GET /rest/api/3/issue/AI-7/properties/actpath-review'] = () => reply(200, { value: review });
+  jiraRoutes['GET /rest/api/3/issue/AI-7'] = () => reply(200, issueWith('Now we only sort CVs by date.'));
+  jiraRoutes['PUT /rest/api/3/issue/AI-7/properties/actpath-classification'] = (body) => { written = body; return reply(200); };
+  await onIssueUpdated({ issue: { key: 'AI-7', id: '10007' }, changelog: { items: [{ fieldId: 'description' }] } });
+  assert.equal(written.reviewState, 'stale');
+
+  jiraRoutes['GET /rest/api/3/issue/AI-7/properties/actpath-classification'] = () => reply(200, { value: written });
+  jiraRoutes['GET /rest/api/3/issue/AI-7'] = () => reply(200, issueWith('We use a vendor AI that ranks job applicants.'));
+  await onIssueUpdated({ issue: { key: 'AI-7', id: '10007' }, changelog: { items: [{ fieldId: 'description' }] } });
+  assert.equal(written.stale, false);
+  assert.equal(written.reviewState, 'current');
+});

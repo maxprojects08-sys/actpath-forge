@@ -4,7 +4,8 @@
 // changes a recorded decision on its own, it only says that the decision may be out of date.
 import { buildRequest, classify } from './actpath.js';
 import { isStale, textHash } from './integrity.js';
-import { asAppJira, readIssue, readSavedResult, writeSavedResult } from './jira.js';
+import { asAppJira, readIssue, readReviewRecord, readSavedResult, writeSavedResult } from './jira.js';
+import { reviewIndex } from './review.js';
 import { readPage } from './confluence.js';
 import { readPageProperty, writePageProperty } from './confluenceSave.js';
 import api from '@forge/api';
@@ -79,8 +80,10 @@ export async function onIssueUpdated(event, deps = {}) {
     const saved = await readSavedResult(key, request);
     if (!saved) return { done: false, reason: 'no saved result' };
     const issue = await readIssue(key, request);
-    const next = await nextSavedValue(saved, issue.text, deps);
+    let next = await nextSavedValue(saved, issue.text, deps);
     if (!next) return { done: false, reason: 'up to date' };
+    // Keep the searchable review state (aiActReview) in step: an edit makes a review stale, undoing it restores it.
+    next = { ...next, reviewState: reviewIndex(next, await readReviewRecord(key, request), textHash(issue.text)) };
     await writeSavedResult(key, next, request);
     await recordDecision('issue', issue.id ?? event.issue.id, editDecision(next));
     return { done: true, key, stale: next.stale, recheck: next.recheck };

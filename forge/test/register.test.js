@@ -212,3 +212,17 @@ test('the register shows the law timeline and recounts when another day is chose
   assert.match(text(), /\b8\b/);
   assert.match(text(), /No later date in the saved results/);
 });
+
+test('register rows show the human review state for gated verdicts', async () => {
+  const j = { ...jira, issues: [
+    { key: 'AI-1', summary: 'CV ranking', riskLabel: 'HIGH-RISK', review: { state: 'unreviewed' } },
+    { key: 'AI-4', summary: 'Exam proctoring', riskLabel: 'HIGH-RISK', stale: true, review: { state: 'stale' } },
+    { key: 'AI-2', summary: 'Spam filter', riskLabel: 'MINIMAL', review: { state: 'unreviewed' } },
+  ] };
+  const { r } = await render(() => ({ ok: true, jira: j, confluence }));
+  const tags = r.root.findAll((n) => n.type === 'Lozenge').map((n) => textOf(n.children));
+  assert.ok(tags.includes('Needs review'));
+  assert.ok(tags.includes('Review out of date'));
+  assert.ok(tags.includes('Edited since'));
+  assert.equal(tags.filter((t) => t === 'Needs review').length, 1, 'a minimal-risk item does not ask for a review');
+});
