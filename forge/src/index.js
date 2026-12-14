@@ -21,6 +21,8 @@ function failure(error) {
 
 /** For the panels: the same error, plus a code and whether retrying can help, so the panel picks the right words. */
 function panelFailure(error, action = 'check') {
+  // The user has not granted the app access yet: let the error through, so Atlassian shows its "Allow access" prompt.
+  if (needsConsent(error)) throw error;
   const code = error instanceof ActPathError ? error.code : 'unknown';
   const out = { ok: false, ...failure(error), code, retryable: ERROR_CODES[code]?.retryable ?? true };
   if (code === 'unknown' && action === 'save') out.error = 'Something went wrong while saving the result. Nothing may have been saved. Try again in a moment.';
@@ -203,6 +205,11 @@ export function registerLinks(localId) {
   if (!match) return { jira: null, confluence: null };
   const [, appId, envId] = match;
   return { jira: `/jira/apps/${appId}/${envId}`, confluence: `/wiki/apps/${appId}/${envId}/ai-act-register` };
+}
+
+/** Forge's NeedsAuthenticationError: the user must allow the app before it can act as them. */
+function needsConsent(error) {
+  return error?.name === 'NEEDS_AUTHENTICATION_ERR';
 }
 
 /** Forge refuses user calls to the other product (consent or token errors): send the user to that product's register. */

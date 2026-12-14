@@ -104,6 +104,7 @@ test('every requested scope is used by the app code', async () => {
     'read:label:confluence': /labels/,
     'write:label:confluence': /\/label/,
     'storage:app': /@forge\/kvs|storage\./,
+    'search:confluence': /\/wiki\/rest\/api\/search/,
   };
   for (const scope of manifest.permissions.scopes) {
     if (scope.includes(':graph:') || scope.endsWith(':object:jira')) {

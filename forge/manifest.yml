@@ -444,6 +444,8 @@ permissions:
     - write:page:confluence
     - read:label:confluence
     - write:label:confluence
+    # CQL search (/wiki/rest/api/search) for the AI Act register's page list. It has no granular scope.
+    - search:confluence
     - read:graph:issue:jira
     - read:graph:issue-comment:jira
     - read:graph:goal:atlassian
