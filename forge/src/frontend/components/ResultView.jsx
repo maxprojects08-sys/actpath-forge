@@ -1,13 +1,13 @@
 import React from 'react';
-import { Box, Button, Inline, Stack, Text, xcss } from '@forge/react';
+import { Box, Button, Inline, SectionMessage, Stack, Text, xcss } from '@forge/react';
 import { RiskBadge } from './RiskBadge.jsx';
 import { DutyList } from './DutyList.jsx';
 import { Citations } from './Citations.jsx';
 import { UnderstoodList } from './UnderstoodList.jsx';
 import { QuestionCard } from './QuestionCard.jsx';
 import { ProvenanceFooter } from './ProvenanceFooter.jsx';
-import { EmptyPageState, ErrorState, LoadingState, NoVerdictState } from './States.jsx';
-import { answeredSummary, deadlineSentence } from './model.js';
+import { EmptyPageState, ErrorState, LoadingState, NoVerdictState, NotAiState, Notices } from './States.jsx';
+import { answeredSummary, deadlineSentence, isProhibited } from './model.js';
 
 const deadlineStyle = xcss({
   backgroundColor: 'color.background.warning',
@@ -44,6 +44,11 @@ export function ClassifiedResult({ result, answers, onStartOver, onRecheck, extr
   return (
     <Stack space="space.250">
       <RiskBadge verdict={result.verdict} />
+      {isProhibited(result.verdict?.label) ? (
+        <SectionMessage appearance="error" title="Do not use this practice in the EU" testId="actpath-prohibited">
+          <Text>Article 5 of the AI Act bans this practice in the EU. The ban applies since 2 February 2025. Stop or redesign the system before anyone uses it, and get legal advice.</Text>
+        </SectionMessage>
+      ) : null}
       {deadline ? (
         <Box xcss={deadlineStyle}>
           <Text>{`Next date: ${deadline}`}</Text>
@@ -72,15 +77,22 @@ export function ClassifiedResult({ result, answers, onStartOver, onRecheck, extr
  * @param {{ state: any, kind?: 'page' | 'issue', extraActions?: any, loadingDetail?: string }} props
  */
 export function ClassificationView({ state, kind = 'page', extraActions, loadingDetail }) {
-  const { view, answers, answer, retry, startOver, loading } = state;
+  const { view, answers, answer, retry, startOver, checkAnyway, loading } = state;
+  const body = renderView();
+  const notices = view.notices?.length ? <Notices notices={view.notices} /> : null;
+  return notices ? <Stack space="space.200">{notices}{body}</Stack> : body;
+
+  function renderView() {
   switch (view.kind) {
     case 'idle':
     case 'loading':
       return <LoadingState detail={loadingDetail ?? `Reading this ${kind === 'issue' ? 'work item' : 'page'} and checking it against the legal graph. The first check can take a few seconds.`} />;
     case 'empty':
       return <EmptyPageState kind={kind} onRetry={retry} />;
+    case 'not-ai':
+      return <NotAiState kind={kind} message={view.message} onCheckAnyway={checkAnyway} />;
     case 'error':
-      return <ErrorState message={view.message} retryable={view.retryable} onRetry={retry} />;
+      return <ErrorState title={view.title} message={view.message} retryable={view.retryable} onRetry={retry} />;
     case 'question':
       return (
         <Stack space="space.250">
@@ -105,5 +117,6 @@ export function ClassificationView({ state, kind = 'page', extraActions, loading
       );
     default:
       return <ErrorState message="Unexpected state." onRetry={retry} />;
+  }
   }
 }

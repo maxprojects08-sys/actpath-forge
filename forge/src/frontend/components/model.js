@@ -203,27 +203,73 @@ export function answeredSummary(answers) {
 /** Which screen to show for a resolver error: an empty page is not a failure, it is an empty state. */
 export function errorKind(message) {
   const text = String(message ?? '').toLowerCase();
-  if (/no (summary or description|text) to read/.test(text)) return 'empty';
+  if (/no (summary or description|text|description) to read/.test(text)) return 'empty';
   if (/did not answer in time|could not reach|http 5\d\d|try again/.test(text)) return 'retryable';
   return 'error';
 }
 
+/** Titles for the error box, by the error code the resolver sends (see ERROR_CODES in src/actpath.js). */
+export const ERROR_TITLES = {
+  api_not_found: 'The ActPath service is unavailable',
+  api_server: 'The ActPath service had a problem',
+  api_timeout: 'The ActPath service is taking too long',
+  api_network: 'Forge could not reach the ActPath service',
+  api_auth: 'The ActPath service refused the request',
+  api_rejected: 'The ActPath service could not use this text',
+  invalid_input: 'Something in the request needs fixing',
+  empty_input: 'Nothing to check yet',
+  no_ai_described: 'No AI system described',
+  not_found: 'Not found, or no permission to see it',
+  forbidden: 'You do not have permission',
+  site_error: 'Atlassian did not answer',
+  forge_timeout: 'The check took too long',
+  forge_auth: 'Access needs your approval',
+  forge_error: 'The panel could not run the check',
+  unknown: 'ActPath could not check this',
+};
+
+/**
+ * A rejected invoke() never reached the resolver's own error handling: Forge stopped the function (25 s limit),
+ * the user has not granted the app access yet, or the bridge failed. Turn it into a normal error response.
+ */
+export function bridgeErrorResponse(error) {
+  const text = String(error?.message ?? error ?? '');
+  if (/timed? ?out|timeout|took too long/i.test(text)) {
+    return { ok: false, code: 'forge_timeout', retryable: true, error: 'Forge stopped the check after 25 seconds, usually because the ActPath service was starting up. Try again: the second check is normally fast.' };
+  }
+  if (/\b40[13]\b|unauthori[sz]ed|forbidden|consent|permission|authenticat/i.test(text)) {
+    return { ok: false, code: 'forge_auth', retryable: true, error: 'This app needs your permission before it can read the content. Allow access when Atlassian asks, then try again.' };
+  }
+  return { ok: false, code: 'forge_error', retryable: true, error: 'The panel could not run the check in Forge. Reload the page and try again.' };
+}
+
 /**
  * Turn a resolver response ({ok, result} or {ok:false, error}) into one UI state:
- * idle | loading | empty | error | question | result | no-verdict.
+ * idle | loading | empty | not-ai | error | question | result | no-verdict. Successful states carry `notices`
+ * (for example 'non_english') for a banner above the result.
  */
 export function viewState(response) {
   if (!response) return { kind: 'idle' };
   if (response.ok === false || response.status === 'error') {
     const message = response.error || 'Something went wrong while checking this against the EU AI Act.';
+    if (response.code === 'no_ai_described') return { kind: 'not-ai', message };
     const kind = errorKind(message);
-    return { kind: kind === 'empty' ? 'empty' : 'error', message, retryable: kind !== 'empty' };
+    if (kind === 'empty' || response.code === 'empty_input') return { kind: 'empty', message, retryable: false };
+    const code = response.code && ERROR_TITLES[response.code] ? response.code : 'unknown';
+    const retryable = typeof response.retryable === 'boolean' ? response.retryable : kind === 'retryable' || code === 'unknown';
+    return { kind: 'error', message, code, title: ERROR_TITLES[code], retryable };
   }
   const result = response.result ?? response;
-  if (result.status === 'needs_input' && result.question) return { kind: 'question', result };
-  if (result.status === 'classified' && !result.verdict) return { kind: 'no-verdict', result };
-  if (result.status === 'classified') return { kind: 'result', result };
+  const notices = Array.isArray(response.notices) ? response.notices : [];
+  if (result.status === 'needs_input' && result.question) return { kind: 'question', result, notices };
+  if (result.status === 'classified' && !result.verdict) return { kind: 'no-verdict', result, notices };
+  if (result.status === 'classified') return { kind: 'result', result, notices };
   return { kind: 'error', message: 'ActPath returned an answer this panel does not understand.', retryable: true };
+}
+
+/** True for verdicts that mean the practice is (or may be) banned under Article 5. */
+export function isProhibited(label) {
+  return /PROHIBITED/.test(String(label ?? '').toUpperCase());
 }
 
 /** Risk levels in the order the register lists them: most serious first. */
@@ -251,4 +297,26 @@ export function sortRegisterRows(rows) {
   const order = (label) => { const i = RISK_ORDER.indexOf(label); return i === -1 ? RISK_ORDER.length : i; };
   return [...(rows ?? [])].sort((a, b) => order(a.riskLabel) - order(b.riskLabel)
     || String(a.nextDeadline ?? '9999').localeCompare(String(b.nextDeadline ?? '9999')));
+}
+
+/** Position of a risk level in RISK_ORDER (unknown labels last), used as the table's sort value. */
+export function riskRank(label) {
+  const i = RISK_ORDER.indexOf(label);
+  return i === -1 ? RISK_ORDER.length : i;
+}
+
+/** Register rows whose name (key, summary or page title) contains the search text, case-insensitive. */
+export function filterRegisterRows(rows, query) {
+  const q = String(query ?? '').trim().toLowerCase();
+  if (!q) return rows ?? [];
+  return (rows ?? []).filter((row) => [row.key, row.summary, row.title].some((v) => String(v ?? '').toLowerCase().includes(q)));
+}
+
+/**
+ * Where the same list opens in the product's own search, which also exports to CSV and Excel
+ * (Jira issue search: Export; Confluence search: filters). Relative to the site.
+ */
+export function productSearchUrl(kind, query) {
+  if (!query) return null;
+  return kind === 'issue' ? `/issues/?jql=${encodeURIComponent(query)}` : `/wiki/search?cql=${encodeURIComponent(query)}`;
 }

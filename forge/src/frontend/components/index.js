@@ -5,7 +5,7 @@ export { Citations } from './Citations.jsx';
 export { UnderstoodList } from './UnderstoodList.jsx';
 export { QuestionCard } from './QuestionCard.jsx';
 export { ProvenanceFooter } from './ProvenanceFooter.jsx';
-export { LoadingState, ErrorState, EmptyPageState, NoVerdictState } from './States.jsx';
+export { LoadingState, ErrorState, EmptyPageState, NoVerdictState, NotAiState, Notices } from './States.jsx';
 export { ClassificationView, ClassifiedResult } from './ResultView.jsx';
 export { SaveResult } from './SaveResult.jsx';
 export { GraphContext } from './GraphContext.jsx';

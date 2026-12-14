@@ -113,6 +113,15 @@ test('saveResult writes the property, swaps the aiact label and comments', async
   assert.equal(comment.body.body.type, 'doc');
 });
 
+test('saveResult accepts the empty body Jira sends when an issue property is created', async () => {
+  // Live Jira answers PUT .../properties/... with 201 and no body; parsing it as JSON failed every first save.
+  const empty = (status) => ({ ok: true, status, text: async () => '', json: async () => { throw new SyntaxError('Unexpected end of JSON input'); } });
+  jiraRoutes['PUT /rest/api/3/issue/AI-7/properties/actpath-classification'] = () => empty(201);
+  jiraRoutes['POST /rest/api/3/issue/AI-7/comment'] = () => ({ ok: true, status: 201, text: async () => '{"id":"77"}' });
+  const saved = await saveResult({ key: 'AI-7', labels: ['aiact-high-risk'] }, classified(), {});
+  assert.equal(saved.commentId, '77');
+});
+
 test('saveResult skips the label update when the label is already right', async () => {
   jiraRoutes['PUT /rest/api/3/issue/AI-7/properties/actpath-classification'] = () => reply(200, {});
   jiraRoutes['POST /rest/api/3/issue/AI-7/comment'] = () => reply(201, { id: '1' });
@@ -213,4 +222,84 @@ test('resolver classifies the issue in the panel context and rejects other conte
   const bad = await defs.classifyIssue({ payload: {}, context: { extension: {} } });
   assert.equal(bad.ok, false);
   assert.match(bad.error, /Open a work item/);
+});
+
+// ---- Error codes: the panel tells a missing backend, a slow one, a broken one and a refused one apart ----------
+
+test('ActPath API failures carry a code the panel can explain, and only transient ones are retried', async () => {
+  const cases = [
+    [() => reply(404, undefined), 'api_not_found', true, /HTTP 404/, 1],
+    [() => reply(500, { error: { message: 'boom' } }), 'api_server', true, /HTTP 500/, 2],
+    [() => reply(401, undefined), 'api_auth', false, /HTTP 401/, 1],
+    [() => reply(429, undefined), 'api_server', true, /busy/, 1],
+    [() => reply(422, { error: { message: 'Describe the system in more words.' } }), 'api_rejected', false, /more words/, 1],
+    [() => { throw new TypeError('fetch failed'); }, 'api_network', true, /could not connect/, 2],
+    [() => { throw Object.assign(new Error('aborted'), { name: 'AbortError' }); }, 'api_timeout', true, /did not answer within/, 2],
+  ];
+  for (const [answer, code, retryable, message, attempts] of cases) {
+    calls.length = 0;
+    fetchReply = answer;
+    const out = await handlers.resolver.classifyIssue({ payload: {}, context: { extension: { issue: { key: 'AI-7' } } } });
+    assert.equal(out.ok, false, code);
+    assert.equal(out.code, code);
+    assert.equal(out.retryable, retryable, code);
+    assert.match(out.error, message);
+    assert.equal(calls.filter((c) => c.product === 'actpath').length, attempts, `${code} attempts`);
+  }
+});
+
+test('Jira and Confluence failures keep their own codes, separate from the ActPath API', async () => {
+  const missing = await handlers.resolver.classifyIssue({ payload: {}, context: { extension: { issue: { key: 'AI-404' } } } });
+  assert.deepEqual([missing.code, missing.retryable], ['not_found', false]);
+  const noContext = await handlers.resolver.classifyIssue({ payload: {}, context: { extension: {} } });
+  assert.equal(noContext.code, 'invalid_input');
+  // The agent actions keep their plain { status, error } shape.
+  assert.deepEqual(Object.keys(await handlers.classifyJiraIssue({})), ['status', 'error']);
+});
+
+test('an unexpected failure while saving says saving, not checking', async () => {
+  jiraRoutes['PUT /rest/api/3/issue/AI-7/properties/actpath-classification'] = () => { throw new Error('boom'); };
+  fetchReply = () => reply(200, classified());
+  const out = await handlers.resolver.saveIssue({ payload: { role: 'deployer' }, context: { extension: { issue: { key: 'AI-7' } } } });
+  assert.equal(out.ok, false);
+  assert.match(out.error, /while saving/);
+  assert.equal(out.code, 'unknown');
+});
+
+// ---- Screening: no verdict for an empty description or a ticket that is not about AI --------------------------
+
+test('panel checks refuse an empty description and text that does not describe AI, unless the user forces it', async () => {
+  fetchReply = () => reply(200, classified('MINIMAL'));
+  const ctx = (key) => ({ extension: { issue: { key } } });
+  jiraRoutes['GET /rest/api/3/issue/AI-20'] = () => reply(200, { key: 'AI-20', fields: { summary: 'New hiring tool', description: null, labels: [] } });
+  const empty = await handlers.resolver.classifyIssue({ payload: {}, context: ctx('AI-20') });
+  assert.deepEqual([empty.ok, empty.code, empty.retryable], [false, 'empty_input', false]);
+  assert.match(empty.error, /no description/);
+
+  jiraRoutes['GET /rest/api/3/issue/AI-21'] = () => reply(200, { key: 'AI-21', fields: { summary: 'Fix the login button colour', description: adf('The button on the settings page is the wrong shade of blue.'), labels: [] } });
+  calls.length = 0;
+  const notAi = await handlers.resolver.classifyIssue({ payload: {}, context: ctx('AI-21') });
+  assert.deepEqual([notAi.ok, notAi.code], [false, 'no_ai_described']);
+  assert.equal(calls.filter((c) => c.product === 'actpath').length, 0, 'nothing sent to ActPath');
+  const forced = await handlers.resolver.classifyIssue({ payload: { force: true }, context: ctx('AI-21') });
+  assert.equal(forced.ok, true);
+  assert.deepEqual(forced.notices, []);
+});
+
+test('non-English text is still checked, with a notice for the panel', async () => {
+  fetchReply = () => reply(200, classified('PROHIBITED'));
+  jiraRoutes['GET /rest/api/3/issue/AI-22'] = () => reply(200, { key: 'AI-22', fields: { summary: 'Monitor d\'emocions', description: adf('Volem una IA que reconeix les emocions dels treballadors amb la càmera durant la jornada per detectar estrès i avisar els caps d\'equip cada setmana.'), labels: [] } });
+  const out = await handlers.resolver.classifyIssue({ payload: {}, context: { extension: { issue: { key: 'AI-22' } } } });
+  assert.equal(out.ok, true);
+  assert.deepEqual(out.notices, ['non_english']);
+});
+
+test('registerLinks reads the app and environment from the module localId', () => {
+  const app = 'fd6b7919-80d6-43ce-a303-01f0496311c2';
+  const env = '20d03d6a-b29e-4a2c-b486-6f3c2369ca39';
+  assert.deepEqual(handlers.registerLinks(`ari:cloud:ecosystem::extension/${app}/${env}/static/actpath-register`), {
+    jira: `/jira/apps/${app}/${env}`,
+    confluence: `/wiki/apps/${app}/${env}/ai-act-register`,
+  });
+  assert.deepEqual(handlers.registerLinks(undefined), { jira: null, confluence: null });
 });

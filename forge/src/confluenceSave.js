@@ -25,7 +25,11 @@ async function json(response, what) {
   if (response.status === 404) throw new ActPathError(`${what}: not found, or you do not have permission.`, 404);
   if (response.status === 401 || response.status === 403) throw new ActPathError(`You do not have permission to ${what.toLowerCase()}.`, 403);
   if (!response.ok) throw new ActPathError(`Confluence returned HTTP ${response.status} (${what.toLowerCase()}).`, response.status);
-  return response.status === 204 ? null : response.json();
+  if (response.status === 204) return null;
+  // Some writes (issue property PUT: 200/201) answer with an empty body, so parse only what is there.
+  if (typeof response.text !== 'function') return response.json();
+  const text = await response.text();
+  return text ? JSON.parse(text) : null;
 }
 
 /** What is stored on the page: the same fields as the Jira issue property, plus the page title it was read from. */

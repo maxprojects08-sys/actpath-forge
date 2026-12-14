@@ -1,11 +1,14 @@
 // Forge entry points: the UI resolver for the Jira and Confluence panels, and one handler per Rovo/MCP action.
 import * as resolverModule from '@forge/resolver';
-import { ActPathError, userInputs, buildRequest, classify, forAgent, warmUp } from './actpath.js';
+import { ActPathError, ERROR_CODES, userInputs, buildRequest, classify, forAgent, warmUp } from './actpath.js';
 import { listClassified, readIssue, readSavedResult, saveResult } from './jira.js';
 import { panelClassifyWithGraph, panelGraphContext, panelPublishFinding, panelWithdrawFinding } from './twg/index.js';
 import { readPage } from './confluence.js';
+import { mentionsAiSystem, screeningNotices } from './screening.js';
 import { bylineProperties, listClassifiedPages, readSavedPageResult, savePageResult } from './confluenceSave.js';
 import { makeCompareWhatIf } from './rovo/whatif.js';
+import { makeExportChecklist } from './rovo/checklist.js';
+
 
 function failure(error) {
   const known = error instanceof ActPathError;
@@ -14,6 +17,29 @@ function failure(error) {
     status: 'error',
     error: known ? error.message : 'Something went wrong while checking this against the EU AI Act. Try again in a moment.',
   };
+}
+
+/** For the panels: the same error, plus a code and whether retrying can help, so the panel picks the right words. */
+function panelFailure(error, action = 'check') {
+  const code = error instanceof ActPathError ? error.code : 'unknown';
+  const out = { ok: false, ...failure(error), code, retryable: ERROR_CODES[code]?.retryable ?? true };
+  if (code === 'unknown' && action === 'save') out.error = 'Something went wrong while saving the result. Nothing may have been saved. Try again in a moment.';
+  return out;
+}
+
+/**
+ * Checks before a panel sends text to ActPath, so a panel never shows a confident verdict for text that is not an AI
+ * system description: no description at all, or nothing that sounds like AI (the user can still say "check anyway").
+ * Returns notices for the panel, such as non-English text.
+ */
+function screenForPanel(thing, body, text, payload) {
+  if (!String(body ?? '').trim()) {
+    throw new ActPathError(`This ${thing} has no description to read yet. Describe the AI system: what it does, who uses it and on whom.`, 400, 'empty_input');
+  }
+  if (payload?.force !== true && !mentionsAiSystem(text)) {
+    throw new ActPathError(`This ${thing} does not seem to describe an AI system, so there is nothing to check under the AI Act. If it does use AI, check it anyway or add what the AI does.`, 400, 'no_ai_described');
+  }
+  return screeningNotices(text);
 }
 
 const issueKeyFrom = (payload) => payload?.issueKey || payload?.context?.jira?.issueKey || payload?.context?.jira?.issue?.key;
@@ -83,6 +109,14 @@ export async function compareWhatIf(payload) {
   } catch (error) { return failure(error); }
 }
 
+const runExportChecklist = makeExportChecklist({ classify, readIssue, readPage });
+
+export async function exportObligationsChecklist(payload) {
+  try {
+    return await runExportChecklist(payload ?? {});
+  } catch (error) { return failure(error); }
+}
+
 // ---- UI resolver for the Jira issue panel and the Confluence byline panel --------------------------------
 
 // @forge/resolver is CommonJS with `exports.default = Resolver`. Under "type": "module" the bundler hands a default
@@ -97,7 +131,7 @@ uiResolver.define('issueState', async ({ context }) => {
     const key = context?.extension?.issue?.key;
     if (!key) throw new ActPathError('Open a work item to check it.', 400);
     return { ok: true, issueKey: key, saved: await readSavedResult(key) };
-  } catch (error) { return { ok: false, ...failure(error) }; }
+  } catch (error) { return panelFailure(error); }
 });
 
 uiResolver.define('classifyIssue', async ({ payload, context }) => {
@@ -105,10 +139,10 @@ uiResolver.define('classifyIssue', async ({ payload, context }) => {
     const key = context?.extension?.issue?.key;
     if (!key) throw new ActPathError('Open a work item to check it.', 400);
     const issue = await readIssue(key);
-    if (!issue.text.trim()) throw new ActPathError('This work item has no summary or description to read.', 400);
+    const notices = screenForPanel('work item', issue.body, issue.text, payload);
     const request = buildRequest({ ...userInputs(payload), description: issue.text });
-    return { ok: true, issueKey: key, request, result: await classify(request) };
-  } catch (error) { return { ok: false, ...failure(error) }; }
+    return { ok: true, issueKey: key, request, notices, result: await classify(request, { fresh: payload?.fresh === true }) };
+  } catch (error) { return panelFailure(error); }
 });
 
 uiResolver.define('saveIssue', async ({ payload, context }) => {
@@ -116,12 +150,13 @@ uiResolver.define('saveIssue', async ({ payload, context }) => {
     const key = context?.extension?.issue?.key;
     if (!key) throw new ActPathError('Open a work item to save the result.', 400);
     const issue = await readIssue(key);
-    // Re-run the classification server-side, so what is saved is what the graph says now, not what the browser sent.
+    // Re-run the classification server-side (usually a cache hit from the check just shown), so what is saved comes
+    // from the graph, not from what the browser sent.
     const request = buildRequest({ ...userInputs(payload), description: issue.text });
     const result = await classify(request);
     const saved = await saveResult(issue, result, request);
     return { ok: true, saved, result };
-  } catch (error) { return { ok: false, ...failure(error) }; }
+  } catch (error) { return panelFailure(error, 'save'); }
 });
 
 uiResolver.define('classifyPage', async ({ payload, context }) => {
@@ -129,10 +164,10 @@ uiResolver.define('classifyPage', async ({ payload, context }) => {
     const id = context?.extension?.content?.id;
     if (!id) throw new ActPathError('Open a page to check it.', 400);
     const page = await readPage(id);
-    if (!page.text.trim()) throw new ActPathError('This page has no text to read.', 400);
+    const notices = screenForPanel('page', page.body, page.text, payload);
     const request = buildRequest({ ...userInputs(payload), description: page.text });
-    return { ok: true, pageId: page.id, title: page.title, request, result: await classify(request) };
-  } catch (error) { return { ok: false, ...failure(error) }; }
+    return { ok: true, pageId: page.id, title: page.title, request, notices, result: await classify(request, { fresh: payload?.fresh === true }) };
+  } catch (error) { return panelFailure(error); }
 });
 
 uiResolver.define('pageState', async ({ context }) => {
@@ -140,7 +175,7 @@ uiResolver.define('pageState', async ({ context }) => {
     const id = context?.extension?.content?.id;
     if (!id) throw new ActPathError('Open a page to check it.', 400);
     return { ok: true, pageId: String(id), saved: await readSavedPageResult(id) };
-  } catch (error) { return { ok: false, ...failure(error) }; }
+  } catch (error) { return panelFailure(error); }
 });
 
 uiResolver.define('savePage', async ({ payload, context }) => {
@@ -148,26 +183,51 @@ uiResolver.define('savePage', async ({ payload, context }) => {
     const id = context?.extension?.content?.id;
     if (!id) throw new ActPathError('Open a page to save the result.', 400);
     const page = await readPage(id);
-    // Re-run the classification server-side, so what is saved is what the graph says now, not what the browser sent.
+    // Re-run the classification server-side (usually a cache hit from the check just shown), so what is saved comes
+    // from the graph, not from what the browser sent.
     const request = buildRequest({ ...userInputs(payload), description: page.text });
     const result = await classify(request);
     const saved = await savePageResult(page, result, request);
     return { ok: true, saved, result };
-  } catch (error) { return { ok: false, ...failure(error) }; }
+  } catch (error) { return panelFailure(error, 'save'); }
 });
 
 // AI Act register (Jira global page): every work item and design page with a saved result. Each source fails
 // on its own, so a site without Confluence still shows the Jira list.
-uiResolver.define('registerList', async ({ payload }) => {
+/**
+ * Where the register lives in each product, from the module's localId
+ * ("ari:cloud:ecosystem::extension/<appId>/<environmentId>/static/<moduleKey>").
+ */
+export function registerLinks(localId) {
+  const match = /extension\/([0-9a-f-]{36})\/([0-9a-f-]{36})\//i.exec(String(localId ?? ''));
+  if (!match) return { jira: null, confluence: null };
+  const [, appId, envId] = match;
+  return { jira: `/jira/apps/${appId}/${envId}`, confluence: `/wiki/apps/${appId}/${envId}/ai-act-register` };
+}
+
+/** Forge refuses user calls to the other product (consent or token errors): send the user to that product's register. */
+function isCrossProductRefusal(error) {
+  const text = `${error?.name ?? ''} ${error?.code ?? ''} ${error?.message ?? ''}`;
+  return error?.status === 401 || /NEEDS_AUTHENTICATION|NeedsAuthentication|scope does not match|not installed/i.test(text);
+}
+
+uiResolver.define('registerList', async ({ payload, context }) => {
   const filter = { projectKey: payload?.projectKey || undefined, riskLabel: payload?.riskLabel || undefined };
-  const settle = async (load) => {
-    try { return { ok: true, ...(await load()) }; } catch (error) { return { ok: false, ...failure(error) }; }
+  const home = String(context?.extension?.type ?? '').startsWith('confluence:') ? 'confluence' : 'jira';
+  const links = registerLinks(context?.localId);
+  const settle = async (product, load) => {
+    try { return { ok: true, ...(await load()) }; } catch (error) {
+      if (product !== home && isCrossProductRefusal(error)) {
+        return { ok: false, code: 'other_product', retryable: false, link: links[product], error: `Open the AI Act register in ${product === 'jira' ? 'Jira' : 'Confluence'} to see these.` };
+      }
+      return panelFailure(error);
+    }
   };
   const [jira, confluence] = await Promise.all([
-    settle(() => listClassified(filter)),
-    settle(() => listClassifiedPages({ riskLabel: filter.riskLabel })),
+    settle('jira', () => listClassified(filter)),
+    settle('confluence', () => listClassifiedPages({ riskLabel: filter.riskLabel })),
   ]);
-  return { ok: true, jira, confluence };
+  return { ok: true, home, links, jira, confluence };
 });
 
 /** dynamicProperties of the Confluence byline item: "AI Act: High-risk" once a result is saved on the page. */

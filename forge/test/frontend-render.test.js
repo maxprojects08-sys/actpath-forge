@@ -101,8 +101,23 @@ test('an API failure shows the message and a working retry', async () => {
 
 test('a thrown invoke (Forge timeout) is caught and shown as a retryable error', async () => {
   const { text } = await renderWith(() => { throw new Error('Function timed out'); });
-  assert.match(text(), /did not finish/);
+  assert.match(text(), /The check took too long/);
+  assert.match(text(), /25 seconds/);
   assert.match(text(), /Try again/);
+});
+
+test('a missing backend (404) says the service is unavailable, not that Forge timed out, and offers a retry', async () => {
+  const { text, renderer } = await renderWith({ ok: false, status: 'error', code: 'api_not_found', retryable: true, error: 'The ActPath service did not answer at its usual address (HTTP 404). It may be redeploying.' });
+  assert.match(text(), /The ActPath service is unavailable/);
+  assert.match(text(), /HTTP 404/);
+  assert.doesNotMatch(text(), /timed out/);
+  assert.equal(renderer.root.findAll((n) => n.type === 'SectionMessageAction').length, 1);
+});
+
+test('a refused request has no retry button, since retrying cannot help', async () => {
+  const { text, renderer } = await renderWith({ ok: false, status: 'error', code: 'api_auth', retryable: false, error: 'The ActPath service refused this app\'s request (HTTP 401).' });
+  assert.match(text(), /refused the request/);
+  assert.equal(renderer.root.findAll((n) => n.type === 'SectionMessageAction').length, 0);
 });
 
 test('transparency and minimal results render with their own badge text', async () => {
@@ -139,4 +154,57 @@ test('a result saved earlier is shown in the header when the panel opens', async
   const { text } = await renderWith({ ok: true, result: fixture('classified-chatbot') });
   globalThis.__pageState = undefined;
   assert.match(text(), /Saved on this page: Transparency duties on 1 Dec 2026/);
+});
+
+test('a failed save shows an error box with its own retry, and the retry saves', async () => {
+  const result = fixture('classified-minimal');
+  let attempts = 0;
+  globalThis.__savePage = async () => {
+    attempts += 1;
+    return attempts === 1
+      ? { ok: false, code: 'forbidden', retryable: true, error: 'You do not have permission to update page properties.' }
+      : { ok: true, saved: { label: 'aiact-minimal', cql: 'actpathRisk = "MINIMAL"', property: { riskLabel: 'MINIMAL' } }, result };
+  };
+  const { renderer, text } = await renderWith({ ok: true, result });
+  const save = renderer.root.findAll((n) => n.type === 'Button' && textOf(n.children) === 'Save to page')[0];
+  await act(async () => { await save.props.onClick(); });
+  assert.match(text(), /Not saved on this page/);
+  assert.match(text(), /permission/);
+  const retry = renderer.root.findAll((n) => n.type === 'SectionMessageAction' && textOf(n.children) === 'Try saving again')[0];
+  await act(async () => { await retry.props.onClick(); });
+  assert.match(text(), /Saved on this page/);
+});
+
+test('text that does not describe AI shows "No AI system described"; "Check anyway" forces the check and keeps forcing', async () => {
+  const { renderer, text, calls } = await renderWith((payload) => (payload.force
+    ? { ok: true, result: fixture('classified-minimal'), notices: [] }
+    : { ok: false, status: 'error', code: 'no_ai_described', retryable: false, error: 'This page does not seem to describe an AI system, so there is nothing to check under the AI Act.' }));
+  assert.match(text(), /No AI system described/);
+  assert.equal(renderer.root.findAll((n) => n.type === 'RiskBadge' || n.props?.testId === 'actpath-risk-badge').length, 0);
+  const button = renderer.root.findAll((n) => n.type === 'Button' && textOf(n.children) === 'Check anyway')[0];
+  await act(async () => { await button.props.onClick(); });
+  assert.match(text(), /Minimal risk/);
+  const checks = calls.filter((c) => c.key === 'classifyPage');
+  assert.equal(checks.at(-1).payload.force, true);
+});
+
+test('an empty description shows guidance by its code', async () => {
+  const { renderer } = await renderWith({ ok: false, status: 'error', code: 'empty_input', retryable: false, error: 'This page has no description to read yet.' });
+  assert.equal(renderer.root.findAll((n) => typeof n.type === 'string' && n.props?.testId === 'actpath-empty').length, 1);
+});
+
+test('non-English text shows a warning above the result', async () => {
+  const { renderer, text } = await renderWith({ ok: true, result: fixture('classified-minimal'), notices: ['non_english'] });
+  assert.equal(renderer.root.findAll((n) => typeof n.type === 'string' && n.props?.testId === 'actpath-notice-language').length, 1);
+  assert.match(text(), /Minimal risk/);
+});
+
+test('a prohibited result carries a prominent Article 5 warning; other results do not', async () => {
+  const minimal = fixture('classified-minimal');
+  const prohibited = { ...minimal, verdict: { ...minimal.verdict, label: 'PROHIBITED' } };
+  const { renderer, text } = await renderWith({ ok: true, result: prohibited });
+  assert.equal(renderer.root.findAll((n) => typeof n.type === 'string' && n.props?.testId === 'actpath-prohibited').length, 1);
+  assert.match(text(), /Article 5/);
+  const other = await renderWith({ ok: true, result: minimal });
+  assert.equal(other.renderer.root.findAll((n) => typeof n.type === 'string' && n.props?.testId === 'actpath-prohibited').length, 0);
 });

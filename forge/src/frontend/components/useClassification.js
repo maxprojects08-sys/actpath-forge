@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { invoke as bridgeInvoke } from '@forge/bridge';
-import { mergeAnswers, requestPayload, viewState } from './model.js';
+import { bridgeErrorResponse, mergeAnswers, requestPayload, viewState } from './model.js';
 
 /**
  * State machine shared by the Jira and Confluence panels.
@@ -12,16 +12,23 @@ export function useClassification(resolverKey, { autoRun = true, invoke = bridge
   const [response, setResponse] = useState(null);
   const [loading, setLoading] = useState(autoRun);
   const latest = useRef(0);
+  // Once the user says "check anyway" for text that does not look like AI, every later run (answers, retries) keeps it.
+  const forced = useRef(false);
 
-  const run = useCallback(async (nextAnswers) => {
+  const run = useCallback(async (nextAnswers, { fresh = false } = {}) => {
     const ticket = ++latest.current;
     setLoading(true);
     try {
-      const result = await invoke(resolverKey, requestPayload(nextAnswers));
+      // "Check again" asks for a fresh answer; everything else may reuse the server's cached one.
+      /** @type {Record<string, any>} */
+      const payload = { ...requestPayload(nextAnswers) };
+      if (fresh) payload.fresh = true;
+      if (forced.current) payload.force = true;
+      const result = await invoke(resolverKey, payload);
       if (ticket === latest.current) setResponse(result);
     } catch (error) {
       if (ticket === latest.current) {
-        setResponse({ ok: false, error: 'The check did not finish. Forge may have timed out while the ActPath API woke up. Try again.' });
+        setResponse(bridgeErrorResponse(error));
       }
     } finally {
       if (ticket === latest.current) setLoading(false);
@@ -41,7 +48,12 @@ export function useClassification(resolverKey, { autoRun = true, invoke = bridge
     return run(next);
   }, [answers, run]);
 
-  const retry = useCallback(() => run(answers), [answers, run]);
+  const retry = useCallback(() => run(answers, { fresh: true }), [answers, run]);
+
+  const checkAnyway = useCallback(() => {
+    forced.current = true;
+    return run(answers);
+  }, [answers, run]);
 
   const startOver = useCallback(() => {
     setAnswers({});
@@ -49,5 +61,5 @@ export function useClassification(resolverKey, { autoRun = true, invoke = bridge
   }, [run]);
 
   const view = loading ? { kind: 'loading' } : viewState(response);
-  return { view, response, answers, loading, run, answer, retry, startOver };
+  return { view, response, answers, loading, run, answer, retry, startOver, checkAnyway };
 }
