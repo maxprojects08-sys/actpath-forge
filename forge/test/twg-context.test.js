@@ -225,3 +225,26 @@ test('context never claims text ActPath would cut off', () => {
   assert.ok(roomy.description.length <= ACTPATH_MAX_CHARS);
   assert.equal(roomy.used.length, 1);
 });
+
+test('a source that times out once is retried inside the deadline; a hanging one is still cut off', async () => {
+  const tries = {};
+  const answers = {
+    jiraWorkItemComments: (n) => (n === 1 ? new Promise(() => {}) : { data: { jiraWorkItemComments: edges({ __typename: 'JiraWorkItemComment', id: 'c1', content: 'HR makes the final decision on every candidate.' }) } }),
+    jiraWorkItemGoals: () => new Promise(() => {}),
+  };
+  const request = async (query) => {
+    const field = ['jiraWorkItemHierarchy', 'jiraWorkItemComments', 'jiraWorkItemGoals', 'jiraWorkItemDevelopmentArtifacts'].find((f) => query.includes(`${f}(`));
+    tries[field] = (tries[field] ?? 0) + 1;
+    const answer = answers[field];
+    return answer ? answer(tries[field]) : { data: { [field]: edges() } };
+  };
+  const started = Date.now();
+  const ctx = await gatherWorkItemContext({ request, ari: ARI, timeoutMs: 200, deadlineMs: 2000 });
+  const byId = Object.fromEntries(ctx.sources.map((x) => [x.id, x]));
+  assert.equal(byId.comments.status, 'ok', 'second try answered');
+  assert.equal(tries.jiraWorkItemComments, 2);
+  assert.equal(byId.goals.status, 'error');
+  assert.equal(tries.jiraWorkItemGoals, 2, 'retried once, not more');
+  assert.equal(tries.jiraWorkItemHierarchy, 1, 'no retry after a good answer');
+  assert.ok(Date.now() - started < 2000);
+});
