@@ -113,6 +113,7 @@ export async function listClassified({ projectKey, riskLabel } = {}) {
       summary: issue.fields?.summary,
       status: issue.fields?.status?.name,
       riskLabel: saved.riskLabel ?? null,
+      plainLabel: saved.plainLabel ?? null,
       role: saved.role ?? null,
       annexIiiPoints: saved.annexIiiPoints ?? null,
       nextDeadline: saved.nextDeadline ?? null,

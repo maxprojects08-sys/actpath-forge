@@ -131,3 +131,20 @@ test('non-English text with no trigger asks for an English summary instead of sh
   assert.equal(viewState({ ok: true, result: minimal, notices: [] }).kind, 'result');
   assert.equal(viewState({ ok: true, result: highRisk, notices: ['non_english'] }).kind, 'result');
 });
+
+test('a hedged PROHIBITED verdict is shown as "Possibly prohibited" wherever a saved label appears', async () => {
+  const { displayLabel, riskStyle } = await import('../src/frontend/components/model.js');
+  assert.equal(displayLabel('PROHIBITED', 'Potentially prohibited practice — Article 5'), 'POSSIBLY PROHIBITED');
+  assert.equal(riskStyle(displayLabel('PROHIBITED', 'Potentially prohibited practice — Article 5')).short, 'Possibly prohibited');
+  assert.equal(displayLabel('PROHIBITED', 'Prohibited practice — Article 5(1)(f)'), 'PROHIBITED');
+  assert.equal(displayLabel('HIGH-RISK', 'Potential high-risk AI system'), 'HIGH-RISK');
+  assert.equal(displayLabel(null, null), null);
+});
+
+test('the register summary counts a hedged PROHIBITED row as "Possibly prohibited"', async () => {
+  const { registerSummary } = await import('../src/frontend/components/model.js');
+  const jira = { ok: true, counts: { PROHIBITED: 1, 'HIGH-RISK': 1 }, issues: [{ riskLabel: 'PROHIBITED', plainLabel: 'Potentially prohibited practice' }, { riskLabel: 'HIGH-RISK' }] };
+  const summary = registerSummary(jira, { ok: true, counts: { PROHIBITED: 1 } });
+  assert.deepEqual(summary.levels.map((l) => [l.label, l.count]), [['PROHIBITED', 1], ['POSSIBLY PROHIBITED', 1], ['HIGH-RISK', 1]]);
+  assert.equal(summary.total, 3);
+});

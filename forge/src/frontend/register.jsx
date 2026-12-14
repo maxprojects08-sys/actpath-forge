@@ -6,7 +6,7 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import {
-  ErrorState, LoadingState, filterRegisterRows, formatDate, plural, productSearchUrl, registerSummary, riskRank, riskStyle, roleText, sortRegisterRows,
+  ErrorState, LoadingState, displayLabel, filterRegisterRows, formatDate, plural, productSearchUrl, registerSummary, riskRank, riskStyle, roleText, sortRegisterRows,
 } from './components/index.js';
 
 const tile = xcss({
@@ -28,8 +28,8 @@ const HEAD = (first) => ({
   ],
 });
 
-function riskCell(label) {
-  const style = riskStyle(label);
+function riskCell(label, plainLabel) {
+  const style = riskStyle(displayLabel(label, plainLabel));
   return <Lozenge appearance={style.appearance} isBold>{style.short}</Lozenge>;
 }
 
@@ -47,7 +47,7 @@ function rowsFor(items, kind) {
             ? <Link href={`/browse/${item.key}`}>{name}</Link>
             : (item.url ? <Link href={item.url}>{name}</Link> : <Text>{name}</Text>),
         },
-        { key: `${pad(riskRank(item.riskLabel))} ${item.nextDeadline ?? '9999'}`, content: riskCell(item.riskLabel) },
+        { key: `${pad(riskRank(item.riskLabel))} ${item.nextDeadline ?? '9999'}`, content: riskCell(item.riskLabel, item.plainLabel) },
         { key: item.role ?? 'zz', content: <Text>{item.role ? roleText(item.role) : 'Not confirmed'}</Text> },
         { key: item.nextDeadline ?? '9999-12-31', content: <Text>{formatDate(item.nextDeadline) ?? 'None upcoming'}</Text> },
         { key: item.classifiedOn ?? '0000-00-00', content: <Text>{formatDate(item.classifiedOn) ?? 'Unknown'}</Text> },

@@ -42,7 +42,9 @@ export function bylineFor(saved) {
   if (!saved?.riskLabel) {
     return { title: DEFAULT_TITLE, tooltip: "Check this page's AI system against the EU AI Act" };
   }
-  const short = SHORT[saved.riskLabel] ?? saved.riskLabel;
+  // A PROHIBITED verdict whose own words hedge ("Potentially prohibited practice") reads "Possibly prohibited", as in the panel.
+  const hedged = saved.riskLabel === 'PROHIBITED' && /potential|possibl|\bmay\b/i.test(String(saved.plainLabel ?? ''));
+  const short = SHORT[hedged ? 'POSSIBLY PROHIBITED' : saved.riskLabel] ?? saved.riskLabel;
   const next = saved.nextDeadline ? ` Next duties start on ${saved.nextDeadline}.` : '';
   const on = saved.classifiedOn ? ` Checked on ${saved.classifiedOn}.` : '';
   return { title: `AI Act: ${short}`, tooltip: `EU AI Act: ${saved.plainLabel ?? short}.${next}${on} Open to see duties and articles.` };
@@ -145,6 +147,7 @@ export async function listClassifiedPages({ riskLabel } = {}, call = asUser) {
       title: hit.content.title ?? hit.title ?? '',
       url: hit.content._links?.webui ? `/wiki${hit.content._links.webui}` : (hit.url ? `/wiki${hit.url}` : null),
       riskLabel: saved?.riskLabel ?? null,
+      plainLabel: saved?.plainLabel ?? null,
       role: saved?.role ?? null,
       nextDeadline: saved?.nextDeadline ?? null,
       classifiedOn: saved?.classifiedOn ?? null,

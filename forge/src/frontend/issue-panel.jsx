@@ -16,7 +16,7 @@ function SavedLine({ saved }) {
   return (
     <Inline space="space.075" alignBlock="center" shouldWrap>
       <Text size="small" color="color.text.subtle">Saved on this work item:</Text>
-      <RiskLozenge label={saved.riskLabel} />
+      <RiskLozenge label={saved.riskLabel} plainLabel={saved.plainLabel} />
       {parts.length ? <Text size="small" color="color.text.subtle">{parts.join(' · ')}</Text> : null}
     </Inline>
   );
