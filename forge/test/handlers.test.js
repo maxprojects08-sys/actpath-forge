@@ -287,6 +287,13 @@ test('panel checks refuse an empty description and text that does not describe A
   const forced = await handlers.resolver.classifyIssue({ payload: { force: true }, context: ctx('AI-21') });
   assert.equal(forced.ok, true);
   assert.deepEqual(forced.notices, []);
+  jiraRoutes['GET /rest/api/3/issue/AI-23'] = () => reply(200, { key: 'AI-23', fields: { summary: 'CV sorter', description: adf('We build a tool that sorts incoming CVs by arrival date. No AI model is used; recruiters read every CV themselves.'), labels: [] } });
+  calls.length = 0;
+  const saysNoAi = await handlers.resolver.classifyIssue({ payload: {}, context: ctx('AI-23') });
+  assert.deepEqual([saysNoAi.ok, saysNoAi.code], [false, 'no_ai_described']);
+  assert.match(saysNoAi.error, /says "No AI model is used"/);
+  assert.equal(calls.filter((c) => c.product === 'actpath').length, 0, 'nothing sent to ActPath');
+  assert.equal((await handlers.resolver.classifyIssue({ payload: { force: true }, context: ctx('AI-23') })).ok, true);
 });
 
 test('non-English text is still checked, with a notice for the panel', async () => {

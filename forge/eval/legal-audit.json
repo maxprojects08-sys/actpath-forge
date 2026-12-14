@@ -1,5 +1,5 @@
 {
- "about": "Legal quality audit: 53 AI systems checked against Regulation (EU) 2024/1689. Each case states the expected verdict, Annex III points, duties that must and must not appear, and the provision that decides it.",
+ "about": "Legal quality audit: 57 AI systems checked against Regulation (EU) 2024/1689. Each case states the expected verdict, Annex III points, duties that must and must not appear, and the provision that decides it.",
  "cases": [
   {
    "id": "hr-cv-ranking",
@@ -569,6 +569,60 @@
    "description": "Police use real-time facial recognition in public spaces only to search for specific missing children.",
    "verdict": "PROHIBITED",
    "basis": "Article 5(1)(h): real-time remote biometric identification for law enforcement is prohibited unless an exception in point (h)(i)-(iii) applies with prior authorisation"
+  },
+  {
+   "id": "cv-sorter-no-ai",
+   "role": "provider",
+   "description": "We build a tool that sorts incoming CVs by arrival date. No AI model is used; recruiters read every CV themselves.",
+   "pick": [
+    "no"
+   ],
+   "verdict": "OUT OF SCOPE",
+   "mustNot": [
+    "ai_literacy",
+    "risk_management"
+   ],
+   "basis": "Article 3(1) and recital 12: software that only runs rules written by people is not an AI system; ActPath asks before treating it as such"
+  },
+  {
+   "id": "rules-only-loan-filter",
+   "role": "deployer",
+   "description": "Our loan tool rejects applicants under 18 using rules written solely by our credit team. It does not use AI or machine learning.",
+   "pick": [
+    "no"
+   ],
+   "verdict": "OUT OF SCOPE",
+   "mustNot": [
+    "ai_literacy",
+    "deployer_human_oversight"
+   ],
+   "basis": "Article 3(1) and recital 12: rules defined solely by natural persons are not an AI system"
+  },
+  {
+   "id": "negation-but-ai-confirmed",
+   "role": "provider",
+   "description": "We build a CV screening tool. It has no AI model of its own but calls a vendor machine-learning service that ranks job applicants for recruiters.",
+   "pick": [
+    "yes"
+   ],
+   "verdict": "HIGH-RISK",
+   "points": [
+    "4(a)"
+   ],
+   "must": [
+    "risk_management"
+   ],
+   "basis": "Annex III point 4(a): once the user confirms the system infers (Article 3(1)), the negated wording does not lower the verdict"
+  },
+  {
+   "id": "ai-act-training-is-not-a-negation",
+   "role": "provider",
+   "description": "We provide an AI chatbot that answers customer support questions on our website. No AI Act training has been given to staff yet.",
+   "verdict": "TRANSPARENCY",
+   "must": [
+    "ai_literacy"
+   ],
+   "basis": "Article 50(1): a mention of the AI Act is not a statement that no AI is used"
   }
  ]
 }

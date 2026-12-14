@@ -116,6 +116,55 @@ def out_of_scope(article: str, title: str, role: str | None) -> dict[str, Any]:
     }
 
 
+# ---- "No AI model is used": the text says the system is not AI (Article 3(1), recital 12) -------------------------
+
+_AI_WORDS = r"(?:ai|a\.i\.|artificial intelligence|machine[- ]learning|ml|deep learning|neural networks?|llms?|large language models?)"
+NO_AI_SIGNAL = re.compile(
+    rf"\bno\s+(?:{_AI_WORDS}\s+)?(?:models?|algorithms?)\s+(?:is|are|was|were)\s+(?:used|involved)\b"
+    rf"|\bno\s+{_AI_WORDS}\b(?!\s+(?:act|literacy|regulation|office))"
+    rf"|\b(?:does|do|did|will)\s*(?:not|n't)\s+(?:use|involve|rely on|contain|include)\s+(?:any\s+)?(?:an?\s+)?{_AI_WORDS}\b"
+    rf"|\bwithout\s+(?:any\s+|using\s+)?{_AI_WORDS}\b"
+    rf"|\bnot\s+(?:an?\s+)?ai(?:\s+system|-based|\s+based|\s+tool)?\b"
+    rf"|\bnon-ai\b"
+    rf"|\brules?\s+(?:defined|written|set)\s+(?:only|solely|entirely)\s+by\s+(?:people|humans|us|our team|staff)\b",
+    re.IGNORECASE)
+NO_AI_QUESTION = {
+    "id": "ai_system",
+    "question": ("Your text says no AI is used. Does the system infer from its input how to produce predictions, "
+                 "content, recommendations or decisions, for example by machine learning or by reasoning from encoded "
+                 "knowledge (Article 3(1))? Software that only runs rules written by people is not an AI system."),
+    "article": "Article 3(1)",
+    "options": [
+        {"value": "yes", "label": "Yes, it learns or infers (it is AI)", "facts": {"ai_system": "yes"}},
+        {"value": "no", "label": "No, it only runs rules people wrote", "facts": {"ai_system": "no"}},
+    ],
+}
+NOT_AI_WHY = (
+    "Article 3(1) defines an AI system as a machine-based system that infers from the input it receives how to generate "
+    "outputs such as predictions, content, recommendations or decisions. Recital 12 says the definition does not cover "
+    "systems based on rules defined solely by natural persons to automatically execute operations. On your answer this "
+    "system is not an AI system, so the AI Act does not apply to it. If it later uses machine learning or other "
+    "inference, check it again.")
+
+
+def no_ai_signal(text: str) -> str | None:
+    found = NO_AI_SIGNAL.search(text or "")
+    return found.group(0) if found else None
+
+
+def not_an_ai_system(title: str, role: str | None) -> dict[str, Any]:
+    return {
+        "status": "classified",
+        "system": {"title": title, "role": role, "annex_iii_points": [], "understood": []},
+        "question": None,
+        "verdict": {"label": "OUT OF SCOPE", "plain_label": "Outside the AI Act: not an AI system (Article 3(1))",
+                    "why": NOT_AI_WHY, "legal_basis": ["Article 3(1)", "Recital 12"], "verified": True},
+        "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None, "omnibus_changes": 0,
+        "candidate_uses": [], "citations": [{"article": "Article 3(1)", "eurlex_url": official_article_url("Article 3")}],
+        "provenance": None, "disclaimer": DISCLAIMER, "web_app_url": WEB_APP_URL,
+    }
+
+
 # Annex I Section B: vehicles, aviation, rail and marine equipment are regulated through their own type-approval laws.
 _SECTION_B = re.compile(
     r"\b(?:cars?|vehicles?|trucks?|lorr(?:y|ies)|buses|coaches|motorcycles?|tractors?|trailers?|aircraft|aeroplanes?|"
@@ -555,10 +604,23 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
     database, _ = legal_graph_snapshot()
     text = "\n".join(part for part in (request.title, request.description) if part)
     scope = request.answers.get("scope_exclusion")
-    if scope is not None:
-        request = request.model_copy(update={"answers": {k: v for k, v in request.answers.items() if k != "scope_exclusion"}})
+    is_ai = request.answers.get("ai_system")
+    if scope is not None or is_ai is not None:
+        request = request.model_copy(update={"answers": {k: v for k, v in request.answers.items()
+                                                         if k not in ("scope_exclusion", "ai_system")}})
     role_hint = request.role or request.answers.get("role")
     title = (request.title or request.description.strip().split("\n")[0].split(".")[0])[:80] or "AI system"
+    # The text says no AI is used: ask rather than classify it as AI, and never downgrade on the wording alone.
+    if is_ai in ("no", False):
+        return not_an_ai_system(title, role_hint)
+    if is_ai is None and no_ai_signal(text):
+        return {
+            "status": "needs_input",
+            "system": {"title": title, "role": role_hint, "annex_iii_points": [], "understood": []},
+            "question": NO_AI_QUESTION,
+            "verdict": None, "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None, "omnibus_changes": 0,
+            "candidate_uses": [], "citations": [], "provenance": None, "disclaimer": DISCLAIMER, "web_app_url": WEB_APP_URL,
+        }
     if scope in SCOPE_EXCLUSIONS and not (SCOPE_EXCLUSIONS[scope].get("deployer_only") and role_hint == "provider"):
         return out_of_scope(scope, title, role_hint)
     signal = scope_signal(text, role_hint) if scope is None else None

@@ -21,3 +21,11 @@ test('looksEnglish flags long non-English text only', () => {
   assert.equal(looksEnglish('Chatbot de suport'), true, 'too short to judge');
   assert.deepEqual(screeningNotices('Wir setzen ein System ein, das Bewerbungen automatisch bewertet und die besten Kandidaten für Vorstellungsgespräche auswählt'), ['non_english']);
 });
+
+test('saysNoAi finds an explicit "no AI" statement and ignores mentions of the AI Act', async () => {
+  const { saysNoAi } = await import('../src/screening.js');
+  assert.equal(saysNoAi('We build a tool that sorts incoming CVs by arrival date. No AI model is used; recruiters read every CV.'), 'No AI model is used');
+  assert.equal(saysNoAi('It does not use AI.'), 'does not use AI');
+  assert.equal(saysNoAi('We use an AI chatbot. No AI Act training yet.'), null);
+  assert.equal(saysNoAi('Our HR team uses a vendor AI tool that ranks job applicants.'), null);
+});

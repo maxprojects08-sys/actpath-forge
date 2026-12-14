@@ -4,7 +4,7 @@ import { ActPathError, ERROR_CODES, userInputs, buildRequest, classify, forAgent
 import { asUserJira, listClassified, readIssue, readSavedResult, saveResult, writeSavedResult } from './jira.js';
 import { issueTextWithGraph, panelClassifyWithGraph, panelGraphContext, panelPublishFinding, panelWithdrawFinding } from './twg/index.js';
 import { readPage } from './confluence.js';
-import { mentionsAiSystem, screeningNotices } from './screening.js';
+import { mentionsAiSystem, saysNoAi, screeningNotices } from './screening.js';
 import { bylineProperties, listClassifiedPages, readSavedPageResult, savePageResult } from './confluenceSave.js';
 import { createSampleData, sampleProjects } from './sample.js';
 import { DOSSIER_PREFIX, buildDossier } from './dossier/build.js';
@@ -50,6 +50,10 @@ function panelFailure(error, action = 'check') {
 function screenForPanel(thing, body, text, payload) {
   if (!String(body ?? '').trim()) {
     throw new ActPathError(`This ${thing} has no description to read yet. Describe the AI system: what it does, who uses it and on whom.`, 400, 'empty_input');
+  }
+  const noAi = payload?.force === true ? null : saysNoAi(text);
+  if (noAi) {
+    throw new ActPathError(`This ${thing} says "${noAi}", so it does not seem to describe an AI system and there is nothing to check under the AI Act. If it does use AI, for example machine learning, check it anyway.`, 400, 'no_ai_described');
   }
   if (payload?.force !== true && !mentionsAiSystem(text)) {
     throw new ActPathError(`This ${thing} does not seem to describe an AI system, so there is nothing to check under the AI Act. If it does use AI, check it anyway or add what the AI does.`, 400, 'no_ai_described');
