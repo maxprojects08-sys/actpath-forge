@@ -1,6 +1,7 @@
 // AI Act register (Jira and Confluence global pages): every AI system the teams have checked, across Jira work items and
 // Confluence design pages, most serious first, with the query to find them again.
 import React, { useCallback, useEffect, useState } from 'react';
+import { MeasuredBox } from './components/MeasuredBox.jsx';
 import ForgeReconciler, {
   Box, Button, Code, DynamicTable, EmptyState, Heading, Inline, Label, Link, Lozenge, SectionMessage, Stack, Text, Textfield, xcss,
 } from '@forge/react';
@@ -272,6 +273,7 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
         </Stack>
       ) : null}
 
+      <MeasuredBox />
       <Stack space="space.050">
         <Text size="small" color="color.text.subtle">Legal information, not legal advice. Each result links to the exact articles on EUR-Lex.</Text>
         <Text size="small" color="color.text.subtle">{DATA_NOTICE}</Text>

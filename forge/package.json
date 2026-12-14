@@ -6,6 +6,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
+    "build:measured": "node scripts/build-measured.mjs",
     "test": "node --test --experimental-test-module-mocks \"test/**/*.test.js\"",
     "lint": "forge lint",
     "check:ui": "tsc -p tsconfig.ui.json",
