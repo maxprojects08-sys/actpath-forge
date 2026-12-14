@@ -14,7 +14,7 @@ Prize requirements and where the app meets them: [forge/README.md](forge/README.
 | --- | --- | --- |
 | [`forge/`](forge/README.md) | The Forge app: Jira issue panel, Confluence byline panel, AI Act register pages, Rovo agent, `rovo:mcp` tools and a Teamwork Graph connector | Yes |
 | `forge/TEAMWORK_GRAPH.md` | How the app reads from and writes to Teamwork Graph, with the live checks | Yes |
-| `forge/docs/` | `PRIVACY.md` and `SECURITY.md` (data flows, scopes, controls) | Yes |
+| `forge/docs/` | [`ARCHITECTURE.md`](forge/docs/ARCHITECTURE.md) (what runs where, EU region, what leaves Atlassian, what is stored), `PRIVACY.md`, `SECURITY.md` | Yes |
 | `api/` | The classification API the app calls (`POST /api/forge/classify`), FastAPI on Vercel, region fra1 | The `/api/forge/*` endpoints, yes |
 | `actpath/`, `data/` | The graph engine and the legal graph it reads (`data/ai_act.rl`) | No, reused |
 | `scripts/`, `submission/`, `tests/` | Graph build and validation scripts, measured evaluation results, engine tests | No, reused (the API reads `submission/*.md`) |

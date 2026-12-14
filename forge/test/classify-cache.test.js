@@ -46,3 +46,21 @@ test('errors and unknown answers are not cached, and a broken store never breaks
   const out = await classify({ description: 'y' }, { now: 1 });
   assert.equal(out.status, 'classified');
 });
+
+test('the cache never keeps the title the API derived from the text; a cached answer gets the caller title back', async () => {
+  posts = 0; store.clear();
+  setClassifyCache({ get: async (k) => store.get(k), set: async (k, v) => { store.set(k, v); } });
+  answer = () => ({ status: 'classified', verdict: { label: 'HIGH-RISK' },
+    system: { title: 'Zorblax ranks job applicants for Quintessa', role: 'deployer', understood: [{ fact: 'Annex III 4(a)', phrase: 'job applicants' }] } });
+  const fresh = await classify({ description: 'Zorblax ranks job applicants for Quintessa recruiters.' }, { now: 1 });
+  assert.equal(fresh.system.title, 'Zorblax ranks job applicants for Quintessa', 'the live answer is unchanged');
+  const stored = JSON.stringify([...store.values()]);
+  assert.ok(!stored.includes('Zorblax') && !stored.includes('Quintessa'), 'no sentence of the text is stored');
+  const cached = await classify({ description: 'Zorblax ranks job applicants for Quintessa recruiters.' }, { now: 2 });
+  assert.equal(posts, 1);
+  assert.equal(cached.system.title, null, 'a text-only request gets no title from the cache');
+  assert.equal(cached.system.role, 'deployer');
+  await classify({ title: 'PLAT-1 Ranking', description: 'Zorblax ranks job applicants.' }, { now: 3 });
+  const again = await classify({ title: 'PLAT-1 Ranking', description: 'Zorblax ranks job applicants.' }, { now: 4 });
+  assert.equal(again.system.title, 'PLAT-1 Ranking', 'a panel request gets its own summary back');
+});

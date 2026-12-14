@@ -49,9 +49,10 @@ A health check (`GET /api/health`) is sent when a panel opens, to wake the backe
 | Saved result on a work item | Jira issue property `actpath-classification`, an `aiact-*` label and one comment | Risk class, role, Annex III points, next date, duty count, cited articles, the answers given, date saved. No description text | Deleting the label, comment or property, or the work item |
 | Saved result on a page | Confluence content property `actpath_classification` and an `aiact-*` label | Same fields plus the page title | Deleting the property or label, or the page |
 | Teamwork Graph finding (only when a project admin clicks Publish or asks the agent) | Teamwork Graph, through the app's connector, as an `atlassian:document` | Work item key and link, verdict, duties, articles, dates. Never the work item's description, comments or context | "Withdraw" in the panel, or disconnecting the connector |
+| Recent answers (cache) | Forge storage (`storage:app`), key `classify:v1:<SHA-256 of the request>` | The API's answer to one request: verdict, duties, articles, dates and the short phrases ActPath matched (for example "job applicants"). The title the API derives from the text is dropped before storing, so no sentence of the work item or page is kept. Used for 6 hours, then ignored and overwritten | Uninstalling the app deletes all Forge storage |
 | Connector connection ids | Forge storage (`storage:app`, key `twg-connections`) | Opaque ids Atlassian sends when an admin connects the connector | Disconnecting; all Forge storage is deleted when the app is uninstalled |
 
-Results are only saved when a person clicks Save or Publish, or asks the agent to. Viewing a result saves nothing.
+Results are only saved to Jira, Confluence or Teamwork Graph when a person clicks Save or Publish, or asks the agent to. Viewing a result saves nothing there; only the cache above is written, inside Forge storage.
 
 ## Who can see saved results
 
