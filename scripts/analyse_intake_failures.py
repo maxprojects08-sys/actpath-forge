@@ -19,7 +19,7 @@ The word lists were written while reading the failures of this file (they are th
 missing_synonym and indirect_phrasing is a judgement encoded in two lists, not an independent measurement.
 
 Every failure also lists ALL the causes that apply (multi-label), so a fix list can be read per cause. The word lists
-below are the proposed fixes in submission/intake_failure_analysis.md; this script does not change extraction.
+below are the proposed fixes in evaluations/intake_failure_analysis.md; this script does not change extraction.
 
 Usage: python -m scripts.analyse_intake_failures [--cases PATH] [--json OUT]
 """

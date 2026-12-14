@@ -14,7 +14,7 @@ string, list and float functions) and runs each one on:
 
 Results are canonicalised (rows sorted when the query has no ORDER BY, node/relationship/path values
 reduced to labels + properties + ids, temporal values to ISO-8601 strings, int and float kept distinct)
-and compared. Writes submission/parity_wasm.json and submission/parity_wasm.md.
+and compared. Writes evaluations/parity_wasm.json and evaluations/parity_wasm.md.
 
     python -m scripts.parity_wasm            # full run
     python -m scripts.parity_wasm --limit 40 # first 40 queries only (used by the fast test)
@@ -42,8 +42,8 @@ DECISION_CYPHER = ROOT / "web" / "public" / "decision.cypher"
 WASM_DIR = ROOT / "web" / "public" / "relate-wasm"
 RUNNER = ROOT / "scripts" / "parity_wasm_runner.mjs"
 LEGAL_DB = ROOT / "data" / "ai_act.rl"
-JSON_REPORT = ROOT / "submission" / "parity_wasm.json"
-MD_REPORT = ROOT / "submission" / "parity_wasm.md"
+JSON_REPORT = ROOT / "evaluations" / "parity_wasm.json"
+MD_REPORT = ROOT / "evaluations" / "parity_wasm.md"
 
 # Dates either side of each application milestone of the AI Act (and the Digital Omnibus moves).
 AS_OF_DATES = [
@@ -604,7 +604,7 @@ def render_markdown(report: dict[str, Any]) -> str:
     ]
     if "ai_act_rl" in report:
         lines.append(f"- Real store: {report['ai_act_rl']['summary']}. {report['ai_act_rl']['note']}")
-    lines += ["", "Reproduce: `python -m scripts.parity_wasm` (needs Node.js). Full results: `submission/parity_wasm.json`.",
+    lines += ["", "Reproduce: `python -m scripts.parity_wasm` (needs Node.js). Full results: `evaluations/parity_wasm.json`.",
               "", "## Coverage", "", "| Category | Identical |", "| --- | --- |"]
     for name, bucket in sorted(report["categories"].items()):
         lines.append(f"| {name} | {bucket['identical']}/{bucket['total']} |")
@@ -635,7 +635,7 @@ def render_markdown(report: dict[str, Any]) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--limit", type=int, default=None, help="run only the first N generated queries")
-    parser.add_argument("--no-write", action="store_true", help="do not write submission/parity_wasm.{json,md}")
+    parser.add_argument("--no-write", action="store_true", help="do not write evaluations/parity_wasm.{json,md}")
     parser.add_argument("--no-rl", action="store_true", help="skip the comparison against data/ai_act.rl")
     args = parser.parse_args(argv)
     report = run(limit=args.limit, write=not args.no_write, with_rl=not args.no_rl)

@@ -36,7 +36,7 @@ from scripts.metamorphic_variants import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT_DIR = ROOT / "submission" / "scale_eval"
+OUT_DIR = ROOT / "evaluations" / "scale_eval"
 JSON_PATH = OUT_DIR / "metamorphic.json"
 REPORT_PATH = OUT_DIR / "metamorphic.md"
 

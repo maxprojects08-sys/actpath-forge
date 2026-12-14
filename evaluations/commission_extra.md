@@ -66,7 +66,7 @@ ActPath asks instead of guessing, measured on this set: neither track runs the i
 
 ## First pass and scorer correction
 
-The one blind pass was published unedited in commit 3f7d09a; a verbatim copy is in `submission/commission_extra_first_pass.md`. Its scorer (v1) read Article 5 points from every `ProhibitedPractice` node in the result's `related_sources`. That list also contains free-text retrieval hits, so a case whose screen selected no prohibition could be counted as prohibited (for example, the voice-sample case retrieved the Article 5(1)(e) node while the screen returned the minimum-risk baseline). Scorer v2 counts only the prohibitions the screen itself matched. No case, profile, expectation, legal rule, graph data or engine code changed between the two runs.
+The one blind pass was published unedited in commit 3f7d09a; a verbatim copy is in `evaluations/commission_extra_first_pass.md`. Its scorer (v1) read Article 5 points from every `ProhibitedPractice` node in the result's `related_sources`. That list also contains free-text retrieval hits, so a case whose screen selected no prohibition could be counted as prohibited (for example, the voice-sample case retrieved the Article 5(1)(e) node while the screen returned the minimum-risk baseline). Scorer v2 counts only the prohibitions the screen itself matched. No case, profile, expectation, legal rule, graph data or engine code changed between the two runs.
 
 | Metric | First pass (scorer v1) | Scorer v2 (this page) |
 |---|---|---|

@@ -28,8 +28,8 @@ Legal information, not legal advice. This note is for the agent that tunes `actp
 Commands (the numbers below are printed by these, on branch `r3-stress` at the extraction code of commit 2a4acf7):
 
 ```
-python -m scripts.score_intake_understanding --cases tests/intake_stress_300.json --json submission/intake_stress_score.json
-python -m scripts.analyse_intake_failures --cases tests/intake_stress_300.json --json submission/intake_stress_analysis.json
+python -m scripts.score_intake_understanding --cases tests/intake_stress_300.json --json evaluations/intake_stress_score.json
+python -m scripts.analyse_intake_failures --cases tests/intake_stress_300.json --json evaluations/intake_stress_analysis.json
 ```
 
 ## Score

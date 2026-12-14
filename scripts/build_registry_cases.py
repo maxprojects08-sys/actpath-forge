@@ -1,6 +1,6 @@
 """Build tests/registry_cases.json from the public algorithm-register snapshots.
 
-Input (committed, see submission/scale_eval/registry_raw/SOURCES.json):
+Input (committed, see evaluations/scale_eval/registry_raw/SOURCES.json):
 
 * the Dutch Algorithm Register CSV download (algoritmes.overheid.nl, 1573 rows);
 * the UK Algorithmic Transparency Recording Standard records (GOV.UK, 153 records, text split by heading).
@@ -16,7 +16,7 @@ Expected answers:
   did not file the entry as a high-risk AI system); they do not say whether the system is AI at all.
 * UK entries are agent-labelled: a separate Claude process that never saw ActPath's code or outputs read
   only the entry text and the AI Act text (Articles 3(1), 5, 6, 50 and Annex III) and fixed the answer
-  with a short justification (submission/scale_eval/registry_labels/).
+  with a short justification (evaluations/scale_eval/registry_labels/).
 
 Dutch entries also carry an English translation made by a separate process that saw only the Dutch text,
 and an agent second opinion that is NOT the expected answer (it is used only to sort discrepancies).
@@ -40,8 +40,8 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-RAW = ROOT / "submission" / "scale_eval" / "registry_raw"
-LABELS = ROOT / "submission" / "scale_eval" / "registry_labels"
+RAW = ROOT / "evaluations" / "scale_eval" / "registry_raw"
+LABELS = ROOT / "evaluations" / "scale_eval" / "registry_labels"
 CASES_PATH = ROOT / "tests" / "registry_cases.json"
 SEED = 20261211
 NL_PER_OTHER_CATEGORY = 50

@@ -29,9 +29,9 @@ from actpath.stats import format_prudence
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES_PATH = ROOT / "tests" / "eval_commission_extra.json"
-DEFAULT_OUTPUT = ROOT / "submission" / "commission_extra.md"
+DEFAULT_OUTPUT = ROOT / "evaluations" / "commission_extra.md"
 # Verbatim copy of the first published pass (commit 3f7d09a), produced by scorer v1.
-FIRST_PASS = ROOT / "submission" / "commission_extra_first_pass.md"
+FIRST_PASS = ROOT / "evaluations" / "commission_extra_first_pass.md"
 SUMMARY_PREFIXES = ("Screen track", "Intake track", "Secondary")
 # Written after the first pass, from its output; it explains misses and changes no result.
 ANALYSIS = """## Reading the misses (written after the run)
@@ -157,7 +157,7 @@ def _history(rows: list[dict[str, Any]], current: list[str], first_pass_text: st
         "## First pass and scorer correction",
         "",
         "The one blind pass was published unedited in commit 3f7d09a; a verbatim copy is in "
-        "`submission/commission_extra_first_pass.md`. Its scorer (v1) read Article 5 points from every "
+        "`evaluations/commission_extra_first_pass.md`. Its scorer (v1) read Article 5 points from every "
         "`ProhibitedPractice` node in the result's `related_sources`. That list also contains free-text retrieval "
         "hits, so a case whose screen selected no prohibition could be counted as prohibited (for example, "
         "the voice-sample case retrieved the Article 5(1)(e) node while the screen returned the minimum-risk baseline). "

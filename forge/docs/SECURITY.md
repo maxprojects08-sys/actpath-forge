@@ -54,7 +54,11 @@ There are no admin, user-management or account scopes, and no `manage:*` scopes.
 - **No content in logs.** The app logs error messages and counts, never work item or page text. Unexpected errors
   are shown to the user as a generic message.
 - **Dependencies.** `npm ci` from a lockfile; CI runs `npm test` (unit, render and manifest validation) and the
-  backend test suite on every push.
+  backend test suite on every push. All `@forge/*` packages are on their latest release (checked 14 Dec 2026).
+  `npm audit --omit=dev` still lists advisories in packages those SDKs pull in (ProseMirror, cheerio, css-what);
+  npm's only fix is downgrading the Forge SDKs, so they stay until Atlassian updates them. The app renders UI Kit
+  components and never passes user HTML to ProseMirror. `pip-audit` finds no known vulnerability in the backend's
+  `requirements-api.txt`.
 
 ## Checked on 14 Dec 2026
 
@@ -73,7 +77,7 @@ There are no admin, user-management or account scopes, and no `manage:*` scopes.
 
 ## Known limits
 
-- The backend endpoint is public and unauthenticated, as it holds no data and needs no key. It has input size
-  limits but no per-client rate limit beyond Vercel's platform protection.
+- The backend endpoint is public and unauthenticated, as it holds no data and needs no key. Request bodies are capped
+  at 64 KB and each client address has a per-instance rate limit (240 requests a minute, 429 with `Retry-After`).
 - The app is not "Runs on Atlassian" eligible, because it calls an external host.
 - Teamwork Graph and Rovo MCP are in Preview at Atlassian; their behaviour may change.
