@@ -118,3 +118,8 @@ test('legal sources are compacted to one link per article, other acts kept as te
   const annex = citationGroups({ verdict: { legal_basis: ['Annex III, point 4(a)', 'Annex III'] } }).linked;
   assert.deepEqual(annex.map((g) => g.text), ['Annex III, point 4(a)']);
 });
+
+test('annexUses names the Annex III area when the API gives only the point code', async () => {
+  const { annexUses } = await import('../src/frontend/components/model.js');
+  assert.deepEqual(annexUses({ annex_iii_points: [{ point_code: '1(c)' }, { point_code: '4(a)', area: 'Custom' }] }).map((u) => u.detail), ['Biometrics', 'Custom']);
+});

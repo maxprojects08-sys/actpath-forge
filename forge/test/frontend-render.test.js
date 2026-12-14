@@ -208,3 +208,11 @@ test('a prohibited result carries a prominent Article 5 warning; other results d
   const other = await renderWith({ ok: true, result: minimal });
   assert.equal(other.renderer.root.findAll((n) => typeof n.type === 'string' && n.props?.testId === 'actpath-prohibited').length, 0);
 });
+
+test('a hedged prohibited verdict gets a hedged Article 5 banner', async () => {
+  const minimal = fixture('classified-minimal');
+  const hedged = { ...minimal, verdict: { ...minimal.verdict, label: 'PROHIBITED', plain_label: 'Potentially prohibited practice — Article 5' } };
+  const { text } = await renderWith({ ok: true, result: hedged });
+  assert.match(text(), /narrow exceptions/);
+  assert.match(text(), /Stop before anyone uses this in the EU/);
+});

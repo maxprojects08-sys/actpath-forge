@@ -16,9 +16,12 @@ export function UnderstoodList({ system, collapsible = false }) {
       </Inline>
       {uses.length ? (
         // Plain text, not tags: tags cut long Annex III names, and the name is the point.
-        <List type="unordered">
-          {uses.map((u) => <ListItem key={u.code}><Text>{u.detail ? `${u.label}: ${u.detail}` : u.label}</Text></ListItem>)}
-        </List>
+        <Stack space="space.050">
+          <Text weight="medium">High-impact uses (Annex III)</Text>
+          <List type="unordered">
+            {uses.map((u) => <ListItem key={u.code}><Text>{u.detail ? `${u.label}: ${u.detail}` : u.label}</Text></ListItem>)}
+          </List>
+        </Stack>
       ) : <Text color="color.text.subtle">No Annex III use confirmed.</Text>}
       {understood.length && collapsible ? (
         <Inline>
