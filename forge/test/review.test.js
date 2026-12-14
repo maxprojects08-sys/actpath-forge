@@ -44,6 +44,7 @@ test('the workflow gate blocks unreviewed HIGH-RISK and PROHIBITED items, citing
   const blocked = gateDecision({ saved, review: null, currentHash: hash, issueKey: 'PLAT-1' });
   assert.equal(blocked.result, false);
   assert.match(blocked.errorMessage, /PLAT-1 is HIGH-RISK/);
+  assert.ok(blocked.errorMessage.length < 200, blocked.errorMessage);
   assert.match(blocked.errorMessage, /Articles 14 and 26/);
   assert.match(blocked.errorMessage, /Mark reviewed/);
   const prohibited = gateDecision({ saved: { riskLabel: 'PROHIBITED', plainLabel: 'Potentially prohibited practice — Article 5' }, review: null, currentHash: hash });

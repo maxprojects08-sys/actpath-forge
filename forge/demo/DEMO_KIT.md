@@ -31,6 +31,7 @@ the JQL `aiActRisk = "HIGH-RISK"` returns 1 work item and the CQL `actpathRisk =
 | 6 Confluence | [Agent wellbeing monitor](https://one-atlas-swun.atlassian.net/wiki/spaces/ENGS/pages/4128769) (page 4128769), byline **EU AI Act check** | Page as seeded (voice emotion detection of call-centre employees) | "Possibly prohibited" badge and the hedged Article 5 banner ("Stop before anyone uses this in the EU"), no question. Save to page adds label `aiact-prohibited` and the byline shows the verdict. |
 | 7 Teamwork Graph | [PLAT-33511](https://one-atlas-swun.atlassian.net/browse/PLAT-33511) "Train the scoring model for the new ranking service", under epic PLAT-33510 "Hiring assistant", with the comment "HR makes the final decision on every candidate." and the linked page "Candidate ranking model spec" | "Train and evaluate the scoring model, then expose it behind the ranking service API." | The panel reads the epic, comment and page through Teamwork Graph and shows HIGH-RISK, 4(a), provider directly, with the line "The verdict above already includes this context." If one source is slow it asks the role question first: click **Check again with this context**. |
 | 8-9 Rovo agent | PLAT-33511, **Agents** > type "ActPath" > ActPath EU AI Act | No question needed: the agent starts a session on the work item and answers under **Agent sessions** in about 15 s (rehearsed 14 Dec). Follow-up in the session or in Ask Rovo: "What changes if we buy this model instead of building it?" | HIGH-RISK under Annex III 4(a) for a provider, naming PLAT-33510, the comment and the "Candidate ranking model spec" page; then duties removed and added. |
+| 7b Review gate | [PLAT-33515](https://one-atlas-swun.atlassian.net/browse/PLAT-33515) (saved HIGH-RISK, reporter = the demo account). Change status to **Done** | none | Jira shows "Transition failed" with "EU AI Act: PLAT-33515 is HIGH-RISK ... Someone other than its reporter must review it first". The panel's **Human review needed** box explains separation of duties. Optional: in **Jira settings > Apps > ActPath settings** turn off "Require someone other than the reporter", **Save settings**, click **Mark reviewed** on PLAT-33515, then Done passes. After the take: move it back to To Do, turn the setting on again, and run the reset (it clears the review). |
 | Register (optional) | Jira: Apps > AI Act register. Confluence: Apps > AI Act register | none | Jira section lists every saved work item; Confluence section lists 4063233 and 4161537 (plus 4128769 after scene 6). |
 
 ## Rehearsal timings (14 Dec, production)
@@ -43,6 +44,7 @@ the JQL `aiActRisk = "HIGH-RISK"` returns 1 work item and the CQL `actpathRisk =
 | 6 Agent wellbeing monitor | About 4 s once the page has loaded; Save to page about 3 s |
 | 7 PLAT-33511 with Teamwork Graph | High-risk with context within 8 s |
 | 8 Agent session | About 15 s |
+| 7b Gate blocks Done | At once; Mark reviewed about 2 s |
 
 ## Spare items (not saved by the video, safe for retakes or B-roll)
 

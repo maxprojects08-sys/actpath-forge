@@ -17,7 +17,7 @@ test('a work item plan removes only aiact-* labels, ActPath comments and the pro
     comments: [{ id: '1', body: adf('EU AI Act check (ActPath): HIGH-RISK') }, { id: '2', body: adf('HR makes the final decision.') }],
     hasProperty: true,
   });
-  assert.deepEqual(plan, { labels: ['aiact-high-risk'], comments: ['1'], property: true });
+  assert.deepEqual(plan, { review: false, labels: ['aiact-high-risk'], comments: ['1'], property: true });
   assert.equal(isEmptyPlan(issueResetPlan({ labels: ['actpath-demo'], comments: [] })), true);
 });
 
@@ -45,4 +45,11 @@ test('the items the video shows as already saved are never reset', () => {
 test('the site must be an Atlassian Cloud host', () => {
   assert.equal(siteHost('https://one-atlas-swun.atlassian.net/jira'), 'one-atlas-swun.atlassian.net');
   assert.throws(() => siteHost('evil.example.com'));
+});
+
+test('a human review on a demo item is part of the reset plan', () => {
+  const plan = issueResetPlan({ labels: [], comments: [], hasReview: true });
+  assert.equal(plan.review, true);
+  assert.equal(isEmptyPlan(plan), false);
+  assert.equal(isEmptyPlan(issueResetPlan({ labels: [], comments: [] })), true);
 });
