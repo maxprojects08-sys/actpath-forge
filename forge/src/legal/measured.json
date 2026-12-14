@@ -3,7 +3,7 @@
     "name": "Commission guideline examples (blind)",
     "what": "Risk level with confirmed facts; free-text result shown separately",
     "result": "388/388",
-    "detail": "Free text: 224/388. Some confirmed-facts cases are close to tautological by construction.",
+    "detail": "Free text: 224/388. With confirmed facts the engine is tested on the law, not on reading; from free text it asks a question when a fact is missing.",
     "revision": "d717905",
     "revisionLabel": "Expectations sealed at commit",
     "evidence": "evaluations/commission_blind_all.md",

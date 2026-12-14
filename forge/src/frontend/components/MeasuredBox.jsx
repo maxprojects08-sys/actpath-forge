@@ -8,7 +8,7 @@ export function MeasuredBox() {
     <Stack space="space.100">
       <Inline><Button appearance="subtle" iconBefore={open ? 'chevron-down' : 'chevron-right'} onClick={() => setOpen(!open)}>How accurate is ActPath?</Button></Inline>
       {open ? <Stack space="space.150">
-        <Text size="small">Free-text understanding is the weak spot, especially when a description leaves out what the system decides. The panel asks a question when needed. These small, mostly self-written case sets do not establish accuracy on every real system.</Text>
+        <Text size="small">Free-text understanding is the weak spot, especially when a description leaves out what the system decides. The panel asks a question when needed. These case sets measure known examples; they do not prove accuracy on every real system.</Text>
         {measures.map((measure) => <Stack key={measure.name} space="space.050">
           <Link href={`https://github.com/maxprojects08-sys/actpath-forge/blob/main/${measure.evidence}`} openNewTab>{measure.name}</Link>
           <Text size="small">{`${measure.what}: ${measure.result}. ${measure.detail ?? ''} ${measure.revisionLabel}: ${measure.revision}.`}</Text>
