@@ -33,6 +33,26 @@ You need a Jira site with Rovo, such as a Forge demo site.
 
 More checks, one per bonus prize, including Atlassian MCP: [forge/docs/BONUS-EVIDENCE.md](forge/docs/BONUS-EVIDENCE.md).
 
+## From verdict to evidence: the whole workflow
+
+The quick path shows the verdict. The rest of the app turns that verdict into a process a compliance team can
+show an auditor. Each step below is live in production.
+
+| Step | Where | What happens |
+| --- | --- | --- |
+| 1. Verdict | Work item or page > **EU AI Act check** | Risk level, Annex III point, every duty with its start date and EUR-Lex link, from the legal graph |
+| 2. Record | **Save to work item** / **Save to page** | JQL- and CQL-searchable result, `aiact-*` label, a comment listing the duties, and an entry in a hash-chained **decision log** (**Verify decision log** shows any later tampering) |
+| 3. Document | Confluence page panel > **Create system dossier** | A child page drafting the Annex IV technical documentation (Article 11(1)): every point quoted from the official text, only known facts filled in, the rest marked *To complete*, with a SHA-256 fingerprint |
+| 4. Review | Issue panel > **Mark reviewed** | A person other than the reporter and the saver confirms the result (separation of duties). The review records a hash of the text it covered |
+| 5. Gate | Jira workflow validator **EU AI Act review (ActPath)** | HIGH-RISK and PROHIBITED work items cannot move through the transition until a current, independent review exists; the message cites the articles |
+| 6. Stay current | Edit triggers | Editing a saved item marks its result **Edited since**, re-checks it and invalidates the review; nothing is rewritten silently |
+| 7. Portfolio | **Apps > AI Act register** | Every checked system with totals per risk level, the next deadline countdown, and a **Law timeline** with an *as of* day showing which duties apply when |
+| 8. Export | Register > **Export evidence (CSV)** | One row per system: verdict, articles, duties, dates, human review state, whether the text changed since, its SHA-256 fingerprint and the decision log check |
+
+To try steps 4 and 5 on a demo site with a single account: in Jira settings > Apps > **ActPath settings**, switch
+off **Independent reviewer** (the panel then shows "Self-review"), and add the validator to a transition as
+described in [forge/docs/REVIEW_GATE.md](forge/docs/REVIEW_GATE.md).
+
 ## Where to look
 
 | Path | What it is | Built for Codegeist? |
@@ -101,8 +121,8 @@ Next:
 1. Move the rule engine and legal graph into Forge functions, so no data leaves Atlassian and the app qualifies
    for Runs on Atlassian.
 2. Read Spanish, French, German and Italian work items directly.
-3. Re-check saved results automatically when the law or the graph changes, and flag work items whose next
-   deadline is near.
+3. Re-check saved results automatically when the law or the graph changes (edits to the work item or page
+   already trigger a re-check), and notify owners when a deadline on the timeline is near.
 4. Add harmonised standards and Commission guidelines to the graph as they are published, each with its source.
 
 ## License
