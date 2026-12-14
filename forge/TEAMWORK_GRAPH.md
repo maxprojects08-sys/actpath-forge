@@ -73,8 +73,9 @@ Rovo/MCP actions: `classify-jira-issue-with-context` (preferred by the agent on 
    'X-Query-Context': 'ari:cloud:jira::site/<cloudId>'}, body: JSON.stringify(<the body the dry run prints>)})`
    from the browser console on that site. It answers 201 with the `queryKey`. The TWG Labs Query Builder,
    "Saved queries" tab, is the alternative.
-4. **Connect the findings connector.** As an org admin: Atlassian Administration, Apps, Connected apps, ActPath,
-   View app details, Connections, Teamwork Graph connectors, Connect. ActPath stores the connection id it receives.
+4. **Connect the findings connector.** As an org admin: Atlassian Administration, your organization, Connectors,
+   Add connector, "ActPath EU AI Act findings", answer the short questionnaire, name the connection, Connect
+   (verified 14 Dec 2026). ActPath stores the connection id it receives.
 
 ## Demo for the "Best app with Teamwork Graph integration" prize (about 60 seconds)
 
