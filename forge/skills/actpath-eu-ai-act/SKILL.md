@@ -29,6 +29,7 @@ claude mcp add --transport http actpath https://mcp.atlassian.com/forge/<appId>
 | `compare-what-if` | "What if we stop profiling people / become the provider / a human decides?" | `change` (required, JSON object of the facts that differ), plus `description`, `issueKey` or `pageId` |
 | `export-obligations-checklist` | "Give me a checklist", "export this", something to paste into Confluence, Jira or a PR | `description`, `issueKey` or `pageId`, plus `answersJson`, `asOf`. Returns `markdown` |
 | `save-classification-to-issue` | The user asks to save, record or label the result | `issueKey`, same optional inputs. Writes an issue property, an `aiact-*` label and a comment |
+| `create-compliance-plan` | The user asks to plan, track or assign the duties | `issueKey`, `confirm`, same optional inputs. Without `confirm` it returns a preview (`status: plan_preview`); with `confirm: true` it creates one sub-task per duty, due on its legal start date, and never duplicates one |
 | `publish-finding-to-graph` | The user asks to publish or share the finding with the organisation | `issueKey`, same optional inputs. Needs the ActPath findings connector |
 | `list-classified-issues` | Portfolio questions: "which AI work items are high-risk?", "what is due next?" | `projectKey`, `riskLabel` |
 
@@ -46,7 +47,7 @@ All inputs are strings. `role` is `provider` (builds the AI, or has it built, an
 4. For what-if questions call `compare-what-if` with only the facts that change in `change`, for example `{"profiles_natural_persons": true}`, `{"role": "provider"}`, `{"human_final_decision": true}` or `{"annex_iii_points": ["4(a)"]}`. Lead with `headline`, then list `dutiesAdded` and `dutiesRemoved` with their articles. If `complete` is false, say that only the first duties were compared. If it returns `needs_input`, `which` says whether the question is about the system as it is (`before`: call again with the option's `answersJson`) or the scenario (`after`: call again with the option's `change`). To continue with the scenario, pass its `scenarioAnswersJson` as `answersJson`.
 5. For questions about a date ("what applies on 2 August 2027?") pass `asOf`.
 6. For a checklist or export, call `export-obligations-checklist` with the result's `answersJson` and show its `markdown` unchanged.
-7. Only call `save-classification-to-issue` after the user asked to save. Afterwards give them the label and the JQL, for example `aiActRisk = "HIGH-RISK"`.
+7. Call `create-compliance-plan` with `confirm: true` only after showing its preview and the user agreed. Only call `save-classification-to-issue` after the user asked to save. Afterwards give them the label and the JQL, for example `aiActRisk = "HIGH-RISK"`.
 8. If a tool returns `status: "error"`, report the `error` text and do not guess the answer.
 9. If the user asks for legal advice or a decision only a lawyer can make, say that ActPath gives legal information and point them to the cited articles.
 

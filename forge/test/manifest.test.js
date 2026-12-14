@@ -68,9 +68,9 @@ test('rovo:mcp fits the module limits and has the app.rovo metadata', () => {
   assert.ok(rovo.keywords.join('').length <= 50);
 });
 
-test('the only writing action is the explicit save', () => {
+test('the only writing actions are explicit: save, plan, publish', () => {
   const writers = [...actions.values()].filter((a) => a.actionVerb !== 'GET').map((a) => a.key);
-  assert.deepEqual(writers.sort(), ['publish-finding-to-graph', 'save-classification-to-issue']);
+  assert.deepEqual(writers.sort(), ['create-compliance-plan', 'publish-finding-to-graph', 'save-classification-to-issue']);
 });
 
 test('external fetch is limited to the ActPath API', () => {

@@ -70,3 +70,32 @@ test('when Teamwork Graph is unavailable the panel says so quietly and the check
   assert.match(text, /Minimal risk/);
   assert.match(text, /Context not read: scopes not granted/);
 });
+
+test('the Jira panel previews the compliance plan and creates only the missing sub-tasks', async () => {
+  const result = fixture('classified-high-risk');
+  const calls = [];
+  const items = [
+    { dutyId: 'ai_literacy', summary: 'AI Act: Help your staff understand the AI they use (Article 4(1))', appliesFrom: '2025-02-02', alreadyApplies: true, existingKey: 'AI-50' },
+    { dutyId: 'deployer_obligations', summary: 'AI Act: Use it as instructed (Article 26(1))', appliesFrom: '2027-12-02', alreadyApplies: false, existingKey: null },
+  ];
+  globalThis.__invoke = async (key, payload) => {
+    calls.push({ key, payload });
+    if (key === 'warmUp' || key === 'issueState') return { ok: true, saved: null };
+    if (key === 'graphContext') return { status: 'ok', used: [], sources: [] };
+    if (key === 'planPreview') return { ok: true, plan: { items, toCreate: 1, alreadyPlanned: 1 } };
+    if (key === 'planCreate') return { ok: true, plan: { items, toCreate: 1, alreadyPlanned: 1, created: [{ key: 'AI-51', dutyId: 'deployer_obligations' }] } };
+    return { ok: true, result };
+  };
+  let r;
+  await act(async () => { r = TestRenderer.create(React.createElement(IssuePanel, { key: 'plan' })); });
+  const text = () => textOf(r.toJSON());
+  const button = (label) => r.root.findAll((n) => n.type === 'Button' && textOf(n.children) === label)[0];
+  await act(async () => { await button('Plan the duties as sub-tasks').props.onClick(); });
+  assert.match(text(), /Add 1 sub-task to this work item\?/);
+  assert.match(text(), /planned in AI-50/);
+  assert.match(text(), /due 2 Dec 2027/);
+  assert.ok(!calls.some((c) => c.key === 'planCreate'), 'the preview creates nothing');
+  await act(async () => { await button('Create 1 sub-task').props.onClick(); });
+  assert.match(text(), /1 sub-task created/);
+  assert.match(text(), /AI-51\. Each one is due on the date its duty starts/);
+});

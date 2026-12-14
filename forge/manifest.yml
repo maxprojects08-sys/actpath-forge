@@ -113,6 +113,7 @@ modules:
         - classify-jira-issue
         - classify-confluence-page
         - save-classification-to-issue
+        - create-compliance-plan
         - list-classified-issues
         - compare-what-if
         - export-obligations-checklist
@@ -126,6 +127,7 @@ modules:
         - classify-jira-issue
         - classify-confluence-page
         - save-classification-to-issue
+        - create-compliance-plan
         - list-classified-issues
         - compare-what-if
         - export-obligations-checklist
@@ -236,6 +238,37 @@ modules:
           type: string
           required: false
           description: Jira work item key. Defaults to the work item in context.
+        role:
+          title: Role
+          type: string
+          required: false
+          description: '"provider" or "deployer".'
+        annexIiiPoints:
+          title: Annex III points
+          type: string
+          required: false
+          description: Comma-separated Annex III point codes the user confirmed, or "none".
+        answersJson:
+          title: Answers
+          type: string
+          required: false
+          description: 'Confirmed facts as a JSON object. Pass the answersJson of the last result, or of the option the user chose, unchanged.'
+    - key: create-compliance-plan
+      name: Create an AI Act compliance plan
+      function: fn-compliance-plan
+      actionVerb: CREATE
+      description: "Plan a work item's AI Act duties as Jira sub-tasks: one per duty, due on its legal start date, with the article and EUR-Lex link. Call first without confirm to preview; call with confirm true only after the user agreed. Never duplicates."
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: false
+          description: Jira work item key. Defaults to the work item in context.
+        confirm:
+          title: Confirm
+          type: boolean
+          required: false
+          description: true creates the sub-tasks. Leave out to get the preview first.
         role:
           title: Role
           type: string
@@ -418,6 +451,8 @@ modules:
       handler: index.classifyConfluencePage
     - key: fn-save-to-issue
       handler: index.saveClassificationToIssue
+    - key: fn-compliance-plan
+      handler: index.createCompliancePlan
     - key: fn-list-classified
       handler: index.listClassifiedIssues
     - key: page-byline-props

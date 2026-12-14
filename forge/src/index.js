@@ -11,6 +11,7 @@ import { DOSSIER_PREFIX, buildDossier } from './dossier/build.js';
 import { publishDossier } from './dossier/publish.js';
 import { makeCompareWhatIf } from './rovo/whatif.js';
 import { makeExportChecklist } from './rovo/checklist.js';
+import { classifyForPlan, createPlan, previewPlan, refusePlanItem } from './plan.js';
 import { freshnessFor } from './freshness.js';
 import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
@@ -73,6 +74,7 @@ export async function classifyJiraIssue(payload) {
     const key = issueKeyFrom(payload);
     if (!key) throw new ActPathError('Which work item? Give a key such as AI-12, or open the work item first.', 400);
     const issue = await readIssue(key);
+    refusePlanItem(issue);
     const request = buildRequest({ ...userInputs(payload), description: issue.text });
     return forAgent(await classify(request), { kind: 'jira', issueKey: issue.key, summary: issue.summary }, request);
   } catch (error) { return failure(error); }
@@ -131,6 +133,34 @@ export async function exportObligationsChecklist(payload) {
   } catch (error) { return failure(error); }
 }
 
+/** Rovo/MCP: preview the compliance plan, or create its sub-tasks once the user confirmed. */
+export async function createCompliancePlan(payload) {
+  try {
+    const key = issueKeyFrom(payload);
+    if (!key) throw new ActPathError('Which work item should the plan go on? Give a key such as AI-12.', 400);
+    const issue = await readIssue(key);
+    refusePlanItem(issue);
+    const request = buildRequest({ ...userInputs(payload), description: issue.text });
+    const result = await classifyForPlan(classify, request);
+    if (result.status !== 'classified') return forAgent(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, request);
+    const confirmed = payload?.confirm === true || String(payload?.confirm).toLowerCase() === 'true';
+    const plan = confirmed ? await createPlan(issue, result) : await previewPlan(issue, result);
+    return {
+      status: confirmed ? 'plan_created' : 'plan_preview',
+      issueKey: plan.issueKey,
+      verdict: plan.verdict,
+      role: plan.role,
+      toCreate: confirmed ? 0 : plan.toCreate,
+      alreadyPlanned: plan.alreadyPlanned,
+      dutyCount: plan.dutyCount,
+      notListed: plan.notListed,
+      created: plan.created ?? [],
+      items: plan.items.map((i) => ({ summary: i.summary, article: i.article, url: i.url, dueDate: i.appliesFrom, existingKey: i.existingKey })),
+      disclaimer: result.disclaimer,
+    };
+  } catch (error) { return failure(error); }
+}
+
 // ---- UI resolver for the Jira issue panel and the Confluence byline panel --------------------------------
 
 // @forge/resolver is CommonJS with `exports.default = Resolver`. Under "type": "module" the bundler hands a default
@@ -156,6 +186,7 @@ uiResolver.define('classifyIssue', async ({ payload, context }) => {
     const key = context?.extension?.issue?.key;
     if (!key) throw new ActPathError('Open a work item to check it.', 400);
     const issue = await readIssue(key);
+    refusePlanItem(issue);
     if (!String(issue.body ?? '').trim()) screenForPanel('work item', issue.body, issue.text, payload);
     // Linked work, comments and pages often say what the work item alone does not (who the AI decides about), so
     // the headline verdict uses the Teamwork Graph context whenever it can be read.
@@ -174,6 +205,7 @@ uiResolver.define('saveIssue', async ({ payload, context }) => {
     const key = context?.extension?.issue?.key;
     if (!key) throw new ActPathError('Open a work item to save the result.', 400);
     const issue = await readIssue(key);
+    refusePlanItem(issue);
     // Re-run the classification server-side (usually a cache hit from the check just shown), so what is saved comes
     // from the graph, not from what the browser sent.
     const { description } = await issueTextWithGraph(issue, context?.cloudId, context?.siteUrl);
@@ -194,6 +226,7 @@ const reviewRequest = (asApp = false) => (issueKey, method, value) => (asApp ? a
 
 async function reviewView(key, accountId) {
   const [issue, saved, review, settings] = await Promise.all([readIssue(key), readSavedResult(key), readReview(key, reviewRequest()), readSettings(kvs)]);
+  refusePlanItem(issue);
   const currentHash = textHash(issue.text);
   const status = reviewStatus({ saved, review, currentHash });
   const problem = reviewProblem({ saved, reviewerId: accountId, reporterId: issue.reporterId, settings });
@@ -228,6 +261,25 @@ uiResolver.define('saveSettings', async ({ payload, context }) => {
   // Only the Jira admin page (shown to Jira admins only) may change the settings.
   if (context?.moduleKey !== 'actpath-settings') return { ok: false, code: 'forbidden', error: 'Change ActPath settings from Jira settings > Apps > ActPath settings.', retryable: false };
   return { ok: true, settings: await writeSettings(kvs, payload?.settings) };
+});
+
+async function panelPlan(payload, context, create) {
+  const key = context?.extension?.issue?.key;
+  if (!key) throw new ActPathError('Open a work item to plan its duties.', 400);
+  const issue = await readIssue(key);
+  // Same check as the panel showed (usually a cache hit), re-run server-side so the plan comes from the graph.
+  const { description } = await issueTextWithGraph(issue, context?.cloudId, context?.siteUrl);
+  refusePlanItem(issue);
+  const result = await classifyForPlan(classify, buildRequest({ ...userInputs(payload), description }));
+  return create ? createPlan(issue, result) : previewPlan(issue, result);
+}
+
+uiResolver.define('planPreview', async ({ payload, context }) => {
+  try { return { ok: true, plan: await panelPlan(payload, context, false) }; } catch (error) { return panelFailure(error); }
+});
+
+uiResolver.define('planCreate', async ({ payload, context }) => {
+  try { return { ok: true, plan: await panelPlan(payload, context, true) }; } catch (error) { return panelFailure(error, 'save'); }
 });
 
 uiResolver.define('classifyPage', async ({ payload, context }) => {

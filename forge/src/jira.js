@@ -33,7 +33,7 @@ async function json(response, what) {
 export async function readIssue(issueKey, request = asUserJira) {
   const key = checkKey(issueKey);
   const response = await request(
-    route`/rest/api/3/issue/${key}?fields=summary,description,labels,issuetype,project,reporter`,
+    route`/rest/api/3/issue/${key}?fields=summary,description,labels,issuetype,project,reporter,parent`,
     { headers: { Accept: 'application/json' } },
   );
   const issue = await json(response, `Work item ${key}`);
@@ -46,6 +46,8 @@ export async function readIssue(issueKey, request = asUserJira) {
     body,
     labels: issue.fields?.labels ?? [],
     projectKey: issue.fields?.project?.key ?? null,
+    isSubtask: issue.fields?.issuetype?.subtask === true,
+    parentKey: issue.fields?.parent?.key ?? null,
     reporterId: issue.fields?.reporter?.accountId ?? null,
     text: describe(summary, body),
   };

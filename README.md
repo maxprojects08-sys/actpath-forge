@@ -25,6 +25,8 @@ You need a Jira site with Rovo, such as a Forge demo site.
      nothing about hiring: the verdict comes from its epic, read through Teamwork Graph, and the panel tells you so.
    - **Ask Rovo** > **Agents** > **ActPath EU AI Act** > "Is the AI system in this work item high-risk under the EU
      AI Act?" The agent gives the same answer and cites the articles.
+   - **Plan the duties as sub-tasks** in the panel: a preview lists one sub-task per duty, due on the date the
+     duty starts, with its article and EUR-Lex link. Create them; a second run adds nothing that already exists.
    - **Publish to Teamwork Graph** in the panel. This needs an org admin to connect the "ActPath EU AI Act findings"
      connector once in admin.atlassian.com > Connectors. The finding is then linked to the work item in Atlassian
      search and Rovo.
