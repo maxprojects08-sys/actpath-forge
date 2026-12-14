@@ -13,7 +13,7 @@ this page is the order and the owners.
 | Installation link | The one in [RUNBOOK.md](RUNBOOK.md#submission-freeze-from-submit-until-results-are-announced) and [README.md](README.md#install-judges-and-evaluators). Never regenerate it |
 | Backend | `https://actpath-forge-api.vercel.app`, Vercel project `actpath-forge`, region fra1; `/api/health` shows the deployed commit |
 | Runtimes | Forge `nodejs24.x`; CI on Node 22 and Python 3.11 |
-| Permissions | Major version 4 (since 14/12). Production 4.1.0 on 14/12. Any new scope, egress domain or permission makes a new major that every install must upgrade by hand, so none after 4.x |
+| Permissions | Major version 5 (since 14/12: 4 for the edit-trigger scopes, 5 for the evidence web trigger). Production 5.1.0 on 14/12. Any new scope, egress domain, web trigger or other permission makes a new major that every install must upgrade by hand, so none after 5.x |
 | Demo site | `one-atlas-swun.atlassian.net` (expires 14 March 2027, after judging ends on 3 February 2027) |
 
 ## Must be true before Submit
