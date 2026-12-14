@@ -21,6 +21,7 @@ const states = {
   'not-ai': state({ kind: 'not-ai', message: 'This page does not seem to describe an AI system, so there is nothing to check under the AI Act. If it does use AI, check it anyway or add what the AI does.' }),
   'non-english': state({ kind: 'question', result: fixture('needs-input-role'), notices: ['non_english'] }),
   prohibited: state({ kind: 'result', result: prohibited }),
+  'language-unsure': state({ kind: 'language-unsure', result: fixture('classified-minimal'), notices: ['non_english'] }),
   error: state({ kind: 'error', message: 'The ActPath API did not answer in time. Try again in a moment.', retryable: true }),
 };
 const out = `${process.cwd()}/preview/out/`;

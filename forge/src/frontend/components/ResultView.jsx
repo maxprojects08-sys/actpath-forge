@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Box, Button, Inline, SectionMessage, Stack, Text, xcss } from '@forge/react';
 import { RiskBadge } from './RiskBadge.jsx';
 import { DutyList } from './DutyList.jsx';
@@ -6,7 +6,7 @@ import { Citations } from './Citations.jsx';
 import { UnderstoodList } from './UnderstoodList.jsx';
 import { QuestionCard } from './QuestionCard.jsx';
 import { ProvenanceFooter } from './ProvenanceFooter.jsx';
-import { EmptyPageState, ErrorState, LoadingState, NoVerdictState, NotAiState, Notices } from './States.jsx';
+import { EmptyPageState, ErrorState, LanguageUnsureState, LoadingState, NoVerdictState, NotAiState, Notices } from './States.jsx';
 import { answeredSummary, deadlineSentence, isProhibited } from './model.js';
 
 const deadlineStyle = xcss({
@@ -86,6 +86,7 @@ export function ClassifiedResult({ result, answers, onStartOver, onRecheck, extr
  */
 export function ClassificationView({ state, kind = 'page', extraActions, loadingDetail }) {
   const { view, answers, answer, retry, startOver, checkAnyway, loading } = state;
+  const [showLowAnyway, setShowLowAnyway] = useState(false);
   const body = renderView();
   const notices = view.notices?.length ? <Notices notices={view.notices} /> : null;
   return notices ? <Stack space="space.200">{notices}{body}</Stack> : body;
@@ -112,6 +113,9 @@ export function ClassificationView({ state, kind = 'page', extraActions, loading
       );
     case 'no-verdict':
       return <NoVerdictState onRetry={retry} />;
+    case 'language-unsure':
+      if (!showLowAnyway) return <LanguageUnsureState kind={kind} onShowAnyway={() => setShowLowAnyway(true)} />;
+      // falls through: the user asked to see the result anyway
     case 'result':
       return (
         <ClassifiedResult
