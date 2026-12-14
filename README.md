@@ -6,6 +6,8 @@ built from the official text, not from a language model.
 
 Legal information, not legal advice.
 
+Prize requirements and where the app meets them: [forge/README.md](forge/README.md#codegeist-2026-prize-requirements).
+
 ## Where to look
 
 | Path | What it is | Built for Codegeist? |
