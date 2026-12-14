@@ -12,12 +12,16 @@ working days and fix confirmed issues before disclosing them.
 
 - **Runs on Forge.** All app code runs in Atlassian's Forge runtime. There is no app server of our own between
   Atlassian and the customer, and no Atlassian credentials ever leave Atlassian.
-- **Acts as the user.** Every Jira, Confluence and Teamwork Graph read and write uses `asUser()`, so the app can only
-  see and change what the person using it can. The one exception is the Confluence byline title, read `asApp()`
-  for the page the viewer has open; it shows only that page's saved risk label.
+- **Acts as the user.** Every Jira, Confluence and Teamwork Graph read and write that a person starts uses `asUser()`,
+  so the app can only see and change what the person using it can. Three paths run `asApp()`, because no person is present or the viewer may not be able to read the saved result: (1) the Confluence byline title reads the saved label of the page the viewer has open; (2) the edit triggers (`avi:jira:updated:issue`, `avi:confluence:updated:page`, with `ignoreSelf`) act only on a work item or page that already carries a saved ActPath result: they read its new text, re-check it with the backend and update only ActPath's own saved property (stale flag, re-check result, review state), plus a decision-log entry in Forge storage; (3) the Jira workflow validator reads the saved result and review of the work item being transitioned. None of them writes anything else.
 - **One external host.** The only egress is `https://actpath-forge-api.vercel.app` (declared in `manifest.yml`). The app
   sends the text being classified and the person's answers, nothing else (no names, ids, keys, site URL or tokens).
-- **No secrets.** The app holds no API keys. The backend endpoint it calls needs none and calls no third party.
+- **No secrets.** The app holds no API keys, and the backend endpoint it calls needs none and calls no third party. An
+  optional shared key (Forge encrypted variable `ACTPATH_API_KEY`, checked by the backend) is built but switched off, so
+  anyone can test the stateless endpoint; it can be switched on without a code change (`forge/RUNBOOK.md`).
+- **One web trigger.** `actpath-evidence-download` serves the CSV a person has just exported from the AI Act register. It
+  answers only for the random 192-bit token that export created, the file expires after 10 minutes, and it takes no
+  other input.
 - **The panel cannot be pointed elsewhere.** UI resolvers take the work item key or page id from the Forge
   extension context, not from the browser payload, and keep only the person's answers from the payload
   (`userInputs`). Publishing to Teamwork Graph re-reads and re-classifies the work item on the server; it never
@@ -28,13 +32,14 @@ working days and fix confirmed issues before disclosing them.
 | Scope | Used for |
 | --- | --- |
 | `read:jira-work` | Read the work item's summary and description; JQL search for the register |
-| `write:jira-work` | Save a result: issue property, `aiact-*` label, one comment (only on an explicit save) |
-| `read:page:confluence`, `write:page:confluence` | Read a page; save its result as a content property |
+| `write:jira-work` | Save a result (issue property, `aiact-*` label, one comment) and record a human review, only when a person asks; create the compliance plan's sub-tasks, only when a person clicks Create plan; the edit trigger updates ActPath's own property on an item that already has one |
+| `read:page:confluence`, `write:page:confluence` | Read a page; save its result as a content property; create or update the Annex IV dossier as a child page, only when a person clicks Create system dossier |
+| `read:confluence-content.summary` | Receive page-edit events (`avi:confluence:updated:page`) so a saved result is re-checked when its page changes |
 | `read:label:confluence`, `write:label:confluence` | Add or replace the page's `aiact-*` label |
 | `search:confluence` | CQL search for pages with a saved result, for the AI Act register (read-only; this endpoint has no granular scope) |
 | `read:graph:issue:jira`, `read:graph:issue-comment:jira`, `read:graph:goal:atlassian`, `read:graph:pull-request:external`, `read:graph:repository:external`, `read:graph:page:confluence` | Teamwork Graph context around one work item (parent, links, comments, goals, pull requests, linked pages). Teamwork Graph returns nothing for an object type whose scope is missing, so each hop needs its own scope |
 | `read:object:jira`, `write:object:jira`, `delete:object:jira` | The findings connector: publish and withdraw one finding per work item |
-| `storage:app` | Remember the connector's connection ids; cache classification results for 6 hours |
+| `storage:app` | Cache classification results for 6 hours; the hash-chained decision log; review settings; the connector's connection ids; an evidence CSV for 10 minutes |
 
 There are no admin, user-management or account scopes, and no `manage:*` scopes.
 

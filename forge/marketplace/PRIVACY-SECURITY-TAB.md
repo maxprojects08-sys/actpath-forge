@@ -19,7 +19,7 @@ change those first if the app changes. `{{SUPPORT_EMAIL}}` is the listing's supp
 | 5 | Does your app store End-User Data after uninstall? | **No.** Forge storage (the cache) is deleted on uninstall. Results the customer saved stay in their own Jira and Confluence content, which the app does not control. |
 | 6 | Custom retention period on request? | **No.** (Nothing is retained outside the customer's products.) |
 | 7 | Privacy-enhancing technologies? | **Yes:** data minimisation (only the text being classified leaves Atlassian; mentions pseudonymised to a placeholder), hashed cache keys, no persistence on the backend. |
-| 8 | Does your app expose remote REST APIs? | **No.** The app does not expose an API that accesses customer data. Its backend endpoint (`POST https://actpath-forge-api.vercel.app/api/forge/classify`) only classifies the text in the request and returns the result; it reads no customer data and stores nothing. |
+| 8 | Does your app expose remote REST APIs? | **No.** The app does not expose an API that accesses customer data. Its backend endpoint (`POST https://actpath-forge-api.vercel.app/api/forge/classify`) only classifies the text in the request and returns the result; it reads no customer data and stores nothing. The one Forge web trigger (`actpath-evidence-download`) only serves the CSV a signed-in user has just exported from the AI Act register, for the random 192-bit token that export created, and only for 10 minutes. |
 | 10 | Full disk encryption at rest for End-User Data stored outside Atlassian? | **Not applicable / No data stored outside Atlassian.** (If the form forces Yes/No: Yes; the hosting provider encrypts disks at rest, and the backend writes no End-User Data.) |
 | 11 | Does your app access PATs, user passwords, or other shared secrets? | **No.** |
 
@@ -62,20 +62,21 @@ change those first if the app changes. `{{SUPPORT_EMAIL}}` is the listing's supp
 
 ## Scope justifications
 
-Paste as one block (about 2,500 characters). Each line is one scope or one group that serves one feature.
+Paste as one block (about 3,000 characters). Each line is one scope or one group that serves one feature.
 
 ```text
-ActPath classifies an AI system described in a Jira work item or Confluence page under the EU AI Act. Every Jira, Confluence and Teamwork Graph call runs as the current user (asUser), so the app only sees and changes what that person can.
+ActPath classifies an AI system described in a Jira work item or Confluence page under the EU AI Act. Every Jira, Confluence and Teamwork Graph call a person starts runs as that person (asUser), so the app only sees and changes what they can. Only the edit triggers, the workflow validator and the byline label run as the app, on items that already carry a saved result.
 
 read:jira-work - read the summary and description of the work item the user opens the "EU AI Act check" panel on (or asks the Rovo agent about), and run JQL to list work items that already carry a saved result for the AI Act register page.
-write:jira-work - only when the user clicks Save (or asks the agent to save): write the result as an issue property (searchable with JQL), one aiact-* label and one comment with the duties and articles; record a human review on the work item.
+write:jira-work - only when the user clicks Save (or asks the agent to save): write the result as an issue property (searchable with JQL), one aiact-* label and one comment with the duties and articles; record a human review on the work item; only when the user clicks Create plan: one sub-task per duty. When an item that already carries a saved result is edited, the edit trigger updates only that property (stale flag and re-check).
 read:page:confluence - read the title and body of the page the user opens the byline check on.
-write:page:confluence - only on Save: store the result as a content property on that page so it can be found with CQL.
+write:page:confluence - only on Save: store the result as a content property on that page so it can be found with CQL; only when the user clicks Create system dossier: create or update one Annex IV dossier child page. The edit trigger updates only that property when a saved page changes.
+read:confluence-content.summary - receive page-edit events (avi:confluence:updated:page) so a saved page is re-checked when it changes.
 read:label:confluence, write:label:confluence - read and replace the page's single aiact-* label on Save.
 search:confluence - CQL search for pages that carry a saved result, for the AI Act register (read-only; this endpoint has no granular scope).
 read:graph:issue:jira, read:graph:issue-comment:jira, read:graph:goal:atlassian, read:graph:pull-request:external, read:graph:repository:external, read:graph:page:confluence - optional "check with context": read the parent, linked work items, recent comments, goals, pull requests and linked page titles of ONE work item through Teamwork Graph, so a story that never says "hiring" is still recognised as part of a hiring system. Teamwork Graph returns nothing for an object type without its scope, so each hop needs its own read scope. Nothing is written with these scopes.
 read:object:jira, write:object:jira, delete:object:jira - the app's Teamwork Graph connector: a project admin can publish one finding per work item (verdict, duties, articles, no description text) so it is findable in Atlassian search and Rovo, and withdraw it again.
-storage:app - Forge storage for a 6-hour cache of classification answers (keyed by a hash, no source text) and the connector's connection ids.
+storage:app - Forge storage for a 6-hour cache of classification answers (keyed by a hash, no source text), a hash-chained decision log per item (times, actions, verdicts, fingerprints; no names or text), review settings, the connector's connection ids, and an evidence CSV a user exports, kept 10 minutes.
 
 There are no admin, user-management, account or manage:* scopes.
 ```
@@ -84,7 +85,7 @@ There are no admin, user-management, account or manage:* scopes.
 
 ```text
 One host: https://actpath-forge-api.vercel.app (declared in manifest.yml, permissions.external.fetch.backend, inScopeEUD: true).
-Sent: the text being classified (work item summary and description or page title and body, capped at 10,000 characters, with user mentions replaced) and the user's answers to ActPath's follow-up questions. Not sent: names, account ids, emails, site URL, work item keys, tokens.
+Sent: the text being classified (work item summary and description or page title and body, capped at 10,000 characters, with user mentions replaced) and the user's answers to ActPath's follow-up questions. The same request is sent when an item that already carries a saved result is edited, to re-check its new text. Not sent: names, account ids, emails, site URL, work item keys, tokens.
 Why: the EU AI Act legal graph and rule engine (Python) run on this backend in Frankfurt (Vercel region fra1). It returns the risk class, duties, dates and article citations. It stores nothing, logs no request bodies and calls no third party.
 ```
 
@@ -94,7 +95,7 @@ Why: the EU AI Act legal graph and rule engine (Python) run on this backend in F
 | --- | --- | --- | --- |
 | 1 | Authentication / authorization in the app | Yes | All product calls use `asUser()`; publishing to Teamwork Graph checks `ADMINISTER_PROJECTS` with Jira `mypermissions` first. |
 | 2 | Does your app use Forge remote? | **No** | The backend is called with `fetch` through Forge egress (`external.fetch.backend`), not a `remotes` module. So 2a/2b (FIT validation) do not apply. |
-| 3 | Before `asApp()` for actions needing user permissions, do you check them? | **Yes / Not applicable** | `asApp()` is used only for reads with no user action: the Confluence byline reads the saved label of the page the viewer already has open, and the Jira workflow validator (which runs without a user) reads the saved result and review of the work item being transitioned. No writes as the app. |
+| 3 | Before `asApp()` for actions needing user permissions, do you check them? | **Yes / Not applicable** | `asApp()` is never used for an action a user starts. It is used where no user is present or for a read-only label: the Confluence byline reads the saved label of the page the viewer already has open; the Jira workflow validator reads the saved result and review of the work item being transitioned; the edit triggers (`ignoreSelf`) re-check a work item or page that already carries a saved result and update only ActPath's own property on it. |
 | 4 | Rovo actions treat inputs as untrusted? | Yes | Inputs are validated (role enum, risk labels from a fixed list, size caps, `extra = "forbid"` in the backend); Jira/Confluence paths use Forge's `route` template; the publish action re-reads and re-classifies server-side and requires project admin. |
 | 6 | Does your Forge app egress data to external hosts? | **Yes** | One host, above. |
 | 6a | Egress domains include `*.com` or `*`? | **No** | One exact host. |
@@ -109,6 +110,7 @@ Why: the EU AI Act legal graph and rule engine (Python) run on this backend in F
 
 - **"Your backend endpoint is unauthenticated."** It is a stateless legal calculator: it receives only the text to
   classify, holds no customer data, no keys and no state, so there is nothing to authorize against. Requests are
-  size-capped (64 KB) and rate-limited per client. If required, we add a shared secret stored as an encrypted Forge
-  variable and checked on `/api/forge/*`.
+  size-capped (64 KB) and rate-limited per client. A shared key (encrypted Forge variable `ACTPATH_API_KEY`, checked
+  on `/api/forge/*` with a constant-time compare) is already built and can be switched on without a code change
+  (`forge/RUNBOOK.md`); it is off so that anyone can test the endpoint.
 - **"Not Runs on Atlassian."** Correct and disclosed: the legal engine runs in the EU on Vercel.
