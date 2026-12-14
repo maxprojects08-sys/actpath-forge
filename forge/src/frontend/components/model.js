@@ -257,7 +257,7 @@ export function bridgeErrorResponse(error) {
 
 /**
  * Turn a resolver response ({ok, result} or {ok:false, error}) into one UI state:
- * idle | loading | empty | not-ai | error | question | result | no-verdict. Successful states carry `notices`
+ * idle | loading | empty | not-ai | error | question | result | no-verdict | needs-english. Successful states carry `notices`
  * (for example 'non_english') for a banner above the result.
  */
 export function viewState(response) {
@@ -275,6 +275,11 @@ export function viewState(response) {
   const notices = Array.isArray(response.notices) ? response.notices : [];
   if (result.status === 'needs_input' && result.question) return { kind: 'question', result, notices };
   if (result.status === 'classified' && !result.verdict) return { kind: 'no-verdict', result, notices };
+  // A non-English text with no trigger found is not evidence of minimal risk: the classifier reads English, so ask
+  // for an English summary instead of showing a MINIMAL verdict that may only reflect missed facts.
+  if (result.status === 'classified' && notices.includes('non_english') && String(result.verdict.label).toUpperCase() === 'MINIMAL') {
+    return { kind: 'needs-english', result, notices };
+  }
   if (result.status === 'classified') return { kind: 'result', result, notices };
   return { kind: 'error', message: 'ActPath returned an answer this panel does not understand.', retryable: true };
 }
