@@ -36,13 +36,13 @@ export function LawTimeline({ jira, confluence, today = new Date().toISOString()
     cells: [
       { key: d.date, content: <Text weight={d.date === asOf ? 'bold' : undefined}>{formatDate(d.date)}</Text> },
       {
-        key: d.date,
+        key: `${d.date <= asOf ? 'a' : 'b'} ${d.date}`,
         content: d.date <= asOf
-          ? <Inline><Lozenge appearance={d.date <= today ? 'removed' : 'moved'}>{d.date <= today ? 'Applies now' : `Applies ${on.toLowerCase()}`}</Lozenge></Inline>
+          ? <Inline><Lozenge appearance={d.date <= today ? 'inprogress' : 'moved'}>{d.date <= today ? 'Applies now' : `Applies ${on.toLowerCase()}`}</Lozenge></Inline>
           : <Text>{daysAway(d.days)}</Text>,
       },
-      { key: String(d.systems.length).padStart(4, '0'), content: <Text>{names(d.systems)}</Text> },
-      { key: String(d.duties).padStart(4, '0'), content: <Text>{d.dutiesKnown ? String(d.duties) : (d.duties ? `${d.duties}+` : 'Not saved')}</Text> },
+      { key: `s${String(d.systems.length).padStart(4, '0')} ${d.date}`, content: <Text>{names(d.systems)}</Text> },
+      { key: `n${String(d.duties).padStart(4, '0')} ${d.date}`, content: <Text>{d.dutiesKnown ? String(d.duties) : (d.duties ? `${d.duties}+` : 'Not saved')}</Text> },
     ],
   }));
 
