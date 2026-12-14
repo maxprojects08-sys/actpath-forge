@@ -28,3 +28,12 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - questions: none
 - feedback-read: F-002
 - next: T2
+
+## S-004 · 2026-12-14T20:22Z · task T2 · started
+- branch: codex/ui-a11y-tests
+- pr: none
+- tests: pending
+- blockers: none
+- questions: none
+- feedback-read: F-002
+- next: T3
