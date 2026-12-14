@@ -1,0 +1,87 @@
+# Bonus prizes: what to look at, and where
+
+One page per bonus prize, for judges. Each section gives what the app does, the module that does it, and a
+check you can do on your own Rovo-enabled site in under a minute once the app is installed from the install
+link. Every check below needs one work item with this text (create it in any Jira project):
+
+> **Summary:** Hiring assistant
+> **Description:** We build an AI that ranks job applicants for our HR team, so recruiters see the strongest CVs
+> first. HR makes the final decision on every candidate.
+
+Open the work item, then **Apps** (the app actions button) > **EU AI Act check** once to add the panel.
+
+## Best Rovo Agent
+
+**What it is.** `rovo:agent` `actpath-agent` ("ActPath EU AI Act") with nine Forge actions: classify text, a
+work item, a page or a work item with its Teamwork Graph context; compare a what-if; list classified work
+items; save a result; export the obligations checklist; publish a finding to Teamwork Graph. The prompt is
+[`prompts/agent.md`](../prompts/agent.md). The agent never decides the law itself: each action calls the
+legal graph, and the agent repeats the verdict, duties and article links it gets back. When a decisive fact is
+missing it asks one question instead of guessing. Measured on the 15-conversation set in
+[`eval/conversations.json`](../eval/conversations.json), which CI runs on every pull request.
+
+**Check it in 60 seconds.**
+
+1. On the work item, open **Ask Rovo** > **Agents** > **ActPath EU AI Act**.
+2. Pick the starter "Is the AI system in this work item high-risk under the EU AI Act?".
+3. Expected: High-risk, Annex III point 4(a) (employment), role provider, the duties grouped by start date,
+   each with an EUR-Lex link.
+4. Follow up with "What changes if we buy this AI instead of building it?". Expected: role deployer, and a
+   shorter list of duties (the what-if action).
+
+## Best App with Atlassian MCP
+
+**What it is.** `rovo:mcp` `actpath-mcp` exposes the same nine actions as MCP tools through the Atlassian MCP
+server, so an agent outside Atlassian (Claude, Cursor, any MCP client) can run the same screening on the same
+site, with the user's own permissions. An open skill,
+[`skills/actpath-eu-ai-act/SKILL.md`](../skills/actpath-eu-ai-act/SKILL.md), tells a client which tool to use
+when. [`scripts/mcp-demo.mjs`](../scripts/mcp-demo.mjs) is a scripted client.
+
+**Check it in 60 seconds.**
+
+1. An admin turns the tools on: Atlassian Administration > Apps > Sites > your site > Connected apps >
+   ActPath > turn on the tools.
+2. In an MCP client, add the server
+   `https://mcp.atlassian.com/forge/fd6b7919-80d6-43ce-a303-01f0496311c2` (for example
+   `claude mcp add --transport http actpath <url>`, then `/mcp` to sign in).
+3. List the tools: nine ActPath tools. Ask the client to classify your work item by key. Expected: the same
+   High-risk verdict as the panel.
+4. Ask it to classify a work item you cannot see. Expected: refused, because every tool runs as you.
+
+## Best Teamwork Graph Integration
+
+**What it is.** Both directions.
+
+- **Read.** The panel and the agent read the work around a work item through Teamwork Graph, as the user:
+  parent epic and child work items, comments, goals, linked pull requests and linked Confluence pages (four
+  curated queries and one persisted Cypher query). The facts that decide a verdict, such as who builds the
+  system or whether a person makes the final decision, are often there and not in the ticket.
+- **Write.** `graph:connector` `actpath-findings` publishes the finding as an `atlassian:document` linked to the
+  work item, so it shows up in Atlassian search and Rovo next to the work. It can be withdrawn again.
+
+Details and the live checks: [`TEAMWORK_GRAPH.md`](../TEAMWORK_GRAPH.md).
+
+**Check the read in 60 seconds.**
+
+1. Make a second work item under the first one (as its child) with only: "Train the scoring model for the new
+   ranking service. Expose it behind the ranking service API."
+2. Open its **EU AI Act check** panel. Expected: High-risk with the **Graph-checked** tag. The Teamwork Graph
+   box names what it read ("Used 1 related work item … from Teamwork Graph.") and says the verdict already includes it. The child's own
+   text says nothing about hiring; the verdict comes from the parent.
+
+**Check the write in 60 seconds** (an org admin first connects the connector once: admin.atlassian.com >
+your organization > Connectors > Add connector > "ActPath EU AI Act findings").
+
+1. In the same panel, as a project admin, select **Publish to Teamwork Graph**. Expected: "Published to Teamwork
+   Graph".
+2. Search Atlassian (or ask Rovo) for "EU AI Act" and the work item key. Expected: a document named
+   "EU AI Act: <key> is HIGH-RISK", linked to the work item.
+3. Select **Withdraw**. The finding disappears from search.
+
+## Notes for judges
+
+- Teamwork Graph and Rovo MCP are Preview features. If a graph source does not answer within 5 seconds, the
+  check goes on without it and may ask one extra question; **Check again** usually removes it.
+- Only one step leaves Atlassian: the text sent to the ActPath engine in Frankfurt, which stores nothing. See
+  [`ARCHITECTURE.md`](ARCHITECTURE.md) and [`PRIVACY.md`](PRIVACY.md).
+- Legal information, not legal advice.
