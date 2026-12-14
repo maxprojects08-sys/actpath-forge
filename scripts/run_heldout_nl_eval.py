@@ -19,9 +19,9 @@ from scripts.build_graph import DEFAULT_DATABASE, DEFAULT_SOURCE
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES_PATH = ROOT / "tests" / "heldout_nl_cases.json"
-REPORT_PATH = ROOT / "submission" / "heldout_eval.md"
+REPORT_PATH = ROOT / "evaluations" / "heldout_eval.md"
 ANSWERS_PATH = ROOT / "tests" / "heldout_nl_answers.json"
-JSON_REPORT_PATH = ROOT / "submission" / "heldout_eval.json"
+JSON_REPORT_PATH = ROOT / "evaluations" / "heldout_eval.json"
 MAX_QUESTIONS = 4
 # needs_one_more_fact() ids -> the wizard question that resolves them (same ids as next_question()).
 _MISSING_FACT_QUESTION = {"role": "role", "human_final_decision": "human", "annex_iii_area": "area"}
@@ -93,7 +93,7 @@ def _pending_question(facts: dict[str, Any], answered: set[str]) -> dict[str, An
 
 
 def load_answers(path: Path = ANSWERS_PATH) -> dict[str, dict[str, dict[str, Any]]]:
-    """Per-case answers taken only from each case's own description (see submission/heldout_eval.md)."""
+    """Per-case answers taken only from each case's own description (see evaluations/heldout_eval.md)."""
     data = json.loads(path.read_text(encoding="utf-8"))
     return {str(case_id): dict(answers) for case_id, answers in data["cases"].items()}
 

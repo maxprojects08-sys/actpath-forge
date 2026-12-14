@@ -8,7 +8,7 @@
 - Timings: load native 123.8 ms, WASM 582.5 ms; queries native 164.0 ms total (median 0.133 ms), WASM 379.2 ms total (median 0.295 ms).
 - Real store: 726/726 decision-layer queries identical between native data/ai_act.rl and WASM decision.cypher. Only queries that project scalar properties of explicitly labelled decision-layer nodes are in scope: the .rl also holds the official-text layer and embedding/search_text properties.
 
-Reproduce: `python -m scripts.parity_wasm` (needs Node.js). Full results: `submission/parity_wasm.json`.
+Reproduce: `python -m scripts.parity_wasm` (needs Node.js). Full results: `evaluations/parity_wasm.json`.
 
 ## Coverage
 

@@ -24,7 +24,7 @@ The official items are located directly in the XHTML, independently of the impor
   table rows are not points; numbered sub-headings (``class="title-gr-seq-level-1"``) are headings;
 * recital: element ``id="rct_N"`` in the original act (the consolidation omits recitals).
 
-Read-only: it never writes to the graph. Writes submission/coverage.json, submission/coverage.md and
+Read-only: it never writes to the graph. Writes evaluations/coverage.json, evaluations/coverage.md and
 web/public/coverage.json.
 
     python -m scripts.coverage_report
@@ -51,8 +51,8 @@ from scripts.import_act_text import (
 ROOT = Path(__file__).resolve().parents[1]
 LEGAL_DB = ROOT / "data" / "ai_act.rl"
 GRAPH_JSON = ROOT / "data" / "ai_act.json"
-JSON_REPORT = ROOT / "submission" / "coverage.json"
-MD_REPORT = ROOT / "submission" / "coverage.md"
+JSON_REPORT = ROOT / "evaluations" / "coverage.json"
+MD_REPORT = ROOT / "evaluations" / "coverage.md"
 WEB_JSON = ROOT / "web" / "public" / "coverage.json"
 
 QUOTES = "‘’“”'\""
@@ -558,7 +558,7 @@ def render_markdown(report: dict[str, Any]) -> str:
         "",
         "## Paragraph hashes",
         "",
-        f"{ph['count']} numbered paragraphs hashed; the full table is in `submission/coverage.json` "
+        f"{ph['count']} numbered paragraphs hashed; the full table is in `evaluations/coverage.json` "
         "(`paragraph_hashes.rows`).",
         "",
         f"- Digest of the graph list: `{ph['graph_list_sha256']}`",

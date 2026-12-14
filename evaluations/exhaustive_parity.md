@@ -45,7 +45,7 @@ None.
 
 ## Before and after the reference-engine fix
 
-- Before (commit `80b04b8`, `submission/exhaustive_parity_before_fix.json`): **13776/17776** profiles matching (verdict 17776/17776, articles 13776/17776, date 17776/17776).
+- Before (commit `80b04b8`, `evaluations/exhaustive_parity_before_fix.json`): **13776/17776** profiles matching (verdict 17776/17776, articles 13776/17776, date 17776/17776).
 - After: **17776/17776**.
 
 Mismatches before the fix:

@@ -16,7 +16,7 @@ from scripts import temporal_eval
 from scripts.build_graph import DEFAULT_SOURCE
 
 ROOT = Path(__file__).resolve().parents[1]
-SUMMARY: dict[str, Any] = json.loads((ROOT / "submission" / "temporal_eval.json").read_text(encoding="utf-8"))
+SUMMARY: dict[str, Any] = json.loads((ROOT / "evaluations" / "temporal_eval.json").read_text(encoding="utf-8"))
 PROVIDER = AuditProfile("Hiring", "Ranks applicants.", "Recruitment.", annex_iii_points=("4(a)",), role="provider")
 
 

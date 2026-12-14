@@ -1,4 +1,4 @@
-"""Pin the published totals of the public-register evaluation (submission/scale_eval/registry.md).
+"""Pin the published totals of the public-register evaluation (evaluations/scale_eval/registry.md).
 
 Fast: reads committed files only, never runs ActPath.
 """
@@ -13,9 +13,9 @@ from scripts.report_registry_eval import BUCKETS, bucket
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = ROOT / "tests" / "registry_cases.json"
-RUN = ROOT / "submission" / "scale_eval" / "registry_run.json"
-PUBLISHED = ROOT / "submission" / "scale_eval" / "registry.json"
-PAGE = ROOT / "submission" / "scale_eval" / "registry.md"
+RUN = ROOT / "evaluations" / "scale_eval" / "registry_run.json"
+PUBLISHED = ROOT / "evaluations" / "scale_eval" / "registry.json"
+PAGE = ROOT / "evaluations" / "scale_eval" / "registry.md"
 PRE_RUN_SHA256 = "be8d63dfffd407e17a28977c8b2e5a71f6e32196319e17b81454461f9b0ad725"
 
 # group: (agreement k, n, asks, answered-and-right k, answered n, high-risk recall k, expected high-risk n)

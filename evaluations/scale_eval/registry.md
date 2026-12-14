@@ -4,14 +4,14 @@ N = 293 entries we did not write: 141 from the Dutch Algorithm Register (algorit
 
 - Cases file: `tests/registry_cases.json`, SHA-256 `be8d63dfffd407e17a28977c8b2e5a71f6e32196319e17b81454461f9b0ad725`.
 - Code commit of the run: `ca12d21aaf8d180de98eee94df548afa0478dcb4`; screening date 2026-12-11.
-- Raw snapshots and their SHA-256: `submission/scale_eval/registry_raw/` (official hosts were refused by the container's proxy; the snapshots are byte-for-byte copies of the official downloads from public GitHub mirrors, see `SOURCES.json`). The Amsterdam and Helsinki registers could not be reached and are not included.
+- Raw snapshots and their SHA-256: `evaluations/scale_eval/registry_raw/` (official hosts were refused by the container's proxy; the snapshots are byte-for-byte copies of the official downloads from public GitHub mirrors, see `SOURCES.json`). The Amsterdam and Helsinki registers could not be reached and are not included.
 
 **Invocation history.** The first invocation of the runner (code commit 7473ac6) aborted on a long UK entry: the screen's full-text search raised a Relate error ("more than 1024 clauses") and the script wrote no output, so no result was seen. The runner was changed only to record a failing screen as verdict ERROR (commit ca12d21) and run again; this page is that run. ERROR verdicts count as disagreements. Screens that raised in this run: 2.
 
 ## Expected answers
 
 - **Register-labelled (141, NL).** The publishing organisation files each entry under a publication category. Mapping: `Hoog-risico AI-systeem` -> HIGH_RISK; `Impactvolle algoritmes` and `Overige algoritmes` -> NOT_HIGH_RISK. The non-high-risk categories only say the organisation did not file the entry as a high-risk AI system; many of them are not AI at all. Sample: all 41 high-risk entries plus 50 drawn at random (seed 20261211) from each other category.
-- **Agent-labelled (152, UK).** ATRS records carry no AI Act classification. A separate Claude process that never saw ActPath's code or outputs read only the entry text and the AI Act text (Articles 3(1), 5, 6, 50, Annex III) and fixed the answer with a one-sentence justification (`submission/scale_eval/registry_labels/`). The same blind agent also read every NL entry; that second opinion is not the expected answer and is used only to sort discrepancies.
+- **Agent-labelled (152, UK).** ATRS records carry no AI Act classification. A separate Claude process that never saw ActPath's code or outputs read only the entry text and the AI Act text (Articles 3(1), 5, 6, 50, Annex III) and fixed the answer with a one-sentence justification (`evaluations/scale_eval/registry_labels/`). The same blind agent also read every NL entry; that second opinion is not the expected answer and is used only to sort discrepancies.
 - **Input text.** NL: name, short description and goal; UK: name and Tier 1 description. NL entries were also translated into English by a separate process that saw only the Dutch text (ActPath's intake rules are English).
 
 Expected-answer counts: PROHIBITED 0, HIGH_RISK 49, NOT_HIGH_RISK 244.

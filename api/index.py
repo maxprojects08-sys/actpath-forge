@@ -65,12 +65,12 @@ API_VERSION = app.version
 API_RUNTIME_PATHS = (
     Path("data/ai_act.rl"),
     Path("data/ai_act.json"),
-    Path("submission/eval_results.md"),
-    Path("submission/commission_examples.md"),
+    Path("evaluations/eval_results.md"),
+    Path("evaluations/commission_examples.md"),
 )
 BENCHMARK_REPORT_PATHS = (
-    PROJECT_ROOT / "submission" / "eval_results.md",
-    PROJECT_ROOT / "submission" / "commission_examples.md",
+    PROJECT_ROOT / "evaluations" / "eval_results.md",
+    PROJECT_ROOT / "evaluations" / "commission_examples.md",
 )
 
 
@@ -130,7 +130,7 @@ def _benchmark_from_generated_files() -> BenchmarkResponse:
         None,
     )
     if evaluation_row is None:
-        raise HTTPException(status_code=503, detail="Could not find the ActPath row in submission/eval_results.md.")
+        raise HTTPException(status_code=503, detail="Could not find the ActPath row in evaluations/eval_results.md.")
     cells = [cell.strip() for cell in evaluation_row.strip().strip("|").split("|")]
     if len(cells) < 6:
         raise HTTPException(status_code=503, detail="The ActPath evaluation row is incomplete.")

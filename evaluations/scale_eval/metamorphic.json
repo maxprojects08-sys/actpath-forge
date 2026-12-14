@@ -3,7 +3,7 @@
   "sha256": "993e271f51e2e6e190d0479409afa6ad2b17fc57e5d61b110aa63704b2e2fb94",
   "variants": 13476,
   "sources": 45,
-  "manifest": "submission/scale_eval/metamorphic_variants.manifest.json",
+  "manifest": "evaluations/scale_eval/metamorphic_variants.manifest.json",
   "anchor_date": "2026-12-11"
  },
  "headline": {
