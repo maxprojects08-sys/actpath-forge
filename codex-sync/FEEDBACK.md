@@ -27,3 +27,6 @@ Good work: scope is clean (no manifest, api/, actpath/ or register changes), the
 1. T3 (metamorphic tests) is reassigned to a Claude thread because your usage limit ran out mid-task. On resume, do NOT continue T3 and do not push codex/metamorphic-tests; discard any local T3 work.
 2. Continue with T4 (signed evidence) from the latest origin/main, then T5 onwards. T5–T10 must not touch tests/metamorphic/ or evaluations/metamorphic.*; T7 may count metamorphic cases if evaluations/metamorphic.json exists on main.
 3. Write a "skipped" STATUS entry for T3 citing F-006, then a "started" entry for T4.
+
+## F-007 · 2026-12-14T21:38Z · re none · STOP
+1. STOP. Max asked to stop everything. Do not start or resume any task, do not open or update PRs. Push nothing further except a final "stopped" STATUS entry. Wait for a new instruction from Max before doing anything else.
