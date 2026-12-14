@@ -1,7 +1,7 @@
 // One-click evidence export: CSV rows, spreadsheet-safe cells, the short-lived download and the web trigger.
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { COLUMNS, csvCell, evidenceRows, exportFilename, exportUrl, serveExport, setExportStore, stashExport, toCsv } from '../src/evidence.js';
+import { COLUMNS, reviewCells, csvCell, evidenceRows, exportFilename, exportUrl, serveExport, setExportStore, stashExport, toCsv } from '../src/evidence.js';
 import { appendDecision, readDecisions, setDecisionStore } from '../src/decisions.js';
 
 let saved;
@@ -19,6 +19,7 @@ const register = {
       key: 'PLAT-1', id: '101', summary: 'CV ranker, "v2"', riskLabel: 'HIGH-RISK', plainLabel: 'High-risk AI system', role: 'deployer',
       annexIiiPoints: '4(a)', articles: ['Article 26', 'Article 4'], dutyCount: 8, nextDeadline: '2027-12-02', classifiedOn: '2026-12-14',
       stale: true, recheck: { status: 'classified', riskLabel: 'MINIMAL' }, textHash: 'aa11',
+      review: { state: 'stale', reviewedAt: '2026-12-14T11:00:00.000Z', independent: true },
     }],
   },
   confluence: { ok: true, pages: [{ id: '42', title: '=HYPERLINK("x")', url: '/wiki/spaces/E/pages/42', riskLabel: 'MINIMAL', textHash: 'bb22' }] },
@@ -46,6 +47,10 @@ test('one row per AI system, with links, edit state and the decision-log check',
   assert.equal(jira['Decision log entries'], 1);
   assert.equal(jira['Decision log check'], 'Verified');
   assert.equal(jira['Latest log hash'], (await readDecisions('issue', '101')).entries[0].hash);
+  assert.equal(jira['Human review'], 'Out of date');
+  assert.equal(jira['Reviewed on'], '2026-12-14');
+  assert.equal(jira['Independent reviewer'], 'Yes');
+  assert.equal(page['Human review'], 'n/a');
   assert.equal(page.Source, 'Confluence');
   assert.equal(page.Link, 'https://x.atlassian.net/wiki/spaces/E/pages/42');
   assert.equal(page['Decision log check'], 'No entries');
@@ -93,4 +98,10 @@ test('file names say the date and the filter', () => {
   const day = new Date('2026-12-14T10:00:00Z');
   assert.equal(exportFilename(day), 'actpath-ai-act-evidence-2026-12-14.csv');
   assert.equal(exportFilename(day, 'HIGH-RISK'), 'actpath-ai-act-evidence-high-risk-2026-12-14.csv');
+});
+
+test('review cells: no names, and nothing about independence before a review exists', () => {
+  assert.deepEqual(reviewCells({ state: 'reviewed', reviewedAt: '2026-12-14T11:00:00Z', independent: false }), ['Reviewed', '2026-12-14', 'No']);
+  assert.deepEqual(reviewCells({ state: 'unreviewed', reviewedAt: null, independent: null }), ['Not reviewed', '', '']);
+  assert.deepEqual(reviewCells(null), ['n/a', '', '']);
 });

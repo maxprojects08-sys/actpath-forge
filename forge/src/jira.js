@@ -3,6 +3,7 @@ import api, { route } from '@forge/api';
 import { adfToText, describe } from './text.js';
 import { ActPathError, commentAdf, issueProperty, labelFor } from './actpath.js';
 import { textHash } from './integrity.js';
+import { REVIEW_PROPERTY, reviewStatus } from './review.js';
 import { recordDecision } from './decisions.js';
 
 export const PROPERTY_KEY = 'actpath-classification';
@@ -105,6 +106,17 @@ export async function saveResult(issue, result, request, { savedBy = null } = {}
   return { issueKey: key, label, property: value, commentId: comment?.id ?? null, decision: decision ? { seq: decision.seq, hash: decision.hash } : null };
 }
 
+/**
+ * Review state of a saved result without reading the text: the current fingerprint is the saved one, or, once the
+ * edit trigger marked the result stale, the fingerprint of the edited text it re-checked.
+ */
+export function reviewSummary(saved, review) {
+  if (!saved?.riskLabel) return null;
+  const currentHash = saved.stale ? (saved.recheck?.textHash ?? 'edited') : (saved.textHash ?? null);
+  const { state } = reviewStatus({ saved, review, currentHash });
+  return { state, reviewedAt: review?.reviewedAt ?? null, independent: typeof review?.independent === 'boolean' ? review.independent : null };
+}
+
 const RISK_LABELS = new Set(['PROHIBITED', 'HIGH-RISK', 'TRANSPARENCY', 'GPAI', 'NOT HIGH-RISK', 'MINIMAL', 'OUT OF SCOPE']);
 
 /** Work items that carry a saved ActPath result, found with the property's JQL alias. */
@@ -124,7 +136,7 @@ export async function listClassified({ projectKey, riskLabel } = {}) {
   const response = await api.asUser().requestJira(route`/rest/api/3/search/jql`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ jql, maxResults: 50, fields: ['summary', 'status'], properties: [PROPERTY_KEY] }),
+    body: JSON.stringify({ jql, maxResults: 50, fields: ['summary', 'status'], properties: [PROPERTY_KEY, REVIEW_PROPERTY] }),
   });
   const data = await json(response, 'Search work items');
   const issues = (data.issues ?? []).map((issue) => {
@@ -146,6 +158,8 @@ export async function listClassified({ projectKey, riskLabel } = {}) {
       articles: saved.articles ?? [],
       dutyCount: saved.dutyCount ?? null,
       textHash: saved.textHash ?? null,
+      // The human review's state for exports (never the reviewer's account id): same rules as the workflow gate.
+      review: reviewSummary(saved, issue.properties?.[REVIEW_PROPERTY] ?? null),
     };
   });
   const counts = {};

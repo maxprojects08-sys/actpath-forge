@@ -34,7 +34,7 @@ mock.module('@forge/resolver', { defaultExport: FakeResolver });
 const { setClassifyCache } = await import('../src/actpath.js');
 const { textHash, isStale } = await import('../src/integrity.js');
 const { textChanged, nextSavedValue, onIssueUpdated, onPageUpdated, freshnessFor } = await import('../src/freshness.js');
-const { saveResult } = await import('../src/jira.js');
+const { saveResult, reviewSummary } = await import('../src/jira.js');
 const handlers = await import('../src/index.js');
 const { readDecisions, setDecisionStore } = await import('../src/decisions.js');
 setClassifyCache(null);
@@ -195,4 +195,13 @@ test('decision log: a save and a later edit are recorded, and Verify checks them
   const tampered = await handlers.resolver.verifyDecisions(ctx);
   assert.equal(tampered.status, 'mismatch');
   assert.match(tampered.findings.join(' '), /changed outside ActPath/);
+});
+
+test('register review summary: an edit the trigger saw makes a review out of date, without reading the text', () => {
+  const review = { reviewedAt: '2026-12-14T11:00:00Z', riskLabel: 'HIGH-RISK', textHash: 'h1', independent: true };
+  assert.equal(reviewSummary({ riskLabel: 'HIGH-RISK', textHash: 'h1' }, review).state, 'reviewed');
+  assert.equal(reviewSummary({ riskLabel: 'HIGH-RISK', textHash: 'h1', stale: true, recheck: { textHash: 'h2' } }, review).state, 'stale');
+  assert.equal(reviewSummary({ riskLabel: 'MINIMAL', textHash: 'h1' }, review).state, 'stale', 'verdict changed since the review');
+  assert.deepEqual(reviewSummary({ riskLabel: 'HIGH-RISK', textHash: 'h1' }, null), { state: 'unreviewed', reviewedAt: null, independent: null });
+  assert.ok(!('reviewer' in reviewSummary({ riskLabel: 'HIGH-RISK', textHash: 'h1' }, { ...review, reviewer: 'acc-1' })));
 });
