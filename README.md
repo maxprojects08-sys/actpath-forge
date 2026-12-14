@@ -42,14 +42,15 @@ show an auditor. Each step below is live in production.
 | --- | --- | --- |
 | 1. Verdict | Work item or page > **EU AI Act check** | Risk level, Annex III point, every duty with its start date and EUR-Lex link, from the legal graph |
 | 2. Record | **Save to work item** / **Save to page** | JQL- and CQL-searchable result, `aiact-*` label, a comment listing the duties, and an entry in a hash-chained **decision log** (**Verify decision log** shows any later tampering) |
-| 3. Document | Confluence page panel > **Create system dossier** | A child page drafting the Annex IV technical documentation (Article 11(1)): every point quoted from the official text, only known facts filled in, the rest marked *To complete*, with a SHA-256 fingerprint |
-| 4. Review | Issue panel > **Mark reviewed** | A person other than the reporter and the saver confirms the result (separation of duties). The review records a hash of the text it covered |
-| 5. Gate | Jira workflow validator **EU AI Act review (ActPath)** | HIGH-RISK and PROHIBITED work items cannot move through the transition until a current, independent review exists; the message cites the articles |
-| 6. Stay current | Edit triggers | Editing a saved item marks its result **Edited since**, re-checks it and invalidates the review; nothing is rewritten silently |
-| 7. Portfolio | **Apps > AI Act register** | Every checked system with totals per risk level, the next deadline countdown, and a **Law timeline** with an *as of* day showing which duties apply when |
-| 8. Export | Register > **Export evidence (CSV)** | One row per system: verdict, articles, duties, dates, human review state, whether the text changed since, its SHA-256 fingerprint and the decision log check |
+| 3. Plan | Issue panel > **Plan the duties as sub-tasks** | One Jira sub-task per duty for your role, due on the date it applies, with the article and EUR-Lex link; running it again adds only what is missing |
+| 4. Document | Confluence page panel > **Create system dossier** | A child page drafting the Annex IV technical documentation (Article 11(1)): every point quoted from the official text, only known facts filled in, the rest marked *To complete*, with a SHA-256 fingerprint |
+| 5. Review | Issue panel > **Mark reviewed** | A person other than the reporter and the saver confirms the result (separation of duties). The review records a hash of the text it covered |
+| 6. Gate | Jira workflow validator **EU AI Act review (ActPath)** | HIGH-RISK and PROHIBITED work items cannot move through the transition until a current, independent review exists; the message cites the articles |
+| 7. Stay current | Edit triggers | Editing a saved item marks its result **Edited since**, re-checks it and invalidates the review; nothing is rewritten silently |
+| 8. Portfolio | **Apps > AI Act register** | Every checked system with totals per risk level, the next deadline countdown, and a **Law timeline** with an *as of* day showing which duties apply when |
+| 9. Export | Register > **Export evidence (CSV)** | One row per system: verdict, articles, duties, dates, human review state, whether the text changed since, its SHA-256 fingerprint and the decision log check |
 
-To try steps 4 and 5 on a demo site with a single account: in Jira settings > Apps > **ActPath settings**, switch
+To try steps 5 and 6 on a demo site with a single account: in Jira settings > Apps > **ActPath settings**, switch
 off **Independent reviewer** (the panel then shows "Self-review"), and add the validator to a transition as
 described in [forge/docs/REVIEW_GATE.md](forge/docs/REVIEW_GATE.md).
 
