@@ -6,7 +6,7 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import {
-  DATA_NOTICE, ErrorState, LoadingState, displayLabel, filterRegisterRows, formatDate, plural, productSearchUrl, registerSummary, registerDeadlines, daysAway, riskRank, riskStyle, roleText, sortRegisterRows, SampleData,
+  DATA_NOTICE, ErrorState, LoadingState, displayLabel, filterRegisterRows, formatDate, plural, productSearchUrl, registerSummary, registerDeadlines, daysAway, riskRank, riskStyle, roleText, sortRegisterRows, SampleData, LawTimeline,
 } from './components/index.js';
 
 const tile = xcss({
@@ -28,9 +28,12 @@ const HEAD = (first) => ({
   ],
 });
 
-function riskCell(label, plainLabel) {
+function riskCell(label, plainLabel, stale) {
   const style = riskStyle(displayLabel(label, plainLabel));
-  return <Lozenge appearance={style.appearance} isBold>{style.short}</Lozenge>;
+  const badge = <Lozenge appearance={style.appearance} isBold>{style.short}</Lozenge>;
+  if (!stale) return badge;
+  // Edited after the result was saved: the verdict may be out of date until someone saves it again.
+  return <Inline space="space.050" shouldWrap>{badge}<Lozenge appearance="moved">Edited since</Lozenge></Inline>;
 }
 
 // In DynamicTable a cell's key is its sort value, so each key is what that column sorts by.
@@ -48,7 +51,7 @@ function rowsFor(items, kind) {
             ? <Link href={`/browse/${item.key}`}>{name}</Link>
             : (item.url ? <Link href={item.url}>{name}</Link> : <Text>{name}</Text>),
         },
-        { key: `${pad(riskRank(item.riskLabel))} ${item.nextDeadline ?? '9999'}`, content: riskCell(item.riskLabel, item.plainLabel) },
+        { key: `${pad(riskRank(item.riskLabel))} ${item.nextDeadline ?? '9999'}`, content: riskCell(item.riskLabel, item.plainLabel, item.stale) },
         { key: item.role ?? 'zz', content: <Text>{item.role ? roleText(item.role) : 'Not confirmed'}</Text> },
         { key: item.nextDeadline ?? '9999-12-31', content: <Text>{item.nextDeadline
           ? `${formatDate(item.nextDeadline)}${item.nextDeadline < TODAY ? ' (passed, check again)' : ''}`
@@ -206,6 +209,8 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
           ) : null}
         </Inline>
       ) : null}
+
+      {data?.ok && !risk && !loading ? <LawTimeline jira={data.jira} confluence={data.confluence} today={TODAY} /> : null}
 
       <Inline space="space.075" shouldWrap alignBlock="center">
         <Text weight="medium">Show:</Text>

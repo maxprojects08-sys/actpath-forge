@@ -3,6 +3,8 @@
 // so teams can find every high-risk design page the same way they find high-risk Jira work items.
 import api, { route } from '@forge/api';
 import { ActPathError, issueProperty, labelFor } from './actpath.js';
+import { textHash } from './integrity.js';
+import { recordDecision } from './decisions.js';
 
 /** Content property keys may only use letters, digits and underscores (Forge confluence:contentProperty). */
 export const PAGE_PROPERTY_KEY = 'actpath_classification';
@@ -21,7 +23,7 @@ function checkId(pageId) {
   return id;
 }
 
-async function json(response, what) {
+export async function json(response, what) {
   if (response.status === 404) throw new ActPathError(`${what}: not found, or you do not have permission.`, 404);
   if (response.status === 401 || response.status === 403) throw new ActPathError(`You do not have permission to ${what.toLowerCase()}.`, 403);
   if (!response.ok) throw new ActPathError(`Confluence returned HTTP ${response.status} (${what.toLowerCase()}).`, response.status);
@@ -34,7 +36,8 @@ async function json(response, what) {
 
 /** What is stored on the page: the same fields as the Jira issue property, plus the page title it was read from. */
 export function pageProperty(result, request, page) {
-  return { ...issueProperty(result, request), pageTitle: page?.title ?? null };
+  // textHash: which text this result is for, so an edit afterwards marks it stale (see freshness.js).
+  return { ...issueProperty(result, request), pageTitle: page?.title ?? null, textHash: page?.text ? textHash(page.text) : null, freshness: 'current' };
 }
 
 /** Byline text for a saved value: "AI Act: High-risk", or the default title when nothing is saved. */
@@ -70,6 +73,16 @@ async function pageLabels(id, request) {
   return (data?.results ?? []).map((l) => l.name);
 }
 
+/** Replace the saved property value as is, bumping its version (the edit trigger marks it stale or current). */
+export async function writePageProperty(pageId, existing, value, call = asApp) {
+  const id = checkId(pageId);
+  await json(await call(route`/wiki/api/v2/pages/${id}/properties/${existing.id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ key: PAGE_PROPERTY_KEY, value, version: { number: existing.version + 1, message: 'ActPath: page edited since the check' } }),
+  }), `Update the saved result of page ${id}`);
+}
+
 /** Store the result on the page: property (create or bump its version) and one aiact-* label, replacing older ones. */
 export async function savePageResult(page, result, request, call = asUser) {
   if (result.status !== 'classified' || !result.verdict) throw new ActPathError('Answer the open question before saving a result.', 400);
@@ -103,7 +116,8 @@ export async function savePageResult(page, result, request, call = asUser) {
       body: JSON.stringify([{ prefix: 'global', name: label }]),
     }), `Label page ${id}`);
   }
-  return { pageId: id, label, property: value, byline: bylineFor(value), cql: `actpathRisk = "${value.riskLabel}"` };
+  const decision = await recordDecision('page', id, { action: 'saved', riskLabel: value.riskLabel, plainLabel: value.plainLabel, textHash: value.textHash });
+  return { pageId: id, label, property: value, decision: decision ? { seq: decision.seq, hash: decision.hash } : null, byline: bylineFor(value), cql: `actpathRisk = "${value.riskLabel}"` };
 }
 
 /**
@@ -150,7 +164,10 @@ export async function listClassifiedPages({ riskLabel } = {}, call = asUser) {
       plainLabel: saved?.plainLabel ?? null,
       role: saved?.role ?? null,
       nextDeadline: saved?.nextDeadline ?? null,
+      dutyDates: Array.isArray(saved?.dutyDates) ? saved?.dutyDates : null,
       classifiedOn: saved?.classifiedOn ?? null,
+      stale: saved?.stale === true,
+      recheck: saved?.recheck ?? null,
     };
   }));
   const counts = {};

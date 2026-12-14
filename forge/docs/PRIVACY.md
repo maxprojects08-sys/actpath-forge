@@ -51,8 +51,9 @@ A health check (`GET /api/health`) is sent when a panel opens, to wake the backe
 | Teamwork Graph finding (only when a project admin clicks Publish or asks the agent) | Teamwork Graph, through the app's connector, as an `atlassian:document` | Work item key and link, verdict, duties, articles, dates. Never the work item's description, comments or context | "Withdraw" in the panel, or disconnecting the connector |
 | Recent answers (cache) | Forge storage (`storage:app`), key `classify:v1:<SHA-256 of the request>` | The API's answer to one request: verdict, duties, articles, dates and the short phrases ActPath matched (for example "job applicants"). The title the API derives from the text is dropped before storing, so no sentence of the work item or page is kept. Used for 6 hours, then ignored and overwritten | Uninstalling the app deletes all Forge storage |
 | Connector connection ids | Forge storage (`storage:app`, key `twg-connections`) | Opaque ids Atlassian sends when an admin connects the connector | Disconnecting; all Forge storage is deleted when the app is uninstalled |
+| Decision log | Forge storage (`storage:app`), key `decisions:issue:<id>` or `decisions:page:<id>` | One hash-chained entry per save, edit after a save, or review: time, action, verdict, SHA-256 fingerprint of the text and the previous entry's hash. No names, account ids or text. At most 300 entries per item | Uninstalling the app deletes all Forge storage |
 
-Results are only saved to Jira, Confluence or Teamwork Graph when a person clicks Save or Publish, or asks the agent to. Viewing a result saves nothing there; only the cache above is written, inside Forge storage.
+Results are only saved to Jira, Confluence or Teamwork Graph when a person clicks Save or Publish, or asks the agent to. Viewing a result saves nothing there; only the cache above is written, inside Forge storage. Saved results also keep a SHA-256 fingerprint of the text they were for (`textHash`), so an edit afterwards can be noticed; the fingerprint cannot be turned back into the text.
 
 ## Who can see saved results
 

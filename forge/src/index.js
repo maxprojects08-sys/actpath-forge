@@ -7,15 +7,19 @@ import { readPage } from './confluence.js';
 import { mentionsAiSystem, screeningNotices } from './screening.js';
 import { bylineProperties, listClassifiedPages, readSavedPageResult, savePageResult } from './confluenceSave.js';
 import { createSampleData, sampleProjects } from './sample.js';
+import { buildDossier } from './dossier/build.js';
+import { publishDossier } from './dossier/publish.js';
 import { makeCompareWhatIf } from './rovo/whatif.js';
 import { makeExportChecklist } from './rovo/checklist.js';
 import { createPlan, previewPlan } from './plan.js';
+import { freshnessFor } from './freshness.js';
 import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
 import { REVIEW_PROPERTY, gateDecision, readReview, readSettings, reviewProblem, reviewRecord, reviewStatus, writeReview, writeSettings } from './review.js';
 import { textHash } from './integrity.js';
 import { PROPERTY_KEY } from './jira.js';
 import { adfToText, describe } from './text.js';
+import { readDecisions, recordDecision, verifyDecisions } from './decisions.js';
 
 
 function failure(error) {
@@ -165,7 +169,10 @@ uiResolver.define('issueState', async ({ context }) => {
   try {
     const key = context?.extension?.issue?.key;
     if (!key) throw new ActPathError('Open a work item to check it.', 400);
-    return { ok: true, issueKey: key, saved: await readSavedResult(key) };
+    const saved = await readSavedResult(key);
+    // Compare with the text now, so an edit shows at once even before the edit trigger has run.
+    const freshness = saved?.textHash ? freshnessFor(saved, (await readIssue(key)).text) : null;
+    return { ok: true, issueKey: key, saved, freshness };
   } catch (error) { return panelFailure(error); }
 });
 
@@ -235,6 +242,7 @@ uiResolver.define('markReviewed', async ({ payload, context }) => {
     if (problem) return { ok: false, code: problem.code, error: problem.message, retryable: false };
     const record = reviewRecord({ saved, reviewerId: context.accountId, reporterId: issue.reporterId, hash: currentHash, note: payload?.note });
     await writeReview(key, record, reviewRequest());
+    await recordDecision('issue', issue.id, { action: 'reviewed', riskLabel: saved?.riskLabel ?? null, plainLabel: saved?.plainLabel ?? null, textHash: currentHash });
     return { ok: true, review: record, status: reviewStatus({ saved, review: record, currentHash }) };
   } catch (error) { return panelFailure(error, 'save'); }
 });
@@ -280,7 +288,9 @@ uiResolver.define('pageState', async ({ context }) => {
   try {
     const id = context?.extension?.content?.id;
     if (!id) throw new ActPathError('Open a page to check it.', 400);
-    return { ok: true, pageId: String(id), saved: await readSavedPageResult(id) };
+    const saved = await readSavedPageResult(id);
+    const freshness = saved?.textHash ? freshnessFor(saved, (await readPage(id)).text) : null;
+    return { ok: true, pageId: String(id), saved, freshness };
   } catch (error) { return panelFailure(error); }
 });
 
@@ -295,6 +305,24 @@ uiResolver.define('savePage', async ({ payload, context }) => {
     const result = await classify(request);
     const saved = await savePageResult(page, result, request);
     return { ok: true, saved, result };
+  } catch (error) { return panelFailure(error, 'save'); }
+});
+
+// System dossier: an Annex IV-style technical documentation draft as a child page of the open page.
+uiResolver.define('createDossier', async ({ payload, context }) => {
+  try {
+    const id = context?.extension?.content?.id;
+    if (!id) throw new ActPathError('Open a page to create its dossier.', 400);
+    const page = await readPage(id);
+    const request = buildRequest({ ...userInputs(payload), description: page.text });
+    const result = await classify(request);
+    if (result.status !== 'classified') throw new ActPathError('Answer the open question first, then create the dossier.', 400);
+    const dossier = buildDossier({ page, request, result, pageUrl: `/wiki/pages/viewpage.action?pageId=${page.id}` });
+    const written = await publishDossier(page, dossier);
+    return {
+      ok: true, ...written, title: dossier.title, fingerprint: dossier.fingerprint, required: dossier.required,
+      prefilled: dossier.prefilled, related: dossier.related, toComplete: dossier.toComplete, points: dossier.points,
+    };
   } catch (error) { return panelFailure(error, 'save'); }
 });
 
@@ -372,6 +400,25 @@ uiResolver.define('publishFinding', async ({ payload, context }) => panelPublish
 uiResolver.define('classifyWithGraph', async ({ payload, context }) => panelClassifyWithGraph({ context, answers: payload?.answers }));
 uiResolver.define('withdrawFinding', async ({ context }) => panelWithdrawFinding({ context }));
 
+// "Verify decision log": the hash chain, and whether what is saved on the item now is the last recorded decision.
+uiResolver.define('verifyDecisions', async ({ context }) => {
+  try {
+    const key = context?.extension?.issue?.key;
+    const pageId = context?.extension?.content?.id;
+    if (key) {
+      const issue = await readIssue(key);
+      const [saved, log] = await Promise.all([readSavedResult(key), readDecisions('issue', issue.id)]);
+      return { ok: true, ...verifyDecisions(log, saved, textHash(issue.text)) };
+    }
+    if (pageId) {
+      const page = await readPage(pageId);
+      const [saved, log] = await Promise.all([readSavedPageResult(pageId), readDecisions('page', String(pageId))]);
+      return { ok: true, ...verifyDecisions(log, saved, textHash(page.text)) };
+    }
+    throw new ActPathError('Open a work item or page to verify its decision log.', 400);
+  } catch (error) { return panelFailure(error); }
+});
+
 export const resolver = uiResolver.getDefinitions();
 
 /**
@@ -401,5 +448,8 @@ export async function validateTransition(event) {
     return { result: true };
   }
 }
+
+// Edit triggers: mark a saved result stale when the text it was for changes, and re-check the new text.
+export { onIssueUpdated, onPageUpdated } from './freshness.js';
 
 export { classifyJiraIssueWithContext, publishFindingToGraph, onConnectionChange as twgOnConnectionChange } from './twg/index.js';

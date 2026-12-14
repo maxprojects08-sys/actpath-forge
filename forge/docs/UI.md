@@ -59,12 +59,39 @@ possible; it approximates UI Kit and is not a substitute for screenshots from a 
   was written (risk level, `aiact-*` label) and the query to find it again.
 - In Confluence the saved verdict also shows in the page byline ("AI Act: High-risk") on every view, and the
   content property `actpath_classification` is indexed for CQL: `actpathRisk = "HIGH-RISK"`.
+- **Edited since saved.** Each saved result keeps a SHA-256 fingerprint of the text it was for (never the text).
+  When someone edits the summary, description or page, an edit trigger (`avi:jira:updated-issue`,
+  `avi:confluence:updated:page`) marks the result stale and re-checks the new text with the facts already
+  confirmed (role, Annex III points, answers). The recorded verdict and label stay as they were: the app never
+  rewrites a decision on its own. The panel opens with a warning ("This work item changed after the result was
+  saved", plus what the re-check says if it differs), the register shows an "Edited since" tag, and
+  `aiActFreshness = "stale"` (JQL) or `actpathFreshness = "stale"` (CQL) finds them all. Saving again clears it;
+  editing back to the saved text clears it too. The panel also compares fingerprints when it opens, so the warning
+  shows even before the trigger has run. The trigger re-check reads the item's own text only (Teamwork Graph needs
+  a user), so the panel's own check stays the reference.
+- **Decision log with Verify.** Every save, edit after a save and review adds an entry to a hash-chained log in
+  Forge app storage (time, action, verdict, text fingerprint, previous hash; no names). People cannot write app
+  storage through Jira or Confluence, while the saved issue property and label can be edited by anyone with edit
+  rights. "Verify decision log" in the panel recomputes the chain (an entry changed, removed or reordered shows as
+  "The decision log has been altered") and compares the newest save with what is saved on the item now (a property
+  edited through the REST API shows as "The saved result does not match the decision log"). Who did each step is
+  in Jira's and Confluence's own history: the save comment and the edit history.
+- **Create system dossier** (Confluence page panel) writes a draft of the Annex IV technical documentation
+  (Article 11(1)) as a child page. Every Annex IV point is quoted word for word from the legal graph
+  (`scripts/export_annex_iv.py`, checked in the Python tests). ActPath fills in only what it knows: the
+  classification, the duties whose article a point cites, and the source page. Every other point is marked
+  **To complete**. The page carries a SHA-256 fingerprint of the page text, answers, result and law version,
+  so a team can tell when the draft no longer matches. Generating again updates the same page.
 
 ## AI Act register (Jira global page)
 
 One list of every AI system the teams have checked, across Jira work items and Confluence pages: totals per
 risk level, a filter, tables sorted most serious first and then by the nearest date, and the JQL/CQL behind
 each list. If one product is not available, its section shows a warning and the other still loads.
+
+The **Law timeline** lists every date on which the saved systems' duties apply, with the systems and the number
+of duties that start that day. **Show the register as of** picks a day and recounts the systems and duties that
+apply then, and the next change with its countdown. The dates come from each saved result (`dutyDates`).
 
 ## Error messages
 

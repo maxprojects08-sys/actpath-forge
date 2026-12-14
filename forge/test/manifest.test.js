@@ -105,6 +105,8 @@ test('every requested scope is used by the app code', async () => {
     'write:label:confluence': /\/label/,
     'storage:app': /@forge\/kvs|storage\./,
     'search:confluence': /\/wiki\/rest\/api\/search/,
+    // Confluence page events (the edit trigger) need this classic scope.
+    'read:confluence-content.summary': /export async function onPageUpdated/,
   };
   for (const scope of manifest.permissions.scopes) {
     if (scope.includes(':graph:') || scope.endsWith(':object:jira')) {
@@ -114,6 +116,20 @@ test('every requested scope is used by the app code', async () => {
     assert.ok(evidence[scope], `${scope} has no recorded reason; add one here or drop the scope`);
     assert.match(code, evidence[scope], `${scope} is requested but no code uses it`);
   }
+});
+
+test('edit triggers point to exported handlers, and Jira ignores the app\'s own edits', () => {
+  const index = readFileSync(join(root, 'src/index.js'), 'utf8');
+  const triggers = new Map(modules.trigger.map((t) => [t.events[0], t]));
+  for (const event of ['avi:jira:updated-issue', 'avi:confluence:updated:page']) {
+    const trigger = triggers.get(event);
+    assert.ok(trigger, event);
+    const [, name] = functions.get(trigger.function).handler.split('.');
+    assert.match(index, new RegExp(`export \\{[^}]*\\b${name}\\b[^}]*\\}`), `${name} exported`);
+  }
+  assert.equal(triggers.get('avi:jira:updated-issue').filter?.ignoreSelf, true);
+  const issueValues = modules['jira:entityProperty'][0].values.map((v) => v.searchAlias);
+  assert.ok(issueValues.includes('aiActFreshness'));
 });
 
 test('write actions are explicit verbs and every agent action is also an MCP tool', () => {
