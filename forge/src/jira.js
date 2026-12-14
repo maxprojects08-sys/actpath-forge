@@ -39,6 +39,7 @@ export async function readIssue(issueKey) {
     body,
     labels: issue.fields?.labels ?? [],
     projectKey: issue.fields?.project?.key ?? null,
+    isSubtask: issue.fields?.issuetype?.subtask === true,
     reporterId: issue.fields?.reporter?.accountId ?? null,
     text: describe(summary, body),
   };

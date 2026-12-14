@@ -1,0 +1,82 @@
+import React, { useState } from 'react';
+import { invoke as bridgeInvoke } from '@forge/bridge';
+import { Button, Inline, Lozenge, SectionMessage, SectionMessageAction, Stack, Text } from '@forge/react';
+import { formatDate, requestPayload } from './model.js';
+
+const subtasks = (n) => `${n} sub-task${n === 1 ? '' : 's'}`;
+
+/**
+ * "Plan the duties": previews one Jira sub-task per duty (due on its legal start date, with the article and EUR-Lex
+ * link), then creates the missing ones. A second run only adds what is missing.
+ * @param {{ answers: any, invoke?: (key: string, payload: any) => Promise<any> }} props
+ */
+export function CompliancePlan({ answers, invoke = bridgeInvoke }) {
+  const [state, setState] = useState(/** @type {{ kind: string, plan?: any, message?: string, retryable?: boolean }} */ ({ kind: 'idle' }));
+
+  const call = async (key, busy, done) => {
+    setState({ kind: busy });
+    try {
+      const response = await invoke(key, requestPayload(answers));
+      if (response?.ok) setState({ kind: done, plan: response.plan });
+      else setState({ kind: 'error', message: response?.error ?? 'ActPath could not plan the duties.', retryable: response?.retryable !== false });
+    } catch {
+      setState({ kind: 'error', message: 'Forge did not finish. Check the sub-tasks of this work item before trying again.', retryable: true });
+    }
+  };
+  const preview = () => call('planPreview', 'previewing', 'preview');
+  const create = () => call('planCreate', 'creating', 'created');
+
+  if (state.kind === 'idle' || state.kind === 'previewing') {
+    return (
+      <Button isDisabled={state.kind === 'previewing'} onClick={preview}>
+        {state.kind === 'previewing' ? 'Preparing the plan…' : 'Plan the duties as sub-tasks'}
+      </Button>
+    );
+  }
+  if (state.kind === 'error') {
+    const actions = state.retryable ? [<SectionMessageAction key="retry" onClick={preview}>Try again</SectionMessageAction>] : undefined;
+    return (
+      <SectionMessage appearance="error" title="No compliance plan" actions={actions} testId="actpath-plan-error">
+        <Text>{state.message}</Text>
+      </SectionMessage>
+    );
+  }
+  const plan = state.plan ?? {};
+  if (state.kind === 'created') {
+    const created = plan.created ?? [];
+    return (
+      <SectionMessage appearance="success" title={created.length ? `${subtasks(created.length)} created` : 'The plan is already in place'} testId="actpath-plan-created">
+        <Text>
+          {created.length
+            ? `${created.map((c) => c.key).join(', ')}. Each one is due on the date its duty starts and links to the article on EUR-Lex.`
+            : `Every duty already has a sub-task (${plan.alreadyPlanned}). Nothing new was created.`}
+        </Text>
+      </SectionMessage>
+    );
+  }
+  const items = plan.items ?? [];
+  const title = plan.toCreate ? `Add ${subtasks(plan.toCreate)} to this work item?` : 'Every duty already has a sub-task';
+  return (
+    <SectionMessage appearance="information" title={title} testId="actpath-plan-preview">
+      <Stack space="space.100">
+        {items.map((item) => (
+          <Inline key={item.dutyId} space="space.075" alignBlock="center" shouldWrap>
+            <Text>{item.summary}</Text>
+            <Text size="small" color="color.text.subtle">
+              {item.appliesFrom ? `${item.alreadyApplies ? 'applies since' : 'due'} ${formatDate(item.appliesFrom) ?? item.appliesFrom}` : 'no date'}
+            </Text>
+            {item.existingKey ? <Lozenge appearance="success">{`planned in ${item.existingKey}`}</Lozenge> : null}
+          </Inline>
+        ))}
+        <Inline space="space.100">
+          {plan.toCreate ? (
+            <Button appearance="primary" isDisabled={state.kind === 'creating'} onClick={create}>
+              {state.kind === 'creating' ? 'Creating…' : `Create ${subtasks(plan.toCreate)}`}
+            </Button>
+          ) : null}
+          <Button appearance="subtle" isDisabled={state.kind === 'creating'} onClick={() => setState({ kind: 'idle' })}>Cancel</Button>
+        </Inline>
+      </Stack>
+    </SectionMessage>
+  );
+}

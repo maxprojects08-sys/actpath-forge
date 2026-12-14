@@ -40,6 +40,10 @@ export const ERROR_CODES = {
   not_found: { retryable: false },
   forbidden: { retryable: false },
   site_error: { retryable: true },
+  prohibited: { retryable: false },
+  no_duties: { retryable: false },
+  is_subtask: { retryable: false },
+  no_subtask_type: { retryable: false },
   unknown: { retryable: true },
 };
 

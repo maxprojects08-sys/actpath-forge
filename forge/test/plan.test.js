@@ -1,0 +1,104 @@
+// Compliance plan: one Jira sub-task per duty, preview first, idempotent, clear errors.
+import { test, mock, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+
+const calls = [];
+let existing = [];
+let createReplies = [];
+let types = [{ id: '10003', name: 'Subtask', subtask: true }];
+
+const reply = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body, text: async () => JSON.stringify(body) });
+
+async function requestJira(path, init = {}) {
+  const method = init.method ?? 'GET';
+  const body = init.body ? JSON.parse(init.body) : undefined;
+  calls.push({ method, path, body });
+  if (method === 'POST' && path === '/rest/api/3/search/jql') return reply(200, { issues: existing });
+  if (path.includes('/createmeta/')) return reply(200, { issueTypes: types });
+  if (method === 'POST' && path === '/rest/api/3/issue/bulk') return createReplies.shift()?.(body) ?? reply(201, { issues: body.issueUpdates.map((_, i) => ({ key: `AI-${100 + i}` })), errors: [] });
+  return reply(404, {});
+}
+
+mock.module('@forge/api', {
+  defaultExport: { asUser: () => ({ requestJira }) },
+  namedExports: { route: (s, ...v) => s.reduce((o, p, i) => o + p + (i < v.length ? encodeURIComponent(v[i]) : ''), ''), fetch: async () => { throw new Error('no network'); } },
+});
+const { planItems, previewPlan, createPlan, PLAN_LABEL } = await import('../src/plan.js');
+
+const duty = (id, article, applies) => ({ id, title: `Do ${id}`, summary: `Summary of ${id}`, article, eurlex_url: `https://eur-lex.europa.eu/x#${id}`, applies_from: applies });
+const RESULT = {
+  status: 'classified',
+  system: { role: 'provider' },
+  verdict: { label: 'HIGH-RISK' },
+  duties: [duty('risk_management', 'Article 9(1)', '2027-12-02'), duty('ai_literacy', 'Article 4(1)', '2025-02-02')],
+  disclaimer: 'Legal information, not legal advice.',
+};
+const ISSUE = { key: 'AI-7', projectKey: 'AI', isSubtask: false };
+
+beforeEach(() => { calls.length = 0; existing = []; createReplies = []; types = [{ id: '10003', name: 'Subtask', subtask: true }]; });
+
+test('one item per duty, in date order, with article, link and legal start date', () => {
+  const items = planItems(RESULT);
+  assert.deepEqual(items.map((i) => i.dutyId), ['ai_literacy', 'risk_management']);
+  assert.equal(items[0].summary, 'AI Act: Do ai_literacy (Article 4(1))');
+  assert.equal(items[0].alreadyApplies, true);
+  assert.equal(items[1].appliesFrom, '2027-12-02');
+  assert.equal(items[1].label, 'actpath-duty-risk_management');
+});
+
+test('no plan for a banned practice, an open question or a result without duties', () => {
+  assert.throws(() => planItems({ ...RESULT, verdict: { label: 'PROHIBITED' } }), /banned practice/);
+  assert.throws(() => planItems({ status: 'needs_input' }), /open question/);
+  assert.throws(() => planItems({ ...RESULT, duties: [] }), /nothing to plan/);
+});
+
+test('preview creates nothing and marks duties already planned', async () => {
+  existing = [{ key: 'AI-50', fields: { labels: [PLAN_LABEL, 'actpath-duty-ai_literacy'] } }];
+  const plan = await previewPlan(ISSUE, RESULT);
+  assert.equal(plan.toCreate, 1);
+  assert.equal(plan.alreadyPlanned, 1);
+  assert.equal(plan.items.find((i) => i.dutyId === 'ai_literacy').existingKey, 'AI-50');
+  assert.ok(calls.every((c) => c.path !== '/rest/api/3/issue/bulk'));
+  assert.match(calls[0].body.jql, /parent = "AI-7" AND labels = "actpath-plan"/);
+});
+
+test('create makes sub-tasks under the work item with due date, labels and EUR-Lex link', async () => {
+  const plan = await createPlan(ISSUE, RESULT);
+  assert.deepEqual(plan.created.map((c) => c.key), ['AI-100', 'AI-101']);
+  const bulk = calls.find((c) => c.path === '/rest/api/3/issue/bulk').body.issueUpdates;
+  assert.equal(bulk.length, 2);
+  const f = bulk[1].fields;
+  assert.deepEqual(f.parent, { key: 'AI-7' });
+  assert.deepEqual(f.issuetype, { id: '10003' });
+  assert.equal(f.duedate, '2027-12-02');
+  assert.deepEqual(f.labels, ['actpath-plan', 'actpath-duty-risk_management']);
+  assert.match(JSON.stringify(f.description), /Article 9\(1\).*eur-lex\.europa\.eu/);
+});
+
+test('running it again creates nothing', async () => {
+  existing = [
+    { key: 'AI-100', fields: { labels: [PLAN_LABEL, 'actpath-duty-ai_literacy'] } },
+    { key: 'AI-101', fields: { labels: [PLAN_LABEL, 'actpath-duty-risk_management'] } },
+  ];
+  const plan = await createPlan(ISSUE, RESULT);
+  assert.deepEqual(plan.created, []);
+  assert.ok(calls.every((c) => c.path !== '/rest/api/3/issue/bulk'));
+});
+
+test('a project without due dates on its create screen still gets the plan', async () => {
+  createReplies = [() => reply(400, { issues: [], errors: [{ status: 400, elementErrors: { errors: { duedate: "Field 'duedate' cannot be set." } } }] })];
+  const plan = await createPlan(ISSUE, RESULT);
+  assert.equal(plan.created.length, 2);
+  const bulks = calls.filter((c) => c.path === '/rest/api/3/issue/bulk');
+  assert.equal(bulks.length, 2);
+  assert.ok(!('duedate' in bulks[1].body.issueUpdates[0].fields));
+});
+
+test('clear errors: sub-task parent, project without sub-tasks, Jira refusal', async () => {
+  await assert.rejects(previewPlan({ ...ISSUE, isSubtask: true }, RESULT), /is a sub-task/);
+  types = [{ id: '1', subtask: false }];
+  await assert.rejects(createPlan(ISSUE, RESULT), /no sub-task work type/);
+  types = [{ id: '10003', subtask: true }];
+  createReplies = [() => reply(400, { issues: [], errors: [{ status: 400, elementErrors: { errors: { summary: 'Summary is required.' } } }] })];
+  await assert.rejects(createPlan(ISSUE, RESULT), /did not create the sub-tasks: Summary is required/);
+});

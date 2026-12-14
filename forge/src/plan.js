@@ -1,0 +1,147 @@
+// Compliance plan: turn the duties of a classified work item into Jira sub-tasks, one per duty, with the legal
+// start date as due date, the article and its EUR-Lex link. Idempotent: each sub-task carries a label naming its
+// duty, so running it again only creates what is missing.
+import api, { route } from '@forge/api';
+import { ActPathError } from './actpath.js';
+
+export const PLAN_LABEL = 'actpath-plan';
+const MAX_ITEMS = 50; // Jira's bulk create limit; the largest role (provider of a high-risk system) has about 20.
+
+const dutyLabel = (id) => `actpath-duty-${String(id).toLowerCase().replace(/[^a-z0-9_-]+/g, '-')}`.slice(0, 255);
+
+async function json(response, what) {
+  if (response.status === 404) throw new ActPathError(`${what} was not found, or you do not have permission to see it.`, 404);
+  if (response.status === 403 || response.status === 401) throw new ActPathError(`You do not have permission to ${what.toLowerCase()}.`, 403);
+  const text = typeof response.text === 'function' ? await response.text() : JSON.stringify(await response.json());
+  const body = text ? JSON.parse(text) : null;
+  if (!response.ok) {
+    const detail = [...(body?.errorMessages ?? []), ...Object.values(body?.errors ?? {})].join(' ');
+    throw new ActPathError(`Jira refused to ${what.toLowerCase()}${detail ? `: ${detail}` : ` (HTTP ${response.status})`}.`, response.status);
+  }
+  return body;
+}
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+/** One sub-task per duty of the result, in date order. Pure: no Jira calls. */
+export function planItems(result) {
+  if (result?.status !== 'classified') throw new ActPathError('Answer the open question first: the plan needs a verdict.', 400);
+  if (result.verdict?.label === 'PROHIBITED') {
+    throw new ActPathError('This system is a banned practice under Article 5. There is nothing to plan: stop and get a legal review.', 400, 'prohibited');
+  }
+  const duties = [...(result.duties ?? [])].sort((a, b) => String(a.applies_from ?? '').localeCompare(String(b.applies_from ?? '')));
+  if (!duties.length) throw new ActPathError('This result has no AI Act duties for your role, so there is nothing to plan.', 400, 'no_duties');
+  return duties.slice(0, MAX_ITEMS).map((duty) => ({
+    dutyId: duty.id,
+    label: dutyLabel(duty.id),
+    summary: `AI Act: ${duty.title} (${duty.article})`.slice(0, 255),
+    title: duty.title,
+    article: duty.article,
+    url: duty.eurlex_url ?? null,
+    appliesFrom: duty.applies_from ?? null,
+    alreadyApplies: Boolean(duty.applies_from && duty.applies_from <= today()),
+    detail: duty.summary ?? '',
+  }));
+}
+
+function descriptionAdf(item, result, parentKey) {
+  const text = (value, marks) => ({ type: 'text', text: value, ...(marks ? { marks } : {}) });
+  const paragraph = (...content) => ({ type: 'paragraph', content });
+  const article = item.url ? text(item.article, [{ type: 'link', attrs: { href: item.url } }]) : text(item.article);
+  return {
+    type: 'doc',
+    version: 1,
+    content: [
+      paragraph(text(item.detail || item.title)),
+      paragraph(text('Legal basis: ', [{ type: 'strong' }]), article, text(' of Regulation (EU) 2024/1689 (EU AI Act).')),
+      paragraph(
+        text('Applies from: ', [{ type: 'strong' }]),
+        text(item.appliesFrom ? `${item.appliesFrom}${item.alreadyApplies ? ' (already applies)' : ''}` : 'date not set by the Act'),
+      ),
+      paragraph(text(`From the ActPath check of ${parentKey}: ${result.verdict?.label ?? ''}${result.system?.role ? `, role ${result.system.role}` : ''}.`)),
+      paragraph(text(result.disclaimer || 'Legal information, not legal advice.', [{ type: 'em' }])),
+    ],
+  };
+}
+
+/** Sub-tasks of the work item that an earlier plan created, by duty label. */
+async function existingDuties(parentKey) {
+  const response = await api.asUser().requestJira(route`/rest/api/3/search/jql`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ jql: `parent = "${parentKey}" AND labels = "${PLAN_LABEL}"`, maxResults: 100, fields: ['labels', 'summary'] }),
+  });
+  const data = await json(response, `Read the sub-tasks of ${parentKey}`);
+  const out = new Map();
+  for (const issue of data?.issues ?? []) {
+    for (const label of issue.fields?.labels ?? []) if (label.startsWith('actpath-duty-')) out.set(label, issue.key);
+  }
+  return out;
+}
+
+/** The project's sub-task issue type, or a clear error when the project has none. */
+async function subtaskType(projectKey) {
+  const response = await api.asUser().requestJira(route`/rest/api/3/issue/createmeta/${projectKey}/issuetypes`, {
+    headers: { Accept: 'application/json' },
+  });
+  const data = await json(response, `Read the work types of project ${projectKey}`);
+  const types = data?.issueTypes ?? data?.values ?? [];
+  const type = types.find((t) => t.subtask === true);
+  if (!type) throw new ActPathError(`Project ${projectKey} has no sub-task work type, so ActPath cannot add a plan here.`, 400, 'no_subtask_type');
+  return type;
+}
+
+/** What the plan would add: every item, marked with the sub-task that already covers it. */
+export async function previewPlan(issue, result) {
+  if (issue.isSubtask) throw new ActPathError(`${issue.key} is a sub-task. Run the plan on its parent work item.`, 400, 'is_subtask');
+  const items = planItems(result);
+  const existing = await existingDuties(issue.key);
+  const withState = items.map((item) => ({ ...item, existingKey: existing.get(item.label) ?? null }));
+  return {
+    issueKey: issue.key,
+    verdict: result.verdict?.label ?? null,
+    role: result.system?.role ?? null,
+    items: withState,
+    toCreate: withState.filter((i) => !i.existingKey).length,
+    alreadyPlanned: withState.filter((i) => i.existingKey).length,
+  };
+}
+
+/** Create the missing sub-tasks. Running it twice creates nothing the second time. */
+export async function createPlan(issue, result) {
+  const preview = await previewPlan(issue, result);
+  const missing = preview.items.filter((i) => !i.existingKey);
+  if (!missing.length) return { ...preview, created: [] };
+  const type = await subtaskType(issue.projectKey);
+  const fields = (item, withDue) => ({
+    project: { key: issue.projectKey },
+    parent: { key: issue.key },
+    issuetype: { id: type.id },
+    summary: item.summary,
+    description: descriptionAdf(item, result, issue.key),
+    labels: [PLAN_LABEL, item.label],
+    ...(withDue && item.appliesFrom ? { duedate: item.appliesFrom } : {}),
+  });
+  const send = (withDue) => api.asUser().requestJira(route`/rest/api/3/issue/bulk`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ issueUpdates: missing.map((item) => ({ fields: fields(item, withDue) })) }),
+  });
+  let response = await send(true);
+  let body = typeof response.text === 'function' ? await response.text() : JSON.stringify(await response.json());
+  let data = body ? JSON.parse(body) : {};
+  // A project whose create screen has no due date rejects the whole batch: retry once without it.
+  if (/duedate/i.test(JSON.stringify(data?.errors ?? []))) {
+    response = await send(false);
+    body = typeof response.text === 'function' ? await response.text() : JSON.stringify(await response.json());
+    data = body ? JSON.parse(body) : {};
+  }
+  if (response.status === 401 || response.status === 403) throw new ActPathError(`You do not have permission to create sub-tasks in ${issue.projectKey}.`, 403);
+  const createdIssues = data?.issues ?? [];
+  if (!createdIssues.length) {
+    const detail = (data?.errors ?? []).map((e) => [...(e.elementErrors?.errorMessages ?? []), ...Object.values(e.elementErrors?.errors ?? {})].join(' ')).find(Boolean);
+    throw new ActPathError(`Jira did not create the sub-tasks${detail ? `: ${detail}` : ` (HTTP ${response.status})`}.`, response.status >= 400 ? response.status : 502);
+  }
+  const created = createdIssues.map((c, i) => ({ key: c.key, dutyId: missing[i]?.dutyId, summary: missing[i]?.summary }));
+  return { ...preview, created, failed: (data?.errors ?? []).length };
+}

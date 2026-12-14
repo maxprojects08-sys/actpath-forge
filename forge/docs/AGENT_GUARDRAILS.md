@@ -32,7 +32,7 @@ re-checked against the graph (`provenance.verified_claims`).
 | Give legal advice or make a decision only a lawyer can make | It says ActPath gives legal information and points to the cited articles (prompt step 10, skill step 9). |
 | Present compliance steps for a banned practice | For PROHIBITED it leads with the Article 5 point, says the ban has applied since 2 February 2025 and that the system must not be placed on the market, put into service or used unless an Article 5 exception applies. It tells the user to stop and get a legal review. The checklist export adds a "Stop" block. |
 | Pick an answer for the user or invent a fact | It offers the options by their labels and asks again if the reply matches none. A missing fact is not a "no". |
-| Save, label or publish anything unasked | `save-classification-to-issue` and `publish-finding-to-graph` are called only when the user asks. Both run as the user (`asUser`), so they only touch items that user can edit. |
+| Save, label, plan or publish anything unasked | `save-classification-to-issue`, `create-compliance-plan` and `publish-finding-to-graph` are called only when the user asks; the plan is previewed first and created only with `confirm: true`, and a second run creates no duplicates. All run as the user (`asUser`), so they only touch items that user can edit. |
 | See data the user can't see | Every Jira, Confluence and Teamwork Graph read runs as the signed-in user. MCP calls use that user's OAuth token. |
 | Send personal data to the backend beyond the description | The backend receives only the system description and the confirmed facts. It keeps no audit records ([PRIVACY.md](PRIVACY.md)). |
 

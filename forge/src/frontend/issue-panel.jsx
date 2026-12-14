@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, { Inline, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { ClassificationView, GraphContext, ReviewBox, RiskLozenge, SaveResult, formatDate, roleText, useClassification } from './components/index.js';
+import { ClassificationView, CompliancePlan, GraphContext, ReviewBox, RiskLozenge, SaveResult, formatDate, roleText, useClassification } from './components/index.js';
 
 /** @param {{ saved: any }} props */
 function SavedLine({ saved }) {
@@ -46,6 +46,9 @@ export function IssuePanel() {
       {/* Jira already titles the panel "EU AI Act check", so no heading of our own. */}
       <SavedLine saved={saved} />
       <ClassificationView state={state} kind="issue" extraActions={save} />
+      {state.view.kind === 'result' && state.view.result?.verdict?.label !== 'PROHIBITED' && (state.view.result?.duties ?? []).length ? (
+        <CompliancePlan key={`plan-${JSON.stringify(state.answers)}`} answers={state.answers} />
+      ) : null}
       {saved ? <ReviewBox refreshKey={JSON.stringify(saved)} /> : null}
       {state.view.kind === 'result' || state.view.kind === 'question' ? (
         <GraphContext

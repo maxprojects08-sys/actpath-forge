@@ -9,6 +9,7 @@ import { bylineProperties, listClassifiedPages, readSavedPageResult, savePageRes
 import { createSampleData, sampleProjects } from './sample.js';
 import { makeCompareWhatIf } from './rovo/whatif.js';
 import { makeExportChecklist } from './rovo/checklist.js';
+import { createPlan, previewPlan } from './plan.js';
 import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
 import { REVIEW_PROPERTY, gateDecision, readReview, readSettings, reviewProblem, reviewRecord, reviewStatus, writeReview, writeSettings } from './review.js';
@@ -126,6 +127,31 @@ export async function exportObligationsChecklist(payload) {
   } catch (error) { return failure(error); }
 }
 
+/** Rovo/MCP: preview the compliance plan, or create its sub-tasks once the user confirmed. */
+export async function createCompliancePlan(payload) {
+  try {
+    const key = issueKeyFrom(payload);
+    if (!key) throw new ActPathError('Which work item should the plan go on? Give a key such as AI-12.', 400);
+    const issue = await readIssue(key);
+    const request = buildRequest({ ...userInputs(payload), description: issue.text });
+    const result = await classify(request);
+    if (result.status !== 'classified') return forAgent(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, request);
+    const confirmed = payload?.confirm === true || String(payload?.confirm).toLowerCase() === 'true';
+    const plan = confirmed ? await createPlan(issue, result) : await previewPlan(issue, result);
+    return {
+      status: confirmed ? 'plan_created' : 'plan_preview',
+      issueKey: plan.issueKey,
+      verdict: plan.verdict,
+      role: plan.role,
+      toCreate: confirmed ? 0 : plan.toCreate,
+      alreadyPlanned: plan.alreadyPlanned,
+      created: plan.created ?? [],
+      items: plan.items.map((i) => ({ summary: i.summary, article: i.article, url: i.url, dueDate: i.appliesFrom, existingKey: i.existingKey })),
+      disclaimer: result.disclaimer,
+    };
+  } catch (error) { return failure(error); }
+}
+
 // ---- UI resolver for the Jira issue panel and the Confluence byline panel --------------------------------
 
 // @forge/resolver is CommonJS with `exports.default = Resolver`. Under "type": "module" the bundler hands a default
@@ -219,6 +245,24 @@ uiResolver.define('saveSettings', async ({ payload, context }) => {
   // Only the Jira admin page (shown to Jira admins only) may change the settings.
   if (context?.moduleKey !== 'actpath-settings') return { ok: false, code: 'forbidden', error: 'Change ActPath settings from Jira settings > Apps > ActPath settings.', retryable: false };
   return { ok: true, settings: await writeSettings(kvs, payload?.settings) };
+});
+
+async function panelPlan(payload, context, create) {
+  const key = context?.extension?.issue?.key;
+  if (!key) throw new ActPathError('Open a work item to plan its duties.', 400);
+  const issue = await readIssue(key);
+  // Same check as the panel showed (usually a cache hit), re-run server-side so the plan comes from the graph.
+  const { description } = await issueTextWithGraph(issue, context?.cloudId, context?.siteUrl);
+  const result = await classify(buildRequest({ ...userInputs(payload), description }));
+  return create ? createPlan(issue, result) : previewPlan(issue, result);
+}
+
+uiResolver.define('planPreview', async ({ payload, context }) => {
+  try { return { ok: true, plan: await panelPlan(payload, context, false) }; } catch (error) { return panelFailure(error); }
+});
+
+uiResolver.define('planCreate', async ({ payload, context }) => {
+  try { return { ok: true, plan: await panelPlan(payload, context, true) }; } catch (error) { return panelFailure(error, 'save'); }
 });
 
 uiResolver.define('classifyPage', async ({ payload, context }) => {
