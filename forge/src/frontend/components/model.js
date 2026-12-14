@@ -329,6 +329,37 @@ export function registerSummary(jira, confluence) {
   return { total, levels };
 }
 
+/**
+ * Deadline figures for the register, from the dates saved with each result (the legal graph's next date for that
+ * system and role). `next`: the nearest date still ahead, how many days away and which systems it affects.
+ * `passed`: systems whose saved next date is already behind us, so those duties now apply and the result should be
+ * checked again to show the date after it. Sources that failed count as empty.
+ * @param {any} jira @param {any} confluence @param {string} [today] YYYY-MM-DD, defaults to today (UTC)
+ */
+export function registerDeadlines(jira, confluence, today = new Date().toISOString().slice(0, 10)) {
+  const rows = [
+    ...(jira?.ok ? (jira.issues ?? []).map((i) => ({ name: i.key, date: i.nextDeadline })) : []),
+    ...(confluence?.ok ? (confluence.pages ?? []).map((p) => ({ name: p.title || `Page ${p.id}`, date: p.nextDeadline })) : []),
+  ].filter((row) => /^\d{4}-\d{2}-\d{2}$/.test(String(row.date ?? '')));
+  const ahead = rows.filter((row) => row.date >= today).sort((a, b) => a.date.localeCompare(b.date));
+  const passed = rows.filter((row) => row.date < today);
+  let next = null;
+  if (ahead.length) {
+    const date = ahead[0].date;
+    const names = ahead.filter((row) => row.date === date).map((row) => row.name);
+    const days = Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+    next = { date, days, count: names.length, names };
+  }
+  return { next, passed: { count: passed.length, names: passed.map((row) => row.name) }, dated: rows.length };
+}
+
+/** "today", "tomorrow", "in 12 days" for a whole number of days ahead. */
+export function daysAway(days) {
+  if (days <= 0) return 'today';
+  if (days === 1) return 'tomorrow';
+  return `in ${days} days`;
+}
+
 /** Sort register rows: most serious risk first, then the nearest upcoming date. */
 export function sortRegisterRows(rows) {
   const order = (label) => { const i = RISK_ORDER.indexOf(label); return i === -1 ? RISK_ORDER.length : i; };
