@@ -70,7 +70,7 @@ export function editDecision(next) {
   return { action: 'edited', riskLabel: r.riskLabel ?? null, plainLabel: r.plainLabel ?? null, textHash: r.textHash ?? null, note };
 }
 
-/** Trigger handler for avi:jira:updated-issue. */
+/** Trigger handler for avi:jira:updated:issue. */
 export async function onIssueUpdated(event, deps = {}) {
   try {
     const key = event?.issue?.key;

@@ -60,7 +60,7 @@ possible; it approximates UI Kit and is not a substitute for screenshots from a 
 - In Confluence the saved verdict also shows in the page byline ("AI Act: High-risk") on every view, and the
   content property `actpath_classification` is indexed for CQL: `actpathRisk = "HIGH-RISK"`.
 - **Edited since saved.** Each saved result keeps a SHA-256 fingerprint of the text it was for (never the text).
-  When someone edits the summary, description or page, an edit trigger (`avi:jira:updated-issue`,
+  When someone edits the summary, description or page, an edit trigger (`avi:jira:updated:issue`,
   `avi:confluence:updated:page`) marks the result stale and re-checks the new text with the facts already
   confirmed (role, Annex III points, answers). The recorded verdict and label stay as they were: the app never
   rewrites a decision on its own. The panel opens with a warning ("This work item changed after the result was

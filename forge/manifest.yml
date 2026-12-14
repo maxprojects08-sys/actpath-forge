@@ -487,7 +487,7 @@ modules:
     - key: actpath-issue-edited
       function: issue-edited-fn
       events:
-        - avi:jira:updated-issue
+        - avi:jira:updated:issue
       filter:
         ignoreSelf: true
     - key: actpath-page-edited
