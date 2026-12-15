@@ -31,6 +31,13 @@ network. The file is read in this page only: nothing is uploaded. Save this page
   <input id="file" type="file" accept=".csv,text/csv" hidden>
 </label>
 
+<details>
+  <summary>Use a different ActPath public key</summary>
+  <label for="key">Trusted Ed25519 public key (PEM)</label><br>
+  <textarea id="key" rows="5" cols="55" spellcheck="false"></textarea><br>
+  <button id="check-key" type="button">Check with this key</button>
+</details>
+
 <p id="summary" role="status" aria-live="polite"></p>
 <table id="results" hidden>
   <thead><tr><th scope="col">Result</th><th scope="col">Key or page</th><th scope="col">Name</th><th scope="col">Details</th></tr></thead>
@@ -52,13 +59,48 @@ network. The file is read in this page only: nothing is uploaded. Save this page
 <script type="module">
 // BEGIN verifier (kept identical in behaviour to forge/scripts/verify-evidence.mjs; see test/verify-html.test.js)
 const GENESIS = '0'.repeat(64);
+const PUBLISHED_PUBLIC_KEY = ''; // Insert the published SPKI PEM when the production key is configured.
+const UNSIGNED_TRAILER = '# actpath-signature none (no signing key configured)';
+const TRAILER = /^# actpath-signature v1 alg=Ed25519 key=([a-f0-9]{16}) sha256=([a-f0-9]{64}) sig=([A-Za-z0-9+/]{86}==)$/;
+const hex = (data) => Array.from(new Uint8Array(data), (b) => b.toString(16).padStart(2, '0')).join('');
+const decodeBase64 = (value) => Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
+const digest = async (data) => hex(await crypto.subtle.digest('SHA-256', data));
+
+function splitTrailer(text) {
+  const last = /(?:^|(?<=\n))(# actpath-signature[^\r\n]*)(?:\r?\n)?$/.exec(text);
+  return last ? { csv: text.slice(0, last.index), trailer: last[1] } : { csv: text, trailer: null };
+}
+
+async function verifyTrailer(text, pem) {
+  const { csv, trailer } = splitTrailer(text);
+  if (!trailer || trailer === UNSIGNED_TRAILER) return { status: 'unsigned' };
+  const match = TRAILER.exec(trailer);
+  if (!match) return { status: 'invalid', reason: 'Malformed signature trailer' };
+  const [, fingerprint, expectedDigest, signature] = match;
+  const bytes = new TextEncoder().encode(csv);
+  if (await digest(bytes) !== expectedDigest) return { status: 'invalid', reason: 'SHA-256 mismatch' };
+  let key;
+  try {
+    const body = /^-----BEGIN PUBLIC KEY-----\s+([A-Za-z0-9+/=\s]+)-----END PUBLIC KEY-----$/.exec(pem.trim())?.[1];
+    if (!body) return { status: 'invalid', reason: 'An Ed25519 public key is required' };
+    key = await crypto.subtle.importKey('spki', decodeBase64(body.replace(/\s/g, '')), 'Ed25519', true, ['verify']);
+  } catch (error) {
+    return error.name === 'NotSupportedError'
+      ? { status: 'unsupported', reason: 'This browser cannot check Ed25519 signatures; the chain check still ran' }
+      : { status: 'invalid', reason: 'An Ed25519 public key is required' };
+  }
+  const raw = await crypto.subtle.exportKey('raw', key);
+  if ((await digest(raw)).slice(0, 16) !== fingerprint || !await crypto.subtle.verify('Ed25519', key, decodeBase64(signature), bytes)) {
+    return { status: 'invalid', reason: 'Signature does not match the published ActPath key' };
+  }
+  return { status: 'valid', fingerprint };
+}
 // Must match src/decisions.js: SHA-256 over these fields, in this order, as a JSON array.
 const FIELDS = ['seq', 'at', 'action', 'actor', 'riskLabel', 'plainLabel', 'textHash', 'note', 'prev'];
 
 async function entryHash(entry) {
   const bytes = new TextEncoder().encode(JSON.stringify(FIELDS.map((f) => entry[f] ?? null)));
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return digest(bytes);
 }
 
 function parseCsv(text) {
@@ -113,7 +155,7 @@ async function verifyRow(record) {
 }
 
 async function verifyCsv(text) {
-  const [header, ...rows] = parseCsv(text);
+  const [header, ...rows] = parseCsv(splitTrailer(text).csv);
   if (!header?.includes('Decision log (JSON)')) throw new Error('This is not an ActPath evidence export with decision logs (no "Decision log (JSON)" column).');
   const out = [];
   for (const cells of rows) {
@@ -130,19 +172,31 @@ if (typeof document !== 'undefined') {
   const summary = document.getElementById('summary');
   const table = document.getElementById('results');
   const body = table.querySelector('tbody');
+  const key = document.getElementById('key');
+  let lastFile;
+  let checkId = 0;
   const cell = (text, cls) => { const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; return td; };
 
   async function show(file) {
+    lastFile = file;
+    const id = ++checkId;
     body.replaceChildren();
     table.hidden = true;
     summary.className = '';
     summary.textContent = `Checking ${file.name}…`;
     let results;
-    try { results = await verifyCsv(await file.text()); } catch (error) {
+    let signature;
+    try {
+      const csv = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(await file.arrayBuffer());
+      results = await verifyCsv(csv);
+      if (!results.some((r) => r.status === 'failed')) signature = await verifyTrailer(csv, key.value.trim() || PUBLISHED_PUBLIC_KEY);
+    } catch (error) {
+      if (id !== checkId) return;
       summary.className = 'bad';
       summary.textContent = `Cannot verify ${file.name}: ${error.message}`;
       return;
     }
+    if (id !== checkId) return;
     for (const r of results) {
       const tr = document.createElement('tr');
       const label = { ok: 'Verified', failed: 'Not verified', 'no-log': 'No log' }[r.status];
@@ -154,14 +208,17 @@ if (typeof document !== 'undefined') {
     table.hidden = false;
     const checked = results.filter((r) => r.status !== 'no-log').length;
     const failed = results.filter((r) => r.status === 'failed').length;
-    summary.className = failed ? 'bad' : 'ok';
-    summary.textContent = failed
-      ? `NOT VERIFIED: ${failed} of ${checked} decision log${checked === 1 ? "" : "s"} in ${file.name} ${failed === 1 ? "was" : "were"} altered.`
-      : checked === 0 ? `No decision logs to check in ${file.name}.`
-        : `VERIFIED: ${checked === 1 ? 'the decision log' : `all ${checked} decision logs`} in ${file.name} ${checked === 1 ? 'is' : 'are'} intact and ${checked === 1 ? 'matches its row' : 'match their rows'}.`;
+    summary.className = failed || signature?.status === 'invalid' ? 'bad' : 'ok';
+    const firstFailure = results.find((r) => r.status === 'failed');
+    if (firstFailure) summary.textContent = `NOT VERIFIED: ${firstFailure.id ?? file.name}: ${firstFailure.problems[0]}.`;
+    else if (signature.status === 'valid') summary.textContent = `VERIFIED: intact and signed by ActPath key ${signature.fingerprint}.`;
+    else if (signature.status === 'invalid') summary.textContent = `NOT VERIFIED: ${signature.reason}.`;
+    else if (signature.status === 'unsupported') summary.textContent = `${signature.reason}.`;
+    else summary.textContent = `UNSIGNED: ${checked} decision log${checked === 1 ? '' : 's'} verified.`;
   }
 
   input.addEventListener('change', () => input.files[0] && show(input.files[0]));
+  document.getElementById('check-key').addEventListener('click', () => lastFile && show(lastFile));
   drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
   drop.addEventListener('dragleave', () => drop.classList.remove('over'));
   drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) show(e.dataTransfer.files[0]); });

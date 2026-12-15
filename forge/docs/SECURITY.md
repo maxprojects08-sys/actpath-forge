@@ -86,3 +86,21 @@ There are no admin, user-management or account scopes, and no `manage:*` scopes.
   at 64 KB and each client address has a per-instance rate limit (240 requests a minute, 429 with `Retry-After`).
 - The app is not "Runs on Atlassian" eligible, because it calls an external host.
 - Teamwork Graph and Rovo MCP are in Preview at Atlassian; their behaviour may change.
+
+## Signed evidence
+
+The register's CSV export includes an Ed25519 signature when its Forge installation has a signing key. The
+signature covers the exact bytes above the final signature line, including the CSV header, rows, byte-order
+mark and line endings. An installation without a key marks the export unsigned.
+
+The published ActPath key fingerprint is `{{EVIDENCE_KEY_FINGERPRINT}}`. From the repository root, run
+`node forge/scripts/verify-evidence.mjs export.csv` or open [the offline verifier](../verify/verify.html)
+and choose the CSV. Use `--key=trusted-public-key.pem` or paste a trusted PEM into the browser verifier to
+check an export from another installation.
+
+A valid signature ties the unchanged file to the holder of the trusted installation key. The decision logs
+are checked separately. Neither check establishes the legal correctness of the verdict.
+
+Maintainers generate the key with `node forge/scripts/make-signing-key.mjs`, set the encrypted Forge variable
+from the printed command, and publish the generated public PEM. Copy that PEM into the verifier's
+`PUBLISHED_PUBLIC_KEY` constant and replace the fingerprint placeholder before deployment.
