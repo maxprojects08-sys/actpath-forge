@@ -414,3 +414,10 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - branch: codex/max2-T25
 - feedback-read: F-026
 - tests: pending
+
+
+## S-max1-001 · 2026-12-15T19:55Z · [max1] · account max1 · task T40 · blocked
+- feedback-read: F-026
+- blockers: this ChatGPT session has GitHub connector access but its execution container cannot resolve github.com; no checkout or dependency installation, so mandatory spike and native parity cannot be run.
+- tests: not run; no parity claim.
+- next: T40 remains reserved-for-max1; resume in a network-enabled Codex workspace. No code changes, PR, merge or deployment.
