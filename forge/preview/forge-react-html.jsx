@@ -33,13 +33,26 @@ export const Lozenge = ({ appearance = 'default', isBold, children }) => {
   const [bg, fg, bold] = LOZ[appearance] ?? LOZ.default;
   return <span style={{ display: 'inline-block', alignSelf: 'flex-start', padding: '0 4px', borderRadius: 3, fontSize: 11, fontWeight: 700, textTransform: 'uppercase', lineHeight: '16px', background: isBold ? bold : bg, color: isBold ? (appearance === 'moved' ? '#292A2E' : '#fff') : fg }}>{children}</span>;
 };
+const previewChartColors = {
+  '--ds-chart-danger': '#C9372C',
+  '--ds-chart-danger-bold': '#AE2E24',
+  '--ds-chart-warning': '#CF9F02',
+  '--ds-chart-information': '#1868DB',
+  '--ds-chart-discovery': '#6E5DC6',
+  '--ds-chart-success-bold': '#216E4E',
+  '--ds-chart-success': '#22A06B',
+  '--ds-chart-neutral': '#626F86',
+  '--ds-chart-gray-bold': '#44546F',
+};
+
 export const DonutChart = ({ data, colorPalette }) => {
   const total = data.reduce((sum, row) => sum + row.count, 0);
   let angle = 0;
   const segments = data.map((row, i) => {
     const start = angle;
     angle += row.count * 360 / total;
-    return `${colorPalette[i]?.value ?? '#5E6C84'} ${start}deg ${angle}deg`;
+    const color = colorPalette[i]?.value?.match(/^var\((--[^)]+)\)$/)?.[1];
+    return `${previewChartColors[color] ?? '#5E6C84'} ${start}deg ${angle}deg`;
   });
   return <div aria-hidden="true" style={{
     width: 145, height: 145, borderRadius: '50%', background: `conic-gradient(${segments.join(',')})`,
