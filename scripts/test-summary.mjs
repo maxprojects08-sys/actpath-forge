@@ -15,10 +15,10 @@ const pytest = (text) => {
     skip: term(line, 'skipped'), expected: term(line, 'xfailed') };
 };
 const node = (text) => {
-  for (const label of ['pass', 'fail', 'skipped']) if (!new RegExp(`^ℹ ${label} \\d+\\r?$`, 'm').test(text)) {
+  for (const label of ['pass', 'fail', 'skipped']) if (!new RegExp(`^(?:ℹ|#) ${label} \\d+\\r?$`, 'm').test(text)) {
     throw new Error(`Missing Node runner summary for ${label}.`);
   }
-  const stat = (label) => pick(text, new RegExp(`^ℹ ${label} (\\d+)\\r?$`, 'm'));
+  const stat = (label) => pick(text, new RegExp(`^(?:ℹ|#) ${label} (\\d+)\\r?$`, 'm'));
   return { pass: stat('pass'), fail: stat('fail'), skip: stat('skipped'), expected: 0 };
 };
 const playwright = (text) => {
@@ -28,23 +28,32 @@ const playwright = (text) => {
   return { pass: term(result, 'passed'), fail: term(result, 'failed'),
     skip: term(result, 'skipped') + term(result, 'did not run'), expected: 0 };
 };
-const suites = [['pytest', pytest], ['node', node], ['playwright', playwright]].map(([name, parse]) => {
+// The live suite runs the Node tests the offline pass skips (they need the loopback API), so its passes count once.
+const suites = [['pytest', pytest], ['node', node], ['live', node], ['playwright', playwright]].map(([name, parse]) => {
   const text = read(name);
-  if (!text && name !== 'playwright') throw new Error(`Missing ${name} result log.`);
+  if (!text && name !== 'playwright' && name !== 'live') throw new Error(`Missing ${name} result log.`);
   return [name, text ? parse(text) : { pass: 0, fail: 0, skip: 0, expected: 0 }];
 });
+const byName = Object.fromEntries(suites);
+if (read('live')) {
+  // A few live-file tests also run offline; count at most the tests the offline pass skipped, so none counts twice.
+  byName.live.pass = Math.min(byName.live.pass, byName.node.skip);
+  byName.node.skip -= byName.live.pass;
+}
 const total = Object.fromEntries(['pass', 'fail', 'skip', 'expected'].map((key) =>
   [key, suites.reduce((sum, [, count]) => sum + count[key], 0)]));
+// tests/test_matrix_legal.py::test_annex_iii_core_duties_for_each_role checks the same 50 role x point inputs as the
+// role invariant in tests/test_metamorphic_forge.py (F-017), so those 50 passes count once.
+const OVERLAP = byName.pytest.pass >= 50 ? 50 : 0;
+total.pass -= OVERLAP;
 const headline = `TOTAL: ${total.pass} passed, ${total.fail} failed, ${total.skip} skipped (${suites.map(([name, count]) => `${name} ${count.pass}`).join(', ')})`;
-const live = read('live');
-const liveSummary = live ? node(live) : null;
 const details = [
+  `Counted once: ${OVERLAP} pytest role checks that two suites share.`,
   `Expected failures excluded: ${total.expected}.`,
-  liveSummary
-    ? `Loopback-only checks excluded: ${liveSummary.pass} passed, ${liveSummary.fail} failed, ${liveSummary.skip} skipped.`
-    : 'Loopback-only checks were not run.',
+  read('live') ? 'Live Node tests ran against the loopback API; their skips in the offline pass are not counted as skips.'
+    : 'Loopback API unavailable: the live Node tests did not run and are not counted.',
 ];
 console.log(details.join('\n'));
 console.log(headline);
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${headline}\n\n${details.join('\n')}\n`);
-process.exitCode = total.fail || liveSummary?.fail ? 1 : 0;
+process.exitCode = total.fail ? 1 : 0;

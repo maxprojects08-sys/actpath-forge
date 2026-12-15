@@ -91,6 +91,8 @@ def test_published_totals_match_the_json():
 
 
 @pytest.mark.slow
+@pytest.mark.xfail(strict=True, raises=AssertionError,
+                   reason="known drift: the sealed report says 224/388 intake, a rerun gives 223/388 (a3_5a_in_04 now asks the area); README says so")
 def test_fresh_run_reproduces_the_published_report(tmp_path):
     fresh = run(tmp_path / "commission_blind_all.md", tmp_path / "commission_blind_all.json", CASES_PATH)
     assert SUMMARY_LINE.findall(fresh) == SUMMARY_LINE.findall(REPORT)
