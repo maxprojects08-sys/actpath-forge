@@ -1,13 +1,21 @@
-# Who does what (set by Claude, 15/12 20:00 UTC; updated 22:05 UTC)
+# Who does what
+
+## TOMORROW (Wed 16/12) — read this first
+Same prompt for every account: "You are maxN. Fetch origin/codex/queue and follow AGENTS.md."
+- Finish what you already hold (open PRs, claimed tasks), then go down YOUR row below. The new feature tasks come first.
+- **Feature freeze: Thu 17/12 23:00 Barcelona.** After that, only fixes, tests and docs. Features that must appear in the video must have their PR ready (green, described) by **Fri 18/12 12:00**; Claude/Max merge.
+- Risky tasks (risk: high, or major-bump: yes) go to max3. Parked tasks (T81, T82, T87) are un-parked only by Claude/Max (T81 by T80's owner).
+- One task at a time; STATUS `started` and `pr-opened` for each.
+
 
 Max sends every account the same one-line prompt: "You are maxN. Fetch origin/codex/queue and follow AGENTS.md." This file is your plan. Read it from `origin/codex/queue` at every task boundary; Claude may change it.
 
 | Account | Ordered list (do them top to bottom) | Why |
 |---|---|---|
-| **max0** | T15 (claimed) → T23 (claimed) → T24 (claimed) → T22E (needs T15 done) → T31 (needs T25, T26, T27, T29 done) | Finishes what it already holds, then tests total and the final docs/seed pass |
-| **max1** | T40 → T41 → T42 → T43 → T44 → T45 → T46 | Runs on Atlassian for the twin app (design PR #114); follow each file's own `depends` note |
-| **max2** | T25 (claimed) → T27 → T28 → T29 | Self-contained Forge UI features |
-| **max3** (strongest model) | T32 → T80 (workflow-gate proof, Max approved dev deploy) → T26 → T30 (needs T24 done) → then, if still free, T68 → T69 → T70 (engine fixes) | The hardest ones: flaky Teamwork Graph bug, legal deadlines, engine change in both engines |
+| **max0** | T15, T23, T24 (claimed) → T73 (needs T32 done; else skip and come back) → T77 → T79 → T88 → T22E (needs T15) → T31 (needs T25, T26, T27, T29) | Finishes its holds, then separation of duties, trust report, Marketplace kit, auto-screening, final docs |
+| **max1** | T40 → T41 → T42 → T43 → T44 → T45 → T46 → T84 → T89 | Runs on Atlassian for the twin app (design PR #114), then background space screening and the dashboard gadget |
+| **max2** | T25, T27, T28, T29, T50-T55 (finish open PRs) → T74 → T78 (needs T27) → T83 (needs T23) → T85 → T86 | Fast on self-contained Forge features: plan gate, policy as data, Rovo dossier drafts, EU registration, PDF binder |
+| **max3** (strongest model) | T32 → T80 (workflow-gate proof, Max approved dev deploy) → T75 → T76 → T26 → T30 (needs T24) → T67 → T68 → T69 → T70 (+ T82 if Max approves) | Hardest/riskiest: flaky Teamwork Graph, workflow API, financial and Annex I engine depth, engine-gap fixes |
 
 ## Rules
 1. Take the first task in your row that is `reserved-for-<you>` (or already `claimed-by-<you>`) and whose `depends` are `done` (or whose file says you may start early). Claim it with the "Reserved tasks" command in `codex-queue/README.md`.
