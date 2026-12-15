@@ -71,14 +71,14 @@ export function ClassifiedResult({ result, answers, evidence, onStartOver, onRec
         {extraActions}
         {onRecheck ? <Button appearance="subtle" iconBefore="refresh" isDisabled={isBusy} onClick={onRecheck}>Check again</Button> : null}
       </Inline>
-      <DutyList duties={result.duties} dutyCount={result.duty_count} webAppUrl={result.web_app_url} />
+      <DutyList duties={result.duties} dutyCount={result.duty_count} webAppUrl={result.web_app_url} role={result.system?.role} />
       <Article63 guide={result.article_6_3} />
       <Citations result={result} />
       <Box xcss={divider}>
         <UnderstoodList system={result.system} evidence={evidence} answers={answers} collapsible />
       </Box>
       <Box xcss={divider}>
-        <ProvenanceFooter provenance={result.provenance} disclaimer={result.disclaimer} webAppUrl={result.web_app_url} />
+      <ProvenanceFooter provenance={result.provenance} disclaimer={result.disclaimer} webAppUrl={result.web_app_url} />
       </Box>
     </Stack>
   );
