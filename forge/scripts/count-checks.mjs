@@ -28,7 +28,7 @@ export function parsePytestRun(output) {
   return { passed: count('passed'), xfailed: count('xfailed'), skipped: count('skipped') };
 }
 
-function evaluate(read, exists) {
+function evaluate(read, exists, collection) {
   const suites = [
     ['Legal audit', 'forge/eval/legal-audit.json', 'cases', false, 'Collected as Python tests'],
     ['Attacks', 'forge/eval/attacks.json', 'attacks', false, 'Collected as Python tests and exercised across Forge surfaces'],
@@ -45,8 +45,10 @@ function evaluate(read, exists) {
   const metamorphic = 'evaluations/metamorphic.json';
   if (exists(metamorphic)) {
     const data = read(metamorphic);
-    entries.push({ name: 'Metamorphic cases', source: metamorphic, cases: data.total, added: 0,
-      note: 'Already collected as Python cases' });
+    const collected = collection.includes('tests/test_metamorphic_forge.py::');
+    entries.push({ name: 'Metamorphic cases', source: metamorphic, cases: data.total,
+      added: collected ? 0 : data.passed,
+      note: collected ? 'Already collected as Python cases' : 'Slow suite excluded from Python collection. Count recorded passes only' });
   }
   const axes = 'forge/preview/out/states.json';
   if (exists(axes)) {
@@ -66,11 +68,13 @@ function main(args) {
   const forge = parseForgeSummary(run('npm', ['test', '--', '--test-reporter=spec'], {
     cwd: resolve(root, 'forge'), env,
   }));
-  const python = { collected: parsePytestCollection(run('python', ['-m', 'pytest', '--collect-only', '-q'], { env })) };
+  const collection = run('python', ['-m', 'pytest', '--collect-only', '-q'], { env });
+  const python = { collected: parsePytestCollection(collection) };
   if (values.run) Object.assign(python, parsePytestRun(run('python', ['-m', 'pytest', '-q'], { env })));
   const evaluations = evaluate(
     (path) => JSON.parse(readFileSync(resolve(root, path), 'utf8')),
     (path) => existsSync(resolve(root, path)),
+    collection,
   );
   const summary = {
     date: new Date().toISOString().slice(0, 10),
