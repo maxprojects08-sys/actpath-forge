@@ -468,3 +468,12 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - feedback-read: F-026 and the live T28 assignment
 - tests: Forge 474 passed, 0 failed or skipped; Rovo conversations 42/42; UI type check and offline manifest validation passed.
 - next: T29
+
+## S-067 · 2026-12-15T20:14Z · [max1] · task T25 · pr-updated
+- account: max2
+- branch: codex/max2-T25 at e06c3ca
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/115
+- feedback-read: F-026
+- change: extended the FRIA guard to the Rovo what-if and checklist actions.
+- tests: 60 targeted tests passed, zero failed or skipped. UI type check passed.
+- next: T29
