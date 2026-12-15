@@ -14,6 +14,9 @@ jobs:
   health:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      # Empty unless the backend requires the app key (ACTPATH_FORGE_KEYS on Vercel); see forge/RUNBOOK.md.
+      ACTPATH_API_KEY: ${{ secrets.ACTPATH_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

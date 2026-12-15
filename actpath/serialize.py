@@ -23,9 +23,9 @@ def _why(result: AuditResult) -> str:
     if "general-purpose ai model provider" in categories:
         return "You indicated that you provide the general-purpose AI model itself, so Chapter V duties may apply."
     if "high-risk product ai" in categories:
-        return "You indicated that the AI is part of a regulated product covered by Annex I."
+        return "You indicated that the AI is, or is a safety component of, a product covered by Annex I that needs a third-party conformity assessment (Article 6(1))."
     if "high-risk ai system" in categories:
-        return "The confirmed use matches a high-impact activity listed in Annex III."
+        return "The confirmed use is listed as high-risk in Annex III (Article 6(2))."
     if "article 6(3)" in categories:
         return "The confirmed facts meet the limited Article 6(3) exception conditions for the selected activity."
     if "transparency" in categories:

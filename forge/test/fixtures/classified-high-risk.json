@@ -45,8 +45,8 @@
  "question": null,
  "verdict": {
   "label": "HIGH-RISK",
-  "plain_label": "Potential high-risk AI system \u2014 Article 6(2) and Annex III",
-  "why": "The confirmed use matches a high-impact activity listed in Annex III.",
+  "plain_label": "Potential high-risk AI system — Article 6(2) and Annex III",
+  "why": "The confirmed use is listed as high-risk in Annex III (Article 6(2)).",
   "legal_basis": [
    "Article 1(5) and Article 4, Regulation (EU) 2026/1744",
    "Article 3(4)",
@@ -57,7 +57,14 @@
    "Article 26(2)",
    "Article 26(4)"
   ],
-  "verified": true
+  "verified": true,
+  "triggers": [
+   {
+    "quote": "that ranks job applicants and filters",
+    "phrase": "job applicants",
+    "provision": "Annex III point 4(a)"
+   }
+  ]
  },
  "duties": [
   {
@@ -192,5 +199,88 @@
   "total_claims": 9
  },
  "disclaimer": "Legal information, not legal advice. Check the cited articles before relying on this result.",
- "web_app_url": "https://actpath-forge-api.vercel.app/"
+ "web_app_url": "https://actpath-forge-api.vercel.app/",
+ "article_6_3": {
+  "open": true,
+  "blocked_by": null,
+  "role": "deployer",
+  "test": "3. By derogation from paragraph 2, an AI system referred to in Annex III shall not be considered to be high-risk where it does not pose a significant risk of harm to the health, safety or fundamental rights of natural persons, including by not materially influencing the outcome of decision making.",
+  "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#art_6.par_3",
+  "tasks": [
+   {
+    "code": "narrow_procedural",
+    "article": "Article 6(3)(a)",
+    "title": "Narrow procedural task",
+    "summary": "Perform a narrow procedural task.",
+    "change": {
+     "exception_task_codes": [
+      "narrow_procedural"
+     ],
+     "exception_no_significant_risk": true,
+     "exception_no_material_influence": true,
+     "human_final_decision": true,
+     "profiles_natural_persons": false
+    }
+   },
+   {
+    "code": "improve_human_work",
+    "article": "Article 6(3)(b)",
+    "title": "Improve the result of a completed human activity",
+    "summary": "Improve the result of a previously completed human activity.",
+    "change": {
+     "exception_task_codes": [
+      "improve_human_work"
+     ],
+     "exception_no_significant_risk": true,
+     "exception_no_material_influence": true,
+     "human_final_decision": true,
+     "profiles_natural_persons": false
+    }
+   },
+   {
+    "code": "pattern_detection",
+    "article": "Article 6(3)(c)",
+    "title": "Detect patterns or deviations",
+    "summary": "Detect decision-making patterns or deviations from prior patterns, without replacing or influencing a completed human assessment unless there is proper human review.",
+    "change": {
+     "exception_task_codes": [
+      "pattern_detection"
+     ],
+     "exception_no_significant_risk": true,
+     "exception_no_material_influence": true,
+     "human_final_decision": true,
+     "profiles_natural_persons": false
+    }
+   },
+   {
+    "code": "preparatory",
+    "article": "Article 6(3)(d)",
+    "title": "Preparatory task",
+    "summary": "Perform a preparatory task to an assessment relevant for an Annex III use case.",
+    "change": {
+     "exception_task_codes": [
+      "preparatory"
+     ],
+     "exception_no_significant_risk": true,
+     "exception_no_material_influence": true,
+     "human_final_decision": true,
+     "profiles_natural_persons": false
+    }
+   }
+  ],
+  "if_used": [
+   {
+    "article": "Article 6(4)",
+    "text": "4. A provider who considers that an AI system referred to in Annex III is not high-risk shall document its assessment before that system is placed on the market or put into service. Such provider shall be subject to the registration obligation set out in Article 49(2). Upon request of national competent authorities, the provider shall provide the documentation of the assessment.",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#art_6.par_4"
+   },
+   {
+    "article": "Article 49(2)",
+    "text": "2. Before placing on the market or putting into service an AI system for which the provider has concluded that it is not high-risk according to Article 6(3), that provider or, where applicable, the authorised representative shall register themselves and that system in the EU database referred to in Article 71.",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#art_49.par_2"
+   }
+  ],
+  "caveat": "Article 6(3) is a narrow exception for Annex III systems. Only the provider can rely on it: it must assess the system, document that assessment before placing it on the market or putting it into service (Article 6(4)) and register the system in the EU database (Article 49(2)). A market surveillance authority can review the classification (Article 80). This is a hypothetical check, not a finding that the exception applies. Legal information, not legal advice.",
+  "deployer_note": "Only the provider can classify its system as not high-risk under Article 6(3). As a deployer, ask the provider whether it registered the system under Article 49(2)."
+ }
 }

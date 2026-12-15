@@ -2,7 +2,11 @@
 import { fetch } from '@forge/api';
 import { kvs } from '@forge/kvs';
 import { createHash } from 'node:crypto';
-import { looksEnglish } from './screening.js';
+import { looksEnglish, mayNotDescribeRealUse } from './screening.js';
+import { penaltyFor } from './legal/penalties.js';
+import { factSource, GRAPH_CONTEXT_HEADING } from './frontend/components/model.js';
+
+const screenedText = Symbol('screenedText');
 
 export const API_ORIGIN = 'https://actpath-forge-api.vercel.app';
 // UI resolvers get 25 s in total, so a first try and one retry must fit inside it.
@@ -37,9 +41,15 @@ export const ERROR_CODES = {
   invalid_input: { retryable: false },
   empty_input: { retryable: false },
   no_ai_described: { retryable: false },
+  dossier_page: { retryable: false },
   not_found: { retryable: false },
   forbidden: { retryable: false },
   site_error: { retryable: true },
+  prohibited: { retryable: false },
+  no_duties: { retryable: false },
+  is_subtask: { retryable: false },
+  no_subtask_type: { retryable: false },
+  plan_item: { retryable: false },
   unknown: { retryable: true },
 };
 
@@ -68,13 +78,22 @@ export function apiHttpError(status, serverMessage) {
   return new ActPathError(serverMessage ?? `The ActPath service could not use this request (HTTP ${status}).`, status, 'api_rejected');
 }
 
+/**
+ * The shared key the backend can require (ACTPATH_FORGE_KEYS on Vercel), from the encrypted Forge variable
+ * ACTPATH_API_KEY. Unset: no header, and the backend answers as before.
+ */
+export function keyHeader(env = process.env) {
+  const key = String(env?.ACTPATH_API_KEY ?? '').trim();
+  return key ? { 'X-ActPath-Key': key } : {};
+}
+
 async function call(path, { method = 'GET', body, timeoutMs = TIMEOUT_MS } = {}) {
   const controller = typeof AbortController === 'function' ? new AbortController() : null;
   const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
   try {
     const response = await fetch(`${API_ORIGIN}${path}`, {
       method,
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...keyHeader() },
       body: body ? JSON.stringify(body) : undefined,
       signal: controller?.signal,
     });
@@ -204,7 +223,7 @@ export async function classify(request, { now = Date.now(), fresh = false } = {}
   const key = classifyCacheKey(request);
   if (!fresh) {
     const cached = await cacheRead(key, now, request);
-    if (cached) return cached;
+    if (cached) return withDisplayEvidence(cached, request);
   }
   let result;
   try {
@@ -216,7 +235,23 @@ export async function classify(request, { now = Date.now(), fresh = false } = {}
     } else throw error;
   }
   await cacheWrite(key, result, now);
-  return result;
+  return withDisplayEvidence(result, request);
+}
+
+function withDisplayEvidence(result, request) {
+  if (!result) return result;
+  const penalty = penaltyFor(result.verdict);
+  const answers = confirmedFacts(request);
+  const understood = result.system?.understood;
+  const system = Array.isArray(understood) ? {
+    ...result.system,
+    understood: understood.map((item) => ({
+      ...item, source: factSource(item, { answers, text: request?.description }),
+    })),
+  } : result.system;
+  const output = { ...result, ...(system ? { system } : {}), ...(penalty ? { penalty } : {}) };
+  Object.defineProperty(output, screenedText, { value: request?.description });
+  return output;
 }
 
 const LABEL_SLUG = { 'HIGH-RISK': 'high-risk', PROHIBITED: 'prohibited', 'POSSIBLY PROHIBITED': 'prohibited' };
@@ -228,6 +263,25 @@ export function labelFor(verdictLabel) {
   return slug ? `aiact-${slug}` : null;
 }
 
+/**
+ * Every date on which this system's duties apply, as [{date, count}] sorted by date: the backend's full list
+ * ("deadlines") when it sends one, otherwise counted from the duties it returned (at most 12).
+ */
+export function dutyDates(result) {
+  const valid = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d ?? ''));
+  if (Array.isArray(result?.deadlines) && result.deadlines.length) {
+    return result.deadlines.filter((g) => valid(g.date)).map((g) => ({ date: g.date, count: Number(g.duty_count) || 0 }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+  }
+  const counts = new Map();
+  for (const duty of result?.duties ?? []) {
+    if (valid(duty.applies_from)) counts.set(duty.applies_from, (counts.get(duty.applies_from) ?? 0) + 1);
+  }
+  const next = result?.next_deadline;
+  if (next && valid(next.date)) counts.set(next.date, Math.max(counts.get(next.date) ?? 0, Number(next.duty_count) || 0));
+  return [...counts.entries()].map(([date, count]) => ({ date, count })).sort((a, b) => a.date.localeCompare(b.date));
+}
+
 /** What is stored on the work item as the searchable issue property. */
 export function issueProperty(result, request) {
   return {
@@ -237,6 +291,7 @@ export function issueProperty(result, request) {
     annexIiiPoints: (result.system?.annex_iii_points ?? []).map((p) => p.point_code).join(',') || null,
     nextDeadline: result.next_deadline?.date ?? null,
     dutyCount: result.duty_count ?? 0,
+    dutyDates: dutyDates(result),
     articles: (result.citations ?? []).map((c) => c.article),
     graphVersion: result.provenance?.graph_version ?? null,
     // The day the result was saved, never a date the caller sent: an as-of view must not backdate the record.
@@ -271,18 +326,37 @@ export const NON_ENGLISH_NOTE = 'This text does not look like English. ActPath r
   + 'and this result must not be presented as final. Tell the user, then call classify-ai-system with a faithful English '
   + 'translation of the description (add and drop nothing) and present that result instead.';
 
+export const NOT_REAL_USE_NOTE = 'This text says that something is not used, was removed or turned down, is hypothetical, or it '
+  + 'quotes someone else. The classifier can read a practice named in the text as if the system does it. Before presenting '
+  + 'the result, tell the user this and ask whether the system really does what the verdict relies on; if not, classify a '
+  + 'description of only what the system does today.';
+
 export function forAgent(result, source, request, { text } = {}) {
   const known = request ? confirmedFacts(request) : null;
+  const rawText = typeof text === 'string' ? text.trim() : null;
+  const prefix = rawText ? `${rawText}\n\n${GRAPH_CONTEXT_HEADING}\n` : null;
+  const screened = result[screenedText];
+  const linkedText = prefix && screened?.startsWith(prefix) ? screened.slice(prefix.length) : undefined;
+  const system = linkedText && Array.isArray(result.system?.understood) ? {
+    ...result.system,
+    understood: result.system.understood.map((item) => ({
+      ...item, source: factSource(item, { answers: known, text: rawText, linkedText }),
+    })),
+  } : result.system;
   const out = {
     status: result.status,
     source: source ?? undefined,
-    system: result.system,
+    system,
     disclaimer: result.disclaimer,
   };
   const read = text ?? request?.description;
   if (read && !looksEnglish(read)) {
     out.notices = ['non_english'];
     out.languageNote = NON_ENGLISH_NOTE;
+  }
+  if (read && mayNotDescribeRealUse(read)) {
+    out.notices = [...(out.notices ?? []), 'not_real_use'];
+    out.realUseNote = NOT_REAL_USE_NOTE;
   }
   if (result.status === 'needs_input') {
     out.question = known && result.question
@@ -298,6 +372,8 @@ export function forAgent(result, source, request, { text } = {}) {
     return out;
   }
   out.verdict = result.verdict;
+  const penalty = result.penalty ?? penaltyFor(result.verdict);
+  if (penalty) out.penalty = penalty;
   out.duties = (result.duties ?? []).map((d) => ({
     id: d.id, title: d.title, summary: d.summary, article: d.article, url: d.eurlex_url, appliesFrom: d.applies_from, inForce: d.in_force,
   }));
@@ -306,8 +382,26 @@ export function forAgent(result, source, request, { text } = {}) {
   out.nextDeadline = result.next_deadline;
   out.candidateUses = result.candidate_uses?.length ? result.candidate_uses : undefined;
   out.provenance = result.provenance;
+  if (result.article_6_3) out.article63 = article63ForAgent(result.article_6_3);
   if (known && Object.keys(known).length) out.answersJson = JSON.stringify(known);
   return out;
+}
+
+/**
+ * The Article 6(3) route for a high-risk Annex III result: whether it is open, the four tasks with the change to try
+ * in compare-what-if (as a JSON string the agent passes on unchanged), and what relying on it requires.
+ */
+export function article63ForAgent(guide) {
+  return {
+    open: guide.open === true,
+    whyClosed: guide.why_closed ?? undefined,
+    test: guide.test,
+    url: guide.url,
+    tasks: (guide.tasks ?? []).map((t) => ({ article: t.article, title: t.title, summary: t.summary, change: JSON.stringify(t.change ?? {}) })),
+    ifUsed: guide.if_used ?? [],
+    deployerNote: guide.deployer_note ?? undefined,
+    caveat: guide.caveat,
+  };
 }
 
 /** The Jira comment written when a result is saved, as ADF. */
@@ -320,6 +414,7 @@ export function commentAdf(result) {
     paragraph(text('EU AI Act check (ActPath): ', [{ type: 'strong' }]), text(`${v?.label ?? 'No verdict'}${v?.plain_label ? ` · ${v.plain_label}` : ''}`)),
   ];
   if (v?.why) content.push(paragraph(text(v.why)));
+  for (const t of (v?.triggers ?? []).slice(0, 3)) content.push(paragraph(text('Because the text says '), text(`"…${t.quote}…"`, [{ type: 'em' }]), text(` → ${t.provision}`)));
   const role = result.system?.role;
   const points = (result.system?.annex_iii_points ?? []).map((p) => `Annex III ${p.point_code}`).join(', ');
   content.push(paragraph(text(`Role: ${role ?? 'not confirmed'}${points ? ` · Use: ${points}` : ''}`)));

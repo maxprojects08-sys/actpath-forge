@@ -152,5 +152,37 @@ Deploy the backend once per batch of backend changes (`api/`, `actpath/`, `data/
    evals, production installs). Before deploying, the same script can run against a local
    `uvicorn api.index:app --port 8765` with `http://localhost:8765` (only the region check fails locally).
 4. If anything fails, use Instant Rollback to the previous production deployment.
+5. After the Forge deploy that follows, run `node forge/scripts/verify-features.mjs` (FORGE_EMAIL and FORGE_API_TOKEN set)
+   for the features that wait on both deploys:
+   - the full compliance plan (`all_duties`) and law timeline (`deadlines`);
+   - the Article 6(3) guide, open and closed;
+   - German, Spanish, French and Catalan coverage, and emotion read from workers' voices;
+   - a live edit round trip on PLAT-33539 (edit trigger, `aiActFreshness`, `aiActReview`).
+6. Run `node forge/scripts/verify-rovo-lane.mjs` (no login, about 2 minutes) for the Rovo agent and MCP lane: the whole
+   legal audit, Rovo eval, injection attacks and what-if tests, the no-AI and removed-feature questions (Art. 3(1), 2(1)),
+   the Article 6(3) guide, the full plan, trigger quotes, the MCP tool list and OAuth discovery. It prints a pass/fail table.
+
+   Then download the evidence CSV from the register and pass it with `--csv=<file>`. Checks 4a-4d report the
+   negation cases of the backend thread without failing the run, unless you pass `--strict-negation`.
 
 Forge-only changes (`forge/src`, `forge/manifest.yml`) need `forge deploy -e production`, not a Vercel deploy.
+
+## Optional app key between Forge and the backend
+
+Off by default: with `ACTPATH_FORGE_KEYS` unset on Vercel, `/api/forge/` answers any caller, as before. To make it answer
+only the Forge app (and the repo's own checks), turn it on in this order, so nothing breaks in between:
+
+1. Generate a key: `openssl rand -hex 32`. Never commit it or paste it into chat or a PR.
+2. Forge: `forge variables set --encrypt -e production ACTPATH_API_KEY <key>`, then `forge deploy -e production`.
+   The app now sends `X-ActPath-Key`; the backend still ignores it.
+3. GitHub: add the repository secret `ACTPATH_API_KEY` (the daily healthcheck sends it). For local checks against
+   production (verify-deploy, legal audit, live eval), export `ACTPATH_API_KEY` in the shell.
+4. Vercel: set `ACTPATH_FORGE_KEYS=<key>` (Production) on project actpath-forge and redeploy in the next batch. From now on a call
+   without the key gets 401 "This endpoint only answers the ActPath Forge app". `/api/health` stays open.
+5. Check: `node scripts/healthcheck.mjs https://actpath-forge-api.vercel.app` with and without `ACTPATH_API_KEY`.
+
+Rotate: set `ACTPATH_FORGE_KEYS=<old>,<new>`, switch the Forge variable and the GitHub secret to `<new>`, redeploy
+Forge, then drop `<old>`. Turn off: clear `ACTPATH_FORGE_KEYS` and redeploy the backend.
+
+Trade-off before turning it on: judges and reviewers can then no longer call the API directly with curl; the app
+itself is unaffected. Each step needs no manifest, scope or egress change.

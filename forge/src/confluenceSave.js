@@ -3,13 +3,15 @@
 // so teams can find every high-risk design page the same way they find high-risk Jira work items.
 import api, { route } from '@forge/api';
 import { ActPathError, issueProperty, labelFor } from './actpath.js';
+import { textHash, textKey } from './integrity.js';
+import { recordDecision } from './decisions.js';
 
 /** Content property keys may only use letters, digits and underscores (Forge confluence:contentProperty). */
 export const PAGE_PROPERTY_KEY = 'actpath_classification';
 const DEFAULT_TITLE = 'EU AI Act check';
 const SHORT = {
   PROHIBITED: 'Prohibited', 'POSSIBLY PROHIBITED': 'Possibly prohibited', 'HIGH-RISK': 'High-risk', TRANSPARENCY: 'Transparency duties',
-  GPAI: 'General-purpose AI', 'NOT HIGH-RISK': 'Not high-risk', MINIMAL: 'Minimal risk',
+  GPAI: 'General-purpose AI', 'NOT HIGH-RISK': 'Not high-risk', MINIMAL: 'Minimal risk', 'OUT OF SCOPE': 'Outside the AI Act',
 };
 
 const asUser = (path, init) => api.asUser().requestConfluence(path, init);
@@ -21,7 +23,7 @@ function checkId(pageId) {
   return id;
 }
 
-async function json(response, what) {
+export async function json(response, what) {
   if (response.status === 404) throw new ActPathError(`${what}: not found, or you do not have permission.`, 404);
   if (response.status === 401 || response.status === 403) throw new ActPathError(`You do not have permission to ${what.toLowerCase()}.`, 403);
   if (!response.ok) throw new ActPathError(`Confluence returned HTTP ${response.status} (${what.toLowerCase()}).`, response.status);
@@ -34,7 +36,8 @@ async function json(response, what) {
 
 /** What is stored on the page: the same fields as the Jira issue property, plus the page title it was read from. */
 export function pageProperty(result, request, page) {
-  return { ...issueProperty(result, request), pageTitle: page?.title ?? null };
+  // textHash: which text this result is for, so an edit afterwards marks it stale (see freshness.js).
+  return { ...issueProperty(result, request), pageTitle: page?.title ?? null, textHash: page?.text ? textHash(page.text) : null, textKey: page?.text ? textKey(page.text) : null, freshness: 'current' };
 }
 
 /** Byline text for a saved value: "AI Act: High-risk", or the default title when nothing is saved. */
@@ -42,7 +45,9 @@ export function bylineFor(saved) {
   if (!saved?.riskLabel) {
     return { title: DEFAULT_TITLE, tooltip: "Check this page's AI system against the EU AI Act" };
   }
-  const short = SHORT[saved.riskLabel] ?? saved.riskLabel;
+  // A PROHIBITED verdict whose own words hedge ("Potentially prohibited practice") reads "Possibly prohibited", as in the panel.
+  const hedged = saved.riskLabel === 'PROHIBITED' && /potential|possibl|\bmay\b/i.test(String(saved.plainLabel ?? ''));
+  const short = SHORT[hedged ? 'POSSIBLY PROHIBITED' : saved.riskLabel] ?? saved.riskLabel;
   const next = saved.nextDeadline ? ` Next duties start on ${saved.nextDeadline}.` : '';
   const on = saved.classifiedOn ? ` Checked on ${saved.classifiedOn}.` : '';
   return { title: `AI Act: ${short}`, tooltip: `EU AI Act: ${saved.plainLabel ?? short}.${next}${on} Open to see duties and articles.` };
@@ -66,6 +71,16 @@ async function pageLabels(id, request) {
   const response = await request(route`/wiki/api/v2/pages/${id}/labels?limit=100`, { headers: { Accept: 'application/json' } });
   const data = await json(response, `Read the labels of page ${id}`);
   return (data?.results ?? []).map((l) => l.name);
+}
+
+/** Replace the saved property value as is, bumping its version (the edit trigger marks it stale or current). */
+export async function writePageProperty(pageId, existing, value, call = asApp) {
+  const id = checkId(pageId);
+  await json(await call(route`/wiki/api/v2/pages/${id}/properties/${existing.id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ key: PAGE_PROPERTY_KEY, value, version: { number: existing.version + 1, message: 'ActPath: page edited since the check' } }),
+  }), `Update the saved result of page ${id}`);
 }
 
 /** Store the result on the page: property (create or bump its version) and one aiact-* label, replacing older ones. */
@@ -101,7 +116,8 @@ export async function savePageResult(page, result, request, call = asUser) {
       body: JSON.stringify([{ prefix: 'global', name: label }]),
     }), `Label page ${id}`);
   }
-  return { pageId: id, label, property: value, byline: bylineFor(value), cql: `actpathRisk = "${value.riskLabel}"` };
+  const decision = await recordDecision('page', id, { action: 'saved', riskLabel: value.riskLabel, plainLabel: value.plainLabel, textHash: value.textHash });
+  return { pageId: id, label, property: value, decision: decision ? { seq: decision.seq, hash: decision.hash } : null, byline: bylineFor(value), cql: `actpathRisk = "${value.riskLabel}"` };
 }
 
 /**
@@ -119,7 +135,7 @@ export async function bylineProperties(payload, request = asApp) {
   }
 }
 
-const RISK_LABELS = ['PROHIBITED', 'HIGH-RISK', 'TRANSPARENCY', 'GPAI', 'NOT HIGH-RISK', 'MINIMAL'];
+const RISK_LABELS = ['PROHIBITED', 'HIGH-RISK', 'TRANSPARENCY', 'GPAI', 'NOT HIGH-RISK', 'MINIMAL', 'OUT OF SCOPE'];
 
 /** CQL for pages that carry an ActPath label, optionally one risk level only. */
 export function classifiedPagesCql(riskLabel) {
@@ -145,9 +161,17 @@ export async function listClassifiedPages({ riskLabel } = {}, call = asUser) {
       title: hit.content.title ?? hit.title ?? '',
       url: hit.content._links?.webui ? `/wiki${hit.content._links.webui}` : (hit.url ? `/wiki${hit.url}` : null),
       riskLabel: saved?.riskLabel ?? null,
+      plainLabel: saved?.plainLabel ?? null,
       role: saved?.role ?? null,
       nextDeadline: saved?.nextDeadline ?? null,
+      dutyDates: Array.isArray(saved?.dutyDates) ? saved?.dutyDates : null,
       classifiedOn: saved?.classifiedOn ?? null,
+      stale: saved?.stale === true,
+      recheck: saved?.recheck ?? null,
+      annexIiiPoints: saved?.annexIiiPoints ?? null,
+      articles: saved?.articles ?? [],
+      dutyCount: saved?.dutyCount ?? null,
+      textHash: saved?.textHash ?? null,
     };
   }));
   const counts = {};

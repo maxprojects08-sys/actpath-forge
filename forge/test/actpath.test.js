@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ActPathError, buildRequest, commentAdf, forAgent, issueProperty, labelFor, parsePoints } from '../src/actpath.js';
+import { ActPathError, buildRequest, commentAdf, dutyDates, forAgent, issueProperty, labelFor, parsePoints } from '../src/actpath.js';
 
 const classified = {
   status: 'classified',
@@ -155,4 +155,31 @@ test('commentAdf never emits empty text nodes, which Jira rejects', () => {
   };
   walk(commentAdf({ ...classified, duties: [{ ...classified.duties[0], applies_from: null }] }));
   assert.deepEqual(empties, []);
+});
+
+test('dutyDates prefers the full deadline list and falls back to counting the returned duties', () => {
+  assert.deepEqual(dutyDates({ deadlines: [{ date: '2027-12-02', duty_count: 9 }, { date: '2025-02-02', duty_count: 1 }, { date: null, duty_count: 2 }] }),
+    [{ date: '2025-02-02', count: 1 }, { date: '2027-12-02', count: 9 }]);
+  assert.deepEqual(dutyDates({
+    duties: [{ applies_from: '2026-08-02' }, { applies_from: '2026-08-02' }, { applies_from: null }],
+    next_deadline: { date: '2027-12-02', duty_count: 4 },
+  }), [{ date: '2026-08-02', count: 2 }, { date: '2027-12-02', count: 4 }]);
+  assert.deepEqual(dutyDates({}), []);
+  assert.ok(Array.isArray(issueProperty({ verdict: {}, duties: [] }, {}).dutyDates));
+});
+
+test('the app key header is sent only when the encrypted Forge variable is set', async () => {
+  const { keyHeader } = await import('../src/actpath.js');
+  assert.deepEqual(keyHeader({}), {});
+  assert.deepEqual(keyHeader({ ACTPATH_API_KEY: '  ' }), {});
+  assert.deepEqual(keyHeader({ ACTPATH_API_KEY: 'k1' }), { 'X-ActPath-Key': 'k1' });
+});
+
+test('forAgent tells the agent when the text negates, removes or quotes the AI practice', () => {
+  const result = { status: 'classified', verdict: { label: 'PROHIBITED' }, system: {} };
+  const out = forAgent(result, { kind: 'text' }, { description: 'The emotion recognition feature for employees was removed in v2.' });
+  assert.deepEqual(out.notices, ['not_real_use']);
+  assert.match(out.realUseNote, /ask whether the system really does/);
+  const plain = forAgent(result, { kind: 'text' }, { description: 'The AI detects the emotions of employees on camera.' });
+  assert.equal(plain.notices, undefined);
 });

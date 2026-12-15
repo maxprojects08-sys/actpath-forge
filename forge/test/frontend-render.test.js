@@ -24,6 +24,7 @@ async function renderWith(answer) {
     if (key === 'warmUp') return { ok: true };
     if (key === 'pageState') return globalThis.__pageState ?? { ok: true, saved: null };
     if (key === 'savePage') return globalThis.__savePage(payload);
+    if (key === 'createDossier') return globalThis.__createDossier(payload);
     return typeof answer === 'function' ? answer(payload, calls) : answer;
   };
   let renderer;
@@ -156,6 +157,31 @@ test('a result saved earlier is shown in the header when the panel opens', async
   assert.match(text(), /Saved on this page: Transparency duties on 1 Dec 2026/);
 });
 
+test('a page edited after its result was saved says so, and saving again clears the warning', async () => {
+  const result = fixture('classified-minimal');
+  globalThis.__pageState = {
+    ok: true,
+    saved: { riskLabel: 'HIGH-RISK', classifiedOn: '2026-12-01' },
+    freshness: { stale: true, recheck: { status: 'classified', riskLabel: 'MINIMAL', changed: true } },
+  };
+  globalThis.__savePage = async () => ({ ok: true, saved: { label: 'aiact-minimal', property: { riskLabel: 'MINIMAL' } }, result });
+  const { renderer, text } = await renderWith({ ok: true, result });
+  globalThis.__pageState = undefined;
+  assert.match(text(), /This page changed after the result was saved/);
+  assert.match(text(), /saved High-risk result from 1 Dec 2026 was for an earlier version/);
+  assert.match(text(), /re-check of the new text says Minimal risk instead/);
+  const save = renderer.root.findAll((n) => n.type === 'Button' && textOf(n.children) === 'Save to page')[0];
+  await act(async () => { await save.props.onClick(); });
+  assert.doesNotMatch(text(), /changed after the result was saved/);
+});
+
+test('a re-check that keeps the verdict says so', async () => {
+  globalThis.__pageState = { ok: true, saved: { riskLabel: 'HIGH-RISK', classifiedOn: '2026-12-01' }, freshness: { stale: true, recheck: { status: 'classified', riskLabel: 'HIGH-RISK', changed: false } } };
+  const { text } = await renderWith({ ok: true, result: fixture('classified-high-risk') });
+  globalThis.__pageState = undefined;
+  assert.match(text(), /re-check of the new text gives the same verdict \(High-risk\)/);
+});
+
 test('a failed save shows an error box with its own retry, and the retry saves', async () => {
   const result = fixture('classified-minimal');
   let attempts = 0;
@@ -199,6 +225,18 @@ test('non-English text shows a warning above the result', async () => {
   assert.match(text(), /High-risk/);
 });
 
+test('a negated, removed or quoted text shows a check-the-wording warning above the result', async () => {
+  const minimal = fixture('classified-minimal');
+  const prohibited = { ...minimal, verdict: { ...minimal.verdict, label: 'PROHIBITED' } };
+  const { renderer, text } = await renderWith({ ok: true, result: prohibited, notices: ['not_real_use'] });
+  assert.equal(renderer.root.findAll((n) => typeof n.type === 'string' && n.props?.testId === 'actpath-notice-not-real-use').length, 1);
+  assert.match(text(), /Check what this text says the AI really does/);
+  assert.match(text(), /Article 5/);
+  const both = await renderWith({ ok: true, result: fixture('classified-high-risk'), notices: ['non_english', 'not_real_use'] });
+  assert.match(both.text(), /This text may not be in English/);
+  assert.match(both.text(), /Check what this text says/);
+});
+
 test('a prohibited result carries a prominent Article 5 warning; other results do not', async () => {
   const minimal = fixture('classified-minimal');
   const prohibited = { ...minimal, verdict: { ...minimal.verdict, label: 'PROHIBITED' } };
@@ -233,4 +271,46 @@ test('non-English text with a serious verdict still shows it directly', async ()
   const { text } = await renderWith({ ok: true, result: fixture('classified-high-risk'), notices: ['non_english'] });
   assert.match(text(), /High-risk/);
   assert.doesNotMatch(text(), /needs more information/);
+});
+
+test('an out-of-scope result names the Article 2 exclusion and lists no duties', async () => {
+  const { renderer, text } = await renderWith({ ok: true, pageId: '1', title: 'Targeting aid', result: fixture('classified-out-of-scope') });
+  const badge = renderer.root.findAll((n) => n.type === 'Lozenge' && n.props.testId === 'actpath-risk-badge');
+  assert.equal(badge.length, 1);
+  assert.match(textOf(badge[0].children), /Outside the AI Act/);
+  assert.match(text(), /Article 2\(3\)/);
+  assert.match(text(), /not legal advice/);
+  assert.doesNotMatch(text(), /answer this panel does not understand/);
+});
+
+test('the page panel creates the system dossier with the same answers and says what is left to complete', async () => {
+  const result = fixture('classified-high-risk');
+  let sent;
+  globalThis.__createDossier = async (payload) => {
+    sent = payload;
+    return { ok: true, created: true, url: '/wiki/spaces/ENGS/pages/555', title: 'AI Act dossier: CV ranking', fingerprint: 'ab'.repeat(32),
+      required: true, points: 23, prefilled: 1, related: 6, toComplete: 16 };
+  };
+  const { renderer, text } = await renderWith({ ok: true, pageId: '1', title: 'CV ranking', result });
+  const button = renderer.root.findAll((n) => n.type === 'Button' && textOf(n.children) === 'Create system dossier')[0];
+  assert.ok(button, 'dossier button shown with a result');
+  await act(async () => { await button.props.onClick(); });
+  assert.deepEqual(sent, {});
+  assert.match(text(), /System dossier created/);
+  assert.match(text(), /16 for the team to complete/);
+  assert.match(text(), /Article 11 requires/);
+  assert.ok(renderer.root.findAll((n) => n.type === 'Link' && n.props.href === '/wiki/spaces/ENGS/pages/555').length);
+});
+
+test('a high-risk result says whether Article 6(3) could apply, as a hypothetical', async () => {
+  const open = fixture('classified-high-risk');
+  const { text } = await renderWith({ ok: true, pageId: '1', title: 'CV converter', result: open });
+  assert.match(text(), /Could Article 6\(3\) take this out of high-risk\?/);
+  assert.match(text(), /Article 6\(3\)\(d\): Perform a preparatory task/);
+  assert.match(text(), /document the assessment first \(Article 6\(4\)\) and register the system \(Article 49\(2\)\)/);
+  assert.match(text(), /not a finding that the exception applies/);
+  const closed = { ...open, article_6_3: fixture('article-6-3-closed') };
+  const second = await renderWith({ ok: true, pageId: '2', title: 'CV ranking', result: closed });
+  assert.match(second.text(), /Article 6\(3\) exception: not available here/);
+  assert.match(second.text(), /"ranks job applicants"/);
 });

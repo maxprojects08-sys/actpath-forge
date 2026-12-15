@@ -6,7 +6,7 @@
 //   node scripts/reset-demo.mjs --site one-atlas-swun.atlassian.net --send --delete-takes    # also delete items made during takes
 //
 // It removes what "Save to work item" and "Save to page" added during a take (the ActPath property, the aiact-*
-// labels and the ActPath comment) from the work items and pages the video saves on, and checks that the items
+// labels, the ActPath comment and any human review) from the work items and pages the video saves on, and checks that the items
 // that must stay saved for the JQL, CQL and register scenes still are. With --delete-takes it also deletes the work
 // items created in the "Create" scene (exact summary, newer than the seeded items, without the actpath-demo label).
 // Uses ATLASSIAN_EMAIL / ATLASSIAN_API_TOKEN (or FORGE_EMAIL / FORGE_API_TOKEN). The token is never printed.
@@ -15,6 +15,7 @@
 export const JIRA_PROPERTY = 'actpath-classification';
 export const PAGE_PROPERTY = 'actpath_classification';
 export const COMMENT_MARK = 'EU AI Act check (ActPath)';
+export const REVIEW_PROPERTY = 'actpath-review';
 
 /** The demo site as the video needs it before a take (see forge/demo/DEMO_KIT.md). */
 export const DEMO = {
@@ -40,8 +41,9 @@ export function isActPathComment(comment) {
 const issueNumber = (key) => Number(String(key).split('-')[1]);
 
 /** What to undo on one work item: {labels: [to remove], comments: [ids], property: bool}. */
-export function issueResetPlan({ labels = [], comments = [], hasProperty = false }) {
+export function issueResetPlan({ labels = [], comments = [], hasProperty = false, hasReview = false }) {
   return {
+    review: Boolean(hasReview),
     labels: labels.filter((l) => l.startsWith('aiact-')),
     comments: comments.filter(isActPathComment).map((c) => c.id),
     property: Boolean(hasProperty),
@@ -53,7 +55,7 @@ export function pageResetPlan({ labels = [], property = null }) {
   return { labels: labels.filter((l) => l.startsWith('aiact-')), propertyId: property?.id ?? null };
 }
 
-export const isEmptyPlan = (plan) => !plan.labels.length && !(plan.comments?.length) && !plan.property && !plan.propertyId;
+export const isEmptyPlan = (plan) => !plan.labels.length && !(plan.comments?.length) && !plan.property && !plan.review && !plan.propertyId;
 
 /** A work item created during a take: same project, newer than the seed, a take summary, not a seeded demo item. */
 export function isTakeItem(issue, demo = DEMO) {
@@ -104,12 +106,14 @@ async function main(argv) {
     const issue = await call(`/rest/api/3/issue/${key}?fields=labels,comment`, {}, { allow404: true });
     if (!issue) { console.log(`missing  ${key}`); continue; }
     const property = await call(`/rest/api/3/issue/${key}/properties/${JIRA_PROPERTY}`, {}, { allow404: true });
-    const plan = issueResetPlan({ labels: issue.fields.labels, comments: issue.fields.comment?.comments, hasProperty: Boolean(property) });
+    const review = await call(`/rest/api/3/issue/${key}/properties/${REVIEW_PROPERTY}`, {}, { allow404: true });
+    const plan = issueResetPlan({ labels: issue.fields.labels, comments: issue.fields.comment?.comments, hasProperty: Boolean(property), hasReview: Boolean(review) });
     if (isEmptyPlan(plan)) { console.log(`clean    ${key}`); continue; }
     changes += 1;
-    console.log(`${verb} ${key}: ${[plan.property && 'property', ...plan.labels, plan.comments.length && `${plan.comments.length} comment(s)`].filter(Boolean).join(', ')}`);
+    console.log(`${verb} ${key}: ${[plan.property && 'property', plan.review && 'review', ...plan.labels, plan.comments.length && `${plan.comments.length} comment(s)`].filter(Boolean).join(', ')}`);
     if (!send) continue;
     if (plan.property) await call(`/rest/api/3/issue/${key}/properties/${JIRA_PROPERTY}`, { method: 'DELETE' });
+    if (plan.review) await call(`/rest/api/3/issue/${key}/properties/${REVIEW_PROPERTY}`, { method: 'DELETE' });
     if (plan.labels.length) {
       await call(`/rest/api/3/issue/${key}?notifyUsers=false`, { method: 'PUT', body: JSON.stringify({ update: { labels: plan.labels.map((l) => ({ remove: l })) } }) });
     }
@@ -145,7 +149,21 @@ async function main(argv) {
 
   const savedIssues = {};
   for (const key of Object.keys(DEMO.keepIssues)) {
-    savedIssues[key] = (await call(`/rest/api/3/issue/${key}/properties/${JIRA_PROPERTY}`, {}, { allow404: true }))?.value?.riskLabel;
+    // Kept items keep their saved result, but a human review from an earlier take is cleared so the gate scene works.
+    if (await call(`/rest/api/3/issue/${key}/properties/${REVIEW_PROPERTY}`, {}, { allow404: true })) {
+      changes += 1;
+      console.log(`${verb} ${key}: review`);
+      if (send) await call(`/rest/api/3/issue/${key}/properties/${REVIEW_PROPERTY}`, { method: 'DELETE' });
+    }
+    const kept = (await call(`/rest/api/3/issue/${key}/properties/${JIRA_PROPERTY}`, {}, { allow404: true }))?.value;
+    // With the review gone, the searchable review state (aiActReview) goes back to "needed".
+    if (kept && ['current', 'stale'].includes(kept.reviewState)) {
+      changes += 1;
+      console.log(`${verb} ${key}: review state ${kept.reviewState}`);
+      const reviewState = ['HIGH-RISK', 'PROHIBITED'].includes(kept.riskLabel) ? 'needed' : 'not-required';
+      if (send) await call(`/rest/api/3/issue/${key}/properties/${JIRA_PROPERTY}`, { method: 'PUT', body: JSON.stringify({ ...kept, reviewState }) });
+    }
+    savedIssues[key] = kept?.riskLabel;
   }
   const savedPages = {};
   for (const id of Object.keys(DEMO.keepPages)) {

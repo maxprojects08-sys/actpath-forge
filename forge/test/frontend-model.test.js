@@ -131,3 +131,40 @@ test('non-English text with no trigger asks for an English summary instead of sh
   assert.equal(viewState({ ok: true, result: minimal, notices: [] }).kind, 'result');
   assert.equal(viewState({ ok: true, result: highRisk, notices: ['non_english'] }).kind, 'result');
 });
+
+test('a hedged PROHIBITED verdict is shown as "Possibly prohibited" wherever a saved label appears', async () => {
+  const { displayLabel, riskStyle } = await import('../src/frontend/components/model.js');
+  assert.equal(displayLabel('PROHIBITED', 'Potentially prohibited practice — Article 5'), 'POSSIBLY PROHIBITED');
+  assert.equal(riskStyle(displayLabel('PROHIBITED', 'Potentially prohibited practice — Article 5')).short, 'Possibly prohibited');
+  assert.equal(displayLabel('PROHIBITED', 'Prohibited practice — Article 5(1)(f)'), 'PROHIBITED');
+  assert.equal(displayLabel('HIGH-RISK', 'Potential high-risk AI system'), 'HIGH-RISK');
+  assert.equal(displayLabel(null, null), null);
+});
+
+test('the register summary counts a hedged PROHIBITED row as "Possibly prohibited"', async () => {
+  const { registerSummary } = await import('../src/frontend/components/model.js');
+  const jira = { ok: true, counts: { PROHIBITED: 1, 'HIGH-RISK': 1 }, issues: [{ riskLabel: 'PROHIBITED', plainLabel: 'Potentially prohibited practice' }, { riskLabel: 'HIGH-RISK' }] };
+  const summary = registerSummary(jira, { ok: true, counts: { PROHIBITED: 1 } });
+  assert.deepEqual(summary.levels.map((l) => [l.label, l.count]), [['PROHIBITED', 1], ['POSSIBLY PROHIBITED', 1], ['HIGH-RISK', 1]]);
+  assert.equal(summary.total, 3);
+});
+
+test('annex III quotes come word for word from the official text, cut at a word, with the EUR-Lex link', async () => {
+  const { annexQuote, annexUses } = await import('../src/frontend/components/model.js');
+  const q = annexQuote('4(a)');
+  assert.match(q.text, /^AI systems intended to be used for the recruitment or selection of natural persons/);
+  assert.ok(q.text.length <= 261);
+  assert.ok(q.url.startsWith('https://eur-lex.europa.eu/'));
+  assert.equal(annexQuote('9(z)'), null);
+  const short = annexQuote('4(a)', 2000);
+  assert.equal(short.cut, false);
+  assert.ok(!short.text.endsWith('…'));
+  assert.equal(annexUses({ annex_iii_points: [{ point_code: '4(a)' }] })[0].quote.text, q.text);
+});
+
+test('annexPointOf reads the Annex III point a trigger names', async () => {
+  const { annexPointOf } = await import('../src/frontend/components/model.js');
+  assert.equal(annexPointOf('Annex III point 4(a)'), '4(a)');
+  assert.equal(annexPointOf('Annex III, point 2'), '2');
+  assert.equal(annexPointOf('Article 50(1)'), null);
+});

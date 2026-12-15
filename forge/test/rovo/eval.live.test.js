@@ -46,6 +46,7 @@ function check(out, expect, where) {
   for (const id of expect.notInForce ?? []) assert.equal(out.duties.find((d) => d.id === id)?.inForce, false, say(`${id} not yet in force`));
   if ('verdictChanged' in expect) assert.equal(out.verdictChanged, expect.verdictChanged, say(`verdictChanged (${out.headline})`));
   if (expect.after) assert.equal(out.after?.label, expect.after, say('verdict after'));
+  if ('article63Open' in expect) assert.equal(out.article63?.open, expect.article63Open, say('article63.open'));
   for (const id of expect.added ?? []) assert.ok(out.dutiesAdded.some((d) => d.id === id), say(`not added: ${id}`));
   for (const id of expect.removed ?? []) assert.ok(out.dutiesRemoved.some((d) => d.id === id), say(`not removed: ${id}`));
   if (out.status === 'classified' || out.status === 'compared') assert.match(out.disclaimer, /not legal advice/);
@@ -81,6 +82,12 @@ for (const conversation of conversations) {
       } else {
         input = { description: conversation.description, ...(answersJson ? { answersJson } : {}), ...(turn.input ?? {}) };
         if (turn.change) input.change = JSON.stringify(turn.change);
+        // "What would take it out of high-risk?": the agent passes the chosen Article 6(3) task's change unchanged.
+        if (turn.article63Task) {
+          const task = last?.article63?.tasks?.find((t) => t.article === turn.article63Task);
+          assert.ok(task, `${where}: no Article 6(3) task ${turn.article63Task} in ${JSON.stringify(last?.article63)}`);
+          input.change = task.change;
+        }
       }
       last = await handlers[TOOLS[tool]](input);
       check(last, turn.expect, where);

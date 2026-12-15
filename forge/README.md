@@ -12,10 +12,13 @@ Built for Atlassian Codegeist 2026 (Apps for Business Teams).
 
 | Module | Key | What it does |
 | --- | --- | --- |
-| `jira:issuePanel` | `actpath-issue-panel` | "EU AI Act check": checks the open work item when the panel opens; "Save to work item" |
+| `jira:issuePanel` | `actpath-issue-panel` | "EU AI Act check": checks the open work item when the panel opens; "Save to work item", "Mark reviewed", "Verify decision log" |
 | `jira:entityProperty` | `actpath-issue-property` | Saved results searchable with JQL: `aiActRisk`, `aiActRole`, `aiActNextDeadline`, `aiActAnnexIii` |
-| `confluence:contentBylineItem` | `actpath-page-byline` | "EU AI Act check" on any page; after saving, the byline shows the risk level |
-| `jira:globalPage`, `confluence:globalPage` | `actpath-register`, `actpath-register-wiki` | "AI Act register": every classified work item or page, searchable and sortable |
+| `confluence:contentBylineItem` | `actpath-page-byline` | "EU AI Act check" on any page; after saving, the byline shows the risk level; "Create system dossier" (Annex IV draft as a child page) |
+| `jira:globalPage`, `confluence:globalPage` | `actpath-register`, `actpath-register-wiki` | "AI Act register": every classified work item or page, searchable and sortable, deadline countdown, law timeline with an "as of" day, "Try with sample data" |
+| `jira:workflowValidator` | `actpath-ai-act-gate` | Blocks a transition for HIGH-RISK and PROHIBITED work items until an independent, current review exists ([docs/REVIEW_GATE.md](docs/REVIEW_GATE.md)) |
+| `jira:adminPage` | `actpath-settings` | Turns the gate and the independent-reviewer rule on or off |
+| `trigger` | `actpath-issue-edited`, `actpath-page-edited` | Marks a saved result "Edited since" when its text changes, and re-checks it |
 | `confluence:contentProperty` | `actpath-page-property` | Saved page results searchable with CQL: `actpathRisk`, `actpathRole`, `actpathNextDeadline` |
 | `rovo:agent` | `actpath-agent` | "ActPath EU AI Act" agent, prompt in `prompts/agent.md` |
 | `action` (x9) | see below | Shared by the agent and MCP |
@@ -101,6 +104,8 @@ from the command line. Step-by-step client setup: [docs/MCP.md](docs/MCP.md). Wh
 ## Checks
 
 - `npm test`: unit, handler, render and manifest tests.
+- `verify/verify.html`: open it in a browser and drop an evidence CSV to re-check every decision log offline (same
+  checks as `scripts/verify-evidence.mjs`).
 - `e2e/`: end-to-end checks on an installed site. `node e2e/check-backend.mjs` runs the 11 demo texts against
   the classify endpoint; `node e2e/check-jira.mjs <issueKey>` checks what "Save to work item" wrote;
   [e2e/E2E.md](e2e/E2E.md) is the manual checklist for the panels, the agent, Teamwork Graph and MCP.

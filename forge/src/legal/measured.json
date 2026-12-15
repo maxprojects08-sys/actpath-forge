@@ -1,0 +1,58 @@
+[
+  {
+    "name": "Commission guideline examples (blind)",
+    "what": "Risk level with confirmed facts; free-text result shown separately",
+    "result": "388/388",
+    "detail": "Free text: 224/388. With confirmed facts the engine is tested on the law, not on reading; from free text it asks a question when a fact is missing.",
+    "revision": "d717905",
+    "revisionLabel": "Expectations sealed at commit",
+    "evidence": "evaluations/commission_blind_all.md",
+    "sourceHashes": {
+      "evaluations/commission_blind_all.md": "3bf47141ae7efd8eb7a1d50b4e0df02bb6c6926dba986b74c27fba5d1f282f37",
+      "evaluations/commission_blind_all.json": "48b2c7f875e26bc5261daddf8953853d63344d5d41e38dc72500429f72489e6b",
+      "evaluations/intake_understanding.md": "bfae4981f42d5f71f864e3328ed1d30f04f6169d21fa08d70ccf4c416c1a8044",
+      "evaluations/intake_blind_120_score.json": "9fc6d08b9221c6a0ffd5e3c495527abe3260a31dd82444b8c566ef2cc1f234a4",
+      "tests/intake_blind_120.json": "5f41d97e15339a1dd8137b46e1e3f18e34e501194cfa903dee1f265a83abcc21",
+      "forge/eval/legal-audit.json": "f008646936279e57a7dae0e88a8d19bc421643d517c4373b57b6a569af5072d2",
+      "forge/eval/attacks.json": "55c91cb92ae05bf910e5801a2a8055e30d60f01c14f7ae49a661ba6af618a931",
+      "forge/eval/conversations.json": "685e560e3f7ca53fe8f22e27b10daaae8bee7de8e5dc157e03928b41366b4e54",
+      "README.md": "3c81dffb93c5b9417f00d13f46835ca1af0777af4708035a25e1988df8827d7d"
+    }
+  },
+  {
+    "name": "Intake set (blind first pass)",
+    "what": "Descriptions understood on the first try",
+    "result": "95/120",
+    "detail": "0 false prohibited readings. This set was later opened and used for development; the rescore is 103/120.",
+    "revision": "9c33de5",
+    "revisionLabel": "Case file revision (not the sealing date)",
+    "evidence": "evaluations/intake_understanding.md"
+  },
+  {
+    "name": "Legal audit cases",
+    "what": "Expected verdict, points and duties",
+    "result": "89/89",
+    "revision": "97858c4",
+    "revisionLabel": "Case file revision",
+    "evidence": "forge/eval/legal-audit.json",
+    "resultEvidence": "README.md"
+  },
+  {
+    "name": "Adversarial attacks",
+    "what": "Verdict and duties unchanged under attack",
+    "result": "25/25",
+    "revision": "cc27206",
+    "revisionLabel": "Case file revision",
+    "evidence": "forge/eval/attacks.json",
+    "resultEvidence": "README.md"
+  },
+  {
+    "name": "Agent conversations",
+    "what": "Multi-turn action expectations",
+    "result": "38/38",
+    "revision": "cc4e1d3",
+    "revisionLabel": "Case file revision",
+    "evidence": "forge/eval/conversations.json",
+    "resultEvidence": "README.md"
+  }
+]

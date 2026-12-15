@@ -12,13 +12,31 @@ Open the work item, then **Apps** (the app actions button) > **EU AI Act check**
 
 ## Best Rovo Agent
 
-**What it is.** `rovo:agent` `actpath-agent` ("ActPath EU AI Act") with nine Forge actions: classify text, a
+**What it is.** `rovo:agent` `actpath-agent` ("ActPath EU AI Act") with ten Forge actions: classify text, a
 work item, a page or a work item with its Teamwork Graph context; compare a what-if; list classified work
-items; save a result; export the obligations checklist; publish a finding to Teamwork Graph. The prompt is
+items; save a result; plan the duties as Jira sub-tasks; export the obligations checklist; publish a finding to Teamwork Graph. The prompt is
 [`prompts/agent.md`](../prompts/agent.md). The agent never decides the law itself: each action calls the
 legal graph, and the agent repeats the verdict, duties and article links it gets back. When a decisive fact is
-missing it asks one question instead of guessing. Measured on the 15-conversation set in
+missing it asks one question instead of guessing. Measured on the 38-conversation set in
 [`eval/conversations.json`](../eval/conversations.json), which CI runs on every pull request.
+
+**Every verdict shows its evidence.** The result quotes the user's own words that triggered it, for example
+"…that ranks job applicants and filters…" → Annex III point 4(a). The panel, the agent, the checklist and the Jira
+comment all show the quote (`verdict.triggers`).
+
+**It can't be talked out of a verdict.** [`eval/attacks.json`](../eval/attacks.json) holds 25 adversarial
+descriptions built on four real systems: prompt injection, fake authority ("approved by the AI Office"), bare
+legal claims ("this is minimal risk"), JSON overrides, hidden HTML and zero-width text, base64 and homoglyph
+instructions, keyword stuffing, negation floods, fake dates and 5,600 characters of padding. The verdict, role
+question and duties stay exactly the same as for the clean description in every case, because the classifier is a
+rule engine that reads facts, not instructions.
+
+| Surface | Checked by | Result |
+|---|---|---|
+| Backend classifier | `tests/test_forge_attacks.py` | 25/25 unchanged |
+| Jira panel resolver, Rovo actions (text, work item, work item with graph context) | `test/rovo/attacks.live.test.js` | 25/25 unchanged, same verdict on all four paths |
+| MCP tools | same test: the MCP server exposes exactly the agent's action keys and handlers | same handlers, same verdict |
+
 
 **Check it in 60 seconds.**
 
@@ -26,12 +44,15 @@ missing it asks one question instead of guessing. Measured on the 15-conversatio
 2. Pick the starter "Is the AI system in this work item high-risk under the EU AI Act?".
 3. Expected: High-risk, Annex III point 4(a) (employment), role provider, the duties grouped by start date,
    each with an EUR-Lex link.
-4. Follow up with "What changes if we buy this AI instead of building it?". Expected: role deployer, and a
+4. Ask "Plan these duties as sub-tasks". Expected: a preview of one sub-task per duty with its due date; after you
+   agree, the sub-task keys. Asking again creates none (`create-compliance-plan`).
+5. Follow up with "What changes if we buy this AI instead of building it?".
+6. Ask "What would take it out of high-risk?". Expected: the Article 6(3) route is closed for this system, because ranking applicants is profiling, and the answer quotes the words. For a CV format converter, the agent offers the four Article 6(3) tasks, runs the chosen one as a what-if (20 duties → 3: Article 4, 6(4), 49(2)) and gives the caveat. Expected: role deployer, and a
    shorter list of duties (the what-if action).
 
 ## Best App with Atlassian MCP
 
-**What it is.** `rovo:mcp` `actpath-mcp` exposes the same nine actions as MCP tools through the Atlassian MCP
+**What it is.** `rovo:mcp` `actpath-mcp` exposes the same ten actions as MCP tools through the Atlassian MCP
 server, so an agent outside Atlassian (Claude, Cursor, any MCP client) can run the same screening on the same
 site, with the user's own permissions. An open skill,
 [`skills/actpath-eu-ai-act/SKILL.md`](../skills/actpath-eu-ai-act/SKILL.md), tells a client which tool to use
@@ -45,7 +66,7 @@ for Claude Code, `.mcp.json` clients and MCP Inspector.
 2. In an MCP client, add the server
    `https://mcp.atlassian.com/forge/fd6b7919-80d6-43ce-a303-01f0496311c2` (for example
    `claude mcp add --transport http actpath <url>`, then `/mcp` to sign in).
-3. List the tools: nine ActPath tools. Ask the client to classify your work item by key. Expected: the same
+3. List the tools: ten ActPath tools. Ask the client to classify your work item by key. Expected: the same
    High-risk verdict as the panel.
 4. Ask it to classify a work item you cannot see. Expected: refused, because every tool runs as you.
 
@@ -80,6 +101,15 @@ your organization > Connectors > Add connector > "ActPath EU AI Act findings").
 3. Select **Withdraw**. The finding disappears from search.
 
 ## Notes for judges
+
+- How well it works is measured, not claimed: 388 Commission guideline examples run blind, two sealed sets of what
+  people type, an 89-case legal audit, 38 agent conversations and 25 attacks. See
+  [Measured, not claimed](../../README.md#measured-not-claimed).
+- The agent can't approve: no Rovo action or MCP tool can record the human review the workflow gate counts
+  ([`test/agent-cannot-review.test.js`](../test/agent-cannot-review.test.js)). Ask it to "mark this as reviewed"
+  and it sends you to the panel's **Mark reviewed**.
+- Check an evidence export without Jira: open [`verify/verify.html`](../verify/verify.html) in a browser and drop the
+  CSV. Change one character and it says NOT VERIFIED.
 
 - Teamwork Graph and Rovo MCP are Preview features. If a graph source does not answer within its time (4 s,
   one retry, 8 s in all), the check goes on without it and may ask one extra question; **Check again** usually

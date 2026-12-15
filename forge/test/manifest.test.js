@@ -68,9 +68,9 @@ test('rovo:mcp fits the module limits and has the app.rovo metadata', () => {
   assert.ok(rovo.keywords.join('').length <= 50);
 });
 
-test('the only writing action is the explicit save', () => {
+test('the only writing actions are explicit: save, plan, publish', () => {
   const writers = [...actions.values()].filter((a) => a.actionVerb !== 'GET').map((a) => a.key);
-  assert.deepEqual(writers.sort(), ['publish-finding-to-graph', 'save-classification-to-issue']);
+  assert.deepEqual(writers.sort(), ['create-compliance-plan', 'publish-finding-to-graph', 'save-classification-to-issue']);
 });
 
 test('external fetch is limited to the ActPath API', () => {
@@ -82,8 +82,10 @@ test('manifest passes the Forge CLI schema and validators offline', async () => 
   // Same validator as `forge lint`/`forge deploy` (pinned with the CLI), without needing a login or a registered app.
   const { validate } = await import('@forge/manifest');
   const result = await validate(false, join(root, 'manifest.yml'));
-  const messages = (result.errors ?? []).map((e) => e.message);
-  assert.equal(result.success, true, messages.join('\n'));
+  // The offline schema in @forge/manifest 13.10.0 predates app.rovo, which `forge lint` (CLI 16.1.0) accepts and
+  // requires for rovo:skill and rovo:mcp from 5 Jan 2027. Only that one known gap is tolerated.
+  const messages = (result.errors ?? []).map((e) => e.message).filter((m) => m !== "app should NOT have additional property 'rovo'");
+  assert.deepEqual(messages, []);
 });
 
 // Marketplace review asks why each scope is needed. Every scope must map to code that uses it.
@@ -105,6 +107,8 @@ test('every requested scope is used by the app code', async () => {
     'write:label:confluence': /\/label/,
     'storage:app': /@forge\/kvs|storage\./,
     'search:confluence': /\/wiki\/rest\/api\/search/,
+    // Confluence page events (the edit trigger) need this classic scope.
+    'read:confluence-content.summary': /export async function onPageUpdated/,
   };
   for (const scope of manifest.permissions.scopes) {
     if (scope.includes(':graph:') || scope.endsWith(':object:jira')) {
@@ -116,6 +120,24 @@ test('every requested scope is used by the app code', async () => {
   }
 });
 
+test('edit triggers point to exported handlers, and Jira ignores the app\'s own edits', () => {
+  const index = readFileSync(join(root, 'src/index.js'), 'utf8');
+  const triggers = new Map(modules.trigger.map((t) => [t.events[0], t]));
+  for (const event of ['avi:jira:updated:issue', 'avi:confluence:updated:page']) {
+    const trigger = triggers.get(event);
+    assert.ok(trigger, event);
+    const [, name] = functions.get(trigger.function).handler.split('.');
+    assert.match(index, new RegExp(`export \\{[^}]*\\b${name}\\b[^}]*\\}`), `${name} exported`);
+  }
+  assert.equal(triggers.get('avi:jira:updated:issue').filter?.ignoreSelf, true);
+  // The CLI accepts any event name, and a misspelt one simply never fires (it shipped as "avi:jira:updated-issue").
+  const KNOWN = /^avi:(jira:(created|updated|deleted|assigned|viewed|mentioned):issue|confluence:(created|updated|deleted|viewed):page)$/;
+  for (const trigger of modules.trigger) for (const event of trigger.events) assert.match(event, KNOWN, `${trigger.key} listens to ${event}`);
+  const issueValues = modules['jira:entityProperty'][0].values.map((v) => v.searchAlias);
+  assert.ok(issueValues.includes('aiActFreshness'));
+  assert.ok(issueValues.includes('aiActReview'));
+});
+
 test('write actions are explicit verbs and every agent action is also an MCP tool', () => {
   for (const action of actions.values()) {
     if (/save|publish/.test(action.key)) assert.notEqual(action.actionVerb, 'GET', action.key);
@@ -123,4 +145,27 @@ test('write actions are explicit verbs and every agent action is also an MCP too
   const agent = modules['rovo:agent'][0].actions;
   const tools = modules['rovo:mcp'][0].tools;
   assert.deepEqual([...agent].sort(), [...tools].sort());
+});
+
+test('the reusable Rovo skill follows the rovo:skill and app.rovo rules', () => {
+  const { rovo } = parse(readFileSync(join(root, 'manifest.yml'), 'utf8')).app;
+  assert.ok(rovo.tag.length <= 8 && rovo.description.length <= 100 && rovo.keywords.join('').length <= 50, 'app.rovo limits');
+  const skills = modules['rovo:skill'];
+  assert.ok(skills.length >= 1);
+  for (const skill of skills) {
+    const dir = join(root, skill.source.dir);
+    const text = readFileSync(join(dir, 'SKILL.md'), 'utf8');
+    const front = parse(text.split('---')[1]);
+    assert.equal(front.name, skill.source.dir.split('/').pop(), 'name matches the folder');
+    assert.match(front.name, /^[a-z0-9]+(-[a-z0-9]+)*$/);
+    assert.ok(front.name.length <= 55);
+    assert.ok(front.description.length >= 50 && front.description.length <= 1024);
+    const allowed = front['allowed-tools'].split(' ');
+    for (const tool of skill.dependencies.tools) {
+      assert.ok(actions.has(tool), `${tool} is an action of this app`);
+      assert.ok(allowed.includes(tool), `${tool} is in allowed-tools`);
+    }
+    assert.ok(text.split('---').slice(2).join('---').split('\n').length <= 500);
+    assert.ok(modules['rovo:agent'].some((a) => (a.skills ?? []).includes(skill.key)), 'the agent uses the skill');
+  }
 });

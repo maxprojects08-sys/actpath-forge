@@ -18,7 +18,12 @@ Every panel is in exactly one state, decided by `viewState()` in `components/mod
 | error | the API or Forge failed | what happened, and "Try again" when retrying can help |
 
 Banners above a question or result: a warning when the text does not look like English (notice `non_english`, from
-`src/screening.js`; the text is still checked), and for PROHIBITED or POSSIBLY PROHIBITED verdicts a red Article 5
+`src/screening.js`; the text is still checked; texts of 6 to 11 words count as non-English only when they have no
+common English word and at least two common Catalan, Spanish, French, German, Italian, Portuguese or Dutch ones), a
+"Check what this text says the AI really does" warning when the text says the AI is not used, was removed or turned
+down, is hypothetical or a joke, or quotes the law, a customer or a vendor (notice `not_real_use`; the classifier can
+read a named practice as real, so "the emotion recognition feature was removed" could otherwise show as prohibited
+with no hint; the Rovo and MCP actions get the same notice with `realUseNote`), and for PROHIBITED or POSSIBLY PROHIBITED verdicts a red Article 5
 warning that the practice is banned in the EU since 2 February 2025. The screening heuristics run only for the panels;
 the Rovo and MCP actions send the text as given.
 
@@ -59,12 +64,56 @@ possible; it approximates UI Kit and is not a substitute for screenshots from a 
   was written (risk level, `aiact-*` label) and the query to find it again.
 - In Confluence the saved verdict also shows in the page byline ("AI Act: High-risk") on every view, and the
   content property `actpath_classification` is indexed for CQL: `actpathRisk = "HIGH-RISK"`.
+- **Edited since saved.** Each saved result keeps a SHA-256 fingerprint of the text it was for (never the text).
+  When someone edits the summary, description or page, an edit trigger (`avi:jira:updated:issue`,
+  `avi:confluence:updated:page`) marks the result stale and re-checks the new text with the facts already
+  confirmed (role, Annex III points, answers). The recorded verdict and label stay as they were: the app never
+  rewrites a decision on its own. The panel opens with a warning ("This work item changed after the result was
+  saved", plus what the re-check says if it differs), the register shows an "Edited since" tag, and
+  `aiActFreshness = "stale"` (JQL) or `actpathFreshness = "stale"` (CQL) finds them all. Saving again clears it;
+  editing back to the saved text clears it too. Editorial edits do not count: each result and review also keeps a looser fingerprint
+  (`textKey`: case, punctuation and spacing ignored, every word and number kept), so fixing "Ranks CVs." to
+  "ranks CVs" keeps the result and its review, while changing a word or a number does not. When the re-check of an
+  edited text gives the same verdict, the warning says so ("gives the same verdict"), and saving again records it. The panel also compares fingerprints when it opens, so the warning
+  shows even before the trigger has run. The trigger re-check reads the item's own text only (Teamwork Graph needs
+  a user), so the panel's own check stays the reference.
+- **Decision log with Verify.** Every save, edit after a save and review adds an entry to a hash-chained log in
+  Forge app storage (time, action, verdict, text fingerprint, previous hash; no names). People cannot write app
+  storage through Jira or Confluence, while the saved issue property and label can be edited by anyone with edit
+  rights. "Verify decision log" in the panel recomputes the chain (an entry changed, removed or reordered shows as
+  "The decision log has been altered") and compares the newest save with what is saved on the item now (a property
+  edited through the REST API shows as "The saved result does not match the decision log"). Who did each step is
+  in Jira's and Confluence's own history: the save comment and the edit history.
+- **Create system dossier** (Confluence page panel) writes a draft of the Annex IV technical documentation
+  (Article 11(1)) as a child page. Every Annex IV point is quoted word for word from the legal graph
+  (`scripts/export_annex_iv.py`, checked in the Python tests). ActPath fills in only what it knows: the
+  classification, the duties whose article a point cites, and the source page. Every other point is marked
+  **To complete**. The page carries a SHA-256 fingerprint of the page text, answers, result and law version,
+  so a team can tell when the draft no longer matches. Generating again updates the same page.
 
 ## AI Act register (Jira global page)
 
 One list of every AI system the teams have checked, across Jira work items and Confluence pages: totals per
 risk level, a filter, tables sorted most serious first and then by the nearest date, and the JQL/CQL behind
 each list. If one product is not available, its section shows a warning and the other still loads.
+
+**Export evidence (CSV)** puts the register (with the current risk filter) into one file: source, key or page id,
+name, link, risk level, verdict, role, Annex III points, articles, number of duties, next date, checked on, edited
+since saved, what the re-check of the new text says, the human review (Reviewed / Out of date / Not reviewed, the day,
+whether the reviewer was independent; never who), the text fingerprint and the decision-log check (entries,
+Verified / Saved result differs from the log / Log altered, latest hash). The file is built as the current user, so
+it lists only what they can see. It is kept in app storage under a random 48-character token for 10 minutes and
+served by a web trigger as a download (`Content-Disposition: attachment`). Cells that a spreadsheet would run as a
+formula are prefixed with `'`. The last column holds each item's full decision log as JSON (anchor and entries, no
+names), so `node scripts/verify-evidence.mjs <file>.csv` can re-check the chain without Jira or the app.
+
+The register also tags HIGH-RISK and PROHIBITED rows with their human review state (Needs review, Reviewed, Review out
+of date), and the saved issue property indexes it for JQL as `aiActReview` (`current`, `stale`, `needed`,
+`not-required`): `aiActRisk = "HIGH-RISK" AND aiActReview != "current"`.
+
+The **Law timeline** lists every date on which the saved systems' duties apply, with the systems and the number
+of duties that start that day. **Show the register as of** picks a day and recounts the systems and duties that
+apply then, and the next change with its countdown. The dates come from each saved result (`dutyDates`).
 
 ## Error messages
 

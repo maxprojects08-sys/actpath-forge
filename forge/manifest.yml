@@ -57,7 +57,23 @@ modules:
         - path: nextDeadline
           type: date
           searchAlias: actpathNextDeadline
+        - path: freshness
+          type: string
+          searchAlias: actpathFreshness
 
+  jira:workflowValidator:
+    - key: actpath-ai-act-gate
+      name: EU AI Act review (ActPath)
+      description: Blocks the transition for work items whose saved ActPath result is HIGH-RISK or PROHIBITED until a person other than the reporter has reviewed it in the EU AI Act check panel.
+      function: fn-ai-act-gate
+      errorMessage: ActPath could not confirm an EU AI Act review for this work item. Open EU AI Act check and click Mark reviewed.
+  jira:adminPage:
+    - key: actpath-settings
+      title: ActPath settings
+      resource: settings
+      render: native
+      resolver:
+        function: ui-resolver
   jira:entityProperty:
     - key: actpath-issue-property
       entityType: issue
@@ -75,6 +91,12 @@ modules:
         - path: annexIiiPoints
           type: string
           searchAlias: aiActAnnexIii
+        - path: freshness
+          type: string
+          searchAlias: aiActFreshness
+        - path: reviewState
+          type: string
+          searchAlias: aiActReview
   rovo:agent:
     - key: actpath-agent
       name: ActPath EU AI Act
@@ -94,11 +116,26 @@ modules:
         - classify-jira-issue
         - classify-confluence-page
         - save-classification-to-issue
+        - create-compliance-plan
         - list-classified-issues
         - compare-what-if
         - export-obligations-checklist
         - classify-jira-issue-with-context
         - publish-finding-to-graph
+      skills:
+        - ai-act-screening
+  rovo:skill:
+    - key: ai-act-screening
+      source:
+        dir: skills/ai-act-screening
+      dependencies:
+        tools:
+          - classify-jira-issue-with-context
+          - classify-jira-issue
+          - classify-confluence-page
+          - classify-ai-system
+          - compare-what-if
+          - export-obligations-checklist
   rovo:mcp:
     - key: actpath-mcp
       name: ActPath EU AI Act
@@ -107,6 +144,7 @@ modules:
         - classify-jira-issue
         - classify-confluence-page
         - save-classification-to-issue
+        - create-compliance-plan
         - list-classified-issues
         - compare-what-if
         - export-obligations-checklist
@@ -128,7 +166,7 @@ modules:
           title: Role
           type: string
           required: false
-          description: '"provider" if the organisation builds or sells the AI, "deployer" if it uses an AI built by someone else.'
+          description: '"provider" if the organisation builds the AI or has it built and offers or uses it under its own name, "deployer" if it uses an AI built by someone else.'
         annexIiiPoints:
           title: Annex III points
           type: string
@@ -232,6 +270,37 @@ modules:
           type: string
           required: false
           description: 'Confirmed facts as a JSON object. Pass the answersJson of the last result, or of the option the user chose, unchanged.'
+    - key: create-compliance-plan
+      name: Create an AI Act compliance plan
+      function: fn-compliance-plan
+      actionVerb: CREATE
+      description: "Plan a work item's AI Act duties as Jira sub-tasks: one per duty, due on its legal start date, with the article and EUR-Lex link. Call first without confirm to preview; call with confirm true only after the user agreed. Never duplicates."
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: false
+          description: Jira work item key. Defaults to the work item in context.
+        confirm:
+          title: Confirm
+          type: boolean
+          required: false
+          description: true creates the sub-tasks. Leave out to get the preview first.
+        role:
+          title: Role
+          type: string
+          required: false
+          description: '"provider" or "deployer".'
+        annexIiiPoints:
+          title: Annex III points
+          type: string
+          required: false
+          description: Comma-separated Annex III point codes the user confirmed, or "none".
+        answersJson:
+          title: Answers
+          type: string
+          required: false
+          description: 'Confirmed facts as a JSON object. Pass the answersJson of the last result, or of the option the user chose, unchanged.'
     - key: list-classified-issues
       name: List classified AI work items
       function: fn-list-classified
@@ -247,7 +316,7 @@ modules:
           title: Risk label
           type: string
           required: false
-          description: "Only items with this verdict label: PROHIBITED, HIGH-RISK, TRANSPARENCY, GPAI, NOT HIGH-RISK or MINIMAL."
+          description: "Only items with this verdict label: PROHIBITED, HIGH-RISK, TRANSPARENCY, GPAI, NOT HIGH-RISK, MINIMAL or OUT OF SCOPE."
     - key: compare-what-if
       name: Compare an EU AI Act what-if
       function: compare-what-if-fn
@@ -399,6 +468,8 @@ modules:
       handler: index.classifyConfluencePage
     - key: fn-save-to-issue
       handler: index.saveClassificationToIssue
+    - key: fn-compliance-plan
+      handler: index.createCompliancePlan
     - key: fn-list-classified
       handler: index.listClassifiedIssues
     - key: page-byline-props
@@ -414,6 +485,32 @@ modules:
       handler: index.classifyJiraIssueWithContext
     - key: publish-finding-fn
       handler: index.publishFindingToGraph
+    - key: fn-ai-act-gate
+      handler: index.validateTransition
+    - key: evidence-download-fn
+      handler: index.evidenceDownload
+    - key: issue-edited-fn
+      handler: index.onIssueUpdated
+    - key: page-edited-fn
+      handler: index.onPageUpdated
+  # Evidence export from the AI Act register: serves the CSV a user prepared, by a short-lived random token.
+  webtrigger:
+    - key: actpath-evidence-download
+      function: evidence-download-fn
+      response:
+        type: dynamic
+  # Auto re-check on edit: a saved result whose text changed is marked stale and the new text is checked again.
+  trigger:
+    - key: actpath-issue-edited
+      function: issue-edited-fn
+      events:
+        - avi:jira:updated:issue
+      filter:
+        ignoreSelf: true
+    - key: actpath-page-edited
+      function: page-edited-fn
+      events:
+        - avi:confluence:updated:page
   graph:connector:
     - key: actpath-findings
       name: ActPath EU AI Act findings
@@ -438,6 +535,8 @@ resources:
     path: src/frontend/register.jsx
   - key: page-panel
     path: src/frontend/page-panel.jsx
+  - key: settings
+    path: src/frontend/settings.jsx
   - key: icons
     path: static/icons
   - key: prompts
@@ -452,6 +551,8 @@ permissions:
     - write:label:confluence
     # CQL search (/wiki/rest/api/search) for the AI Act register's page list. It has no granular scope.
     - search:confluence
+    # Page-edit events for the auto re-check (avi:confluence:updated:page).
+    - read:confluence-content.summary
     - read:graph:issue:jira
     - read:graph:issue-comment:jira
     - read:graph:goal:atlassian
@@ -470,4 +571,11 @@ permissions:
 app:
   runtime:
     name: nodejs24.x
+  rovo:
+    tag: actpath
+    description: EU AI Act screening of AI systems in Jira and Confluence, with duties, dates and articles
+    keywords:
+      - eu-ai-act
+      - compliance
+      - risk-classification
   id: ari:cloud:ecosystem::app/fd6b7919-80d6-43ce-a303-01f0496311c2

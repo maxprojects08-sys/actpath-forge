@@ -2,6 +2,7 @@
 // checklist grouped by the date each applies, with the exact article and EUR-Lex link, ready to paste into a
 // Confluence page, a Jira description or a pull request. Everything in it comes from /api/forge/classify.
 import { ActPathError, buildRequest, confirmedFacts } from '../actpath.js';
+import { penaltyFor } from '../legal/penalties.js';
 
 const DISCLAIMER = 'Legal information, not legal advice. Check the cited articles before relying on this result.';
 const humanise = (id) => String(id).replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
@@ -45,15 +46,20 @@ export function shortTitle(text, max = 70) {
 export function checklistMarkdown(result, { title, sourceLine } = {}) {
   if (result?.status !== 'classified' || !result.verdict) throw new ActPathError('Answer the open question before exporting a checklist.', 400);
   const v = result.verdict;
+  const penalty = result.penalty ?? penaltyFor(v);
   const system = result.system ?? {};
   const name = clean(shortTitle(title || system.title || 'AI system'));
-  const points = (system.annex_iii_points ?? []).map((p) => `Annex III ${p.point_code}${p.title ? ` (${clean(p.title)})` : ''}`);
+  // The graph's title is often just "Annex III point 4(a)": show the area instead, so the line is not repeated.
+  const pointName = (p) => (p.title && !/^Annex III point/i.test(p.title) ? p.title : p.area);
+  const points = (system.annex_iii_points ?? []).map((p) => `Annex III ${p.point_code}${pointName(p) ? ` (${clean(pointName(p))})` : ''}`);
   const lines = [
     `# EU AI Act obligations: ${name}`,
     '',
     `**Verdict:** ${clean(v.label)}: ${clean(v.plain_label)}`,
+    ...(penalty ? ['', `${penalty.text} [${penalty.article}](${penalty.url})`] : []),
     '',
     clean(v.why),
+    ...((v.triggers ?? []).length ? ['', ...v.triggers.map((t) => `- **Because the text says** "…${clean(t.quote)}…" → ${clean(t.provision)}`)] : []),
     '',
     ...(v.label === 'PROHIBITED'
       ? ['> **Stop:** Article 5 prohibitions have applied since 2 February 2025. A prohibited practice must not be placed on the market, put into service or used in the EU unless an Article 5 exception applies. Get a legal review before going further; the items below are not a way to comply.', '']

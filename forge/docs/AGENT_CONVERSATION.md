@@ -24,7 +24,7 @@ Result (excerpt):
     "options": [
       {
         "value": "provider",
-        "label": "We build it or sell it",
+        "label": "We build it, or have it built, under our name",
         "facts": {
           "role": "provider"
         },
@@ -55,7 +55,7 @@ Result (excerpt):
 
 **ActPath:** Did you build or provide the AI, or do you use an AI built by someone else?
 
-- We build it or sell it
+- We build it, or have it built, under our name
 - We use an AI built by someone else
 - We provide the general-purpose AI model itself
 
@@ -79,7 +79,7 @@ Result (excerpt):
   "verdict": {
     "label": "HIGH-RISK",
     "plain_label": "Potential high-risk AI system — Article 6(2) and Annex III",
-    "why": "The confirmed use matches a high-impact activity listed in Annex III.",
+    "why": "The confirmed use is listed as high-risk in Annex III (Article 6(2)).",
     "legal_basis": [
       "Annex III",
       "Annex III, point 4(a)",
@@ -103,7 +103,7 @@ Result (excerpt):
 ```
 </details>
 
-**ActPath:** **HIGH-RISK.** Potential high-risk AI system — Article 6(2) and Annex III: The confirmed use matches a high-impact activity listed in Annex III.
+**ActPath:** **HIGH-RISK.** Potential high-risk AI system — Article 6(2) and Annex III: The confirmed use is listed as high-risk in Annex III (Article 6(2)).
 
 In force now:
 - Help your staff understand the AI they use ([Article 4(1)](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4))

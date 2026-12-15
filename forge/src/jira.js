@@ -2,9 +2,15 @@
 import api, { route } from '@forge/api';
 import { adfToText, describe } from './text.js';
 import { ActPathError, commentAdf, issueProperty, labelFor } from './actpath.js';
+import { textHash, textKey } from './integrity.js';
+import { REVIEW_PROPERTY, reviewIndex, reviewStatus } from './review.js';
+import { recordDecision } from './decisions.js';
 
 export const PROPERTY_KEY = 'actpath-classification';
 const ISSUE_KEY = /^[A-Z][A-Z0-9_]+-\d+$/;
+/** Jira calls as the current user (panels, actions); triggers pass asApp, since no user is present. */
+export const asUserJira = (path, init) => api.asUser().requestJira(path, init);
+export const asAppJira = (path, init) => api.asApp().requestJira(path, init);
 
 function checkKey(issueKey) {
   const key = String(issueKey ?? '').trim().toUpperCase();
@@ -24,10 +30,10 @@ async function json(response, what) {
 }
 
 /** Summary, description and labels of a work item, as the current user sees it. */
-export async function readIssue(issueKey) {
+export async function readIssue(issueKey, request = asUserJira) {
   const key = checkKey(issueKey);
-  const response = await api.asUser().requestJira(
-    route`/rest/api/3/issue/${key}?fields=summary,description,labels,issuetype,project`,
+  const response = await request(
+    route`/rest/api/3/issue/${key}?fields=summary,description,labels,issuetype,project,reporter,parent`,
     { headers: { Accept: 'application/json' } },
   );
   const issue = await json(response, `Work item ${key}`);
@@ -35,17 +41,21 @@ export async function readIssue(issueKey) {
   const body = adfToText(issue.fields?.description);
   return {
     key,
+    id: issue.id ? String(issue.id) : null,
     summary,
     body,
     labels: issue.fields?.labels ?? [],
     projectKey: issue.fields?.project?.key ?? null,
+    isSubtask: issue.fields?.issuetype?.subtask === true,
+    parentKey: issue.fields?.parent?.key ?? null,
+    reporterId: issue.fields?.reporter?.accountId ?? null,
     text: describe(summary, body),
   };
 }
 
-export async function readSavedResult(issueKey) {
+export async function readSavedResult(issueKey, request = asUserJira) {
   const key = checkKey(issueKey);
-  const response = await api.asUser().requestJira(route`/rest/api/3/issue/${key}/properties/${PROPERTY_KEY}`, {
+  const response = await request(route`/rest/api/3/issue/${key}/properties/${PROPERTY_KEY}`, {
     headers: { Accept: 'application/json' },
   });
   if (response.status === 404) return null;
@@ -53,11 +63,35 @@ export async function readSavedResult(issueKey) {
   return data?.value ?? null;
 }
 
+/** The human review stored on the work item (see review.js), or null. Never fails a save. */
+export async function readReviewRecord(issueKey, request = asUserJira) {
+  try {
+    const response = await request(route`/rest/api/3/issue/${checkKey(issueKey)}/properties/${REVIEW_PROPERTY}`, { headers: { Accept: 'application/json' } });
+    if (!response.ok) return null;
+    return (await response.json())?.value ?? null;
+  } catch { return null; }
+}
+
+/** Replace the saved property as is (the edit trigger marks it stale or current again). */
+export async function writeSavedResult(issueKey, value, request = asAppJira) {
+  const key = checkKey(issueKey);
+  await json(await request(route`/rest/api/3/issue/${key}/properties/${PROPERTY_KEY}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(value),
+  }), `Update the saved result of ${key}`);
+}
+
 /** Store the result on the work item: searchable property, verdict label (old ActPath labels replaced) and a comment. */
-export async function saveResult(issue, result, request) {
+export async function saveResult(issue, result, request, { savedBy = null } = {}) {
   if (result.status !== 'classified') throw new ActPathError('Answer the open question before saving a result.', 400);
   const key = issue.key;
-  const value = issueProperty(result, request);
+  // textHash: which text this result is for, so an edit afterwards marks it stale (see freshness.js).
+  const value = { ...issueProperty(result, request), textHash: textHash(issue.text), textKey: textKey(issue.text), freshness: 'current' };
+  // Who saved it: the human review must come from someone else (separation of duties, see review.js).
+  if (savedBy) value.savedBy = savedBy;
+  // Searchable review state (aiActReview): a review of the same verdict and text still counts after a re-save.
+  value.reviewState = reviewIndex(value, await readReviewRecord(key), { textHash: value.textHash, textKey: value.textKey });
   await json(await api.asUser().requestJira(route`/rest/api/3/issue/${key}/properties/${PROPERTY_KEY}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -81,10 +115,22 @@ export async function saveResult(issue, result, request) {
     body: JSON.stringify({ body: commentAdf(result) }),
   }), `Comment on ${key}`);
 
-  return { issueKey: key, label, property: value, commentId: comment?.id ?? null };
+  const decision = await recordDecision('issue', issue.id, { action: 'saved', riskLabel: value.riskLabel, plainLabel: value.plainLabel, textHash: value.textHash });
+  return { issueKey: key, label, property: value, commentId: comment?.id ?? null, decision: decision ? { seq: decision.seq, hash: decision.hash } : null };
 }
 
-const RISK_LABELS = new Set(['PROHIBITED', 'HIGH-RISK', 'TRANSPARENCY', 'GPAI', 'NOT HIGH-RISK', 'MINIMAL']);
+/**
+ * Review state of a saved result without reading the text: the current fingerprint is the saved one, or, once the
+ * edit trigger marked the result stale, the fingerprint of the edited text it re-checked.
+ */
+export function reviewSummary(saved, review) {
+  if (!saved?.riskLabel) return null;
+  const currentHash = saved.stale ? (saved.recheck?.textHash ?? 'edited') : (saved.textHash ?? null);
+  const { state } = reviewStatus({ saved, review, currentHash });
+  return { state, reviewedAt: review?.reviewedAt ?? null, independent: typeof review?.independent === 'boolean' ? review.independent : null };
+}
+
+const RISK_LABELS = new Set(['PROHIBITED', 'HIGH-RISK', 'TRANSPARENCY', 'GPAI', 'NOT HIGH-RISK', 'MINIMAL', 'OUT OF SCOPE']);
 
 /** Work items that carry a saved ActPath result, found with the property's JQL alias. */
 export async function listClassified({ projectKey, riskLabel } = {}) {
@@ -103,20 +149,31 @@ export async function listClassified({ projectKey, riskLabel } = {}) {
   const response = await api.asUser().requestJira(route`/rest/api/3/search/jql`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ jql, maxResults: 50, fields: ['summary', 'status'], properties: [PROPERTY_KEY] }),
+    body: JSON.stringify({ jql, maxResults: 50, fields: ['summary', 'status'], properties: [PROPERTY_KEY, REVIEW_PROPERTY] }),
   });
   const data = await json(response, 'Search work items');
   const issues = (data.issues ?? []).map((issue) => {
     const saved = issue.properties?.[PROPERTY_KEY] ?? {};
     return {
       key: issue.key,
+      id: issue.id ? String(issue.id) : null,
       summary: issue.fields?.summary,
       status: issue.fields?.status?.name,
       riskLabel: saved.riskLabel ?? null,
+      plainLabel: saved.plainLabel ?? null,
       role: saved.role ?? null,
       annexIiiPoints: saved.annexIiiPoints ?? null,
       nextDeadline: saved.nextDeadline ?? null,
+      dutyDates: Array.isArray(saved.dutyDates) ? saved.dutyDates : null,
       classifiedOn: saved.classifiedOn ?? null,
+      stale: saved.stale === true,
+      recheck: saved.recheck ?? null,
+      articles: saved.articles ?? [],
+      dutyCount: saved.dutyCount ?? null,
+      textHash: saved.textHash ?? null,
+      reviewState: saved.reviewState ?? null,
+      // The human review's state for exports (never the reviewer's account id): same rules as the workflow gate.
+      review: reviewSummary(saved, issue.properties?.[REVIEW_PROPERTY] ?? null),
     };
   });
   const counts = {};

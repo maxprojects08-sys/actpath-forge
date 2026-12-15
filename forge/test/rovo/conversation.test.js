@@ -19,15 +19,24 @@ function backend(request) {
   if (Array.isArray(request.annex_iii_points) && request.annex_iii_points.length === 0) return fixture('classified-minimal');
   const high = fixture('classified-high-risk');
   if (request.role === 'provider') {
-    return { ...high, system: { ...high.system, role: 'provider' }, duty_count: high.duty_count + 2,
+    return { ...high, system: { ...high.system, role: 'provider' }, duty_count: high.duty_count + 2, article_6_3: fixture('article-6-3-closed'),
       duty_ids: [...(high.duty_ids ?? high.duties.map((d) => d.id)), 'risk_management', 'technical_documentation'] };
   }
   return { ...high, duty_ids: high.duty_ids ?? high.duties.map((d) => d.id), duty_count: high.duties.length };
 }
 
 const reply = (status, body) => ({ ok: status < 300, status, json: async () => body, text: async () => JSON.stringify(body) });
+// Just enough Jira for the compliance plan: one work item, no earlier sub-tasks, a sub-task type, bulk create.
+async function jira(path, init = {}) {
+  const method = init.method ?? 'GET';
+  if (method === 'GET' && path.startsWith('/rest/api/3/issue/AI-1?')) return reply(200, { key: 'AI-1', fields: { summary: 'CV ranker', description: null, labels: [], issuetype: { subtask: false }, project: { key: 'AI' } } });
+  if (method === 'POST' && path === '/rest/api/3/search/jql') return reply(200, { issues: [] });
+  if (path.includes('/createmeta/')) return reply(200, { issueTypes: [{ id: '10003', subtask: true }] });
+  if (method === 'POST' && path === '/rest/api/3/issue/bulk') return reply(201, { issues: JSON.parse(init.body).issueUpdates.map((_, i) => ({ key: `AI-${i + 10}` })), errors: [] });
+  return reply(404, {});
+}
 mock.module('@forge/api', {
-  defaultExport: { asUser: () => ({ requestJira: async () => reply(404, {}), requestConfluence: async () => reply(404, {}) }) },
+  defaultExport: { asUser: () => ({ requestJira: jira, requestConfluence: async () => reply(404, {}) }) },
   namedExports: {
     route: (s, ...v) => s.reduce((o, p, i) => o + p + (i < v.length ? v[i] : ''), ''),
     fetch: async (_url, init) => reply(200, backend(JSON.parse(init.body))),
@@ -35,7 +44,7 @@ mock.module('@forge/api', {
 });
 class FakeResolver { define() {} getDefinitions() { return {}; } }
 mock.module('@forge/resolver', { defaultExport: FakeResolver });
-const { classifyAiSystem, compareWhatIf, exportObligationsChecklist } = await import('../../src/index.js');
+const { classifyAiSystem, compareWhatIf, exportObligationsChecklist, createCompliancePlan } = await import('../../src/index.js');
 
 beforeEach(() => { requests.length = 0; });
 
@@ -121,7 +130,13 @@ test('the prompt names only fields the actions return', async () => {
   assert.equal(exported.status, 'exported');
   const german = await classifyAiSystem({ description: 'Wir nutzen eine KI, die Bewerbungen automatisch sortiert und die besten Kandidaten für Vorstellungsgespräche auswählt und bewertet.', role: 'deployer' });
   assert.ok(german.languageNote, 'non-English text carries languageNote');
-  const seen = JSON.stringify([classified, asking, compared, pending, exported, german]);
+  const planned = await createCompliancePlan({ issueKey: 'AI-1', role: 'deployer' });
+  assert.equal(planned.status, 'plan_preview', JSON.stringify(planned));
+  const created = await createCompliancePlan({ issueKey: 'AI-1', role: 'deployer', confirm: true });
+  assert.equal(created.status, 'plan_created', JSON.stringify(created));
+  const provider = await classifyAiSystem({ description: CV, role: 'provider' });
+  assert.equal(provider.article63.open, false);
+  const seen = JSON.stringify([classified, asking, compared, pending, exported, german, planned, created, provider]);
   for (const field of FIELDS) {
     if (prompt.includes(`"${field}"`) || prompt.includes(field)) assert.ok(seen.includes(field), `prompt mentions ${field}`);
   }
@@ -142,4 +157,9 @@ test('prompt and skill cover every agent action, the error status and the discla
   assert.match(prompt, /"error"/, 'prompt says what to do with status "error"');
   assert.match(prompt, /Legal information, not legal advice\./);
   assert.match(skill, /Legal information, not legal advice\./);
+});
+
+test('the checklist and Jira comment quote the words that triggered the verdict', async () => {
+  const exported = await exportObligationsChecklist({ description: CV, role: 'deployer' });
+  assert.match(JSON.stringify(exported), /Because the text says.*job applicants.*Annex III point 4\(a\)/);
 });

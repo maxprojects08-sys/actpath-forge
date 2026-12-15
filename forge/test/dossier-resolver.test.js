@@ -1,0 +1,75 @@
+// The dossier resolver end to end with fake Confluence and ActPath API: page read, dossier written, decision logged,
+// and a dossier page is never checked as if it were an AI system.
+import { test, mock, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+
+const calls = [];
+let routes = {};
+const reply = (status, body) => ({ ok: status < 300, status, json: async () => body, text: async () => (body === undefined ? '' : JSON.stringify(body)) });
+const dispatch = async (path, init = {}) => {
+  const method = init.method ?? 'GET';
+  calls.push({ method, path, body: init.body ? JSON.parse(init.body) : undefined });
+  const handler = routes[`${method} ${path.split('?')[0]}`];
+  return handler ? handler(init.body ? JSON.parse(init.body) : undefined) : reply(404, {});
+};
+const route = (strings, ...values) => strings.reduce((out, s, i) => out + s + (i < values.length ? encodeURIComponent(values[i]) : ''), '');
+const requester = () => ({ requestJira: dispatch, requestConfluence: dispatch });
+const classified = {
+  status: 'classified',
+  system: { title: 't', role: 'provider', annex_iii_points: [{ point_code: '4(a)', title: 'Recruitment' }], understood: [] },
+  verdict: { label: 'HIGH-RISK', plain_label: 'High-risk', why: 'w', legal_basis: [], verified: true },
+  duties: [{ id: 'd9', title: 'Risk management', article: 'Article 9', eurlex_url: 'https://eur-lex.europa.eu/x', applies_from: '2027-12-02', in_force: false }],
+  duty_ids: ['d9'], citations: [], next_deadline: { date: '2027-12-02', days: 353, duty_count: 1 }, duty_count: 1,
+  provenance: { graph_version: 'g', as_of: '2026-12-14' },
+};
+mock.module('@forge/api', {
+  defaultExport: { asUser: requester, asApp: requester },
+  namedExports: { route, fetch: async () => reply(200, classified) },
+});
+class FakeResolver { constructor() { this.defs = {}; } define(n, f) { this.defs[n] = f; } getDefinitions() { return this.defs; } }
+mock.module('@forge/resolver', { defaultExport: FakeResolver });
+
+const { setClassifyCache } = await import('../src/actpath.js');
+const handlers = await import('../src/index.js');
+const { readDecisions, setDecisionStore } = await import('../src/decisions.js');
+setClassifyCache(null);
+let logs = new Map();
+setDecisionStore({ get: async (k) => logs.get(k), set: async (k, v) => { logs.set(k, v); } });
+
+const page = (id, title) => ({ id, title, spaceId: '98', body: { storage: { value: '<p>We build an AI that ranks job applicants for employers.</p>' } } });
+const ctx = (id) => ({ payload: {}, context: { extension: { content: { id } } } });
+
+beforeEach(() => {
+  logs = new Map(); calls.length = 0;
+  routes = {
+    'GET /wiki/api/v2/pages/42': () => reply(200, page('42', 'CV ranking')),
+    'GET /wiki/api/v2/pages/43': () => reply(200, page('43', 'AI Act dossier: CV ranking')),
+    'GET /wiki/api/v2/pages': () => reply(200, { results: [] }),
+    'POST /wiki/api/v2/pages': () => reply(200, { id: '555', _links: { webui: '/spaces/ENGS/pages/555' } }),
+  };
+});
+
+test('createDossier writes a child page and records it in the page decision log', async () => {
+  const out = await handlers.resolver.createDossier(ctx('42'));
+  assert.equal(out.ok, true, out.error);
+  assert.equal(out.created, true);
+  assert.equal(out.url, '/wiki/spaces/ENGS/pages/555');
+  assert.equal(out.required, true);
+  const post = calls.find((c) => c.method === 'POST');
+  assert.equal(post.body.parentId, '42');
+  assert.equal(post.body.title, 'AI Act dossier: CV ranking');
+  assert.match(post.body.body.value, /Article 9/);
+  const log = await readDecisions('page', '42');
+  assert.equal(log.entries.at(-1).action, 'dossier');
+  assert.match(log.entries.at(-1).note, new RegExp(out.fingerprint.slice(0, 16)));
+});
+
+test('a dossier page is not checked, saved or turned into another dossier', async () => {
+  for (const key of ['classifyPage', 'savePage', 'createDossier']) {
+    const out = await handlers.resolver[key](ctx('43'));
+    assert.equal(out.ok, false, key);
+    assert.equal(out.code, 'dossier_page', key);
+    assert.equal(out.retryable, false, key);
+  }
+  assert.equal(calls.filter((c) => c.method !== 'GET').length, 0);
+});

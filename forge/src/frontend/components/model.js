@@ -1,8 +1,34 @@
 // Pure helpers behind the ActPath panels (Jira and Confluence). No React and no Forge imports, so they are unit-tested
 // with `node --test` and shared by every panel: the same verdict looks and reads the same everywhere.
+import { ANNEX_III } from '../../legal/annex-iii.js';
 
 /** EUR-Lex consolidated text of Regulation (EU) 2024/1689, the version the legal graph cites. */
 export const EURLEX_BASE = 'https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727';
+
+/**
+ * Use the evidence phrase only when it can be located. A match in both inputs has no clear origin.
+ * @param {{fact?: string, phrase?: string, source?: string}} item
+ * @param {{answers?: any, text?: string, linkedText?: string, hasLinkedWork?: boolean}} [evidence]
+ */
+export function factSource(item, { answers, text, linkedText, hasLinkedWork = false } = {}) {
+  const phrase = String(item?.phrase ?? '').trim().toLowerCase();
+  if (!phrase) return undefined;
+  const key = String(item?.fact ?? '').toLowerCase().replaceAll(' ', '_');
+  if (Object.hasOwn(answers ?? {}, key) || (answers?.role && /^you (build|use) (the|an) ai/i.test(item?.fact ?? ''))) return 'answer';
+  const point = /^annex iii (.+)$/i.exec(item?.fact ?? '')?.[1];
+  if (point && answers?.annex_iii_points?.includes(point)) return 'answer';
+  if (item?.source === 'answer') return 'answer';
+  if (phrase.startsWith('similar to:') || phrase.startsWith('similar to the matcher')) return undefined;
+  if (typeof text !== 'string') return item?.source ?? (hasLinkedWork ? undefined : 'text');
+  const inText = text.toLowerCase().includes(phrase);
+  const inLinked = typeof linkedText === 'string' && linkedText.toLowerCase().includes(phrase);
+  if (inText && !inLinked) return 'text';
+  if (!inText && inLinked) return 'graph';
+  return undefined;
+}
+
+// Keep this delimiter in step with describeWithContext in twg/context.js.
+export const GRAPH_CONTEXT_HEADING = 'Context from Teamwork Graph (linked work, comments, goals and documents):';
 
 /**
  * How each verdict label is shown. Colour is never the only signal: every badge carries its label as text, and
@@ -16,9 +42,22 @@ export const RISK_STYLES = {
   GPAI: { appearance: 'new', tone: 'discovery', short: 'General-purpose AI', meaning: 'Duties for general-purpose AI models apply.' },
   'NOT HIGH-RISK': { appearance: 'success', tone: 'success', short: 'Not high-risk', meaning: 'The high-risk duties do not apply to this use. General duties may still apply.' },
   MINIMAL: { appearance: 'success', tone: 'success', short: 'Minimal risk', meaning: 'No specific AI Act duties beyond the general ones apply.' },
+  'OUT OF SCOPE': { appearance: 'default', tone: 'information', short: 'Outside the AI Act', meaning: 'An Article 2 exclusion applies, so the AI Act does not apply to this use as described.' },
 };
 
 const UNKNOWN_STYLE = { appearance: 'default', tone: 'information', short: 'Not classified', meaning: 'ActPath could not reach a verdict for this description.' };
+
+/**
+ * The label to show for a verdict. ActPath can label a result PROHIBITED while its own words hedge ("Potentially
+ * prohibited practice"); it is then shown as "Possibly prohibited", so no badge claims more than the verdict does.
+ */
+export function displayLabel(label, plainLabel) {
+  const key = String(label ?? '').toUpperCase();
+  return key === 'PROHIBITED' && /potential|possibl|\bmay\b/i.test(String(plainLabel ?? '')) ? 'POSSIBLY PROHIBITED' : (label ?? null);
+}
+
+/** What leaves Atlassian, said the same way on every ActPath screen (details in docs/PRIVACY.md). */
+export const DATA_NOTICE = 'What leaves Atlassian: only the text being checked (plus linked context when Teamwork Graph is used) and your answers, with no names or account ids, sent to the ActPath API in the EU (Frankfurt). It is not stored there, and the API calls no AI model.';
 
 export function riskStyle(label) {
   if (!label) return { ...UNKNOWN_STYLE, label: null };
@@ -153,15 +192,34 @@ export const ANNEX_III_AREAS = {
   8: 'Administration of justice and democratic processes',
 };
 
+/**
+ * The official wording of an Annex III point, cut at a word boundary to `max` characters, with its EUR-Lex link.
+ * Null for a code the Annex does not have.
+ */
+export function annexQuote(code, max = 260) {
+  const point = ANNEX_III[String(code ?? '')];
+  if (!point) return null;
+  const full = point.text.replace(/\s+/g, ' ').trim();
+  if (full.length <= max) return { text: full, url: point.url, cut: false };
+  const cut = full.slice(0, max).replace(/[\s,;:]+\S*$/, '');
+  return { text: `${cut}…`, url: point.url, cut: true };
+}
+
+/** The Annex III point a trigger provision names ("Annex III point 4(a)" → "4(a)"), or null. */
+export function annexPointOf(provision) {
+  return /Annex III,? (?:point )?(\d(?:\([a-z]\))?)/.exec(String(provision ?? ''))?.[1] ?? null;
+}
+
 export function annexUses(system) {
   return (system?.annex_iii_points ?? []).map((p) => ({
     code: p.point_code,
     label: `Annex III ${p.point_code}`,
     detail: p.area || p.title || ANNEX_III_AREAS[parseInt(String(p.point_code), 10)] || null,
+    quote: annexQuote(p.point_code),
   }));
 }
 
-const ROLE_TEXT = { provider: 'Provider (you build or sell it)', deployer: 'Deployer (you use it)' };
+const ROLE_TEXT = { provider: 'Provider (you build it, or have it built, under your name)', deployer: 'Deployer (you use it)' };
 
 export function roleText(role) {
   return ROLE_TEXT[role] ?? 'Role not confirmed';
@@ -231,9 +289,15 @@ export const ERROR_TITLES = {
   invalid_input: 'Something in the request needs fixing',
   empty_input: 'Nothing to check yet',
   no_ai_described: 'No AI system described',
+  dossier_page: 'This page is a system dossier',
   not_found: 'Not found, or no permission to see it',
   forbidden: 'You do not have permission',
   site_error: 'Atlassian did not answer',
+  plan_item: 'This sub-task is part of a compliance plan',
+  prohibited: 'Nothing to plan for a banned practice',
+  no_duties: 'No duties to plan',
+  is_subtask: 'Plan on the parent work item',
+  no_subtask_type: 'This project has no sub-tasks',
   forge_timeout: 'The check took too long',
   forge_auth: 'Access needs your approval',
   forge_error: 'The panel could not run the check',
@@ -292,7 +356,7 @@ export function isProhibited(label) {
 }
 
 /** Risk levels in the order the register lists them: most serious first. */
-export const RISK_ORDER = ['PROHIBITED', 'POSSIBLY PROHIBITED', 'HIGH-RISK', 'TRANSPARENCY', 'GPAI', 'NOT HIGH-RISK', 'MINIMAL'];
+export const RISK_ORDER = ['PROHIBITED', 'POSSIBLY PROHIBITED', 'HIGH-RISK', 'TRANSPARENCY', 'GPAI', 'NOT HIGH-RISK', 'MINIMAL', 'OUT OF SCOPE'];
 
 /**
  * Totals for the AI Act register across Jira and Confluence: one entry per risk level present, most serious first,
@@ -302,13 +366,50 @@ export function registerSummary(jira, confluence) {
   const counts = {};
   for (const source of [jira, confluence]) {
     if (!source?.ok) continue;
-    for (const [label, n] of Object.entries(source.counts ?? {})) counts[label] = (counts[label] ?? 0) + n;
+    const rows = source.issues ?? source.pages;
+    if (Array.isArray(rows)) {
+      // Count what each row shows, so a hedged PROHIBITED verdict is counted as "Possibly prohibited".
+      for (const row of rows) { const label = displayLabel(row.riskLabel, row.plainLabel) ?? 'unknown'; counts[label] = (counts[label] ?? 0) + 1; }
+    } else {
+      for (const [label, n] of Object.entries(source.counts ?? {})) counts[label] = (counts[label] ?? 0) + n;
+    }
   }
   const order = (label) => { const i = RISK_ORDER.indexOf(label); return i === -1 ? RISK_ORDER.length : i; };
   const levels = Object.keys(counts).filter((l) => l !== 'unknown').sort((a, b) => order(a) - order(b))
     .map((label) => ({ label, count: counts[label], ...riskStyle(label) }));
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   return { total, levels };
+}
+
+/**
+ * Deadline figures for the register, from the dates saved with each result (the legal graph's next date for that
+ * system and role). `next`: the nearest date still ahead, how many days away and which systems it affects.
+ * `passed`: systems whose saved next date is already behind us, so those duties now apply and the result should be
+ * checked again to show the date after it. Sources that failed count as empty.
+ * @param {any} jira @param {any} confluence @param {string} [today] YYYY-MM-DD, defaults to today (UTC)
+ */
+export function registerDeadlines(jira, confluence, today = new Date().toISOString().slice(0, 10)) {
+  const rows = [
+    ...(jira?.ok ? (jira.issues ?? []).map((i) => ({ name: i.key, date: i.nextDeadline })) : []),
+    ...(confluence?.ok ? (confluence.pages ?? []).map((p) => ({ name: p.title || `Page ${p.id}`, date: p.nextDeadline })) : []),
+  ].filter((row) => /^\d{4}-\d{2}-\d{2}$/.test(String(row.date ?? '')));
+  const ahead = rows.filter((row) => row.date >= today).sort((a, b) => a.date.localeCompare(b.date));
+  const passed = rows.filter((row) => row.date < today);
+  let next = null;
+  if (ahead.length) {
+    const date = ahead[0].date;
+    const names = ahead.filter((row) => row.date === date).map((row) => row.name);
+    const days = Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+    next = { date, days, count: names.length, names };
+  }
+  return { next, passed: { count: passed.length, names: passed.map((row) => row.name) }, dated: rows.length };
+}
+
+/** "today", "tomorrow", "in 12 days" for a whole number of days ahead. */
+export function daysAway(days) {
+  if (days <= 0) return 'today';
+  if (days === 1) return 'tomorrow';
+  return `in ${days} days`;
 }
 
 /** Sort register rows: most serious risk first, then the nearest upcoming date. */
@@ -338,4 +439,57 @@ export function filterRegisterRows(rows, query) {
 export function productSearchUrl(kind, query) {
   if (!query) return null;
   return kind === 'issue' ? `/issues/?jql=${encodeURIComponent(query)}` : `/wiki/search?cql=${encodeURIComponent(query)}`;
+}
+
+/**
+ * The law timeline across the register: every date on which saved systems' duties apply, with the systems and
+ * the number of duties that start that day. Uses each saved result's full list of dates (dutyDates); results saved
+ * before that list existed only know their next date, and `partial` says so.
+ */
+export function registerTimeline(jira, confluence, today = new Date().toISOString().slice(0, 10)) {
+  const valid = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d ?? ''));
+  const systems = [
+    ...(jira?.ok ? (jira.issues ?? []).map((i) => ({ name: i.key, dates: i.dutyDates, next: i.nextDeadline })) : []),
+    ...(confluence?.ok ? (confluence.pages ?? []).map((p) => ({ name: p.title || `Page ${p.id}`, dates: p.dutyDates, next: p.nextDeadline })) : []),
+  ].map((s) => Array.isArray(s.dates)
+    ? { name: s.name, full: true, dates: s.dates.filter((d) => valid(d?.date)).map((d) => ({ date: d.date, count: Number(d.count) || 0 })) }
+    : { name: s.name, full: false, dates: valid(s.next) ? [{ date: s.next, count: null }] : [] });
+  const byDate = new Map();
+  for (const system of systems) {
+    for (const { date, count } of system.dates) {
+      const row = byDate.get(date) ?? { date, systems: [], duties: 0, dutiesKnown: true };
+      if (!row.systems.includes(system.name)) row.systems.push(system.name);
+      if (count === null) row.dutiesKnown = false; else row.duties += count;
+      byDate.set(date, row);
+    }
+  }
+  const dayMs = 86_400_000;
+  const dates = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)).map((row) => ({
+    ...row,
+    days: Math.round((Date.parse(`${row.date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / dayMs),
+  }));
+  return { dates, systems: systems.length, dated: systems.filter((s) => s.dates.length).length, partial: systems.some((s) => !s.full && s.dates.length) };
+}
+
+/**
+ * The register as it stands on one day: how many systems already have duties that apply, how many duties, and
+ * the next date on which more start. `asOf` is a yyyy-mm-dd day; dates on or before it apply.
+ */
+export function timelineAsOf(timeline, asOf) {
+  const dates = timeline?.dates ?? [];
+  const applying = dates.filter((d) => d.date <= asOf);
+  const systems = new Set(applying.flatMap((d) => d.systems));
+  const upcoming = dates.find((d) => d.date > asOf) ?? null;
+  return {
+    asOf,
+    systems: systems.size,
+    duties: applying.reduce((sum, d) => sum + d.duties, 0),
+    dutiesKnown: applying.every((d) => d.dutiesKnown),
+    next: upcoming ? {
+      date: upcoming.date,
+      days: Math.round((Date.parse(`${upcoming.date}T00:00:00Z`) - Date.parse(`${asOf}T00:00:00Z`)) / 86_400_000),
+      systems: upcoming.systems,
+      duties: upcoming.dutiesKnown ? upcoming.duties : null,
+    } : null,
+  };
 }

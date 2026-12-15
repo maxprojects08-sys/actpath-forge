@@ -9,6 +9,28 @@ permissions:
   contents: read
 
 jobs:
+  forge-ui:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: forge
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: forge/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npm run preview
+      - run: npm run test:ui
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-ui-screens
+          path: forge/test-ui/screens/
+
   forge-api:
     runs-on: ubuntu-latest
     steps:
@@ -60,4 +82,4 @@ jobs:
         run: |
           (cd .. && python -m uvicorn api.index:app --port 8765 > /tmp/actpath-api.log 2>&1 &)
           for i in $(seq 1 30); do curl -sf localhost:8765/api/health > /dev/null && break; sleep 1; done
-          ACTPATH_LIVE_URL=http://localhost:8765 node --test --experimental-test-module-mocks test/rovo/whatif.live.test.js test/rovo/eval.live.test.js
+          ACTPATH_LIVE_URL=http://localhost:8765 node --test --experimental-test-module-mocks test/rovo/whatif.live.test.js test/rovo/eval.live.test.js test/rovo/attacks.live.test.js

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>ActPath evidence verifier</title>
+<style>
+  :root { color-scheme: light dark; --ok: #1f845a; --bad: #c9372c; --muted: #626f86; --line: #dcdfe4; }
+  body { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 880px; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.5rem; margin-bottom: .25rem; }
+  p.lead { color: var(--muted); margin-top: 0; }
+  #drop { display: block; border: 2px dashed var(--line); border-radius: 8px; padding: 2rem; text-align: center; cursor: pointer; }
+  #drop.over { border-color: #0c66e4; }
+  #summary { font-size: 1.15rem; font-weight: 600; margin: 1.5rem 0 .5rem; }
+  #summary.ok { color: var(--ok); } #summary.bad { color: var(--bad); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td.status { font-weight: 600; white-space: nowrap; }
+  td.ok { color: var(--ok); } td.failed { color: var(--bad); } td.no-log { color: var(--muted); }
+  details { margin-top: 2rem; color: var(--muted); }
+  code { font-size: .9em; }
+</style>
+</head>
+<body>
+<h1>ActPath evidence verifier</h1>
+<p class="lead">Check an <strong>Export evidence (CSV)</strong> file from the ActPath AI Act register, without Jira, the app or a
+network. The file is read in this page only: nothing is uploaded. Save this page and open it offline if you prefer.</p>
+
+<label id="drop" for="file">Drop the evidence CSV here, or click to choose it
+  <input id="file" type="file" accept=".csv,text/csv" hidden>
+</label>
+
+<p id="summary" role="status" aria-live="polite"></p>
+<table id="results" hidden>
+  <thead><tr><th scope="col">Result</th><th scope="col">Key or page</th><th scope="col">Name</th><th scope="col">Details</th></tr></thead>
+  <tbody></tbody>
+</table>
+
+<details>
+  <summary>What this checks</summary>
+  <p>Every save, edit, re-check and human review of a system is an entry in its decision log. Each entry's SHA-256
+  hash covers its fields and the hash of the entry before it, so changing, removing or reordering any entry breaks
+  the chain. For each row this page recomputes every hash, checks the chain order, checks that the row's
+  <em>Latest log hash</em> and entry count are the end of the chain, and that the row's risk level and text
+  fingerprint match the newest recorded save. It is the same check as
+  <code>node forge/scripts/verify-evidence.mjs</code>.</p>
+  <p>Try it: open the CSV in a text editor, change one character inside a decision log or a risk level, save, and
+  drop it here again.</p>
+</details>
+
+<script type="module">
+// BEGIN verifier (kept identical in behaviour to forge/scripts/verify-evidence.mjs; see test/verify-html.test.js)
+const GENESIS = '0'.repeat(64);
+// Must match src/decisions.js: SHA-256 over these fields, in this order, as a JSON array.
+const FIELDS = ['seq', 'at', 'action', 'actor', 'riskLabel', 'plainLabel', 'textHash', 'note', 'prev'];
+
+async function entryHash(entry) {
+  const bytes = new TextEncoder().encode(JSON.stringify(FIELDS.map((f) => entry[f] ?? null)));
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function parseCsv(text) {
+  const src = String(text).replace(/^﻿/, '');
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let quoted = false;
+  for (let i = 0; i < src.length; i += 1) {
+    const c = src[i];
+    if (quoted) {
+      if (c === '"' && src[i + 1] === '"') { cell += '"'; i += 1; } else if (c === '"') quoted = false; else cell += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && src[i + 1] === '\n') i += 1;
+      row.push(cell); rows.push(row); row = []; cell = '';
+    } else cell += c;
+  }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter((r) => r.some((v) => v !== ''));
+}
+
+const unguard = (value) => (/^'[=+\-@\t\r]/.test(value) ? value.slice(1) : value);
+
+async function verifyRow(record) {
+  const raw = record['Decision log (JSON)'];
+  if (!raw) return { status: 'no-log', problems: [] };
+  const problems = [];
+  let log;
+  try { log = JSON.parse(raw); } catch { return { status: 'failed', problems: ['The decision log is not valid JSON.'] }; }
+  const entries = Array.isArray(log?.entries) ? log.entries : [];
+  let prev = log?.anchor ?? GENESIS;
+  let seq = null;
+  for (const entry of entries) {
+    if (seq !== null && entry.seq !== seq + 1) problems.push(`entry ${entry.seq} does not follow entry ${seq} (missing or reordered)`);
+    if (entry.prev !== prev) problems.push(`entry ${entry.seq} does not point to the entry before it`);
+    if ((await entryHash(entry)) !== entry.hash) problems.push(`entry ${entry.seq} was changed after it was written`);
+    prev = entry.hash;
+    seq = entry.seq;
+  }
+  const head = entries.at(-1)?.hash ?? '';
+  if (record['Latest log hash'] && record['Latest log hash'] !== head) problems.push('the latest hash in the row is not the end of the chain');
+  if (record['Decision log entries'] && Number(record['Decision log entries']) !== entries.length) problems.push('the entry count in the row does not match the chain');
+  const lastSave = [...entries].reverse().find((e) => e.action === 'saved');
+  if (lastSave) {
+    if (record['Risk level'] && record['Risk level'] !== lastSave.riskLabel) problems.push(`the row says ${record['Risk level']}, the last recorded save says ${lastSave.riskLabel}`);
+    const fingerprint = record['Text fingerprint (SHA-256)'];
+    if (fingerprint && lastSave.textHash && fingerprint !== lastSave.textHash) problems.push('the text fingerprint is not the one of the last recorded save');
+  }
+  return { status: problems.length ? 'failed' : 'ok', problems, entries: entries.length };
+}
+
+async function verifyCsv(text) {
+  const [header, ...rows] = parseCsv(text);
+  if (!header?.includes('Decision log (JSON)')) throw new Error('This is not an ActPath evidence export with decision logs (no "Decision log (JSON)" column).');
+  const out = [];
+  for (const cells of rows) {
+    const record = Object.fromEntries(header.map((name, i) => [name, unguard(cells[i] ?? '')]));
+    out.push({ id: record['Key or page id'], name: record.Name, ...(await verifyRow(record)) });
+  }
+  return out;
+}
+// END verifier
+
+if (typeof document !== 'undefined') {
+  const drop = document.getElementById('drop');
+  const input = document.getElementById('file');
+  const summary = document.getElementById('summary');
+  const table = document.getElementById('results');
+  const body = table.querySelector('tbody');
+  const cell = (text, cls) => { const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; return td; };
+
+  async function show(file) {
+    body.replaceChildren();
+    table.hidden = true;
+    summary.className = '';
+    summary.textContent = `Checking ${file.name}…`;
+    let results;
+    try { results = await verifyCsv(await file.text()); } catch (error) {
+      summary.className = 'bad';
+      summary.textContent = `Cannot verify ${file.name}: ${error.message}`;
+      return;
+    }
+    for (const r of results) {
+      const tr = document.createElement('tr');
+      const label = { ok: 'Verified', failed: 'Not verified', 'no-log': 'No log' }[r.status];
+      const detail = r.status === 'ok' ? `${r.entries} entr${r.entries === 1 ? 'y' : 'ies'}, chain intact, matches the row`
+        : r.status === 'no-log' ? 'Saved before the decision log existed' : r.problems.join('; ');
+      tr.append(cell(label, `status ${r.status}`), cell(r.id ?? ''), cell(r.name ?? ''), cell(detail));
+      body.append(tr);
+    }
+    table.hidden = false;
+    const checked = results.filter((r) => r.status !== 'no-log').length;
+    const failed = results.filter((r) => r.status === 'failed').length;
+    summary.className = failed ? 'bad' : 'ok';
+    summary.textContent = failed
+      ? `NOT VERIFIED: ${failed} of ${checked} decision log${checked === 1 ? "" : "s"} in ${file.name} ${failed === 1 ? "was" : "were"} altered.`
+      : checked === 0 ? `No decision logs to check in ${file.name}.`
+        : `VERIFIED: ${checked === 1 ? 'the decision log' : `all ${checked} decision logs`} in ${file.name} ${checked === 1 ? 'is' : 'are'} intact and ${checked === 1 ? 'matches its row' : 'match their rows'}.`;
+  }
+
+  input.addEventListener('change', () => input.files[0] && show(input.files[0]));
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) show(e.dataTransfer.files[0]); });
+}
+</script>
+</body>
+</html>

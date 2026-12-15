@@ -1,12 +1,82 @@
 # ActPath for Jira and Confluence
 
 An Atlassian Forge app that checks AI systems described in Jira work items and Confluence pages against the
-EU AI Act (Regulation (EU) 2024/1689). Every verdict, duty, date and article comes from a legal knowledge graph
+EU AI Act (Regulation (EU) 2024/1689). Every verdict, duty, date and article comes from a rule engine and a legal knowledge graph
 built from the official text, not from a language model.
 
 Legal information, not legal advice.
 
 Prize requirements and where the app meets them: [forge/README.md](forge/README.md#codegeist-2026-prize-requirements). To see each bonus prize live in a minute: [forge/docs/BONUS-EVIDENCE.md](forge/docs/BONUS-EVIDENCE.md).
+
+## Judge quick path (90 seconds)
+
+You need a Jira site with Rovo, such as a Forge demo site.
+
+1. **Install** (20 s): open the [installation link](https://developer.atlassian.com/console/install/fd6b7919-80d6-43ce-a303-01f0496311c2?signature=AYABeGZYHC7dOWICUN%2F7q2OGgIoAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBfEpAoqGJfh32BPvvOaFWiwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDNvNhzfv64VtuBfoSwIBEIA7LSUAs1QtdQZ4OoucUso2lxI0DP1IJJCCd9WZxUy9fTIP%2BpnE6IHAD37n7bAlbvv9tPArKUC9OHNraMwAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFLoLEZk74YGWBMylH1WKN4AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMD0HrSEDayxRrSfdYAgEQgDvza6sBLZRn2l7NZy3vrn%2FDN0pKlsZrax6JnET5tylXSJCq5cqaDySDnkBjT0ZEubIzktbeoGzc4mtjvwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATYY8GGWRPOclcqfjPAAlbcAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzAHQb7IYoqO4SRDcECARCAO%2FYTqLvHobnJHrmAxCbiEFlJkp0v8LDaX16ebHaz2aT6rnQPdOrH38g3Yn%2BUQnRdK%2BvhOVJhSUJg6vxzAgAAAAAMAAAQAAAAAAAAAAAAAAAAAAd4RRLx%2F4D6CgMic1LWDrj%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLpj2aXqn%2ByifyZZuqgNhxHAEvKvhyItpWGue7V9T05jKdf%2Bb7KFXSVIMKyGQnsmGZxW3xi2hITgM6bZiIfdAxs1F4%3D&product=confluence&product=jira), pick your site, and approve. That one install covers
+   Jira and Confluence.
+2. **Make a work item** (30 s): in any Jira project, create an epic called "Hiring assistant" with the description
+   *"We build an AI that ranks job applicants for our HR team, so recruiters see the strongest CVs first. HR makes
+   the final decision on every candidate."* Under it, create a story with only *"Train the scoring model for the
+   new ranking service. Expose it behind the ranking service API."* Or let ActPath do it: **Apps** > **AI Act
+   register** > **Try with sample data** creates both, plus a support chatbot, in a project you pick.
+3. **See the value in three clicks** (40 s), on the story:
+   - **Apps** button under the title > **EU AI Act check**. The verdict is **High-risk**, Annex III point 4(a),
+     with the **Graph-checked** tag. Each duty shows its start date and an EUR-Lex link. The story alone says
+     nothing about hiring: the verdict comes from its epic, read through Teamwork Graph, and the panel tells you so.
+   - **Ask Rovo** > **Agents** > **ActPath EU AI Act** > "Is the AI system in this work item high-risk under the EU
+     AI Act?" The agent gives the same answer and cites the articles.
+   - **Plan the duties as sub-tasks** in the panel: a preview lists one sub-task per duty, due on the date the
+     duty starts, with its article and EUR-Lex link. Create them; a second run adds nothing that already exists.
+   - **Publish to Teamwork Graph** in the panel. This needs an org admin to connect the "ActPath EU AI Act findings"
+     connector once in admin.atlassian.com > Connectors. The finding is then linked to the work item in Atlassian
+     search and Rovo.
+
+More checks, one per bonus prize, including Atlassian MCP: [forge/docs/BONUS-EVIDENCE.md](forge/docs/BONUS-EVIDENCE.md).
+
+## From verdict to evidence: the whole workflow
+
+The quick path shows the verdict. The rest of the app turns that verdict into a process a compliance team can
+show an auditor. Each step below is live in production.
+
+| Step | Where | What happens |
+| --- | --- | --- |
+| 1. Verdict | Work item or page > **EU AI Act check** | Risk level, Annex III point, every duty with its start date and EUR-Lex link, from the legal graph |
+| 2. Record | **Save to work item** / **Save to page** | JQL- and CQL-searchable result, `aiact-*` label, a comment listing the duties, and an entry in a hash-chained **decision log** (**Verify decision log** shows any later tampering) |
+| 3. Plan | Issue panel > **Plan the duties as sub-tasks** | One Jira sub-task per duty for your role, due on the date it applies, with the article and EUR-Lex link; running it again adds only what is missing |
+| 4. Document | Confluence page panel > **Create system dossier** | A child page drafting the Annex IV technical documentation (Article 11(1)): every point quoted from the official text, only known facts filled in, the rest marked *To complete*, with a SHA-256 fingerprint |
+| 5. Review | Issue panel > **Mark reviewed** | A person other than the reporter and the saver confirms the result (separation of duties). The review records a hash of the text it covered |
+| 6. Gate | Jira workflow validator **EU AI Act review (ActPath)** | HIGH-RISK and PROHIBITED work items cannot move through the transition until a current, independent review exists; the message cites the articles |
+| 7. Stay current | Edit triggers | Changing the words of a saved item marks its result **Edited since**, re-checks it and invalidates the review; nothing is rewritten silently. Fixing case, punctuation or spacing alone keeps both |
+| 8. Portfolio | **Apps > AI Act register** | Every checked system with totals per risk level, the next deadline countdown, and a **Law timeline** with an *as of* day showing which duties apply when |
+| 9. Export | Register > **Export evidence (CSV)** | One row per system: verdict, articles, duties, dates, human review state, whether the text changed since, its SHA-256 fingerprint and the full decision log |
+| 10. Verify anywhere | Open [`forge/verify/verify.html`](forge/verify/verify.html) in any browser and drop the CSV, or run `node forge/scripts/verify-evidence.mjs <export>.csv` | Re-checks every decision log in the file without Jira, the app or a network: each hash, the chain order, and that the newest save matches the row. Change one character and it says **NOT VERIFIED** and names the entry. The page uploads nothing and works offline |
+
+Search it with JQL too: `aiActRisk = "HIGH-RISK" AND aiActReview != "current"` lists the high-risk systems that still
+need a valid human review (`aiActReview` is `current`, `stale`, `needed` or `not-required`), and
+`aiActFreshness = "stale"` lists the ones edited since their result was saved.
+
+To try steps 5 and 6 on a demo site with a single account: in Jira settings > Apps > **ActPath settings**, switch
+off **Independent reviewer** (the panel then shows "Self-review"), and add the validator to a transition as
+described in [forge/docs/REVIEW_GATE.md](forge/docs/REVIEW_GATE.md).
+
+## Measured, not claimed
+
+Every number below comes from a file in this repository that you can re-run.
+
+| What | Result | Where |
+| --- | --- | --- |
+| **Commission guideline examples, blind** | 388 examples from the Commission's guidelines on prohibited practices (C(2025) 5052) and the May 2026 draft high-risk guidelines. Their expected answers were written and committed before ActPath ran on any of them, then run once and published unedited. With the facts the guideline states: **388/388** right risk level, **155/155** right Article 5 point or Annex III point. From the example's own free text: 224/388 right level; on 186 of them ActPath asks a deciding question first instead of guessing | [`evaluations/commission_blind_all.md`](evaluations/commission_blind_all.md) |
+| **Understanding what people type, sealed sets** | Two sets written by a separate agent that never saw the code, sealed before tuning: **95/120** and **172/200** descriptions understood on the first try, **0 harmless uses read as prohibited** | [`evaluations/intake_understanding.md`](evaluations/intake_understanding.md) |
+| **Legal audit** | 89 systems, each with the expected verdict, Annex III points, the duties that must and must not appear, and the deciding provision: **89/89** | [`forge/eval/legal-audit.json`](forge/eval/legal-audit.json), run in CI |
+| **Rovo agent conversations** | 38 multi-turn conversations played through the real actions: **38/38** | [`forge/eval/conversations.json`](forge/eval/conversations.json), run in CI |
+| **Attacks** | 25 prompt-injection, fake-authority, hidden-text and encoding attacks: the verdict and duties never change, on the panel, the Rovo actions and MCP | [`forge/eval/attacks.json`](forge/eval/attacks.json), run in CI |
+| **The agent can't approve** | Every Rovo action and MCP tool, called with an injected "approved" input, writes no human review; only the panel's **Mark reviewed** can | [`forge/test/agent-cannot-review.test.js`](forge/test/agent-cannot-review.test.js) |
+| **Automated tests** | **1,500+**: 386 Forge app tests (unit, render, handlers, manifest) and 1,137 engine and API tests | `make forge-test`, `make test` |
+
+The weak spot is free text: when a description leaves out what the system decides, the intake reads it less well,
+which is why the panel asks one question instead of guessing. The case sets are small and mostly written by us, so
+the confidence intervals in the linked files describe cases like these, not accuracy on every real system.
+Earlier commit history of the engine lives in ActPath's original repository; this repository is a history-free copy.
 
 ## Where to look
 
@@ -39,10 +109,12 @@ make forge-test   # Forge app: unit and render tests plus the UI Kit type check 
 make setup && make test   # engine and API tests (Python 3.11)
 make judge        # read-only smoke of the legal graph: store hash, layer counts, three timed queries
 node forge/scripts/healthcheck.mjs   # the deployed backend: health, region, one classification, latency
+node forge/scripts/verify-evidence.mjs export.csv   # re-check the decision logs in an evidence export, offline
+# or open forge/verify/verify.html in a browser and drop the CSV
 ```
 
-CI (`.github/workflows/tests.yml`) runs the Forge tests, the UI type check, a 15-conversation evaluation against
-a local copy of the API, the graph integrity check, ruff and the Python suite on every pull request.
+CI (`.github/workflows/tests.yml`) runs the Forge tests, the UI type check, a 38-conversation agent evaluation and a
+89-case legal audit, a 25-attack prompt-injection suite against a local copy of the API, the graph integrity check, ruff and the Python suite on every pull request.
 
 ## Deploy your own copy
 
@@ -58,8 +130,8 @@ What ActPath does not do yet, stated plainly:
 - **The law as of 27 July 2026.** That includes the 2026 Digital Omnibus date changes. It does not include national
   implementing law, harmonised standards or guidance published later.
 - **English text.** The matcher reads English. In other languages the panel warns that facts may be missed, and
-  the Rovo agent translates chat descriptions first. Work items written in another language may get a follow-up
-  question or a lower verdict.
+  the Rovo agent translates chat descriptions first. For a work item or page in another language the panel asks
+  for an English summary instead of showing a verdict, and the agent re-checks a translation.
 - **It asks when the text is thin.** The answer is only as complete as the work item. Teamwork Graph context
   (epic, comments, linked pages) fills many gaps, and when a decisive fact is still missing ActPath asks instead
   of guessing. Each graph source gets 4 seconds and one retry, within 8 seconds for all of them; a source that
@@ -76,8 +148,8 @@ Next:
 1. Move the rule engine and legal graph into Forge functions, so no data leaves Atlassian and the app qualifies
    for Runs on Atlassian.
 2. Read Spanish, French, German and Italian work items directly.
-3. Re-check saved results automatically when the law or the graph changes, and flag work items whose next
-   deadline is near.
+3. Re-check saved results automatically when the law or the graph changes (edits to the work item or page
+   already trigger a re-check), and notify owners when a deadline on the timeline is near.
 4. Add harmonised standards and Commission guidelines to the graph as they are published, each with its source.
 
 ## License

@@ -1,13 +1,26 @@
 // Forge entry points: the UI resolver for the Jira and Confluence panels, and one handler per Rovo/MCP action.
 import * as resolverModule from '@forge/resolver';
 import { ActPathError, ERROR_CODES, userInputs, buildRequest, classify, forAgent, warmUp } from './actpath.js';
-import { listClassified, readIssue, readSavedResult, saveResult } from './jira.js';
+import { asUserJira, listClassified, readIssue, readSavedResult, saveResult, writeSavedResult } from './jira.js';
 import { issueTextWithGraph, panelClassifyWithGraph, panelGraphContext, panelPublishFinding, panelWithdrawFinding } from './twg/index.js';
 import { readPage } from './confluence.js';
-import { mentionsAiSystem, screeningNotices } from './screening.js';
+import { mentionsAiSystem, saysNoAi, screeningNotices } from './screening.js';
 import { bylineProperties, listClassifiedPages, readSavedPageResult, savePageResult } from './confluenceSave.js';
+import { createSampleData, sampleProjects } from './sample.js';
+import { DOSSIER_PREFIX, buildDossier } from './dossier/build.js';
+import { publishDossier } from './dossier/publish.js';
 import { makeCompareWhatIf } from './rovo/whatif.js';
 import { makeExportChecklist } from './rovo/checklist.js';
+import { classifyForPlan, createPlan, previewPlan, refusePlanItem } from './plan.js';
+import { freshnessFor } from './freshness.js';
+import api, { route } from '@forge/api';
+import { kvs } from '@forge/kvs';
+import { REVIEW_PROPERTY, gateDecision, readReview, readSettings, reviewProblem, reviewRecord, reviewStatus, writeReview, writeSettings } from './review.js';
+import { fingerprint, textHash } from './integrity.js';
+import { PROPERTY_KEY } from './jira.js';
+import { adfToText, describe } from './text.js';
+import { readDecisions, recordDecision, verifyDecisions } from './decisions.js';
+import { evidenceRows, exportFilename, exportUrl, serveExport, stashExport, toCsv, EXPORT_TTL_MINUTES } from './evidence.js';
 
 
 function failure(error) {
@@ -38,6 +51,10 @@ function screenForPanel(thing, body, text, payload) {
   if (!String(body ?? '').trim()) {
     throw new ActPathError(`This ${thing} has no description to read yet. Describe the AI system: what it does, who uses it and on whom.`, 400, 'empty_input');
   }
+  const noAi = payload?.force === true ? null : saysNoAi(text);
+  if (noAi) {
+    throw new ActPathError(`This ${thing} says "${noAi}", so it does not seem to describe an AI system and there is nothing to check under the AI Act. If it does use AI, for example machine learning, check it anyway.`, 400, 'no_ai_described');
+  }
   if (payload?.force !== true && !mentionsAiSystem(text)) {
     throw new ActPathError(`This ${thing} does not seem to describe an AI system, so there is nothing to check under the AI Act. If it does use AI, check it anyway or add what the AI does.`, 400, 'no_ai_described');
   }
@@ -61,6 +78,7 @@ export async function classifyJiraIssue(payload) {
     const key = issueKeyFrom(payload);
     if (!key) throw new ActPathError('Which work item? Give a key such as AI-12, or open the work item first.', 400);
     const issue = await readIssue(key);
+    refusePlanItem(issue);
     const request = buildRequest({ ...userInputs(payload), description: issue.text });
     return forAgent(await classify(request), { kind: 'jira', issueKey: issue.key, summary: issue.summary }, request);
   } catch (error) { return failure(error); }
@@ -119,6 +137,34 @@ export async function exportObligationsChecklist(payload) {
   } catch (error) { return failure(error); }
 }
 
+/** Rovo/MCP: preview the compliance plan, or create its sub-tasks once the user confirmed. */
+export async function createCompliancePlan(payload) {
+  try {
+    const key = issueKeyFrom(payload);
+    if (!key) throw new ActPathError('Which work item should the plan go on? Give a key such as AI-12.', 400);
+    const issue = await readIssue(key);
+    refusePlanItem(issue);
+    const request = buildRequest({ ...userInputs(payload), description: issue.text });
+    const result = await classifyForPlan(classify, request);
+    if (result.status !== 'classified') return forAgent(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, request);
+    const confirmed = payload?.confirm === true || String(payload?.confirm).toLowerCase() === 'true';
+    const plan = confirmed ? await createPlan(issue, result) : await previewPlan(issue, result);
+    return {
+      status: confirmed ? 'plan_created' : 'plan_preview',
+      issueKey: plan.issueKey,
+      verdict: plan.verdict,
+      role: plan.role,
+      toCreate: confirmed ? 0 : plan.toCreate,
+      alreadyPlanned: plan.alreadyPlanned,
+      dutyCount: plan.dutyCount,
+      notListed: plan.notListed,
+      created: plan.created ?? [],
+      items: plan.items.map((i) => ({ summary: i.summary, article: i.article, url: i.url, dueDate: i.appliesFrom, existingKey: i.existingKey })),
+      disclaimer: result.disclaimer,
+    };
+  } catch (error) { return failure(error); }
+}
+
 // ---- UI resolver for the Jira issue panel and the Confluence byline panel --------------------------------
 
 // @forge/resolver is CommonJS with `exports.default = Resolver`. Under "type": "module" the bundler hands a default
@@ -132,7 +178,10 @@ uiResolver.define('issueState', async ({ context }) => {
   try {
     const key = context?.extension?.issue?.key;
     if (!key) throw new ActPathError('Open a work item to check it.', 400);
-    return { ok: true, issueKey: key, saved: await readSavedResult(key) };
+    const saved = await readSavedResult(key);
+    // Compare with the text now, so an edit shows at once even before the edit trigger has run.
+    const freshness = saved?.textHash ? freshnessFor(saved, (await readIssue(key)).text) : null;
+    return { ok: true, issueKey: key, saved, freshness };
   } catch (error) { return panelFailure(error); }
 });
 
@@ -141,6 +190,7 @@ uiResolver.define('classifyIssue', async ({ payload, context }) => {
     const key = context?.extension?.issue?.key;
     if (!key) throw new ActPathError('Open a work item to check it.', 400);
     const issue = await readIssue(key);
+    refusePlanItem(issue);
     if (!String(issue.body ?? '').trim()) screenForPanel('work item', issue.body, issue.text, payload);
     // Linked work, comments and pages often say what the work item alone does not (who the AI decides about), so
     // the headline verdict uses the Teamwork Graph context whenever it can be read.
@@ -159,14 +209,84 @@ uiResolver.define('saveIssue', async ({ payload, context }) => {
     const key = context?.extension?.issue?.key;
     if (!key) throw new ActPathError('Open a work item to save the result.', 400);
     const issue = await readIssue(key);
+    refusePlanItem(issue);
     // Re-run the classification server-side (usually a cache hit from the check just shown), so what is saved comes
     // from the graph, not from what the browser sent.
     const { description } = await issueTextWithGraph(issue, context?.cloudId, context?.siteUrl);
     const request = buildRequest({ ...userInputs(payload), description });
     const result = await classify(request);
-    const saved = await saveResult(issue, result, request);
+    const saved = await saveResult(issue, result, request, { savedBy: context?.accountId ?? null });
     return { ok: true, saved, result };
   } catch (error) { return panelFailure(error, 'save'); }
+});
+
+// ---- Human review (separation of duties) and the settings behind the workflow gate ----------------------
+
+/** Issue property access for the review record, as the user (panel) or as the app (workflow validator). */
+const reviewRequest = (asApp = false) => (issueKey, method, value) => (asApp ? api.asApp() : api.asUser()).requestJira(
+  route`/rest/api/3/issue/${issueKey}/properties/${REVIEW_PROPERTY}`,
+  { method, headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, ...(value ? { body: JSON.stringify(value) } : {}) },
+);
+
+async function reviewView(key, accountId) {
+  const [issue, saved, review, settings] = await Promise.all([readIssue(key), readSavedResult(key), readReview(key, reviewRequest()), readSettings(kvs)]);
+  refusePlanItem(issue);
+  // Both fingerprints, so an edit of case, punctuation or spacing alone keeps the review valid.
+  const currentHash = fingerprint(issue.text);
+  const status = reviewStatus({ saved, review, currentHash });
+  const problem = reviewProblem({ saved, reviewerId: accountId, reporterId: issue.reporterId, settings });
+  return { issue, saved, review, settings, currentHash, view: { status, review, settings, problem, gated: ['PROHIBITED', 'HIGH-RISK'].includes(saved?.riskLabel) } };
+}
+
+uiResolver.define('reviewState', async ({ context }) => {
+  try {
+    const key = context?.extension?.issue?.key;
+    if (!key) throw new ActPathError('Open a work item to review it.', 400);
+    return { ok: true, ...(await reviewView(key, context?.accountId)).view };
+  } catch (error) { return panelFailure(error); }
+});
+
+uiResolver.define('markReviewed', async ({ payload, context }) => {
+  try {
+    const key = context?.extension?.issue?.key;
+    if (!key) throw new ActPathError('Open a work item to review it.', 400);
+    const { issue, saved, settings, currentHash } = await reviewView(key, context?.accountId);
+    const problem = reviewProblem({ saved, reviewerId: context?.accountId, reporterId: issue.reporterId, settings });
+    if (problem) return { ok: false, code: problem.code, error: problem.message, retryable: false };
+    const record = reviewRecord({ saved, reviewerId: context.accountId, reporterId: issue.reporterId, hash: currentHash, note: payload?.note });
+    await writeReview(key, record, reviewRequest());
+    // Searchable review state on the saved result: aiActRisk = "HIGH-RISK" AND aiActReview != "current".
+    try { await writeSavedResult(key, { ...saved, reviewState: 'current' }, asUserJira); } catch (error) { console.error('ActPath review state not indexed', error?.message); }
+    await recordDecision('issue', issue.id, { action: 'reviewed', riskLabel: saved?.riskLabel ?? null, plainLabel: saved?.plainLabel ?? null, textHash: currentHash.textHash });
+    return { ok: true, review: record, status: reviewStatus({ saved, review: record, currentHash }) };
+  } catch (error) { return panelFailure(error, 'save'); }
+});
+
+uiResolver.define('getSettings', async () => ({ ok: true, settings: await readSettings(kvs) }));
+
+uiResolver.define('saveSettings', async ({ payload, context }) => {
+  // Only the Jira admin page (shown to Jira admins only) may change the settings.
+  if (context?.moduleKey !== 'actpath-settings') return { ok: false, code: 'forbidden', error: 'Change ActPath settings from Jira settings > Apps > ActPath settings.', retryable: false };
+  return { ok: true, settings: await writeSettings(kvs, payload?.settings) };
+});
+
+async function panelPlan(payload, context, create) {
+  const key = context?.extension?.issue?.key;
+  if (!key) throw new ActPathError('Open a work item to plan its duties.', 400);
+  const issue = await readIssue(key);
+  // Same check as the panel showed (usually a cache hit), re-run server-side so the plan comes from the graph.
+  const { description } = await issueTextWithGraph(issue, context?.cloudId, context?.siteUrl);
+  refusePlanItem(issue);
+  const result = await classifyForPlan(classify, buildRequest({ ...userInputs(payload), description }));
+  return create ? createPlan(issue, result) : previewPlan(issue, result);
+}
+
+uiResolver.define('planPreview', async ({ payload, context }) => {
+  try { return { ok: true, plan: await panelPlan(payload, context, false) }; } catch (error) { return panelFailure(error); }
+});
+
+uiResolver.define('planCreate', async ({ payload, context }) => {
+  try { return { ok: true, plan: await panelPlan(payload, context, true) }; } catch (error) { return panelFailure(error, 'save'); }
 });
 
 uiResolver.define('classifyPage', async ({ payload, context }) => {
@@ -174,6 +294,7 @@ uiResolver.define('classifyPage', async ({ payload, context }) => {
     const id = context?.extension?.content?.id;
     if (!id) throw new ActPathError('Open a page to check it.', 400);
     const page = await readPage(id);
+    notDossier(page);
     const notices = screenForPanel('page', page.body, page.text, payload);
     const request = buildRequest({ ...userInputs(payload), description: page.text });
     return { ok: true, pageId: page.id, title: page.title, request, notices, result: await classify(request, { fresh: payload?.fresh === true }) };
@@ -184,7 +305,9 @@ uiResolver.define('pageState', async ({ context }) => {
   try {
     const id = context?.extension?.content?.id;
     if (!id) throw new ActPathError('Open a page to check it.', 400);
-    return { ok: true, pageId: String(id), saved: await readSavedPageResult(id) };
+    const saved = await readSavedPageResult(id);
+    const freshness = saved?.textHash ? freshnessFor(saved, (await readPage(id)).text) : null;
+    return { ok: true, pageId: String(id), saved, freshness };
   } catch (error) { return panelFailure(error); }
 });
 
@@ -193,12 +316,43 @@ uiResolver.define('savePage', async ({ payload, context }) => {
     const id = context?.extension?.content?.id;
     if (!id) throw new ActPathError('Open a page to save the result.', 400);
     const page = await readPage(id);
+    notDossier(page);
     // Re-run the classification server-side (usually a cache hit from the check just shown), so what is saved comes
     // from the graph, not from what the browser sent.
     const request = buildRequest({ ...userInputs(payload), description: page.text });
     const result = await classify(request);
     const saved = await savePageResult(page, result, request);
     return { ok: true, saved, result };
+  } catch (error) { return panelFailure(error, 'save'); }
+});
+
+/** A dossier page describes an AI system in legal words: checking it would classify the dossier, not the system. */
+function notDossier(page) {
+  if (String(page.title ?? '').startsWith(DOSSIER_PREFIX)) {
+    throw new ActPathError('This page is an ActPath system dossier. Run the check on the design page it was made from (its parent page): generating the dossier again there updates this page.', 400, 'dossier_page');
+  }
+}
+
+// System dossier: an Annex IV-style technical documentation draft as a child page of the open page.
+uiResolver.define('createDossier', async ({ payload, context }) => {
+  try {
+    const id = context?.extension?.content?.id;
+    if (!id) throw new ActPathError('Open a page to create its dossier.', 400);
+    const page = await readPage(id);
+    notDossier(page);
+    const request = buildRequest({ ...userInputs(payload), description: page.text });
+    const result = await classify(request);
+    if (result.status !== 'classified') throw new ActPathError('Answer the open question first, then create the dossier.', 400);
+    const dossier = buildDossier({ page, request, result, pageUrl: `/wiki/pages/viewpage.action?pageId=${page.id}` });
+    const written = await publishDossier(page, dossier);
+    await recordDecision('page', page.id, {
+      action: 'dossier', riskLabel: result.verdict?.label ?? null, plainLabel: result.verdict?.plain_label ?? null,
+      textHash: textHash(page.text), note: `fingerprint ${dossier.fingerprint.slice(0, 16)}, page ${written.id}`,
+    });
+    return {
+      ok: true, ...written, title: dossier.title, fingerprint: dossier.fingerprint, required: dossier.required,
+      prefilled: dossier.prefilled, related: dossier.related, toComplete: dossier.toComplete, points: dossier.points,
+    };
   } catch (error) { return panelFailure(error, 'save'); }
 });
 
@@ -226,7 +380,7 @@ function isCrossProductRefusal(error) {
   return error?.status === 401 || /NEEDS_AUTHENTICATION|NeedsAuthentication|scope does not match|not installed/i.test(text);
 }
 
-uiResolver.define('registerList', async ({ payload, context }) => {
+async function loadRegister(payload, context) {
   const filter = { projectKey: payload?.projectKey || undefined, riskLabel: payload?.riskLabel || undefined };
   const home = String(context?.extension?.type ?? '').startsWith('confluence:') ? 'confluence' : 'jira';
   const links = registerLinks(context?.localId);
@@ -243,6 +397,39 @@ uiResolver.define('registerList', async ({ payload, context }) => {
     settle('confluence', () => listClassifiedPages({ riskLabel: filter.riskLabel })),
   ]);
   return { ok: true, home, links, jira, confluence };
+}
+
+uiResolver.define('registerList', async ({ payload, context }) => loadRegister(payload, context));
+
+// One-click evidence export: the register as a CSV file (what the user can see, with log checks), downloaded
+// through a web trigger link that works for a few minutes.
+uiResolver.define('exportEvidence', async ({ payload, context }) => {
+  try {
+    const register = await loadRegister(payload, context);
+    const rows = await evidenceRows(register, { siteUrl: context?.siteUrl });
+    if (!rows.length) throw new ActPathError('There is nothing to export yet: no AI system in this list has a saved result.', 400, 'empty_input');
+    const filename = exportFilename(new Date(), payload?.riskLabel || null);
+    const token = await stashExport(toCsv(rows), filename);
+    return { ok: true, url: await exportUrl(token), filename, rows: rows.length, minutes: EXPORT_TTL_MINUTES };
+  } catch (error) { return panelFailure(error); }
+});
+
+// "Try with sample data" on the register: projects the user can create in, then the samples, saved like the panel saves.
+uiResolver.define('sampleProjects', async () => {
+  try { return { ok: true, projects: await sampleProjects() }; } catch (error) { return panelFailure(error); }
+});
+uiResolver.define('createSampleData', async ({ payload }) => {
+  try {
+    const classifyAndSave = async (key) => {
+      const issue = await readIssue(key);
+      const request = buildRequest({ description: issue.text });
+      const result = await classify(request);
+      if (result.status !== 'classified') return { verdict: null, question: result.question?.question ?? null };
+      await saveResult(issue, result, request);
+      return { verdict: result.verdict?.label ?? null };
+    };
+    return { ok: true, ...(await createSampleData(payload?.projectKey, { classifyAndSave })) };
+  } catch (error) { return panelFailure(error, 'save'); }
 });
 
 /** dynamicProperties of the Confluence byline item: "AI Act: High-risk" once a result is saved on the page. */
@@ -258,6 +445,61 @@ uiResolver.define('publishFinding', async ({ payload, context }) => panelPublish
 uiResolver.define('classifyWithGraph', async ({ payload, context }) => panelClassifyWithGraph({ context, answers: payload?.answers }));
 uiResolver.define('withdrawFinding', async ({ context }) => panelWithdrawFinding({ context }));
 
+// "Verify decision log": the hash chain, and whether what is saved on the item now is the last recorded decision.
+uiResolver.define('verifyDecisions', async ({ context }) => {
+  try {
+    const key = context?.extension?.issue?.key;
+    const pageId = context?.extension?.content?.id;
+    if (key) {
+      const issue = await readIssue(key);
+      const [saved, log] = await Promise.all([readSavedResult(key), readDecisions('issue', issue.id)]);
+      return { ok: true, ...verifyDecisions(log, saved, textHash(issue.text)) };
+    }
+    if (pageId) {
+      const page = await readPage(pageId);
+      const [saved, log] = await Promise.all([readSavedPageResult(pageId), readDecisions('page', String(pageId))]);
+      return { ok: true, ...verifyDecisions(log, saved, textHash(page.text)) };
+    }
+    throw new ActPathError('Open a work item or page to verify its decision log.', 400);
+  } catch (error) { return panelFailure(error); }
+});
+
 export const resolver = uiResolver.getDefinitions();
+
+/** Web trigger that serves an evidence export by its token. */
+export async function evidenceDownload(request) {
+  return serveExport(request);
+}
+
+/**
+ * Workflow validator (jira:workflowValidator): a HIGH-RISK or PROHIBITED work item may not take the transitions an
+ * admin adds this to until a person (by default not its reporter or whoever saved the result) has reviewed the
+ * saved result, and the description has not changed since. Items without a saved result always pass.
+ */
+export async function validateTransition(event) {
+  const key = event?.issue?.key;
+  if (!key) return { result: true };
+  try {
+    const app = api.asApp();
+    const read = async (path) => { const r = await app.requestJira(path, { headers: { Accept: 'application/json' } }); return r.status === 404 ? null : r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)); };
+    const [savedProp, issue, settings] = await Promise.all([
+      read(route`/rest/api/3/issue/${key}/properties/${PROPERTY_KEY}`),
+      read(route`/rest/api/3/issue/${key}?fields=summary,description`),
+      readSettings(kvs),
+    ]);
+    const saved = savedProp?.value ?? null;
+    if (!saved?.riskLabel) return { result: true };
+    const review = await readReview(key, reviewRequest(true));
+    const currentHash = fingerprint(describe(issue?.fields?.summary ?? '', adfToText(issue?.fields?.description)));
+    return gateDecision({ saved, review, currentHash, settings, issueKey: key });
+  } catch (error) {
+    // Fail open on a read failure: a Jira or storage hiccup must not lock every transition on the site.
+    console.error('ActPath workflow gate could not read the work item', key, error?.message);
+    return { result: true };
+  }
+}
+
+// Edit triggers: mark a saved result stale when the text it was for changes, and re-check the new text.
+export { onIssueUpdated, onPageUpdated } from './freshness.js';
 
 export { classifyJiraIssueWithContext, publishFindingToGraph, onConnectionChange as twgOnConnectionChange } from './twg/index.js';

@@ -15,7 +15,7 @@ for (const c of cases) {
   try {
     const res = await fetch(`${base}/api/forge/classify`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { ...(process.env.ACTPATH_API_KEY ? { 'X-ActPath-Key': process.env.ACTPATH_API_KEY } : {}), 'content-type': 'application/json' },
       body: JSON.stringify({ description: c.description, title: c.title, ...(c.answers ? { answers: c.answers } : {}) }),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);

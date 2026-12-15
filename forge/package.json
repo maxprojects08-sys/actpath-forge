@@ -6,7 +6,9 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
+    "build:measured": "node scripts/build-measured.mjs",
     "test": "node --test --experimental-test-module-mocks \"test/**/*.test.js\"",
+    "test:ui": "playwright test -c test-ui",
     "lint": "forge lint",
     "check:ui": "tsc -p tsconfig.ui.json",
     "deploy": "./scripts/deploy.sh",
@@ -22,7 +24,9 @@
     "react": "^18.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@forge/manifest": "^13.10.0",
+    "@playwright/test": "^1.66.0",
     "esbuild": "^0.28.2",
     "react-dom": "^18.3.1",
     "typescript": "^5.9.3",

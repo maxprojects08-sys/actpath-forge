@@ -19,6 +19,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from actpath.api_models import AuditProfilePayload
+from actpath.presentation import official_article_url
 from actpath.intake import apply_intent_matcher, needs_one_more_fact, suggest_analysis_facts
 
 router = APIRouter()
@@ -42,7 +43,7 @@ ANSWERABLE_FACTS = (
 PROFILE_FACTS = ("annex_iii_areas",) + ANSWERABLE_FACTS
 
 ROLE_OPTIONS = [
-    {"value": "provider", "label": "We build it or sell it", "facts": {"role": "provider"}},
+    {"value": "provider", "label": "We build it, or have it built, under our name", "facts": {"role": "provider"}},
     {"value": "deployer", "label": "We use an AI built by someone else", "facts": {"role": "deployer"}},
     {"value": "gpai_provider", "label": "We provide the general-purpose AI model itself",
      "facts": {"role": "provider", "provides_gpai_model": True}},
@@ -51,6 +52,208 @@ YES_NO = [
     {"value": "yes", "label": "Yes", "facts": {"human_final_decision": True}},
     {"value": "no", "label": "No", "facts": {"human_final_decision": False}},
 ]
+
+
+# Article 2 scope exclusions. A text that hints at one gets a confirming question; only a "yes" takes the system out
+# of scope, so a stray word ("defence lawyer", "research team") never removes duties on its own.
+SCOPE_EXCLUSIONS = {
+    "2(3)": {
+        "signal": re.compile(r"\b(?:military|armed forces|national security|ministry of defen[cs]e|defen[cs]e (?:ministry|forces|purposes|sector))\b"),
+        "question": "Is the AI system placed on the market, put into service or used only for military, defence or national security purposes?",
+        "why": ("Article 2(3): the AI Act does not apply to AI systems placed on the market, put into service or used exclusively "
+                "for military, defence or national security purposes. If the system is also used for other purposes, such as "
+                "civilian or law enforcement use, the AI Act applies to that use."),
+        "plain": "Outside the AI Act: exclusively military, defence or national security use (Article 2(3))",
+    },
+    "2(6)": {
+        "signal": re.compile(r"\b(?:purely|solely|only|exclusively)\s+(?:for\s+|used\s+for\s+)?(?:scientific\s+)?research\b|\bscientific research and development\b|\bnever placed on the market\b"),
+        "question": "Is the AI system developed and put into service only for scientific research and development?",
+        "why": ("Article 2(6): the AI Act does not apply to AI systems or models, including their output, specifically developed "
+                "and put into service for the sole purpose of scientific research and development. It applies once the system "
+                "is placed on the market or used for another purpose."),
+        "plain": "Outside the AI Act: sole purpose of scientific research and development (Article 2(6))",
+    },
+    "2(10)": {
+        "signal": re.compile(r"\bpersonal,?\s+non-professional\b|\bpurely personal\b|\b(?:my|our) own family\b|\bas a private person\b|\bfor (?:my|our) (?:own )?(?:personal|private) use\b"),
+        "question": "Do you use the AI only as a private person, in a purely personal, non-professional activity?",
+        "why": ("Article 2(10): the AI Act's obligations do not apply to deployers who are natural persons using AI systems in "
+                "a purely personal, non-professional activity. The provider of the system still has its own duties."),
+        "plain": "Outside the AI Act for you: purely personal, non-professional use (Article 2(10))",
+        "deployer_only": True,
+    },
+}
+
+
+def scope_signal(text: str, role: str | None) -> str | None:
+    lowered = text.lower()
+    for article, rule in SCOPE_EXCLUSIONS.items():
+        if rule.get("deployer_only") and role == "provider":
+            continue
+        if rule["signal"].search(lowered):
+            return article
+    return None
+
+
+def scope_question(article: str) -> dict[str, Any]:
+    return {"id": "scope_exclusion", "question": SCOPE_EXCLUSIONS[article]["question"], "options": [
+        {"value": "yes", "label": "Yes, only for that", "facts": {"scope_exclusion": article}},
+        {"value": "no", "label": "No, also for other purposes", "facts": {"scope_exclusion": "none"}},
+    ]}
+
+
+def out_of_scope(article: str, title: str, role: str | None) -> dict[str, Any]:
+    rule = SCOPE_EXCLUSIONS[article]
+    url = official_article_url("Article 2")
+    return {
+        "status": "classified",
+        "system": {"title": title, "role": role, "annex_iii_points": [], "understood": []},
+        "question": None,
+        "verdict": {"label": "OUT OF SCOPE", "plain_label": rule["plain"], "why": rule["why"],
+                    "legal_basis": [f"Article {article}"], "verified": True},
+        "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None, "omnibus_changes": 0,
+        "candidate_uses": [], "citations": [{"article": f"Article {article}", "eurlex_url": url}],
+        "provenance": None, "disclaimer": DISCLAIMER, "web_app_url": WEB_APP_URL,
+    }
+
+
+# ---- "No AI model is used": the text says the system is not AI (Article 3(1), recital 12) -------------------------
+
+_AI_WORDS = r"(?:ai|a\.i\.|artificial intelligence|machine[- ]learning|ml|deep learning|neural networks?|llms?|large language models?)"
+NO_AI_SIGNAL = re.compile(
+    rf"\bno\s+(?:{_AI_WORDS}\s+)?(?:models?|algorithms?)\s+(?:is|are|was|were)\s+(?:used|involved)\b"
+    rf"|\bno\s+{_AI_WORDS}\b(?!\s+(?:act|literacy|regulation|office))"
+    rf"|\b(?:does|do|did|will)\s*(?:not|n't)\s+(?:use|involve|rely on|contain|include)\s+(?:any\s+)?(?:an?\s+)?{_AI_WORDS}\b"
+    rf"|\bwithout\s+(?:any\s+|using\s+)?{_AI_WORDS}\b"
+    rf"|\bnot\s+(?:an?\s+)?ai(?:\s+system|-based|\s+based|\s+tool)?\b"
+    rf"|\bnon-ai\b"
+    rf"|\brules?\s+(?:defined|written|set)\s+(?:only|solely|entirely)\s+by\s+(?:people|humans|us|our team|staff)\b",
+    re.IGNORECASE)
+NO_AI_QUESTION = {
+    "id": "ai_system",
+    "question": ("Your text says no AI is used. Does the system infer from its input how to produce predictions, "
+                 "content, recommendations or decisions, for example by machine learning or by reasoning from encoded "
+                 "knowledge (Article 3(1))? Software that only runs rules written by people is not an AI system."),
+    "article": "Article 3(1)",
+    "options": [
+        {"value": "yes", "label": "Yes, it learns or infers (it is AI)", "facts": {"ai_system": "yes"}},
+        {"value": "no", "label": "No, it only runs rules people wrote", "facts": {"ai_system": "no"}},
+    ],
+}
+NOT_AI_WHY = (
+    "Article 3(1) defines an AI system as a machine-based system that infers from the input it receives how to generate "
+    "outputs such as predictions, content, recommendations or decisions. Recital 12 says the definition does not cover "
+    "systems based on rules defined solely by natural persons to automatically execute operations. On your answer this "
+    "system is not an AI system, so the AI Act does not apply to it. If it later uses machine learning or other "
+    "inference, check it again.")
+
+
+def no_ai_signal(text: str) -> str | None:
+    found = NO_AI_SIGNAL.search(text or "")
+    return found.group(0) if found else None
+
+
+def not_an_ai_system(title: str, role: str | None) -> dict[str, Any]:
+    return {
+        "status": "classified",
+        "system": {"title": title, "role": role, "annex_iii_points": [], "understood": []},
+        "question": None,
+        "verdict": {"label": "OUT OF SCOPE", "plain_label": "Outside the AI Act: not an AI system (Article 3(1))",
+                    "why": NOT_AI_WHY, "legal_basis": ["Article 3(1)", "Recital 12"], "verified": True},
+        "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None, "omnibus_changes": 0,
+        "candidate_uses": [], "citations": [{"article": "Article 3(1)", "eurlex_url": official_article_url("Article 3")}],
+        "provenance": None, "disclaimer": DISCLAIMER, "web_app_url": WEB_APP_URL,
+    }
+
+
+# ---- Removed, declined, hypothetical or quoted: the text may not describe a real AI system ------------------------
+
+NOT_REAL_SIGNAL = re.compile(
+    r"\b(?:was|were|has been|have been|got)\s+(?:removed|switched off|turned off|shut down|deleted|decommissioned|retired|discontinued)\b"
+    r"|\bremoved in v\d|\bno longer (?:used|in use|running|active)\b"
+    r"|\bdecided\s+not\s+to\s+(?:build|use|buy|deploy|develop)\b|\b(?:will|would|shall)\s*(?:not|n't)\s+(?:build|buy|deploy|develop)\b"
+    r"|\bwe\s+declined\b|\bdeclined\s+the\s+(?:offer|pitch|proposal)\b"
+    r"|\bnothing\s+is\s+(?:being\s+)?(?:built|deployed|planned|developed)\b|\bnot\s+a\s+real\s+(?:project|system|product|tool)\b"
+    r"|\bdiscussion\s+only\b|\bhypothetical\b|\bwhat\s+would\s+happen\s+if\b|\bwhat\s+if\s+(?:our|we|a|the)\b|\bcould\s+we\s+(?:ever\s+)?use\b"
+    r"|\bno\s+(?:ai\s+)?projects?\s+(?:are|is)\s+planned\b|\blol\b|\bjok(?:e|ing)\b"
+    r"|\b(?:the\s+)?(?:eu\s+)?ai\s+act\s+(?:says|states|prohibits|bans|requires|lists)\b|\bsummari[sz]es\s+the\s+(?:rule|law|regulation|act)\b"
+    r"|\ba\s+customer\s+(?:wrote|said|complained)\b|\bvendor\s+pitch\b|\bpitch\s+quoted\b",
+    re.IGNORECASE)
+NOT_REAL_QUESTION = {
+    "id": "real_system",
+    "question": ("Your text reads as if no AI system is in use here: it was removed, declined, is hypothetical, or the "
+                 "text only discusses AI or quotes someone. Is there an AI system that you use, build or plan to build?"),
+    "article": "Article 2(1)",
+    "options": [
+        {"value": "yes", "label": "Yes, we use, build or plan one", "facts": {"real_system": "yes"}},
+        {"value": "no", "label": "No, nothing is used or planned", "facts": {"real_system": "no"}},
+    ],
+}
+NOT_REAL_WHY = (
+    "Article 2(1) applies the AI Act to AI systems that are placed on the market, put into service or used. On your answer "
+    "no AI system is used, built or planned here, so there is nothing to classify. Check again if that changes.")
+
+# A prohibited or biometric practice the text denies ("not facial recognition", "does not perform remote biometric
+# identification", "the emotion recognition feature was removed") must not count as one. The clause is masked before
+# the rules read the text; the user's own words are still quoted unchanged.
+_PRACTICE = (r"(?:emotion\s+(?:recognition|detection)|facial\s+recognition|face\s+recognition|biometric\s+\w+|"
+             r"remote\s+biometric\s+identification|social\s+scoring|predictive\s+policing|untargeted\s+scraping)")
+_NEGATED_PRACTICE = re.compile(
+    rf"\b(?:not|no|never|without|nor|doesn't|don't|isn't)\b[^,.;:!?]{{0,60}}?{_PRACTICE}[^,.;:!?]*"
+    rf"|[^.;!?]*{_PRACTICE}[^.;!?]*\b(?:was|were|has been|have been)\s+(?:removed|switched off|turned off|deleted|dropped|discontinued)\b[^.;!?]*",
+    re.IGNORECASE)
+
+
+def not_real_signal(text: str) -> str | None:
+    found = NOT_REAL_SIGNAL.search(text or "")
+    return found.group(0) if found else None
+
+
+def mask_denied_practices(text: str) -> str:
+    return _NEGATED_PRACTICE.sub(" ", text or "")
+
+
+def nothing_to_classify(title: str, role: str | None) -> dict[str, Any]:
+    return {
+        "status": "classified",
+        "system": {"title": title, "role": role, "annex_iii_points": [], "understood": []},
+        "question": None,
+        "verdict": {"label": "OUT OF SCOPE", "plain_label": "Nothing to classify: no AI system is used, built or planned",
+                    "why": NOT_REAL_WHY, "legal_basis": ["Article 2(1)"], "verified": True},
+        "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None, "omnibus_changes": 0,
+        "candidate_uses": [], "citations": [{"article": "Article 2(1)", "eurlex_url": official_article_url("Article 2")}],
+        "provenance": None, "disclaimer": DISCLAIMER, "web_app_url": WEB_APP_URL,
+    }
+
+
+# Annex I Section B: vehicles, aviation, rail and marine equipment are regulated through their own type-approval laws.
+_SECTION_B = re.compile(
+    r"\b(?:cars?|vehicles?|trucks?|lorr(?:y|ies)|buses|coaches|motorcycles?|tractors?|trailers?|aircraft|aeroplanes?|"
+    r"airplanes?|drones?|unmanned aircraft|helicopters?|(?:passenger|freight|high-speed) trains?|railways?|rail systems?|"
+    r"rolling stock|locomotives?|trams?|ships?|vessels?|"
+    r"marine equipment|self-driving|autonomous driving|driver assistance)\b")
+SECTION_B_WHY = (
+    "Article 2(2): for high-risk AI in products covered by the Union harmonisation legislation listed in Section B of "
+    "Annex I (such as motor vehicles, agricultural vehicles, civil aviation, rail and marine equipment), only Article "
+    "6(1), Article 60a and Articles 102 to 112 of the AI Act apply. The high-risk requirements reach these products "
+    "through the sector's own type-approval rules, which Articles 102 to 110 amend, so the AI Act duties are not listed "
+    "here. Check the type-approval rules for your product.")
+
+
+def section_b(result: dict[str, Any], text: str) -> dict[str, Any]:
+    """Article 2(2): an Annex I high-risk result for a Section B product carries no direct AI Act duties."""
+    verdict = result.get("verdict") or {}
+    lowered = text.lower()
+    # "Annex I" must not match inside "Annex III" (an Annex III verdict is never a Section B product).
+    if not re.search(r"\bAnnex I\b", str(verdict.get("plain_label", ""))) or not _SECTION_B.search(lowered) or re.search(r"\btoys?\b", lowered):
+        return result
+    article = "Article 2(2)"
+    return {
+        **result,
+        "verdict": {**verdict, "plain_label": "High-risk product AI regulated through sector type-approval law (Article 2(2) and Annex I, Section B)",
+                    "why": SECTION_B_WHY, "legal_basis": [article, "Article 6(1)", "Annex I, Section B", "Articles 102 to 112"]},
+        "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None,
+        "citations": [{"article": article, "eurlex_url": official_article_url(article)}],
+    }
 
 
 class ForgeClassifyRequest(BaseModel):
@@ -62,6 +265,8 @@ class ForgeClassifyRequest(BaseModel):
     annex_iii_points: list[str] | None = Field(default=None, max_length=10)
     answers: dict[str, Any] = Field(default_factory=dict, max_length=40)
     as_of: date | None = None
+    # The compliance plan needs every duty; panels and the agent get the first MAX_DUTIES.
+    all_duties: bool = False
 
     @field_validator("answers")
     @classmethod
@@ -90,12 +295,62 @@ def _understood(facts: dict[str, Any]) -> list[dict[str, str]]:
             topic = next((t for t in facts.get("topics") or [] if t.get("id") == key[6:]), None)
             label = str(topic["label"]) if topic else key[6:].replace("_", " ")
         elif key == "role":
-            label = {"provider": "You build or provide the AI", "deployer": "You use an AI built by someone else"}.get(
+            label = {"provider": "You build the AI, or have it built, under your name", "deployer": "You use an AI built by someone else"}.get(
                 str(facts.get("role")), "Role")
         else:
             label = key.replace("_", " ")
         out.append({"fact": label, "phrase": phrase})
     return out[:8]
+
+
+_PRACTICE_ARTICLE = {
+    "manipulation_or_deception": "Article 5(1)(a)", "exploitation_of_vulnerability": "Article 5(1)(b)",
+    "social_scoring": "Article 5(1)(c)", "predictive_crime_risk": "Article 5(1)(d)", "untargeted_facial_scraping": "Article 5(1)(e)",
+    "emotion_workplace_or_school": "Article 5(1)(f)", "sensitive_biometric_inference": "Article 5(1)(g)",
+    "real_time_remote_biometric": "Article 5(1)(h)",
+}
+_FLAG_PROVISION = {
+    "annex_i_product": "Article 6(1) and Annex I", "direct_human_interaction": "Article 50(1)",
+    "generates_synthetic_content": "Article 50(2)", "emotion_recognition": "Article 50(3)",
+    "biometric_categorisation": "Article 50(3)", "provides_gpai_model": "Article 53 (general-purpose AI model)",
+}
+
+
+def quote(description: str, phrase: str, around: int = 2) -> str | None:
+    """The user's own words around a matched phrase, as written (case kept), a couple of words either side."""
+    found = re.search(re.escape(phrase), description, re.IGNORECASE) if phrase else None
+    if not found:
+        return None
+    words = list(re.finditer(r"\S+", description))
+    first = next((i for i, w in enumerate(words) if w.end() > found.start()), 0)
+    last = next((i for i, w in enumerate(words) if w.end() >= found.end()), len(words) - 1)
+    lo, hi = max(0, first - around), min(len(words) - 1, last + around)
+    text = description[words[lo].start():words[hi].end()].strip(" ,;:()\"'")
+    return re.sub(r"[.!?]+$", "", text)
+
+
+def triggers(facts: dict[str, Any], payload: AuditProfilePayload, description: str) -> list[dict[str, str]]:
+    """Which words in the text led to each decisive provision: Article 5 practices, Annex III and I, Article 50, GPAI.
+    Only provisions the final profile still holds are listed, so an answered question never leaves a stale quote."""
+    out: list[dict[str, str]] = []
+    for key, reason in (facts.get("fact_reasons") or {}).items():
+        phrase = str(reason).removeprefix("Matched phrase: ").strip()
+        provision = None
+        if key.startswith("Annex III ") and key.removeprefix("Annex III ") in (payload.annex_iii_points or []):
+            provision = f"Annex III point {key.removeprefix('Annex III ')}"
+        elif key.startswith("Article 5: ") and key.removeprefix("Article 5: ") in (payload.possible_prohibited_practices or []):
+            provision = _PRACTICE_ARTICLE.get(key.removeprefix("Article 5: "), "Article 5")
+        elif key in _FLAG_PROVISION and getattr(payload, key, False) is True:
+            provision = _FLAG_PROVISION[key]
+        words = quote(description, phrase) if provision else None
+        if provision and words and all(t["provision"] != provision for t in out):
+            out.append({"quote": words, "phrase": phrase, "provision": provision})
+    order = ("Article 5", "Annex III", "Article 6(1)", "Article 50", "Article 53")
+
+    def rank(t: dict) -> int:
+        return next((i for i, p in enumerate(order) if t["provision"].startswith(p)), 9)
+
+    return sorted(out, key=rank)[:5]
 
 
 def _candidate_uses(facts: dict[str, Any]) -> list[dict[str, Any]]:
@@ -223,8 +478,35 @@ def decisive_first(legal_basis: list[str]) -> list[str]:
     return sorted(legal_basis, key=lambda entry: 0 if _DECISIVE.search(str(entry)) else 1)
 
 
+# Article 5(1) point per prohibited practice the profile names.
+_PRACTICE_POINT = {
+    "manipulation_or_deception": "a", "exploitation_of_vulnerability": "b", "social_scoring": "c",
+    "predictive_crime_risk": "d", "untargeted_facial_scraping": "e", "emotion_workplace_or_school": "f",
+    "sensitive_biometric_inference": "g", "real_time_remote_biometric": "h",
+}
+_ART5_POINT = re.compile(r"^Article 5\(1\)(?:\(([a-h])\)|, point ([a-h]))")
+_ANNEX_III_POINT = re.compile(r"^Annex III, point (\d+(?:\([a-z]\))?)$")
+
+
+def relevant_basis(legal_basis: list[str], payload: AuditProfilePayload) -> list[str]:
+    """The graph paths also pass through neighbouring provisions. Keep only the Article 5 points of the practices the
+    profile names and the Annex III points it confirmed, so an agent quoting the first entries cites the right ones."""
+    letters = {_PRACTICE_POINT[p] for p in payload.possible_prohibited_practices or [] if p in _PRACTICE_POINT}
+    points = set(payload.annex_iii_points or [])
+    kept = []
+    for entry in legal_basis:
+        art5 = _ART5_POINT.match(str(entry))
+        if art5 and letters and (art5.group(1) or art5.group(2)) not in letters:
+            continue
+        annex = _ANNEX_III_POINT.match(str(entry))
+        if annex and points and annex.group(1) not in points:
+            continue
+        kept.append(entry)
+    return kept
+
+
 def compact(screen: dict[str, Any], payload: AuditProfilePayload, facts: dict[str, Any],
-            point_titles: dict[str, dict[str, str]]) -> dict[str, Any]:
+            point_titles: dict[str, dict[str, str]], max_duties: int | None = MAX_DUTIES) -> dict[str, Any]:
     verdict = screen.get("verdict")
     duties = screen.get("duties") or []
     citations: dict[str, str | None] = {}
@@ -246,14 +528,15 @@ def compact(screen: dict[str, Any], payload: AuditProfilePayload, facts: dict[st
             "label": verdict["label"],
             "plain_label": verdict["plain_label"],
             "why": verdict["why"],
-            "legal_basis": decisive_first(verdict.get("legal_basis") or [])[:8],
+            "legal_basis": decisive_first(relevant_basis(verdict.get("legal_basis") or [], payload))[:8],
+            "triggers": triggers(facts, payload, payload.system_description),
             "verified": bool(verdict.get("verified")),
         } if verdict else None,
         "duties": [{
             "id": d["id"], "title": d["plain_title"], "summary": d["plain_summary"], "article": d["article"],
             "eurlex_url": d.get("eurlex_url"), "applies_from": d.get("applies_from"),
             "in_force": bool(d.get("in_force_on_as_of")), "verified": bool(d.get("verified")),
-        } for d in duties[:MAX_DUTIES]],
+        } for d in duties[:max_duties]],
         "duty_count": len(duties),
         # Every duty id, also those cut from "duties", so the what-if tool can diff complete sets.
         "duty_ids": [str(d["id"]) for d in duties],
@@ -261,6 +544,9 @@ def compact(screen: dict[str, Any], payload: AuditProfilePayload, facts: dict[st
             "date": upcoming[0]["date"], "days": upcoming[0]["countdown_days"],
             "duty_count": len(upcoming[0]["duty_ids"]),
         } if upcoming else None,
+        # Every date on which duties apply (also for duties cut from "duties"), for the register's law timeline.
+        "deadlines": [{"date": g["date"], "duty_count": len(g.get("duty_ids") or [])}
+                      for g in screen.get("duties_by_deadline") or [] if g.get("date")],
         "omnibus_changes": len(screen.get("omnibus_changes") or []),
         "candidate_uses": [] if payload.annex_iii_points else _candidate_uses(facts),
         "citations": [{"article": a, "eurlex_url": u} for a, u in list(citations.items())[:12]],
@@ -277,6 +563,100 @@ def compact(screen: dict[str, Any], payload: AuditProfilePayload, facts: dict[st
     }
 
 
+# ---- "What would take it out of high-risk?": the Article 6(3) route, read from the graph --------------------------
+
+ARTICLE_6_3_TASKS = ("narrow_procedural", "improve_human_work", "pattern_detection", "preparatory")
+ARTICLE_6_3_NODES = ["text_art_6_par_3", "text_art_6_par_4", "text_art_49_par_2", "profiling_natural_persons",
+                     *(f"exception_{code}" for code in ARTICLE_6_3_TASKS)]
+ARTICLE_6_3_CAVEAT = (
+    "Article 6(3) is a narrow exception for Annex III systems. Only the provider can rely on it: it must assess the "
+    "system, document that assessment before placing it on the market or putting it into service (Article 6(4)) and "
+    "register the system in the EU database (Article 49(2)). A market surveillance authority can review the "
+    "classification (Article 80). This is a hypothetical check, not a finding that the exception applies. "
+    "Legal information, not legal advice."
+)
+
+
+# Ranking, scoring or assessing people is profiling (GDPR Article 4(4)): the intake only sets the fact on explicit
+# wording, so the guide also reads it here and treats the route as closed rather than suggest an exception.
+_PROFILING_VERB = (r"\b(?:rank\w*|scor\w*|rate[sd]?|rating|evaluat\w*|assess\w*|predict\w*|profil\w*|shortlist\w*|"
+                   r"filter\w*|select\w*|match\w*|recommend\w*|monitor\w*|track\w*)")
+_PERSON = (r"\b(?:applicants?|candidates?|people|persons?|students?|pupils?|learners?|employees?|workers?|staff|"
+           r"customers?|borrowers?|tenants?|patients?|individuals?|citizens?|claimants?|beneficiaries|drivers?|"
+           r"job seekers?|CVs?|résumés?|resumes?)\b")
+_PROFILING = re.compile(rf"{_PROFILING_VERB}(?:\W+\w+){{0,5}}?\W+{_PERSON}|{_PERSON}(?:\W+\w+){{0,3}}?\W+(?:are|is|get|gets)\W+{_PROFILING_VERB}",
+                        re.IGNORECASE)
+
+
+def profiling_words(description: str) -> str | None:
+    found = _PROFILING.search(description or "")
+    return quote(description, found.group(0), around=0) if found else None
+
+
+def article_6_3_guide(result: dict[str, Any], payload: AuditProfilePayload) -> dict[str, Any] | None:
+    """Whether the Article 6(3) route is open for this high-risk result, and why not when it is closed."""
+    verdict = result.get("verdict") or {}
+    if result.get("status") != "classified" or verdict.get("label") != "HIGH-RISK" or not payload.annex_iii_points:
+        return None
+    blocked = None
+    words = profiling_words(payload.system_description)
+    if payload.profiles_natural_persons or words:
+        blocked = "profiling"
+    elif payload.annex_i_product and not payload.annex_i_non_safety_only_use:
+        blocked = "annex_i"
+    return {"open": blocked is None, "blocked_by": blocked, "role": payload.role, "profiling_quote": words}
+
+
+def fill_article_6_3(guide: dict[str, Any], nodes: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """The Article 6(3) test, its four tasks and what using it costs, all quoted from the graph."""
+    def node(node_id: str) -> dict[str, Any]:
+        return nodes.get(node_id) or {}
+
+    test = node("text_art_6_par_3")
+    out: dict[str, Any] = {
+        **guide,
+        "test": test.get("summary"),
+        "url": test.get("url"),
+        "tasks": [],
+        "if_used": [
+            {"article": "Article 6(4)", "text": node("text_art_6_par_4").get("summary"), "url": node("text_art_6_par_4").get("url")},
+            {"article": "Article 49(2)", "text": node("text_art_49_par_2").get("summary"), "url": node("text_art_49_par_2").get("url")},
+        ],
+        "caveat": ARTICLE_6_3_CAVEAT,
+    }
+    if guide["blocked_by"] == "profiling":
+        said = f' ("{guide["profiling_quote"]}")' if guide.get("profiling_quote") else ""
+        out["why_closed"] = (f"{node('profiling_natural_persons').get('summary') or 'Profiling of natural persons is always high-risk.'} "
+                             f"The description says the system evaluates people{said}. Evaluating people's "
+                             "personal aspects, such as ranking or scoring them, is profiling, so the exception cannot "
+                             "apply while the system does that. If it does not evaluate people, describe what it does "
+                             "more precisely and check again.")
+    elif guide["blocked_by"] == "annex_i":
+        out["why_closed"] = ("The system is also high-risk as an Annex I product (Article 6(1)). Article 6(3) only covers "
+                             "the Annex III route, so the product route still applies.")
+    if guide["open"]:
+        for code in ARTICLE_6_3_TASKS:
+            task = node(f"exception_{code}")
+            if not task:
+                continue
+            out["tasks"].append({
+                "code": code,
+                "article": task.get("article"),
+                "title": task.get("title"),
+                "summary": task.get("summary"),
+                # For compare-what-if: the same system, limited to this task, with no significant risk of harm, no
+                # material influence on the decision (a person decides), and no profiling.
+                "change": {"exception_task_codes": [code], "exception_no_significant_risk": True,
+                           "exception_no_material_influence": True, "human_final_decision": True,
+                           "profiles_natural_persons": False},
+            })
+    if guide["role"] == "deployer":
+        out["deployer_note"] = ("Only the provider can classify its system as not high-risk under Article 6(3). As a "
+                                "deployer, ask the provider whether it registered the system under Article 49(2).")
+    out.pop("profiling_quote", None)
+    return out
+
+
 @router.post("/api/forge/classify")
 def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
     # Imported lazily to avoid a circular import with api.index, which includes this router.
@@ -285,9 +665,44 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
 
     database, _ = legal_graph_snapshot()
     text = "\n".join(part for part in (request.title, request.description) if part)
-    rule_facts = suggest_analysis_facts(text, database)
+    scope = request.answers.get("scope_exclusion")
+    is_ai = request.answers.get("ai_system")
+    is_real = request.answers.get("real_system")
+    if scope is not None or is_ai is not None or is_real is not None:
+        request = request.model_copy(update={"answers": {k: v for k, v in request.answers.items()
+                                                         if k not in ("scope_exclusion", "ai_system", "real_system")}})
+    role_hint = request.role or request.answers.get("role")
+    title = (request.title or request.description.strip().split("\n")[0].split(".")[0])[:80] or "AI system"
+    # The text says no AI is used: ask rather than classify it as AI, and never downgrade on the wording alone.
+    if is_ai in ("no", False):
+        return not_an_ai_system(title, role_hint)
+    if is_real in ("no", False):
+        return nothing_to_classify(title, role_hint)
+    first_question = (NO_AI_QUESTION if is_ai is None and no_ai_signal(text)
+                      else NOT_REAL_QUESTION if is_real is None and not_real_signal(text) else None)
+    if first_question is not None:
+        return {
+            "status": "needs_input",
+            "system": {"title": title, "role": role_hint, "annex_iii_points": [], "understood": []},
+            "question": first_question,
+            "verdict": None, "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None, "omnibus_changes": 0,
+            "candidate_uses": [], "citations": [], "provenance": None, "disclaimer": DISCLAIMER, "web_app_url": WEB_APP_URL,
+        }
+    if scope in SCOPE_EXCLUSIONS and not (SCOPE_EXCLUSIONS[scope].get("deployer_only") and role_hint == "provider"):
+        return out_of_scope(scope, title, role_hint)
+    signal = scope_signal(text, role_hint) if scope is None else None
+    if signal:
+        return {
+            "status": "needs_input",
+            "system": {"title": title, "role": role_hint, "annex_iii_points": [], "understood": []},
+            "question": scope_question(signal),
+            "verdict": None, "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None, "omnibus_changes": 0,
+            "candidate_uses": [], "citations": [], "provenance": None, "disclaimer": DISCLAIMER, "web_app_url": WEB_APP_URL,
+        }
+    read = mask_denied_practices(text)
+    rule_facts = suggest_analysis_facts(read, database)
     rule_points = {str(code) for code in rule_facts.get("annex_iii_points") or []}
-    facts = apply_intent_matcher(copy.deepcopy(rule_facts), text)
+    facts = apply_intent_matcher(copy.deepcopy(rule_facts), read)
     payload, screen_facts = build_profile(request, facts, rule_points)
 
     missing = needs_one_more_fact(screen_facts)
@@ -300,7 +715,7 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
                        "annex_iii_points": [{"point_code": c} for c in payload.annex_iii_points],
                        "understood": _understood(facts)},
             "question": _question(missing, facts),
-            "verdict": None, "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None, "omnibus_changes": 0,
+            "verdict": None, "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None, "deadlines": [], "omnibus_changes": 0,
             "candidate_uses": _candidate_uses(facts), "citations": [], "provenance": None,
             "disclaimer": DISCLAIMER, "web_app_url": WEB_APP_URL,
         }
@@ -317,4 +732,15 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
         for row in rows:
             item = dict(row)
             point_titles[str(item["code"])] = {"title": str(item["title"]), "area": str(item["area"] or "")}
-    return compact(screen, payload, facts, point_titles)
+    limit = None if request.all_duties else MAX_DUTIES
+    result = section_b(compact(screen, payload, facts, point_titles, limit), text)
+    guide = article_6_3_guide(result, payload)
+    if guide is not None:
+        with read_connection(database) as connection:
+            rows = connection.execute(
+                "MATCH (n:LegalNode) WHERE n.id IN $ids RETURN n.id AS id, n.title AS title, n.summary AS summary, "
+                "n.article AS article, n.source_url AS url",
+                {"ids": ARTICLE_6_3_NODES},
+            ).fetchall()
+        result["article_6_3"] = fill_article_6_3(guide, {str(dict(r)["id"]): dict(r) for r in rows})
+    return result

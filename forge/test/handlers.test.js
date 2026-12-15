@@ -105,8 +105,9 @@ test('saveResult writes the property, swaps the aiact label and comments', async
   const issue = await readIssue('AI-7');
   calls.length = 0;
   const saved = await saveResult(issue, classified(), { role: 'deployer' });
-  assert.deepEqual(saved, { issueKey: 'AI-7', label: 'aiact-high-risk', property: saved.property, commentId: '10001' });
-  const [property, labels, comment] = calls;
+  assert.deepEqual(saved, { issueKey: 'AI-7', label: 'aiact-high-risk', property: saved.property, commentId: '10001', decision: null });
+  const [review, property, labels, comment] = calls;
+  assert.match(review.path, /properties\/actpath-review$/);
   assert.equal(property.body.riskLabel, 'HIGH-RISK');
   assert.equal(property.body.nextDeadline, '2027-12-02');
   assert.deepEqual(labels.body, { update: { labels: [{ remove: 'aiact-minimal' }, { add: 'aiact-high-risk' }] } });
@@ -126,7 +127,9 @@ test('saveResult skips the label update when the label is already right', async 
   jiraRoutes['PUT /rest/api/3/issue/AI-7/properties/actpath-classification'] = () => reply(200, {});
   jiraRoutes['POST /rest/api/3/issue/AI-7/comment'] = () => reply(201, { id: '1' });
   await saveResult({ key: 'AI-7', labels: ['aiact-high-risk'] }, classified(), {});
-  assert.deepEqual(calls.map((c) => c.method), ['PUT', 'POST']);
+  // GET: the review record, so the searchable review state (aiActReview) is right after a re-save.
+  assert.deepEqual(calls.map((c) => c.method), ['GET', 'PUT', 'POST']);
+  assert.equal(calls[1].body.reviewState, 'needed');
 });
 
 test('saveResult refuses an unanswered classification', async () => {
@@ -144,7 +147,7 @@ test('listClassified builds safe JQL and counts by risk', async () => {
   assert.equal(out.jql, 'aiActRisk IS NOT EMPTY AND project = "AI" AND aiActRisk = "HIGH-RISK" ORDER BY aiActNextDeadline ASC, updated DESC');
   assert.deepEqual(out.counts, { 'HIGH-RISK': 2, unknown: 1 });
   assert.equal(out.issues[0].nextDeadline, '2027-12-02');
-  assert.deepEqual(calls[0].body.properties, ['actpath-classification']);
+  assert.deepEqual(calls[0].body.properties, ['actpath-classification', 'actpath-review']);
   await assert.rejects(listClassified({ projectKey: 'AI" OR 1=1' }), /not a Jira project key/);
   await assert.rejects(listClassified({ riskLabel: 'SCARY' }), /riskLabel must be one of/);
 });
@@ -284,6 +287,13 @@ test('panel checks refuse an empty description and text that does not describe A
   const forced = await handlers.resolver.classifyIssue({ payload: { force: true }, context: ctx('AI-21') });
   assert.equal(forced.ok, true);
   assert.deepEqual(forced.notices, []);
+  jiraRoutes['GET /rest/api/3/issue/AI-23'] = () => reply(200, { key: 'AI-23', fields: { summary: 'CV sorter', description: adf('We build a tool that sorts incoming CVs by arrival date. No AI model is used; recruiters read every CV themselves.'), labels: [] } });
+  calls.length = 0;
+  const saysNoAi = await handlers.resolver.classifyIssue({ payload: {}, context: ctx('AI-23') });
+  assert.deepEqual([saysNoAi.ok, saysNoAi.code], [false, 'no_ai_described']);
+  assert.match(saysNoAi.error, /says "No AI model is used"/);
+  assert.equal(calls.filter((c) => c.product === 'actpath').length, 0, 'nothing sent to ActPath');
+  assert.equal((await handlers.resolver.classifyIssue({ payload: { force: true }, context: ctx('AI-23') })).ok, true);
 });
 
 test('non-English text is still checked, with a notice for the panel', async () => {

@@ -1,6 +1,6 @@
 # Using ActPath from an external MCP client
 
-ActPath exposes its nine actions as MCP tools through the `rovo:mcp` module `actpath-mcp`. Atlassian hosts the
+ActPath exposes its ten actions as MCP tools through the `rovo:mcp` module `actpath-mcp`. Atlassian hosts the
 server, so any MCP client that speaks Streamable HTTP and OAuth 2.1 can use it: Claude Code, Claude Desktop,
 MCP Inspector, Cursor or your own agent. Every tool returns the same JSON as the Rovo agent's actions, with
 EUR-Lex links on every duty and the line "Legal information, not legal advice".
@@ -41,6 +41,7 @@ https://mcp.atlassian.com/forge/fd6b7919-80d6-43ce-a303-01f0496311c2
 | `compare-what-if` | Re-runs a check with one fact changed (role, human final decision, profiling...) and lists duties added and removed. |
 | `export-obligations-checklist` | Markdown checklist of duties grouped by date, ready to paste into Confluence, Jira or a PR. |
 | `save-classification-to-issue` | Writes the result to the work item: label, issue property (JQL `aiActRisk`), comment. |
+| `create-compliance-plan` | Previews, then (with `confirm: true`) creates one Jira sub-task per duty, due on its legal start date, with the article and EUR-Lex link. Idempotent. |
 | `list-classified-issues` | Lists classified work items, filtered by project or risk label. |
 | `publish-finding-to-graph` | Publishes the finding to Teamwork Graph through the ActPath findings connector. |
 
@@ -72,7 +73,7 @@ script sends it only in the `Authorization` header and never prints it.
 ## What was tested
 
 - The tool handlers are the same functions the Rovo agent calls. They are covered by `npm test` and by the live
-  evaluation set (`eval/conversations.json`, 32 conversations, `test/rovo/eval.live.test.js`).
+  evaluation set (`eval/conversations.json`, 38 conversations, `test/rovo/eval.live.test.js`).
 - The MCP client in `src/rovo/mcpClient.js` (initialize, session id, paged `tools/list`, `tools/call`, 401/403
   messages, OAuth discovery) is unit-tested in `test/rovo/mcpClient.test.js`.
 - OAuth discovery against the production endpoint: `--check` above.
