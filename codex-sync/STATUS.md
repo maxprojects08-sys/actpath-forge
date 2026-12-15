@@ -322,3 +322,16 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - branch: codex/hero-and-comparison
 - pr: https://github.com/maxprojects08-sys/actpath-forge/pull/110
 - feedback-read: F-016
+
+## S-049 · 2026-12-15T14:06Z · task T22A · started
+- branch: codex/tests-legal-matrix
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/96
+- tests: the 498-pass matrix remains verified; running additional cases for the two decisive Article 6(3) conditions independently, with the original eligible and profiling controls retained.
+- feedback-read: F-016
+
+## S-050 · 2026-12-15T14:06Z · task T22E · started
+- branch: codex/tests-total
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/99
+- tests: three CLI summary fixtures passed; a full local run with the then-current T3 and T22A–D patches is running. Draft totals workflow is also running on GitHub.
+- blockers: measured CI total for the final combined revision
+- feedback-read: F-016
