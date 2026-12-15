@@ -91,7 +91,7 @@ test('a prohibited verdict opens the checklist with a stop warning, not a compli
     duty_ids: ['ai_literacy'], duty_count: 1,
     disclaimer: 'Legal information, not legal advice.',
   });
-  assert.match(md, /\*\*Stop:\*\* Article 5 prohibitions have applied since 2 February 2025/);
+  assert.match(md, /\*\*Stop:\*\* Check the applicable Article 5 provision and its application date/);
   assert.ok(md.indexOf('Stop:') < md.indexOf('Help your staff'));
 });
 

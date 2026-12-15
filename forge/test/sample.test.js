@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 const calls = [];
 const created = [];
 let nextId = 1;
+let jiraOverride;
 const reply = (status, body) => ({ ok: status >= 200 && status < 300, status, text: async () => (body === undefined ? '' : JSON.stringify(body)) });
 const route = (strings, ...values) => strings.reduce((out, s, i) => out + s + (i < values.length ? encodeURIComponent(values[i]) : ''), '');
 
@@ -12,6 +13,8 @@ async function requestJira(path, init = {}) {
   const method = init.method ?? 'GET';
   const body = init.body ? JSON.parse(init.body) : undefined;
   calls.push({ method, path, body });
+  const override = jiraOverride?.(path);
+  if (override) return override;
   const bare = path.split('?')[0];
   if (bare === '/rest/api/3/project/search') return reply(200, { values: [{ key: 'AI', name: 'AI systems' }] });
   if (bare.endsWith('/issuetypes')) {
@@ -68,4 +71,22 @@ test('a bad project key or a failed save is reported, not thrown away', async ()
   await assert.rejects(createSampleData('not a key', { classifyAndSave: async () => ({}) }), /Choose a Jira project/);
   const result = await createSampleData('AI', { classifyAndSave: async () => { throw new Error('backend down'); } });
   assert.equal(result.items[0].saveError, 'backend down');
+});
+
+test('missing issue types are reported before attempting to create work items', async () => {
+  const original = jiraOverride;
+  jiraOverride = (path) => path.includes('/issuetypes') ? reply(200, {}) : undefined;
+  try {
+    await assert.rejects(createSampleData('AI', { classifyAndSave: async () => assert.fail('Unexpected save') }),
+      /no standard work type/);
+  } finally { jiraOverride = original; }
+});
+
+test('project discovery reports Jira permission and server errors', async () => {
+  try {
+    jiraOverride = () => reply(403);
+    await assert.rejects(sampleProjects(), /do not have permission to list projects/);
+    jiraOverride = () => reply(502, { errorMessages: ['Gateway unavailable'] });
+    await assert.rejects(sampleProjects(), /HTTP 502.*Gateway unavailable/);
+  } finally { jiraOverride = undefined; }
 });

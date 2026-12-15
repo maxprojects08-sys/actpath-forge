@@ -34,7 +34,7 @@ Actions: `classify-ai-system`, `classify-jira-issue`, `classify-confluence-page`
 | Prize | Requirement (Codegeist 2026 rules) | Where this app meets it |
 | --- | --- | --- |
 | Apps for Business Teams | A Forge app with a manifest and at least one Forge module, built in the submission period, that installs from the install link | `manifest.yml`: Jira, Confluence, Rovo and Teamwork Graph modules; `forge install` from the install link |
-| Best Rovo Agent | Uses the `rovo:agent` (or `rovo:agentConnector`) module | `rovo:agent` `actpath-agent` with 9 actions, prompt `prompts/agent.md`, 15-conversation eval in `eval/conversations.json` |
+| Best Rovo Agent | Uses the `rovo:agent` (or `rovo:agentConnector`) module | `rovo:agent` `actpath-agent` with 9 actions, prompt `prompts/agent.md`, 38-conversation eval in `eval/conversations.json` |
 | Best App with Atlassian MCP | Exposes tools through the Atlassian MCP server with the `rovo:mcp` module | `rovo:mcp` `actpath-mcp` with the same 9 tools; `scripts/mcp-demo.mjs` calls them from an MCP client |
 | Best Teamwork Graph Integration | Connects data into the Teamwork Graph and/or consumes data from the Teamwork Graph API | Both: `classify-jira-issue-with-context` reads epics, links, comments, goals, pull requests and pages; `graph:connector` `actpath-findings` publishes findings as `atlassian:document` ([TEAMWORK_GRAPH.md](TEAMWORK_GRAPH.md)) |
 

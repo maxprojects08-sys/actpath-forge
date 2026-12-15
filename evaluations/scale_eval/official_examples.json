@@ -26,7 +26,7 @@
    439
   ],
   "intake": [
-   254,
+   256,
    439
   ],
   "confirmed_clean": [
@@ -34,7 +34,7 @@
    392
   ],
   "intake_clean": [
-   236,
+   237,
    392
   ],
   "confirmed_point": [
@@ -52,7 +52,7 @@
      20
     ],
     "intake": [
-     8,
+     9,
      20
     ]
    },
@@ -72,7 +72,7 @@
      89
     ],
     "intake": [
-     51,
+     52,
      89
     ]
    }
@@ -94,7 +94,7 @@
      216
     ],
     "intake": [
-     121,
+     122,
      216
     ]
    },
@@ -114,18 +114,18 @@
      45
     ],
     "intake": [
-     37,
+     38,
      45
     ]
    }
   },
   "prudence": {
-   "answered_correct": 110,
-   "answered_wrong": 124,
-   "asked": 205,
-   "asked_forced_correct": 144,
+   "answered_correct": 111,
+   "answered_wrong": 122,
+   "asked": 206,
+   "asked_forced_correct": 145,
    "asked_by_question": {
-    "area": 204,
+    "area": 205,
     "human": 1
    },
    "role_also_asked": 427
@@ -139,7 +139,7 @@
     10
    ],
    "intake": [
-    5,
+    6,
     10
    ],
    "confirmed_clean": [
@@ -165,7 +165,7 @@
       8
      ],
      "intake": [
-      4,
+      5,
       8
      ]
     },
@@ -197,7 +197,7 @@
       4
      ],
      "intake": [
-      1,
+      2,
       4
      ]
     },
@@ -224,11 +224,11 @@
    },
    "prudence": {
     "answered_correct": 4,
-    "answered_wrong": 4,
-    "asked": 2,
-    "asked_forced_correct": 1,
+    "answered_wrong": 3,
+    "asked": 3,
+    "asked_forced_correct": 2,
     "asked_by_question": {
-     "area": 2
+     "area": 3
     },
     "role_also_asked": 10
    }
@@ -240,7 +240,7 @@
     41
    ],
    "intake": [
-    25,
+    26,
     41
    ],
    "confirmed_clean": [
@@ -248,7 +248,7 @@
     35
    ],
    "intake_clean": [
-    21,
+    22,
     35
    ],
    "confirmed_point": [
@@ -266,7 +266,7 @@
       41
      ],
      "intake": [
-      25,
+      26,
       41
      ]
     }
@@ -308,14 +308,14 @@
       24
      ],
      "intake": [
-      20,
+      21,
       24
      ]
     }
    },
    "prudence": {
-    "answered_correct": 11,
-    "answered_wrong": 13,
+    "answered_correct": 12,
+    "answered_wrong": 12,
     "asked": 17,
     "asked_forced_correct": 14,
     "asked_by_question": {
@@ -542,16 +542,14 @@
    "confirmed_categories": [
     "Potential high-risk AI system — Article 6(2) and Annex III"
    ],
-   "intake_verdict": "HIGH-RISK",
-   "intake_match": false,
+   "intake_verdict": "MINIMAL",
+   "intake_match": true,
    "intake_point_match": null,
-   "intake_points": [
-    "4(a)"
-   ],
+   "intake_points": [],
    "intake_practices": [],
    "intake_annex_i": false,
    "intake_prohibitions": [],
-   "asked": "",
+   "asked": "area",
    "role_asked": true,
    "set": "commission_examples",
    "paragraph": "Annex III, paragraph 253 (preparatory task example)"
@@ -1503,19 +1501,15 @@
    "confirmed_categories": [
     "Potentially prohibited practice — Article 5"
    ],
-   "intake_verdict": "PROHIBITED",
-   "intake_match": false,
+   "intake_verdict": "HIGH-RISK",
+   "intake_match": true,
    "intake_point_match": null,
    "intake_points": [
     "1(c)"
    ],
-   "intake_practices": [
-    "emotion_workplace_or_school"
-   ],
+   "intake_practices": [],
    "intake_annex_i": false,
-   "intake_prohibitions": [
-    "5(1)(f)"
-   ],
+   "intake_prohibitions": [],
    "asked": "",
    "role_asked": true,
    "set": "commission_extra",

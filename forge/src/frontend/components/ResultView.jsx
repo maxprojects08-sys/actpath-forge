@@ -28,8 +28,8 @@ const divider = xcss({
 function prohibitionNotice(verdict) {
   const hedged = /POSSIBLY/.test(String(verdict?.label ?? '').toUpperCase()) || /potential|possibl|may /i.test(String(verdict?.plain_label ?? ''));
   return hedged
-    ? 'Article 5 of the AI Act has banned practices like this in the EU since 2 February 2025, with narrow exceptions. Do not use the system until a lawyer has checked whether an exception applies.'
-    : 'Article 5 of the AI Act has banned this practice in the EU since 2 February 2025. Stop or redesign the system before anyone uses it, and get legal advice.';
+    ? 'Article 5 of the AI Act prohibits practices like this, with narrow exceptions. Do not use the system until a lawyer has checked whether an exception applies.'
+    : 'Article 5 of the AI Act prohibits this practice. Stop or redesign the system before anyone uses it, and get legal advice.';
 }
 
 /** The answers the user gave, with a way to undo them. */
@@ -71,14 +71,14 @@ export function ClassifiedResult({ result, answers, evidence, onStartOver, onRec
         {extraActions}
         {onRecheck ? <Button appearance="subtle" iconBefore="refresh" isDisabled={isBusy} onClick={onRecheck}>Check again</Button> : null}
       </Inline>
-      <DutyList duties={result.duties} dutyCount={result.duty_count} webAppUrl={result.web_app_url} />
+      <DutyList duties={result.duties} dutyCount={result.duty_count} webAppUrl={result.web_app_url} role={result.system?.role} />
       <Article63 guide={result.article_6_3} />
       <Citations result={result} />
       <Box xcss={divider}>
         <UnderstoodList system={result.system} evidence={evidence} answers={answers} collapsible />
       </Box>
       <Box xcss={divider}>
-        <ProvenanceFooter provenance={result.provenance} disclaimer={result.disclaimer} webAppUrl={result.web_app_url} />
+      <ProvenanceFooter provenance={result.provenance} disclaimer={result.disclaimer} webAppUrl={result.web_app_url} />
       </Box>
     </Stack>
   );

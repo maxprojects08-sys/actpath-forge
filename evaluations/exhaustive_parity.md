@@ -35,9 +35,9 @@ All combinations: 18304. Excluded as invalid: 528. Screened: 17776. No other pro
 | Date | 17776/17776 |
 | All three | 17776/17776 |
 
-Cypher-engine verdicts across the screened profiles: HIGH-RISK 1200, MINIMAL 16, NOT HIGH-RISK 400, PROHIBITED 16160.
+Cypher-engine verdicts across the screened profiles: HIGH-RISK 2400, MINIMAL 32, NOT HIGH-RISK 800, PROHIBITED 14544.
 
-Run: 4 worker processes, one read-only Relate connection each, 37.4 s. Hybrid retrieval cached per worker: yes (the query text is the same for every profile and it only adds related sources; `--no-retrieval-cache` runs it for every profile).
+Run: 4 worker processes, one read-only Relate connection each, 47.0 s. Hybrid retrieval cached per worker: yes (the query text is the same for every profile and it only adds related sources; `--no-retrieval-cache` runs it for every profile).
 
 ## Mismatches
 
@@ -64,4 +64,4 @@ Mismatches before the fix:
 ## Observations (both engines agree)
 
 - Shared behaviour, not a parity failure: for a deployer that claims the Article 6(3) exception, both engines list Articles 6(4) and 49(2), although the graph binds both duties (`article_6_4_assessment_record`, `article_49_2_exception_registration`) only to `role_provider`. Neither engine filters the exception duties by role. Agreement between the engines does not settle this; it needs a legal review, and is left unchanged here.
-- Shared behaviour, not a parity failure: an Article 5 practice gives the PROHIBITED verdict on every as-of date, including dates before the practice applies (Article 5(1)(ba) and (bb) apply from 2 December 2026, so the 2025-03-01 and 2026-09-01 profiles are affected); both engines then show the practice's application date as the key date.
+- Fixed 15/12/2026 in both engines: an Article 5 practice prohibits only from its own application date. Before it (2025-03-01 and 2026-09-01 profiles for points (ba) and (bb), which apply from 2 December 2026), the profile is screened without the practice, which is why the PROHIBITED count dropped by 1,616 and the other verdicts doubled; the engines still agree on every profile.

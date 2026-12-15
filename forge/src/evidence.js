@@ -6,6 +6,7 @@ import { randomBytes } from 'node:crypto';
 import * as forgeApi from '@forge/api';
 import { kvs } from '@forge/kvs';
 import { readDecisions, verifyDecisions } from './decisions.js';
+import { loadKey, signExport, UNSIGNED_TRAILER } from './signing.js';
 
 export const EXPORT_TTL_MINUTES = 10;
 const TOKEN = /^[0-9a-f]{48}$/;
@@ -90,7 +91,12 @@ export function exportFilename(now = new Date(), riskLabel = null) {
 
 /** Store a CSV for download and return its token. */
 export async function stashExport(csv, filename, { token = randomBytes(24).toString('hex'), now = Date.now() } = {}) {
-  await store.set(`export:${token}`, { csv, filename, expires: now + EXPORT_TTL_MINUTES * 60 * 1000 });
+  const key = loadKey();
+  const rows = csv.endsWith('\n') ? csv : `${csv}\r\n`;
+  const trailer = key ? signExport(rows, key) : UNSIGNED_TRAILER;
+  await store.set(`export:${token}`, {
+    csv: `${rows}${trailer}\r\n`, filename, expires: now + EXPORT_TTL_MINUTES * 60 * 1000,
+  });
   return token;
 }
 

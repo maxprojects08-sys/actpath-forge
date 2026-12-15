@@ -64,6 +64,33 @@ export function planItems(result) {
   }));
 }
 
+/** Compare captured Jira due dates with the dates of the current obligations. */
+export function planDrift(existing, result) {
+  const empty = { moved: [], missing: [], obsolete: [] };
+  if (result?.status !== 'classified' || result.verdict?.label === 'PROHIBITED') return empty;
+  const duties = result.duties ?? [];
+  const byLabel = new Map(duties.map((duty) => [dutyLabel(duty.id), duty]));
+  const knownIds = result.duty_ids ?? duties.map((duty) => duty.id);
+  const complete = Array.isArray(result.duty_ids) || Number(result.duty_count ?? duties.length) <= duties.length;
+  const active = new Set(knownIds.map(dutyLabel));
+  const covered = new Set();
+  for (const task of existing) {
+    for (const label of task.fields?.labels ?? []) {
+      if (!label.startsWith('actpath-duty-')) continue;
+      covered.add(label);
+      const duty = byLabel.get(label);
+      const oldDue = task.fields?.duedate;
+      if (duty && oldDue && duty.applies_from && oldDue !== duty.applies_from) {
+        empty.moved.push({ key: task.key, dutyId: duty.id, article: duty.article, oldDue, newDue: duty.applies_from });
+      } else if (complete && !active.has(label)) {
+        empty.obsolete.push({ key: task.key, label, summary: task.fields?.summary ?? task.key });
+      }
+    }
+  }
+  empty.missing = duties.filter((duty) => !covered.has(dutyLabel(duty.id)));
+  return empty;
+}
+
 function descriptionAdf(item, result, parentKey) {
   const text = (value, marks) => ({ type: 'text', text: value, ...(marks ? { marks } : {}) });
   const paragraph = (...content) => ({ type: 'paragraph', content });
@@ -89,14 +116,10 @@ async function existingDuties(parentKey) {
   const response = await api.asUser().requestJira(route`/rest/api/3/search/jql`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ jql: `parent = "${parentKey}" AND labels = "${PLAN_LABEL}"`, maxResults: 100, fields: ['labels', 'summary'] }),
+    body: JSON.stringify({ jql: `parent = "${parentKey}" AND labels = "${PLAN_LABEL}"`, maxResults: 100, fields: ['labels', 'summary', 'duedate'] }),
   });
   const data = await json(response, `Read the sub-tasks of ${parentKey}`);
-  const out = new Map();
-  for (const issue of data?.issues ?? []) {
-    for (const label of issue.fields?.labels ?? []) if (label.startsWith('actpath-duty-')) out.set(label, issue.key);
-  }
-  return out;
+  return data?.issues ?? [];
 }
 
 /** The project's sub-task issue type, or a clear error when the project has none. */
@@ -112,17 +135,25 @@ async function subtaskType(projectKey) {
 }
 
 /** What the plan would add: every item, marked with the sub-task that already covers it. */
-export async function previewPlan(issue, result) {
+export async function readPlanTasks(issue) {
+  refusePlanItem(issue);
+  if (issue.isSubtask) throw new ActPathError(`${issue.key} is a sub-task. Run the plan on its parent work item.`, 400, 'is_subtask');
+  return existingDuties(issue.key);
+}
+
+export async function previewPlan(issue, result, tasks) {
   refusePlanItem(issue);
   if (issue.isSubtask) throw new ActPathError(`${issue.key} is a sub-task. Run the plan on its parent work item.`, 400, 'is_subtask');
   const items = planItems(result);
-  const existing = await existingDuties(issue.key);
+  const found = tasks ?? await existingDuties(issue.key);
+  const existing = new Map(found.flatMap((task) => (task.fields?.labels ?? []).map((label) => [label, task.key])));
   const withState = items.map((item) => ({ ...item, existingKey: existing.get(item.label) ?? null }));
   return {
     issueKey: issue.key,
     verdict: result.verdict?.label ?? null,
     role: result.system?.role ?? null,
     items: withState,
+    drift: planDrift(found, result),
     toCreate: withState.filter((i) => !i.existingKey).length,
     alreadyPlanned: withState.filter((i) => i.existingKey).length,
     dutyCount: Math.max(Number(result.duty_count) || 0, items.length),
@@ -168,4 +199,22 @@ export async function createPlan(issue, result) {
   }
   const created = createdIssues.map((c, i) => ({ key: c.key, dutyId: missing[i]?.dutyId, summary: missing[i]?.summary }));
   return { ...preview, created, failed: (data?.errors ?? []).length };
+}
+
+
+/** Re-read the current plan and update the dates that still differ. A retry skips already updated sub-tasks. */
+export async function updatePlanDates(issue, result) {
+  const preview = await previewPlan(issue, result);
+  const settled = await Promise.allSettled(preview.drift.moved.map(async ({ key, newDue }) => {
+    await json(await api.asUser().requestJira(route`/rest/api/3/issue/${key}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ fields: { duedate: newDue } }),
+    }), `Update the due date of ${key}`);
+    return key;
+  }));
+  return {
+    updated: settled.flatMap((outcome) => outcome.status === 'fulfilled' ? [outcome.value] : []),
+    failed: settled.flatMap((outcome, index) => outcome.status === 'rejected' ? [preview.drift.moved[index].key] : []),
+  };
 }

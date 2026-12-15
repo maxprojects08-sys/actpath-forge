@@ -11,8 +11,10 @@ import { DOSSIER_PREFIX, buildDossier } from './dossier/build.js';
 import { publishDossier } from './dossier/publish.js';
 import { makeCompareWhatIf } from './rovo/whatif.js';
 import { makeExportChecklist } from './rovo/checklist.js';
-import { classifyForPlan, createPlan, previewPlan, refusePlanItem } from './plan.js';
+import { classifyForPlan, createPlan, previewPlan, readPlanTasks, refusePlanItem, updatePlanDates } from './plan.js';
 import { freshnessFor } from './freshness.js';
+import { confluenceCoverage } from './confluenceCoverage.js';
+import { jiraCoverage } from './jiraCoverage.js';
 import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
 import { REVIEW_PROPERTY, gateDecision, readReview, readSettings, reviewProblem, reviewRecord, reviewStatus, writeReview, writeSettings } from './review.js';
@@ -206,6 +208,7 @@ uiResolver.define('classifyIssue', async ({ payload, context }) => {
 
 uiResolver.define('saveIssue', async ({ payload, context }) => {
   try {
+    if (payload?.asOf) throw new ActPathError('A what-if date check cannot be saved to the work item.', 400);
     const key = context?.extension?.issue?.key;
     if (!key) throw new ActPathError('Open a work item to save the result.', 400);
     const issue = await readIssue(key);
@@ -270,23 +273,29 @@ uiResolver.define('saveSettings', async ({ payload, context }) => {
   return { ok: true, settings: await writeSettings(kvs, payload?.settings) };
 });
 
-async function panelPlan(payload, context, create) {
+async function panelPlan(payload, context, apply) {
   const key = context?.extension?.issue?.key;
   if (!key) throw new ActPathError('Open a work item to plan its duties.', 400);
   const issue = await readIssue(key);
+  const existing = payload?.onlyExisting && apply === previewPlan ? await readPlanTasks(issue) : undefined;
+  if (existing?.length === 0) return null;
   // Same check as the panel showed (usually a cache hit), re-run server-side so the plan comes from the graph.
   const { description } = await issueTextWithGraph(issue, context?.cloudId, context?.siteUrl);
   refusePlanItem(issue);
   const result = await classifyForPlan(classify, buildRequest({ ...userInputs(payload), description }));
-  return create ? createPlan(issue, result) : previewPlan(issue, result);
+  return apply(issue, result, existing);
 }
 
 uiResolver.define('planPreview', async ({ payload, context }) => {
-  try { return { ok: true, plan: await panelPlan(payload, context, false) }; } catch (error) { return panelFailure(error); }
+  try { return { ok: true, plan: await panelPlan(payload, context, previewPlan) }; } catch (error) { return panelFailure(error); }
 });
 
 uiResolver.define('planCreate', async ({ payload, context }) => {
-  try { return { ok: true, plan: await panelPlan(payload, context, true) }; } catch (error) { return panelFailure(error, 'save'); }
+  try { return { ok: true, plan: await panelPlan(payload, context, createPlan) }; } catch (error) { return panelFailure(error, 'save'); }
+});
+
+uiResolver.define('planUpdateDates', async ({ payload, context }) => {
+  try { return { ok: true, update: await panelPlan(payload, context, updatePlanDates) }; } catch (error) { return panelFailure(error, 'save'); }
 });
 
 uiResolver.define('classifyPage', async ({ payload, context }) => {
@@ -398,6 +407,15 @@ async function loadRegister(payload, context) {
   ]);
   return { ok: true, home, links, jira, confluence };
 }
+
+uiResolver.define('confluenceCoverage', async ({ payload }) => {
+  try { return { ok: true, ...await confluenceCoverage(payload?.space) }; } catch (error) { return panelFailure(error); }
+});
+
+uiResolver.define('jiraCoverage', async () => {
+  try { return { ok: true, ...await jiraCoverage() }; }
+  catch (error) { return panelFailure(error); }
+});
 
 uiResolver.define('registerList', async ({ payload, context }) => loadRegister(payload, context));
 

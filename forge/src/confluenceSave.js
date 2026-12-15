@@ -166,6 +166,7 @@ export async function listClassifiedPages({ riskLabel } = {}, call = asUser) {
       nextDeadline: saved?.nextDeadline ?? null,
       dutyDates: Array.isArray(saved?.dutyDates) ? saved?.dutyDates : null,
       classifiedOn: saved?.classifiedOn ?? null,
+      evaluatedAsOf: saved?.evaluatedAsOf ?? null,
       stale: saved?.stale === true,
       recheck: saved?.recheck ?? null,
       annexIiiPoints: saved?.annexIiiPoints ?? null,

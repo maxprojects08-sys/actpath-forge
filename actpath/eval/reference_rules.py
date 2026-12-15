@@ -70,6 +70,8 @@ def _evaluate(profile: AuditProfile, source: Path) -> tuple[ReferenceDecision, d
         node_id for node_id, node in nodes.items()
         if node.get("label") == "ProhibitedPractice"
         and node.get("intake_code") in profile.possible_prohibited_practices
+        # A practice prohibits only from its own application date (Article 113; Regulation (EU) 2026/1744 for (ba), (bb)).
+        and date.fromisoformat(node.get("effective_date") or "1900-01-01") <= _day(profile.as_of_date)
     }
     selected_points: set[str] = set()
     if profile.annex_iii_points:

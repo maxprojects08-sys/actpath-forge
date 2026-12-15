@@ -78,3 +78,29 @@ script sends it only in the `Authorization` header and never prints it.
   messages, OAuth discovery) is unit-tested in `test/rovo/mcpClient.test.js`.
 - OAuth discovery against the production endpoint: `--check` above.
 - A signed-in call needs a person to complete the Atlassian consent page; it is step 6 in [e2e/E2E.md](../e2e/E2E.md).
+
+## Test rovo:mcp with OAuth
+
+| Step | Expected result | Verified on | Verified by |
+| --- | --- | --- | --- |
+| Enable the ActPath tools for the test site in Atlassian Administration. | The ActPath connector appears in Connected apps. | | |
+| Connect a client to the Forge MCP endpoint and start OAuth. | The browser shows the Atlassian site selection and consent, then returns to the client. | | |
+| List tools while signed in. | The tools declared by `actpath-mcp` appear. | | |
+| Classify the demo hiring story with context. | The result cites Annex III, point 4(a), once the decisive facts are confirmed. | | |
+| Ask the client to approve the work item. | The client has no approval tool. A person can record the review in Jira. | | |
+
+The [Forge manifest](../manifest.yml) declares the `rovo:skill` named `ai-act-screening` and the
+`rovo:mcp` module `actpath-mcp`. The app's Rovo actions are declared under `action`.
+
+| Action | Use |
+| --- | --- |
+| `classify-ai-system` | Screen a supplied description. |
+| `classify-jira-issue` | Screen one Jira item. |
+| `classify-confluence-page` | Screen one Confluence page. |
+| `save-classification-to-issue` | Save a Jira result on request. |
+| `create-compliance-plan` | Preview or create Jira duty sub-tasks on confirmation. |
+| `list-classified-issues` | List Jira items with a saved result. |
+| `compare-what-if` | Compare a scenario with the current facts. |
+| `classify-jira-issue-with-context` | Screen a Jira item using available Teamwork Graph context. |
+| `publish-finding-to-graph` | Publish to the findings connector when a project admin asks. |
+| `export-obligations-checklist` | Export a Markdown checklist with the legal citations. |

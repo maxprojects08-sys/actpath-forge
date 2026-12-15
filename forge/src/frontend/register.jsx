@@ -2,10 +2,13 @@
 // Confluence design pages, most serious first, with the query to find them again.
 import React, { useCallback, useEffect, useState } from 'react';
 import { MeasuredBox } from './components/MeasuredBox.jsx';
+import { RegisterRiskChart } from './components/RegisterRiskChart.jsx';
 import ForgeReconciler, {
   Box, Button, Code, DynamicTable, EmptyState, Heading, Inline, Label, Link, Lozenge, SectionMessage, Stack, Text, Textfield, xcss,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import { ConfluenceCoverage } from './components/ConfluenceCoverage.jsx';
+import { JiraCoverage } from './components/JiraCoverage.jsx';
 import {
   DATA_NOTICE, ErrorState, ExportEvidence, LoadingState, displayLabel, filterRegisterRows, formatDate, plural, productSearchUrl, registerSummary, registerDeadlines, daysAway, riskRank, riskStyle, roleText, sortRegisterRows, SampleData, LawTimeline,
 } from './components/index.js';
@@ -24,6 +27,7 @@ const HEAD = (first) => ({
     { key: 'item', content: first, isSortable: true },
     { key: 'risk', content: 'Risk', isSortable: true },
     { key: 'role', content: 'Role', isSortable: true },
+    { key: 'asOf', content: 'Rules as of', isSortable: true },
     { key: 'next', content: 'Next duties start', isSortable: true },
     { key: 'checked', content: 'Checked', isSortable: true },
   ],
@@ -69,6 +73,7 @@ function rowsFor(items, kind) {
         },
         { key: `${pad(riskRank(item.riskLabel))} ${item.nextDeadline ?? '9999'}`, content: riskCell(item.riskLabel, item.plainLabel, item.stale, item.review) },
         { key: item.role ?? 'zz', content: <Text>{item.role ? roleText(item.role) : 'Not confirmed'}</Text> },
+        { key: item.evaluatedAsOf ?? '0000-00-00', content: <Text>{formatDate(item.evaluatedAsOf) ?? 'Unknown'}</Text> },
         { key: item.nextDeadline ?? '9999-12-31', content: <Text>{item.nextDeadline
           ? `${formatDate(item.nextDeadline)}${item.nextDeadline < TODAY ? ' (passed, check again)' : ''}`
           : 'None upcoming'}</Text> },
@@ -226,6 +231,8 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
         </Inline>
       ) : null}
 
+      {data?.ok && data.home !== 'confluence' && !loading && !risk ? <RegisterRiskChart rows={data.jira?.issues ?? []} /> : null}
+
       {data?.ok && !risk && !loading ? <LawTimeline jira={data.jira} confluence={data.confluence} today={TODAY} /> : null}
 
       <Inline space="space.075" shouldWrap alignBlock="center">
@@ -255,6 +262,7 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
       </Stack>
 
       {data?.ok && data.home !== 'confluence' && !risk ? <SampleData onCreated={onRetry} /> : null}
+      {data?.ok && data.home === 'confluence' && !risk ? <ConfluenceCoverage /> : null}
 
       {loading ? <LoadingState label="Loading the register…" slowAfterMs={0} /> : null}
       {!loading && data && !data.ok ? <ErrorState message={data.error} onRetry={onRetry} /> : null}
@@ -269,6 +277,7 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
             howTo='Open a work item that describes an AI system, run "EU AI Act check" and choose "Save to work item".'
             search={search}
           />
+          {data.home === 'jira' && !risk ? <JiraCoverage /> : null}
           {data.home === 'confluence' ? null : confluenceSection}
         </Stack>
       ) : null}

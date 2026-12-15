@@ -1,0 +1,76 @@
+{
+  "seed": 2744,
+  "total": 1481,
+  "command": "ACTPATH_RATE_PER_MINUTE=0 python -m pytest -m slow tests/test_metamorphic_*.py -q",
+  "runtime_seconds": 388.18,
+  "invariants": {
+    "graph-evidence": {
+      "cases": 50,
+      "passed": 50,
+      "xfailed": 0
+    },
+    "monotonic": {
+      "cases": 276,
+      "passed": 276,
+      "xfailed": 0
+    },
+    "timing": {
+      "cases": 212,
+      "passed": 212,
+      "xfailed": 0
+    },
+    "continuity": {
+      "cases": 212,
+      "passed": 212,
+      "xfailed": 0
+    },
+    "role": {
+      "cases": 212,
+      "passed": 212,
+      "xfailed": 0
+    },
+    "citation": {
+      "cases": 316,
+      "passed": 67,
+      "xfailed": 249
+    },
+    "text": {
+      "cases": 105,
+      "passed": 105,
+      "xfailed": 0
+    },
+    "profiling": {
+      "cases": 50,
+      "passed": 50,
+      "xfailed": 0
+    },
+    "dominance": {
+      "cases": 40,
+      "passed": 40,
+      "xfailed": 0
+    },
+    "repeat": {
+      "cases": 6,
+      "passed": 6,
+      "xfailed": 0
+    },
+    "before-law": {
+      "cases": 1,
+      "passed": 1,
+      "xfailed": 0
+    },
+    "implied-answer": {
+      "cases": 1,
+      "passed": 1,
+      "xfailed": 0
+    }
+  },
+  "failures": [],
+  "passed": 1481,
+  "xfailed": 0,
+  "request_defaults": {
+    "title": "Project system",
+    "description": "This AI system produces outputs for our organisation.",
+    "all_duties": true
+  }
+}
