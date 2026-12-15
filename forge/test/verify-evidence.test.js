@@ -34,12 +34,12 @@ async function exportCsv() {
 
 test('the verifier hashes entries exactly like the app', async () => {
   const entry = await appendDecision('page', '5', { action: 'saved', riskLabel: 'MINIMAL', textHash: 't', note: 'n' });
-  assert.equal(entryHash(entry), appHash(entry));
-  assert.equal(entryHash(entry), entry.hash);
+  assert.equal(await entryHash(entry), appHash(entry));
+  assert.equal(await entryHash(entry), entry.hash);
 });
 
 test('an untouched export verifies; a row without a log is reported as such', async () => {
-  const results = verifyCsv(await exportCsv());
+  const results = await verifyCsv(await exportCsv());
   assert.deepEqual(results.map((r) => [r.id, r.status]), [['PLAT-1', 'ok'], ['PLAT-2', 'no-log']]);
   assert.equal(results[0].entries, 3);
 });
@@ -48,10 +48,10 @@ test('editing a verdict in the file, or the log inside it, is caught', async () 
   const csv = await exportCsv();
   const relabelled = csv.replace(/\r\nJira,PLAT-1,"CV ranker, ""v2""",([^,]*),HIGH-RISK/, '\r\nJira,PLAT-1,"CV ranker, ""v2""",$1,MINIMAL');
   assert.notEqual(relabelled, csv);
-  assert.match(verifyCsv(relabelled)[0].problems.join(' '), /row says MINIMAL, the last recorded save says HIGH-RISK/);
+  assert.match((await verifyCsv(relabelled))[0].problems.join(' '), /row says MINIMAL, the last recorded save says HIGH-RISK/);
   const forged = csv.replace('""action"":""edited"",""actor"":""user"",""riskLabel"":""HIGH-RISK""', '""action"":""edited"",""actor"":""user"",""riskLabel"":""MINIMAL""');
   assert.notEqual(forged, csv);
-  assert.match(verifyCsv(forged)[0].problems.join(' '), /entry 2 was changed/);
+  assert.match((await verifyCsv(forged))[0].problems.join(' '), /entry 2 was changed/);
 });
 
 test('the CSV parser handles quotes, commas, CRLF and the BOM', () => {

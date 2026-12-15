@@ -35,7 +35,7 @@ async function exportCsv() {
   }));
 }
 
-const same = async (csv) => assert.deepEqual(await browser.verifyCsv(csv), cliVerify(csv));
+const same = async (csv) => assert.deepEqual(await browser.verifyCsv(csv), await cliVerify(csv));
 
 test('the page is self-contained: no external script, style or request', () => {
   assert.doesNotMatch(page, /<script[^>]+src=|<link[^>]+href=|fetch\(|XMLHttpRequest|https?:\/\/(?!www\.w3)/);
@@ -78,4 +78,26 @@ test('both verifiers distinguish signed, broken, mismatched and unsigned evidenc
   assert.notEqual(broken, signed);
   await same(broken);
   assert.equal((await browser.verifyCsv(broken))[0].status, 'failed');
+});
+
+test('the offline page is generated from the same verifier module used by Node', () => {
+  const shared = readFileSync(join(root, 'verify/evidence-verifier.js'), 'utf8');
+  const implementation = shared.replace(/\nexport \{[^\n]+\};\n$/, '').trimEnd();
+  assert.ok(page.includes(`\n${implementation}\n// END verifier`));
+});
+
+test('the signature detects deleted and reordered CSV rows even when each decision log still passes', async () => {
+  const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+  const key = publicKey.export({ type: 'spki', format: 'pem' });
+  const csv = await exportCsv();
+  const trailer = signExport(csv, privateKey);
+  const [header, first, second] = csv.trimEnd().split('\r\n');
+  for (const lines of [[header, first], [header, second, first]]) {
+    const changed = `${lines.join('\r\n')}\r\n${trailer}\r\n`;
+    assert.ok((await browser.verifyCsv(changed)).every((row) => row.status !== 'failed'));
+    assert.equal((await browser.verifyTrailer(changed, key)).reason, 'SHA-256 mismatch');
+  }
+  const other = generateKeyPairSync('ed25519').publicKey.export({ type: 'spki', format: 'pem' });
+  assert.equal((await browser.verifyTrailer(`${csv}${trailer}\r\n`, other)).status, 'invalid');
+  await assert.rejects(browser.verifyCsv(''), /not an ActPath evidence export/);
 });
