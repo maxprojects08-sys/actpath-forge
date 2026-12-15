@@ -100,6 +100,13 @@ your organization > Connectors > Add connector > "ActPath EU AI Act findings").
    "EU AI Act: <key> is HIGH-RISK", linked to the work item.
 3. Select **Withdraw**. The finding disappears from search.
 
+## Best Marketplace Published App
+
+ActPath is submitted for approval on the Atlassian Marketplace as **ActPath EU AI Act** (app key
+`com.actpath.euaiact`): [listing](https://marketplace.atlassian.com/apps/2862370031), review ticket
+[ECOHELP-198118](http://go.atlassian.com/marketplace-support/ECOHELP-198118). Approval takes 5 to 10 working days.
+It is the same code under a separate app id, so the judges' install link keeps working.
+
 ## Notes for judges
 
 - How well it works is measured, not claimed: 388 Commission guideline examples run blind, two sealed sets of what
