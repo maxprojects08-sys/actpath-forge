@@ -62,6 +62,10 @@ const registerData = {
 };
 const registerBody = renderToStaticMarkup(<RegisterView risk={null} data={{ ...registerData, home: 'confluence' }} loading={false} onChoose={noop} onRetry={noop} />);
 writeFileSync(`${out}register.html`, previewDocument('register', registerBody, { wide: true }));
-const names = [...Object.keys(states), ...Object.keys(interactiveStates), 'register'];
+const jiraRegisterBody = renderToStaticMarkup(
+  <RegisterView risk={null} data={{ ...registerData, home: 'jira' }} loading={false} onChoose={noop} onRetry={noop} />,
+);
+writeFileSync(`${out}register-jira.html`, previewDocument('register-jira', jiraRegisterBody, { wide: true }));
+const names = [...Object.keys(states), ...Object.keys(interactiveStates), 'register', 'register-jira'];
 writeFileSync(`${out}states.json`, JSON.stringify(names));
 console.log(names.join(' '));
