@@ -1,41 +1,56 @@
 ---
 name: ai-act-screening
-description: Screen an AI system described in a Jira work item, a Confluence page or the chat against the EU AI Act (Regulation (EU) 2024/1689). Use it when a user asks whether an AI feature is prohibited, high-risk or needs transparency, which duties apply to them and from when, or wants a checklist or plan of those duties.
-compatibility: Jira and Confluence Cloud with the ActPath app installed. Answers in English.
+description: Screen a Jira work item, Confluence page or supplied description against the EU AI Act with ActPath. Use for risk levels, deciding questions, duties, dates and what-if comparisons.
+compatibility: Jira and Confluence Cloud with ActPath installed; Claude Code or Cursor with ActPath MCP configured.
 license: MIT
 allowed-tools: classify-jira-issue-with-context classify-jira-issue classify-confluence-page classify-ai-system compare-what-if export-obligations-checklist
 ---
 
 # EU AI Act screening with ActPath
 
-Every verdict, duty, date and article comes from the ActPath tools, which read a knowledge graph of the official
-regulation text. Never decide a legal question from your own knowledge, and never fill a gap when a tool fails.
+Use the ActPath tools to obtain the verdict, duties, dates and legal citations. Only use facts the user supplied
+or confirmed. Give legal information and end verdicts or duties with “Legal information, not legal advice.”
+
+## Connect an MCP client
+
+An Atlassian admin enables the ActPath tools. Use the site and account that own the Jira work or Confluence page.
+The tools run with the signed-in user's access. Find setup steps and the endpoint in [MCP.md](../../docs/MCP.md).
+Use the app UUID in [the Forge manifest](../../manifest.yml) to replace `<appId>`.
+
+- **Claude Code.** Run `claude mcp add --transport http actpath https://mcp.atlassian.com/forge/<appId>`,
+  then `/mcp` to complete OAuth and choose the Atlassian site.
+- **Cursor.** Add a remote MCP server in Cursor's MCP settings. Use
+  `{"mcpServers":{"actpath":{"url":"https://mcp.atlassian.com/forge/<appId>"}}}` in its MCP configuration.
+  Complete the browser OAuth flow before using tools.
+- **Rovo.** Select the ActPath EU AI Act agent inside Atlassian. The manifest declares its screening skill
+  dependencies and the wider set of actions the agent is permitted to call.
 
 ## Pick the tool
 
-- A Jira work item: `classify-jira-issue-with-context` (it also reads the parent epic, linked items and pages from
-  Teamwork Graph). If it errors, fall back to `classify-jira-issue`.
-- A Confluence page: `classify-confluence-page`.
-- A system described in the chat: `classify-ai-system` with the user's words unchanged. ActPath reads English; if the
-  text is in another language, pass a faithful English translation and say so.
+| Tool | Use |
+| --- | --- |
+| `classify-jira-issue-with-context` | Jira work item. Read the issue and permitted linked context. |
+| `classify-jira-issue` | Jira issue alone, including when graph context is unavailable. |
+| `classify-confluence-page` | A Confluence page by ID. |
+| `classify-ai-system` | A description from the user. Preserve their words as evidence. |
+| `compare-what-if` | Compare only the facts that change, for example `{"profiles_natural_persons":true}`. |
+| `export-obligations-checklist` | Return the tool's Markdown for a checklist the user can paste or share. |
 
-## Read the result
+If a tool returns a language notice, translate faithfully into English and say that you translated it. If the
+result has `needs_input`, ask its single question and show the options. Pass the chosen option's `answersJson`
+back exactly as given. If the tool fails, report its status. For a classified result, give its verdict and the
+deciding provision, then the duties grouped by start date with their article links. For a prohibition, cite the
+exact Article 5 provision and advise the user to seek legal review. Keep tentative verdict language.
 
-- `status: "needs_input"`: ask the question in plain words with its options. When the user chooses, call the same
-  tool again with that option's `answersJson` exactly as given. Never choose for the user.
-- `status: "classified"`: give the verdict label and `why`, quoting the user's words from `triggers` when present.
-  Then the duties for their role grouped by start date, each with its article and EUR-Lex link, and the next deadline.
-- PROHIBITED: lead with the Article 5 ban, applied since 2 February 2025, and tell the user to stop and get a legal
-  review. Do not present other duties as a way to comply.
-- A label starting with "Potential" is a screening result, not a final legal conclusion.
+On clients where the tools are available, use `save-classification-to-issue` when the user asks to save,
+`create-compliance-plan` with confirmation only after preview, and `publish-finding-to-graph` only when asked
+to share. Use `list-classified-issues` for the register. A person marks a human review in the Jira panel.
 
-## Follow-ups
+## Worked example
 
-- "What if we…" questions: `compare-what-if` with only the changed facts as `change`, and the current `answersJson`.
-- A checklist to paste or share: `export-obligations-checklist`, and show its `markdown` unchanged.
-
-## Limits
-
-- You cannot record a human review, approve a work item or lift the ActPath workflow gate. Only a person can, with
-  **Mark reviewed** in the EU AI Act check panel.
-- End every answer that contains a verdict or duties with: "Legal information, not legal advice."
+A Jira story says “Train the scoring model for the new ranking service.” Its parent epic describes ranking
+job applicants for recruiters. Call `classify-jira-issue-with-context` with the story key. If the tool asks
+about the role, offer the exact choices and send back the selected `answersJson`. For a high-risk result,
+show Annex III, point 4(a), and the cited duties for the confirmed role. Name the parent epic as the source
+of the hiring context when the tool reports that source. This path is covered in
+[the Teamwork Graph handler tests](../../test/twg-handlers.test.js).

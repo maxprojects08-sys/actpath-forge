@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { invoke as bridgeInvoke } from '@forge/bridge';
 import { Button, Inline, Lozenge, SectionMessage, SectionMessageAction, Stack, Text } from '@forge/react';
 import { formatDate, requestPayload } from './model.js';
@@ -11,7 +11,19 @@ const subtasks = (n) => `${n} sub-task${n === 1 ? '' : 's'}`;
  * @param {{ answers: any, invoke?: (key: string, payload: any) => Promise<any> }} props
  */
 export function CompliancePlan({ answers, invoke = bridgeInvoke }) {
+  const [dates, setDates] = useState(/** @type {{kind: string, value?: any}} */ ({ kind: 'idle' }));
   const [state, setState] = useState(/** @type {{ kind: string, plan?: any, message?: string, retryable?: boolean }} */ ({ kind: 'idle' }));
+
+  useEffect(() => {
+    let active = true;
+    invoke('planPreview', { ...requestPayload(answers), onlyExisting: true }).then((response) => {
+      const drift = response?.plan?.drift;
+      if (active && response?.ok && (drift?.moved?.length || drift?.missing?.length || drift?.obsolete?.length)) {
+        setState((current) => current.kind === 'idle' ? { kind: 'preview', plan: response.plan } : current);
+      }
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [answers, invoke]);
 
   const call = async (key, busy, done) => {
     setState({ kind: busy });
@@ -23,6 +35,15 @@ export function CompliancePlan({ answers, invoke = bridgeInvoke }) {
       setState({ kind: 'error', message: 'Forge did not finish. Check the sub-tasks of this work item before trying again.', retryable: true });
     }
   };
+  const refreshDates = async () => {
+    setDates({ kind: 'updating' });
+    try {
+      const response = await invoke('planUpdateDates', requestPayload(answers));
+      setDates(response?.ok ? { kind: 'done', value: response.update } : { kind: 'error', value: response?.error });
+      if (response?.ok) await call('planPreview', 'previewing', 'preview');
+    } catch { setDates({ kind: 'error' }); }
+  };
+
   const preview = () => call('planPreview', 'previewing', 'preview');
   const create = () => call('planCreate', 'creating', 'created');
 
@@ -55,6 +76,8 @@ export function CompliancePlan({ answers, invoke = bridgeInvoke }) {
     );
   }
   const items = plan.items ?? [];
+  const moved = plan.drift?.moved ?? [];
+  const obsolete = plan.drift?.obsolete ?? [];
   const title = plan.toCreate ? `Add ${subtasks(plan.toCreate)} to this work item?` : 'Every duty already has a sub-task';
   return (
     <SectionMessage appearance="information" title={title} testId="actpath-plan-preview">
@@ -71,6 +94,20 @@ export function CompliancePlan({ answers, invoke = bridgeInvoke }) {
         {plan.notListed ? (
           <Text size="small" color="color.text.subtle">{`This plan covers ${items.length} of ${plan.dutyCount} duties. Run it again after the next ActPath update to add the other ${plan.notListed}; nothing is duplicated.`}</Text>
         ) : null}
+        {moved.length ? (
+          <Stack space="space.075">
+            <Text weight="medium">{moved.length === 1 ? 'The law has moved the due date of one plan sub-task.'
+              : `The law has moved the due dates of ${moved.length} plan sub-tasks.`}</Text>
+            {moved.map((item) => <Text key={item.key}>{`${item.key} · ${item.article} · ${formatDate(item.oldDue)} → ${formatDate(item.newDue)}`}</Text>)}
+            <Button appearance="primary" isDisabled={dates.kind === 'updating'} onClick={refreshDates}>
+              {dates.kind === 'updating' ? 'Updating dates…' : 'Update due dates'}
+            </Button>
+          </Stack>
+        ) : null}
+        {obsolete.length ? <Text>{`No current duty for: ${obsolete.map((item) => item.key).join(', ')}. These sub-tasks stay in Jira.`}</Text> : null}
+        {dates.kind === 'done' ? <Text>{`Updated ${subtasks(dates.value.updated.length)}.${dates.value.failed.length
+          ? ` Jira could not update ${dates.value.failed.join(', ')}.` : ''}`}</Text> : null}
+        {dates.kind === 'error' ? <Text>{dates.value ?? 'The due dates could not be updated. Try again.'}</Text> : null}
         <Inline space="space.100">
           {plan.toCreate ? (
             <Button appearance="primary" isDisabled={state.kind === 'creating'} onClick={create}>
