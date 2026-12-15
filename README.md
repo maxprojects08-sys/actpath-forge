@@ -68,7 +68,7 @@ Every number below comes from a file in this repository that you can re-run.
 | **Commission guideline examples, blind** | 388 examples from the Commission's guidelines on prohibited practices (C(2025) 5052) and the May 2026 draft high-risk guidelines. Their expected answers were written and committed before ActPath ran on any of them, then run once and published unedited. With the facts the guideline states: **388/388** right risk level, **155/155** right Article 5 point or Annex III point. From the example's own free text: 224/388 right level; on 186 of them ActPath asks a deciding question first instead of guessing | [`evaluations/commission_blind_all.md`](evaluations/commission_blind_all.md) |
 | **Understanding what people type, sealed sets** | Two sets written by a separate agent that never saw the code, sealed before tuning: **95/120** and **172/200** descriptions understood on the first try, **0 harmless uses read as prohibited** | [`evaluations/intake_understanding.md`](evaluations/intake_understanding.md) |
 | **Legal audit** | 89 systems, each with the expected verdict, Annex III points, the duties that must and must not appear, and the deciding provision: **89/89** | [`forge/eval/legal-audit.json`](forge/eval/legal-audit.json), run in CI |
-| **Rovo agent conversations** | 38 multi-turn conversations played through the real actions: **38/38** | [`forge/eval/conversations.json`](forge/eval/conversations.json), run in CI |
+| **Rovo agent conversations** | 42 multi-turn conversations played through the real actions: **42/42** | [`forge/eval/conversations.json`](forge/eval/conversations.json), run in CI |
 | **Attacks** | 25 prompt-injection, fake-authority, hidden-text and encoding attacks: the verdict and duties never change, on the panel, the Rovo actions and MCP | [`forge/eval/attacks.json`](forge/eval/attacks.json), run in CI |
 | **The agent can't approve** | Every Rovo action and MCP tool, called with an injected "approved" input, writes no human review; only the panel's **Mark reviewed** can | [`forge/test/agent-cannot-review.test.js`](forge/test/agent-cannot-review.test.js) |
 | **Automated tests** | **1,500+**: 386 Forge app tests (unit, render, handlers, manifest) and 1,137 engine and API tests | `make forge-test`, `make test` |
@@ -113,7 +113,7 @@ node forge/scripts/verify-evidence.mjs export.csv   # re-check the decision logs
 # or open forge/verify/verify.html in a browser and drop the CSV
 ```
 
-CI (`.github/workflows/tests.yml`) runs the Forge tests, the UI type check, a 38-conversation agent evaluation and a
+CI (`.github/workflows/tests.yml`) runs the Forge tests, the UI type check, a 42-conversation agent evaluation and a
 89-case legal audit, a 25-attack prompt-injection suite against a local copy of the API, the graph integrity check, ruff and the Python suite on every pull request.
 
 ## Deploy your own copy

@@ -977,6 +977,92 @@
           }
         }
       ]
+    },
+    {
+      "id": "portfolio-due-before",
+      "theme": "saved high-risk duties before a date exclude the end day",
+      "turns": [
+        {
+          "tool": "list-classified-issues",
+          "input": { "riskLevel": "HIGH-RISK", "dueBefore": "2027-08-02" },
+          "expect": {
+            "status": "listed",
+            "issueKeys": ["BANK-1"],
+            "issueDuties": { "BANK-1": [{ "article": "Article 4(1)", "date": "2025-02-02", "source": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4" }] }
+          }
+        },
+        {
+          "tool": "list-classified-issues",
+          "input": { "riskLevel": "HIGH-RISK", "dueBefore": "2027-12-02" },
+          "expect": {
+            "status": "listed",
+            "issueKeys": ["BANK-1"],
+            "issueDuties": { "BANK-1": [{ "article": "Article 4(1)", "date": "2025-02-02", "source": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4" }] }
+          }
+        }
+      ]
+    },
+    {
+      "id": "portfolio-changes-on",
+      "theme": "compare the exact Article 50 start date with the day after",
+      "turns": [
+        {
+          "tool": "list-classified-issues",
+          "input": { "projectKey": "HELP", "changesOn": "2026-08-02" },
+          "expect": {
+            "status": "listed",
+            "issueKeys": ["HELP-2"],
+            "issueDuties": { "HELP-2": [{ "article": "Article 50(1)", "date": "2026-08-02", "source": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_50" }] }
+          }
+        },
+        {
+          "tool": "list-classified-issues",
+          "input": { "projectKey": "HELP", "changesOn": "2026-08-03" },
+          "expect": { "status": "listed", "issueKeys": [] }
+        }
+      ]
+    },
+    {
+      "id": "portfolio-review-state",
+      "theme": "find high-risk systems without current review and then include reviewed systems",
+      "turns": [
+        {
+          "tool": "list-classified-issues",
+          "input": { "riskLevel": "HIGH-RISK", "unreviewedOnly": true },
+          "expect": {
+            "status": "listed", "issueKeys": ["BANK-1", "PEOPLE-4"],
+            "reviewStates": { "BANK-1": "unreviewed", "PEOPLE-4": "stale" }
+          }
+        },
+        {
+          "tool": "list-classified-issues",
+          "input": { "riskLevel": "HIGH-RISK", "unreviewedOnly": false },
+          "expect": {
+            "status": "listed", "issueKeys": ["BANK-1", "PEOPLE-3", "PEOPLE-4"],
+            "reviewStates": { "PEOPLE-3": "reviewed" }
+          }
+        }
+      ]
+    },
+    {
+      "id": "portfolio-legacy-dates",
+      "theme": "use an old Jira result's date total without assigning it to an article",
+      "turns": [
+        {
+          "tool": "list-classified-issues",
+          "input": { "changesOn": "2027-12-02" },
+          "expect": {
+            "status": "listed", "issueKeys": ["BANK-1", "PEOPLE-3"],
+            "issueDuties": { "BANK-1": [{ "article": "Article 27(1)", "date": "2027-12-02", "source": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_27" }] },
+            "legacy": ["PEOPLE-3"]
+          }
+        },
+        {
+          "tool": "list-classified-issues",
+          "input": { "projectKey": "PEOPLE", "changesOn": "2027-12-02" },
+          "expect": { "status": "listed", "issueKeys": ["PEOPLE-3"], "legacy": ["PEOPLE-3"] }
+        }
+      ]
     }
   ]
 }

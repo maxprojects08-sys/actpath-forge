@@ -88,6 +88,11 @@ export async function saveResult(issue, result, request, { savedBy = null } = {}
   const key = issue.key;
   // textHash: which text this result is for, so an edit afterwards marks it stale (see freshness.js).
   const value = { ...issueProperty(result, request), textHash: textHash(issue.text), textKey: textKey(issue.text), freshness: 'current' };
+  const duties = result.duties ?? [];
+  value.datedDuties = duties.filter(({ applies_from }) => applies_from).map((duty) => ({
+    id: duty.id, article: duty.article, date: duty.applies_from, source: duty.eurlex_url ?? null,
+  }));
+  value.dateDetailsComplete = duties.length >= (result.duty_count ?? duties.length);
   // Who saved it: the human review must come from someone else (separation of duties, see review.js).
   if (savedBy) value.savedBy = savedBy;
   // Searchable review state (aiActReview): a review of the same verdict and text still counts after a re-save.
@@ -133,7 +138,7 @@ export function reviewSummary(saved, review) {
 const RISK_LABELS = new Set(['PROHIBITED', 'HIGH-RISK', 'TRANSPARENCY', 'GPAI', 'NOT HIGH-RISK', 'MINIMAL', 'OUT OF SCOPE']);
 
 /** Work items that carry a saved ActPath result, found with the property's JQL alias. */
-export async function listClassified({ projectKey, riskLabel } = {}) {
+export async function listClassified({ projectKey, riskLabel } = {}, { portfolio = false, nextPageToken } = {}) {
   const clauses = ['aiActRisk IS NOT EMPTY'];
   if (projectKey && String(projectKey).trim()) {
     const project = String(projectKey).trim().toUpperCase();
@@ -149,7 +154,7 @@ export async function listClassified({ projectKey, riskLabel } = {}) {
   const response = await api.asUser().requestJira(route`/rest/api/3/search/jql`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ jql, maxResults: 50, fields: ['summary', 'status'], properties: [PROPERTY_KEY, REVIEW_PROPERTY] }),
+    body: JSON.stringify({ jql, maxResults: 50, fields: ['summary', 'status'], properties: [PROPERTY_KEY, REVIEW_PROPERTY], nextPageToken }),
   });
   const data = await json(response, 'Search work items');
   const issues = (data.issues ?? []).map((issue) => {
@@ -175,9 +180,14 @@ export async function listClassified({ projectKey, riskLabel } = {}) {
       reviewState: saved.reviewState ?? null,
       // The human review's state for exports (never the reviewer's account id): same rules as the workflow gate.
       review: reviewSummary(saved, issue.properties?.[REVIEW_PROPERTY] ?? null),
+      ...(portfolio ? {
+        graphVersion: saved.graphVersion ?? null,
+        datedDuties: Array.isArray(saved.datedDuties) ? saved.datedDuties : [],
+        dateDetailsComplete: saved.dateDetailsComplete === true,
+      } : {}),
     };
   });
   const counts = {};
   for (const issue of issues) counts[issue.riskLabel ?? 'unknown'] = (counts[issue.riskLabel ?? 'unknown'] ?? 0) + 1;
-  return { jql, total: issues.length, counts, issues };
+  return { jql, total: issues.length, counts, issues, ...(portfolio ? { nextPageToken: data.nextPageToken ?? null } : {}) };
 }

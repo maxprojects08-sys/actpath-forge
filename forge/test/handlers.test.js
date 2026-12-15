@@ -110,6 +110,10 @@ test('saveResult writes the property, swaps the aiact label and comments', async
   assert.match(review.path, /properties\/actpath-review$/);
   assert.equal(property.body.riskLabel, 'HIGH-RISK');
   assert.equal(property.body.nextDeadline, '2027-12-02');
+  assert.deepEqual(property.body.datedDuties, [
+    { id: 'ai_literacy', article: 'Article 4(1)', date: '2025-02-02', source: 'https://eur-lex.europa.eu/a' },
+  ]);
+  assert.equal(property.body.dateDetailsComplete, true);
   assert.deepEqual(labels.body, { update: { labels: [{ remove: 'aiact-minimal' }, { add: 'aiact-high-risk' }] } });
   assert.equal(comment.body.body.type, 'doc');
 });
