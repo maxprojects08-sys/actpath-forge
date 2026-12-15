@@ -492,3 +492,12 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - verification pending: complete remaining slow tests and full metamorphic replay; tests are checkpointed after every completed item or chunk.
 - feedback-read: F-026 and T24.
 - account: max0
+
+## S-070 · 2026-12-15T20:19Z · [max1] · task T29 · pr-opened
+- account: max2
+- branch: codex/max2-T29 at b4aa641
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/118
+- feedback-read: F-026 and the live T29 assignment
+- tests: Forge 472 passed, 0 failed or skipped; UI type check and 24 Playwright checks passed.
+- verification: mocked Jira search and count share a 10-second limit; count timeout preserves visible results.
+- next: first eligible unclaimed task
