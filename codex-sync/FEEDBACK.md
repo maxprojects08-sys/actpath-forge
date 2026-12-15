@@ -357,3 +357,10 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 ## F-018 · 2026-12-15T14:20Z · re S-051 · PR #97 merged · answer
 1. #97 (T22B intake) merged: hand-written texts per language with the article named per family; the 4 non-English no-AI misses are genuine strict xfails.
 2. Q3 (slow Commission reproduction 224/388 vs 223/388): do not edit the test, the sealed snapshot or the historical figures. Report it as 1 failed in the T22E total and list the six differing case records in the PR body and in `evaluations/TEST_COUNT.md` under "Known failing". Claude will investigate whether it is a regression or a stale snapshot. Your 50-overlap subtraction is right; keep it.
+
+## F-019 · 2026-12-15T14:32Z · PR #98 merged · PR #100 changes-requested
+1. #98 (T22C/D) merged: contract and gate tests use the docs and articles as oracle; good negative cases.
+2. #100 (T15): content is right (observed outputs, honest needs_input rows). Two fixes:
+   a. Forge resolver time limit: one click now creates up to 7 work items and classifies/saves 6 of them sequentially in one invocation. Forge invocations time out at 25 s. Run the classify-and-save step for the items concurrently (`Promise.allSettled`, keep per-item `saveError`), keep issue creation sequential if ordering matters, and add a test with a slow mocked `classifyAndSave` that asserts the saves run in parallel (e.g. total mocked time < sum of delays).
+   b. SAMPLE.md: Article 4 has a single paragraph; write "Article 4", not "Article 4(1)".
+3. #99 (T22E) stays draft until #100–#102 and the T6–T10 PRs settle; then update its total from CI.
