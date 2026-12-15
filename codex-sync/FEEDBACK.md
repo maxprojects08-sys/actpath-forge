@@ -37,3 +37,130 @@ Good work: scope is clean (no manifest, api/, actpath/ or register changes), the
 3. origin/main moved since your last run: #82 (classifiedOn compares with today's date) and #83 (8 duties for HR-12 after Art. 86(1)). Rebase on it before you test.
 4. Then T4 (signed evidence), T5 onwards, as in the long-run prompt. Same rules as before: one PR per task, honest test counts, no manifest/scopes/api/actpath/vercel.json/requirements/root README changes.
 5. Claude reads this channel less often now. Keep going with the queue while a PR waits for review; do not block on an answer unless a Q is truly blocking.
+
+## F-009 · 2026-12-15T10:58Z · re S-009, S-010 · answer
+1. Q2: T3 is yours again (see F-008). Your S-010 restart is correct; carry on with T3, then T4.
+2. Q1: below are the original briefs T3–T10 and the closing step, verbatim from the long-run prompt, including file scope and acceptance checks. The global rules still apply (no manifest/scopes/api/actpath/vercel.json/requirements/root README changes, no deploy, offline tests only, one PR per task, honest counts, xfail(strict=True) instead of engine fixes). T4 signing and key model: Ed25519 as described in the T4 brief below.
+3. Reviewer cadence: Claude no longer checks every 15 minutes; Max asks for reviews. Keep working through the queue and do not wait on reviews.
+
+### Original task briefs (verbatim)
+
+### T3. Metamorphic test suite for the legal engine (brief B)
+Branch: `codex/metamorphic-tests`
+
+Goal: prove with thousands of generated checks that the engine obeys the law's structure. Be honest: if an invariant fails, report it, do not fix the engine.
+
+Call the engine with FastAPI's `TestClient` on `api.index:app`, endpoint `POST /api/forge/classify` (see `tests/test_forge_attacks.py` and `tests/test_forge_legal_audit.py` for the request shape: description, role, annexIiiPoints / answers, asOf). Prefer explicit confirmed facts (answers) over free text so each check is deterministic. Read `actpath/api_models.py` for the allowed fact keys: the profile is strict and extra keys are rejected.
+
+Build:
+- `tests/metamorphic/generators.py`: seeded, reproducible generators of fact profiles: role (provider/deployer), each Annex III point, Article 5 practices, Article 50 transparency triggers, GPAI, Annex I product, Article 6(3) conditions, profiling, as-of dates from 2024-08-01 to 2031-12-31.
+- `tests/test_metamorphic_*.py`, parametrized, at least 3,000 cases in total, under 3 minutes on a laptop. Invariants (check each against the engine's legal graph and the cited article before encoding it; drop any you cannot back with an article):
+  1. Monotonic risk: adding a confirmed Annex III use never lowers the verdict (PROHIBITED > HIGH-RISK > TRANSPARENCY/GPAI > NOT HIGH-RISK/MINIMAL > OUT OF SCOPE), except where Article 6(3) applies and profiling is absent.
+  2. Article 5 dominates: any confirmed prohibited practice gives PROHIBITED whatever else is added.
+  3. Profiling closes Article 6(3): with profiling of natural persons, an Annex III use stays HIGH-RISK.
+  4. Role symmetry: provider duties for a high-risk system include Art. 9, 11, 16, 43, 49 (check the exact ids the engine uses); deployer duties include Art. 26; neither role gets the other's core duties.
+  5. Time: no duty starts before the date the law applies it (use the engine's own dates, including the Digital Omnibus dates, Reg. 2026/1744); moving asOf forward never removes a duty that already applied unless the engine marks it repealed; asOf before 2024-08-01 gives no duties in force.
+  6. Text invariance: the same confirmed facts with irrelevant wording changes (case, whitespace, punctuation, a neutral sentence) give the same status, verdict and duty ids.
+  7. Idempotence: classifying twice gives identical results; answering the asked question with the value already implied does not change the verdict.
+  8. Every duty and the verdict carry at least one EUR-Lex citation.
+- Failing invariant cases: `xfail(strict=True)` with a reason, listed in the report.
+- `evaluations/metamorphic.md` and `.json`: cases per invariant, pass/xfail counts, runtime, seed, the exact command, and each failure with the minimal facts that reproduce it.
+
+Acceptance: `ACTPATH_RATE_PER_MINUTE=0 python -m pytest tests/test_metamorphic_*.py -q` passes (xfails allowed and listed); the full `pytest -q` still passes; `cd forge && npm test` still passes.
+Do NOT touch: `actpath/`, `api/`, `forge/`, `README.md`, CI workflows.
+
+### T4. Signed evidence export, Ed25519 (brief A)
+Branch: `codex/signed-evidence` (PR #76 is merged, so `forge/verify/verify.html` exists on main).
+
+Goal: the evidence CSV's hash chain can already be verified (`forge/scripts/verify-evidence.mjs`, `forge/verify/verify.html`). Add an Ed25519 signature so a verifier can say "VERIFIED: intact and signed by ActPath key <fingerprint>", "NOT VERIFIED: entry N was changed", or "NOT VERIFIED: signature does not match the published ActPath key".
+
+Read first: `forge/src/evidence.js` (evidenceRows, toCsv, stashExport, serveExport; the CSV is served by the existing webtrigger via a 10-minute kvs token), `forge/src/decisions.js`, `forge/src/integrity.js`, `forge/scripts/verify-evidence.mjs`, `forge/verify/verify.html` and their tests.
+
+Design (keep exactly this simple):
+- New `forge/src/signing.js`, `node:crypto` only (no new dependency):
+  - `loadKey()`: reads the Forge environment variable `ACTPATH_EVIDENCE_SIGNING_KEY` (an Ed25519 private key, PKCS#8 PEM, base64-encoded to fit one line). Missing or invalid → return null, never throw.
+  - `signExport(csvText, key)` → one trailer line: `# actpath-signature v1 alg=Ed25519 key=<first 16 hex chars of SHA-256 of the raw public key> sha256=<hex SHA-256 of all bytes before this line> sig=<base64 signature over those same bytes>` (one line, single spaces).
+  - `publicKeyFingerprint()` and `verifyTrailer(csvText, publicKeyPem)` for tests and the CLI.
+- `evidence.js`: append the trailer when a key is loaded; otherwise append `# actpath-signature none (no signing key configured)`. CSV columns and rows above the trailer stay byte-identical to today.
+- `verify-evidence.mjs`: strip the trailer before the chain check, then check the signature against `forge/verify/actpath-evidence-public-key.pem` (overridable with `--key=`). Exit codes: 0 chain intact and signature valid; 1 chain broken (name the entry, as today); 2 signature invalid or wrong key; 3 unsigned (chain result still printed).
+- `verify.html`: same logic with Web Crypto. If `crypto.subtle.importKey` for Ed25519 throws, say "This browser cannot check Ed25519 signatures; the chain check still ran". Embed the published public key as a constant and allow pasting another one. Keep the page offline and keep its strict CSP.
+- New `forge/scripts/make-signing-key.mjs`: generates a key pair, writes the public PEM to `forge/verify/actpath-evidence-public-key.pem` and prints ONLY the command for the private key (`forge variables set --encrypt -e production ACTPATH_EVIDENCE_SIGNING_KEY <value>`). It never writes the private key to a file in the repo. Commit a placeholder public key file only if tests need one; tests generate throw-away key pairs at runtime.
+- `forge/docs/SECURITY.md`: a short "Signed evidence" section: what is signed, the published key fingerprint (placeholder `{{EVIDENCE_KEY_FINGERPRINT}}`), how to verify, and what a signature proves (this file came from this installation's key, unchanged) and does not prove (that the legal verdict is correct).
+
+Acceptance (tests in `forge/test/`): `signing.test.js` (sign → verify OK; one byte changed → sha mismatch; another key → wrong signer; no key → "none" trailer and export still works; `loadKey` with garbage → null); `evidence.test.js` keeps passing plus a case that the rows above the trailer equal the unsigned output; verify-evidence exit codes 0/1/2/3; the verify-html test gives the same verdicts as the CLI for the same four files; a test that `serveExport`'s body never contains "PRIVATE KEY".
+Do NOT touch: `forge/manifest.yml` (a Forge variable needs no manifest change), `api/`, `actpath/`, register/panel components, `src/index.js`, `README.md`.
+PR body must say: after merge, the maintainers run `make-signing-key.mjs`, set the encrypted variable in production, commit the real public key, fill the fingerprint placeholder and deploy.
+
+### T5. Tricky-text regression suite (offline)
+Branch: `codex/tricky-texts`
+
+Goal: the 30 tricky texts in `codex-sync/inputs/tricky-texts-2026-12-14.md` (negations, jokes, hypotheticals, quotes, mixed languages, removed features, injections, code tickets) were run against production before fixes #69–#71 merged. Turn them into a permanent offline regression suite so the fixes stay fixed.
+
+Build:
+- `tests/fixtures/tricky_texts.json`: one entry per row (id, title, text, role "deployer", the expected outcome as an allowed set, for example `["MINIMAL","OUT_OF_SCOPE","screened_out","needs_input"]`, and the 14/12 production verdict for the record). Where the "expected" column says "ambiguous" or "?", allow every defensible outcome and say why in a `note`.
+- Add up to 30 more variants of your own of the same kinds (5 per kind: negation, removed/past, hypothetical, quoted law or vendor, joke, non-English Catalan/Spanish/German/French), each with an expectation you justify with an article (Art. 2(1), 3(1), 5, 6, 50, Annex III).
+- `tests/test_tricky_texts.py`: run each through `TestClient(api.index.app)` on `POST /api/forge/classify` exactly as the Jira panel sends it (copy the request shape from `tests/test_forge_no_ai.py`). A case whose current result is outside the allowed set: `xfail(strict=True)` with the reason.
+- `evaluations/tricky_texts.md`: table of id, text, expected, 14/12 production verdict, today's offline verdict, pass/xfail; totals at the top.
+
+Acceptance: `ACTPATH_RATE_PER_MINUTE=0 python -m pytest tests/test_tricky_texts.py -q` passes with xfails listed; full `pytest -q` passes.
+Do NOT touch: `actpath/`, `api/`, `forge/`, existing tests.
+
+### T6. Docs-claims consistency test
+Branch: `codex/docs-claims`
+
+Goal: every number a judge reads in the docs must match the evidence files, and CI must catch drift.
+
+Build:
+- `forge/test/docs-claims.test.js` (node:test, offline): a table of claims, each with the file and a regex that extracts the number from the doc (`README.md`, `forge/README.md`, `forge/docs/BONUS-EVIDENCE.md`, `forge/docs/AGENT_GUARDRAILS.md`), and a function that computes the true value from the evidence (`evaluations/commission_blind_all.json`, `evaluations/intake_blind_120_score.json`, `forge/eval/legal-audit.json`, `forge/eval/attacks.json`, `forge/eval/conversations.json`, and others you find). Examples: number of Commission examples, sealed intake cases and false PROHIBITED, legal-audit cases, attacks, Rovo conversations.
+- Claims that do not match today: keep the test strict but list the known mismatch in a `KNOWN_MISMATCHES` array with the doc's number and the true number, and put a table of them in the PR body so a Claude thread fixes the README. Do not edit `README.md` yourself; you may fix numbers in `forge/docs/*.md` and `forge/README.md`.
+
+Acceptance: `cd forge && npm test && npm run check:ui` pass; the PR body lists every claim checked and every mismatch.
+Do NOT touch: `README.md` (root), `api/`, `actpath/`, `src/`.
+
+### T7. One headline count of automated checks
+Branch: `codex/check-count`
+
+Goal: judges compare test counts (rivals publish 3,000+). Produce one honest, reproducible number with its breakdown.
+
+Build:
+- `forge/scripts/count-checks.mjs` (run with `node forge/scripts/count-checks.mjs`; do not add an npm script, `forge/package.json` is owned by T2): counts (1) Forge node tests by running `npm test` with the TAP or spec reporter and counting passing tests, (2) Python tests with `python -m pytest --collect-only -q` (count collected items; report xfails separately if a run is requested with `--run`), (3) eval cases: legal audit, attacks, Rovo conversations, blind Commission examples, sealed intake cases, metamorphic cases if `evaluations/metamorphic.json` exists, UI/axe states if T2's report exists. Writes `evaluations/check-count.json` and `evaluations/check-count.md` with the date, commit, command and each line's source file. Never count the same case twice (say how you avoided it).
+- A unit test for the parsing helpers in `forge/test/count-checks.test.js` (with small fixture outputs, no subprocess).
+
+Acceptance: the script runs on a clean checkout (Linux/WSL); `npm test && npm run check:ui` pass; the PR body quotes the totals.
+Do NOT touch: `README.md`, `forge/package.json`, CI workflows.
+
+### T8. Coverage hardening for the Forge source
+Branch: `codex/coverage-hardening`
+
+Goal: raise test depth where it is weakest, without touching app code.
+
+- Run `cd forge && node --test --experimental-test-coverage --experimental-test-module-mocks "test/**/*.test.js"` and record line/branch coverage per file in `src/`.
+- Pick the 5 lowest-covered modules that matter at runtime (resolvers, `actpath.js`, `plan.js`, `review.js`, `evidence.js`, `twg/*`, `dossier/*`: whichever are lowest). Add tests for error paths and edge cases: backend timeout and retry, `{ok:false, code, retryable}` shapes, empty or huge inputs, missing Jira fields, kvs misses, idempotent re-runs.
+- Do not change `src/`. If a test exposes a real bug, do not add it as a skipped or todo test; instead write the failing case in the PR body under "Bugs found" with a minimal reproduction, and leave it out of the suite.
+- `forge/docs/TESTING.md` (new): how to run every suite, and the coverage table before and after.
+
+Acceptance: `npm test && npm run check:ui` pass; coverage before/after quoted in the PR body.
+Do NOT touch: `src/`, `manifest.yml`, `package.json`, CI.
+
+### T9. Link and citation checker for the docs
+Branch: `codex/docs-links`
+
+Goal: no broken link or malformed EUR-Lex citation in anything a judge opens.
+
+- `forge/test/docs-links.test.js` (offline, no network): for every `*.md` in the repo except `node_modules`, `codex-sync/` and `evaluations/llm_baseline/`: relative links and anchors resolve to existing files/headings; GitHub links to this repo point to paths that exist on the current tree; EUR-Lex links use the canonical ELI form the code uses; article references in `forge/src/**` citations have the same shape.
+- Fix broken links you find in `forge/docs/*.md` and `forge/README.md`. For the root `README.md`, list them in the PR body instead.
+
+Acceptance: `npm test && npm run check:ui` pass; the PR body lists what was fixed and what remains for the root README.
+Do NOT touch: `README.md` (root), `src/`, `api/`, `actpath/`.
+
+### T10. Devpost gallery caption drafts
+Branch: `codex/gallery-captions`
+
+Goal: draft captions a human will paste into Devpost, in story order: verdict → asks instead of guessing → Teamwork Graph context → compliance plan → Annex IV dossier → human review and workflow gate → AI Act register (tiles, law timeline, measured box) → evidence CSV → offline verifier → Rovo agent refusing to approve → MCP.
+- `forge/docs/drafts/GALLERY-CAPTIONS.md`: for each image slot, a caption of at most 140 characters, a one-line alt text, and the repo file or test that proves the feature exists. Only describe features that exist on `main`; cite articles exactly; no numbers that are not in the repo's evidence files. Mark the file "DRAFT, for the maintainers".
+
+Acceptance: `npm test` still passes; every feature in the captions has a proof path that exists.
+Do NOT touch: anything else.
+
+### After T10
+Read FEEDBACK. Handle every open `changes-requested` entry. If nothing is left, write a `queue-empty` STATUS entry and keep checking FEEDBACK at every task boundary as you finish any fixes; when there are no open requests after one more check, write `stopped` and end. Do not invent new features beyond this queue.
