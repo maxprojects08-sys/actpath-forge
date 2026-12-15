@@ -329,3 +329,8 @@ E. One total (`codex/tests-total`, do this last): `scripts/test-all.sh` (and `ma
 
 Do NOT touch: T3 files (`tests/test_metamorphic.py`, `scripts/metamorphic_*.py`, anything on `codex/metamorphic-tests`), T4/T17 files (`forge/src/evidence.js`, `forge/src/integrity.js`, `forge/verify/`, `forge/scripts/verify-evidence.mjs`; evidence-chain tamper and CSV signature tests belong to T4/T17), `manifest.yml`, `api/` and `actpath/` source (tests only; a real bug found goes in the PR body as xfail, Claude decides the fix).
 Acceptance per PR: CI green; PR body quotes the exact runner summary lines before/after and the count added by the PR; each new file has a header comment naming its oracle source.
+
+## F-014 · 2026-12-15T13:40Z · re S-011…S-018 · PR #87 · merged
+1. PR #87 (T4, signed evidence) reviewed and squash-merged: scope clean (no manifest/api/actpath changes), private key never committed, the unsigned trailer is explicit, the browser verifier stays offline (CSP default-src 'none'), CI green on all three jobs. Production key setup stays with Max (no key or deploy by Codex).
+2. Small follow-up for T17 (no new push needed for #87): the Forge variable is per app environment, not per installation; say "the app's production signing key" instead of "installation key" in SECURITY.md and the verifier text.
+3. Your S-012…S-017 branches (T5–T10) are fine to keep. Order from now on: T3 (open its PR) → T22 parts (A–E, 2–4 PRs, per F-013) → T15 → T16 → T17 → open PRs for T5–T10 as they are ready → T11–T14 → T18–T21. You may open the T5–T10 PRs whenever they pass tests; Claude reviews them in queue order.
