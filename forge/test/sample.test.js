@@ -1,4 +1,4 @@
-// "Try with sample data": picks work types, creates the three samples once, reuses them on a second run, saves two.
+// "Try with sample data": keeps the linked hero scenario first and reuses all samples across runs.
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -33,7 +33,7 @@ async function requestJira(path, init = {}) {
 }
 
 mock.module('@forge/api', { defaultExport: { asUser: () => ({ requestJira }) }, namedExports: { route, fetch: async () => reply(500, {}) } });
-const { createSampleData, pickTypes, sampleProjects, SAMPLE_LABEL } = await import('../src/sample.js');
+const { createSampleData, pickTypes, sampleProjects, SAMPLE, SAMPLE_LABEL } = await import('../src/sample.js');
 
 test('work types: epic, story and task, never a sub-task', () => {
   const t = pickTypes([{ id: '4', name: 'Sub-task', hierarchyLevel: 0, subtask: true }, { id: '1', name: 'Epic', hierarchyLevel: 1 }, { id: '3', name: 'Task', hierarchyLevel: 0 }]);
@@ -47,21 +47,31 @@ test('projects come from the create-permission search', async () => {
   assert.match(calls.at(-1).path, /action=create/);
 });
 
-test('creates the epic, the story under it and the chatbot, saves the epic and the chatbot, and reuses them later', async () => {
+test('creates all samples once and leaves the linked story for the user to check', async () => {
   const saved = [];
   const classifyAndSave = async (key) => { saved.push(key); return { verdict: key === 'AI-1' ? 'HIGH-RISK' : 'TRANSPARENCY' }; };
   const first = await createSampleData('ai', { classifyAndSave });
   assert.equal(first.projectKey, 'AI');
-  assert.deepEqual(first.items.map((i) => [i.role, i.key, i.created]), [['epic', 'AI-1', true], ['story', 'AI-2', true], ['task', 'AI-3', true]]);
-  assert.deepEqual(created.map((i) => i.fields.issuetype.id), ['1', '2', '3']);
+  const keys = ['epic', 'story', 'task', 'workplaceEmotion', 'modelProvider', 'spamFilter', 'payrollExport'];
+  assert.deepEqual(first.items.map((i) => [i.role, i.key, i.created]), keys.map((role, i) => [role, `AI-${i + 1}`, true]));
+  assert.deepEqual(created.map((i) => i.fields.issuetype.id), ['1', '2', '3', '3', '3', '3', '3']);
   assert.deepEqual(created[1].fields.parent, { key: 'AI-1' });
   assert.ok(created.every((i) => i.fields.labels.includes(SAMPLE_LABEL)));
-  assert.deepEqual(saved, ['AI-1', 'AI-3']);
+  assert.deepEqual(saved, ['AI-1', 'AI-3', 'AI-4', 'AI-5', 'AI-6', 'AI-7']);
   assert.equal(first.items[0].verdict, 'HIGH-RISK');
 
   const again = await createSampleData('AI', { classifyAndSave });
-  assert.deepEqual(again.items.map((i) => i.created), [false, false, false]);
-  assert.equal(created.length, 3);
+  assert.deepEqual(again.items.map((i) => i.created), Array(keys.length).fill(false));
+  assert.equal(created.length, keys.length);
+});
+
+test('sample descriptions cover the planned practice classes with unique summaries', () => {
+  const summaries = Object.values(SAMPLE).map((sample) => sample.summary);
+  assert.equal(new Set(summaries).size, summaries.length);
+  assert.match(SAMPLE.workplaceEmotion.description, /emotions of employees at work/);
+  assert.match(SAMPLE.modelProvider.description, /general-purpose AI model.*under our name/);
+  assert.match(SAMPLE.spamFilter.description, /filter spam/);
+  assert.match(SAMPLE.payrollExport.description, /do not use AI/);
 });
 
 test('a bad project key or a failed save is reported, not thrown away', async () => {

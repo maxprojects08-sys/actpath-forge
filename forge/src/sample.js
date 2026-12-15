@@ -1,4 +1,4 @@
-// "Try with sample data" on the AI Act register: creates three example work items in a project the user picks, as
+// "Try with sample data" on the AI Act register: creates example work items in a project the user picks, as
 // the user, so a first-time evaluator sees ActPath work without writing descriptions. Running it twice reuses the
 // work items it made before (found by their label and summary). Nothing is created without the user's click.
 import api, { route } from '@forge/api';
@@ -26,6 +26,26 @@ export const SAMPLE = {
   task: {
     summary: 'Customer support chatbot',
     description: 'We build a chatbot for our website. It answers customer questions about orders and returns.',
+    save: true,
+  },
+  workplaceEmotion: {
+    summary: 'Workplace emotion recognition',
+    description: 'We use a vendor AI system to detect the emotions of employees at work from their webcam images during performance reviews.',
+    save: true,
+  },
+  modelProvider: {
+    summary: 'General-purpose AI model provider',
+    description: 'We train and place our own general-purpose AI model on the EU market under our name for others to integrate across many tasks.',
+    save: true,
+  },
+  spamFilter: {
+    summary: 'Internal email spam filter',
+    description: 'Our IT team uses a vendor machine learning model to filter spam in our internal mailbox.',
+    save: true,
+  },
+  payrollExport: {
+    summary: 'Rules-only payroll export',
+    description: 'We do not use AI. A fixed script copies payroll records into a CSV each month.',
     save: true,
   },
 };
@@ -103,8 +123,10 @@ export async function createSampleData(projectKey, { classifyAndSave }) {
     story = await findOrCreate(SAMPLE.story, types.story); // a project where the story cannot sit under the epic
   }
   items.push({ role: 'story', ...story, summary: SAMPLE.story.summary });
-  const task = await findOrCreate(SAMPLE.task, types.task);
-  items.push({ role: 'task', ...task, summary: SAMPLE.task.summary });
+  for (const [role, item] of Object.entries(SAMPLE)) {
+    if (role === 'epic' || role === 'story') continue;
+    items.push({ role, ...await findOrCreate(item, types.task), summary: item.summary });
+  }
 
   for (const item of items) {
     if (!SAMPLE[item.role].save) continue;
