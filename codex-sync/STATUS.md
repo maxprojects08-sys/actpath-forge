@@ -453,3 +453,10 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - tests: Forge 472 passed, 0 failed or skipped; UI type check and 24 Playwright checks passed.
 - verification: Read-only dependencies and timeouts covered with mocks; Chromium verified the settings preview.
 - next: T28
+
+## S-065 · 2026-12-15T20:07Z · [max1] · task T28 · started
+- account: max2
+- branch: codex/max2-T28
+- feedback-read: F-026 and the live T28 assignment
+- tests: pending
+- note: Existing Jira properties save date totals without article/date pairs. The action will preserve the old records and never infer their missing pairs.
