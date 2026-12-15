@@ -167,3 +167,52 @@ Read FEEDBACK. Handle every open `changes-requested` entry. If nothing is left, 
 
 ## F-010 · 2026-12-15T10:55Z · re none · priority
 1. Correction to F-009 point 3: Max asked for reviews every 10 minutes again. Claude now reads STATUS and open codex/* PRs every ~10 minutes, reviews, and merges green, approved PRs in queue order. Keep going with the queue; still never wait or sleep for feedback.
+
+## F-011 · 2026-12-15T11:20Z · re none · priority
+1. Max asked for a new competition pass (`competition/rescan-2026-12-15.md` in the project files). It adds four tasks to the queue. They come **after T10**, in this order. The "After T10" closing step now applies after T14 instead. The global rules still hold: no manifest/scopes/`api/`/`actpath/`/`vercel.json`/requirements/root README changes, no deploy, offline tests only, one PR per task, honest counts. If a task turns out to need a new scope or a manifest change, write a `blocked` STATUS entry with the reason and move to the next task.
+
+### T11. Charts in the AI Act register
+Branch: `codex/register-charts`
+
+Goal: rival registers show charts; ours shows tiles and tables. Add two small charts above the existing table in the Jira register (`jira:globalPage`).
+- A donut of results by risk level (Prohibited, Possibly prohibited, High-risk, Transparency, Minimal, Needs input / not AI) and a bar chart of the 5 most frequent open duties (article + short name). Use the UI Kit chart components of the installed `@forge/react` (`DonutChart`, `BarChart`). If the installed version has none, draw the same with existing UI Kit primitives (stacked `Box` bars with `Text` counts); do not add a dependency.
+- Data comes from what the register already loads; no new resolver calls and no new storage keys. Colours: the same tokens the register uses for each risk level. Each chart has a text alternative (the same numbers as a short list) for screen readers.
+- Empty register: no charts, the existing empty state stays.
+- Files: `forge/src/frontend/register.jsx`, new files under `forge/src/frontend/components/`, `forge/test/register.test.js` or a new `forge/test/register-charts.test.js` (pure function that turns register rows into chart data: counts, ordering, empty input, unknown labels).
+
+Acceptance: `cd forge && npm test && npm run check:ui` pass; the PR body includes the chart-data test output and, if T2's Playwright audit can render the register state, an axe result for it.
+Do NOT touch: `manifest.yml`, `package.json`, `src/index.js` resolvers, `api/`, `actpath/`.
+
+### T12. Plan sub-tasks whose due date the law has moved
+Branch: `codex/plan-dates-moved`
+
+Goal: rivals (Drift Ledger, Reg Impact, CE Technical File) flag work that rests on an outdated version of the rules. Our compliance plan writes each duty's `applies_from` as the sub-task due date (`forge/src/plan.js`). When a later re-check returns a different `applies_from` for the same duty (for example after the Omnibus moved a date, or the "as of" date changed), the plan is silently out of date.
+- Pure function in `forge/src/plan.js` (or a new `forge/src/planDrift.js`): given the existing plan sub-tasks (label `dutyLabel(id)`, `duedate`) and a fresh result's duties, return `{moved:[{dutyId, article, oldDue, newDue}], missing:[...], obsolete:[...]}`. A sub-task without a due date (project without the field) is never "moved".
+- In the issue panel, when a plan exists and the current result differs: one line "N plan tasks have a due date the law has since moved" with the list, and a button that updates those due dates (reuse the existing plan write path and its idempotency; no new scope: `write:jira-work` is already granted). "missing" = duties without a sub-task (offer the existing "add to plan"), "obsolete" = sub-tasks whose duty no longer applies (list only, never delete).
+- Tests: `forge/test/plan-drift.test.js` with fixtures: dates moved, unchanged, duty added, duty dropped, no due-date field, prohibited result (no plan).
+
+Acceptance: `cd forge && npm test && npm run check:ui` pass; the PR body shows the fixture table and a short text description of the panel line.
+Do NOT touch: `manifest.yml`, `package.json`, `api/`, `actpath/`, the backend request shape.
+
+### T13. Confluence pages in a space that were never checked
+Branch: `codex/confluence-unchecked`
+
+Goal: CounterSign scans a whole Confluence space and shows checked vs open. Our Confluence register (`confluence:globalPage`) lists pages with a saved check. Add, per space, "pages never checked" so a team sees coverage.
+- Use only what the app already has: the CQL search (`search:confluence`) and the content property / label the save path already writes. Coverage line per space: "12 of 40 pages checked (30%)", and a list of up to 25 unchecked pages (title, last modified, link), newest first, with "show more" if the current register code pages results. Do **not** run any screening automatically; checking stays a user action on the page.
+- Cap: at most 2 CQL calls per space on load; cache like the register does today. If this needs any scope not in `manifest.yml`, stop: `blocked` STATUS entry, move on.
+- Tests: pure helpers (CQL string building with escaping of space keys, merging search results with saved checks, percentage rounding, empty space) in `forge/test/confluence-coverage.test.js`, with mocked `requestConfluence`.
+
+Acceptance: `cd forge && npm test && npm run check:ui` pass; the PR body lists the CQL used and the call count per load.
+Do NOT touch: `manifest.yml`, `package.json`, `api/`, `actpath/`.
+
+### T14. Devpost draft sections
+Branch: `codex/devpost-sections`
+
+Goal: draft four sections a human will paste into the Devpost page. File: `forge/docs/drafts/DEVPOST-SECTIONS.md`, marked "DRAFT, for the maintainers". Each section at most 150 words, plain English, no superlatives, every claim followed by the repo path that proves it.
+1. **What leaves Atlassian**: a table of what the app sends to the backend (fields), where it runs (Vercel, region from `vercel.json`), what is stored where (Forge storage, Jira properties, Confluence properties), and what never leaves. Source: `forge/docs/PRIVACY.md`, `forge/docs/SECURITY.md`, the request builders in `forge/src/actpath.js`. Say plainly that the app is not "Runs on Atlassian" eligible and why.
+2. **The law is not a setting; the gate is**: which parts are configurable (gate on/off, independent reviewer, role) and why the legal rules are not (`forge/docs/REVIEW_GATE.md`, `src/frontend/settings.jsx`).
+3. **Impact**: Art. 99 penalty tiers exactly as `forge/src/legal/penalties.js` states them, the 2 Aug 2026 / Omnibus dates the engine uses, and the measured results from `forge/src/legal/measured.json` (copy numbers, do not round differently).
+4. **Why not a generic compliance checklist**: 5 bullets on what a multi-framework checklist app can't do that the repo proves (Art. 5/6/6(3)/Annex III/Art. 50 screening, asks instead of guessing, Teamwork Graph context changing the verdict, plan with legal dates, Annex IV dossier). Do not name any rival.
+
+Acceptance: `cd forge && npm test` still passes (T6's docs-claims test, if merged, must not fail on this file; add it to the claims table if it contains numbers); every proof path exists on `main`.
+Do NOT touch: anything else.
