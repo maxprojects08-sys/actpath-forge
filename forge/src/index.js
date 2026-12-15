@@ -9,6 +9,7 @@ import { bylineProperties, listClassifiedPages, readSavedPageResult, savePageRes
 import { createSampleData, sampleProjects } from './sample.js';
 import { DOSSIER_PREFIX, buildDossier } from './dossier/build.js';
 import { publishDossier } from './dossier/publish.js';
+import { createFria, refuseFriaPage } from './fria/publish.js';
 import { makeCompareWhatIf } from './rovo/whatif.js';
 import { makeExportChecklist } from './rovo/checklist.js';
 import { classifyForPlan, createPlan, previewPlan, readPlanTasks, refusePlanItem, updatePlanDates } from './plan.js';
@@ -38,7 +39,7 @@ function panelFailure(error, action = 'check') {
   // The user has not granted the app access yet: let the error through, so Atlassian shows its "Allow access" prompt.
   if (needsConsent(error)) throw error;
   const code = error instanceof ActPathError ? error.code : 'unknown';
-  const out = { ok: false, ...failure(error), code, retryable: ERROR_CODES[code]?.retryable ?? true };
+  const out = { ok: false, ...failure(error), code, retryable: code !== 'fria_page' && (ERROR_CODES[code]?.retryable ?? true) };
   if (code === 'unknown' && action === 'save') out.error = 'Something went wrong while saving the result. Nothing may have been saved. Try again in a moment.';
   return out;
 }
@@ -90,6 +91,7 @@ export async function classifyConfluencePage(payload) {
     const id = pageIdFrom(payload);
     if (!id) throw new ActPathError('Which page? Give a page ID, or open the page first.', 400);
     const page = await readPage(id);
+    refuseFriaPage(page);
     const request = buildRequest({ ...userInputs(payload), description: page.text });
     return forAgent(await classify(request), { kind: 'confluence', pageId: page.id, title: page.title }, request);
   } catch (error) { return failure(error); }
@@ -336,10 +338,16 @@ uiResolver.define('savePage', async ({ payload, context }) => {
 
 /** A dossier page describes an AI system in legal words: checking it would classify the dossier, not the system. */
 function notDossier(page) {
+  refuseFriaPage(page);
   if (String(page.title ?? '').startsWith(DOSSIER_PREFIX)) {
     throw new ActPathError('This page is an ActPath system dossier. Run the check on the design page it was made from (its parent page): generating the dossier again there updates this page.', 400, 'dossier_page');
   }
 }
+
+uiResolver.define('createFria', async ({ context }) => {
+  try { return { ok: true, ...await createFria(context?.extension?.content?.id) }; }
+  catch (error) { return panelFailure(error, 'save'); }
+});
 
 // System dossier: an Annex IV-style technical documentation draft as a child page of the open page.
 uiResolver.define('createDossier', async ({ payload, context }) => {

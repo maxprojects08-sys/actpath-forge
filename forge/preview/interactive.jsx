@@ -4,6 +4,7 @@ import { Heading, Stack } from '@forge/react';
 import { ReviewBox } from '../src/frontend/components/ReviewBox.jsx';
 import { CompliancePlan } from '../src/frontend/components/CompliancePlan.jsx';
 import { DossierButton } from '../src/frontend/components/DossierButton.jsx';
+import { FriaButton } from '../src/frontend/components/FriaButton.jsx';
 import { DecisionLog } from '../src/frontend/components/DecisionLog.jsx';
 import { SettingsView } from '../src/frontend/settings.jsx';
 
@@ -19,6 +20,7 @@ const screens = {
   'review-blocked': review({ state: 'unreviewed' }, { problem: { message: 'Someone else must review this result.' } }),
   'plan-preview': <CompliancePlan answers={{}} invoke={ok({ plan: { toCreate: 1, items: [{ dutyId: 'human_oversight', summary: 'Plan human oversight' }] } })} />,
   dossier: <DossierButton answers={{}} invoke={ok({ created: true, url: '#dossier', title: 'System dossier draft', points: 1, prefilled: 0, related: 0, toComplete: 1, fingerprint: 'demo' })} />,
+  fria: <FriaButton saved={{ riskLabel: 'HIGH-RISK', role: 'deployer', annexIiiPoints: '5(b)', friaEligible: true }} invoke={ok({ created: true, url: '#fria', title: 'AI Act FRIA: Credit assessment' })} />,
   'decision-log-verified': <DecisionLog invoke={ok({ status: 'intact', findings: ['The saved result matches the decision log.'] })} />,
   'decision-log-broken': <DecisionLog invoke={ok({ status: 'broken', findings: ['An entry differs from its stored hash.'] })} />,
   settings: <SettingsView settings={{ gateEnabled: true, requireIndependentReviewer: true }} onSave={ok({})} />,
