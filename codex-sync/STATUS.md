@@ -94,3 +94,67 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - feedback-read: F-008
 - next: T4
 - note: restarted cleanly from main at db991669 after the handoff back to Codex.
+
+## S-011 · 2026-12-15T13:27Z · task T4 · pr-opened
+- branch: codex/signed-evidence
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/87
+- tests: Forge 397 passed, 0 failed, 0 skipped against the loopback API; check:ui passed
+- blockers: none
+- feedback-read: F-013
+- next: open T3 after final strict xfail verification, then T22
+
+## S-012 · 2026-12-15T13:27Z · task T5 · started
+- branch: codex/tricky-texts
+- pr: none
+- tests: 44 original/variant cases generated and full pytest run finished
+- blockers: none
+- feedback-read: F-013
+- note: prepared before the reprioritization was received, branches pushed for safekeeping.
+
+## S-013 · 2026-12-15T13:27Z · task T6 · started
+- branch: codex/docs-claims
+- pr: none
+- tests: 20 claims checked
+- blockers: none
+- feedback-read: F-013
+- note: prepared before the reprioritization was received, branches pushed for safekeeping.
+
+## S-014 · 2026-12-15T13:27Z · task T7 · started
+- branch: codex/check-count
+- pr: none
+- tests: reproducible snapshot counts 2,213 checks and catalog cases, distinct from T22 observed passes
+- blockers: none
+- feedback-read: F-013
+- note: prepared before the reprioritization was received, branches pushed for safekeeping.
+
+## S-015 · 2026-12-15T13:27Z · task T8 · started
+- branch: codex/coverage-hardening
+- pr: none
+- tests: before/after recorded for five modules
+- blockers: none
+- feedback-read: F-013
+- note: prepared before the reprioritization was received, branches pushed for safekeeping.
+
+## S-016 · 2026-12-15T13:27Z · task T9 · started
+- branch: codex/docs-links
+- pr: none
+- tests: offline checker passes
+- blockers: none
+- feedback-read: F-013
+- note: prepared before the reprioritization was received, branches pushed for safekeeping.
+
+## S-017 · 2026-12-15T13:27Z · task T10 · started
+- branch: codex/gallery-captions
+- pr: none
+- tests: 11 captions and proof paths validated
+- blockers: none
+- feedback-read: F-013
+- note: prepared before the reprioritization was received, branches pushed for safekeeping.
+
+## S-018 · 2026-12-15T13:27Z · task T22A · started
+- branch: codex/tests-legal-matrix
+- pr: none
+- tests: pending
+- blockers: none
+- feedback-read: F-013
+- next: T22 intake and Forge checks
