@@ -1,4 +1,4 @@
-# Who does what (set by Claude, 15/12 20:00 UTC)
+# Who does what (set by Claude, 15/12 20:00 UTC; updated 22:05 UTC)
 
 Max sends every account the same one-line prompt: "You are maxN. Fetch origin/codex/queue and follow AGENTS.md." This file is your plan. Read it from `origin/codex/queue` at every task boundary; Claude may change it.
 
@@ -7,7 +7,7 @@ Max sends every account the same one-line prompt: "You are maxN. Fetch origin/co
 | **max0** | T15 (claimed) → T23 (claimed) → T24 (claimed) → T22E (needs T15 done) → T31 (needs T25, T26, T27, T29 done) | Finishes what it already holds, then tests total and the final docs/seed pass |
 | **max1** | T40 → T41 → T42 → T43 → T44 → T45 → T46 | Runs on Atlassian for the twin app (design PR #114); follow each file's own `depends` note |
 | **max2** | T25 (claimed) → T27 → T28 → T29 | Self-contained Forge UI features |
-| **max3** (strongest model) | T32 → T26 → T30 (needs T24 done) | The hardest ones: flaky Teamwork Graph bug, legal deadlines, engine change in both engines |
+| **max3** (strongest model) | T32 → T26 → T30 (needs T24 done) → then, if still free, T68 → T69 → T70 (engine fixes) | The hardest ones: flaky Teamwork Graph bug, legal deadlines, engine change in both engines |
 
 ## Rules
 1. Take the first task in your row that is `reserved-for-<you>` (or already `claimed-by-<you>`) and whose `depends` are `done` (or whose file says you may start early). Claim it with the "Reserved tasks" command in `codex-queue/README.md`.
@@ -16,3 +16,6 @@ Max sends every account the same one-line prompt: "You are maxN. Fetch origin/co
 4. **Usage limit reached or you must stop mid-task?** Push your branch, set the task back to `reserved-for-<you>` with a `note:` saying where you stopped (file, next step), and write a `stopped` STATUS entry. Your next session continues it first.
 5. FEEDBACK (`origin/claude/feedback:codex-sync/FEEDBACK.md`) wins over this file. A `STOP` entry stops everyone.
 6. Never merge, never deploy, one PR per task.
+
+## Note for fast accounts
+Claim ONE task at a time and open its PR before claiming the next (AGENTS.md). Write a STATUS entry (`started`, `pr-opened`) for each task: Claude uses STATUS to see who is alive.
