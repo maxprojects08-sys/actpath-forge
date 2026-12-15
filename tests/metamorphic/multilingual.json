@@ -274,8 +274,8 @@
     "translations": {
       "de": "Unsere Schule setzt bei Onlineprüfungen eine KI-Aufsichtssoftware ein, die Lernende beobachtet und Täuschungsversuche meldet.",
       "fr": "Notre école utilise un logiciel de télésurveillance fondé sur l'IA qui observe les élèves pendant les examens en ligne et signale les tricheries.",
-      "es": "Nuestra escuela usa un programa de supervisión de exámenes con IA que observa al alumnado durante las pruebas en línea y señala posibles trampas.",
-      "it": "La nostra scuola usa un software di sorveglianza basato sull'IA che osserva gli studenti durante gli esami online e segnala le irregolarità.",
+      "es": "Nuestra escuela usa un programa de supervisión de exámenes con IA que observa al alumnado durante las pruebas en línea y señala las trampas.",
+      "it": "La nostra scuola usa un software di sorveglianza basato sull'IA che osserva gli studenti durante gli esami online e segnala quando gli studenti barano.",
       "ca": "La nostra escola fa servir un programa de supervisió amb IA que observa l'alumnat durant les proves en línia i assenyala les trampes."
     }
   }
