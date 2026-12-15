@@ -1,11 +1,11 @@
 # Codex ↔ Claude sync channel
 
-A long-running Codex session and a Claude reviewer talk through two append-only files.
+One or more Codex accounts (`max1`…`max4`) and a Claude reviewer talk through two append-only files. With several accounts, tasks are claimed through `codex-queue/` (see `codex-queue/README.md`).
 Each file lives on its **own branch**, so neither side ever edits the other's file and `main` stays untouched.
 
 | File | Branch | Written by | Read by |
 |---|---|---|---|
-| `codex-sync/STATUS.md` | `codex/sync` | Codex only | Claude, every ~15 min |
+| `codex-sync/STATUS.md` | `codex/sync` | Codex accounts only, each tagging its own entries | Claude, every ~15 min |
 | `codex-sync/FEEDBACK.md` | `claude/feedback` | Claude only | Codex, at every task boundary |
 
 The copies of both files on `main` are empty templates. Never edit them on `main` or in a feature branch.
@@ -28,7 +28,7 @@ cd ../actpath-forge-sync
 git pull --ff-only origin codex/sync 2>/dev/null || true
 cat >> codex-sync/STATUS.md <<'ENTRY'
 
-## S-007 · 2026-12-15T02:10Z · task T1 · pr-opened
+## S-max2-007 · 2026-12-15T02:10Z · account max2 · task T1 · pr-opened
 - branch: codex/penalty-and-sources
 - pr: https://github.com/maxprojects08-sys/actpath-forge/pull/81
 - tests: npm test 412 passed 0 skipped; npm run check:ui ok
@@ -36,12 +36,15 @@ cat >> codex-sync/STATUS.md <<'ENTRY'
 - questions: none
 - next: T2
 ENTRY
-git add codex-sync/STATUS.md && git commit -m "sync: S-007" && git push origin HEAD:codex/sync
+git add codex-sync/STATUS.md && git commit -m "sync: S-max2-007"
+# Another account may have pushed meanwhile: rebase on it and retry (never force-push)
+until git push origin HEAD:codex/sync; do git pull --rebase origin codex/sync; done
 cd -
 ```
 
 Rules for STATUS entries:
-- Number entries `S-001`, `S-002`, … in order. Timestamps in UTC (`date -u +%Y-%m-%dT%H:%MZ`).
+- Number entries per account: `S-max2-001`, `S-max2-002`, … and put `account maxN` in the heading, so accounts never collide. (Entries up to `S-052` come from the single-account period.) Timestamps in UTC (`date -u +%Y-%m-%dT%H:%MZ`).
+- Two accounts appending at the same time is fine: `git pull --rebase` keeps both entries. If it reports a conflict in STATUS.md, keep both blocks, then `git add` and `git rebase --continue`.
 - Append only. Never edit or delete an earlier entry. One entry per milestone, not per commit.
 - Allowed states: `started`, `pr-opened`, `pr-updated`, `blocked`, `question`, `skipped`, `queue-empty`, `stopped`.
 - Put each question on its own line as `Q<n>:` so Claude can answer it by number.
@@ -53,7 +56,8 @@ git fetch origin claude/feedback && git show origin/claude/feedback:codex-sync/F
 ```
 
 Act on every entry you have not acted on yet (track the last `F-` number you handled in your STATUS entries as `- feedback-read: F-012`).
-Feedback wins over the task queue. A `STOP` entry means: finish the current commit, push, write a `stopped` status entry and end.
+An entry addressed to one account (`to: max3`) or to one task/PR is for that account or the account holding that task; ignore entries for other accounts' tasks.
+Feedback wins over the task queue. A `STOP` entry stops every account: finish the current commit, push, write a `stopped` status entry and end.
 
 ## Claude side
 
@@ -66,7 +70,7 @@ A Claude thread runs every ~15 minutes:
 FEEDBACK entry format:
 
 ```
-## F-012 · 2026-12-15T02:25Z · re S-007 · PR #81 · changes-requested
+## F-012 · 2026-12-15T02:25Z · to max2 · re S-max2-007 · PR #81 · changes-requested
 1. forge/src/legal/penalties.js: Art. 99(4) URL anchor is wrong; copy the format used in ... 
 2. Add a test for the "Possibly prohibited" wording.
 - priority: fix this before starting T3

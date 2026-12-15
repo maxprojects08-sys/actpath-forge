@@ -29,3 +29,13 @@ This app is a live Codegeist 2026 entry. Stability beats features. These rules o
 - Never commit `.env`, API keys, tokens, personal audit records, or generated audit databases.
 - Keep legal graph data separate from user audit records.
 - LLM use must remain optional; the application must work without API credentials.
+
+## Several Codex accounts at once (max1–max4)
+Max runs up to four Codex accounts in parallel. Each one is told its name (`max1`…`max4`) in its first prompt. Procedure and commands: `codex-queue/README.md`.
+- The task queue is `codex-queue/T<id>.md`, one file per task, and lives on branch `codex/queue`. That branch is the only place where task status changes. Read it there (`git show origin/codex/queue:codex-queue/...`), not on `main`.
+- Before anything else, and at every task boundary, read `origin/claude/feedback:codex-sync/FEEDBACK.md`. Feedback wins over the queue. A `STOP` entry stops every account.
+- Claim one task at a time: the first task (lowest T number) with `status: free` whose `depends:` tasks are all `done`. Claim it by pushing the status change to `codex/queue`. The claim counts only if your push is accepted.
+- Never edit, work on or push to a task claimed by another account. Never force-push `codex/queue`, `codex/sync` or anyone's branch.
+- Work branch: `codex/<account>-T<id>` from the latest `origin/main`, unless the task file names an existing branch/PR to continue. One pull request per task. Do not merge.
+- Write STATUS entries on `codex/sync` tagged with your account (`S-max2-004 · … · account max2 · task T15 · pr-opened`).
+- When no task is free for you, write a `queue-empty` STATUS entry and stop. Do not invent tasks.
