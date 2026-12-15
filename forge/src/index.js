@@ -12,9 +12,11 @@ import { publishDossier } from './dossier/publish.js';
 import { createFria, readFriaSourcePage, refuseFriaPage } from './fria/publish.js';
 import { makeCompareWhatIf } from './rovo/whatif.js';
 import { makeExportChecklist } from './rovo/checklist.js';
+import { listPortfolio } from './rovo/portfolio.js';
 import { classifyForPlan, createPlan, previewPlan, readPlanTasks, refusePlanItem, updatePlanDates } from './plan.js';
 import { freshnessFor } from './freshness.js';
 import { confluenceCoverage } from './confluenceCoverage.js';
+import { setupCheck } from './setupCheck.js';
 import { jiraCoverage } from './jiraCoverage.js';
 import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
@@ -103,7 +105,7 @@ export async function saveClassificationToIssue(payload) {
     if (!key) throw new ActPathError('Which work item should I save the result on?', 400);
     const issue = await readIssue(key);
     const request = buildRequest({ ...userInputs(payload), description: issue.text });
-    const result = await classify(request);
+    const result = await classifyForPlan(classify, request);
     if (result.status !== 'classified') return forAgent(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, request);
     const saved = await saveResult(issue, result, request);
     return {
@@ -120,7 +122,7 @@ export async function saveClassificationToIssue(payload) {
 
 export async function listClassifiedIssues(payload) {
   try {
-    return await listClassified({ projectKey: payload?.projectKey, riskLabel: payload?.riskLabel });
+    return await listPortfolio(payload ?? {});
   } catch (error) { return failure(error); }
 }
 
@@ -214,11 +216,10 @@ uiResolver.define('saveIssue', async ({ payload, context }) => {
     if (!key) throw new ActPathError('Open a work item to save the result.', 400);
     const issue = await readIssue(key);
     refusePlanItem(issue);
-    // Re-run the classification server-side (usually a cache hit from the check just shown), so what is saved comes
-    // from the graph, not from what the browser sent.
+    // Request the full duty schedule from the graph for the saved portfolio record.
     const { description } = await issueTextWithGraph(issue, context?.cloudId, context?.siteUrl);
     const request = buildRequest({ ...userInputs(payload), description });
-    const result = await classify(request);
+    const result = await classifyForPlan(classify, request);
     const saved = await saveResult(issue, result, request, { savedBy: context?.accountId ?? null });
     return { ok: true, saved, result };
   } catch (error) { return panelFailure(error, 'save'); }
@@ -267,6 +268,10 @@ uiResolver.define('markReviewed', async ({ payload, context }) => {
 });
 
 uiResolver.define('getSettings', async () => ({ ok: true, settings: await readSettings(kvs) }));
+
+uiResolver.define('setupCheck', async ({ context }) => ({
+  ok: true, ...await setupCheck({ accountId: context?.accountId }),
+}));
 
 uiResolver.define('saveSettings', async ({ payload, context }) => {
   // Only the Jira admin page (shown to Jira admins only) may change the settings.
@@ -448,7 +453,7 @@ uiResolver.define('createSampleData', async ({ payload }) => {
     const classifyAndSave = async (key) => {
       const issue = await readIssue(key);
       const request = buildRequest({ description: issue.text });
-      const result = await classify(request);
+      const result = await classifyForPlan(classify, request);
       if (result.status !== 'classified') return { verdict: null, question: result.question?.question ?? null };
       await saveResult(issue, result, request);
       return { verdict: result.verdict?.label ?? null };

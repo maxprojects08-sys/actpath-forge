@@ -17,7 +17,7 @@ work item, a page or a work item with its Teamwork Graph context; compare a what
 items; save a result; plan the duties as Jira sub-tasks; export the obligations checklist; publish a finding to Teamwork Graph. The prompt is
 [`prompts/agent.md`](../prompts/agent.md). The agent never decides the law itself: each action calls the
 legal graph, and the agent repeats the verdict, duties and article links it gets back. When a decisive fact is
-missing it asks one question instead of guessing. Measured on the 38-conversation set in
+missing it asks one question instead of guessing. Measured on the 42-conversation set in
 [`eval/conversations.json`](../eval/conversations.json), which CI runs on every pull request.
 
 **Every verdict shows its evidence.** The result quotes the user's own words that triggered it, for example
@@ -103,7 +103,7 @@ your organization > Connectors > Add connector > "ActPath EU AI Act findings").
 ## Notes for judges
 
 - How well it works is measured, not claimed: 388 Commission guideline examples run blind, two sealed sets of what
-  people type, an 89-case legal audit, 38 agent conversations and 25 attacks. See
+  people type, an 89-case legal audit, 42 agent conversations and 25 attacks. See
   [Measured, not claimed](../../README.md#measured-not-claimed).
 - The agent can't approve: no Rovo action or MCP tool can record the human review the workflow gate counts
   ([`test/agent-cannot-review.test.js`](../test/agent-cannot-review.test.js)). Ask it to "mark this as reviewed"

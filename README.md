@@ -19,7 +19,7 @@ You need a Jira site with Rovo, such as a Forge demo site.
    the final decision on every candidate."* Under it, create a story with only *"Train the scoring model for the
    new ranking service. Expose it behind the ranking service API."* Or let ActPath do it: **Apps** > **AI Act
    register** > **Try with sample data** creates both, plus a support chatbot, in a project you pick.
-3. **See the value in three clicks** (40 s), on the story:
+3. **See the value in three clicks** (40 s), on the story. A Jira admin can run **ActPath settings > Check my setup** to check the demo prerequisites.
    - **Apps** button under the title > **EU AI Act check**. The verdict is **High-risk**, Annex III point 4(a),
      with the **Graph-checked** tag. Each duty shows its start date and an EUR-Lex link. The story alone says
      nothing about hiring: the verdict comes from its epic, read through Teamwork Graph, and the panel tells you so.
@@ -69,7 +69,7 @@ Every number below comes from a file in this repository that you can re-run.
 | **Commission guideline examples, blind** | 388 examples from the Commission's guidelines on prohibited practices (C(2025) 5052) and the May 2026 draft high-risk guidelines. Their expected answers were written and committed before ActPath ran on any of them, then run once and published unedited. With the facts the guideline states: **388/388** right risk level, **155/155** right Article 5 point, Annex III point or Annex I product route (147 Article 5 and Annex III points plus 8 Annex I cases). From the example's own free text: 224/388 right level; on 186 of them ActPath asks a deciding question first instead of guessing. The published run is sealed and kept unedited; a rerun on 15 Dec 2026 gives 223/388, because one example (`a3_5a_in_04`) now gets the area question instead of a guessed Annex III point | [`evaluations/commission_blind_all.md`](evaluations/commission_blind_all.md) |
 | **Understanding what people type, sealed sets** | Two sets written by a separate agent that never saw the code, sealed before tuning: **95/120** and **172/200** descriptions understood on the first try, **0 harmless uses read as prohibited** | [`evaluations/intake_understanding.md`](evaluations/intake_understanding.md) |
 | **Legal audit** | 89 systems, each with the expected verdict, Annex III points, the duties that must and must not appear, and the deciding provision: **89/89** | [`forge/eval/legal-audit.json`](forge/eval/legal-audit.json), run in CI |
-| **Rovo agent conversations** | 38 multi-turn conversations played through the real actions: **38/38** | [`forge/eval/conversations.json`](forge/eval/conversations.json), run in CI |
+| **Rovo agent conversations** | 42 multi-turn conversations played through the real actions: **42/42** | [`forge/eval/conversations.json`](forge/eval/conversations.json), run in CI |
 | **Attacks** | 25 prompt-injection, fake-authority, hidden-text and encoding attacks: the verdict and duties never change, on the panel, the Rovo actions and MCP | [`forge/eval/attacks.json`](forge/eval/attacks.json), run in CI |
 | **The agent can't approve** | Every Rovo action and MCP tool, called with an injected "approved" input, writes no human review; only the panel's **Mark reviewed** can | [`forge/test/agent-cannot-review.test.js`](forge/test/agent-cannot-review.test.js) |
 | **Automated tests** | **3,734 passing** on 15 Dec 2026: 3,294 engine and API tests (`pytest -m "slow or not slow"`, of which 50 role checks overlap between two suites and are counted once), 467 Forge app tests (401 unit, render, handler and manifest tests plus 66 tests against the local API) and 23 Playwright browser tests. Skipped and expected-failure tests are not counted. On top of the tests, the evaluation scripts check 13,476 metamorphic variants and 17,776 engine-parity profiles | `make test`, `make test-slow`, `make forge-test`, CI |
@@ -114,7 +114,7 @@ node forge/scripts/verify-evidence.mjs export.csv   # re-check the decision logs
 # or open forge/verify/verify.html in a browser and drop the CSV
 ```
 
-CI (`.github/workflows/tests.yml`) runs the Forge tests, the UI type check, a 38-conversation agent evaluation and a
+CI (`.github/workflows/tests.yml`) runs the Forge tests, the UI type check, a 42-conversation agent evaluation and a
 89-case legal audit, a 25-attack prompt-injection suite against a local copy of the API, the graph integrity check, ruff and the Python suite on every pull request.
 
 ## Deploy your own copy

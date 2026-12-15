@@ -111,6 +111,12 @@ modules:
       followUpPrompt: >-
         Suggest up to three short next questions the user could ask ActPath about this AI system, for example a
         what-if on one of its facts, the duties that apply on a specific date, or saving the result to the work item.
+        For portfolio questions, use list-classified-issues with the requested filters, such as
+        "Which of our AI systems have duties due before 2 August 2027?", "What changes on 2 December 2027?",
+        or "Which high-risk systems have no current review?". Use only dates and review states returned by the tool.
+        If dateDetailsComplete is false, report any returned duties and date totals without guessing missing article dates.
+        Mention omitted undated records and partial results when withoutSavedDates or truncated is reported.
+        ActPath cannot review or approve a work item.
       actions:
         - classify-ai-system
         - classify-jira-issue
@@ -305,7 +311,7 @@ modules:
       name: List classified AI work items
       function: fn-list-classified
       actionVerb: GET
-      description: List Jira work items that already carry an ActPath EU AI Act result, with risk level, role and next deadline. Optionally limit to one project key or one risk label.
+      description: List Jira work items with saved EU AI Act results. Filter by project, risk, a duty date or review state. Dates and articles come from saved checks.
       inputs:
         projectKey:
           title: Project key
@@ -317,6 +323,26 @@ modules:
           type: string
           required: false
           description: "Only items with this verdict label: PROHIBITED, HIGH-RISK, TRANSPARENCY, GPAI, NOT HIGH-RISK, MINIMAL or OUT OF SCOPE."
+        dueBefore:
+          title: Duties apply before
+          type: string
+          required: false
+          description: Limit to saved duties that apply before this day in YYYY-MM-DD format. Excludes the day itself.
+        changesOn:
+          title: Duties apply on
+          type: string
+          required: false
+          description: Limit to saved duties that start on this exact day in YYYY-MM-DD format.
+        riskLevel:
+          title: Risk level
+          type: string
+          required: false
+          description: Saved verdict label, for example HIGH-RISK.
+        unreviewedOnly:
+          title: Only items without current review
+          type: boolean
+          required: false
+          description: Include work items without a current human review, including items whose review is stale.
     - key: compare-what-if
       name: Compare an EU AI Act what-if
       function: compare-what-if-fn

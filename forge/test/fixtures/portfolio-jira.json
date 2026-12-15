@@ -1,0 +1,63 @@
+[
+  {
+    "key": "BANK-1",
+    "fields": { "summary": "Credit scoring" },
+    "properties": {
+      "actpath-classification": {
+        "riskLabel": "HIGH-RISK",
+        "evaluatedAsOf": "2026-12-15",
+        "graphVersion": "2026-12-10-official-act-text-v24",
+        "dutyDates": [{ "date": "2025-02-02", "count": 1 }, { "date": "2027-12-02", "count": 1 }],
+        "datedDuties": [
+          { "id": "ai_literacy", "article": "Article 4(1)", "date": "2025-02-02", "source": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4" },
+          { "id": "deployer_fundamental_rights_assessment", "article": "Article 27(1)", "date": "2027-12-02", "source": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_27" }
+        ],
+        "dateDetailsComplete": false
+      }
+    }
+  },
+  {
+    "key": "HELP-2",
+    "fields": { "summary": "Customer-service chatbot" },
+    "properties": {
+      "actpath-classification": {
+        "riskLabel": "TRANSPARENCY",
+        "evaluatedAsOf": "2026-12-15",
+        "graphVersion": "2026-12-10-official-act-text-v24",
+        "dutyDates": [{ "date": "2025-02-02", "count": 1 }, { "date": "2026-08-02", "count": 1 }],
+        "datedDuties": [
+          { "id": "ai_literacy", "article": "Article 4(1)", "date": "2025-02-02", "source": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4" },
+          { "id": "ai_interaction_notice", "article": "Article 50(1)", "date": "2026-08-02", "source": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_50" }
+        ],
+        "dateDetailsComplete": true
+      }
+    }
+  },
+  {
+    "key": "PEOPLE-3",
+    "fields": { "summary": "Recruitment ranking, older save" },
+    "properties": {
+      "actpath-classification": {
+        "riskLabel": "HIGH-RISK",
+        "evaluatedAsOf": "2026-12-15",
+        "dutyDates": [{ "date": "2027-12-02", "count": 1 }],
+        "articles": ["Article 9"],
+        "textHash": "first"
+      },
+      "actpath-review": { "riskLabel": "HIGH-RISK", "reviewedAt": "2026-12-15", "textHash": "first" }
+    }
+  },
+  {
+    "key": "PEOPLE-4",
+    "fields": { "summary": "Updated recruitment ranking" },
+    "properties": {
+      "actpath-classification": {
+        "riskLabel": "HIGH-RISK",
+        "textHash": "first",
+        "stale": true,
+        "recheck": { "textHash": "edited" }
+      },
+      "actpath-review": { "riskLabel": "HIGH-RISK", "reviewedAt": "2026-12-15", "textHash": "first" }
+    }
+  }
+]
