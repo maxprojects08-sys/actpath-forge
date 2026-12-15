@@ -73,3 +73,31 @@ test('a dossier page is not checked, saved or turned into another dossier', asyn
   }
   assert.equal(calls.filter((c) => c.method !== 'GET').length, 0);
 });
+
+test('a dossier missing its search version is updated using the current page version', async () => {
+  routes['GET /wiki/api/v2/pages'] = () => reply(200, { results: [{ id: '555' }] });
+  routes['GET /wiki/api/v2/pages/555'] = () => reply(200, { id: '555', version: { number: 7 } });
+  routes['PUT /wiki/api/v2/pages/555'] = () => reply(200, { id: '555' });
+  const result = await handlers.resolver.createDossier(ctx('42'));
+  assert.equal(result.ok, true, result.error);
+  assert.equal(result.created, false);
+  assert.equal(result.url, '/wiki/pages/viewpage.action?pageId=555');
+  assert.equal(calls.find((call) => call.method === 'PUT').body.version.number, 8);
+  assert.ok(calls.every((call) => call.method !== 'POST'));
+});
+
+test('missing page context returns a bounded error without calling Confluence', async () => {
+  for (const name of ['pageState', 'savePage', 'verifyDecisions']) {
+    const result = await handlers.resolver[name]({ context: {}, payload: { pageId: '42' } });
+    assert.equal(result.ok, false, name);
+    assert.equal(result.retryable, false, name);
+    assert.ok(result.code, name);
+  }
+  assert.equal(calls.length, 0);
+});
+
+test('a Confluence permission failure keeps the default byline', async () => {
+  routes['GET /wiki/api/v2/pages/42/properties'] = () => reply(403);
+  const title = await handlers.pageBylineProperties(ctx('42').context);
+  assert.equal(title.title, 'EU AI Act check');
+});

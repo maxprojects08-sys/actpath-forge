@@ -128,3 +128,23 @@ test('editorial edits (case, punctuation, spacing) keep a review; a changed word
   assert.equal(isStale({ textHash: textHash(text) }, fingerprint(text.toLowerCase())), true);
   assert.equal(isStale({ textHash: textHash(text) }, textHash(text.toLowerCase())), true);
 });
+
+test('review storage distinguishes missing, denied and saved properties', async () => {
+  const { readReview, writeReview } = await import('../src/review.js');
+  const review = { independent: true };
+  const key = 'AI-7';
+  assert.equal(await readReview(key, async () => ({ status: 404 })), null);
+  await assert.rejects(readReview(key, async () => ({ status: 503, ok: false })), /HTTP 503 reading/);
+  assert.deepEqual(await readReview(key, async (id, method) => {
+    assert.equal(id, key);
+    assert.equal(method, 'GET');
+    return { status: 200, ok: true, json: async () => ({ value: review }) };
+  }), review);
+  await assert.rejects(writeReview(key, review, async () => ({ status: 403, ok: false })), /HTTP 403 saving/);
+  assert.equal(await writeReview(key, review, async (id, method, value) => {
+    assert.equal(id, key);
+    assert.equal(method, 'PUT');
+    assert.deepEqual(value, review);
+    return { status: 204, ok: true };
+  }), review);
+});
