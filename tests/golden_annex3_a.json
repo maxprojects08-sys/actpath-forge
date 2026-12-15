@@ -1,0 +1,322 @@
+[
+  {
+    "id": "1-visitor-gallery-identification",
+    "point": "1(a)",
+    "role": "deployer",
+    "expected": "HIGH-RISK",
+    "description": "A private venue uses AI for remote biometric identification to match visitors to enrolled identities as they pass its entrance without presenting an identity claim. The use is permitted, and police are not involved.",
+    "basis": "Annex III point 1(a) covers remote identification rather than one-to-one verification."
+  },
+  {
+    "id": "1-harbour-archived-identification",
+    "point": "1(a)",
+    "role": "deployer",
+    "expected": "HIGH-RISK",
+    "description": "A harbour operator uses AI to identify individual workers remotely by comparing archived video with a permitted roster. The event has ended, and the system is not for law enforcement.",
+    "basis": "Annex III point 1(a) also covers permitted retrospective remote biometric identification."
+  },
+  {
+    "id": "1-claimed-member-verification",
+    "point": null,
+    "role": "provider",
+    "expected": "NONE",
+    "description": "An AI system checks a gym member's fingerprint only against that named member's own enrolment record. Its sole purpose is to confirm a claimed identity, with no search over other members.",
+    "basis": "Annex III point 1(a) expressly excludes verification used solely to confirm a claimed identity."
+  },
+  {
+    "id": "1-age-group-from-biometrics",
+    "point": "1(b)",
+    "role": "provider",
+    "expected": "HIGH-RISK",
+    "description": "An AI categorises enrolled adult volunteers by inferred age group from biometric images, in a use permitted by national and Union law. It does not infer a trait listed in Article 5(1)(g).",
+    "basis": "Annex III point 1(b) covers inference of a protected age attribute using biometrics."
+  },
+  {
+    "id": "1-disability-category-from-movement",
+    "point": "1(b)",
+    "role": "deployer",
+    "expected": "HIGH-RISK",
+    "description": "A venue uses a permitted biometric categorisation AI to identify a disability category for each consenting participant from their movement patterns. The classification is about each person's protected disability characteristic.",
+    "basis": "Annex III point 1(b) covers the protected attribute of disability when inferred from biometric data."
+  },
+  {
+    "id": "1-declared-age-sorting",
+    "point": null,
+    "role": "provider",
+    "expected": "NONE",
+    "description": "An AI sorts workshop registrations by the age band attendees select themselves. It does not process biometric data or infer anybody's age.",
+    "basis": "Annex III point 1(b) requires categorisation based on biometric inference."
+  },
+  {
+    "id": "1-shopper-emotion-inference",
+    "point": "1(c)",
+    "role": "deployer",
+    "expected": "HIGH-RISK",
+    "description": "A retailer's AI infers consenting shoppers' individual emotions from their biometric expressions during voluntary customer research. No employee or student is monitored and the use is permitted.",
+    "basis": "Annex III point 1(c) covers permitted emotion recognition outside the Article 5(1)(f) prohibition."
+  },
+  {
+    "id": "1-performance-audience-reaction",
+    "point": "1(c)",
+    "role": "provider",
+    "expected": "HIGH-RISK",
+    "description": "An arts venue uses AI to infer the emotional state of individual consenting adult audience members from biometric voice signals during a voluntary performance study. It is not for an educational institution or workplace.",
+    "basis": "Annex III point 1(c) covers biometric emotion recognition based on voice as well as images."
+  },
+  {
+    "id": "1-sentiment-in-written-reviews",
+    "point": null,
+    "role": "deployer",
+    "expected": "NONE",
+    "description": "An AI estimates the sentiment of written product reviews from the words alone. It never uses facial, vocal or other biometric cues to infer an individual's emotions.",
+    "basis": "Annex III point 1(c) and Article 3(39) concern emotion recognition from biometric data."
+  },
+  {
+    "id": "1-masked-occupancy-tally",
+    "point": null,
+    "role": "provider",
+    "expected": "NONE",
+    "description": "An AI estimates the number of people entering a hall from anonymous motion counts. It cannot recognise an identity, categorise an individual or infer emotion.",
+    "basis": "Annex III point 1 distinguishes biometric identification, categorisation and emotion recognition from anonymous counting."
+  },
+  {
+    "id": "2-grid-safety-cutoff",
+    "point": "2",
+    "role": "provider",
+    "expected": "HIGH-RISK",
+    "description": "An electricity distribution operator uses AI as a safety component in its critical electricity supply network. It controls emergency isolation when equipment readings indicate a dangerous fault.",
+    "basis": "Annex III point 2 covers a safety component in the supply of electricity."
+  },
+  {
+    "id": "2-gas-pressure-protection",
+    "point": "2",
+    "role": "deployer",
+    "expected": "HIGH-RISK",
+    "description": "An AI safety controller in a city gas supply network decides when unsafe pressure requires a segment to shut down. Its failure could leave an unsafe segment running.",
+    "basis": "Annex III point 2 covers safety components that operate the supply of gas."
+  },
+  {
+    "id": "2-district-heating-overheat",
+    "point": "2",
+    "role": "deployer",
+    "expected": "HIGH-RISK",
+    "description": "A municipal district heating operator uses AI as a safety component to detect overheating and stop the public heating supply equipment before it fails dangerously.",
+    "basis": "Annex III point 2 covers safety components in the supply of heating."
+  },
+  {
+    "id": "2-temporary-road-signal-safety",
+    "point": "2",
+    "role": "provider",
+    "expected": "HIGH-RISK",
+    "description": "An AI safety component controls alternating traffic signals around a public road work zone and prevents vehicles from entering both directions at once.",
+    "basis": "Annex III point 2 covers safety components used in the management and operation of road traffic."
+  },
+  {
+    "id": "2-critical-digital-fault-isolation",
+    "point": "2",
+    "role": "deployer",
+    "expected": "HIGH-RISK",
+    "description": "A critical digital infrastructure operator uses AI as a safety component to isolate unsafe equipment during a fault. Operators depend on it to protect the infrastructure during emergency operation.",
+    "basis": "Annex III point 2 covers safety components used to operate critical digital infrastructure."
+  },
+  {
+    "id": "2-drinking-water-treatment-safety",
+    "point": "2",
+    "role": "provider",
+    "expected": "HIGH-RISK",
+    "description": "An AI safety component controls an emergency shut-off at a drinking-water treatment plant if unsafe water would enter the public supply. It controls a safety function of the water supply itself.",
+    "basis": "Annex III point 2 covers a safety component in the water supply."
+  },
+  {
+    "id": "2-electricity-invoice-matching",
+    "point": null,
+    "role": "deployer",
+    "expected": "NONE",
+    "description": "An AI matches completed electricity meter readings to invoices after delivery. It is a back-office billing tool with no role in operating or protecting the electrical supply.",
+    "basis": "Annex III point 2 requires a safety component, not billing for a supply service."
+  },
+  {
+    "id": "2-commercial-road-site-planning",
+    "point": null,
+    "role": "deployer",
+    "expected": "NONE",
+    "description": "An AI leasing tool uses historical road traffic totals to estimate customer footfall before renting shop space. It cannot control traffic and is not part of road safety management.",
+    "basis": "Annex III point 2 does not cover commercial use of traffic statistics without a traffic-management safety function."
+  },
+  {
+    "id": "2-noncritical-office-log-presentation",
+    "point": null,
+    "role": "provider",
+    "expected": "NONE",
+    "description": "An AI groups routine logs from a small company's noncritical office network for a weekly support report. It neither controls the network nor performs a safety function.",
+    "basis": "Annex III point 2 requires critical digital infrastructure and a safety component."
+  },
+  {
+    "id": "2-heating-customer-email-translation",
+    "point": null,
+    "role": "deployer",
+    "expected": "NONE",
+    "description": "An AI translates a district heating company's customer replies on billing schedules. It never receives live infrastructure state and is not used to manage equipment safety.",
+    "basis": "A supplier's communications software is not an Annex III point 2 safety component."
+  },
+  {
+    "id": "3-training-seat-placement",
+    "point": "3(a)",
+    "role": "provider",
+    "expected": "HIGH-RISK",
+    "description": "An AI decides which shortlisted adults are assigned an available seat at one of several formal vocational training institutions. The institutions use the assignment as the admission decision.",
+    "basis": "Annex III point 3(a) covers assignment to vocational training institutions."
+  },
+  {
+    "id": "3-apprentice-learning-outcomes",
+    "point": "3(b)",
+    "role": "deployer",
+    "expected": "HIGH-RISK",
+    "description": "A vocational college uses AI to evaluate adult trainees' assessed learning outcomes and chooses the next learning exercises from those results.",
+    "basis": "Annex III point 3(b) covers learning-outcome evaluation used to steer learning."
+  },
+  {
+    "id": "3-language-level-gate",
+    "point": "3(c)",
+    "role": "provider",
+    "expected": "HIGH-RISK",
+    "description": "A language institution uses AI to assess the appropriate educational level each adult applicant may access. The system's placement determines which course levels are available to them.",
+    "basis": "Annex III point 3(c) covers the appropriate level of education a person may receive or access."
+  },
+  {
+    "id": "3-onsite-test-rule-monitoring",
+    "point": "3(d)",
+    "role": "deployer",
+    "expected": "HIGH-RISK",
+    "description": "A vocational school uses AI to detect prohibited collaboration among students during its in-person tests. The system watches the test and flags conduct for adjudication.",
+    "basis": "Annex III point 3(d) applies to monitoring prohibited conduct during tests."
+  },
+  {
+    "id": "3-teacher-grade-transcription",
+    "point": "3(b)",
+    "role": "provider",
+    "expected": "EXEMPT",
+    "description": "A provider uses AI as a narrow procedural part of the learning-outcome process at a school. It transcribes the teacher's completed grading, each grade is checked independently, it cannot materially influence grading, poses no significant risk and never profiles students.",
+    "basis": "Annex III point 3(b) and Article 6(3)(a) permit the documented narrow procedural derogation given the stated safeguards."
+  },
+  {
+    "id": "3-admissions-format-preparation",
+    "point": "3(a)",
+    "role": "provider",
+    "expected": "EXEMPT",
+    "description": "An AI used in a college admissions workflow prepares received applications into a common format. It only performs a preparatory task, poses no significant risk, never materially influences acceptance decisions and does not profile applicants.",
+    "basis": "Annex III point 3(a) and Article 6(3)(d) permit a preparatory task meeting the stated conditions."
+  },
+  {
+    "id": "3-admissions-preparation-profile",
+    "point": "3(a)",
+    "role": "provider",
+    "expected": "HIGH-RISK",
+    "description": "An AI prepares college applications and profiles each applicant's personal characteristics to order the resulting applications for admissions reviewers. It is described as preparatory and a human makes the final decision.",
+    "basis": "Annex III point 3(a) and Article 6(3) keep a system that profiles people high-risk despite a preparatory purpose."
+  },
+  {
+    "id": "3-test-room-temperature",
+    "point": null,
+    "role": "deployer",
+    "expected": "NONE",
+    "description": "A school uses AI to predict classroom temperatures before tests. It observes environmental sensors only and is unable to monitor whether a student breaks a rule during a test.",
+    "basis": "Annex III point 3(d) requires monitoring or detection of prohibited student conduct during tests."
+  },
+  {
+    "id": "3-standalone-puzzle-coaching",
+    "point": null,
+    "role": "provider",
+    "expected": "NONE",
+    "description": "A public recreational puzzle game uses AI to adjust challenges for adults. It is unaffiliated with any educational or vocational institution and gives no educational evaluation or placement.",
+    "basis": "Annex III point 3(b) requires learning-outcome evaluation in educational or vocational institutions."
+  },
+  {
+    "id": "3-archive-curriculum-search",
+    "point": null,
+    "role": "deployer",
+    "expected": "NONE",
+    "description": "A college uses AI to locate old curriculum files by department and subject. It does not evaluate a student, decide a student's level or affect admission.",
+    "basis": "Annex III points 3(a)–(c) concern decisions or evaluations about people, which document search does not perform."
+  },
+  {
+    "id": "4-distinctive-targeted-vacancy-ads",
+    "point": "4(a)",
+    "role": "provider",
+    "expected": "HIGH-RISK",
+    "description": "An AI system uses individual characteristics to target job vacancy advertisements to some prospective applicants and withhold them from others. This is part of the employer's recruitment process.",
+    "basis": "Annex III point 4(a) expressly includes targeted job advertisements in recruitment."
+  },
+  {
+    "id": "4-screen-recruitment-applications",
+    "point": "4(a)",
+    "role": "deployer",
+    "expected": "HIGH-RISK",
+    "description": "An employer uses AI to filter submitted apprenticeship applications and decide which people may proceed to its interviews. Human recruiters review only the people who pass the filter.",
+    "basis": "Annex III point 4(a) covers analysing and filtering job applications."
+  },
+  {
+    "id": "4-rate-interview-exercise",
+    "point": "4(a)",
+    "role": "provider",
+    "expected": "HIGH-RISK",
+    "description": "An AI evaluates human candidates' performance in a job selection exercise and its ratings are used to pick whom to hire. The role is an employment vacancy.",
+    "basis": "Annex III point 4(a) covers evaluating recruitment candidates."
+  },
+  {
+    "id": "4-compensation-contract-terms",
+    "point": "4(b)",
+    "role": "deployer",
+    "expected": "HIGH-RISK",
+    "description": "An employer uses AI to propose each current employee's pay band and the terms of their contract renewal. Its recommendations substantially determine what terms workers are offered.",
+    "basis": "Annex III point 4(b) covers decisions affecting terms of work-related relationships."
+  },
+  {
+    "id": "4-dismissal-due-to-performance",
+    "point": "4(b)",
+    "role": "deployer",
+    "expected": "HIGH-RISK",
+    "description": "An AI monitors identifiable employees' behaviour and performance over time and uses the assessment to recommend whom the employer should dismiss.",
+    "basis": "Annex III point 4(b) covers monitoring and evaluating performance or behaviour and recommendations on termination."
+  },
+  {
+    "id": "4-contractor-task-allocation",
+    "point": "4(b)",
+    "role": "provider",
+    "expected": "HIGH-RISK",
+    "description": "An AI allocates assignments under platform contractors' existing work relationships by analysing each person's past performance and personal traits. It changes which jobs each worker can take.",
+    "basis": "Annex III point 4(b) covers task allocation based on individual behaviour or personal traits."
+  },
+  {
+    "id": "4-recruitment-accessibility-preparation",
+    "point": "4(a)",
+    "role": "provider",
+    "expected": "EXEMPT",
+    "description": "An AI performs the narrow preparatory task of converting recruitment applications to an accessible display format. It never profiles anyone, poses no significant risk, and cannot materially influence any recruitment decision.",
+    "basis": "Annex III point 4(a) and Article 6(3)(d) exempt a preparatory task when there is no significant risk or material influence."
+  },
+  {
+    "id": "4-recruitment-accessibility-plus-profiling",
+    "point": "4(a)",
+    "role": "provider",
+    "expected": "HIGH-RISK",
+    "description": "An AI prepares applications in an accessible format but also profiles every applicant's individual work history and predicted suitability to prioritise what recruiters read first. A recruiter makes the final hiring decision.",
+    "basis": "Annex III point 4(a) and Article 6(3) keep profiling high-risk despite the preparatory function and human decision."
+  },
+  {
+    "id": "4-warehouse-box-sequencing",
+    "point": null,
+    "role": "deployer",
+    "expected": "NONE",
+    "description": "An AI sequences boxes using weight and shelf distance. It moves cartons rather than assigning people work and does not monitor or evaluate a worker.",
+    "basis": "Annex III point 4(b) does not cover sequencing work on objects without worker decisions or evaluation."
+  },
+  {
+    "id": "4-untargeted-vacancy-proofreading",
+    "point": null,
+    "role": "provider",
+    "expected": "NONE",
+    "description": "An AI proofreads the text of already-approved vacancies before they are published unchanged to the same open audience. It never places targeted advertisements or evaluates applicants.",
+    "basis": "Annex III point 4(a) does not cover proofreading vacancy copy without any targeting, recruitment decision or candidate evaluation."
+  }
+]
