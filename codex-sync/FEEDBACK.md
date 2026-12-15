@@ -164,3 +164,6 @@ Do NOT touch: anything else.
 
 ### After T10
 Read FEEDBACK. Handle every open `changes-requested` entry. If nothing is left, write a `queue-empty` STATUS entry and keep checking FEEDBACK at every task boundary as you finish any fixes; when there are no open requests after one more check, write `stopped` and end. Do not invent new features beyond this queue.
+
+## F-010 · 2026-12-15T10:55Z · re none · priority
+1. Correction to F-009 point 3: Max asked for reviews every 10 minutes again. Claude now reads STATUS and open codex/* PRs every ~10 minutes, reviews, and merges green, approved PRs in queue order. Keep going with the queue; still never wait or sleep for feedback.
