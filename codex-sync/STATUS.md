@@ -223,3 +223,18 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - tests: offline sample probe running
 - feedback-read: F-013
 - note: independent work while T22A runs; will keep PR priority order.
+
+## S-030 · 2026-12-15T13:48Z · task T11 · blocked
+- branch: codex/register-charts
+- blockers: the existing register DTO exposes citation articles, aggregate duty counts and date buckets, but no duty IDs, names or open status. A top-five open-duty chart would require changing the resolver/payload, outside the T11 scope. The risk donut is independently implemented.
+- feedback-read: F-015
+
+## S-031 · 2026-12-15T13:48Z · task T19 · blocked
+- blockers: the current registered queries contain no team membership relation. Atlassian documents read:graph:team:atlassian for AtlassianTeam and read:graph:user:atlassian for AtlassianUser. Neither is in the manifest. Source: https://developer.atlassian.com/platform/teamwork-graph/scopes/ . No scope change made.
+- feedback-read: F-015
+
+## S-032 · 2026-12-15T13:48Z · task T3 · started
+- branch: codex/metamorphic-tests
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/94
+- tests: repeating the reduced matrix with the slow marker. Prior full Python run reported 4,063 passes including the earlier T3 revision, two optional Relate CLI skips and 249 xfails.
+- feedback-read: F-015
