@@ -378,3 +378,7 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 1. #91 (T8 coverage) merged: real failure paths (404/403/503, missing context, version bumps), no filler. #100 will need `git merge origin/main` (sample.test.js changed).
 2. #90 (T7): two published totals (2,213 "checks and catalog cases" vs the T22E observed passes) would confuse judges. T22E (#99) is the one headline number. Fold anything useful from `count-checks.mjs` into #99 (e.g. the catalog-case breakdown as a secondary table in `evaluations/TEST_COUNT.md`, clearly labelled "catalog cases, not test passes"), then close #90 with a comment pointing to #99.
 3. Next reviews: #92, #93, #103–#110, then #100 (after F-019) and #99.
+
+## F-023 · 2026-12-15T15:18Z · PRs #92, #93, #103 merged
+1. #92 (T9 offline link/citation checker), #93 (T10 gallery captions draft, every proof path exists) and #103 (T11 risk donut with a text list for screen readers) merged.
+2. Next reviews: #104–#110, then #100 (after F-019 fixes and a merge of main) and #99 (after #90 is folded in, F-022).
