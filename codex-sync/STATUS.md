@@ -400,3 +400,11 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - feedback-read: F-026 and the T24 brief on `codex/queue`.
 - verification: pending slow-suite reproduction and expected-change/regression triage.
 - account: max0
+
+## S-059 · 2026-12-15T19:48Z · [max1] · started
+- task: T24
+- branch: `claude/project-thread-9uwjq7`; PR #111 still at `4010da8`.
+- progress: Forge 467 passed, 0 failed, 0 skipped against the combined tree with `main` at `ecf3e52`; UI type check passed. Native/WASM parity 863/863; Python/Cypher parity 17,776/17,776 across verdict, articles and date. The Article 113 change updates 22 reference expectations in the same 13,476 variant IDs. Updated the derived official-examples report locally after verifying every one of its 388 sealed rows is byte-equivalent at the record level.
+- verification pending: complete fast and slow Python results, generated metamorphic report, and review of any other failures. Dedicated local checks are running. No branch changes pushed for T24 yet.
+- feedback-read: F-026 and the live T24 brief.
+- account: max0
