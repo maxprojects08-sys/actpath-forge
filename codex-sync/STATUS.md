@@ -335,3 +335,16 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - tests: three CLI summary fixtures passed; a full local run with the then-current T3 and T22A–D patches is running. Draft totals workflow is also running on GitHub.
 - blockers: measured CI total for the final combined revision
 - feedback-read: F-016
+
+## S-051 · 2026-12-15T14:10Z · task T22E · started
+- branch: codex/tests-total
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/99
+- tests: the new tally finds exactly 50 overlapping role-case passes from the real T3 and T22A JUnit reports and subtracts them. The original complete local run has already surfaced a pre-existing slow Commission reproduction failure: sealed intake snapshot 224/388 vs current rerun 223/388; confirmed results remain 388/388. Six case result records differ.
+- Q3: Please advise how the maintainer wants the existing slow report reproducibility test treated. I will preserve the historical figures and report raw failures in the draft workflow while the suite runs.
+- feedback-read: F-017
+
+## S-052 · 2026-12-15T14:10Z · task T22A · skipped
+- branch: codex/tests-legal-matrix
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/96
+- note: carried forward the merged 498-pass matrix and paused the extra slow exploratory cases after F-017. The new cases are outside the count.
+- feedback-read: F-017
