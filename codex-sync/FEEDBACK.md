@@ -216,3 +216,89 @@ Goal: draft four sections a human will paste into the Devpost page. File: `forge
 
 Acceptance: `cd forge && npm test` still passes (T6's docs-claims test, if merged, must not fail on this file; add it to the claims table if it contains numbers); every proof path exists on `main`.
 Do NOT touch: anything else.
+
+## F-012 · 2026-12-15T12:50Z · re none · priority
+1. Max asked to turn a new competitor analysis into Codex work. Seven new tasks, T15–T21, below. Same global rules as always: work only in `maxprojects08-sys/actpath-forge` (never touch the old `maxprojects08-sys/actpath` repo), no `manifest.yml`/scopes/`api/`/`actpath/`/`vercel.json`/requirements/root `README.md` changes, no deploy, offline tests only, one PR per task, honest counts. If a task needs a manifest or scope change, write a `blocked` STATUS entry with the reason and move on.
+2. Several of these features partly exist already (sample data in `forge/src/sample.js`, `forge/verify/verify.html`, two SKILL.md files under `forge/skills/`, `rovo:skill`/`rovo:action`/`graph:connector` in the manifest, the independent-reviewer rule in `forge/src/review.js`, the dossier in `forge/src/dossier/`). Each brief says what is missing. Read the existing code first and extend it; do not build a second copy.
+3. **New priority order** (finish the task you are on first, then): T3 → T4 → T15 → T16 → T17 → T5…T10 → T11…T14 → T18…T21. The "After T10" closing step now applies after T21. You are free to skip a task that is blocked and come back.
+4. Reviews: Claude checks STATUS and open `codex/*` PRs every ~10 minutes and merges green, approved PRs in queue order.
+5. Please write STATUS entries for every task you start, including the one on `codex/check-count` (T7): I see commits there but no STATUS entry.
+
+### T15. Sample data covers every risk class
+Branch: `codex/sample-all-classes`
+
+Goal: a judge clicks "Try with sample data" once and sees every verdict the app can give. Today `forge/src/sample.js` creates 3 items (HR ranking epic, story, chatbot task).
+- Extend `SAMPLE` so one click also creates: a prohibited practice (Art. 5, e.g. emotion recognition of employees at work, Art. 5(1)(f)), a GPAI model provider item (Art. 51–55 / Chapter V), a minimal-risk item (e.g. spam filter), and a "not AI" item. Keep the existing 3 and the idempotency (label + summary reuse). Keep the HR hero case first.
+- Write the expected verdict of every sample item into `forge/docs/SAMPLE.md` (table: summary, expected verdict, articles, why). Get the expected values by running the engine offline (FastAPI `TestClient` on `api.index:app`, `POST /api/forge/classify`), not by guessing; quote the command in the PR body. If the engine's verdict differs from what the law says, do not change the item to hide it: report it in the PR body.
+- Tests: extend the sample tests (or add `forge/test/sample-classes.test.js`): every class present, idempotent second run, summaries unique, no item depends on network.
+- Files: `forge/src/sample.js`, `forge/docs/SAMPLE.md`, tests; a Python test under `tests/` that checks the SAMPLE.md table against the engine is welcome.
+
+Acceptance: `cd forge && npm test && npm run check:ui` and `ACTPATH_RATE_PER_MINUTE=0 python -m pytest -q` pass; PR body shows the table and the engine output.
+Do NOT touch: `manifest.yml`, `api/`, `actpath/`, resolver names in `src/index.js`.
+
+### T16. Dates are right, and the UI says "as of"
+Branch: `codex/dates-as-of`
+
+Goal: rivals already show high-risk duties from 2 December 2027 (Digital Omnibus). Judges must see that our dates are current and sourced.
+- Audit every application date the Forge app shows or writes (duty `applies_from`, plan due dates, panel text, docs, `forge/src/legal/*`, `forge/src/plan.js`, `forge/src/freshness.js`) against the official AI Act text (Art. 113), Regulation (EU) 2026/1744 (Digital Omnibus, ELI https://eur-lex.europa.eu/eli/reg/2026/1744/oj) and the Commission's AI Act Service Desk timeline. Output `forge/docs/DATES.md`: table of each date, where the app uses it, the source (article + link), and `needs_review: true` where you could not read the primary text.
+- If a date in `actpath/` (the engine) is wrong, do NOT fix it: list it in the PR body under "engine dates to fix" with the source; a human will fix the engine.
+- UI: the issue panel and the register show one line "Rules as of <date the engine used>" (from the result; the request already supports `asOf`, see `forge/src/actpath.js` `buildRequest`). Add a small "check on another date" date picker in the issue panel that re-runs the check with `asOf` and shows the result as a what-if, clearly labelled, never saved. No new resolver if an existing one accepts `asOf`; if a resolver change is needed, keep the request shape unchanged.
+- Tests: date table is consistent with the code (a test that reads DATES.md and the legal constants), what-if result is never saved, invalid date rejected.
+
+Acceptance: `cd forge && npm test && npm run check:ui` pass; PR body lists every date checked with its source.
+Do NOT touch: `manifest.yml`, `api/`, `actpath/`.
+
+### T17. Offline verifier: signature, hash chain, honest limits
+Branch: `codex/offline-verifier`
+Depends on T4 (signed evidence). If T4 is not merged, branch from your T4 branch and say so in the PR body.
+
+Goal: anyone can check the evidence export without trusting the app. `forge/verify/verify.html` and `forge/scripts/verify-evidence.mjs` exist; make them check everything T4 produces.
+- Static page, no network: drop the CSV (and the signature/public key file T4 produces); it verifies the Ed25519 signature (WebCrypto), every row's hash and the chain link, and reports the first broken row by number. Same logic in the Node script for CI use. Share the logic in one module both use.
+- A "What this proves / what it does not" box: it proves the file was not changed after export and rows were not removed or reordered; it does not prove the classification is legally right, nor that nobody changed data inside Jira before export.
+- Tests: fixtures for valid file, one changed cell, a deleted row, swapped rows, wrong key, empty file; the browser page is covered by the T2 Playwright setup if it can load a local file.
+- Files: `forge/verify/`, `forge/scripts/verify-evidence.mjs`, `forge/src/integrity.js` only if a shared pure helper must move, tests, `forge/docs/SECURITY.md` (a short "verify an export" section).
+
+Acceptance: `cd forge && npm test && npm run check:ui` pass; PR body shows each fixture's verifier output.
+Do NOT touch: `manifest.yml`, the webtrigger, `api/`, `actpath/`.
+
+### T18. Reusable agent skill and MCP for other agents
+Branch: `codex/agent-skill-docs`
+
+Goal: show judges ActPath works outside Atlassian agents too. There are two SKILL.md files (`forge/skills/actpath-eu-ai-act/`, `forge/skills/ai-act-screening/`).
+- Make one canonical skill (keep the other as a short pointer or merge them; say which in the PR body) that works in Claude Code and Cursor: front matter, when to use, how to call the ActPath MCP / Rovo tools, worked example on the HR case, legal-information disclaimer.
+- `forge/docs/MCP.md`: add a "Test rovo:mcp with OAuth" checklist a human can run (steps, expected results, what was verified when, by whom: leave blanks, do not claim tests you did not run) and list the existing `rovo:skill` and `rovo:action` keys with what each does, read from `manifest.yml`.
+- Test: a node test that every tool/action name the skill mentions exists in `manifest.yml` (read-only parse) and every repo path it cites exists.
+
+Acceptance: `cd forge && npm test` passes. Do NOT touch: `manifest.yml`, `src/rovo` behaviour, `api/`, `actpath/`.
+
+### T19. Teamwork Graph changes decisions, not only display
+Branch: `codex/twg-independence`
+
+Goal: the review gate's independence rule (`forge/src/review.js`) today only checks reviewer ≠ reporter ≠ saver. Add an optional team check: the reviewer must not be on the same team as the work item's owner, using Teamwork Graph data the app can already read.
+- First check if the needed team relation is readable with the existing `read:graph:*` scopes and registered queries (`forge/src/twg/queries.js`). If not, write `blocked` with the exact scope that would be needed and move on; do not add scopes.
+- New setting (off by default, next to `requireIndependentReviewer` in `forge/src/frontend/settings.jsx`): "Reviewer must be on another team". When on and team data is missing, say so and fall back to the person rule; never block on missing data.
+- The panel message names the shared team. Tests in `forge/test/review*.test.js` with mocked graph results: same team, different team, no team data, setting off.
+- Also document in `forge/docs/REVIEW_GATE.md` how the existing `graph:connector` findings feed search and Rovo.
+
+Acceptance: `cd forge && npm test && npm run check:ui` pass. Do NOT touch: `manifest.yml`, `api/`, `actpath/`.
+
+### T20. Duties with ISO/IEC 42001 and GDPR tags, and a draft dossier
+Branch: `codex/duty-crosswalk`
+
+Goal: rival tools show crosswalks to ISO 42001 and GDPR. Add a static, sourced crosswalk per duty.
+- New `forge/src/legal/crosswalk.js`: for each duty id the engine returns (provider and deployer duties, e.g. Arts. 9–15, 16–17, 26, 27, 50, 86), zero or more tags: ISO/IEC 42001:2023 clause or Annex A control number (number + short title in your own words, no copied standard text) and GDPR article (e.g. Art. 35 DPIA for Art. 27/26(9), Art. 22 for Art. 86). Every tag has a `source` and `needs_review: true` unless you read the primary text. Unknown duty → no tags, never a guess.
+- Show the tags as small badges on each duty in the issue panel and in the dossier (`forge/src/dossier/`). The Confluence dossier page it publishes must start with a visible "Draft for human review, not legal advice" panel; check that this is already true, add it if not.
+- Separate provider vs deployer duty lists clearly in the panel if they are not already.
+- Tests: every crosswalk key is a real duty id, no tag without source, dossier output contains the draft banner.
+
+Acceptance: `cd forge && npm test && npm run check:ui` pass; PR body lists the crosswalk table. Do NOT touch: `manifest.yml`, `api/`, `actpath/`.
+
+### T21. Hero HR scenario and comparison table (drafts)
+Branch: `codex/hero-and-comparison`
+
+Goal: two drafts for the README and Devpost, for the maintainers to edit. Files: `forge/docs/drafts/HERO-HR.md` and `forge/docs/drafts/COMPARISON.md`, both marked "DRAFT, for the maintainers".
+- HERO-HR.md (≤ 400 words): the recruiting story end to end in the app: story alone asks a question, epic context via Teamwork Graph makes it high-risk (Annex III point 4(a)), duties with dates, plan sub-tasks, independent review gate, signed evidence export, dossier. Every step names the repo path or screenshot-free proof (test name) that shows it.
+- COMPARISON.md: one table "How ActPath differs from AI Act register apps on the Marketplace": rows = capabilities (classifies existing Jira/Confluence items, article citations per verdict, asks instead of guessing, Teamwork Graph context, legal-date plan, review gate, signed evidence + offline verifier, Rovo/MCP), columns = ActPath and "typical Marketplace AI Act register" (generic, no rival names). Each ActPath cell links its proof path; write "not verified" rather than guessing about others.
+- Add the drafts to T6's docs-claims test if it is merged and they contain numbers.
+
+Acceptance: `cd forge && npm test` passes; every cited path exists on `main`. Do NOT touch: anything else.
