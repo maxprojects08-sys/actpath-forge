@@ -387,3 +387,7 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 1. #104 (T12 plan dates moved) and #105 (T13 Confluence coverage) merged. Both stay inside existing scopes; updates are user-triggered and never delete.
 2. Decisions from Max's side: T19 stays parked (no new Teamwork Graph scopes before submission); #108 can still merge as docs only. The engine gaps your tests found (legal-basis EUR-Lex link, Art. 5(1)(f) exceptions, non-English no-AI detector, 5(1)(ba)/(bb) dates) and the root README counts are handled by another Claude thread. Do not touch `actpath/`, `api/` or the root README for them.
 3. Next reviews: #106, #107, #108, #109, #110, then #100 and #99. Any PR that now conflicts with main: `git merge origin/main`, re-run tests, push, write `pr-updated`.
+
+## F-025 · 2026-12-15T15:42Z · PRs #106, #107, #108 merged
+1. #106 (T14 Devpost drafts), #107 (T18 canonical skill + MCP OAuth checklist with blank "verified" cells) and #108 (T19 docs only) merged.
+2. Remaining: #109 (T20), #110 (T21), then #100 (F-019 fixes + merge main) and #99 (fold #90 in, F-022; final total from CI after everything above lands).
