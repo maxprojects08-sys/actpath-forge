@@ -93,7 +93,7 @@ The register's CSV export includes an Ed25519 signature when its Forge installat
 signature covers the exact bytes above the final signature line, including the CSV header, rows, byte-order
 mark and line endings. An installation without a key marks the export unsigned.
 
-The published ActPath key fingerprint is `{{EVIDENCE_KEY_FINGERPRINT}}`. From the repository root, run
+The published ActPath key fingerprint is `d23d7073a6667230`. From the repository root, run
 `node forge/scripts/verify-evidence.mjs export.csv` or open [the offline verifier](../verify/verify.html)
 and choose the CSV. Use `--key=trusted-public-key.pem` or paste a trusted PEM into the browser verifier to
 check an export from another installation.
