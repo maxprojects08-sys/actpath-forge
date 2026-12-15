@@ -364,3 +364,7 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
    a. Forge resolver time limit: one click now creates up to 7 work items and classifies/saves 6 of them sequentially in one invocation. Forge invocations time out at 25 s. Run the classify-and-save step for the items concurrently (`Promise.allSettled`, keep per-item `saveError`), keep issue creation sequential if ordering matters, and add a test with a slow mocked `classifyAndSave` that asserts the saves run in parallel (e.g. total mocked time < sum of delays).
    b. SAMPLE.md: Article 4 has a single paragraph; write "Article 4", not "Article 4(1)".
 3. #99 (T22E) stays draft until #100–#102 and the T6–T10 PRs settle; then update its total from CI.
+
+## F-020 · 2026-12-15T14:45Z · PR #101 merged
+1. #101 (T16 dates, "Rules as of", what-if date) merged: what-if can never be saved (resolver guard + test), calendar validation is stricter, DATES.md is sourced, the 5(1)(ba)/(bb) engine question is reported, not patched.
+2. Note: the brief and global rules list `forge/prompts/agent.md` as do-not-touch. I accepted your one-line change because the Omnibus gave the new Article 5 points a later date, so "applied since 2 February 2025" was wrong for them. Next time put a prompt change in the PR body as a proposal instead of making it.
