@@ -12,10 +12,15 @@ export function refuseFriaPage(page) {
   }
 }
 
-export async function createFria(pageId) {
-  if (!pageId) throw new ActPathError('Open a Confluence page to create a FRIA draft.', 400);
+export async function readFriaSourcePage(pageId) {
   const page = await readPage(pageId);
   refuseFriaPage(page);
+  return page;
+}
+
+export async function createFria(pageId) {
+  if (!pageId) throw new ActPathError('Open a Confluence page to create a FRIA draft.', 400);
+  const page = await readFriaSourcePage(pageId);
   const saved = await readSavedPageResult(page.id);
   if (!canCreateFria(saved) || isStale(saved, fingerprint(page.text))) {
     throw new ActPathError('Save a current high-risk deployer result with an Article 27 duty before creating a FRIA draft.', 400);

@@ -73,7 +73,7 @@ class FakeResolver {
 mock.module('@forge/resolver', { defaultExport: FakeResolver });
 
 const { setClassifyCache } = await import('../src/actpath.js');
-const { classifyConfluencePage, resolver } = await import('../src/index.js');
+const { classifyConfluencePage, compareWhatIf, exportObligationsChecklist, resolver } = await import('../src/index.js');
 const { pageProperty } = await import('../src/confluenceSave.js');
 const { buildFria } = await import('../src/fria/build.js');
 const { esc, dossierFingerprint } = await import('../src/dossier/build.js');
@@ -190,9 +190,11 @@ test('generated FRIA pages cannot be checked, saved, or converted into more evid
     assert.equal(response.code, 'fria_page', key);
     assert.equal(response.retryable, false, key);
   }
-  const agent = await classifyConfluencePage({ pageId: '43' });
-  assert.equal(agent.status, 'error');
-  assert.match(agent.error, /FRIA draft/);
+  for (const action of [classifyConfluencePage, compareWhatIf, exportObligationsChecklist]) {
+    const agent = await action({ pageId: '43', change: '{"role":"provider"}' });
+    assert.equal(agent.status, 'error', action.name);
+    assert.match(agent.error, /FRIA draft/, action.name);
+  }
   assert.equal(apiRequests.length, 0);
   assert.ok(calls.every(({ method }) => method === 'GET'));
 });

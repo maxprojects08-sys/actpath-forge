@@ -9,7 +9,7 @@ import { bylineProperties, listClassifiedPages, readSavedPageResult, savePageRes
 import { createSampleData, sampleProjects } from './sample.js';
 import { DOSSIER_PREFIX, buildDossier } from './dossier/build.js';
 import { publishDossier } from './dossier/publish.js';
-import { createFria, refuseFriaPage } from './fria/publish.js';
+import { createFria, readFriaSourcePage, refuseFriaPage } from './fria/publish.js';
 import { makeCompareWhatIf } from './rovo/whatif.js';
 import { makeExportChecklist } from './rovo/checklist.js';
 import { classifyForPlan, createPlan, previewPlan, readPlanTasks, refusePlanItem, updatePlanDates } from './plan.js';
@@ -90,8 +90,7 @@ export async function classifyConfluencePage(payload) {
   try {
     const id = pageIdFrom(payload);
     if (!id) throw new ActPathError('Which page? Give a page ID, or open the page first.', 400);
-    const page = await readPage(id);
-    refuseFriaPage(page);
+    const page = await readFriaSourcePage(id);
     const request = buildRequest({ ...userInputs(payload), description: page.text });
     return forAgent(await classify(request), { kind: 'confluence', pageId: page.id, title: page.title }, request);
   } catch (error) { return failure(error); }
@@ -124,7 +123,7 @@ export async function listClassifiedIssues(payload) {
   } catch (error) { return failure(error); }
 }
 
-const runWhatIf = makeCompareWhatIf({ classify, readIssue, readPage });
+const runWhatIf = makeCompareWhatIf({ classify, readIssue, readPage: readFriaSourcePage });
 
 export async function compareWhatIf(payload) {
   try {
@@ -132,7 +131,7 @@ export async function compareWhatIf(payload) {
   } catch (error) { return failure(error); }
 }
 
-const runExportChecklist = makeExportChecklist({ classify, readIssue, readPage });
+const runExportChecklist = makeExportChecklist({ classify, readIssue, readPage: readFriaSourcePage });
 
 export async function exportObligationsChecklist(payload) {
   try {
