@@ -12,9 +12,21 @@ const base = process.env.ACTPATH_LIVE_URL;
 const API_ORIGIN = 'https://actpath-forge-api.vercel.app';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const { conversations } = JSON.parse(readFileSync(join(root, 'eval/conversations.json'), 'utf8'));
+const portfolioIssues = JSON.parse(readFileSync(join(root, 'test/fixtures/portfolio-jira.json'), 'utf8'));
+
+function requestJira(path, init) {
+  assert.equal(path, '/rest/api/3/search/jql');
+  assert.equal(init.method, 'POST');
+  const { jql } = JSON.parse(init.body);
+  const project = jql.match(/project = "([^"]+)"/)?.[1];
+  const level = jql.match(/aiActRisk = "([^"]+)"/)?.[1];
+  const issues = portfolioIssues.filter(({ key, properties }) =>
+    (!project || key.startsWith(project + '-')) && (!level || properties['actpath-classification'].riskLabel === level));
+  return new Response(JSON.stringify({ issues }));
+}
 
 mock.module('@forge/api', {
-  defaultExport: { asUser: () => ({}) },
+  defaultExport: { asUser: () => ({ requestJira }) },
   namedExports: {
     route: (s, ...v) => s.reduce((o, p, i) => o + p + (i < v.length ? v[i] : ''), ''),
     // Send the app's classify calls to the API under test instead of production.
@@ -23,8 +35,8 @@ mock.module('@forge/api', {
 });
 class FakeResolver { define() {} getDefinitions() { return {}; } }
 mock.module('@forge/resolver', { defaultExport: FakeResolver });
-const handlers = base ? await import('../../src/index.js') : {};
-const TOOLS = { 'classify-ai-system': 'classifyAiSystem', 'compare-what-if': 'compareWhatIf' };
+const handlers = await import('../../src/index.js');
+const TOOLS = { 'classify-ai-system': 'classifyAiSystem', 'compare-what-if': 'compareWhatIf', 'list-classified-issues': 'listClassifiedIssues' };
 
 const ids = (out) => out.dutyIds ?? (out.duties ?? []).map((d) => d.id);
 
@@ -47,6 +59,23 @@ function check(out, expect, where) {
   if ('verdictChanged' in expect) assert.equal(out.verdictChanged, expect.verdictChanged, say(`verdictChanged (${out.headline})`));
   if (expect.after) assert.equal(out.after?.label, expect.after, say('verdict after'));
   if ('article63Open' in expect) assert.equal(out.article63?.open, expect.article63Open, say('article63.open'));
+  if (out.status === 'listed') {
+    assert.deepEqual(out.issues.map(({ key }) => key), expect.issueKeys, say('portfolio systems'));
+    for (const [key, duties] of Object.entries(expect.issueDuties ?? {})) {
+      const issue = out.issues.find((item) => item.key === key);
+      assert.deepEqual(issue?.duties.map(({ article, date, source }) => ({ article, date, source })), duties, say('saved duties for ' + key));
+    }
+    for (const [key, reviewState] of Object.entries(expect.reviewStates ?? {})) {
+      assert.equal(out.issues.find((item) => item.key === key)?.reviewState, reviewState, say('review state for ' + key));
+    }
+    for (const key of expect.legacy ?? []) {
+      const issue = out.issues.find((item) => item.key === key);
+      assert.equal(issue?.dateDetailsComplete, false, say('legacy record lacks details'));
+      assert.deepEqual(issue?.duties, [], say('legacy record does not invent article/date pairs'));
+      assert.ok(issue?.savedDateTotals.length > 0, say('legacy record preserves date totals'));
+    }
+    assert.match(out.disclaimer, /not legal advice/);
+  }
   for (const id of expect.added ?? []) assert.ok(out.dutiesAdded.some((d) => d.id === id), say(`not added: ${id}`));
   for (const id of expect.removed ?? []) assert.ok(out.dutiesRemoved.some((d) => d.id === id), say(`not removed: ${id}`));
   if (out.status === 'classified' || out.status === 'compared') assert.match(out.disclaimer, /not legal advice/);
@@ -64,7 +93,8 @@ test('live calls are redirected from the real API origin', () => {
 });
 
 for (const conversation of conversations) {
-  test(`conversation: ${conversation.id} (${conversation.theme})`, { skip: !base }, async () => {
+  const needsApi = conversation.turns.some(({ tool }) => tool !== 'list-classified-issues');
+  test(`conversation: ${conversation.id} (${conversation.theme})`, { skip: needsApi && !base }, async () => {
     let last = null;
     let answersJson;
     let lastTool = 'classify-ai-system';

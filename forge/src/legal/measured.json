@@ -15,8 +15,8 @@
       "tests/intake_blind_120.json": "5f41d97e15339a1dd8137b46e1e3f18e34e501194cfa903dee1f265a83abcc21",
       "forge/eval/legal-audit.json": "f008646936279e57a7dae0e88a8d19bc421643d517c4373b57b6a569af5072d2",
       "forge/eval/attacks.json": "55c91cb92ae05bf910e5801a2a8055e30d60f01c14f7ae49a661ba6af618a931",
-      "forge/eval/conversations.json": "685e560e3f7ca53fe8f22e27b10daaae8bee7de8e5dc157e03928b41366b4e54",
-      "README.md": "6b0908d736cbf8c7b77cf1d9add49369dacc14aab29699cb02bc432cb1a91141"
+      "forge/eval/conversations.json": "8902a1b5c37754160cbf17b1591747f3af660efc0cbf26385b09f6fa8b9ae10d",
+      "README.md": "d4529a039187c0a22e1adac2c2237c4fb182ad9da5f2dcee159be44391eb263d"
     }
   },
   {
@@ -49,8 +49,8 @@
   {
     "name": "Agent conversations",
     "what": "Multi-turn action expectations",
-    "result": "38/38",
-    "revision": "cc4e1d3",
+    "result": "42/42",
+    "revision": "5594062",
     "revisionLabel": "Case file revision",
     "evidence": "forge/eval/conversations.json",
     "resultEvidence": "README.md"
