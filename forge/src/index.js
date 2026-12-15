@@ -13,6 +13,7 @@ import { makeCompareWhatIf } from './rovo/whatif.js';
 import { makeExportChecklist } from './rovo/checklist.js';
 import { classifyForPlan, createPlan, previewPlan, refusePlanItem } from './plan.js';
 import { freshnessFor } from './freshness.js';
+import { confluenceCoverage } from './confluenceCoverage.js';
 import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
 import { REVIEW_PROPERTY, gateDecision, readReview, readSettings, reviewProblem, reviewRecord, reviewStatus, writeReview, writeSettings } from './review.js';
@@ -398,6 +399,10 @@ async function loadRegister(payload, context) {
   ]);
   return { ok: true, home, links, jira, confluence };
 }
+
+uiResolver.define('confluenceCoverage', async ({ payload }) => {
+  try { return { ok: true, ...await confluenceCoverage(payload?.space) }; } catch (error) { return panelFailure(error); }
+});
 
 uiResolver.define('registerList', async ({ payload, context }) => loadRegister(payload, context));
 

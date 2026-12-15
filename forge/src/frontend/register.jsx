@@ -2,6 +2,7 @@
 // Confluence design pages, most serious first, with the query to find them again.
 import React, { useCallback, useEffect, useState } from 'react';
 import { MeasuredBox } from './components/MeasuredBox.jsx';
+import { ConfluenceCoverage } from './components/ConfluenceCoverage.jsx';
 import ForgeReconciler, {
   Box, Button, Code, DynamicTable, EmptyState, Heading, Inline, Label, Link, Lozenge, SectionMessage, Stack, Text, Textfield, xcss,
 } from '@forge/react';
@@ -255,6 +256,7 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
       </Stack>
 
       {data?.ok && data.home !== 'confluence' && !risk ? <SampleData onCreated={onRetry} /> : null}
+      {data?.ok && data.home === 'confluence' && !risk ? <ConfluenceCoverage /> : null}
 
       {loading ? <LoadingState label="Loading the register…" slowAfterMs={0} /> : null}
       {!loading && data && !data.ok ? <ErrorState message={data.error} onRetry={onRetry} /> : null}
