@@ -8,6 +8,7 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { ConfluenceCoverage } from './components/ConfluenceCoverage.jsx';
+import { JiraCoverage } from './components/JiraCoverage.jsx';
 import {
   DATA_NOTICE, ErrorState, ExportEvidence, LoadingState, displayLabel, filterRegisterRows, formatDate, plural, productSearchUrl, registerSummary, registerDeadlines, daysAway, riskRank, riskStyle, roleText, sortRegisterRows, SampleData, LawTimeline,
 } from './components/index.js';
@@ -276,6 +277,7 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
             howTo='Open a work item that describes an AI system, run "EU AI Act check" and choose "Save to work item".'
             search={search}
           />
+          {data.home === 'jira' && !risk ? <JiraCoverage /> : null}
           {data.home === 'confluence' ? null : confluenceSection}
         </Stack>
       ) : null}
