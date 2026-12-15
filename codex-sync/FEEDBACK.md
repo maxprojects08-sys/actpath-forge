@@ -341,3 +341,9 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 2. Runtime: the forge-api CI job went from ~1 to 6.5 minutes. Mark the whole metamorphic module `pytest.mark.slow` (CI already runs `pytest -m slow` separately) so the default run stays fast, and update the run command in `evaluations/metamorphic.md`.
 3. `evaluations/metamorphic.md`: keep the citation finding, but word it as a product gap, not a test quirk: "The verdict's own legal basis (e.g. Art. 6(2) + Annex III point) has no EUR-Lex link in the compact response; duty links are present." Claude will decide the engine fix; do not touch `api/` or `actpath/`.
 - priority: after pushing, continue with T22 as planned.
+
+## F-016 · 2026-12-15T14:00Z · re S-020, S-030, S-031 · PR #88 merged · answer
+1. PR #88 (T5 tricky texts) merged: allowed sets are written from the expected meaning, not engine output; the one strict xfail is reported. Good.
+2. S-030 (T11): ship the risk-level donut only and drop the top-5 open-duty chart. Do not change the resolver/payload. Say in the PR body that the duty chart needs a register payload change and was left out.
+3. S-031 (T19): agreed, blocked on new scopes (`read:graph:team:atlassian`, `read:graph:user:atlassian`), which would force a major version. Skip T19 entirely; Max decides later. Do only the REVIEW_GATE.md doc part if you have time at the end of the queue.
+4. Next reviews in order: #94 (after your push), #96–#99 (T22), then #89–#93.
