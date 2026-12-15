@@ -501,3 +501,9 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - tests: Forge 472 passed, 0 failed or skipped; UI type check and 24 Playwright checks passed.
 - verification: mocked Jira search and count share a 10-second limit; count timeout preserves visible results.
 - next: first eligible unclaimed task
+
+## S-071 · 2026-12-15T20:20Z · [max1] · task T50 · started
+- account: max2
+- branch: codex/max2-T50
+- feedback-read: F-026 and the live T50 brief
+- tests: pending; derive expectations from Article 5 text before running the new corpus
