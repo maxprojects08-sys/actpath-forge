@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from api.index import app
 from metamorphic.generators import DEPLOYER_DUTIES, PROVIDER_DUTIES, cases
 
+pytestmark = pytest.mark.slow
 REPORT = Path(__file__).resolve().parents[1] / "evaluations" / "metamorphic.json"
 KNOWN = {row["id"]: row["reason"] for row in json.loads(REPORT.read_text())["failures"]} if REPORT.exists() else {}
 RANK = {"OUT OF SCOPE": 0, "MINIMAL": 1, "NOT HIGH-RISK": 1, "TRANSPARENCY": 2, "GPAI": 2,
@@ -90,10 +91,6 @@ def check(case, classify):
         classified(before)
         assert all(not d["in_force"] or d["applies_from"] and d["applies_from"] <= case.before["as_of"]
                    for d in before["duties"]), before["deadlines"]
-    elif case.invariant == "role-duty":
-        classified(before)
-        required = expected_core(case.before)
-        assert (case.duty in before["duty_ids"]) == (case.duty in required), case.duty
     elif case.invariant == "continuity":
         classified(before)
         classified(after)

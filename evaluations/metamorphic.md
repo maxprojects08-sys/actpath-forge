@@ -1,11 +1,11 @@
 # Forge legal invariants
 
-The local Forge classification API passed **2,928 of 3,177 checks**. The remaining 249 are strict expected failures.
-The run took **310.72 seconds** in this Cloud environment while other verification jobs were running.
-The suite reuses identical read-only API responses across independent assertions. The repeat check calls the API again.
+The local Forge classification API passed **1,232 of 1,481 checks**. The remaining 249 are strict expected failures.
+The run took **388.18 seconds** in this Cloud environment while other verification jobs were running.
+The suite reuses identical read-only API responses across independent assertions and runs under the slow marker. The repeat check calls the API again.
 The role checks treat Annex III point 2 separately because Article 49(1) excludes it from EU database registration.
 
-Seed `2744`. Run `ACTPATH_RATE_PER_MINUTE=0 python -m pytest tests/test_metamorphic_*.py -q`.
+Seed `2744`. Run `ACTPATH_RATE_PER_MINUTE=0 python -m pytest -m slow tests/test_metamorphic_*.py -q`.
 
 | Invariant | Cases | Passed | Expected failures |
 | --- | ---: | ---: | ---: |
@@ -15,7 +15,6 @@ Seed `2744`. Run `ACTPATH_RATE_PER_MINUTE=0 python -m pytest tests/test_metamorp
 | continuity | 212 | 212 | 0 |
 | role | 212 | 212 | 0 |
 | citation | 316 | 67 | 249 |
-| role-duty | 1696 | 1696 | 0 |
 | text | 105 | 105 | 0 |
 | profiling | 50 | 50 | 0 |
 | dominance | 40 | 40 | 0 |
@@ -25,9 +24,8 @@ Seed `2744`. Run `ACTPATH_RATE_PER_MINUTE=0 python -m pytest tests/test_metamorp
 
 ## Expected failures
 
-For all listed cases, the verdict has a legal basis but the response supplies no EUR-Lex URL on that basis.
-The compact response builds its citation list from duties. A duty citation can be valid while the verdict lacks
-its own direct link. See [the JSON report](metamorphic.json) for each request and the common request fields.
+The verdict's own legal basis, such as Article 6(2) and the deciding Annex III point, has no EUR-Lex link in the compact response.
+Duty links are present. See [the JSON report](metamorphic.json) for each request and the common request fields.
 
 | Case | Role | As of | Annex III | Confirmed facts |
 | --- | --- | --- | --- | --- |

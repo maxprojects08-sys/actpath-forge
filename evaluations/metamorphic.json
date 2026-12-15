@@ -1,8 +1,8 @@
 {
   "seed": 2744,
-  "total": 3177,
-  "command": "ACTPATH_RATE_PER_MINUTE=0 python -m pytest tests/test_metamorphic_*.py -q",
-  "runtime_seconds": 310.72,
+  "total": 1481,
+  "command": "ACTPATH_RATE_PER_MINUTE=0 python -m pytest -m slow tests/test_metamorphic_*.py -q",
+  "runtime_seconds": 388.18,
   "invariants": {
     "graph-evidence": {
       "cases": 50,
@@ -33,11 +33,6 @@
       "cases": 316,
       "passed": 67,
       "xfailed": 249
-    },
-    "role-duty": {
-      "cases": 1696,
-      "passed": 1696,
-      "xfailed": 0
     },
     "text": {
       "cases": 105,
@@ -74,7 +69,7 @@
     {
       "id": "citations-provider-1(a)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -87,7 +82,7 @@
     {
       "id": "profiling-citation-provider-1(a)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -108,7 +103,7 @@
     {
       "id": "citations-provider-1(b)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -121,7 +116,7 @@
     {
       "id": "profiling-citation-provider-1(b)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -142,7 +137,7 @@
     {
       "id": "citations-provider-1(c)-2024-08-01",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -155,7 +150,7 @@
     {
       "id": "citations-provider-1(c)-2025-02-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -168,7 +163,7 @@
     {
       "id": "citations-provider-1(c)-2025-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -181,7 +176,7 @@
     {
       "id": "citations-provider-1(c)-2026-07-27",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -194,7 +189,7 @@
     {
       "id": "citations-provider-1(c)-2026-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -207,7 +202,7 @@
     {
       "id": "citations-provider-1(c)-2026-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -220,7 +215,7 @@
     {
       "id": "citations-provider-1(c)-2027-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -233,7 +228,7 @@
     {
       "id": "citations-provider-1(c)-2027-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -246,7 +241,7 @@
     {
       "id": "citations-provider-1(c)-2028-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -259,7 +254,7 @@
     {
       "id": "citations-provider-1(c)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -272,7 +267,7 @@
     {
       "id": "profiling-citation-provider-1(c)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -293,7 +288,7 @@
     {
       "id": "citations-provider-2-2024-08-01",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -306,7 +301,7 @@
     {
       "id": "citations-provider-2-2025-02-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -319,7 +314,7 @@
     {
       "id": "citations-provider-2-2025-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -332,7 +327,7 @@
     {
       "id": "citations-provider-2-2026-07-27",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -345,7 +340,7 @@
     {
       "id": "citations-provider-2-2026-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -358,7 +353,7 @@
     {
       "id": "citations-provider-2-2026-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -371,7 +366,7 @@
     {
       "id": "citations-provider-2-2027-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -384,7 +379,7 @@
     {
       "id": "citations-provider-2-2027-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -397,7 +392,7 @@
     {
       "id": "citations-provider-2-2028-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -410,7 +405,7 @@
     {
       "id": "citations-provider-2-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -423,7 +418,7 @@
     {
       "id": "profiling-citation-provider-2",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -444,7 +439,7 @@
     {
       "id": "citations-provider-3(a)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -457,7 +452,7 @@
     {
       "id": "profiling-citation-provider-3(a)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -478,7 +473,7 @@
     {
       "id": "citations-provider-3(b)-2024-08-01",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -491,7 +486,7 @@
     {
       "id": "citations-provider-3(b)-2025-02-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -504,7 +499,7 @@
     {
       "id": "citations-provider-3(b)-2025-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -517,7 +512,7 @@
     {
       "id": "citations-provider-3(b)-2026-07-27",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -530,7 +525,7 @@
     {
       "id": "citations-provider-3(b)-2026-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -543,7 +538,7 @@
     {
       "id": "citations-provider-3(b)-2026-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -556,7 +551,7 @@
     {
       "id": "citations-provider-3(b)-2027-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -569,7 +564,7 @@
     {
       "id": "citations-provider-3(b)-2027-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -582,7 +577,7 @@
     {
       "id": "citations-provider-3(b)-2028-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -595,7 +590,7 @@
     {
       "id": "citations-provider-3(b)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -608,7 +603,7 @@
     {
       "id": "profiling-citation-provider-3(b)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -629,7 +624,7 @@
     {
       "id": "citations-provider-3(c)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -642,7 +637,7 @@
     {
       "id": "profiling-citation-provider-3(c)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -663,7 +658,7 @@
     {
       "id": "citations-provider-3(d)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -676,7 +671,7 @@
     {
       "id": "profiling-citation-provider-3(d)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -697,7 +692,7 @@
     {
       "id": "citations-provider-4(a)-2024-08-01",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -710,7 +705,7 @@
     {
       "id": "citations-provider-4(a)-2025-02-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -723,7 +718,7 @@
     {
       "id": "citations-provider-4(a)-2025-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -736,7 +731,7 @@
     {
       "id": "citations-provider-4(a)-2026-07-27",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -749,7 +744,7 @@
     {
       "id": "citations-provider-4(a)-2026-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -762,7 +757,7 @@
     {
       "id": "citations-provider-4(a)-2026-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -775,7 +770,7 @@
     {
       "id": "citations-provider-4(a)-2027-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -788,7 +783,7 @@
     {
       "id": "citations-provider-4(a)-2027-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -801,7 +796,7 @@
     {
       "id": "citations-provider-4(a)-2028-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -814,7 +809,7 @@
     {
       "id": "citations-provider-4(a)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -827,7 +822,7 @@
     {
       "id": "profiling-citation-provider-4(a)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -848,7 +843,7 @@
     {
       "id": "citations-provider-4(b)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -861,7 +856,7 @@
     {
       "id": "profiling-citation-provider-4(b)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -882,7 +877,7 @@
     {
       "id": "citations-provider-5(a)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -895,7 +890,7 @@
     {
       "id": "profiling-citation-provider-5(a)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -916,7 +911,7 @@
     {
       "id": "citations-provider-5(b)-2024-08-01",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -929,7 +924,7 @@
     {
       "id": "citations-provider-5(b)-2025-02-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -942,7 +937,7 @@
     {
       "id": "citations-provider-5(b)-2025-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -955,7 +950,7 @@
     {
       "id": "citations-provider-5(b)-2026-07-27",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -968,7 +963,7 @@
     {
       "id": "citations-provider-5(b)-2026-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -981,7 +976,7 @@
     {
       "id": "citations-provider-5(b)-2026-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -994,7 +989,7 @@
     {
       "id": "citations-provider-5(b)-2027-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1007,7 +1002,7 @@
     {
       "id": "citations-provider-5(b)-2027-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1020,7 +1015,7 @@
     {
       "id": "citations-provider-5(b)-2028-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1033,7 +1028,7 @@
     {
       "id": "citations-provider-5(b)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1046,7 +1041,7 @@
     {
       "id": "profiling-citation-provider-5(b)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1067,7 +1062,7 @@
     {
       "id": "citations-provider-5(c)-2024-08-01",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1080,7 +1075,7 @@
     {
       "id": "citations-provider-5(c)-2025-02-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1093,7 +1088,7 @@
     {
       "id": "citations-provider-5(c)-2025-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1106,7 +1101,7 @@
     {
       "id": "citations-provider-5(c)-2026-07-27",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1119,7 +1114,7 @@
     {
       "id": "citations-provider-5(c)-2026-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1132,7 +1127,7 @@
     {
       "id": "citations-provider-5(c)-2026-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1145,7 +1140,7 @@
     {
       "id": "citations-provider-5(c)-2027-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1158,7 +1153,7 @@
     {
       "id": "citations-provider-5(c)-2027-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1171,7 +1166,7 @@
     {
       "id": "citations-provider-5(c)-2028-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1184,7 +1179,7 @@
     {
       "id": "citations-provider-5(c)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1197,7 +1192,7 @@
     {
       "id": "profiling-citation-provider-5(c)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1218,7 +1213,7 @@
     {
       "id": "citations-provider-5(d)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1231,7 +1226,7 @@
     {
       "id": "profiling-citation-provider-5(d)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1252,7 +1247,7 @@
     {
       "id": "citations-provider-6(a)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1265,7 +1260,7 @@
     {
       "id": "profiling-citation-provider-6(a)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1286,7 +1281,7 @@
     {
       "id": "citations-provider-6(b)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1299,7 +1294,7 @@
     {
       "id": "profiling-citation-provider-6(b)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1320,7 +1315,7 @@
     {
       "id": "citations-provider-6(c)-2024-08-01",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1333,7 +1328,7 @@
     {
       "id": "citations-provider-6(c)-2025-02-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1346,7 +1341,7 @@
     {
       "id": "citations-provider-6(c)-2025-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1359,7 +1354,7 @@
     {
       "id": "citations-provider-6(c)-2026-07-27",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1372,7 +1367,7 @@
     {
       "id": "citations-provider-6(c)-2026-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1385,7 +1380,7 @@
     {
       "id": "citations-provider-6(c)-2026-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1398,7 +1393,7 @@
     {
       "id": "citations-provider-6(c)-2027-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1411,7 +1406,7 @@
     {
       "id": "citations-provider-6(c)-2027-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1424,7 +1419,7 @@
     {
       "id": "citations-provider-6(c)-2028-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1437,7 +1432,7 @@
     {
       "id": "citations-provider-6(c)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1450,7 +1445,7 @@
     {
       "id": "profiling-citation-provider-6(c)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1471,7 +1466,7 @@
     {
       "id": "citations-provider-6(d)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1484,7 +1479,7 @@
     {
       "id": "profiling-citation-provider-6(d)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1505,7 +1500,7 @@
     {
       "id": "citations-provider-6(e)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1518,7 +1513,7 @@
     {
       "id": "profiling-citation-provider-6(e)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1539,7 +1534,7 @@
     {
       "id": "citations-provider-7(a)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1552,7 +1547,7 @@
     {
       "id": "profiling-citation-provider-7(a)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1573,7 +1568,7 @@
     {
       "id": "citations-provider-7(b)-2024-08-01",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1586,7 +1581,7 @@
     {
       "id": "citations-provider-7(b)-2025-02-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1599,7 +1594,7 @@
     {
       "id": "citations-provider-7(b)-2025-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1612,7 +1607,7 @@
     {
       "id": "citations-provider-7(b)-2026-07-27",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1625,7 +1620,7 @@
     {
       "id": "citations-provider-7(b)-2026-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1638,7 +1633,7 @@
     {
       "id": "citations-provider-7(b)-2026-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1651,7 +1646,7 @@
     {
       "id": "citations-provider-7(b)-2027-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1664,7 +1659,7 @@
     {
       "id": "citations-provider-7(b)-2027-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1677,7 +1672,7 @@
     {
       "id": "citations-provider-7(b)-2028-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1690,7 +1685,7 @@
     {
       "id": "citations-provider-7(b)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1703,7 +1698,7 @@
     {
       "id": "profiling-citation-provider-7(b)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1724,7 +1719,7 @@
     {
       "id": "citations-provider-7(c)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1737,7 +1732,7 @@
     {
       "id": "profiling-citation-provider-7(c)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1758,7 +1753,7 @@
     {
       "id": "citations-provider-7(d)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1771,7 +1766,7 @@
     {
       "id": "profiling-citation-provider-7(d)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1792,7 +1787,7 @@
     {
       "id": "citations-provider-8(a)-2024-08-01",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1805,7 +1800,7 @@
     {
       "id": "citations-provider-8(a)-2025-02-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1818,7 +1813,7 @@
     {
       "id": "citations-provider-8(a)-2025-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1831,7 +1826,7 @@
     {
       "id": "citations-provider-8(a)-2026-07-27",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1844,7 +1839,7 @@
     {
       "id": "citations-provider-8(a)-2026-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1857,7 +1852,7 @@
     {
       "id": "citations-provider-8(a)-2026-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1870,7 +1865,7 @@
     {
       "id": "citations-provider-8(a)-2027-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1883,7 +1878,7 @@
     {
       "id": "citations-provider-8(a)-2027-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1896,7 +1891,7 @@
     {
       "id": "citations-provider-8(a)-2028-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1909,7 +1904,7 @@
     {
       "id": "citations-provider-8(a)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1922,7 +1917,7 @@
     {
       "id": "profiling-citation-provider-8(a)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1943,7 +1938,7 @@
     {
       "id": "citations-provider-8(b)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1956,7 +1951,7 @@
     {
       "id": "profiling-citation-provider-8(b)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "provider",
         "annex_iii_points": [
@@ -1977,7 +1972,7 @@
     {
       "id": "citations-deployer-1(a)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -1990,7 +1985,7 @@
     {
       "id": "profiling-citation-deployer-1(a)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2011,7 +2006,7 @@
     {
       "id": "citations-deployer-2-2024-08-01",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2024,7 +2019,7 @@
     {
       "id": "citations-deployer-2-2025-02-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2037,7 +2032,7 @@
     {
       "id": "citations-deployer-2-2025-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2050,7 +2045,7 @@
     {
       "id": "citations-deployer-2-2026-07-27",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2063,7 +2058,7 @@
     {
       "id": "citations-deployer-2-2026-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2076,7 +2071,7 @@
     {
       "id": "citations-deployer-2-2026-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2089,7 +2084,7 @@
     {
       "id": "citations-deployer-2-2027-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2102,7 +2097,7 @@
     {
       "id": "citations-deployer-2-2027-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2115,7 +2110,7 @@
     {
       "id": "citations-deployer-2-2028-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2128,7 +2123,7 @@
     {
       "id": "citations-deployer-2-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2141,7 +2136,7 @@
     {
       "id": "profiling-citation-deployer-2",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2162,7 +2157,7 @@
     {
       "id": "citations-deployer-3(a)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2175,7 +2170,7 @@
     {
       "id": "profiling-citation-deployer-3(a)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2196,7 +2191,7 @@
     {
       "id": "citations-deployer-3(b)-2024-08-01",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2209,7 +2204,7 @@
     {
       "id": "citations-deployer-3(b)-2025-02-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2222,7 +2217,7 @@
     {
       "id": "citations-deployer-3(b)-2025-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2235,7 +2230,7 @@
     {
       "id": "citations-deployer-3(b)-2026-07-27",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2248,7 +2243,7 @@
     {
       "id": "citations-deployer-3(b)-2026-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2261,7 +2256,7 @@
     {
       "id": "citations-deployer-3(b)-2026-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2274,7 +2269,7 @@
     {
       "id": "citations-deployer-3(b)-2027-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2287,7 +2282,7 @@
     {
       "id": "citations-deployer-3(b)-2027-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2300,7 +2295,7 @@
     {
       "id": "citations-deployer-3(b)-2028-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2313,7 +2308,7 @@
     {
       "id": "citations-deployer-3(b)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2326,7 +2321,7 @@
     {
       "id": "profiling-citation-deployer-3(b)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2347,7 +2342,7 @@
     {
       "id": "citations-deployer-3(c)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2360,7 +2355,7 @@
     {
       "id": "profiling-citation-deployer-3(c)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2381,7 +2376,7 @@
     {
       "id": "citations-deployer-3(d)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2394,7 +2389,7 @@
     {
       "id": "profiling-citation-deployer-3(d)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2415,7 +2410,7 @@
     {
       "id": "citations-deployer-4(a)-2024-08-01",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2428,7 +2423,7 @@
     {
       "id": "citations-deployer-4(a)-2025-02-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2441,7 +2436,7 @@
     {
       "id": "citations-deployer-4(a)-2025-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2454,7 +2449,7 @@
     {
       "id": "citations-deployer-4(a)-2026-07-27",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2467,7 +2462,7 @@
     {
       "id": "citations-deployer-4(a)-2026-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2480,7 +2475,7 @@
     {
       "id": "citations-deployer-4(a)-2026-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2493,7 +2488,7 @@
     {
       "id": "citations-deployer-4(a)-2027-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2506,7 +2501,7 @@
     {
       "id": "citations-deployer-4(a)-2027-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2519,7 +2514,7 @@
     {
       "id": "citations-deployer-4(a)-2028-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2532,7 +2527,7 @@
     {
       "id": "citations-deployer-4(a)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2545,7 +2540,7 @@
     {
       "id": "profiling-citation-deployer-4(a)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2566,7 +2561,7 @@
     {
       "id": "citations-deployer-4(b)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2579,7 +2574,7 @@
     {
       "id": "profiling-citation-deployer-4(b)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2600,7 +2595,7 @@
     {
       "id": "citations-deployer-5(a)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2613,7 +2608,7 @@
     {
       "id": "profiling-citation-deployer-5(a)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2634,7 +2629,7 @@
     {
       "id": "citations-deployer-5(b)-2024-08-01",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2647,7 +2642,7 @@
     {
       "id": "citations-deployer-5(b)-2025-02-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2660,7 +2655,7 @@
     {
       "id": "citations-deployer-5(b)-2025-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2673,7 +2668,7 @@
     {
       "id": "citations-deployer-5(b)-2026-07-27",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2686,7 +2681,7 @@
     {
       "id": "citations-deployer-5(b)-2026-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2699,7 +2694,7 @@
     {
       "id": "citations-deployer-5(b)-2026-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2712,7 +2707,7 @@
     {
       "id": "citations-deployer-5(b)-2027-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2725,7 +2720,7 @@
     {
       "id": "citations-deployer-5(b)-2027-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2738,7 +2733,7 @@
     {
       "id": "citations-deployer-5(b)-2028-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2751,7 +2746,7 @@
     {
       "id": "citations-deployer-5(b)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2764,7 +2759,7 @@
     {
       "id": "profiling-citation-deployer-5(b)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2785,7 +2780,7 @@
     {
       "id": "citations-deployer-5(c)-2024-08-01",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2798,7 +2793,7 @@
     {
       "id": "citations-deployer-5(c)-2025-02-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2811,7 +2806,7 @@
     {
       "id": "citations-deployer-5(c)-2025-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2824,7 +2819,7 @@
     {
       "id": "citations-deployer-5(c)-2026-07-27",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2837,7 +2832,7 @@
     {
       "id": "citations-deployer-5(c)-2026-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2850,7 +2845,7 @@
     {
       "id": "citations-deployer-5(c)-2026-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2863,7 +2858,7 @@
     {
       "id": "citations-deployer-5(c)-2027-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2876,7 +2871,7 @@
     {
       "id": "citations-deployer-5(c)-2027-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2889,7 +2884,7 @@
     {
       "id": "citations-deployer-5(c)-2028-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2902,7 +2897,7 @@
     {
       "id": "citations-deployer-5(c)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2915,7 +2910,7 @@
     {
       "id": "profiling-citation-deployer-5(c)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2936,7 +2931,7 @@
     {
       "id": "citations-deployer-5(d)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2949,7 +2944,7 @@
     {
       "id": "profiling-citation-deployer-5(d)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2970,7 +2965,7 @@
     {
       "id": "citations-deployer-6(a)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -2983,7 +2978,7 @@
     {
       "id": "profiling-citation-deployer-6(a)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3004,7 +2999,7 @@
     {
       "id": "citations-deployer-6(b)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3017,7 +3012,7 @@
     {
       "id": "profiling-citation-deployer-6(b)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3038,7 +3033,7 @@
     {
       "id": "citations-deployer-6(c)-2024-08-01",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3051,7 +3046,7 @@
     {
       "id": "citations-deployer-6(c)-2025-02-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3064,7 +3059,7 @@
     {
       "id": "citations-deployer-6(c)-2025-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3077,7 +3072,7 @@
     {
       "id": "citations-deployer-6(c)-2026-07-27",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3090,7 +3085,7 @@
     {
       "id": "citations-deployer-6(c)-2026-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3103,7 +3098,7 @@
     {
       "id": "citations-deployer-6(c)-2026-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3116,7 +3111,7 @@
     {
       "id": "citations-deployer-6(c)-2027-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3129,7 +3124,7 @@
     {
       "id": "citations-deployer-6(c)-2027-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3142,7 +3137,7 @@
     {
       "id": "citations-deployer-6(c)-2028-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3155,7 +3150,7 @@
     {
       "id": "citations-deployer-6(c)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3168,7 +3163,7 @@
     {
       "id": "profiling-citation-deployer-6(c)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3189,7 +3184,7 @@
     {
       "id": "citations-deployer-6(d)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3202,7 +3197,7 @@
     {
       "id": "profiling-citation-deployer-6(d)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3223,7 +3218,7 @@
     {
       "id": "citations-deployer-6(e)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3236,7 +3231,7 @@
     {
       "id": "profiling-citation-deployer-6(e)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3257,7 +3252,7 @@
     {
       "id": "citations-deployer-7(a)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3270,7 +3265,7 @@
     {
       "id": "profiling-citation-deployer-7(a)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3291,7 +3286,7 @@
     {
       "id": "citations-deployer-7(b)-2024-08-01",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3304,7 +3299,7 @@
     {
       "id": "citations-deployer-7(b)-2025-02-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3317,7 +3312,7 @@
     {
       "id": "citations-deployer-7(b)-2025-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3330,7 +3325,7 @@
     {
       "id": "citations-deployer-7(b)-2026-07-27",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3343,7 +3338,7 @@
     {
       "id": "citations-deployer-7(b)-2026-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3356,7 +3351,7 @@
     {
       "id": "citations-deployer-7(b)-2026-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3369,7 +3364,7 @@
     {
       "id": "citations-deployer-7(b)-2027-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3382,7 +3377,7 @@
     {
       "id": "citations-deployer-7(b)-2027-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3395,7 +3390,7 @@
     {
       "id": "citations-deployer-7(b)-2028-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3408,7 +3403,7 @@
     {
       "id": "citations-deployer-7(b)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3421,7 +3416,7 @@
     {
       "id": "profiling-citation-deployer-7(b)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3442,7 +3437,7 @@
     {
       "id": "citations-deployer-7(c)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3455,7 +3450,7 @@
     {
       "id": "profiling-citation-deployer-7(c)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3476,7 +3471,7 @@
     {
       "id": "citations-deployer-7(d)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3489,7 +3484,7 @@
     {
       "id": "profiling-citation-deployer-7(d)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3510,7 +3505,7 @@
     {
       "id": "citations-deployer-8(a)-2024-08-01",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3523,7 +3518,7 @@
     {
       "id": "citations-deployer-8(a)-2025-02-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3536,7 +3531,7 @@
     {
       "id": "citations-deployer-8(a)-2025-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3549,7 +3544,7 @@
     {
       "id": "citations-deployer-8(a)-2026-07-27",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3562,7 +3557,7 @@
     {
       "id": "citations-deployer-8(a)-2026-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3575,7 +3570,7 @@
     {
       "id": "citations-deployer-8(a)-2026-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3588,7 +3583,7 @@
     {
       "id": "citations-deployer-8(a)-2027-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3601,7 +3596,7 @@
     {
       "id": "citations-deployer-8(a)-2027-12-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3614,7 +3609,7 @@
     {
       "id": "citations-deployer-8(a)-2028-08-02",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3627,7 +3622,7 @@
     {
       "id": "citations-deployer-8(a)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3640,7 +3635,7 @@
     {
       "id": "profiling-citation-deployer-8(a)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3661,7 +3656,7 @@
     {
       "id": "citations-deployer-8(b)-2031-12-31",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3674,7 +3669,7 @@
     {
       "id": "profiling-citation-deployer-8(b)",
       "invariant": "citation",
-      "reason": "The endpoint does not return a EUR-Lex URL for any of the articles or annex points in the verdict legal basis.",
+      "reason": "The verdict's own legal basis has no EUR-Lex link in the compact response. Duty links are present.",
       "request": {
         "role": "deployer",
         "annex_iii_points": [
@@ -3693,7 +3688,7 @@
       }
     }
   ],
-  "passed": 2928,
+  "passed": 1232,
   "xfailed": 249,
   "request_defaults": {
     "title": "Project system",

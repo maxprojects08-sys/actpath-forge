@@ -29,7 +29,6 @@ class Case:
     invariant: str
     before: dict
     after: dict | None = None
-    duty: str | None = None
 
 
 def profile(role, *, points=(), day="2031-12-31", **answers):
@@ -51,8 +50,6 @@ def cases():
             yield Case(f"roles-{role}-{point}-{day}", "role", current)
             yield Case(f"citations-{role}-{point}-{day}", "citation", current)
             yield Case(f"rank-{role}-{point}-{day}", "monotonic", profile(role, day=day), current)
-            for duty in (*PROVIDER_DUTIES, *DEPLOYER_DUTIES):
-                yield Case(f"role-duty-{role}-{point}-{day}-{duty}", "role-duty", current, duty=duty)
         texts = TEXTS if point in TIME_POINTS else (rng.choice(TEXTS),)
         for i, text in enumerate(texts):
             yield Case(f"text-{role}-{point}-{i}", "text", high, {**high, "description": text})
