@@ -39,4 +39,4 @@ Max runs up to four Codex accounts in parallel. Each one is told its name (`max1
 - Never edit, work on or push to a task claimed by another account. Never force-push `codex/queue`, `codex/sync` or anyone's branch.
 - Work branch: `codex/<account>-T<id>` from the latest `origin/main`, unless the task file names an existing branch/PR to continue. One pull request per task. Do not merge.
 - Write STATUS entries on `codex/sync` tagged with your account (`S-max2-004 · … · account max2 · task T15 · pr-opened`).
-- When ASSIGNMENTS.md rules leave nothing for you, write a `queue-empty` STATUS entry and stop. Do not invent tasks.
+- Never sit idle: after your row and the free tasks (T50+ backlog), do the evergreen tasks in `codex-queue/EVERGREEN.md` (E1-E4) in order. Only if those give nothing, write a `proposals` STATUS entry with 3 proposed tasks (title, why, files, size) and stop. Do not put invented tasks in the queue yourself; Claude does.
