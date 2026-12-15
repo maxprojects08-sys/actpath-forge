@@ -8,7 +8,7 @@ test('count Forge passes and skips from the summary, ignoring individual test na
 });
 
 test('parse collected checks and expected failures without double-counting deselections', () => {
-  assert.equal(parsePytestCollection('200/200 tests collected (2 deselected) in 1.01s\n'.replace('200/', '')), 200);
+  assert.equal(parsePytestCollection('200/202 tests collected (2 deselected) in 1.01s\n'), 200);
   assert.deepEqual(parsePytestRun('....x\n20 passed, 1 skipped, 2 xfailed, 3 deselected in 2.45s\n'),
     { passed: 20, skipped: 1, xfailed: 2 });
   assert.throws(() => parsePytestCollection('No tests ran'), /Missing pytest collection summary/);

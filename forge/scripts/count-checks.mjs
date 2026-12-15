@@ -16,7 +16,7 @@ export function parseForgeSummary(output) {
 }
 
 export function parsePytestCollection(output) {
-  const match = /^(\d+) tests? collected\b/m.exec(output);
+  const match = /^(\d+)(?:\/\d+)? tests? collected\b/m.exec(output);
   if (!match) throw new Error('Missing pytest collection summary');
   return Number(match[1]);
 }
