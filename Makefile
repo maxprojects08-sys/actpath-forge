@@ -29,3 +29,7 @@ forge-test:
 # One command: test, register on first run, deploy and install. Needs FORGE_EMAIL, FORGE_API_TOKEN; optional FORGE_SITE.
 forge-deploy:
 	cd forge && ./scripts/deploy.sh
+
+.PHONY: test-all
+test-all:
+	PYTHON="$(PYTHON)" ./scripts/test-all.sh
