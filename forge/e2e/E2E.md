@@ -27,7 +27,7 @@ Mark every line PASS or FAIL with the time. Seed texts: `../demo-seed.md`.
 | # | Do | Must happen |
 | --- | --- | --- |
 | 2.1 | Open HR-12, open the "EU AI Act check" panel | Loading state with a labelled spinner, then a result within 10 s (warm) or 25 s (cold). |
-| 2.2 | Read the result | HIGH-RISK badge in text, Annex III 4(a), role deployer, next date "2 Dec 2027", 7 duties: Article 4(1) in force; Article 26(1), (2), (4), (5), (6) and (11) from 2 Dec 2027. |
+| 2.2 | Read the result | HIGH-RISK badge in text, Annex III 4(a), role deployer, next date "2 Dec 2027", 8 duties: Article 4(1) in force; Article 26(1), (2), (4), (5), (6) and (11) and Article 86(1) from 2 Dec 2027. |
 | 2.3 | Click one duty's article link | EUR-Lex opens in a new tab at that article of Regulation (EU) 2024/1689. |
 | 2.4 | Expand "What we read" | Shows phrases from the ticket, such as "from a vendor" and "job applicants". |
 | 2.5 | Check the footer | Provenance shows the graph version and that the verdict was path-verified; "Legal information, not legal advice." |
@@ -36,7 +36,7 @@ Mark every line PASS or FAIL with the time. Seed texts: `../demo-seed.md`.
 | 2.8 | Reload HR-12 | "Saved result: HIGH-RISK" line still shows. |
 | 2.9 | Create PROD-13 with the chatbot text, open the panel | Question card: "Did you build or provide the AI, or do you use an AI built by someone else?" with three buttons. |
 | 2.10 | Click "We build it, or have it built, under our name" | TRANSPARENCY, Article 50(1). |
-| 2.11 | HR-15, HR-16, PROD-7, PROD-9, PROD-11 | PROHIBITED; HIGH-RISK 4(b) with 8 duties; TRANSPARENCY 50(1); MINIMAL; TRANSPARENCY 50(2). |
+| 2.11 | HR-15, HR-16, PROD-7, PROD-9, PROD-11 | PROHIBITED; HIGH-RISK 4(b) with 9 duties; TRANSPARENCY 50(1); MINIMAL; TRANSPARENCY 50(2). |
 | 2.12 | Create a work item with an empty description | "Empty" state with guidance, not an error. |
 | 2.13 | A work item about something that is not AI ("Update the office printer drivers") | No-verdict or MINIMAL state with "Check again"; no crash. |
 | 2.14 | Save on HR-12 again after editing the description to the HR-15 text | Old `aiact-high-risk` label replaced by `aiact-prohibited`; a second comment. Restore the text afterwards. |
@@ -45,7 +45,7 @@ Mark every line PASS or FAIL with the time. Seed texts: `../demo-seed.md`.
 
 | # | Do | Must happen |
 | --- | --- | --- |
-| 3.1 | Open "Candidate Ranking Service — design", click "EU AI Act check" in the byline | HIGH-RISK, 4(a), deployer, same 7 duties as HR-12, no question. |
+| 3.1 | Open "Candidate Ranking Service — design", click "EU AI Act check" in the byline | HIGH-RISK, 4(a), deployer, same 8 duties as HR-12, no question. |
 | 3.2 | Open "Workplace Mood Analytics — proposal" | PROHIBITED, role provider. |
 | 3.3 | Check the popup size | Whole result readable without clipped text at 1920x1080, zoom 125%. |
 
