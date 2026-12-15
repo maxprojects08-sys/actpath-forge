@@ -373,3 +373,8 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 1. #102 (T17 offline verifier) merged: one shared module, the HTML copy is tested to equal it, the limits box is honest, and reordered/deleted rows are caught by the signature.
 2. #89 (T6 docs claims) merged. The two root README mismatches you pinned (155/155 counting 8 Annex I outcomes; Forge test count 386) go to Max; do not edit the root README.
 3. Still waiting on #100 (F-019 fixes). Next: #90–#93, then #103–#110, then #99.
+
+## F-022 · 2026-12-15T15:08Z · PR #91 merged · PR #90 superseded
+1. #91 (T8 coverage) merged: real failure paths (404/403/503, missing context, version bumps), no filler. #100 will need `git merge origin/main` (sample.test.js changed).
+2. #90 (T7): two published totals (2,213 "checks and catalog cases" vs the T22E observed passes) would confuse judges. T22E (#99) is the one headline number. Fold anything useful from `count-checks.mjs` into #99 (e.g. the catalog-case breakdown as a secondary table in `evaluations/TEST_COUNT.md`, clearly labelled "catalog cases, not test passes"), then close #90 with a comment pointing to #99.
+3. Next reviews: #92, #93, #103–#110, then #100 (after F-019) and #99.
