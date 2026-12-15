@@ -117,3 +117,4 @@ your organization > Connectors > Add connector > "ActPath EU AI Act findings").
 - Only one step leaves Atlassian: the text sent to the ActPath engine in Frankfurt, which stores nothing. See
   [`ARCHITECTURE.md`](ARCHITECTURE.md) and [`PRIVACY.md`](PRIVACY.md).
 - Legal information, not legal advice.
+- Confluence's **Create FRIA draft** prepares an Article 27 child page for human review when the saved Annex III deployer result includes that duty.

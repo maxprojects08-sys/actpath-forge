@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import ForgeReconciler, { Heading, Inline, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { ClassificationView, DossierButton, SaveResult, RiskLozenge, StaleNotice, DecisionLog, formatDate, useClassification } from './components/index.js';
+import { FriaButton } from './components/FriaButton.jsx';
 
 export function PagePanel() {
   const state = useClassification('classifyPage');
@@ -15,6 +16,8 @@ export function PagePanel() {
   }, []);
 
   const title = state.response?.title;
+  const fria = <FriaButton key={`fria-${JSON.stringify(saved)}`} saved={(freshness?.stale ?? saved?.stale) ? null : saved} />;
+  const showActionsWithVerdict = state.view.kind === 'result';
   const save = (
     <SaveResult
       key={JSON.stringify(state.answers)}
@@ -28,6 +31,7 @@ export function PagePanel() {
     <Stack space="space.100">
       {save}
       <DossierButton key={`dossier-${JSON.stringify(state.answers)}`} answers={state.answers} />
+      {showActionsWithVerdict ? fria : null}
     </Stack>
   );
   return (
@@ -44,6 +48,7 @@ export function PagePanel() {
         ) : null}
       </Stack>
       <StaleNotice freshness={freshness} saved={saved} target="page" />
+      {showActionsWithVerdict ? null : fria}
       <ClassificationView state={state} kind="page" extraActions={actions} />
       {saved?.riskLabel ? <DecisionLog /> : null}
     </Stack>

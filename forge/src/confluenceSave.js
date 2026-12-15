@@ -5,6 +5,7 @@ import api, { route } from '@forge/api';
 import { ActPathError, issueProperty, labelFor } from './actpath.js';
 import { textHash, textKey } from './integrity.js';
 import { recordDecision } from './decisions.js';
+import { resultHasFria } from './fria/eligibility.js';
 
 /** Content property keys may only use letters, digits and underscores (Forge confluence:contentProperty). */
 export const PAGE_PROPERTY_KEY = 'actpath_classification';
@@ -37,7 +38,14 @@ export async function json(response, what) {
 /** What is stored on the page: the same fields as the Jira issue property, plus the page title it was read from. */
 export function pageProperty(result, request, page) {
   // textHash: which text this result is for, so an edit afterwards marks it stale (see freshness.js).
-  return { ...issueProperty(result, request), pageTitle: page?.title ?? null, textHash: page?.text ? textHash(page.text) : null, textKey: page?.text ? textKey(page.text) : null, freshness: 'current' };
+  return {
+    ...issueProperty(result, request),
+    friaEligible: resultHasFria(result),
+    pageTitle: page?.title ?? null,
+    textHash: page?.text ? textHash(page.text) : null,
+    textKey: page?.text ? textKey(page.text) : null,
+    freshness: 'current',
+  };
 }
 
 /** Byline text for a saved value: "AI Act: High-risk", or the default title when nothing is saved. */

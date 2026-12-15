@@ -13,31 +13,36 @@ const JSON_HEADERS = { 'Content-Type': 'application/json', Accept: 'application/
  * @param {{ title: string, storage: string }} dossier
  */
 export async function publishDossier(page, dossier, call = asUser) {
-  if (!page.spaceId) throw new ActPathError('Confluence did not say which space this page is in, so the dossier was not created.', 400);
+  return publishChildPage(page, dossier, { kind: 'dossier', call });
+}
+
+export async function publishChildPage(page, draft, { kind, call = asUser, requireSameParent = false }) {
+  if (!page.spaceId) throw new ActPathError(`Confluence did not say which space this page is in, so the ${kind} was not created.`, 400);
   const found = await json(await call(
-    route`/wiki/api/v2/pages?space-id=${page.spaceId}&title=${dossier.title}&status=current&limit=1`,
+    route`/wiki/api/v2/pages?space-id=${page.spaceId}&title=${draft.title}&status=current&limit=1`,
     { headers: { Accept: 'application/json' } },
-  ), 'Look for an earlier dossier');
+  ), `Look for an earlier ${kind}`);
   const existing = found?.results?.[0];
-  const body = { representation: 'storage', value: dossier.storage };
+  const body = { representation: 'storage', value: draft.storage };
   let saved;
   if (existing?.id) {
-    let version = existing.version?.number;
-    if (!Number.isInteger(version)) {
-      const current = await json(await call(route`/wiki/api/v2/pages/${existing.id}`, { headers: { Accept: 'application/json' } }), 'Read the earlier dossier');
-      version = current?.version?.number ?? 1;
+    const current = requireSameParent || !Number.isInteger(existing.version?.number)
+      ? await json(await call(route`/wiki/api/v2/pages/${existing.id}`, { headers: { Accept: 'application/json' } }), `Read the earlier ${kind}`)
+      : existing;
+    if (requireSameParent && String(current?.parentId) !== String(page.id)) {
+      throw new ActPathError(`A ${kind} with this title belongs to a different source page. Give this system a distinct title.`, 400);
     }
     saved = await json(await call(route`/wiki/api/v2/pages/${existing.id}`, {
       method: 'PUT',
       headers: JSON_HEADERS,
-      body: JSON.stringify({ id: existing.id, status: 'current', title: dossier.title, body, version: { number: version + 1, message: 'Updated by ActPath' } }),
-    }), 'Update the dossier page');
+      body: JSON.stringify({ id: existing.id, status: 'current', title: draft.title, body, version: { number: (current?.version?.number ?? 1) + 1, message: 'Updated by ActPath' } }),
+    }), `Update the ${kind} page`);
   } else {
     saved = await json(await call(route`/wiki/api/v2/pages`, {
       method: 'POST',
       headers: JSON_HEADERS,
-      body: JSON.stringify({ spaceId: page.spaceId, status: 'current', title: dossier.title, parentId: page.id, body }),
-    }), 'Create the dossier page');
+      body: JSON.stringify({ spaceId: page.spaceId, status: 'current', title: draft.title, parentId: page.id, body }),
+    }), `Create the ${kind} page`);
   }
   const id = String(saved?.id ?? existing?.id ?? '');
   const webui = saved?._links?.webui;

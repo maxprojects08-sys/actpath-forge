@@ -5,6 +5,7 @@ export const interactiveStates = {
   'review-blocked': { ready: 'Someone else must review this result.' },
   'plan-preview': { action: 'Plan the duties as sub-tasks', ready: 'Add 1 sub-task to this work item?' },
   dossier: { action: 'Create system dossier', ready: 'System dossier created' },
+  fria: { action: 'Create FRIA draft', ready: 'FRIA draft created' },
   'decision-log-verified': { action: 'Verify decision log', ready: 'Decision log verified' },
   'decision-log-broken': { action: 'Verify decision log', ready: 'The decision log has been altered' },
   settings: { ready: 'Save settings' },
