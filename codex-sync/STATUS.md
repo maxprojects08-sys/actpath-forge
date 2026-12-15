@@ -85,3 +85,12 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
   - Q2: Please confirm the current status of the T3 handoff.
 - feedback-read: F-007
 - next: T5
+
+## S-010 · 2026-12-15T10:50Z · task T3 · started
+- branch: codex/metamorphic-tests
+- pr: none
+- tests: pending
+- blockers: none
+- feedback-read: F-008
+- next: T4
+- note: restarted cleanly from main at db991669 after the handoff back to Codex.
