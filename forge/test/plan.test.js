@@ -14,6 +14,12 @@ async function requestJira(path, init = {}) {
   const body = init.body ? JSON.parse(init.body) : undefined;
   calls.push({ method, path, body });
   if (method === 'POST' && path === '/rest/api/3/search/jql') return reply(200, { issues: existing });
+  if (method === 'PUT') {
+    const task = existing.find((item) => path === `/rest/api/3/issue/${item.key}`);
+    if (!task || task.noEdit) return reply(403);
+    Object.assign(task.fields, body.fields);
+    return reply(204);
+  }
   if (path.includes('/createmeta/')) return reply(200, { issueTypes: types });
   if (method === 'POST' && path === '/rest/api/3/issue/bulk') return createReplies.shift()?.(body) ?? reply(201, { issues: body.issueUpdates.map((_, i) => ({ key: `AI-${100 + i}` })), errors: [] });
   return reply(404, {});
@@ -23,7 +29,7 @@ mock.module('@forge/api', {
   defaultExport: { asUser: () => ({ requestJira }) },
   namedExports: { route: (s, ...v) => s.reduce((o, p, i) => o + p + (i < v.length ? encodeURIComponent(v[i]) : ''), ''), fetch: async () => { throw new Error('no network'); } },
 });
-const { planItems, previewPlan, createPlan, PLAN_LABEL } = await import('../src/plan.js');
+const { planItems, previewPlan, createPlan, updatePlanDates, PLAN_LABEL } = await import('../src/plan.js');
 
 const duty = (id, article, applies) => ({ id, title: `Do ${id}`, summary: `Summary of ${id}`, article, eurlex_url: `https://eur-lex.europa.eu/x#${id}`, applies_from: applies });
 const RESULT = {
@@ -125,4 +131,20 @@ test('the preview says when the backend listed only part of the duties', async (
   const plan = await previewPlan(ISSUE, { ...RESULT, duty_count: 20 });
   assert.equal(plan.dutyCount, 20);
   assert.equal(plan.notListed, 18);
+});
+
+test('updating dates writes only changed due dates and safely retries a partial update', async () => {
+  existing = [
+    { key: 'AI-50', fields: { labels: [PLAN_LABEL, 'actpath-duty-ai_literacy'], duedate: '2024-12-01' } },
+    { key: 'AI-51', noEdit: true, fields: { labels: [PLAN_LABEL, 'actpath-duty-risk_management'], duedate: '2026-08-02' } },
+    { key: 'AI-52', fields: { labels: [PLAN_LABEL, 'actpath-duty-retired'], duedate: '2026-08-02' } },
+  ];
+  assert.deepEqual(await updatePlanDates(ISSUE, RESULT), { updated: ['AI-50'], failed: ['AI-51'] });
+  existing[1].noEdit = false;
+  assert.deepEqual(await updatePlanDates(ISSUE, RESULT), { updated: ['AI-51'], failed: [] });
+  assert.deepEqual(await updatePlanDates(ISSUE, RESULT), { updated: [], failed: [] });
+  const writes = calls.filter((call) => call.method === 'PUT');
+  assert.deepEqual(writes.map(({ path }) => path), ['/rest/api/3/issue/AI-50', '/rest/api/3/issue/AI-51', '/rest/api/3/issue/AI-51']);
+  assert.deepEqual(writes[0].body, { fields: { duedate: '2025-02-02' } });
+  assert.ok(calls.every(({ method }) => method !== 'DELETE'));
 });
