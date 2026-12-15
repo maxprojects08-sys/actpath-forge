@@ -15,6 +15,7 @@ import { makeExportChecklist } from './rovo/checklist.js';
 import { classifyForPlan, createPlan, previewPlan, readPlanTasks, refusePlanItem, updatePlanDates } from './plan.js';
 import { freshnessFor } from './freshness.js';
 import { confluenceCoverage } from './confluenceCoverage.js';
+import { jiraCoverage } from './jiraCoverage.js';
 import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
 import { REVIEW_PROPERTY, gateDecision, readReview, readSettings, reviewProblem, reviewRecord, reviewStatus, writeReview, writeSettings } from './review.js';
@@ -416,6 +417,11 @@ async function loadRegister(payload, context) {
 
 uiResolver.define('confluenceCoverage', async ({ payload }) => {
   try { return { ok: true, ...await confluenceCoverage(payload?.space) }; } catch (error) { return panelFailure(error); }
+});
+
+uiResolver.define('jiraCoverage', async () => {
+  try { return { ok: true, ...await jiraCoverage() }; }
+  catch (error) { return panelFailure(error); }
 });
 
 uiResolver.define('registerList', async ({ payload, context }) => loadRegister(payload, context));

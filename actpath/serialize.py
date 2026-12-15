@@ -17,6 +17,12 @@ MAIN_NODE_TYPES = {
 
 
 def _why(result: AuditResult) -> str:
+    why = _base_why(result)
+    upcoming = [f for f in result.findings if f.startswith("Not yet prohibited on the as-of date:")]
+    return " ".join([why, *upcoming])
+
+
+def _base_why(result: AuditResult) -> str:
     categories = " ".join(result.risk_categories).casefold()
     if "prohibited" in categories:
         return "The confirmed facts match a practice that may be prohibited under Article 5."

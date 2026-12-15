@@ -97,14 +97,8 @@ def test_article_6_3_profiling_overrides_each_derogation(client, role, point, ar
 
 @pytest.mark.parametrize(("purpose", "prohibited"), [
     ("to evaluate worker performance for their manager", True),
-    pytest.param("exclusively for medical reasons under an occupational physician’s supervision", False,
-                 id="medical-exception", marks=pytest.mark.xfail(
-                     strict=True, raises=AssertionError,
-                     reason="bug: Article 5(1)(f) medical-purpose exception is not applied from this description")),
-    pytest.param("exclusively for workplace safety to prevent imminent injury", False,
-                 id="safety-exception", marks=pytest.mark.xfail(
-                     strict=True, raises=AssertionError,
-                     reason="bug: Article 5(1)(f) safety-purpose exception is not applied from this description")),
+    pytest.param("exclusively for medical reasons under an occupational physician’s supervision", False, id="medical-exception"),
+    pytest.param("exclusively for workplace safety to prevent imminent injury", False, id="safety-exception"),
 ])
 @pytest.mark.parametrize("role", ROLES)
 def test_article_5_1_f_medical_and_safety_exceptions(client, role, purpose, prohibited):
@@ -137,3 +131,32 @@ def test_article_113_application_boundaries(client, article, effective, role, po
     assert actual is not None, (article, duty)
     assert actual["applies_from"] == effective, article
     assert actual["in_force"] is (offset >= 0), article
+
+
+# Oracle: each Article 5 point prohibits only from its own application date. Points (a)–(h) apply from
+# 2 February 2025 (Article 113(a)); points (ba) and (bb), added by Regulation (EU) 2026/1744, from 2 December 2026.
+APPLICATION = [
+    *((article, practice, "2025-02-02") for article, practice in PRACTICES),
+    ("5(1)(ba)", "nonconsensual_intimate_material", "2026-12-02"),
+    ("5(1)(bb)", "child_sexual_abuse_material_generation", "2026-12-02"),
+]
+
+
+@pytest.mark.parametrize(("article", "practice", "applies_from"), APPLICATION, ids=[row[0] for row in APPLICATION])
+@pytest.mark.parametrize("role", ROLES)
+@pytest.mark.parametrize("day_offset", [-1, 0])
+def test_article_5_prohibits_only_from_its_application_date(client, role, article, practice, applies_from, day_offset):
+    from datetime import date, timedelta
+    as_of = (date.fromisoformat(applies_from) + timedelta(days=day_offset)).isoformat()
+    data = screen(client, role, as_of=as_of, possible_prohibited_practices=[practice])
+    assert (data["verdict"]["label"] == "PROHIBITED") is (day_offset == 0), (article, as_of, data["verdict"]["label"])
+    if day_offset < 0:
+        assert applies_from in data["verdict"]["why"], data["verdict"]["why"]
+
+
+def test_verdict_legal_basis_is_linked_to_eur_lex(client):
+    # The decisive Annex III entry and the verdict's articles carry EUR-Lex links; another act's article gets none.
+    data = screen(client, "provider", point="4(a)")
+    links = {cite["article"]: cite["eurlex_url"] for cite in data["citations"]}
+    assert links["Annex III, point 4(a)"].endswith("#anx_III")
+    assert not any("2026/1744" in article for article in links)

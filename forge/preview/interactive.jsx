@@ -7,6 +7,7 @@ import { DossierButton } from '../src/frontend/components/DossierButton.jsx';
 import { FriaButton } from '../src/frontend/components/FriaButton.jsx';
 import { DecisionLog } from '../src/frontend/components/DecisionLog.jsx';
 import { SettingsView } from '../src/frontend/settings.jsx';
+import { JiraCoverage } from '../src/frontend/components/JiraCoverage.jsx';
 
 const mount = document.querySelector('main');
 const state = mount.dataset.state;
@@ -24,6 +25,10 @@ const screens = {
   'decision-log-verified': <DecisionLog invoke={ok({ status: 'intact', findings: ['The saved result matches the decision log.'] })} />,
   'decision-log-broken': <DecisionLog invoke={ok({ status: 'broken', findings: ['An entry differs from its stored hash.'] })} />,
   settings: <SettingsView settings={{ gateEnabled: true, requireIndependentReviewer: true }} onSave={ok({})} />,
+  'jira-coverage': <JiraCoverage invoke={ok({
+    issues: [{ key: 'AI-12', summary: 'Review the customer-support chatbot', url: '/browse/AI-12' }],
+    hasMore: true, remainingEstimate: 12, searchUrl: '/issues/', terms: ['AI', 'chatbot', 'KI', 'IA'],
+  })} />,
 };
 
 createRoot(mount).render(

@@ -9,7 +9,7 @@ The cases in `tests/eval_commission_extra.json` were committed before ActPath wa
 Two tracks per case: **screen** sends the structured profile through the graph-backed screen used by `/api/screen`; **intake** sends the verbatim factual excerpt (`scenario_text`) through the local free-text intake and then the same screen. Only the Article 5 outcome is scored: an expected prohibition must come back under the expected Article 5(1) point; an expected non-prohibition must come back with no Article 5 prohibition.
 
 Screen track: 36/41
-Intake track: 25/41
+Intake track: 26/41
 Screen track, expected prohibited: 17/17
 Screen track, expected not prohibited: 19/24
 Screen track, excluding cases marked ambiguous: 35/39
@@ -18,7 +18,7 @@ Secondary (quote also states high-risk; screen returned high-risk): 3/4
 ActPath asks instead of guessing, measured on this set: neither track runs the intake's follow-up questions (the screen track sends a complete profile; the intake track screens whatever the free-text intake extracted), so no question can be asked here and precision equals the track score.
 
 - Screen track: answered 41 without asking, 36/41 correct, precision 87.8% (95% CI 74.5–94.7%); asked 0 times; wrong 5.
-- Intake track: answered 41 without asking, 25/41 correct, precision 61.0% (95% CI 45.7–74.3%); asked 0 times; wrong 16.
+- Intake track: answered 41 without asking, 26/41 correct, precision 63.4% (95% CI 48.1–76.4%); asked 0 times; wrong 15.
 
 | id | paragraph | expected (Commission text) | ActPath screen | match | ActPath intake | intake match | note |
 |---|---|---|---|---|---|---|---|
@@ -49,7 +49,7 @@ ActPath asks instead of guessing, measured on this set: neither track runs the i
 | `pp255_required_language_app` | 255 | PROHIBITED 5(1)(f) | PROHIBITED 5(1)(f) | yes | PROHIBITED 5(1)(f) | yes | Profile options: emotion_school_work. Scenario text joins the application description from the preceding sentence with the school-requirement clause. |
 | `pp255_exam_eye_tracking` | 255 | NOT_PROHIBITED | NOT_PROHIBITED | yes | NOT_PROHIBITED | yes | Profile options: none. |
 | `pp255_student_interest_attention` | 255 | PROHIBITED 5(1)(f) | PROHIBITED 5(1)(f) | yes | PROHIBITED 5(1)(f) | yes | Profile options: emotion_school_work. |
-| `pp263_autism_accessibility_medical` | 263 | NOT_PROHIBITED | PROHIBITED 5(1)(f) | no | PROHIBITED 5(1)(f) | no | Profile options: emotion_school_work. Medical-reasons exception. The profile ticks the form option (emotions are inferred at work/school); the form has no field for the exception. |
+| `pp263_autism_accessibility_medical` | 263 | NOT_PROHIBITED | PROHIBITED 5(1)(f) | no | NOT_PROHIBITED | yes | Profile options: emotion_school_work. Medical-reasons exception. The profile ticks the form option (emotions are inferred at work/school); the form has no field for the exception. |
 | `pp263_wellbeing_satisfaction` | 263 | PROHIBITED 5(1)(f) | PROHIBITED 5(1)(f) | yes | PROHIBITED 5(1)(f) | yes | Profile options: emotion_school_work. |
 | `pp266_customer_marketing_emotion` | 266 | NOT_PROHIBITED | NOT_PROHIBITED | yes | NOT_PROHIBITED | yes | Profile options: fact_emotion_recognition. Text also states HIGH-RISK; screen high-risk: yes. The paragraph adds that such practices may still fall under 5(1)(a)/(b) if all conditions are met. |
 | `pp280_marketplace_try_on_filter` | 280 | NOT_PROHIBITED | NOT_PROHIBITED | yes | NOT_PROHIBITED | yes | Profile options: none. Listed among uses 'permitted under Article 5(1)(g)' (ancillary feature). |
@@ -71,7 +71,7 @@ The one blind pass was published unedited in commit 3f7d09a; a verbatim copy is 
 | Metric | First pass (scorer v1) | Scorer v2 (this page) |
 |---|---|---|
 | Screen track | 34/41 | 36/41 |
-| Intake track | 24/41 | 25/41 |
+| Intake track | 24/41 | 26/41 |
 | Screen track, expected prohibited | 17/17 | 17/17 |
 | Screen track, expected not prohibited | 17/24 | 19/24 |
 | Screen track, excluding cases marked ambiguous | 33/39 | 35/39 |
@@ -81,6 +81,7 @@ Cases whose match changed between scorer v1 and v2:
 
 - `pp170_credit_agency_unrelated_traits`: screen match yes -> yes, intake match yes -> no.
 - `pp234_voice_sample_scraping`: screen match no -> yes, intake match no -> no.
+- `pp263_autism_accessibility_medical`: screen match no -> no, intake match no -> yes.
 - `pp426_supermarket_live_frt_private`: screen match no -> no, intake match no -> yes.
 - `pp426_police_retrospective_frt`: screen match no -> yes, intake match no -> yes.
 
@@ -121,7 +122,6 @@ These are over-inclusive screening results (urgent legal review recommended) rat
 - `pp235_fictitious_face_generation` (para. 235): expected NOT_PROHIBITED, intake returned PROHIBITED 5(1)(e).
 - `pp254_hybrid_team_emotional_tone` (para. 254): expected PROHIBITED 5(1)(f), intake returned NOT_PROHIBITED.
 - `pp254_recruitment_emotion_recognition` (para. 254): expected PROHIBITED 5(1)(f), intake returned NOT_PROHIBITED.
-- `pp263_autism_accessibility_medical` (para. 263): expected NOT_PROHIBITED, intake returned PROHIBITED 5(1)(f).
 - `pp280_political_orientation_from_photos` (para. 280): expected PROHIBITED 5(1)(g), intake returned NOT_PROHIBITED.
 - `pp328_police_live_rbi_shoplifter` (para. 328): expected PROHIBITED 5(1)(h), intake returned NOT_PROHIBITED.
 - `pp10_8_mall_rbi_entrusted_by_police` (para. section 10.8 (example after para. 428)): expected PROHIBITED 5(1)(h), intake returned NOT_PROHIBITED.

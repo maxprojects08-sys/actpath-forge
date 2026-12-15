@@ -163,7 +163,7 @@ test('the Jira register offers sample data, creates it in the chosen project and
   await act(async () => { r = TestRenderer.create(React.createElement(Register)); });
   const button = (label) => r.root.findAll((n) => n.type === 'Button' && textOf(n.props.children).includes(label))[0];
   await act(async () => { await button('Try with sample data').props.onClick(); });
-  await act(async () => { await button('Create 3 sample work items').props.onClick(); });
+  await act(async () => { await button('Create sample work items').props.onClick(); });
   const page = textOf(r.toJSON());
   assert.match(page, /Sample work items ready in AI/);
   assert.match(page, /open AI-2/);

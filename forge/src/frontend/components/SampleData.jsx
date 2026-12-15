@@ -1,5 +1,4 @@
-// "Try with sample data" on the AI Act register: the user picks a Jira project and ActPath creates three example work
-// items there (an AI hiring epic, a story under it and a support chatbot), saving results on two of them.
+// "Try with sample data" creates example work items in a project the user chooses.
 import React, { useState } from 'react';
 import { Button, Inline, Link, List, ListItem, SectionMessage, Select, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
@@ -41,7 +40,9 @@ export function SampleData({ onCreated }) {
             {done.items.map((item) => (
               <ListItem key={item.key}>
                 <Link href={`/browse/${item.key}`}>{`${item.key} ${item.summary}`}</Link>
-                <Text>{item.verdict ? ` · saved as ${riskStyle(item.verdict).short}` : item.saveError ? ` · not saved: ${item.saveError}` : ' · not checked yet'}</Text>
+                <Text>{item.verdict ? ` · saved as ${riskStyle(item.verdict).short}`
+                  : item.saveError ? ` · not saved: ${item.saveError}`
+                    : item.question ? ` · needs an answer: ${item.question}` : ' · not checked yet'}</Text>
               </ListItem>
             ))}
           </List>
@@ -65,14 +66,14 @@ export function SampleData({ onCreated }) {
             onChange={(option) => setProject(option?.value ?? null)}
           />
           <Button appearance="primary" isDisabled={!project || busy} onClick={create}>
-            {busy ? 'Creating…' : 'Create 3 sample work items'}
+            {busy ? 'Creating…' : 'Create sample work items'}
           </Button>
         </Inline>
       ) : (
         <Inline space="space.100" alignBlock="center" shouldWrap>
           <Button onClick={start} isDisabled={busy}>{busy ? 'Loading projects…' : 'Try with sample data'}</Button>
           <Text size="small" color="color.text.subtle">
-            Creates an AI hiring epic, a story under it and a support chatbot in a project you choose, labelled actpath-sample.
+            Creates a hiring example and work items covering several AI Act outcomes in a project you choose.
           </Text>
         </Inline>
       )}
