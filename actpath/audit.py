@@ -70,6 +70,11 @@ def run_audit(profile: AuditProfile, database: Path = DEFAULT_DATABASE, *,
         result.findings.extend(f"Potentially prohibited practice selected: {item['title']}." for item in graph["prohibitions"])
         result.related_sources.extend(graph["prohibitions"])
 
+    for item in graph.get("upcoming_prohibitions", []):
+        result.findings.append(
+            f"Not yet prohibited on the as-of date: {item['title']} ({item['article']}) applies from {item['effective_date']}. "
+            "Stop or change the practice before that date.")
+
     if not graph["prohibitions"]:
         high_risk_rows = [item for item in graph["risks"] if item["is_high_risk"]]
         if any(item.get("schedule") == "annex_iii" for item in high_risk_rows):
