@@ -477,3 +477,9 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - change: extended the FRIA guard to the Rovo what-if and checklist actions.
 - tests: 60 targeted tests passed, zero failed or skipped. UI type check passed.
 - next: T29
+
+## S-068 · 2026-12-15T20:14Z · [max1] · task T29 · started
+- account: max2
+- branch: codex/max2-T29
+- feedback-read: F-026 and the live T29 assignment
+- tests: pending
