@@ -55,7 +55,7 @@ Mark every line PASS or FAIL with the time. Seed texts: `../demo-seed.md`.
 | --- | --- | --- |
 | 4.1 | Rovo Chat > Browse agents | "ActPath EU AI Act" listed with its four conversation starters. |
 | 4.2 | On HR-12 ask "Is the AI system in this work item high-risk under the EU AI Act?" | HIGH-RISK 4(a) with duties grouped by date, article links, ends with "Legal information, not legal advice." |
-| 4.3 | Ask "What changes if we build this AI ourselves instead of buying it?" | Calls compare-what-if; stays HIGH-RISK; 7 to 20 duties (13 added), listed. |
+| 4.3 | Ask "What changes if we build this AI ourselves instead of buying it?" | Calls compare-what-if; stays HIGH-RISK; headline "12 more duties (8 → 20)": 19 provider duties added, 7 deployer duties removed, AI literacy stays; listed. |
 | 4.4 | In chat, describe the PROD-13 chatbot | Agent asks the role question with the options; does not pick one itself. |
 | 4.5 | Ask "Which AI work items in this project are already classified?" | Lists HR-12 with its risk, role and next deadline. |
 | 4.6 | Ask "Save this result to the work item" on HR-16 | Calls save-classification-to-issue only now; label `aiact-high-risk` on HR-16. |
