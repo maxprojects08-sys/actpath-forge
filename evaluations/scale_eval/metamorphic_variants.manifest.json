@@ -1,7 +1,7 @@
 {
  "generator": "scripts/metamorphic_variants.py",
  "generator_version": 1,
- "sha256": "993e271f51e2e6e190d0479409afa6ad2b17fc57e5d61b110aa63704b2e2fb94",
+ "sha256": "865e87a596458b19d00d241f6e0708874fa6b90a672a8598c285ff06147b31e2",
  "variants": 13476,
  "sources": 45,
  "families": {
@@ -41,7 +41,7 @@
   "text_invariance/tone": 540,
   "text_invariance/unrelated_feature": 720
  },
- "decisive_reference_changed": 1244,
+ "decisive_reference_changed": 1258,
  "anchor_date": "2026-12-11",
  "note": "The variant set is regenerated deterministically by the generator; this manifest pins its count and SHA-256 (of the canonical JSON Lines bytes) before any evaluation run."
 }

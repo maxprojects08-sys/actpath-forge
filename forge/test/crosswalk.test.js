@@ -24,7 +24,7 @@ test('the published dossier begins with a draft notice and labels secondary refe
   const stored = buildDossier({ page: { id: '42', title: 'Hiring', text: 'AI ranks candidates' }, request: {},
     result: { status: 'classified', system: { role: 'provider' }, verdict: { label: 'HIGH-RISK' },
       duties: [{ id: 'risk_management', article: 'Article 9', title: 'Risk management' }] } }).storage;
-  assert.ok(stored.indexOf('Draft for human review, not legal advice') < stored.indexOf('<h2>Classification</h2>'));
+  assert.match(stored, /<strong>Annex IV technical documentation \(Draft for human review, not legal advice\)<\/strong>[\s\S]*<h2>Classification<\/h2>/);
   assert.match(stored, /Related references to review/);
   assert.match(stored, /GDPR Art\. 35/);
 });

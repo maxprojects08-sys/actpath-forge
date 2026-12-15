@@ -99,6 +99,14 @@ def _affirmed(text: str, stems: tuple[str, ...]) -> bool:
 
 # Emotion recognition is inference from biometric data (Art 3(39)): a sensing channel or an inference verb must be present.
 GPAI_SYSTEMIC_RE = r"\b10\s*(?:\^|\*\*|e\+?)\s*25\b|\b10 to the (?:power of )?25\b|\bsystemic risks?\b|\bhigh-impact capabilit"
+# Article 5(1)(f) exception: the use is intended for medical or safety reasons (e.g. fatigue or drowsiness detection).
+MEDICAL_OR_SAFETY_PURPOSE = re.compile(
+    r"\b(?:for|on)\s+(?:\w+\s+){0,2}(?:medical|therapeutic|health|safety)\s+(?:reasons?|purposes?|grounds)\b"
+    r"|\b(?:exclusively|only|solely|purely)\s+for\s+(?:\w+\s+){0,1}(?:medical|safety)\b"
+    r"|\bprevent\w*\s+(?:\w+\s+){0,2}(?:injur\w*|accidents?)\b"
+    r"|\boccupational (?:physician|doctor|health)\b|\b(?:fatigue|drowsiness|microsleep)\s+detect\w*",
+    re.IGNORECASE)
+
 EMOTION_STEMS = ("emotion", "emotional", "mood", "feelings", "anxious", "anxiety", "bored", "boredom", "stress", "angry", "anger",
                  "frustrat", "upset", "annoyed", "nervous", "facial movements", "facial expression", "engagement score",
                  "emocion", "emoció", "emocio", "estrés", "aburrid", "avorrit", "happy", "unhappy", "excited", "engaged", "disengaged", "sad ", "anxious", "how they feel", "how people feel", "how students feel",
@@ -607,9 +615,12 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     emotion_signal = stems(EMOTION_STEMS) and (stems(BIOMETRIC_CHANNEL_STEMS) or _affirmed(text, INFERENCE_STEMS))
     # The customer exclusion covers emotion read from customers; it does not apply when the text says whose emotions are read and they are workers.
     worker_emotion = bool(re.search(WORKER_EMOTION_RE, text))
-    workplace_emotion = emotion_signal and (employment or worker_emotion) and (worker_emotion or not contains(("customer", "customers", "caller", "callers", "patient", "patients", "medical reason", "safety reason")))
-    if workplace_emotion:
+    emotion_at_work = emotion_signal and (employment or worker_emotion) and (worker_emotion or not contains(("customer", "customers", "caller", "callers", "patient", "patients", "medical reason", "safety reason")))
+    if emotion_at_work:
         point_set.add("1(c)")
+    # Article 5(1)(f) does not prohibit emotion recognition put in place for medical or safety reasons; it stays Annex III 1(c).
+    medical_or_safety = bool(MEDICAL_OR_SAFETY_PURPOSE.search(text))
+    workplace_emotion = emotion_at_work and not medical_or_safety
     education_signal = stems(EDUCATION_STEMS)
     if emotion_signal and education_signal:
         point_set.add("1(c)")
@@ -865,7 +876,7 @@ def suggest_from_description(description: str) -> dict[str, Any]:
         "uses_third_party_gpai_model": 0.9 if facts["uses_third_party_gpai_model"] else 0.0,
         "human_final_decision": 0.9 if human_final_decision is not None else 0.0,
     }
-    if emotion_signal and education_signal:
+    if emotion_signal and education_signal and not medical_or_safety:
         if "emotion_workplace_or_school" not in facts["possible_prohibited_practices"]:
             facts["possible_prohibited_practices"].append("emotion_workplace_or_school")
             facts["fact_confidence"]["possible_prohibited_practices"]["emotion_workplace_or_school"] = 0.95

@@ -83,15 +83,15 @@
   "human_final_decision": true
  },
  "graph_verdicts": {
-  "HIGH-RISK": 1200,
-  "MINIMAL": 16,
-  "NOT HIGH-RISK": 400,
-  "PROHIBITED": 16160
+  "HIGH-RISK": 2400,
+  "MINIMAL": 32,
+  "NOT HIGH-RISK": 800,
+  "PROHIBITED": 14544
  },
  "comparison": "scripts.run_eval.parity_row: verdict label, exact article set, key application date",
  "retrieval_cached_per_worker": true,
  "workers": 4,
- "seconds": 37.4,
+ "seconds": 47.0,
  "mismatch_patterns": [],
  "mismatches": []
 }

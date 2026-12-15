@@ -119,6 +119,7 @@ def out_of_scope(article: str, title: str, role: str | None) -> dict[str, Any]:
 # ---- "No AI model is used": the text says the system is not AI (Article 3(1), recital 12) -------------------------
 
 _AI_WORDS = r"(?:ai|a\.i\.|artificial intelligence|machine[- ]learning|ml|deep learning|neural networks?|llms?|large language models?)"
+_AI_FOREIGN = r"KI|IA|künstliche\s+Intelligenz|inteligencia\s+artificial|intelligence\s+artificielle|intel·ligència\s+artificial"
 NO_AI_SIGNAL = re.compile(
     rf"\bno\s+(?:{_AI_WORDS}\s+)?(?:models?|algorithms?)\s+(?:is|are|was|were)\s+(?:used|involved)\b"
     rf"|\bno\s+{_AI_WORDS}\b(?!\s+(?:act|literacy|regulation|office))"
@@ -126,7 +127,12 @@ NO_AI_SIGNAL = re.compile(
     rf"|\bwithout\s+(?:any\s+|using\s+)?{_AI_WORDS}\b"
     rf"|\bnot\s+(?:an?\s+)?ai(?:\s+system|-based|\s+based|\s+tool)?\b"
     rf"|\bnon-ai\b"
-    rf"|\brules?\s+(?:defined|written|set)\s+(?:only|solely|entirely)\s+by\s+(?:people|humans|us|our team|staff)\b",
+    rf"|\brules?\s+(?:defined|written|set)\s+(?:only|solely|entirely)\s+by\s+(?:people|humans|us|our team|staff)\b"
+    # German, Spanish, French and Catalan: "keine KI", "no se utiliza IA", "aucune IA", "no s'utilitza IA", "sense IA".
+    rf"|\b(?:keine|ohne)\s+(?:{_AI_FOREIGN})\b"
+    rf"|\bno\s+se\s+(?:utiliza|usa|emplea)n?\s+(?:ninguna\s+)?(?:{_AI_FOREIGN})\b|\b(?:sin|ninguna)\s+(?:{_AI_FOREIGN})\b"
+    rf"|\b(?:aucune|sans)\s+(?:{_AI_FOREIGN})\b|\bn[’']utilis\w*\s+(?:pas|aucune)\s+(?:d[’']\s*)?(?:{_AI_FOREIGN})\b"
+    rf"|\bno\s+s[’']utilitza\s+(?:cap\s+)?(?:{_AI_FOREIGN})\b|\bno\s+(?:utilitz|fa\s+serv|usa)\w*\s+(?:cap\s+)?(?:{_AI_FOREIGN})\b|\b(?:sense|cap)\s+(?:{_AI_FOREIGN})\b",
     re.IGNORECASE)
 NO_AI_QUESTION = {
     "id": "ai_system",
@@ -505,11 +511,33 @@ def relevant_basis(legal_basis: list[str], payload: AuditProfilePayload) -> list
     return kept
 
 
+_OTHER_REGULATION = re.compile(r"Regulation \(EU\) (?!2024/1689)\d{4}/\d+")
+_ANNEX = re.compile(r"^Annex\s+([IVX]+)\b")
+
+
+def basis_url(article: str) -> str | None:
+    """EUR-Lex link for a legal-basis entry of the AI Act; None for another act's article, so no wrong link."""
+    if _OTHER_REGULATION.search(article):
+        return None
+    annex = _ANNEX.match(article.strip())
+    if annex:
+        return ("https://eur-lex.europa.eu/legal-content/EN/TXT/?uri="
+                f"CELEX%3A02024R1689-20260727#anx_{annex.group(1)}")
+    first = re.search(r"\bArticles?\s+(\d+)\b", article)
+    return official_article_url(f"Article {first.group(1)}") if first else None
+
+
 def compact(screen: dict[str, Any], payload: AuditProfilePayload, facts: dict[str, Any],
             point_titles: dict[str, dict[str, str]], max_duties: int | None = MAX_DUTIES) -> dict[str, Any]:
     verdict = screen.get("verdict")
     duties = screen.get("duties") or []
     citations: dict[str, str | None] = {}
+    # The verdict's own legal basis comes first, so the decisive article is always linked, not only the duties.
+    basis = decisive_first(relevant_basis((verdict or {}).get("legal_basis") or [], payload))[:8]
+    for article in basis:
+        url = basis_url(str(article))
+        if url:
+            citations.setdefault(str(article), url)
     for duty in duties:
         citations.setdefault(str(duty["article"]), duty.get("eurlex_url"))
     upcoming = [g for g in screen.get("duties_by_deadline") or [] if g.get("status") == "upcoming"]
@@ -528,7 +556,7 @@ def compact(screen: dict[str, Any], payload: AuditProfilePayload, facts: dict[st
             "label": verdict["label"],
             "plain_label": verdict["plain_label"],
             "why": verdict["why"],
-            "legal_basis": decisive_first(relevant_basis(verdict.get("legal_basis") or [], payload))[:8],
+            "legal_basis": basis,
             "triggers": triggers(facts, payload, payload.system_description),
             "verified": bool(verdict.get("verified")),
         } if verdict else None,
