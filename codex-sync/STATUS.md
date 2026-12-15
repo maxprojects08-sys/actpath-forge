@@ -537,3 +537,9 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - feedback-read: F-026 and the live T51 brief
 - tests: 18 new cases passed and 22 are strict expected failures, 0 unexpected failures. The existing golden item covers 15 cases and passed. Forge 467 passed with zero failures or skips and UI type check passed.
 - next: first eligible unclaimed task
+
+## S-075 · 2026-12-15T20:31Z · [max1] · task T52 · started
+- account: max2
+- branch: codex/max2-T52
+- feedback-read: F-026 and the live T52 brief
+- tests: pending; derive expectations from Annex III points 5–8 before running the new corpus
