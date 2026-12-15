@@ -5,7 +5,7 @@ what data is read, sent and stored. Current as of 14 December 2026.
 
 ## Reporting a vulnerability
 
-Email `{{SECURITY_EMAIL}}` with the steps to reproduce. Please do not open a public issue. We answer within two
+Email peulapeulapeula@gmail.com with the steps to reproduce. Please do not open a public issue. We answer within two
 working days and fix confirmed issues before disclosing them.
 
 ## Design

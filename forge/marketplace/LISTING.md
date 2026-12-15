@@ -96,7 +96,7 @@ was verified against its source. ActPath gives legal information, not legal advi
 | Field | Value |
 | --- | --- |
 | Support URL | https://github.com/maxprojects08-sys/actpath-forge/issues |
-| Support email | `{{SUPPORT_EMAIL}}` |
+| Support email | peulapeulapeula@gmail.com |
 | Documentation URL | https://github.com/maxprojects08-sys/actpath-forge/blob/main/forge/README.md |
 | End user terms | https://github.com/maxprojects08-sys/actpath-forge/blob/main/forge/docs/TERMS.md (or Atlassian's standard terms if the form offers them) |
 | Support hours | Weekdays, 09:00 to 17:00 CET; answer within two working days |
@@ -111,7 +111,7 @@ developer console (same privacy and support URLs), then pick it as the app when 
 
 ## Before submitting
 
-- [ ] Replace every `{{...}}` placeholder (only the support email is left).
+- [ ] Replace every `{{...}}` placeholder (only the partner name is left: the Developer Space name).
 - [ ] Register and deploy the listing twin (`scripts/deploy-listing-twin.sh`) and enable Sharing for it.
 - [ ] Publish the Developer Space (accept the Marketplace Partner Agreement) and complete partner verification.
 - [x] Deploy to the production environment (`forge deploy -e production`) and generate the distribution link

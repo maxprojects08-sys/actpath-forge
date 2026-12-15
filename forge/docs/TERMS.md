@@ -39,4 +39,4 @@ app at any time by uninstalling it. Results already saved in Jira and Confluence
 
 ## Contact
 
-Questions about these terms: see the support details on the Marketplace listing, or open an issue in this repository.
+Questions about these terms: email peulapeulapeula@gmail.com or open an issue in this repository.

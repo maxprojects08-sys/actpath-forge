@@ -10,7 +10,7 @@ ActPath gives legal information, not legal advice.
 
 The customer (the Atlassian site that installs the app) decides which work items and pages are checked, so it is
 the controller of that content. The app developer acts as a processor for the one step that leaves Atlassian: the
-classification call to the ActPath backend. Contact for privacy questions: `{{SUPPORT_EMAIL}}`.
+classification call to the ActPath backend. Contact for privacy questions: peulapeulapeula@gmail.com.
 
 ## What the app reads
 

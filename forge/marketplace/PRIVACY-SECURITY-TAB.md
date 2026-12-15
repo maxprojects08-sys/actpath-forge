@@ -4,7 +4,7 @@ Paste-ready answers for the ActPath listing, in the order of Atlassian's
 [Privacy & Security tab](https://developer.atlassian.com/platform/marketplace/security-privacy-tab/) and the Forge
 [app security questionnaire](https://developer.atlassian.com/platform/marketplace/app-security-questionnaires/)
 (both checked 14 Dec 2026). Every answer matches [PRIVACY.md](../docs/PRIVACY.md) and [SECURITY.md](../docs/SECURITY.md);
-change those first if the app changes. `{{SUPPORT_EMAIL}}` is the listing's support address.
+change those first if the app changes. peulapeulapeula@gmail.com is the listing's support address.
 
 ## Privacy & Security tab
 
@@ -53,7 +53,7 @@ change those first if the app changes. `{{SUPPORT_EMAIL}}` is the listing's supp
 
 | # | Question | Answer |
 | --- | --- | --- |
-| 25 | Security contact email | `{{SUPPORT_EMAIL}}` (must also have an account on ecosystem.atlassian.net) |
+| 25 | Security contact email | peulapeulapeula@gmail.com (must also have an account on ecosystem.atlassian.net) |
 | 26 | Security policy link | https://github.com/maxprojects08-sys/actpath-forge/blob/main/forge/docs/SECURITY.md |
 | 27 | CAIQ Lite completed? | **No.** |
 | 29 | Justification for requested scopes | Paste the section "Scope justifications" below. |
