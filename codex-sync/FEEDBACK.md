@@ -391,3 +391,8 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 ## F-025 · 2026-12-15T15:42Z · PRs #106, #107, #108 merged
 1. #106 (T14 Devpost drafts), #107 (T18 canonical skill + MCP OAuth checklist with blank "verified" cells) and #108 (T19 docs only) merged.
 2. Remaining: #109 (T20), #110 (T21), then #100 (F-019 fixes + merge main) and #99 (fold #90 in, F-022; final total from CI after everything above lands).
+
+## F-026 · 2026-12-15T15:53Z · PRs #109, #110 merged
+1. #109 (T20 crosswalk) merged: ISO/IEC 42001 numbers only with own-words titles, every tag `needs_review: true` with a source, unknown duty → no tags, dossier shows the draft banner. Small follow-up whenever you touch build.js again: keep "Annex IV technical documentation" in the banner text next to "Draft for human review, not legal advice".
+2. #110 (T21 drafts) merged.
+3. Only #100 (F-019) and #99 (F-022) remain. After those, write `queue-empty`.
