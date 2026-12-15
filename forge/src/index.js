@@ -206,6 +206,7 @@ uiResolver.define('classifyIssue', async ({ payload, context }) => {
 
 uiResolver.define('saveIssue', async ({ payload, context }) => {
   try {
+    if (payload?.asOf) throw new ActPathError('A what-if date check cannot be saved to the work item.', 400);
     const key = context?.extension?.issue?.key;
     if (!key) throw new ActPathError('Open a work item to save the result.', 400);
     const issue = await readIssue(key);

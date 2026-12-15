@@ -24,7 +24,7 @@ common English word and at least two common Catalan, Spanish, French, German, It
 down, is hypothetical or a joke, or quotes the law, a customer or a vendor (notice `not_real_use`; the classifier can
 read a named practice as real, so "the emotion recognition feature was removed" could otherwise show as prohibited
 with no hint; the Rovo and MCP actions get the same notice with `realUseNote`), and for PROHIBITED or POSSIBLY PROHIBITED verdicts a red Article 5
-warning that the practice is banned in the EU since 2 February 2025. The screening heuristics run only for the panels;
+warning that the Article 5 restriction depends on the cited provision and applicable version of the law. The screening heuristics run only for the panels;
 the Rovo and MCP actions send the text as given.
 
 ## Citations

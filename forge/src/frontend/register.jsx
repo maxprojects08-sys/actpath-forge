@@ -24,6 +24,7 @@ const HEAD = (first) => ({
     { key: 'item', content: first, isSortable: true },
     { key: 'risk', content: 'Risk', isSortable: true },
     { key: 'role', content: 'Role', isSortable: true },
+    { key: 'asOf', content: 'Rules as of', isSortable: true },
     { key: 'next', content: 'Next duties start', isSortable: true },
     { key: 'checked', content: 'Checked', isSortable: true },
   ],
@@ -69,6 +70,7 @@ function rowsFor(items, kind) {
         },
         { key: `${pad(riskRank(item.riskLabel))} ${item.nextDeadline ?? '9999'}`, content: riskCell(item.riskLabel, item.plainLabel, item.stale, item.review) },
         { key: item.role ?? 'zz', content: <Text>{item.role ? roleText(item.role) : 'Not confirmed'}</Text> },
+        { key: item.evaluatedAsOf ?? '0000-00-00', content: <Text>{formatDate(item.evaluatedAsOf) ?? 'Unknown'}</Text> },
         { key: item.nextDeadline ?? '9999-12-31', content: <Text>{item.nextDeadline
           ? `${formatDate(item.nextDeadline)}${item.nextDeadline < TODAY ? ' (passed, check again)' : ''}`
           : 'None upcoming'}</Text> },

@@ -155,8 +155,12 @@ export function buildRequest({ description, title, role, annexIiiPoints, answers
     if (Object.keys(rest).length) request.answers = rest;
   }
   if (asOf && String(asOf).trim()) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(asOf).trim())) throw new ActPathError('asOf must be a date like 2027-08-02.', 400);
-    request.as_of = String(asOf).trim();
+    const day = String(asOf).trim();
+    const parsed = new Date(`${day}T00:00:00Z`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== day) {
+      throw new ActPathError('asOf must be a valid calendar date like 2027-08-02.', 400);
+    }
+    request.as_of = day;
   }
   return request;
 }
