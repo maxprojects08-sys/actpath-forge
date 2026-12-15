@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const fixture = (name) => JSON.parse(readFileSync(join(root, 'test/fixtures', `${name}.json`), 'utf8'));
 const prompt = readFileSync(join(root, 'prompts/agent.md'), 'utf8');
-const skill = readFileSync(join(root, 'skills/actpath-eu-ai-act/SKILL.md'), 'utf8');
+const skill = readFileSync(join(root, 'skills/ai-act-screening/SKILL.md'), 'utf8');
 
 // A fake classify endpoint with the backend's decision rule: no role → ask; otherwise answer by role and points.
 const requests = [];
