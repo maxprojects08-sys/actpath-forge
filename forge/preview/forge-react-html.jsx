@@ -70,3 +70,17 @@ export const Select = ({ inputId, value, options }) => (
 );
 export const User = ({ accountId }) => <span style={{ fontWeight: 653 }}>{accountId ? 'User' : 'Unknown user'}</span>;
 export const Toggle = ({ id, isChecked, label, onChange }) => <input id={id} type="checkbox" checked={isChecked} aria-label={label} onChange={onChange} />;
+
+export const DonutChart = ({ data, colorPalette }) => {
+  const total = data.reduce((sum, row) => sum + row.count, 0);
+  let angle = 0;
+  const segments = data.map((row, i) => {
+    const start = angle;
+    angle += row.count * 360 / total;
+    return `${colorPalette[i]?.value ?? '#5E6C84'} ${start}deg ${angle}deg`;
+  });
+  return <div aria-hidden="true" style={{
+    width: 145, height: 145, borderRadius: '50%', background: `conic-gradient(${segments.join(',')})`,
+    mask: 'radial-gradient(transparent 46%, black 47%)',
+  }} />;
+};
