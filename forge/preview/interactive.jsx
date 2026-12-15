@@ -13,6 +13,13 @@ const ok = (fields) => async () => ({ ok: true, ...fields });
 const review = (status, fields = {}) => (
   <ReviewBox invoke={ok({ status, gated: true, ...fields })} />
 );
+const readiness = {
+  fixCount: 1,
+  rows: [
+    { id: 'classification', status: 'ok', title: 'Sample classification', message: 'The engine returned a verdict for the sample. Legal information, not legal advice.', href: '#sample' },
+    { id: 'graph', status: 'warning', title: 'Teamwork Graph', message: 'An org admin connects ActPath findings in Atlassian Administration.', href: 'https://admin.atlassian.com/' },
+  ],
+};
 const screens = {
   stale: review({ state: 'stale', reason: 'The work item changed after the review.' }),
   reviewed: review({ state: 'reviewed' }, { review: { reviewer: 'demo', reviewedAt: '2026-12-14', independent: true } }),
@@ -22,6 +29,7 @@ const screens = {
   'decision-log-verified': <DecisionLog invoke={ok({ status: 'intact', findings: ['The saved result matches the decision log.'] })} />,
   'decision-log-broken': <DecisionLog invoke={ok({ status: 'broken', findings: ['An entry differs from its stored hash.'] })} />,
   settings: <SettingsView settings={{ gateEnabled: true, requireIndependentReviewer: true }} onSave={ok({})} />,
+  'setup-check': <SettingsView settings={{ gateEnabled: true, requireIndependentReviewer: true }} onSave={ok({})} checkSetup={ok(readiness)} />,
 };
 
 createRoot(mount).render(

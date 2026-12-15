@@ -8,6 +8,7 @@ export const interactiveStates = {
   'decision-log-verified': { action: 'Verify decision log', ready: 'Decision log verified' },
   'decision-log-broken': { action: 'Verify decision log', ready: 'The decision log has been altered' },
   settings: { ready: 'Save settings' },
+  'setup-check': { action: 'Check my setup', ready: '1 thing to fix' },
 };
 
 export function previewDocument(name, body, { interactive = false, wide = false } = {}) {

@@ -2,9 +2,10 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, { Button, Heading, Inline, List, ListItem, SectionMessage, Stack, Text, Toggle } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import { SetupCheck } from './components/SetupCheck.jsx';
 
-/** @param {{ settings: any, onSave: (s: any) => Promise<any> }} props */
-export function SettingsView({ settings, onSave }) {
+/** @param {{ settings: any, onSave: (s: any) => Promise<any>, checkSetup?: (key: string) => Promise<any> }} props */
+export function SettingsView({ settings, onSave, checkSetup }) {
   const [draft, setDraft] = useState(settings);
   const [status, setStatus] = useState(/** @type {string | null} */ (null));
   useEffect(() => setDraft(settings), [settings]);
@@ -20,6 +21,7 @@ export function SettingsView({ settings, onSave }) {
   return (
     <Stack space="space.300">
       <Text>These settings apply to every project on this site.</Text>
+      <SetupCheck invoke={checkSetup} />
       <Stack space="space.150">
         <Inline space="space.100" alignBlock="center">
           <Toggle id="actpath-gate" isChecked={draft.gateEnabled} onChange={flip('gateEnabled')} label="Workflow gate" />

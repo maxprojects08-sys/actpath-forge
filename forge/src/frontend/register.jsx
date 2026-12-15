@@ -8,6 +8,7 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { ConfluenceCoverage } from './components/ConfluenceCoverage.jsx';
+import { SetupCheckLink } from './components/SetupCheck.jsx';
 import {
   DATA_NOTICE, ErrorState, ExportEvidence, LoadingState, displayLabel, filterRegisterRows, formatDate, plural, productSearchUrl, registerSummary, registerDeadlines, daysAway, riskRank, riskStyle, roleText, sortRegisterRows, SampleData, LawTimeline,
 } from './components/index.js';
@@ -117,7 +118,10 @@ function SourceSection({ title, source, kind, query, howTo, search = '' }) {
       ) : all?.length ? (
         <Text color="color.text.subtle">{`No ${noun} match “${search.trim()}”.`}</Text>
       ) : (
-        <EmptyState header={`No ${noun} checked yet`} description={howTo} width="wide" />
+        <Stack space="space.100">
+          <EmptyState header={`No ${noun} checked yet`} description={howTo} width="wide" />
+          {kind === 'issue' ? <SetupCheckLink /> : null}
+        </Stack>
       )}
       {query ? (
         <Inline space="space.100" shouldWrap alignBlock="center">
