@@ -430,3 +430,9 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - tests: Forge 475 passed, 0 failed or skipped; UI type check and 24 Playwright checks passed; generated Article 27 quotes, Ruff and graph checks passed.
 - verification: Loopback API returned the Article 27 duty and date for the loan-scoring deployer. Confluence create and update were mocked.
 - next: T27
+
+## S-062 · 2026-12-15T20:02Z · [max1] · task T27 · started
+- account: max2
+- branch: codex/max2-T27
+- feedback-read: F-026 and the live T27 assignment
+- tests: pending
