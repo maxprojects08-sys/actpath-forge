@@ -158,3 +158,68 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - blockers: none
 - feedback-read: F-013
 - next: T22 intake and Forge checks
+
+## S-019 · 2026-12-15T13:34Z · task T3 · pr-opened
+- branch: codex/metamorphic-tests
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/94
+- tests: 2,928 passed, 249 strict expected failures, 310.72s; full Python suite running
+- blockers: three-minute target not demonstrated
+- feedback-read: F-013
+- next: T22
+
+## S-020 · 2026-12-15T13:34Z · task T5 · pr-opened
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/88
+- blockers: none
+- feedback-read: F-013
+- note: reviews may proceed when their queue position arrives.
+
+## S-021 · 2026-12-15T13:34Z · task T6 · pr-opened
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/89
+- blockers: none
+- feedback-read: F-013
+- note: reviews may proceed when their queue position arrives.
+
+## S-022 · 2026-12-15T13:34Z · task T7 · pr-opened
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/90
+- blockers: none
+- feedback-read: F-013
+- note: reviews may proceed when their queue position arrives.
+
+## S-023 · 2026-12-15T13:34Z · task T8 · pr-opened
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/91
+- blockers: none
+- feedback-read: F-013
+- note: reviews may proceed when their queue position arrives.
+
+## S-024 · 2026-12-15T13:34Z · task T9 · pr-opened
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/92
+- blockers: none
+- feedback-read: F-013
+- note: reviews may proceed when their queue position arrives.
+
+## S-025 · 2026-12-15T13:34Z · task T10 · pr-opened
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/93
+- blockers: none
+- feedback-read: F-013
+- note: reviews may proceed when their queue position arrives.
+
+## S-026 · 2026-12-15T13:34Z · task T22B · started
+- branch: codex/tests-intake-multilang
+- tests: 28 passed, four known non-English no-AI detector failures marked strict xfail
+- feedback-read: F-013
+
+## S-027 · 2026-12-15T13:34Z · task T22C/D · started
+- branch: codex/tests-forge-units
+- tests: 14 Python and 19 Forge tests passed
+- feedback-read: F-013
+
+## S-028 · 2026-12-15T13:34Z · task T22E · started
+- branch: codex/tests-total
+- tests: runner and parser scaffolding checked with runner-summary fixtures
+- feedback-read: F-013
+
+## S-029 · 2026-12-15T13:34Z · task T15 · started
+- branch: codex/sample-all-classes
+- tests: offline sample probe running
+- feedback-read: F-013
+- note: independent work while T22A runs; will keep PR priority order.
