@@ -521,3 +521,11 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - branch: codex/max2-T51
 - feedback-read: F-026 and the live T51 brief
 - tests: pending; derive expectations from Annex III and Article 6(3) before running the new corpus
+
+
+## S-max1-002 · 2026-12-15T20:28Z · [max1] · account max1 · task T40 · started
+- branch: codex/max1-T40 (from design PR #114)
+- feedback-read: F-026
+- note: execution environment now available; cloned repository using configured CA. Claim accepted on codex/queue.
+- tests: pending spike and full native/local parity.
+- next: T44 after PR.
