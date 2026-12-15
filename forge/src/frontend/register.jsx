@@ -2,11 +2,11 @@
 // Confluence design pages, most serious first, with the query to find them again.
 import React, { useCallback, useEffect, useState } from 'react';
 import { MeasuredBox } from './components/MeasuredBox.jsx';
-import { ConfluenceCoverage } from './components/ConfluenceCoverage.jsx';
 import ForgeReconciler, {
   Box, Button, Code, DynamicTable, EmptyState, Heading, Inline, Label, Link, Lozenge, SectionMessage, Stack, Text, Textfield, xcss,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import { ConfluenceCoverage } from './components/ConfluenceCoverage.jsx';
 import {
   DATA_NOTICE, ErrorState, ExportEvidence, LoadingState, displayLabel, filterRegisterRows, formatDate, plural, productSearchUrl, registerSummary, registerDeadlines, daysAway, riskRank, riskStyle, roleText, sortRegisterRows, SampleData, LawTimeline,
 } from './components/index.js';
