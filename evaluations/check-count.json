@@ -1,0 +1,60 @@
+{
+  "date": "2026-12-15",
+  "commit": "d9653aecc19aa0c8fb534f6fa1163196e244d25d",
+  "commands": [
+    "npm test -- --test-reporter=spec (forge/, offline)",
+    "python -m pytest --collect-only -q"
+  ],
+  "forge": {
+    "passed": 330,
+    "skipped": 66
+  },
+  "python": {
+    "collected": 1137
+  },
+  "evaluations": [
+    {
+      "name": "Legal audit",
+      "source": "forge/eval/legal-audit.json",
+      "cases": 89,
+      "added": 0,
+      "note": "Collected as Python tests"
+    },
+    {
+      "name": "Attacks",
+      "source": "forge/eval/attacks.json",
+      "cases": 25,
+      "added": 0,
+      "note": "Collected as Python tests and exercised across Forge surfaces"
+    },
+    {
+      "name": "Rovo conversations",
+      "source": "forge/eval/conversations.json",
+      "cases": 38,
+      "added": 38,
+      "note": "Live cases excluded from the offline Forge pass count"
+    },
+    {
+      "name": "Blind Commission examples",
+      "source": "evaluations/commission_blind_all.json",
+      "cases": 388,
+      "added": 388,
+      "note": "Case catalog, separate from report-consistency tests"
+    },
+    {
+      "name": "Sealed blind intake",
+      "source": "tests/intake_blind_120.json",
+      "cases": 120,
+      "added": 120,
+      "note": "First-pass case catalog"
+    },
+    {
+      "name": "Sealed holdout intake",
+      "source": "tests/intake_holdout2_200.json",
+      "cases": 200,
+      "added": 200,
+      "note": "First-pass case catalog"
+    }
+  ],
+  "total": 2213
+}
