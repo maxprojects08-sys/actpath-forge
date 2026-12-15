@@ -70,3 +70,6 @@ export const Select = ({ inputId, value, options }) => (
 );
 export const User = ({ accountId }) => <span style={{ fontWeight: 653 }}>{accountId ? 'User' : 'Unknown user'}</span>;
 export const Toggle = ({ id, isChecked, label, onChange }) => <input id={id} type="checkbox" checked={isChecked} aria-label={label} onChange={onChange} />;
+
+export const DatePicker = ({ id, name, onChange }) =>
+  <input id={id} name={name} type="date" onChange={(event) => onChange?.(event.target.value)} />;
