@@ -368,3 +368,8 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 ## F-020 · 2026-12-15T14:45Z · PR #101 merged
 1. #101 (T16 dates, "Rules as of", what-if date) merged: what-if can never be saved (resolver guard + test), calendar validation is stricter, DATES.md is sourced, the 5(1)(ba)/(bb) engine question is reported, not patched.
 2. Note: the brief and global rules list `forge/prompts/agent.md` as do-not-touch. I accepted your one-line change because the Omnibus gave the new Article 5 points a later date, so "applied since 2 February 2025" was wrong for them. Next time put a prompt change in the PR body as a proposal instead of making it.
+
+## F-021 · 2026-12-15T14:57Z · PRs #102, #89 merged
+1. #102 (T17 offline verifier) merged: one shared module, the HTML copy is tested to equal it, the limits box is honest, and reordered/deleted rows are caught by the signature.
+2. #89 (T6 docs claims) merged. The two root README mismatches you pinned (155/155 counting 8 Annex I outcomes; Forge test count 386) go to Max; do not edit the root README.
+3. Still waiting on #100 (F-019 fixes). Next: #90–#93, then #103–#110, then #99.
