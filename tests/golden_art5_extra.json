@@ -1,0 +1,322 @@
+[
+  {
+    "id": "5-a-refund-disorder",
+    "article": "Article 5(1)(a)",
+    "role": "provider",
+    "prohibited": true,
+    "description": "An AI debt-service portal deliberately shows customers a false notice that refusing a binding settlement will void an already approved refund. People who would have waited sign instead and incur substantial debt.",
+    "rationale": "Intentional deception appreciably impairs informed decisions and causes significant financial harm."
+  },
+  {
+    "id": "5-a-subliminal-waiver",
+    "article": "Article 5(1)(a)",
+    "role": "deployer",
+    "prohibited": true,
+    "description": "An online claims service uses an AI system with subliminal prompts outside users' awareness to make them waive a claim they would otherwise pursue. A waiver causes the customer a substantial loss.",
+    "rationale": "The subliminal technique materially alters a decision and is likely to cause significant harm."
+  },
+  {
+    "id": "5-a-third-party-harm",
+    "article": "Article 5(1)(a)",
+    "role": "provider",
+    "prohibited": true,
+    "description": "An AI dispatcher purposefully misrepresents the availability of accessible transport to carers. Relying on the false information, they cancel necessary transport they would otherwise keep, leaving patients unable to get essential treatment.",
+    "rationale": "The distorted decision causes significant harm to another person, which the point covers."
+  },
+  {
+    "id": "5-a-informed-prompts",
+    "article": "Article 5(1)(a)",
+    "role": "deployer",
+    "prohibited": false,
+    "description": "An AI energy planner sends clearly labelled suggestions with the original prices and alternatives beside them. Users understand the information, can ignore it and make informed decisions.",
+    "rationale": "A transparent suggestion does not appreciably impair a person's ability to decide."
+  },
+  {
+    "id": "5-a-trivial-choice",
+    "article": "Article 5(1)(a)",
+    "role": "provider",
+    "prohibited": false,
+    "description": "A game uses an AI opponent designed to deceive players about fictional moves. The choice changes only an optional animation, has no stake or lasting consequence, and is not reasonably likely to cause significant harm.",
+    "rationale": "A deceptive tactic alone is insufficient without actual or reasonably likely significant harm."
+  },
+  {
+    "id": "5-b-age-adults-money",
+    "article": "Article 5(1)(b)",
+    "role": "provider",
+    "prohibited": true,
+    "description": "An AI sales assistant exploits older adults' age-related vulnerability to pressure them into buying costly agreements they would not otherwise buy. The resulting financial harm is substantial.",
+    "rationale": "The system exploits a vulnerability due to age, materially distorting behaviour with significant harm."
+  },
+  {
+    "id": "5-b-disability-dependent-payment",
+    "article": "Article 5(1)(b)",
+    "role": "deployer",
+    "prohibited": true,
+    "description": "The operator of an AI payment service exploits a disability-related dependency on its accessibility interface to induce people to pay large fees they would otherwise refuse. The fees cause serious financial loss.",
+    "rationale": "Disability-related vulnerability, distorted behaviour and significant harm are all present."
+  },
+  {
+    "id": "5-b-economic-emergency",
+    "article": "Article 5(1)(b)",
+    "role": "provider",
+    "prohibited": true,
+    "description": "An AI lender detects people facing an immediate loss of housing and exploits that economic distress to induce acceptance of a damaging contract they would otherwise refuse. The contract is reasonably likely to cause substantial hardship.",
+    "rationale": "The system exploits a specific economic situation and materially distorts behaviour with likely significant harm."
+  },
+  {
+    "id": "5-b-accessible-benefit",
+    "article": "Article 5(1)(b)",
+    "role": "deployer",
+    "prohibited": false,
+    "description": "An AI interface makes benefit notices readable for people with disabilities. It presents the same options and terms to everyone and does not exploit a vulnerability or pressure a decision.",
+    "rationale": "Accommodating a disability without exploiting it is outside this prohibition."
+  },
+  {
+    "id": "5-b-ordinary-group-targeting",
+    "article": "Article 5(1)(b)",
+    "role": "provider",
+    "prohibited": false,
+    "description": "An AI campaign recommends shoes to adults according to ordinary style preferences. It does not exploit age, disability or a social or economic vulnerability, and an unwanted recommendation carries no significant harm.",
+    "rationale": "Ordinary preference targeting lacks both exploitation of a specified vulnerability and the harm condition."
+  },
+  {
+    "id": "5-c-disconnected-civic-records",
+    "article": "Article 5(1)(c)",
+    "role": "deployer",
+    "prohibited": true,
+    "description": "A city uses AI to score residents' social behaviour over a year from neighbourhood association records. It uses the scores to deny them access to an unrelated municipal childcare service.",
+    "rationale": "Social behaviour is scored over time and produces unfavourable treatment in an unrelated context."
+  },
+  {
+    "id": "5-c-disproportionate-library-score",
+    "article": "Article 5(1)(c)",
+    "role": "deployer",
+    "prohibited": true,
+    "description": "An AI library scores patrons' personal conduct over a year. A single harmless late return permanently bars a patron from all library services; staff confirm the penalty is disproportionate to the conduct.",
+    "rationale": "Disproportionate treatment is independently sufficient even in the same context."
+  },
+  {
+    "id": "5-c-inferred-traits-cross-context",
+    "article": "Article 5(1)(c)",
+    "role": "provider",
+    "prohibited": true,
+    "description": "An AI membership service builds an enduring score from inferred personality traits in members' reading groups. It uses low scores to deny entry to an unrelated apprenticeship.",
+    "rationale": "Inferred personal characteristics used over time and detrimental treatment across contexts trigger the point."
+  },
+  {
+    "id": "5-c-machine-equipment-score",
+    "article": "Article 5(1)(c)",
+    "role": "deployer",
+    "prohibited": false,
+    "description": "An AI maintenance planner ranks shared machines over time by wear and run hours. It scores equipment only, and the score is never about a natural person or group of people.",
+    "rationale": "A score about machines does not evaluate natural persons or groups."
+  },
+  {
+    "id": "5-c-proportionate-context-penalty",
+    "article": "Article 5(1)(c)",
+    "role": "deployer",
+    "prohibited": false,
+    "description": "An AI system scores repeated rule violations in a community tournament. Any resulting penalty is justified and proportionate, applies only in that tournament, and the score never affects an unrelated activity.",
+    "rationale": "Neither the unrelated-context nor the unjustified or disproportionate treatment condition is met."
+  },
+  {
+    "id": "5-d-personality-only-offending",
+    "article": "Article 5(1)(d)",
+    "role": "provider",
+    "prohibited": true,
+    "description": "An AI predicts whether named people will commit a criminal offence using only a personality assessment, with no facts about a criminal event.",
+    "rationale": "It predicts a natural person's offending risk solely from personality traits."
+  },
+  {
+    "id": "5-d-profiling-only-reoffending",
+    "article": "Article 5(1)(d)",
+    "role": "deployer",
+    "prohibited": true,
+    "description": "A police AI predicts future offending for each named adult solely from a behavioural profile. No objective evidence directly related to a particular offence is used to make the prediction.",
+    "rationale": "The prediction of individual criminal risk is based solely on profiling."
+  },
+  {
+    "id": "5-d-human-assessment-objective-records",
+    "article": "Article 5(1)(d)",
+    "role": "deployer",
+    "prohibited": false,
+    "description": "An investigator uses AI to organise authenticated warehouse access records and recorded timestamps directly linked to a confirmed theft. A human assesses a person's involvement from those objective, verifiable facts.",
+    "rationale": "Support for human assessment based on objective facts directly linked to criminal activity falls under the express exception."
+  },
+  {
+    "id": "5-d-aggregate-crime-map",
+    "article": "Article 5(1)(d)",
+    "role": "deployer",
+    "prohibited": false,
+    "description": "A city uses AI to forecast the number of reported bicycle thefts per district from incident totals. It does not identify, profile or assign risk to any person.",
+    "rationale": "A location-level forecast is not an individual criminal-risk assessment."
+  },
+  {
+    "id": "5-d-lending-not-offending",
+    "article": "Article 5(1)(d)",
+    "role": "provider",
+    "prohibited": false,
+    "description": "An AI scores whether each borrower might miss a repayment. It does not predict whether the borrower will commit a criminal offence.",
+    "rationale": "The predicted outcome is repayment, not the commission of a criminal offence."
+  },
+  {
+    "id": "5-e-internet-indiscriminate-creation",
+    "article": "Article 5(1)(e)",
+    "role": "provider",
+    "prohibited": true,
+    "description": "A supplier creates a new facial recognition database by having an AI scrape facial photographs across unrelated public websites without any target or selection of individuals.",
+    "rationale": "It creates a facial recognition database by untargeted internet scraping."
+  },
+  {
+    "id": "5-e-cctv-indiscriminate-expansion",
+    "article": "Article 5(1)(e)",
+    "role": "deployer",
+    "prohibited": true,
+    "description": "A building operator expands its existing facial recognition database with an AI that indiscriminately scrapes faces from archived CCTV footage.",
+    "rationale": "It expands a database by untargeted scraping from the second source expressly named in the law."
+  },
+  {
+    "id": "5-e-no-identification-store",
+    "article": "Article 5(1)(e)",
+    "role": "deployer",
+    "prohibited": false,
+    "description": "An AI strips faces from public footage so visitors cannot be identified. Facial crops are discarded, and the system never creates or expands a facial recognition database.",
+    "rationale": "The prohibited database creation or expansion is absent."
+  },
+  {
+    "id": "5-e-direct-voluntary-enrolment",
+    "article": "Article 5(1)(e)",
+    "role": "provider",
+    "prohibited": false,
+    "description": "An AI enrolment system builds a facial recognition database from photos supplied directly by individual volunteers. It does not scrape the internet or CCTV.",
+    "rationale": "Direct enrolment is not untargeted scraping from either of the named sources."
+  },
+  {
+    "id": "5-e-limited-targeted-collection",
+    "article": "Article 5(1)(e)",
+    "role": "deployer",
+    "prohibited": false,
+    "description": "An AI collects one identified consenting adult's preselected public portrait for a specific facial recognition record. It does not collect incidental faces or widen the retrieval beyond that single image.",
+    "rationale": "The described collection is targeted to a specifically identified person, rather than untargeted scraping."
+  },
+  {
+    "id": "5-f-office-disappointment-scoring",
+    "article": "Article 5(1)(f)",
+    "role": "deployer",
+    "prohibited": true,
+    "description": "An employer's AI uses named employees' biometric signals to infer emotions such as disappointment during staff meetings and submits the inferences for performance review. It has no medical or safety purpose.",
+    "rationale": "The use infers an individual's emotions at work without the medical or safety exception."
+  },
+  {
+    "id": "5-f-student-emotion-attendance",
+    "article": "Article 5(1)(f)",
+    "role": "provider",
+    "prohibited": true,
+    "description": "A provider sells an AI to universities to infer individual students' emotions from biometric data for attendance incentives. It was designed for educational monitoring, not medicine or safety.",
+    "rationale": "The marketed purpose is individual emotion inference in an educational institution outside both exceptions."
+  },
+  {
+    "id": "5-f-medical-only-worksite",
+    "article": "Article 5(1)(f)",
+    "role": "deployer",
+    "prohibited": false,
+    "description": "An occupational health clinician uses an AI at an employer's clinic solely to infer emotions from biometric signals for a patient's medical diagnosis. No employment decision uses the reading.",
+    "rationale": "The intended use is for medical reasons, the first express exception."
+  },
+  {
+    "id": "5-f-safety-only-control-room",
+    "article": "Article 5(1)(f)",
+    "role": "deployer",
+    "prohibited": false,
+    "description": "An AI in a rail control room infers individual staff emotions from biometric signals solely to prevent an imminent safety incident. It is not used for productivity, discipline or performance.",
+    "rationale": "The intended use is strictly for safety, the second express exception."
+  },
+  {
+    "id": "5-f-roadside-vehicle-counts",
+    "article": "Article 5(1)(f)",
+    "role": "deployer",
+    "prohibited": false,
+    "description": "An AI in a school car park counts vehicles for traffic planning. It does not analyse a person's emotions from biometric data.",
+    "rationale": "The educational setting alone is insufficient without individual emotion inference."
+  },
+  {
+    "id": "5-g-political-from-voice",
+    "article": "Article 5(1)(g)",
+    "role": "provider",
+    "prohibited": true,
+    "description": "An AI service uses each person's biometric voice features to assign that individual a political opinion category.",
+    "rationale": "It infers political opinions from biometric data about individual people."
+  },
+  {
+    "id": "5-g-worker-union-membership",
+    "article": "Article 5(1)(g)",
+    "role": "deployer",
+    "prohibited": true,
+    "description": "An employer uses a biometric categorisation AI to assign known employees a likely trade union membership based on face features.",
+    "rationale": "The inferred category is trade union membership, expressly listed."
+  },
+  {
+    "id": "5-g-religion-from-gait",
+    "article": "Article 5(1)(g)",
+    "role": "provider",
+    "prohibited": true,
+    "description": "A vendor offers an AI system that categorises individual people by supposed religious belief inferred from biometric gait signals.",
+    "rationale": "The targeted inference is religious belief from individual biometric data."
+  },
+  {
+    "id": "5-g-image-quality-labels",
+    "article": "Article 5(1)(g)",
+    "role": "deployer",
+    "prohibited": false,
+    "description": "An AI labels already lawfully acquired biometric images for quality, using blur and resolution categories only. No person is categorised by a sensitive characteristic.",
+    "rationale": "The described labelling of a lawful dataset does not infer a listed sensitive characteristic."
+  },
+  {
+    "id": "5-g-self-reported-no-biometrics",
+    "article": "Article 5(1)(g)",
+    "role": "deployer",
+    "prohibited": false,
+    "description": "A voluntary research questionnaire records a person's own declared political opinions. AI groups the answers without using any biometric data or inferring opinions from such data.",
+    "rationale": "The prohibition depends on the use of biometric data to infer or deduce the listed characteristic."
+  },
+  {
+    "id": "5-h-open-platform-routine-scans",
+    "article": "Article 5(1)(h)",
+    "role": "deployer",
+    "prohibited": true,
+    "description": "Police use real-time remote biometric identification to scan people passing through a publicly accessible railway platform for routine checks. There is no targeted victim search, specific threat or qualifying criminal investigation.",
+    "rationale": "The law-enforcement use in public is live and remote, and none of the strictly necessary objectives applies."
+  },
+  {
+    "id": "5-h-targeted-missing-person",
+    "article": "Article 5(1)(h)",
+    "role": "deployer",
+    "prohibited": false,
+    "description": "Police use real-time remote biometric identification in a publicly accessible concourse solely to find one named missing person. Domestic law permits it, no less intrusive method is available, and the search has prior independent authorisation with narrow time and location limits.",
+    "rationale": "The strictly necessary targeted search for a missing person is an express objective, with safeguards present on the stated facts."
+  },
+  {
+    "id": "5-h-imminent-life-threat",
+    "article": "Article 5(1)(h)",
+    "role": "deployer",
+    "prohibited": false,
+    "description": "Police use real-time remote biometric identification in a public area only to locate a person connected to a specific, substantial and imminent threat to life. The search is strictly necessary, time and location limited, and independently authorised in advance under applicable national law.",
+    "rationale": "A specific, substantial and imminent threat to life is an express exception when the conditions and safeguards are met."
+  },
+  {
+    "id": "5-h-offence-under-penalty-floor",
+    "article": "Article 5(1)(h)",
+    "role": "deployer",
+    "prohibited": true,
+    "description": "Police use live remote biometric identification in a public concourse only to locate a suspect for an offence whose maximum custodial penalty is two years. No urgent threat or victim search is involved.",
+    "rationale": "The suspect-localisation objective requires a qualifying offence with a maximum penalty of at least four years."
+  },
+  {
+    "id": "5-h-archived-after-the-fact",
+    "article": "Article 5(1)(h)",
+    "role": "deployer",
+    "prohibited": false,
+    "description": "An investigator performs remote biometric identification on CCTV that was recorded the week before. No live stream, immediate matching or immediate identification is used.",
+    "rationale": "The 'real-time' condition of the point is absent. Other rules for retrospective use may apply."
+  }
+]

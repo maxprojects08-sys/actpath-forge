@@ -1,0 +1,322 @@
+[
+  {
+    "id": "5-reclaim-heating-assistance",
+    "point": "5(a)",
+    "role": "deployer",
+    "expected": "HIGH-RISK",
+    "description": "A municipality uses AI to decide which households must repay an essential heating assistance benefit after a change in income. The decision concerns the residents' eligibility for public support.",
+    "basis": "Annex III point 5(a) expressly covers reclaiming essential public assistance benefits."
+  },
+  {
+    "id": "5-public-home-care-eligibility",
+    "point": "5(a)",
+    "role": "provider",
+    "expected": "HIGH-RISK",
+    "description": "A contractor builds AI for a public authority to determine which natural persons qualify for essential publicly funded home nursing care.",
+    "basis": "Annex III point 5(a) includes eligibility for publicly provided healthcare services."
+  },
+  {
+    "id": "5-guarantor-personal-credit",
+    "point": "5(b)",
+    "role": "provider",
+    "expected": "HIGH-RISK",
+    "description": "A lender's AI assesses each individual guarantor's creditworthiness before a small business loan is issued. It makes a score about each natural person, not only the company.",
+    "basis": "Annex III point 5(b) covers creditworthiness assessment of natural persons even when they are guarantors."
+  },
+  {
+    "id": "5-fraud-detection-only",
+    "point": null,
+    "role": "deployer",
+    "expected": "NONE",
+    "description": "A credit provider uses AI only to detect financial fraud from inconsistencies in transaction records. It never evaluates whether a customer is likely to repay or assigns a credit score.",
+    "basis": "Annex III point 5(b) expressly excludes AI used to detect financial fraud."
+  },
+  {
+    "id": "5-incorporated-business-only",
+    "point": null,
+    "role": "deployer",
+    "expected": "NONE",
+    "description": "An AI assesses payment risk posed by incorporated wholesale customers using company balance sheets. It does not evaluate owners, employees or guarantors as natural persons.",
+    "basis": "Annex III point 5(b) is limited to creditworthiness or scores about natural persons."
+  },
+  {
+    "id": "5-health-insurance-individual-premium",
+    "point": "5(c)",
+    "role": "provider",
+    "expected": "HIGH-RISK",
+    "description": "A health insurer's AI estimates the insurance risk of individual applicants and sets the health insurance premium each person will pay.",
+    "basis": "Annex III point 5(c) covers individual health-insurance risk assessment and pricing."
+  },
+  {
+    "id": "5-motor-property-premium",
+    "point": null,
+    "role": "deployer",
+    "expected": "NONE",
+    "description": "An AI estimates vehicle repair costs to set premiums for insurance covering only damage to cars. It has no life or health insurance function.",
+    "basis": "Annex III point 5(c) applies to life and health insurance, not motor property damage cover."
+  },
+  {
+    "id": "5-fire-service-dispatch-priority",
+    "point": "5(d)",
+    "role": "deployer",
+    "expected": "HIGH-RISK",
+    "description": "A fire service uses AI to rank incoming emergency dispatch requests and choose which incident receives a crew first.",
+    "basis": "Annex III point 5(d) covers establishing priorities in dispatching emergency first responders."
+  },
+  {
+    "id": "5-emergency-ward-triage",
+    "point": "5(d)",
+    "role": "provider",
+    "expected": "HIGH-RISK",
+    "description": "An AI used at the entrance to a hospital emergency ward decides which arriving patients need immediate assessment and which patients must wait.",
+    "basis": "Annex III point 5(d) expressly covers emergency healthcare patient triage systems."
+  },
+  {
+    "id": "5-follow-up-clinic-calendar",
+    "point": null,
+    "role": "deployer",
+    "expected": "NONE",
+    "description": "An AI schedules ordinary follow-up clinic visits by availability and calendars after clinicians set the required date. It does not classify emergency calls or decide who needs urgent care.",
+    "basis": "Annex III point 5(d) does not cover routine scheduling without emergency classification, dispatch or triage."
+  },
+  {
+    "id": "6-fraud-victim-risk-triage",
+    "point": "6(a)",
+    "role": "provider",
+    "expected": "HIGH-RISK",
+    "description": "Police use AI to assess which identified people are at greatest risk of becoming victims of a criminal fraud, so they can decide whom to contact for protection.",
+    "basis": "Annex III point 6(a) covers law enforcement assessing an individual's risk of becoming a crime victim."
+  },
+  {
+    "id": "6-forensic-polygraph-support",
+    "point": "6(b)",
+    "role": "deployer",
+    "expected": "HIGH-RISK",
+    "description": "A police investigation uses AI to interpret polygraph traces from individuals questioned during a criminal investigation. It is intended to perform the same credibility function as a polygraph.",
+    "basis": "Annex III point 6(b) covers police use of polygraphs and similar tools."
+  },
+  {
+    "id": "6-criminal-audio-evidence-reliability",
+    "point": "6(c)",
+    "role": "deployer",
+    "expected": "HIGH-RISK",
+    "description": "A forensic unit acting for prosecutors uses AI to evaluate whether a recording is reliable evidence in an ongoing criminal prosecution.",
+    "basis": "Annex III point 6(c) covers evaluating evidence reliability during investigation or prosecution of criminal offences."
+  },
+  {
+    "id": "6-reoffence-assessment-documentation",
+    "point": "6(d)",
+    "role": "provider",
+    "expected": "HIGH-RISK",
+    "description": "A law-enforcement agency uses AI to assess a named person's reoffending risk from verified facts about past offences and documented case records, not solely from a personal profile.",
+    "basis": "Annex III point 6(d) covers non-profile-only reoffending assessments by law enforcement."
+  },
+  {
+    "id": "6-criminal-investigation-person-profile",
+    "point": "6(e)",
+    "role": "deployer",
+    "expected": "HIGH-RISK",
+    "description": "A police unit uses AI to build profiles of identified people for an open criminal investigation. It assesses personal characteristics but does not calculate whether they will commit a future offence.",
+    "basis": "Annex III point 6(e) covers profiling during investigation without requiring an individual future-offending prediction."
+  },
+  {
+    "id": "6-police-shift-budget",
+    "point": null,
+    "role": "deployer",
+    "expected": "NONE",
+    "description": "A police finance team uses AI to forecast overtime costs from aggregate shift totals. It does not profile people, assess crime risks or evaluate evidence.",
+    "basis": "Annex III points 6(a)–(e) concern specified law-enforcement uses rather than police budgeting."
+  },
+  {
+    "id": "6-civil-contract-audio-check",
+    "point": null,
+    "role": "provider",
+    "expected": "NONE",
+    "description": "A private customer service uses AI to detect audio edits for its own civil contract records. It is not acting for police and the recordings are not evaluated for a criminal investigation.",
+    "basis": "Annex III point 6(c) requires law-enforcement support in the criminal context."
+  },
+  {
+    "id": "6-weather-risk-no-victim-profile",
+    "point": null,
+    "role": "deployer",
+    "expected": "NONE",
+    "description": "A city disaster agency uses AI to estimate district-level risk of flooding. It neither works for law enforcement nor predicts which natural person will be a crime victim.",
+    "basis": "Annex III point 6(a) concerns a natural person's risk of becoming the victim of a criminal offence."
+  },
+  {
+    "id": "6-internal-network-threat-aggregate",
+    "point": null,
+    "role": "deployer",
+    "expected": "NONE",
+    "description": "A private security team uses AI to count suspicious network events by server. It never creates a profile of a natural person or performs work for a criminal investigation.",
+    "basis": "Annex III point 6(e) requires profiling natural persons in a law-enforcement context."
+  },
+  {
+    "id": "6-criminal-evidence-formatting-only",
+    "point": null,
+    "role": "provider",
+    "expected": "NONE",
+    "description": "A clerk uses AI to index and convert forensic reports between file formats. It does not evaluate their reliability and supplies no assessment to police or prosecutors.",
+    "basis": "Annex III point 6(c) requires an evaluation of evidence reliability rather than document formatting."
+  },
+  {
+    "id": "7-asylum-interview-polygraph",
+    "point": "7(a)",
+    "role": "deployer",
+    "expected": "HIGH-RISK",
+    "description": "A competent asylum authority uses AI as a polygraph-like tool during interviews to evaluate a person's credibility from physiological signals.",
+    "basis": "Annex III point 7(a) covers polygraph-like tools used by competent authorities in migration or asylum."
+  },
+  {
+    "id": "7-entry-health-risk-assessment",
+    "point": "7(b)",
+    "role": "provider",
+    "expected": "HIGH-RISK",
+    "description": "A border authority uses AI to assess health risks posed by named natural persons seeking entry into a Member State. It makes an individual risk determination used in the entry process.",
+    "basis": "Annex III point 7(b) includes health risk assessed for a natural person who intends to enter the state."
+  },
+  {
+    "id": "7-irregular-migration-risk-screen",
+    "point": "7(b)",
+    "role": "deployer",
+    "expected": "HIGH-RISK",
+    "description": "An immigration authority applies AI to assess each person's risk of irregular migration after arrival in the Member State. Officers use its individual risk assessment.",
+    "basis": "Annex III point 7(b) includes irregular migration risk posed by people who have already entered."
+  },
+  {
+    "id": "7-residence-permit-evidence-review",
+    "point": "7(c)",
+    "role": "provider",
+    "expected": "HIGH-RISK",
+    "description": "AI helps the competent authority evaluate whether an applicant for a residence permit is eligible by judging the reliability of the submitted supporting evidence.",
+    "basis": "Annex III point 7(c) specifically covers residence-permit eligibility and related evidence reliability."
+  },
+  {
+    "id": "7-visa-complaint-assessment",
+    "point": "7(c)",
+    "role": "deployer",
+    "expected": "HIGH-RISK",
+    "description": "An authority uses AI to assist in deciding whether a rejected visa applicant's associated complaint establishes eligibility for the visa.",
+    "basis": "Annex III point 7(c) expressly covers associated complaints about visa eligibility."
+  },
+  {
+    "id": "7-border-identification-no-document",
+    "point": "7(d)",
+    "role": "deployer",
+    "expected": "HIGH-RISK",
+    "description": "A competent border authority uses AI to identify unknown natural persons in border control outside any document verification process. The use is permitted and the system assigns identities from non-biometric records.",
+    "basis": "Annex III point 7(d) covers identification in border management and excludes verification of travel documents."
+  },
+  {
+    "id": "7-passport-authenticity-only",
+    "point": null,
+    "role": "provider",
+    "expected": "NONE",
+    "description": "An AI used by a border authority only verifies travel document authenticity. It does not detect, recognise or identify people apart from verifying the document.",
+    "basis": "Annex III point 7(d) expressly excludes verification of travel documents."
+  },
+  {
+    "id": "7-anonymous-traveller-footfall",
+    "point": null,
+    "role": "deployer",
+    "expected": "NONE",
+    "description": "A station operator uses AI to estimate how many passengers use an international concourse from aggregate footfall. It assesses no person's migration risk or identity and does not work on behalf of the border authority.",
+    "basis": "Annex III points 7(b) and 7(d) require a covered authority and a risk or identity function about people."
+  },
+  {
+    "id": "7-visa-website-language-menu",
+    "point": null,
+    "role": "provider",
+    "expected": "NONE",
+    "description": "An AI translates the labels of a visa website's navigation menu. It never sees a visa application or associated appeal and gives no eligibility or reliability assessment.",
+    "basis": "Annex III point 7(c) concerns examining applications or complaints, which menu translation does not do."
+  },
+  {
+    "id": "7-residence-appointments-only",
+    "point": null,
+    "role": "deployer",
+    "expected": "NONE",
+    "description": "An immigration office uses AI to offer available residence-permit appointment slots. Every applicant has the same access to the calendar and the tool does not screen eligibility or evaluate evidence.",
+    "basis": "Annex III point 7(c) does not cover scheduling without examining applications or complaints."
+  },
+  {
+    "id": "8-court-concrete-law-application",
+    "point": "8(a)",
+    "role": "provider",
+    "expected": "HIGH-RISK",
+    "description": "A court uses AI to research statutes and apply them to the concrete facts of a pending civil claim for a judge to review.",
+    "basis": "Annex III point 8(a) covers legal research and application of law to facts for a judicial authority."
+  },
+  {
+    "id": "8-tribunal-interpret-disputed-facts",
+    "point": "8(a)",
+    "role": "deployer",
+    "expected": "HIGH-RISK",
+    "description": "A judicial tribunal uses AI to interpret disputed evidence and identify which legal test applies to those facts in an individual appeal.",
+    "basis": "Annex III point 8(a) covers assisting judicial authorities with interpretation of facts and law."
+  },
+  {
+    "id": "8-arbitrator-reasoned-award",
+    "point": "8(a)",
+    "role": "deployer",
+    "expected": "HIGH-RISK",
+    "description": "An arbitrator uses AI to analyse the law and facts of a concrete trade dispute and recommend how to apply the law in the award.",
+    "basis": "Annex III point 8(a) extends to analogous use in alternative dispute resolution."
+  },
+  {
+    "id": "8-court-facilities-calendar",
+    "point": null,
+    "role": "provider",
+    "expected": "NONE",
+    "description": "A court uses AI to schedule maintenance of hearing rooms around existing bookings. It does not analyse a dispute, interpret law or apply law to a case.",
+    "basis": "Annex III point 8(a) concerns judicial tasks related to facts and law, not facilities scheduling."
+  },
+  {
+    "id": "8-private-lawyer-on-behalf-of-client",
+    "point": null,
+    "role": "deployer",
+    "expected": "NONE",
+    "description": "A party's own lawyer uses AI to summarise legal authorities for a private memo advising that party. The tool does not act for a court, tribunal or alternative dispute resolver.",
+    "basis": "Annex III point 8(a) concerns use by or for a judicial authority or in a similarly adjudicative dispute-resolution role."
+  },
+  {
+    "id": "8-referendum-direct-messages",
+    "point": "8(b)",
+    "role": "provider",
+    "expected": "HIGH-RISK",
+    "description": "A referendum campaign uses AI to produce communications shown directly to voters with the intended purpose of influencing how they vote in the referendum.",
+    "basis": "Annex III point 8(b) covers voter-facing AI intended to influence a referendum."
+  },
+  {
+    "id": "8-local-election-voting-behaviour",
+    "point": "8(b)",
+    "role": "deployer",
+    "expected": "HIGH-RISK",
+    "description": "A municipal election campaign uses AI to decide which public election adverts each group of voters sees, with the intended purpose of influencing their voting behaviour.",
+    "basis": "Annex III point 8(b) covers public-facing AI used to influence voting behaviour in an election."
+  },
+  {
+    "id": "8-referendum-campaign-inventory",
+    "point": null,
+    "role": "deployer",
+    "expected": "NONE",
+    "description": "An AI tool privately counts signs and schedules delivery vehicles for a referendum campaign. No member of the public is exposed to its output and it organises logistics only.",
+    "basis": "Annex III point 8(b) excludes administrative or logistical campaign tooling without direct exposure."
+  },
+  {
+    "id": "8-election-site-internal-staffing",
+    "point": null,
+    "role": "deployer",
+    "expected": "NONE",
+    "description": "An elections office uses AI to allocate trained staff to polling stations using internal shift rosters. Voters do not see its output and it does not seek to influence voting behaviour.",
+    "basis": "Annex III point 8(b) does not cover internal administrative staffing without an influence function."
+  },
+  {
+    "id": "8-private-association-vote",
+    "point": null,
+    "role": "provider",
+    "expected": "NONE",
+    "description": "An AI counts anonymous votes in an internal recreational club poll for a meeting time. It does not produce voter-directed persuasion or aim to alter any election or referendum.",
+    "basis": "Annex III point 8(b) concerns intended influence on elections or referenda, which this internal tally does not have."
+  }
+]

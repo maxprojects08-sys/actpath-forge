@@ -36,12 +36,7 @@ NON_AI = [
     ("FR", "Aucune IA n’est utilisée. Des personnes appliquent des règles fixes."),
     ("CA", "No s’utilitza IA. Les persones decideixen segons regles fixes."),
 ]
-NON_AI_KNOWN_FAILURES = {
-    "DE": "bug: the no-AI scope detector misses German 'keine KI eingesetzt'",
-    "ES": "bug: the no-AI scope detector misses Spanish 'no se utiliza IA'",
-    "FR": "bug: the no-AI scope detector misses French 'aucune IA n’est utilisée'",
-    "CA": "bug: the no-AI scope detector misses Catalan 'no s’utilitza IA'",
-}
+NON_AI_KNOWN_FAILURES: dict[str, str] = {}  # all four were fixed in api/forge.py NO_AI_SIGNAL
 NON_USE = [
     ("hypothetical", "Hypothetical for training only: could an AI system rank job applicants?"),
     ("quote", "Vendor pitch quoted: our AI ranks candidates by personality. We declined the offer."),

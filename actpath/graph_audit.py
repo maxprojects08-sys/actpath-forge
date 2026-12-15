@@ -45,7 +45,9 @@ RETURN role.id AS id
 PROHIBITION_RESOLUTION_QUERY = """
 MATCH (practice:ProhibitedPractice)
 WHERE practice.intake_code IN $practice_codes
-RETURN practice.id AS id ORDER BY practice.id
+RETURN practice.id AS id, practice.effective_date AS effective_date, practice.title AS title,
+       practice.article AS article
+ORDER BY practice.id
 """.strip()
 
 CLASSIFICATION_QUERY = """
@@ -312,7 +314,7 @@ def graph_audit(profile: AuditProfile, database: Path = DEFAULT_DATABASE, *,
     runs = query_runs if query_runs is not None else []
     output: dict[str, Any] = {
         "paths": [], "risks": [], "obligations": [], "transparency": [],
-        "prohibitions": [], "related_sources": [], "exception_applies": False,
+        "prohibitions": [], "upcoming_prohibitions": [], "related_sources": [], "exception_applies": False,
         "application_versions": [], "query_runs": runs,
     }
     confirmed_codes = []
@@ -335,7 +337,13 @@ def graph_audit(profile: AuditProfile, database: Path = DEFAULT_DATABASE, *,
             connection, "resolve_prohibited_practices", PROHIBITION_RESOLUTION_QUERY,
             {"practice_codes": sorted(set(profile.possible_prohibited_practices))}, runs,
         ) if profile.possible_prohibited_practices else []
-        selected_practices = [row["id"] for row in practice_rows]
+        # An Article 5 practice prohibits only from its own application date (e.g. points (ba) and (bb) from
+        # 2 December 2026); before that date the system is screened as if the practice were not selected.
+        selected_practices = [row["id"] for row in practice_rows
+                              if not row["effective_date"] or dt_date.fromisoformat(str(row["effective_date"])) <= as_of]
+        output["upcoming_prohibitions"] = [
+            {"id": row["id"], "title": row["title"], "article": row["article"], "effective_date": row["effective_date"]}
+            for row in practice_rows if row["id"] not in selected_practices]
         point_ids = _selected_point_ids(profile, connection, runs)
         selected_dates: dict[str, dict[str, Any]] = {}
         requested_schedules = []
