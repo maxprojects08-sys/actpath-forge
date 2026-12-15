@@ -89,6 +89,10 @@ Earlier commit history of the engine lives in ActPath's original repository; thi
 | `actpath/`, `data/` | The screening engine and the legal graph it reads (`data/ai_act.rl`) | No, reused (intake fixes found by the Forge evaluation, yes) |
 | `scripts/`, `evaluations/`, `tests/` | Graph build and validation scripts, measured evaluation results, engine tests | No, reused (the API reads `evaluations/*.md`) |
 
+Marketplace: submitted for approval as **ActPath EU AI Act** ([listing](https://marketplace.atlassian.com/apps/2862370031),
+ticket [ECOHELP-198118](http://go.atlassian.com/marketplace-support/ECOHELP-198118)). It is the same code under a separate
+app id, so the judges' install link keeps working.
+
 ## What was built during the contest
 
 The Codegeist 2026 submission period runs from 27 October 2026 (9:00 PT) to 22 December 2026 (12:00 PT). The
