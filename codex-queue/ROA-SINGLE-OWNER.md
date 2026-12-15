@@ -1,6 +1,8 @@
 # Runs on Atlassian tasks T40-T46: single-owner mode
 
-One account may do all of T40-T46 in a row (Max's choice, 15/12). Design: `forge/docs/RUNS-ON-ATLASSIAN.md` on branch
+**Reserved for account max1** (Max, 15/12 19:54Z): every task T40-T46 has `status: reserved-for-max1`. Other accounts
+skip them. max1 claims each one in turn by changing `reserved-for-max1` to `claimed-by-max1` (same push procedure as a
+normal claim). max1 first finishes, or parks (`status: free` + `note:`), the task it is on now, then starts T40. Design: `forge/docs/RUNS-ON-ATLASSIAN.md` on branch
 `claude/project-thread-kcg6vm` (PR #114). Still one task, one claim, one branch and one PR at a time.
 
 ## Order and hand-offs (one account)
@@ -21,8 +23,8 @@ its PR is open (merges are paused by Max). Do not wait for merges.
 
 ## If another account is free
 
-T41 and T42 do not need the engine: a second account may claim them in parallel (branch from
-`origin/claude/project-thread-kcg6vm`). The single owner then skips whichever is claimed and goes on in order.
+Only if Max or Claude changes a task back to `status: free`. (T41 and T42 do not need the engine, so they are the ones
+that could be split off.)
 T43, T44 and T46 must follow T40.
 
 ## Model
