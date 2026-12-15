@@ -74,6 +74,31 @@ test('sample descriptions cover the planned practice classes with unique summari
   assert.match(SAMPLE.payrollExport.description, /do not use AI/);
 });
 
+test('all sample saves start before any completes and failures stay with their work item', async () => {
+  const started = [];
+  const { promise: release, resolve } = Promise.withResolvers();
+  const classifyAndSave = async (key) => {
+    started.push(key);
+    await release;
+    if (key === 'AI-4') throw new Error('Sample save failed');
+    if (key === 'AI-7') return { question: 'Does the system use AI?' };
+    return { verdict: 'MINIMAL' };
+  };
+  const running = createSampleData('AI', { classifyAndSave });
+  try {
+    // Let the mocked Jira calls settle while all of the saves remain pending.
+    await new Promise(setImmediate);
+    assert.deepEqual(started, ['AI-1', 'AI-3', 'AI-4', 'AI-5', 'AI-6', 'AI-7']);
+  } finally {
+    resolve();
+  }
+  const { items } = await running;
+  assert.equal(items.find(({ key }) => key === 'AI-4').saveError, 'Sample save failed');
+  assert.equal(items.find(({ key }) => key === 'AI-5').verdict, 'MINIMAL');
+  assert.equal(items.find(({ key }) => key === 'AI-7').question, 'Does the system use AI?');
+  assert.equal(items.find(({ key }) => key === 'AI-2').verdict, undefined);
+});
+
 test('a bad project key or a failed save is reported, not thrown away', async () => {
   await assert.rejects(createSampleData('not a key', { classifyAndSave: async () => ({}) }), /Choose a Jira project/);
   const result = await createSampleData('AI', { classifyAndSave: async () => { throw new Error('backend down'); } });

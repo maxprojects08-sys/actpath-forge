@@ -128,14 +128,15 @@ export async function createSampleData(projectKey, { classifyAndSave }) {
     items.push({ role, ...await findOrCreate(item, types.task), summary: item.summary });
   }
 
-  for (const item of items) {
-    if (!SAMPLE[item.role].save) continue;
-    try {
-      const saved = await classifyAndSave(item.key);
-      item.verdict = saved?.verdict ?? null;
-      if (saved?.question) item.question = saved.question;
-    } catch (error) {
-      item.saveError = error?.message ?? 'The result could not be saved.';
+  const toSave = items.filter((item) => SAMPLE[item.role].save);
+  const results = await Promise.allSettled(toSave.map(async (item) => classifyAndSave(item.key)));
+  for (const [index, result] of results.entries()) {
+    const item = toSave[index];
+    if (result.status === 'fulfilled') {
+      item.verdict = result.value?.verdict ?? null;
+      if (result.value?.question) item.question = result.value.question;
+    } else {
+      item.saveError = result.reason?.message ?? 'The result could not be saved.';
     }
   }
   return { projectKey: project, items };

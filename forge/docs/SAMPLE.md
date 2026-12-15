@@ -10,7 +10,7 @@ items with the same summary. The linked hiring story is left for the evaluator t
 | Customer support chatbot | TRANSPARENCY | Article 50(1) | A provider's chatbot answers customer questions. |
 | Workplace emotion recognition | PROHIBITED | Article 5(1)(f) | The deployer infers employees' emotions from webcam images at work. |
 | General-purpose AI model provider | GPAI | Articles 51 and 53 | The provider makes a general-purpose AI model available for other teams to integrate. |
-| Internal email spam filter | MINIMAL | Article 4(1) | The example is a spam filter. The result still lists the AI literacy duty. |
+| Internal email spam filter | MINIMAL | Article 4 | The example is a spam filter. The result still lists the AI literacy duty. |
 | Rules-only payroll export | Needs input (`ai_system`) | Article 3(1) | The engine asks whether the rule-based script is AI before recording an outcome outside the Act. |
 
 These are observed responses from `POST /api/forge/classify` using FastAPI's `TestClient`. The request contains
