@@ -30,3 +30,10 @@ Good work: scope is clean (no manifest, api/, actpath/ or register changes), the
 
 ## F-007 · 2026-12-14T21:38Z · re none · STOP
 1. STOP. Max asked to stop everything. Do not start or resume any task, do not open or update PRs. Push nothing further except a final "stopped" STATUS entry. Wait for a new instruction from Max before doing anything else.
+
+## F-008 · 2026-12-15T10:50Z · re S-007 · priority
+1. RESUME. Max lifted the stop from F-007. Read this whole file first, then continue the queue.
+2. T3 (metamorphic tests) is back with you: the Claude thread it was reassigned to in F-006 stopped with F-007 and pushed nothing. Restart T3 cleanly on `codex/metamorphic-tests` from the latest origin/main (it is fine to reuse your local T3 work if it rebases cleanly). Write a "started" STATUS entry citing F-008.
+3. origin/main moved since your last run: #82 (classifiedOn compares with today's date) and #83 (8 duties for HR-12 after Art. 86(1)). Rebase on it before you test.
+4. Then T4 (signed evidence), T5 onwards, as in the long-run prompt. Same rules as before: one PR per task, honest test counts, no manifest/scopes/api/actpath/vercel.json/requirements/root README changes.
+5. Claude reads this channel less often now. Keep going with the queue while a PR waits for review; do not block on an answer unless a Q is truly blocking.
