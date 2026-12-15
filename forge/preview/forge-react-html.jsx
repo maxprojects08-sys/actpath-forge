@@ -33,6 +33,20 @@ export const Lozenge = ({ appearance = 'default', isBold, children }) => {
   const [bg, fg, bold] = LOZ[appearance] ?? LOZ.default;
   return <span style={{ display: 'inline-block', alignSelf: 'flex-start', padding: '0 4px', borderRadius: 3, fontSize: 11, fontWeight: 700, textTransform: 'uppercase', lineHeight: '16px', background: isBold ? bold : bg, color: isBold ? (appearance === 'moved' ? '#292A2E' : '#fff') : fg }}>{children}</span>;
 };
+export const DonutChart = ({ data, colorPalette }) => {
+  const total = data.reduce((sum, row) => sum + row.count, 0);
+  let angle = 0;
+  const segments = data.map((row, i) => {
+    const start = angle;
+    angle += row.count * 360 / total;
+    return `${colorPalette[i]?.value ?? '#5E6C84'} ${start}deg ${angle}deg`;
+  });
+  return <div aria-hidden="true" style={{
+    width: 145, height: 145, borderRadius: '50%', background: `conic-gradient(${segments.join(',')})`,
+    mask: 'radial-gradient(transparent 46%, black 47%)',
+  }} />;
+};
+
 export const Button = ({ appearance = 'default', children, spacing, isSelected, isDisabled, onClick }) => {
   const s = isSelected ? ['#E9F2FE', '#1558BC'] : { primary: ['#1868DB', '#fff'], subtle: ['transparent', '#505258'], default: ['#0515240F', '#292A2E'] }[appearance] ?? ['#0515240F', '#292A2E'];
   return <button type="button" disabled={isDisabled} onClick={onClick} style={{ background: s[0], color: s[1], border: 0, borderRadius: 3, padding: spacing === 'compact' ? '2px 6px' : '6px 12px', fontSize: 14, fontWeight: 500, cursor: 'pointer' }}>{children}</button>;
@@ -70,17 +84,3 @@ export const Select = ({ inputId, value, options }) => (
 );
 export const User = ({ accountId }) => <span style={{ fontWeight: 653 }}>{accountId ? 'User' : 'Unknown user'}</span>;
 export const Toggle = ({ id, isChecked, label, onChange }) => <input id={id} type="checkbox" checked={isChecked} aria-label={label} onChange={onChange} />;
-
-export const DonutChart = ({ data, colorPalette }) => {
-  const total = data.reduce((sum, row) => sum + row.count, 0);
-  let angle = 0;
-  const segments = data.map((row, i) => {
-    const start = angle;
-    angle += row.count * 360 / total;
-    return `${colorPalette[i]?.value ?? '#5E6C84'} ${start}deg ${angle}deg`;
-  });
-  return <div aria-hidden="true" style={{
-    width: 145, height: 145, borderRadius: '50%', background: `conic-gradient(${segments.join(',')})`,
-    mask: 'radial-gradient(transparent 46%, black 47%)',
-  }} />;
-};
