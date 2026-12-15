@@ -21,6 +21,9 @@ if [[ "$LISTING_APP_ID" == "$JUDGED_APP_ID" ]]; then
   exit 1
 fi
 
+# Test in the git checkout: some tests read git metadata, which the copy below does not have.
+npm test --silent
+
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 git ls-files . | tar -cf - -T - | tar -xf - -C "$WORK"
@@ -29,7 +32,6 @@ grep -q "id: ${LISTING_APP_ID}" "$WORK/manifest.yml"
 
 cd "$WORK"
 npm ci --no-audit --no-fund --legacy-peer-deps >/dev/null
-npm test --silent
 forge deploy -e production --non-interactive
 if [[ -n "${TWG_QUERY_KEY:-}" ]]; then
   forge variables set -e production TWG_QUERY_KEY_LINKED_PAGES "$TWG_QUERY_KEY" >/dev/null
