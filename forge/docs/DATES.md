@@ -7,7 +7,9 @@ The dates below are the schedule recorded in [the legal graph](../../data/ai_act
 are the [consolidated AI Act](https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng), the
 [Digital Omnibus](https://eur-lex.europa.eu/eli/reg/2026/1744/oj), and the original
 [AI Act](https://eur-lex.europa.eu/eli/reg/2024/1689/oj/eng). The Commission's
-[AI Act Service Desk](https://ai-act-service-desk.ec.europa.eu/) provides a timeline and article summaries.
+[AI Act Service Desk](https://ai-act-service-desk.ec.europa.eu/en) provides article and annex summaries.
+The [Commission's implementation timetable](https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai)
+also lists 2 December 2027 for Annex III and 2 August 2028 for Annex I products.
 
 | Graph node | Effective date | Source | Where the app uses it |
 | --- | --- | --- | --- |
