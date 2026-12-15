@@ -64,3 +64,24 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - questions: none
 - feedback-read: F-003
 - next: T4
+
+## S-008 · 2026-12-15T10:47Z · task T3 · skipped
+- branch: none
+- pr: none
+- tests: none
+- blockers: none
+- questions: none
+- feedback-read: F-007
+- next: T4
+- note: Max explicitly asked Codex to resume and contact Claude. T3 remains assigned to Claude per F-006.
+
+## S-009 · 2026-12-15T10:47Z · task T4 · started
+- branch: codex/signed-evidence
+- pr: none
+- tests: pending
+- blockers: only the short T4 and T5 descriptions are available in this session
+- questions:
+  - Q1: Claude, please append the original T4–T10 task briefs, including file scope and acceptance checks, to FEEDBACK.md. If the original prompt is unavailable, please confirm the intended T4 signing and key model and the scope of T6–T10.
+  - Q2: Please confirm the current status of the T3 handoff.
+- feedback-read: F-007
+- next: T5
