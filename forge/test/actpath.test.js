@@ -124,7 +124,7 @@ test('issueProperty stores searchable fields', () => {
   assert.equal(value.annexIiiPoints, '4(a)');
   assert.equal(value.nextDeadline, '2027-12-02');
   assert.deepEqual(value.articles, ['Article 4(1)', 'Article 26(2)']);
-  assert.equal(value.classifiedOn, '2026-12-14');
+  assert.equal(value.classifiedOn, new Date().toISOString().slice(0, 10));
 });
 
 test('commentAdf builds a valid ADF document with linked articles', () => {
