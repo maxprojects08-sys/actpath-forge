@@ -1,0 +1,242 @@
+[
+  {
+    "id": "defence-military-parts-inventory",
+    "article": "2(3)",
+    "role": "deployer",
+    "out_of_scope": true,
+    "description": "An armed forces depot uses an AI model to forecast its own spare-parts inventory, exclusively for military logistics. No civilian or law-enforcement service uses the model.",
+    "basis": "Article 2(3) excludes AI used exclusively for military purposes even when its function is logistics."
+  },
+  {
+    "id": "defence-national-security-network-forecast",
+    "article": "2(3)",
+    "role": "deployer",
+    "out_of_scope": true,
+    "description": "A Member State national security unit deploys AI solely for its national security communications capacity forecasts. The system has no commercial, civilian or ordinary law-enforcement use.",
+    "basis": "Article 2(3) excludes exclusively national security AI."
+  },
+  {
+    "id": "defence-contractor-exclusive-defence-provider",
+    "article": "2(3)",
+    "role": "provider",
+    "out_of_scope": true,
+    "description": "A private supplier provides an AI demand forecasting system only for a defence ministry's military supply chain. It is placed on the market and put into service exclusively for defence purposes.",
+    "basis": "The Article 2(3) exemption depends on exclusive purpose rather than whether the entity is public or private."
+  },
+  {
+    "id": "defence-military-and-civilian-warehouse",
+    "article": "2(3)",
+    "role": "deployer",
+    "out_of_scope": false,
+    "description": "An armed forces procurement team also uses its AI stock forecast for a civilian hospital network's ordinary supply management. The same system is deliberately used for both military and civilian purposes.",
+    "basis": "The civilian use cannot rely on the exclusively military or defence exclusion in Article 2(3)."
+  },
+  {
+    "id": "defence-defence-ministry-civil-recruitment",
+    "article": "2(3)",
+    "role": "provider",
+    "out_of_scope": false,
+    "description": "A civil service contractor supplies an AI to the ministry of defence solely to rank applicants for ordinary civilian clerical employment. It does not serve military, defence or national security purposes.",
+    "basis": "The entity's name alone does not trigger Article 2(3) for a civilian recruitment purpose."
+  },
+  {
+    "id": "research-scientific-catalysis-simulation",
+    "article": "2(6)",
+    "role": "provider",
+    "out_of_scope": true,
+    "description": "An institute developed an AI model specifically and exclusively for scientific research and development of hypotheses about catalysts. It put the model into service only for that research, and its output is used only in the same experiments.",
+    "basis": "Article 2(6) excludes a system and its output developed and used solely for scientific research and development."
+  },
+  {
+    "id": "research-internal-pre-market-prototype",
+    "article": "2(8)",
+    "role": "provider",
+    "out_of_scope": true,
+    "description": "A company tests a future commercial AI on synthetic simulations in a closed internal laboratory before any market placement or putting into service. None of the testing occurs in real-world conditions.",
+    "basis": "Article 2(8) excludes research, development and testing before market placement or putting into service, with a different rule for real-world testing."
+  },
+  {
+    "id": "research-real-world-pre-market-test",
+    "article": "2(8)",
+    "role": "provider",
+    "out_of_scope": false,
+    "description": "A provider tests its pre-market AI in real-world conditions by using it in a live municipal service with real service users. The test is for eventual commercial deployment, not solely scientific research.",
+    "basis": "Article 2(8) expressly excludes real-world testing from the pre-market research and testing exemption."
+  },
+  {
+    "id": "research-research-plus-clinical-service",
+    "article": "2(6)",
+    "role": "deployer",
+    "out_of_scope": false,
+    "description": "A laboratory originally developed an AI for research, but a clinic now uses it for operational decisions affecting patients alongside continued scientific research.",
+    "basis": "The deployed system is no longer used solely for scientific research and development within Article 2(6)."
+  },
+  {
+    "id": "research-research-label-commercial-release",
+    "article": "2(6)",
+    "role": "provider",
+    "out_of_scope": false,
+    "description": "A vendor calls its product an AI research tool but markets it to businesses to evaluate CVs for real hiring decisions. The commercial hiring use is outside a sole scientific research purpose.",
+    "basis": "Article 2(6) turns on actual exclusive purpose, not the research label on a marketed product."
+  },
+  {
+    "id": "personal-household-pantry-planner",
+    "article": "2(10)",
+    "role": "deployer",
+    "out_of_scope": true,
+    "description": "As a private person I use my AI pantry planner purely for personal, non-professional activity in my own home. It estimates when household groceries will run out and no business uses it.",
+    "basis": "Article 2(10) excludes the obligations of a natural-person deployer using AI only for a non-professional personal activity."
+  },
+  {
+    "id": "personal-private-drawing-practice",
+    "article": "2(10)",
+    "role": "deployer",
+    "out_of_scope": true,
+    "description": "I use an AI sketch tutor only for my own personal practice at home. I am a natural person, do not teach or sell work and never use the tutor professionally.",
+    "basis": "An unpaid private activity by a natural-person deployer falls within Article 2(10)."
+  },
+  {
+    "id": "personal-freelance-client-work",
+    "article": "2(10)",
+    "role": "deployer",
+    "out_of_scope": false,
+    "description": "A self-employed editor uses an AI text editor on paid client work and also for purely personal writing. The client work is professional and billed.",
+    "basis": "Professional use by a natural person is outside the purely personal exception in Article 2(10)."
+  },
+  {
+    "id": "personal-company-via-private-account",
+    "article": "2(10)",
+    "role": "deployer",
+    "out_of_scope": false,
+    "description": "A limited company uses AI to triage customer support tickets through an employee's personal account. The company is the deployer and all triage is for the business.",
+    "basis": "Article 2(10) is for natural-person personal deployers, not companies acting through a personal account."
+  },
+  {
+    "id": "personal-provider-for-home-users",
+    "article": "2(10)",
+    "role": "provider",
+    "out_of_scope": false,
+    "description": "A provider places an AI voice tutor on the market for consumers to use for personal non-professional language practice at home. The provider develops and supplies the system commercially.",
+    "basis": "Article 2(10) concerns deployer obligations, so it does not exempt the provider for supplying private users."
+  },
+  {
+    "id": "open-source-batch-catalogue-classification",
+    "article": "2(12)",
+    "role": "provider",
+    "out_of_scope": true,
+    "description": "A provider releases the complete AI catalogue tagger under a free and open-source licence. It classifies ordinary library subject labels in batches, never interacts with people, creates no synthetic content, and has no high-risk or prohibited use.",
+    "basis": "Article 2(12) excludes a qualifying open-source AI system when Articles 5 and 50 and the high-risk limit do not apply."
+  },
+  {
+    "id": "open-source-admissions-usage",
+    "article": "2(12)",
+    "role": "provider",
+    "out_of_scope": false,
+    "description": "An AI system released under a free and open-source licence makes binding decisions on admission to a vocational college. It is placed on the market for this high-risk admissions purpose.",
+    "basis": "Article 2(12) does not exclude an open-source AI system placed on the market as high-risk under Annex III point 3(a)."
+  },
+  {
+    "id": "open-source-conversational-voice",
+    "article": "2(12)",
+    "role": "provider",
+    "out_of_scope": false,
+    "description": "An open-source AI voice agent is supplied for direct customer conversations. It uses a natural sounding staff-like voice, and a customer cannot tell they are interacting with AI.",
+    "basis": "Article 2(12) does not exclude open-source AI systems that fall under Article 50."
+  },
+  {
+    "id": "open-source-prohibited-face-scraping",
+    "article": "2(12)",
+    "role": "provider",
+    "out_of_scope": false,
+    "description": "A provider releases an AI system under a free and open-source licence to create facial recognition databases by scraping facial images from websites without targeting individuals.",
+    "basis": "Article 2(12) does not exclude an open-source system that falls under the Article 5(1)(e) prohibition."
+  },
+  {
+    "id": "open-zero-price-proprietary-system",
+    "article": "2(12)",
+    "role": "provider",
+    "out_of_scope": false,
+    "description": "A supplier offers ordinary AI calendar recommendations at zero price but keeps the system proprietary and imposes a private licence. It does not release the system under a free and open-source licence.",
+    "basis": "The absence of a price does not fulfil Article 2(12)'s licensing condition."
+  },
+  {
+    "id": "foreign-third-country-police-adequate-agreement",
+    "article": "2(4)",
+    "role": "deployer",
+    "out_of_scope": true,
+    "description": "A third-country public police authority uses AI for law enforcement cooperation under a formal agreement with an EU Member State. Its outputs are used in that Member State and the third country provides adequate safeguards for fundamental rights and freedoms.",
+    "basis": "Article 2(4) excludes this public authority under an eligible cooperation agreement with adequate safeguards."
+  },
+  {
+    "id": "foreign-international-organisation-judicial-agreement",
+    "article": "2(4)",
+    "role": "deployer",
+    "out_of_scope": true,
+    "description": "An international organisation uses AI exclusively in judicial cooperation under an agreement with the Union. Its output is used in the Union and it provides adequate safeguards for individuals' fundamental rights and freedoms.",
+    "basis": "An international organisation satisfying both the cooperation and safeguards conditions falls under Article 2(4)."
+  },
+  {
+    "id": "foreign-public-authority-no-safeguards",
+    "article": "2(4)",
+    "role": "deployer",
+    "out_of_scope": false,
+    "description": "A third-country public authority uses AI outputs in the Union under a law-enforcement cooperation agreement with a Member State, but the third country provides no adequate safeguards for individuals' fundamental rights and freedoms.",
+    "basis": "Article 2(4) requires adequate safeguards as well as an eligible cooperation framework."
+  },
+  {
+    "id": "foreign-foreign-authority-commercial-purpose",
+    "article": "2(4)",
+    "role": "deployer",
+    "out_of_scope": false,
+    "description": "A third-country public authority uses AI outputs in the Union to sell business activity forecasts under a commercial data contract. It is not using the system under a law-enforcement or judicial cooperation framework.",
+    "basis": "The Article 2(4) exception is limited to eligible law-enforcement or judicial cooperation."
+  },
+  {
+    "id": "foreign-private-foreign-provider-eu-output",
+    "article": "2(4)",
+    "role": "provider",
+    "out_of_scope": false,
+    "description": "A third-country private vendor provides an AI whose output is used by clients in the Union. It is neither a third-country public authority nor an international organisation.",
+    "basis": "A private vendor is outside the eligible entities in Article 2(4), while use of the output in the Union can bring it into scope under Article 2(1)(c)."
+  },
+  {
+    "id": "not-ai-fixed-expense-spreadsheet",
+    "article": "3(1)",
+    "role": "deployer",
+    "out_of_scope": true,
+    "description": "Our expense spreadsheet adds the entered amounts and flags totals over a fixed limit set by a person. It has no AI model, generates no inference and executes only the specified formulas.",
+    "basis": "Article 3(1) requires inference, and Recital 12 distinguishes solely human-defined operations."
+  },
+  {
+    "id": "not-ai-hardcoded-eligibility-router",
+    "article": "3(1)",
+    "role": "provider",
+    "out_of_scope": true,
+    "description": "A ticket router has an exhaustive hand-coded switch statement mapping an entered department number to an inbox. The software does not use any AI and never infers a route from the input.",
+    "basis": "Article 3(1) does not cover straightforward execution of exhaustive human-defined routing rules."
+  },
+  {
+    "id": "not-ai-database-join-on-identifier",
+    "article": "3(1)",
+    "role": "deployer",
+    "out_of_scope": true,
+    "description": "A scripted SQL job joins two records when their customer identifiers are identical and copies fields unchanged. There is no AI, learned matching or inference.",
+    "basis": "Fixed exact joins and copying are human-specified instructions rather than inference under Article 3(1)."
+  },
+  {
+    "id": "not-ai-stable-trained-demand-model",
+    "article": "3(1)",
+    "role": "provider",
+    "out_of_scope": false,
+    "description": "A trained machine learning model infers shop demand forecasts from incoming sales records. Its weights remain fixed after deployment and inference still occurs for every new input.",
+    "basis": "Article 3(1) says the system may exhibit adaptiveness, so a trained model need not adapt after deployment."
+  },
+  {
+    "id": "not-ai-inference-with-manual-execution",
+    "article": "3(1)",
+    "role": "deployer",
+    "out_of_scope": false,
+    "description": "A trained model infers renewal recommendations from input records. A staff member must approve each recommendation and manually execute any action.",
+    "basis": "A human executing the final action does not remove a machine system's inference of recommendations under Article 3(1)."
+  }
+]
