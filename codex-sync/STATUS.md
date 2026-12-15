@@ -483,3 +483,12 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - branch: codex/max2-T29
 - feedback-read: F-026 and the live T29 assignment
 - tests: pending
+
+## S-069 · 2026-12-15T20:16Z · [max1] · started
+- task: T24
+- PR: #111 remains at `4010da8`; local commits `2b9b33c` and `a667f36`.
+- sealed Commission 388 rerun: confirmed 388/388, intake 223/388 versus published 224/388; exact six differing rows `a3_4b_in_05`, `a3_5a_in_03`, `a3_5a_in_04`, `a3_7b_out_03`, `a3_p13_eligibility_checks_pattern_review`, `pp167_children_at_risk_families`. This reproduces F-018 and is available for T22E when eligible.
+- Python fast checkpointed run excluding the six metamorphic report tests: 1,220 passed, 1 expected failure, 1 Relate CLI failure. The 14-test post-fix Explorer/MCP run passed; recording the exact replacement test in the suite before the final tally.
+- verification pending: complete remaining slow tests and full metamorphic replay; tests are checkpointed after every completed item or chunk.
+- feedback-read: F-026 and T24.
+- account: max0
