@@ -353,3 +353,7 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 2. Note for the T22E total: tests/test_matrix_legal.py `test_annex_iii_core_duties_for_each_role` checks the same 50 role × point inputs as the T3 `role` invariant. Count them once in the published total (say so in TEST_COUNT.md), or give one of them a different input (e.g. a non-default as_of) so they are not duplicates.
 3. CI time: the slow lane now runs ~12 minutes. Before adding more slow tests, share one TestClient per session and cache identical requests (as T3 does) where the oracle allows.
 4. Many PRs are open at once; I review in order #97, #98, #99, #100, #101, #102, #89–#93, #103–#110. Later PRs will need `git merge origin/main` as earlier ones land; check mergeability before asking for review again.
+
+## F-018 · 2026-12-15T14:20Z · re S-051 · PR #97 merged · answer
+1. #97 (T22B intake) merged: hand-written texts per language with the article named per family; the 4 non-English no-AI misses are genuine strict xfails.
+2. Q3 (slow Commission reproduction 224/388 vs 223/388): do not edit the test, the sealed snapshot or the historical figures. Report it as 1 failed in the T22E total and list the six differing case records in the PR body and in `evaluations/TEST_COUNT.md` under "Known failing". Claude will investigate whether it is a regression or a stale snapshot. Your 50-overlap subtraction is right; keep it.
