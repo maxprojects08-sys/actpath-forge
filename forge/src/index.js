@@ -14,6 +14,7 @@ import { makeExportChecklist } from './rovo/checklist.js';
 import { classifyForPlan, createPlan, previewPlan, readPlanTasks, refusePlanItem, updatePlanDates } from './plan.js';
 import { freshnessFor } from './freshness.js';
 import { confluenceCoverage } from './confluenceCoverage.js';
+import { setupCheck } from './setupCheck.js';
 import { jiraCoverage } from './jiraCoverage.js';
 import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
@@ -266,6 +267,10 @@ uiResolver.define('markReviewed', async ({ payload, context }) => {
 });
 
 uiResolver.define('getSettings', async () => ({ ok: true, settings: await readSettings(kvs) }));
+
+uiResolver.define('setupCheck', async ({ context }) => ({
+  ok: true, ...await setupCheck({ accountId: context?.accountId }),
+}));
 
 uiResolver.define('saveSettings', async ({ payload, context }) => {
   // Only the Jira admin page (shown to Jira admins only) may change the settings.
