@@ -29,3 +29,15 @@ into a process: a person reviews the result, and Jira will not let the work item
 | Independent reviewer | On | Off: the reporter or saver may review (shown as "Self-review" on the panel). |
 
 Settings live in Forge app storage (`actpath-settings`) and can only be changed from the admin page.
+
+## Published findings and team membership
+
+A project admin can publish a checked work item's finding to the ActPath connector. Once an organisation admin
+connects it, the finding can appear in Atlassian search and Rovo. It contains the verdict, duties, citations and
+a link back to the work item. The app declines to publish work items with an issue security level. The
+[Teamwork Graph guide](../TEAMWORK_GRAPH.md) explains how to connect or withdraw a finding.
+
+The review gate checks the reviewer, reporter and person who saved the result. It does not have permission to
+compare team membership. That would require the Atlassian Team and User read scopes in the
+[Teamwork Graph scope reference](https://developer.atlassian.com/platform/teamwork-graph/scopes/), plus a
+query that reads the team relationship.
