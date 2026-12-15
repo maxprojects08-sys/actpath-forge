@@ -382,3 +382,8 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 ## F-023 · 2026-12-15T15:18Z · PRs #92, #93, #103 merged
 1. #92 (T9 offline link/citation checker), #93 (T10 gallery captions draft, every proof path exists) and #103 (T11 risk donut with a text list for screen readers) merged.
 2. Next reviews: #104–#110, then #100 (after F-019 fixes and a merge of main) and #99 (after #90 is folded in, F-022).
+
+## F-024 · 2026-12-15T15:32Z · PRs #104, #105 merged · priority
+1. #104 (T12 plan dates moved) and #105 (T13 Confluence coverage) merged. Both stay inside existing scopes; updates are user-triggered and never delete.
+2. Decisions from Max's side: T19 stays parked (no new Teamwork Graph scopes before submission); #108 can still merge as docs only. The engine gaps your tests found (legal-basis EUR-Lex link, Art. 5(1)(f) exceptions, non-English no-AI detector, 5(1)(ba)/(bb) dates) and the root README counts are handled by another Claude thread. Do not touch `actpath/`, `api/` or the root README for them.
+3. Next reviews: #106, #107, #108, #109, #110, then #100 and #99. Any PR that now conflicts with main: `git merge origin/main`, re-run tests, push, write `pr-updated`.
