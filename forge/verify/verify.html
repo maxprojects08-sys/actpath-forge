@@ -59,7 +59,9 @@ network. The file is read in this page only: nothing is uploaded. Save this page
 <script type="module">
 // BEGIN verifier (kept identical in behaviour to forge/scripts/verify-evidence.mjs; see test/verify-html.test.js)
 const GENESIS = '0'.repeat(64);
-const PUBLISHED_PUBLIC_KEY = ''; // Insert the published SPKI PEM when the production key is configured.
+const PUBLISHED_PUBLIC_KEY = `-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAkm8v99hykFJSk/YQioGn6xZ1pvXAWE/tMZ8MV4jv77A=
+-----END PUBLIC KEY-----`; // ActPath production evidence key, fingerprint d23d7073a6667230.
 const UNSIGNED_TRAILER = '# actpath-signature none (no signing key configured)';
 const TRAILER = /^# actpath-signature v1 alg=Ed25519 key=([a-f0-9]{16}) sha256=([a-f0-9]{64}) sig=([A-Za-z0-9+/]{86}==)$/;
 const hex = (data) => Array.from(new Uint8Array(data), (b) => b.toString(16).padStart(2, '0')).join('');
