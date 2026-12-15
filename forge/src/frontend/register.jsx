@@ -2,6 +2,7 @@
 // Confluence design pages, most serious first, with the query to find them again.
 import React, { useCallback, useEffect, useState } from 'react';
 import { MeasuredBox } from './components/MeasuredBox.jsx';
+import { RegisterRiskChart } from './components/RegisterRiskChart.jsx';
 import ForgeReconciler, {
   Box, Button, Code, DynamicTable, EmptyState, Heading, Inline, Label, Link, Lozenge, SectionMessage, Stack, Text, Textfield, xcss,
 } from '@forge/react';
@@ -227,6 +228,8 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
           ) : null}
         </Inline>
       ) : null}
+
+      {data?.ok && data.home !== 'confluence' && !loading && !risk ? <RegisterRiskChart rows={data.jira?.issues ?? []} /> : null}
 
       {data?.ok && !risk && !loading ? <LawTimeline jira={data.jira} confluence={data.confluence} today={TODAY} /> : null}
 
