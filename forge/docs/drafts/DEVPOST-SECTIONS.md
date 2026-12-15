@@ -1,0 +1,46 @@
+# Devpost sections
+
+**DRAFT, for the maintainers**
+
+## What leaves Atlassian
+
+| Data | Destination and storage |
+| --- | --- |
+| The text being checked, including linked context when used, plus confirmed role, Annex III points, answers and an optional evaluation date | The classification API runs on Vercel in Frankfurt (`fra1`). It does not store request bodies. [Privacy](../PRIVACY.md) · [Request builder](../../src/actpath.js) · [Hosting configuration](../../../vercel.json) |
+| Saved results, labels and review state | Jira issue properties or Confluence page properties. The user chooses when to save. [Privacy](../PRIVACY.md) |
+| Recent classifications, decision logs and short-lived exports | Forge app storage. [Security](../SECURITY.md) |
+| Atlassian credentials, account IDs and site URLs | Stay inside Atlassian for the classification call. [Privacy](../PRIVACY.md) |
+
+The external classification API makes ActPath ineligible for Runs on Atlassian. [Security](../SECURITY.md)
+
+## The law and the workflow gate
+
+Admins can switch the Jira gate and the independent-reviewer requirement on or off. When the gate is active, a
+high-risk or prohibited work item needs a current review before that workflow transition can proceed.
+[Review gate](../REVIEW_GATE.md) · [Settings panel](../../src/frontend/settings.jsx)
+
+The role you confirm affects which legal duties apply to your situation. Classification follows the rule
+engine and the legal knowledge graph built from the official EU AI Act text.
+[Forge request builder](../../src/actpath.js) · [Legal graph](../../../data/ai_act.json)
+
+## Impact
+
+Article 99(3) sets a maximum of €35,000,000 or 7% of the previous financial year's worldwide turnover for
+undertakings, if higher, for a prohibited practice. Article 99(4) sets €15,000,000 or 3% for covered breaches.
+The lower cap applies to SMEs including start-ups. Article 99(6a) extends the lower cap for the duties tier to
+small mid-cap enterprises. [Penalty wording](../../src/legal/penalties.js)
+
+Article 50 starts on 2 August 2026. The Digital Omnibus moves Annex III duties to 2 December 2027 and Annex I
+product duties to 2 August 2028. [Legal graph](../../../data/ai_act.json)
+
+Measured results include 388/388 Commission examples with confirmed facts, 224/388 from free text, 95/120 in
+the first sealed intake pass, 89/89 legal audit cases, 25/25 attacks and 38/38 agent conversations.
+[Measured results](../../src/legal/measured.json)
+
+## What ActPath does in a compliance workflow
+
+- Checks Article 5 prohibitions, Article 6 and 6(3) high-risk rules, Annex III use cases and Article 50 transparency. [Graph and API proof](../../../tests/test_forge_legal_audit.py)
+- Asks a question when a decisive fact is missing. [Question flow](../../test/issue-panel.test.js)
+- Reads linked work through Teamwork Graph, so the parent epic's hiring context can change the story's verdict. [Graph context](../../test/twg-graph-context-ui.test.js)
+- Creates Jira sub-tasks with the duties' legal start dates. [Compliance plan](../../test/plan.test.js)
+- Drafts Annex IV technical documentation as a Confluence child page. [Dossier](../../test/dossier.test.js)
