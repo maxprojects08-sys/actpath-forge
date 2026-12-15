@@ -83,7 +83,8 @@ test('download: the web trigger serves the stashed file by token, and refuses ba
   assert.equal(ok.statusCode, 200);
   assert.deepEqual(ok.headers['Content-Type'], ['text/csv; charset=utf-8']);
   assert.deepEqual(ok.headers['Content-Disposition'], ['attachment; filename="actpath-ai-act-evidence-2026-12-14.csv"']);
-  assert.equal(ok.body, 'a,b\r\n');
+  assert.equal(ok.body, 'a,b\r\n# actpath-signature none (no signing key configured)\r\n');
+  assert.doesNotMatch(ok.body, /PRIVATE KEY/);
   assert.equal((await serveExport({ queryParameters: { t: [token] } }, { now: 1000 + 11 * 60 * 1000 })).statusCode, 404);
   assert.equal((await serveExport({ queryParameters: { t: ['../etc'] } })).statusCode, 400);
   assert.equal((await serveExport({})).statusCode, 400);

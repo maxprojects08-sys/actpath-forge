@@ -6,11 +6,13 @@
 //
 //   node scripts/verify-evidence.mjs actpath-ai-act-evidence-2026-12-14.csv
 //
-// Exit code 0 when every row with a log verifies, 1 when any row fails, 2 when the file cannot be read.
+// Exit code 0 for intact signed evidence, 1 for a broken chain, 2 for an invalid signature or input, 3 for unsigned evidence.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { splitTrailer, verifyTrailer } from '../src/signing.js';
 
 export const GENESIS = '0'.repeat(64);
 // Must match src/decisions.js: the hash is SHA-256 over these fields, in this order, as a JSON array.
@@ -75,7 +77,7 @@ export function verifyRow(record) {
 }
 
 export function verifyCsv(text) {
-  const [header, ...rows] = parseCsv(text);
+  const [header, ...rows] = parseCsv(splitTrailer(text).csv);
   if (!header?.includes('Decision log (JSON)')) throw new Error('This is not an ActPath evidence export with decision logs (no "Decision log (JSON)" column).');
   return rows.map((cells) => {
     const record = Object.fromEntries(header.map((name, i) => [name, unguard(cells[i] ?? '')]));
@@ -84,10 +86,26 @@ export function verifyCsv(text) {
 }
 
 function main(argv) {
-  const file = argv[2];
-  if (!file) { console.error('Usage: node scripts/verify-evidence.mjs <evidence export>.csv'); return 2; }
+  let file;
+  let keyPath;
+  try {
+    const { values, positionals } = parseArgs({ args: argv.slice(2), options: { key: { type: 'string' } }, allowPositionals: true });
+    if (positionals.length !== 1) throw new Error();
+    [file] = positionals;
+    keyPath = values.key;
+  } catch {
+    console.error('Usage: node scripts/verify-evidence.mjs <evidence export>.csv [--key=<public-key.pem>]');
+    return 2;
+  }
+  let csv;
   let results;
-  try { results = verifyCsv(readFileSync(file, 'utf8')); } catch (error) { console.error(`Cannot verify ${file}: ${error.message}`); return 2; }
+  try {
+    csv = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(readFileSync(file));
+    results = verifyCsv(csv);
+  } catch (error) {
+    console.error(`Cannot verify ${file}: ${error.message}`);
+    return 2;
+  }
   let failed = 0;
   for (const r of results) {
     if (r.status === 'ok') console.log(`OK      ${r.id}  ${r.entries} entr${r.entries === 1 ? 'y' : 'ies'}, chain intact, matches the row`);
@@ -96,7 +114,18 @@ function main(argv) {
   }
   const checked = results.filter((r) => r.status !== 'no-log').length;
   console.log(`\n${checked - failed} of ${checked} decision logs verified${failed ? `, ${failed} FAILED` : ''}.`);
-  return failed ? 1 : 0;
+  if (failed) return 1;
+  let publicKey;
+  try {
+    publicKey = readFileSync(keyPath ?? new URL('../verify/actpath-evidence-public-key.pem', import.meta.url), 'utf8');
+  } catch (error) {
+    if (keyPath || error.code !== 'ENOENT') { console.error(`Cannot read public key: ${error.message}`); return 2; }
+  }
+  const signature = verifyTrailer(csv, publicKey);
+  if (signature.status === 'unsigned') { console.log('UNSIGNED: decision-log check complete.'); return 3; }
+  if (signature.status === 'invalid') { console.error(`NOT VERIFIED: ${signature.reason}.`); return 2; }
+  console.log(`VERIFIED: intact and signed by ActPath key ${signature.fingerprint}.`);
+  return 0;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) process.exitCode = main(process.argv);

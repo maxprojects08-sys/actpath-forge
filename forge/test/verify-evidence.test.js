@@ -2,12 +2,14 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { generateKeyPairSync } from 'node:crypto';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { evidenceRows, toCsv } from '../src/evidence.js';
 import { appendDecision, entryHash as appHash, setDecisionStore } from '../src/decisions.js';
 import { entryHash, parseCsv, verifyCsv } from '../scripts/verify-evidence.mjs';
+import { signExport } from '../src/signing.js';
 
 let logs;
 beforeEach(() => {
@@ -56,15 +58,24 @@ test('the CSV parser handles quotes, commas, CRLF and the BOM', () => {
   assert.deepEqual(parseCsv('﻿a,b\r\n"x, ""y""",2\r\n'), [['a', 'b'], ['x, "y"', '2']]);
 });
 
-test('the command line prints OK and exits 0, or FAILED and exits 1', async () => {
+test('the command line distinguishes signed, broken, mismatched and unsigned exports', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'actpath-verify-'));
   const good = join(dir, 'good.csv');
   const csv = await exportCsv();
   writeFileSync(good, csv);
-  const out = execFileSync(process.execPath, ['scripts/verify-evidence.mjs', good], { encoding: 'utf8' });
+  const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+  const key = join(dir, 'public.pem');
+  writeFileSync(key, publicKey.export({ type: 'spki', format: 'pem' }));
+  const trailer = signExport(csv, privateKey);
+  const run = (file) => execFileSync(process.execPath, ['scripts/verify-evidence.mjs', file, `--key=${key}`], { encoding: 'utf8' });
+  assert.throws(() => run(good), (e) => e.status === 3 && /UNSIGNED/.test(e.stdout));
+  writeFileSync(good, `${csv}${trailer}\r\n`);
+  const out = run(good);
   assert.match(out, /OK +PLAT-1 +3 entries/);
   assert.match(out, /1 of 1 decision logs verified\./);
   const bad = join(dir, 'bad.csv');
   writeFileSync(bad, csv.replace('""action"":""edited"",""actor"":""user"",""riskLabel"":""HIGH-RISK""', '""action"":""edited"",""actor"":""user"",""riskLabel"":""MINIMAL""'));
-  assert.throws(() => execFileSync(process.execPath, ['scripts/verify-evidence.mjs', bad], { encoding: 'utf8' }), (e) => e.status === 1 && /FAILED +PLAT-1/.test(e.stdout));
+  assert.throws(() => run(bad), (e) => e.status === 1 && /FAILED +PLAT-1/.test(e.stdout));
+  writeFileSync(bad, `${csv.replace('CV ranker', 'CV sorter')}${trailer}\r\n`);
+  assert.throws(() => run(bad), (e) => e.status === 2 && /SHA-256 mismatch/.test(e.stderr));
 });
