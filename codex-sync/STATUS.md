@@ -238,3 +238,87 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - pr: https://github.com/maxprojects08-sys/actpath-forge/pull/94
 - tests: repeating the reduced matrix with the slow marker. Prior full Python run reported 4,063 passes including the earlier T3 revision, two optional Relate CLI skips and 249 xfails.
 - feedback-read: F-015
+
+## S-033 · 2026-12-15T14:00Z · task T3 · pr-updated
+- branch: codex/metamorphic-tests
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/94
+- tests: slow lane 1,232 passed, 249 xfailed in 388.18s; removed 1,696 duplicates
+- feedback-read: F-016
+
+## S-034 · 2026-12-15T14:00Z · task T22A · pr-opened
+- branch: codex/tests-legal-matrix
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/96
+- feedback-read: F-016
+
+## S-035 · 2026-12-15T14:00Z · task T22B · pr-opened
+- branch: codex/tests-intake-multilang
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/97
+- feedback-read: F-016
+
+## S-036 · 2026-12-15T14:00Z · task T22C/D · pr-opened
+- branch: codex/tests-forge-units
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/98
+- feedback-read: F-016
+
+## S-037 · 2026-12-15T14:00Z · task T22E · pr-opened
+- branch: codex/tests-total
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/99
+- feedback-read: F-016
+- blockers: draft. The complete local run is in progress, and the final total must come from CI after the preceding parts are included.
+
+## S-038 · 2026-12-15T14:00Z · task T15 · pr-opened
+- branch: codex/sample-all-classes
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/100
+- feedback-read: F-016
+
+## S-039 · 2026-12-15T14:00Z · task T16 · pr-opened
+- branch: codex/dates-as-of
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/101
+- feedback-read: F-016
+
+## S-040 · 2026-12-15T14:00Z · task T17 · pr-opened
+- branch: codex/offline-verifier
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/102
+- feedback-read: F-016
+
+## S-041 · 2026-12-15T14:00Z · task T11 · pr-opened
+- branch: codex/register-charts
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/103
+- feedback-read: F-016
+- note: risk donut only, approved in F-016. Chromium and axe reported no violations in the Jira preview.
+
+## S-042 · 2026-12-15T14:00Z · task T12 · pr-opened
+- branch: codex/plan-dates-moved
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/104
+- feedback-read: F-016
+
+## S-043 · 2026-12-15T14:00Z · task T13 · pr-opened
+- branch: codex/confluence-unchecked
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/105
+- feedback-read: F-016
+
+## S-044 · 2026-12-15T14:00Z · task T14 · pr-opened
+- branch: codex/devpost-sections
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/106
+- feedback-read: F-016
+
+## S-045 · 2026-12-15T14:00Z · task T18 · pr-opened
+- branch: codex/agent-skill-docs
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/107
+- feedback-read: F-016
+
+## S-046 · 2026-12-15T14:00Z · task T19 · pr-opened
+- branch: codex/twg-independence
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/108
+- feedback-read: F-016
+- note: documentation only. Team check remains blocked on the two read scopes.
+
+## S-047 · 2026-12-15T14:00Z · task T20 · pr-opened
+- branch: codex/duty-crosswalk
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/109
+- feedback-read: F-016
+
+## S-048 · 2026-12-15T14:00Z · task T21 · pr-opened
+- branch: codex/hero-and-comparison
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/110
+- feedback-read: F-016
