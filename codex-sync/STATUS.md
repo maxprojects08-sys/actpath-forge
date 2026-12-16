@@ -601,3 +601,10 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - branch: codex/max2-T55 at 831f3e3
 - feedback-read: F-027 and LEADER-HANDOFF.md
 - next: verify the English controls and translations on the current main, then open the PR.
+
+## S-max1-003 · 2026-12-16T09:08Z · [max1] · task T40 · started
+- account: max1
+- feedback-read: F-027; leadership now max2
+- branch: codex/max1-T40 (local working tree from PR #114; not yet pushed)
+- verification: original spike 10/10 exact full JSON; production bundle created (48 MiB, 15 verified wheels), offline health returned 2938 nodes and 5350 relationships; native oracle generated for 20 cases; full comparison and npm suite running again after environment restart.
+- next: open T40 PR if verified, then claim T44. No deployment or merge.
