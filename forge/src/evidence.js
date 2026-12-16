@@ -1,8 +1,10 @@
 // One-click evidence export from the AI Act register: one CSV row per checked AI system (Jira work item or
 // Confluence page) with the verdict, articles, duties, dates, whether the text changed since, the text fingerprint
 // and the state of its decision log. The CSV is built as the current user (so it lists only what they can see),
-// kept in app storage for 10 minutes under a random token, and served by a web trigger as a file download.
+// returned directly to the requesting user in the local listing twin, or kept in app storage for 10 minutes
+// under a random token and served by a web trigger in the judged app.
 import { randomBytes } from 'node:crypto';
+import { ENGINE_MODE } from './engine/mode.js';
 import * as forgeApi from '@forge/api';
 import { kvs } from '@forge/kvs';
 import { readDecisions, verifyDecisions } from './decisions.js';
@@ -89,15 +91,36 @@ export function exportFilename(now = new Date(), riskLabel = null) {
   return `actpath-ai-act-evidence${level}-${now.toISOString().slice(0, 10)}.csv`;
 }
 
-/** Store a CSV for download and return its token. */
-export async function stashExport(csv, filename, { token = randomBytes(24).toString('hex'), now = Date.now() } = {}) {
+/** Append exactly the same signature trailer for either delivery mechanism. */
+export function signedCsv(csv) {
   const key = loadKey();
   const rows = csv.endsWith('\n') ? csv : `${csv}\r\n`;
   const trailer = key ? signExport(rows, key) : UNSIGNED_TRAILER;
+  return `${rows}${trailer}\r\n`;
+}
+
+/** Store a CSV for download and return its token. */
+export async function stashExport(csv, filename, { token = randomBytes(24).toString('hex'), now = Date.now() } = {}) {
   await store.set(`export:${token}`, {
-    csv: `${rows}${trailer}\r\n`, filename, expires: now + EXPORT_TTL_MINUTES * 60 * 1000,
+    csv: signedCsv(csv), filename, expires: now + EXPORT_TTL_MINUTES * 60 * 1000,
   });
   return token;
+}
+
+/** One signed CSV, two delivery mechanisms. Only the build-time mode chooses. */
+export async function prepareExport(rows, filename) {
+  const csv = toCsv(rows);
+  if (ENGINE_MODE === 'local') {
+    const result = { ok: true, csv: signedCsv(csv), filename, rows: rows.length };
+    // Leave room for the resolver envelope under Forge's 5 MB response limit.
+    // https://developer.atlassian.com/platform/forge/limits-invocation/
+    if (Buffer.byteLength(JSON.stringify(result), 'utf8') > 4_500_000) {
+      return { ok: false, code: 'invalid_input', retryable: false, error: 'This CSV is too large to return in one export. Choose a narrower risk filter and try again.' };
+    }
+    return result;
+  }
+  const token = await stashExport(csv, filename);
+  return { ok: true, url: await exportUrl(token), filename, rows: rows.length, minutes: EXPORT_TTL_MINUTES };
 }
 
 export const WEBTRIGGER_KEY = 'actpath-evidence-download';
