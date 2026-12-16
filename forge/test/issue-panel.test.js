@@ -99,3 +99,26 @@ test('the Jira panel previews the compliance plan and creates only the missing s
   assert.match(text(), /1 sub-task created/);
   assert.match(text(), /AI-51\. Each one is due on the date its duty starts/);
 });
+
+test('the first-visit tour never hides the real classification or its actions', async () => {
+  globalThis.__invoke = async (key) => {
+    if (key === 'tourState') return { ok: true, dismissed: false, step: 0 };
+    if (key === 'dismissTour' || key === 'warmUp' || key === 'issueState') return { ok: true };
+    if (key === 'graphContext') return { status: 'ok', used: [], sources: [] };
+    return { ok: true, result: fixture('classified-high-risk') };
+  };
+  let r;
+  await act(async () => { r = TestRenderer.create(React.createElement(IssuePanel)); });
+  const text = () => textOf(r.toJSON());
+  assert.match(text(), /Guided tour · 1 of 5/);
+  assert.match(text(), /High-risk/);
+  const buttons = () => r.root.findAll((n) => n.type === 'Button').map((n) => textOf(n.children));
+  assert.ok(buttons().includes('Save to work item'));
+  assert.ok(buttons().includes('Plan the duties as sub-tasks'));
+  const dismiss = r.root.findAll((n) => n.type === 'Button' && textOf(n.children) === 'Dismiss')[0];
+  await act(async () => { await dismiss.props.onClick(); });
+  assert.doesNotMatch(text(), /Guided tour ·/);
+  assert.match(text(), /High-risk/);
+  assert.ok(buttons().includes('Save to work item'));
+  await act(async () => r.unmount());
+});

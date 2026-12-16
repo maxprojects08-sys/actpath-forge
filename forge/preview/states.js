@@ -1,5 +1,6 @@
 // The browser runner uses these visible names to reach and verify interactive preview states.
 export const interactiveStates = {
+  'guided-tour': { ready: 'Guided tour · 1 of 5' },
   stale: { ready: 'Review out of date' },
   reviewed: { ready: 'Reviewed by a person' },
   'review-blocked': { ready: 'Someone else must review this result.' },

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, { Inline, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import { GuidedTour } from './components/GuidedTour.jsx';
 import { DateWhatIf } from './components/DateWhatIf.jsx';
 import { ClassificationView, CompliancePlan, DecisionLog, GraphContext, ReviewBox, RiskLozenge, SaveResult, StaleNotice, formatDate, roleText, useClassification } from './components/index.js';
 
@@ -47,6 +48,7 @@ export function IssuePanel() {
   return (
     <Stack space="space.200">
       {/* Jira already titles the panel "EU AI Act check", so no heading of our own. */}
+      <GuidedTour />
       <SavedLine saved={saved} />
       <StaleNotice freshness={freshness} saved={saved} target="issue" />
       {rulesAsOf ? <Text size="small">{`Rules as of ${formatDate(rulesAsOf) ?? rulesAsOf}`}</Text> : null}
