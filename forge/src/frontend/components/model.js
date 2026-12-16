@@ -295,6 +295,7 @@ export const ERROR_TITLES = {
   forbidden: 'You do not have permission',
   site_error: 'Atlassian did not answer',
   plan_item: 'This sub-task is part of a compliance plan',
+  incident_item: 'This work item is a serious incident report',
   prohibited: 'Nothing to plan for a banned practice',
   no_duties: 'No duties to plan',
   is_subtask: 'Plan on the parent work item',

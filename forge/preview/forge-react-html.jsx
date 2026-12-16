@@ -90,13 +90,13 @@ export const DynamicTable = ({ caption, head, rows }) => (
 export default { render: () => {} };
 export const Label = ({ children, labelFor }) => <label htmlFor={labelFor} style={{ fontSize: 12, fontWeight: 653, color: '#505258' }}>{children}</label>;
 export const Textfield = ({ id, placeholder, value }) => <input id={id} placeholder={placeholder} defaultValue={value} style={{ width: 320, padding: '6px 8px', border: '1px solid #8C8F97', borderRadius: 3, fontSize: 14 }} />;
-export const Select = ({ inputId, value, options }) => (
-  <select id={inputId} defaultValue={value?.value} style={{ width: 320, padding: '6px 8px', border: '1px solid #8C8F97', borderRadius: 3, fontSize: 14 }}>
+export const Select = ({ inputId, value, options, onChange, isDisabled }) => (
+  <select id={inputId} value={value?.value} disabled={isDisabled} onChange={(event) => onChange?.(options?.find((o) => o.value === event.target.value))} style={{ width: 320, padding: '6px 8px', border: '1px solid #8C8F97', borderRadius: 3, fontSize: 14 }}>
     {(options ?? []).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
   </select>
 );
 export const User = ({ accountId }) => <span style={{ fontWeight: 653 }}>{accountId ? 'User' : 'Unknown user'}</span>;
 export const Toggle = ({ id, isChecked, label, onChange }) => <input id={id} type="checkbox" checked={isChecked} aria-label={label} onChange={onChange} />;
 
-export const DatePicker = ({ id, name, onChange }) =>
-  <input id={id} name={name} type="date" onChange={(event) => onChange?.(event.target.value)} />;
+export const DatePicker = ({ id, name, value, maxDate, isDisabled, onChange }) =>
+  <input id={id} name={name} type="date" value={value} max={maxDate} disabled={isDisabled} onChange={(event) => onChange?.(event.target.value)} />;

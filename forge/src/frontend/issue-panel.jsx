@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import ForgeReconciler, { Inline, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { DateWhatIf } from './components/DateWhatIf.jsx';
+import { IncidentClock } from './components/IncidentClock.jsx';
 import { ClassificationView, CompliancePlan, DecisionLog, GraphContext, ReviewBox, RiskLozenge, SaveResult, StaleNotice, formatDate, roleText, useClassification } from './components/index.js';
 
 /** @param {{ saved: any }} props */
@@ -55,6 +56,7 @@ export function IssuePanel() {
       {state.view.kind === 'result' && state.view.result?.verdict?.label !== 'PROHIBITED' && (state.view.result?.duties ?? []).length ? (
         <CompliancePlan key={`plan-${JSON.stringify(state.answers)}`} answers={state.answers} />
       ) : null}
+      {saved ? <IncidentClock saved={saved} /> : null}
       {saved ? <ReviewBox refreshKey={JSON.stringify(saved)} /> : null}
       {state.view.kind === 'result' || state.view.kind === 'question' ? (
         <GraphContext

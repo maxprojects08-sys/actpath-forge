@@ -10,6 +10,7 @@ export const interactiveStates = {
   'decision-log-broken': { action: 'Verify decision log', ready: 'The decision log has been altered' },
   settings: { ready: 'Save settings' },
   'setup-check': { action: 'Check my setup', ready: '1 thing to fix' },
+  'incident-clock': { action: 'Report a serious incident', ready: 'Practice run, the duty applies from 2 Dec 2027.' },
   'jira-coverage': { action: 'Find unchecked work items', ready: 'About 12 more matches in Jira' },
 };
 
