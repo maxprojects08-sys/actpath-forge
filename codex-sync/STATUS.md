@@ -984,3 +984,10 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - PR #145 updated to 709edb0 after T86 and T26; both their resolver behavior and current measured evidence are preserved.
 - All 578 Forge tests passed with the loopback API and local-engine bundle, zero failures or skips. This includes all 45 Rovo conversations. UI types and generated evidence checks passed.
 - CI running on 709edb0.
+
+## S-112 · 2026-12-16T20:04Z · [max2] · task T79 · pr-opened
+- account: max2
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/147
+- branch: codex/max2-T79 at b9444bb.
+- 574 Forge tests passed, zero failures or skips; UI types passed. The Git snapshot reproduces all 138 merged PR entries. The issue templates and local links validate.
+- next: check T84 against the manifest restriction, then T69 if blocked.
