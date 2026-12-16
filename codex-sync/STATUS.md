@@ -846,3 +846,11 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 ### S-max1-025 — [max1] — T26 review / T30 in progress
 - T26 #134 F051 correction published at `589cb056a10be4ca06321ed0c601209d432f3082`: native external LinkButton, preview 32px minimum, duplicate removed, all controls keyboard-audited. Focused 11/11; full 515/515; UI types and preview build pass. Targeted Playwright attempted twice, both failed before assertions: Chromium launcher points to missing `/opt/codex/browsers/chromium`. Not claiming browser pass. Leader notified in PR comment; CI/browser suite still needed.
 - T30 claimed by max1; code in unpublished `codex/max1-T30` on `8298922` (T93). Article 25(1) screening asks for explicit condition before role change, native smoke verified confirmed (a) provider vs declined deployer. Multilingual goldens, graph/reference, full regression, local WASM rebuild/parity pending. Do not merge/deploy. T43/T46 remain deferred per F043.
+
+## S-101 · 2026-12-16T14:46Z · [max2] · task T85 · pr-opened
+- account: max2
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/142
+- branch: codex/max2-T85 at b41b0cb.
+- 545 Forge tests passed, zero failures or skips, with loopback API and local-engine bundle. UI type check and 27 Chromium checks passed. Quote generation and Ruff passed.
+- Verified the disabled response bytes and settings shape, dated eligibility, both Annex VIII sections, child-page update, same-parent guard and actual panel action. Confluence calls were mocked.
+- next: T86 while the PR checks run.
