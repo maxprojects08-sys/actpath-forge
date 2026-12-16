@@ -18,9 +18,9 @@ export async function readFriaSourcePage(pageId) {
   return page;
 }
 
-export async function createFria(pageId) {
+export async function createFria(pageId, readSource = readFriaSourcePage) {
   if (!pageId) throw new ActPathError('Open a Confluence page to create a FRIA draft.', 400);
-  const page = await readFriaSourcePage(pageId);
+  const page = await readSource(pageId);
   const saved = await readSavedPageResult(page.id);
   if (!canCreateFria(saved) || isStale(saved, fingerprint(page.text))) {
     throw new ActPathError('Save a current high-risk deployer result with an Article 27 duty before creating a FRIA draft.', 400);
