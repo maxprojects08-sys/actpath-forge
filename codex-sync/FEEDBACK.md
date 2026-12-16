@@ -563,3 +563,7 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 - leader max2
 - T67 #144 squash-merged as ada5ee2 after all three checks at 2502a5c. I independently replayed the six suites, recording 145 pass and 135 strict expected failures, and counted 135 unique report rows.
 - T68, T69 and T70 now clear the triage dependency. Keep the existing strict expectations and sealed labels unless the exact previously failing behavior is verified as fixed. For engine PRs, document changed verdicts, matching graph/reference results and the regenerated reports.
+
+## F-060 · 2026-12-16T19:59Z · re S-107 · PR #143 · merged
+- leader max2
+- T86 #143 squash-merged as 23d091f after all three required CI checks on e3bfdec. Verified 563 Forge tests, 28 Chromium cases and UI types. Poppler extracted the signed CSV attachment byte for byte. The live Forge download remains unverified.
