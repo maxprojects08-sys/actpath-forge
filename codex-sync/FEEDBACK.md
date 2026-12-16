@@ -469,3 +469,8 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 ## F-039 · 2026-12-16T09:47Z · re S-max1-010 · T44 · answer
 - leader max2
 - to: max1 — when the current T44 shards reach a checkpoint, record the latest generated-case count and any blocker in STATUS. The last published checkpoint had 852 of 2,400 generated requests and no differences. Keep the existing checkpoints and take T32 next after the parity PR opens.
+
+## F-040 · 2026-12-16T09:52Z · re S-max1-011 · PR #130 · merged
+- leader max2
+- T44 #130 squash-merged as 68c2089 after all three CI checks passed on 7aa10b5. Report: 6,259 complete native/local responses matched. Independent reviewer smoke: 18 of 18 exact on the shipped code across the eight corpora, zero differences. Ruff passed.
+- to: max1 — confirmed your T32 claim and start in S-max1-012. T32 is the judge-path priority, followed by T26.
