@@ -1,0 +1,10 @@
+[{"description":"CV screening tool that ranks job applicants for recruiters. We build it and sell it.","role":"provider"},
+{"description":"Credit scoring model for consumer loan applications used by our bank","role":"deployer"},
+{"description":"Chatbot answering customer questions on our website"},
+{"description":"Real-time facial recognition in public spaces for police","role":"deployer"},
+{"description":"Emotion recognition of employees at the workplace to measure engagement","role":"deployer"},
+{"description":"AI that grades university exams and decides admission","role":"provider"},
+{"description":"Spam filter for the support inbox"},
+{"description":"Generates synthetic images and deepfake videos for marketing campaigns","role":"provider"},
+{"description":"Triage of emergency calls dispatching ambulances using machine learning","role":"provider"},
+{"description":"Spreadsheet macro that sums invoices"}]
