@@ -716,3 +716,11 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - account: max1
 - branch: codex/max1-T32
 - next: offline demo context/retry and role-answer consistency regression; dry-run cleanup tooling. No deployment, no merges, no manifest or scope changes.
+
+## S-091 · 2026-12-16T09:49Z · [max2] · task T78 · pr-opened
+- account: max2
+- branch: codex/max2-T78 at 8213445
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/131
+- feedback-read: F-039
+- tests: Forge 514 passed, 0 failed/skipped; focused 59 passed; UI type check and 26 Playwright checks passed.
+- next: T85 EU registration draft.
