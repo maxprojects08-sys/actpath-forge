@@ -6,6 +6,7 @@ import { asUserJira, listClassified, readIssue, readSavedResult, saveResult, wri
 import { panelClassifyWithGraph, panelGraphContext, panelPublishFinding, panelWithdrawFinding } from './twg/index.js';
 import { graphForPanel, panelIssueText } from './twg/panel-context.js';
 import { readPage } from './confluence.js';
+import { incidentState, incidentSubmit } from './incident.js';
 import { mentionsAiSystem, saysNoAi, screeningNotices } from './screening.js';
 import { bylineProperties, listClassifiedPages, readSavedPageResult, savePageResult } from './confluenceSave.js';
 import { createSampleData, resetSampleData, sampleProjects } from './sample.js';
@@ -52,7 +53,7 @@ function panelFailure(error, action = 'check') {
   // The user has not granted the app access yet: let the error through, so Atlassian shows its "Allow access" prompt.
   if (needsConsent(error)) throw error;
   const code = error instanceof ActPathError ? error.code : 'unknown';
-  const nonRetryable = ['fria_page', 'registration_page', 'registration_disabled'];
+  const nonRetryable = ['fria_page', 'incident_item', 'registration_page', 'registration_disabled'];
   const out = { ok: false, ...failure(error), code, retryable: !nonRetryable.includes(code) && (ERROR_CODES[code]?.retryable ?? true) };
   if (code === 'unknown' && action === 'save') out.error = 'Something went wrong while saving the result. Nothing may have been saved. Try again in a moment.';
   return out;
@@ -189,6 +190,8 @@ const Resolver = /** @type {any} */ (resolverModule).default?.default ?? /** @ty
 const uiResolver = new Resolver();
 
 uiResolver.define('warmUp', async () => ({ ok: await warmUp() }));
+uiResolver.define('incidentState', async (req) => { try { return await incidentState(req); } catch (error) { return panelFailure(error); } });
+uiResolver.define('incidentSubmit', async (req) => { try { return await incidentSubmit(req); } catch (error) { return panelFailure(error, 'save'); } });
 uiResolver.define('tourState', async ({ context }) => tourState(context?.accountId));
 uiResolver.define('dismissTour', async ({ context }) => dismissTour(context?.accountId));
 uiResolver.define('restartTour', async ({ context }) => restartTour(context?.accountId));

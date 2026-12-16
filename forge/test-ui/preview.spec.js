@@ -24,7 +24,11 @@ for (const name of states) {
     const elements = await Promise.all(targets.map((target) => target.elementHandle()));
     await page.evaluate(() => document.activeElement?.blur());
     const visited = new Set();
-    const tabLimit = await page.locator('button, input, select, textarea, a[href], [tabindex], [contenteditable]').count() + 1;
+    // A native date input exposes multiple keyboard stops (day, month, year and
+    // calendar indicator) while counting as one DOM node. Give each date field
+    // room for those stops; the assertion below still requires every target.
+    const dateFields = await page.locator('input[type="date"]:enabled:visible').count();
+    const tabLimit = await page.locator('button, input, select, textarea, a[href], [tabindex], [contenteditable]').count() + 1 + 4 * dateFields;
     for (let step = 0; step < tabLimit && visited.size < targets.length; step++) {
       await page.keyboard.press('Tab');
       for (const [index, element] of elements.entries()) {
