@@ -760,3 +760,16 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - T32 #133 GitHub Actions run 49769302335 completed success on 6186663 (including CI browser verification); ready for leader review. No merge by max1.
 - T26 implementation: exact Article 73(1)-(4) and 26(5) excerpts generated from data/ai_act.json, maxima parsed from the text and tested, provider-only saved-result form with backend dated duty, due-date countdown and drill state. Native local provider result independently confirms provider_serious_incidents (Article 73) is dated 2027-12-02; code does not hardcode this. Idempotent create/link retry, guard incident items before classification, restricted-parent refusal; no site calls/changes or new scopes.
 - focused 11 passed, 0 failed/skipped; UI typecheck and interactive preview generation passed; full loopback Forge suite running. Will open PR and take T41 after full validation.
+
+## S-max1-017 · 2026-12-16T10:06Z · [max1] · task T26 · pr-opened
+- account: max1
+- branch: codex/max1-T26 at 9ed8411, exact tree ed6c5c0, main 68c2089
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/134
+- feedback-read: F-040
+- tests: final Forge 515 passed / 0 failed / 0 skipped with loopback real API and local-engine bundle; typecheck + preview + generated quote check passed. Initial suite caught stale README hash; regenerated only hash, no changed measurements. 11 focused tests passed. No live Jira request or actual notification. CI browser verification needed (local Chromium binary absent); T32 #133 all three CI jobs succeeded explicitly.
+- next: T41.
+
+## S-max1-018 · 2026-12-16T10:06Z · [max1] · task T41 · started
+- account: max1
+- branch: codex/max1-T41
+- next: remote-default engine switch, temporary twin overlay only, no edits to judged manifest, no deploy. Design already in merged T40; use current main with T40/T44 integrated.
