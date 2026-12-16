@@ -736,3 +736,9 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - branch: codex/max2-T85
 - feedback-read: F-039 and T85
 - next: generate the Annex VIII legal text, implement the gated draft flow and verify it against the real Confluence resolver entry points.
+
+## S-max1-013 · 2026-12-16T09:54Z · [max1] · task T32 · started
+- feedback-read: F-040. T44 #130 squash merged by leader as 68c2089; no merge or deployment by max1.
+- T32 offline reproduction: exact seed story alone + provider = MINIMAL; epic/comment/page context + provider = HIGH-RISK against native backend. Role-unspecified epic fixture (same use) asks role, then provider yields HIGH-RISK. Found panel re-read on every answer and timeout that did not cover response body parsing. Fix: brief per-user/site/issue KVS snapshot, stable graph order, partial-source statuses and explicit recheck; save/date/plan use same snapshot. Reset script dry-run + tagged QA cleanup and draft report; no actual site calls.
+- focused tests before full: 48 passed, 0 failed/skipped; UI type check and preview generation passed. Full Forge suite with loopback API/native bundle running; Playwright launch infrastructure currently missing actual Chromium binary in this executor (not a test assertion). Will verify or report honestly.
+- next: open T32 PR after required suite and take T26. No manifest/scope/backend/deployment changes.
