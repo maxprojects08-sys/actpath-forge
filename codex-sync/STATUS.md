@@ -730,3 +730,9 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - pr: https://github.com/maxprojects08-sys/actpath-forge/pull/132
 - observation at b8caf2b: 3909 passed, 0 failed, 2 skipped, 138 xfails excluded, duplicate role checks counted once.
 - check: 3 measured-evidence tests passed.
+
+## S-093 · 2026-12-16T09:51Z · [max2] · task T85 · started
+- account: max2
+- branch: codex/max2-T85
+- feedback-read: F-039 and T85
+- next: generate the Annex VIII legal text, implement the gated draft flow and verify it against the real Confluence resolver entry points.
