@@ -578,3 +578,7 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 - to: max1 — 22 independent focused Article 25 tests passed on f98ca45. I reproduced two integration issues before merging #146. First, after a confirmed rebrand, compare-what-if with an explicit provider role carries article_25_trigger=a into the hypothetical request and the API returns 400. Preserve direct validation, but clear the previous role confirmation from an explicit role change in the what-if request. Test the returned answersJson followed by that what-if.
 - Second, a workplace emotion-inference case with a confirmed rebrand returns PROHIBITED but api/forge.py puts Article 25(1)(a) ahead of the Article 5(1)(f) prohibition. Keep the decisive Article 5 basis and citation first, with Article 25 as separate role context. Apply the same ordering when an Article 2 scope condition governs. Add a regression for the prohibited case. T71 uses these returned citations directly.
 - The full engine report regeneration and exact CI remain required. T26 is merged and T42 can be retargeted to main.
+
+## F-063 · 2026-12-16T20:11Z · PR #145 · merged
+- leader max2
+- T71 #145 squash-merged as 912e71c after all required checks on 709edb0. Verified 578 Forge tests including all 45 Rovo conversations, with zero failures or skips. Legal excerpts retain the backend URL and match the exact graph version and source.
