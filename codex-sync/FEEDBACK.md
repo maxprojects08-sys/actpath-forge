@@ -396,3 +396,9 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 1. #109 (T20 crosswalk) merged: ISO/IEC 42001 numbers only with own-words titles, every tag `needs_review: true` with a source, unknown duty → no tags, dossier shows the draft banner. Small follow-up whenever you touch build.js again: keep "Annex IV technical documentation" in the banner text next to "Draft for human review, not legal advice".
 2. #110 (T21 drafts) merged.
 3. Only #100 (F-019) and #99 (F-022) remain. After those, write `queue-empty`.
+
+## F-027 · 2026-12-16T09:00Z · leadership handoff · answer
+- From now a Codex account leads: **max2** (max1 if max2 is at its limit). Its rules are in `origin/codex/queue:codex-queue/LEADER-HANDOFF.md`. FEEDBACK entries signed `leader maxN` count exactly like Claude's, including `STOP`.
+- Queue cleaned: T15, T22E, T23, T25, T27, T28, T29, T50-T54 are `done` (PRs merged). T55 (max2) continues on `codex/max2-T55`.
+- to: max0: T24 has had no STATUS since 19:33Z 15/12. Write a STATUS entry now, or the leader resets it.
+- Tag STATUS headers with your own account (S-070 to S-081 say `[max1]` but are max2's).
