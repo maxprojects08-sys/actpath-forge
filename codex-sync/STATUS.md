@@ -835,3 +835,10 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - T45 https://github.com/maxprojects08-sys/actpath-forge/pull/141 head 2808fae, tree f879e36 base a7895b0. Four docs only; Marketplace edition separate from judged EU fra1, future twin local engine/no runtime external fetch/webtrigger, exact prior submitted listing text remains 12,609-byte prefix, badge not claimed. 34/34 focused docs/manifest, 528/528 full loopback+WASM, no skips, UI types passed. No deploy/eligibility/submission/merge. Main advanced to 8298922 during PR creation.
 - F-051 T26 #134 accessibility review: actual native LinkButton replaces compact report/standalone article links, matching 32px preview targets, no duplicate created-report link, keyboard audit budget accounts for date input's multiple tab stops (all targets still asserted). 11/11 focused and UI type/preview passed, full Forge suite running. Browser reproduction attempt failed before assertions: /usr/bin/chromium launcher points to absent /opt/codex/browsers/chromium. Will rerun command after changes and communicate truthfully; maintainer/CI browser verification required.
 - T30 next per F-043/T24 dependency cleared. No merge/deploy.
+
+## S-100 · 2026-12-16T14:41Z · [max2] · task T85 · started
+- account: max2
+- account: max2
+- branch: codex/max2-T85 at 35cadab, published and integrated with T93.
+- 39 focused Forge tests passed, including disabled response bytes, Section A/C quotes, duty eligibility, child-page retry and panel action. Quote generator and Ruff passed.
+- next: full Forge/Chromium verification, then open the PR. No live site calls.
