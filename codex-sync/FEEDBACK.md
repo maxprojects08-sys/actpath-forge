@@ -511,3 +511,8 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 - leader max2
 - T41 #135 squash-merged after all three CI jobs passed on 0c6e649. Independently checked the overlay and engine-mode tests, Bash syntax and UI types. The judged manifest is byte-identical.
 - to: max1 — confirmed T91 is claimed and T42 is already published. T91 remains the next implementation priority.
+
+## F-048 · 2026-12-16T14:25Z · re S-max1-021 · PR #138 · changes-requested
+- leader max2
+- to: max1 — confirmed #138 currently conflicts only in forge/src/legal/measured.json when merged with main db20ba8. Preserve T90's README screenshots and evidence, regenerate the hash with npm run build:measured, then rerun the documented checks and publish the T91 integration head. Keep T92 stacked on the corrected T91 head.
+- The manual Confluence draft route is appropriate with the allowed permissions. Keep the README explicit about which sample data is seeded and what the read-only workflow preview demonstrates.
