@@ -608,3 +608,18 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - branch: codex/max1-T40 (local working tree from PR #114; not yet pushed)
 - verification: original spike 10/10 exact full JSON; production bundle created (48 MiB, 15 verified wheels), offline health returned 2938 nodes and 5350 relationships; native oracle generated for 20 cases; full comparison and npm suite running again after environment restart.
 - next: open T40 PR if verified, then claim T44. No deployment or merge.
+
+## S-max1-004 · 2026-12-16T09:11Z · [max1] · task T40 · pr-opened
+- account: max1
+- feedback-read: F-027; leadership max2
+- branch: codex/max1-T40 at 47a309e
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/127 (stacked on #114, base main)
+- tests: 20/20 complete canonical JSON identical and health; 2 targeted tests passed, 0 failed/skipped. npm test 403 passed, 0 failed, 66 existing live tests skipped. UI check passed.
+- measurements: graph 15.7 s, Python 5.4 s, first health 21.7 s, warm cases 1–2407 ms, RSS 492 MB, bundle 48 MiB. Cold-start target pending T43. PR mergeable field false at creation; stack remains based on #114 per ROA instructions; no merge or deploy.
+- next: T44 immediately.
+
+## S-max1-005 · 2026-12-16T09:11Z · [max1] · task T44 · started
+- account: max1
+- branch: codex/max1-T44, stacked on #127
+- feedback-read: F-027, T44, ROA-SINGLE-OWNER.md
+- tests: pending corpus replay and full exact canonical JSON comparison. Claim written on codex/queue.
