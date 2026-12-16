@@ -19,6 +19,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from actpath.api_models import AuditProfilePayload
+from actpath.article25 import QUESTION_ID, article25_options, role_after_article25
 from actpath.presentation import official_article_url
 from actpath.intake import apply_intent_matcher, needs_one_more_fact, suggest_analysis_facts
 
@@ -397,6 +398,8 @@ def _question(missing: dict[str, Any], facts: dict[str, Any]) -> dict[str, Any]:
     options: list[dict[str, Any]]
     if missing["id"] == "annex_i_product":
         options = ANNEX_I_OPTIONS
+    elif missing["id"] == QUESTION_ID:
+        options = article25_options(facts.get("article_25_signals", []))
     elif missing["id"] == "role":
         options = ROLE_OPTIONS
     elif missing["id"] == "human_final_decision":
@@ -414,14 +417,22 @@ def build_profile(request: ForgeClassifyRequest, facts: dict[str, Any],
                   rule_points: set[str] | None = None) -> tuple[AuditProfilePayload, dict[str, Any]]:
     """Turn intake facts plus the caller's answers into a screening profile."""
     answers = dict(request.answers)
-    unknown = sorted(set(answers) - set(ANSWERABLE_FACTS) - {"role", "annex_iii_points"})
+    unknown = sorted(set(answers) - set(ANSWERABLE_FACTS) - {"role", "annex_iii_points", QUESTION_ID})
     if unknown:
         raise ValueError(f"Unknown answer keys: {', '.join(unknown)}.")
     role = request.role or answers.pop("role", None)
+    answers.pop("role", None)
+    confirmation = answers.pop(QUESTION_ID, None)
     if role is None and facts.get("role") and not facts.get("role_unclear") and _sure(facts, "role"):
         role = facts["role"]
     if role not in (None, "provider", "deployer"):
         raise ValueError("role must be 'provider' or 'deployer'.")
+    signals = facts.get("article_25_signals", [])
+    if confirmation is not None and confirmation not in ("a", "b", "c", "none"):
+        raise ValueError("Article 25(1) answer must be a, b, c or none.")
+    if confirmation in ("a", "b", "c") and (role != "deployer" or confirmation not in signals):
+        raise ValueError("Confirm an Article 25(1) condition offered for this description and deployer role.")
+    role = role_after_article25(role, confirmation)
     points = request.annex_iii_points if request.annex_iii_points is not None else answers.pop("annex_iii_points", None)
     answers.pop("annex_iii_points", None)
     area_unclear = False
@@ -471,6 +482,8 @@ def build_profile(request: ForgeClassifyRequest, facts: dict[str, Any],
         "human_final_decision": payload.human_final_decision,
         "human_decision_unclear": bool(payload.exception_task_codes and payload.human_final_decision is None),
         "area_unclear": payload.area_unclear,
+        "article_25_signals": signals,
+        QUESTION_ID: confirmation,
     }
     return payload, screen_facts
 
@@ -744,7 +757,9 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
                        "understood": _understood(facts)},
             "question": _question(missing, facts),
             "verdict": None, "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None, "deadlines": [], "omnibus_changes": 0,
-            "candidate_uses": _candidate_uses(facts), "citations": [], "provenance": None,
+            "candidate_uses": _candidate_uses(facts),
+            "citations": [{"article": "Article 25(1)", "eurlex_url": official_article_url("Article 25")}]
+                         if missing["id"] == QUESTION_ID else [], "provenance": None,
             "disclaimer": DISCLAIMER, "web_app_url": WEB_APP_URL,
         }
 
@@ -762,6 +777,28 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
             point_titles[str(item["code"])] = {"title": str(item["title"]), "area": str(item["area"] or "")}
     limit = None if request.all_duties else MAX_DUTIES
     result = section_b(compact(screen, payload, facts, point_titles, limit), text)
+    confirmation = screen_facts.get(QUESTION_ID)
+    if confirmation in ("a", "b", "c"):
+        with read_connection(database) as connection:
+            rows = connection.execute(
+                "MATCH (n:LegalNode) WHERE n.id = $id RETURN n.summary AS text, n.source_url AS url",
+                {"id": f"text_art_25_point_{confirmation}_par_1"},
+            ).fetchall()
+        if len(rows) != 1 or not dict(rows[0]).get("text") or not dict(rows[0]).get("url"):
+            raise ValueError("The cited Article 25(1) point is unavailable in the legal graph.")
+        source = dict(rows[0])
+        article = f"Article 25(1)({confirmation})"
+        verdict = result["verdict"]
+        if verdict:
+            qualified = ("You confirmed the Article 25(1) condition; the system is screened as a provider: "
+                         if verdict["label"] == "HIGH-RISK" else
+                         "You confirmed an Article 25(1) condition, but this screening did not return high-risk. "
+                         "Verify that the statutory high-risk condition is met before relying on provider status: ")
+            verdict["why"] += f' {qualified}{article}: “{source["text"]}”'
+            verdict["legal_basis"] = [article, *[item for item in verdict["legal_basis"] if item != article]][:8]
+            result["citations"] = [{"article": article, "eurlex_url": source["url"]},
+                                   *[item for item in result["citations"] if item["article"] != article]][:12]
+            result["provenance"]["cypher_queries"] += 1
     guide = article_6_3_guide(result, payload)
     if guide is not None:
         with read_connection(database) as connection:
