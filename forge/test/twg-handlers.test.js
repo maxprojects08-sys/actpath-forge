@@ -328,6 +328,30 @@ test('snapshot rejects cross-user/site/issue, edited or expired context without 
   assert.equal(reads, 1);
 });
 
+test('a fresh check keeps retrieved linked text if snapshot storage fails; an existing unavailable token requires recheck', async () => {
+  const who = { accountId: 'account-a', cloudId: CLOUD, siteUrl: SITE };
+  const issue = { key: demo.story.key, text: demo.story.description, parentKey: demo.epic.key, id: '33511' };
+  const enriched = { description: 'Exact linked text despite storage failure', graphContext: { sources: [], used: [], summary: 'none' } };
+  let reads = 0;
+  let writes = 0;
+  const options = {
+    gather: async () => { reads++; return enriched; },
+    store: {
+      get: async () => { throw new Error('Storage unavailable'); },
+      set: async () => { writes++; throw new Error('Storage unavailable'); },
+    },
+  };
+  const fresh = await panelIssueText(issue, who, {}, options);
+  assert.deepEqual(fresh, enriched);
+  assert.equal(fresh.graphSnapshot, undefined);
+  assert.equal(reads, 1);
+  assert.equal(writes, 1);
+  await assert.rejects(panelIssueText(issue, who, { graphSnapshot: '00000000-0000-0000-0000-000000000000' }, options),
+    { code: 'context_expired', status: 409 });
+  assert.equal(reads, 1, 'never silently replace existing context');
+  assert.equal(writes, 1);
+});
+
 test('demo role answer reuses exact graph text when the epic and page drop on the next read', async () => {
   const original = process.env.TWG_QUERY_KEY_LINKED_PAGES;
   process.env.TWG_QUERY_KEY_LINKED_PAGES = 'fixture-query-key';

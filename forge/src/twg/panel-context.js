@@ -21,7 +21,8 @@ export async function panelIssueText(issue, context, payload, { store = kvs, gat
   const token = payload?.graphSnapshot;
   if (token !== undefined && token !== null) {
     if (!who || typeof token !== 'string' || !tokenPattern.test(token)) throw expired();
-    const entry = await store.get(prefix + token);
+    let entry;
+    try { entry = await store.get(prefix + token); } catch { throw expired(); }
     if (!entry || entry.expires <= now() || JSON.stringify(entry.owner) !== JSON.stringify(who) || entry.issueHash !== issueHash(issue)) throw expired();
     return { ...entry.enriched, graphSnapshot: token };
   }
@@ -29,10 +30,16 @@ export async function panelIssueText(issue, context, payload, { store = kvs, gat
   // A real Jira panel has accountId and cloudId. Legacy/non-panel callers cannot mint a transferable snapshot.
   if (!who) return enriched;
   const graphSnapshot = randomUUID();
-  await store.set(prefix + graphSnapshot, {
-    owner: who, issueHash: issueHash(issue), expires: now() + SNAPSHOT_TTL_MINUTES * 60_000, enriched,
-  }, { ttl: { value: SNAPSHOT_TTL_MINUTES, unit: 'MINUTES' } });
-  return { ...enriched, graphSnapshot };
+  try {
+    await store.set(prefix + graphSnapshot, {
+      owner: who, issueHash: issueHash(issue), expires: now() + SNAPSHOT_TTL_MINUTES * 60_000, enriched,
+    }, { ttl: { value: SNAPSHOT_TTL_MINUTES, unit: 'MINUTES' } });
+    return { ...enriched, graphSnapshot };
+  } catch {
+    // The graph read succeeded. Do not lose that evidence just because the
+    // short-lived snapshot could not be written. Never return an unusable token.
+    return enriched;
+  }
 }
 
 /** The graph strip must render the context actually used, even when every query failed. */
