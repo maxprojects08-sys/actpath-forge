@@ -37,6 +37,13 @@ export function ReviewBox({ refreshKey, invoke = bridgeInvoke }) {
 
   const { status, review: record, problem, gated, progress } = state;
   const reviewed = status.state === 'reviewed';
+  const gatePreview = state.gatePreview?.result === false ? (
+    <Stack space="space.075">
+      <Text weight="medium">Review gate preview: Done would be blocked</Text>
+      <Text>{state.gatePreview.errorMessage}</Text>
+      <Text size="small">This is the review rule's result, not a workflow transition. Blocking Done in Jira requires the ActPath validator on that transition.</Text>
+    </Stack>
+  ) : null;
   const button = (
     <Box>
       <Button appearance={gated ? 'primary' : 'default'} isDisabled={busy || Boolean(problem)} onClick={review}>
@@ -58,6 +65,7 @@ export function ReviewBox({ refreshKey, invoke = bridgeInvoke }) {
               ? 'Independent review: the reviewer neither reported this work item nor saved the result.'
               : 'Self-review: allowed by this site’s ActPath settings, without separation of duties.'}
           </Text>
+          {gatePreview}
         </Stack>
       </SectionMessage>
     );
@@ -75,6 +83,7 @@ export function ReviewBox({ refreshKey, invoke = bridgeInvoke }) {
             ? 'This result is a screening. Someone who did not report this work item checks it against the cited articles; until then, a workflow with the ActPath gate keeps it from moving on.'
             : 'Record that a person checked this result against the cited articles.'}
         </Text>
+        {gatePreview}
         {problem ? <Text color="color.text.subtle">{problem.message}</Text> : null}
         {error ? <Text color="color.text.danger">{error}</Text> : null}
         {button}

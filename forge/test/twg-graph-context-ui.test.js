@@ -79,11 +79,15 @@ test('publishes with the current answers, then can withdraw', async () => {
 test('explains a missing connector and other refusals', async () => {
   const notConnected = await render({ graphContext: CONTEXT, publishFinding: { status: 'ok', publication: { published: false, reason: 'not_connected' } } });
   await notConnected.click('Publish to Teamwork Graph');
-  assert.match(notConnected.text(), /An admin has not connected the ActPath findings connector/);
+  assert.match(notConnected.text(), /An org admin has not connected the ActPath findings connector/);
 
-  const refused = await render({ graphContext: CONTEXT, publishFinding: { status: 'error', error: 'Only a project admin can publish or withdraw this work item\'s finding in Teamwork Graph.' } });
+  const refused = await render({ graphContext: CONTEXT, publishFinding: { status: 'error', code: 'graph_project_admin_required', error: 'Only a project admin can publish or withdraw this work item\'s finding in Teamwork Graph.' } });
   await refused.click('Publish to Teamwork Graph');
-  assert.match(refused.text(), /Only a project admin/);
+  assert.match(refused.text(), /A project admin can publish/);
+  assert.match(refused.text(), /You can still use the check/);
+  const contextual = await render({ graphContext: CONTEXT, publishFinding: { status: 'ok', publication: { published: false, reason: 'not_connected' } } }, { inCheck: true });
+  await contextual.click('Publish to Teamwork Graph');
+  assert.match(contextual.text(), /The check above already used Teamwork Graph context/);
 });
 
 test('hides the publish button when the panel has no result to publish', async () => {

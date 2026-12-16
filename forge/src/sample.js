@@ -1,11 +1,64 @@
-// "Try with sample data" on the AI Act register: creates example work items in a project the user picks, as
+// "Start here" on the AI Act register: creates example work items in a project the user picks, as
 // the user, so a first-time evaluator sees ActPath work without writing descriptions. Running it twice reuses the
 // work items it made before (found by their label and summary). Nothing is created without the user's click.
+import { randomUUID } from 'node:crypto';
+import { kvs } from '@forge/kvs';
 import api, { route } from '@forge/api';
 import { ActPathError } from './actpath.js';
 
 export const SAMPLE_LABEL = 'actpath-sample';
 const PROJECT_KEY = /^[A-Z][A-Z0-9_]{0,9}$/;
+
+const ledgerKey = (project, role) => `judge-sample:v1:jira:${project}:${role}`;
+const lockKey = (project) => `judge-sample:v1:lock:${project}`;
+const markerPattern = /^actpath-attempt-[0-9a-f-]{36}$/;
+const uncertainCreate = () => new ActPathError(
+  'Jira has not confirmed an earlier sample creation yet. Retry Start here once it is visible; no duplicate will be created while its outcome is uncertain.', 503,
+);
+
+function validProject(projectKey) {
+  const project = String(projectKey ?? '').trim().toUpperCase();
+  if (!PROJECT_KEY.test(project)) throw new ActPathError('Choose a Jira project for the sample work items.', 400);
+  return project;
+}
+
+async function withSampleLock(project, run) {
+  const key = lockKey(project);
+  const token = randomUUID();
+  try {
+    // A Forge invocation is limited to 25 s. Nominal TTL is one minute, but
+    // Forge may remove expired KVS records asynchronously. Fail closed if a
+    // prior invocation was interrupted; never start creation/reset without the lock.
+    await kvs.set(key, token, { keyPolicy: 'FAIL_IF_EXISTS', ttl: { value: 1, unit: 'MINUTES' } });
+  } catch {
+    throw new ActPathError('Another sample operation is running, or storage is unavailable. Try again shortly.', 503);
+  }
+  try { return await run(); }
+  finally {
+    try { if (await kvs.get(key) === token) await kvs.delete(key); } catch { /* TTL will eventually clean up the lock */ }
+  }
+}
+
+const jiraRequest = (path, init = {}) => api.asUser().requestJira(path, {
+  ...init, headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...(init.headers ?? {}) },
+});
+
+function matchesOwnedIssue(issue, record, project, role) {
+  return String(issue?.id) === String(record?.id)
+    && issue.fields?.project?.key === project
+    && issue.fields?.summary === SAMPLE[role].summary
+    && (issue.fields?.labels ?? []).includes(SAMPLE_LABEL)
+    && (!record.marker || (issue.fields?.labels ?? []).includes(record.marker));
+}
+
+async function readOwnedIssue(record, project, role, jira = jiraRequest) {
+  if (!record?.id || !/^\d+$/.test(String(record.id))) return null;
+  const response = await jira(route`/rest/api/3/issue/${record.id}?fields=project,summary,labels,subtasks`);
+  if (response.status === 404 || response.status === 403 || response.status === 401) return null;
+  const issue = await body(response, 'read an earlier sample');
+  return matchesOwnedIssue(issue, record, project, role) ? issue : null;
+}
+
 
 /**
  * The sample set. The epic and the task are saved straight away so the register has rows; the story is left for the
@@ -25,7 +78,7 @@ export const SAMPLE = {
   },
   task: {
     summary: 'Customer support chatbot',
-    description: 'We build a chatbot for our website. It answers customer questions about orders and returns.',
+    description: 'Chatbot answering customer questions on our website',
     save: true,
   },
   workplaceEmotion: {
@@ -93,42 +146,91 @@ export function pickTypes(issueTypes) {
  * Returns the work items with what happened to each.
  */
 export async function createSampleData(projectKey, { classifyAndSave }) {
-  const project = String(projectKey ?? '').trim().toUpperCase();
-  if (!PROJECT_KEY.test(project)) throw new ActPathError('Choose a Jira project for the sample work items.', 400);
-  const jira = (path, init = {}) => api.asUser().requestJira(path, {
-    ...init, headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...(init.headers ?? {}) },
-  });
+  const project = validProject(projectKey);
+  return withSampleLock(project, () => createInProject(project, classifyAndSave));
+}
 
+async function createInProject(project, classifyAndSave) {
+  const jira = jiraRequest;
   const meta = await body(await jira(route`/rest/api/3/issue/createmeta/${project}/issuetypes`), `read the work types of ${project}`);
   const types = pickTypes(meta?.issueTypes ?? meta?.values);
   if (!types.story) throw new ActPathError(`${project} has no standard work type to create the samples with.`, 400);
 
-  const findOrCreate = async (item, type, extra = {}) => {
+  const findOrCreate = async (role, type, extra = {}) => {
+    const item = SAMPLE[role];
+    const ledger = ledgerKey(project, role);
+    const record = await kvs.get(ledger);
+    if (record?.pending) {
+      // Only a unique attempt marker that was durably stored before POST can
+      // recover an uncertain creation. A missing JQL hit may be indexing lag.
+      if (!markerPattern.test(record.pending)) throw uncertainCreate();
+      const jql = `project = "${project}" AND labels = "${record.pending}"`;
+      const found = await body(await jira(route`/rest/api/3/search/jql?jql=${jql}&fields=project,summary,labels&maxResults=2`), 'confirm an earlier sample creation');
+      if (found?.issues?.length !== 1 || found.nextPageToken || found.isLast === false) throw uncertainCreate();
+      const hit = found.issues[0];
+      const confirmed = { id: String(hit.id), marker: record.pending };
+      const existing = await readOwnedIssue(confirmed, project, role, jira);
+      if (!existing) throw uncertainCreate();
+      try { await kvs.set(ledger, confirmed); } catch { throw uncertainCreate(); }
+      return { key: existing.key, created: false, owned: true };
+    }
+    if (record) {
+      // The exact issue ID recorded at creation avoids duplicates during JQL
+      // indexing delay and never adopts another issue with a similar label.
+      const existing = await readOwnedIssue(record, project, role, jira);
+      if (existing) return { key: existing.key, created: false, owned: true };
+      throw new ActPathError('An earlier sample is no longer visible or its sample label/title or creation marker changed. Leave it untouched and choose another project, or ask a project admin to check it.', 400);
+    }
     const jql = `project = "${project}" AND labels = ${SAMPLE_LABEL} AND summary ~ "\\"${item.summary}\\""`;
     const found = await body(await jira(route`/rest/api/3/search/jql?jql=${jql}&fields=summary&maxResults=10`), 'search for earlier samples');
     const hit = (found?.issues ?? []).find((i) => i.fields?.summary === item.summary);
-    if (hit) return { key: hit.key, created: false };
-    const fields = { project: { key: project }, summary: item.summary, labels: [SAMPLE_LABEL], issuetype: { id: type.id }, description: adf(item.description), ...extra };
-    const made = await body(await jira(route`/rest/api/3/issue`, { method: 'POST', body: JSON.stringify({ fields }) }), `create "${item.summary}"`);
-    return { key: made.key, created: true };
+    if (hit) return { key: hit.key, created: false, owned: false };
+    const marker = 'actpath-attempt-' + randomUUID();
+    // Never submit a create unless its recovery marker has been stored first.
+    // If even this write has an uncertain outcome, the next call fails closed.
+    try { await kvs.set(ledger, { pending: marker }, { keyPolicy: 'FAIL_IF_EXISTS' }); }
+    catch { throw uncertainCreate(); }
+    const fields = { project: { key: project }, summary: item.summary, labels: [SAMPLE_LABEL, marker], issuetype: { id: type.id }, description: adf(item.description), ...extra };
+    let response;
+    try { response = await jira(route`/rest/api/3/issue`, { method: 'POST', body: JSON.stringify({ fields }) }); }
+    catch { throw uncertainCreate(); }
+    // A definite validation/permission refusal did not create an issue.
+    // The existing story-without-parent fallback may run only after this cleanup.
+    if ([400, 401, 403].includes(response.status)) {
+      try { await kvs.delete(ledger); } catch { throw uncertainCreate(); }
+      await body(response, `create "${item.summary}"`);
+    }
+    let made;
+    try { made = await body(response, `create "${item.summary}"`); } catch { throw uncertainCreate(); }
+    if (!/^\d+$/.test(String(made?.id ?? '')) || !made?.key) throw uncertainCreate();
+    try { await kvs.set(ledger, { id: String(made.id), marker }); } catch { throw uncertainCreate(); }
+    return { key: made.key, created: true, owned: true };
   };
 
   const items = [];
-  const epic = types.epic ? await findOrCreate(SAMPLE.epic, types.epic) : await findOrCreate(SAMPLE.epic, types.task);
+  const epic = types.epic ? await findOrCreate('epic', types.epic) : await findOrCreate('epic', types.task);
   items.push({ role: 'epic', ...epic, summary: SAMPLE.epic.summary });
   let story;
   try {
-    story = await findOrCreate(SAMPLE.story, types.story, types.epic ? { parent: { key: epic.key } } : {});
-  } catch {
-    story = await findOrCreate(SAMPLE.story, types.story); // a project where the story cannot sit under the epic
+    story = await findOrCreate('story', types.story, types.epic ? { parent: { key: epic.key } } : {});
+  } catch (error) {
+    // Retry without a parent only on Jira's explicit create validation refusal.
+    // Storage or visibility errors must never trigger a second creation attempt.
+    if (!(error instanceof ActPathError) || error.status !== 400 || !error.message.startsWith('Jira could not create')) throw error;
+    story = await findOrCreate('story', types.story);
   }
   items.push({ role: 'story', ...story, summary: SAMPLE.story.summary });
-  for (const [role, item] of Object.entries(SAMPLE)) {
-    if (role === 'epic' || role === 'story') continue;
-    items.push({ role, ...await findOrCreate(item, types.task), summary: item.summary });
-  }
+  // Only the epic/story relationship is sequential. Wait for every independent
+  // create to finish before releasing the lock, even after a partial refusal.
+  const independent = Object.entries(SAMPLE).filter(([role]) => role !== 'epic' && role !== 'story');
+  const prepared = await Promise.allSettled(independent.map(async ([role, item]) => ({
+    role, ...await findOrCreate(role, types.task), summary: item.summary,
+  })));
+  const failed = prepared.find((result) => result.status === 'rejected');
+  if (failed) throw failed.reason;
+  for (const result of prepared) items.push(result.value);
 
-  const toSave = items.filter((item) => SAMPLE[item.role].save);
+  const toSave = items.filter((item) => item.owned && SAMPLE[item.role].save);
   const results = await Promise.allSettled(toSave.map(async (item) => classifyAndSave(item.key)));
   for (const [index, result] of results.entries()) {
     const item = toSave[index];
@@ -140,4 +242,45 @@ export async function createSampleData(projectKey, { classifyAndSave }) {
     }
   }
   return { projectKey: project, items };
+}
+
+/** Only IDs recorded at successful creation by this app can be deleted.
+ * The current user must still see and be allowed to delete each item; never
+ * cascade into subtasks. Legacy label-only samples are deliberately untouched.
+ */
+export async function resetSampleData(projectKey, { confirmed } = {}) {
+  const project = validProject(projectKey);
+  if (confirmed !== true) throw new ActPathError('Confirm reset before deleting sample work items.', 400);
+  return withSampleLock(project, async () => {
+    const deleted = [];
+    const skipped = [];
+    // Delete the story before its epic. No deletion of arbitrary payload keys.
+    for (const role of Object.keys(SAMPLE).reverse()) {
+      const ledger = ledgerKey(project, role);
+      const record = await kvs.get(ledger);
+      if (!record) continue;
+      if (record.pending) {
+        skipped.push({ role, reason: 'Creation has not been confirmed. Retry Start here once the sample is visible; reset left it untouched.' });
+        continue;
+      }
+      try {
+        const issue = await readOwnedIssue(record, project, role);
+        if (!issue) { skipped.push({ role, reason: 'Sample no longer visible, moved or changed; left untouched.' }); continue; }
+        if (issue.fields?.subtasks?.length) {
+          skipped.push({ key: issue.key, role, reason: 'Has subtasks; left untouched to protect them.' });
+          continue;
+        }
+        // Never allow Jira to cascade into children the seeder did not create.
+        const response = await jiraRequest(route`/rest/api/3/issue/${record.id}?deleteSubtasks=false`, { method: 'DELETE' });
+        await body(response, 'delete a sample work item');
+        deleted.push(issue.key);
+        try { await kvs.delete(ledger); } catch {
+          skipped.push({ key: issue.key, role, reason: 'Removed in Jira, but the app could not clear its sample record.' });
+        }
+      } catch {
+        skipped.push({ role, reason: 'Could not verify or delete the sample with your permissions.' });
+      }
+    }
+    return { projectKey: project, deleted, skipped };
+  });
 }

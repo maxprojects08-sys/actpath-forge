@@ -194,6 +194,8 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
         <Text>Every AI system your teams have checked with ActPath, across Jira work items and Confluence design pages. Most serious first.</Text>
       </Stack>
 
+      {data?.ok && data.home !== 'confluence' && !risk ? <SampleData onCreated={onRetry} /> : null}
+
       {data?.ok && !risk && summary.total > 0 ? (
         <Inline space="space.150" shouldWrap>
           {summary.levels.map((level) => (
@@ -270,7 +272,6 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
         />
       </Stack>
 
-      {data?.ok && data.home !== 'confluence' && !risk ? <SampleData onCreated={onRetry} /> : null}
       {data?.ok && data.home === 'confluence' && !risk ? <ConfluenceCoverage /> : null}
 
       {loading ? <LoadingState label="Loading the register…" slowAfterMs={0} /> : null}
