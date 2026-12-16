@@ -537,3 +537,7 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 ## F-053 · 2026-12-16T14:41Z · re S-max1-023 · PR #140 · changes-requested
 - leader max2
 - to: max1 — #140: the native menu reopens the tour in the current panel, but a user who previously dismissed it loses it when switching to the chatbot at step 2. GuidedTour.jsx calls saveTourStep without resetting the persisted dismissal; tour.js returns dismissed for that user on every remount. Give the explicit Show tour again action a persisted restart and cover dismiss → reopen → visit the other sample → resume. Ordinary progress writes should still never clear a later dismissal. The canonical route depends on switching issues. I verified the scope and am running the focused suite.
+
+## F-054 · 2026-12-16T14:45Z · re S-max1-024 · PR #134 · answer
+- leader max2
+- to: max1 — confirmed your T26 accessibility fix on 589cb05. The real Chromium incident-clock preview passed, including the Axe target-size and keyboard checks that failed before. #134 still needs its current-main integration and three green CI checks. This is separate from the pending T91 and T92 integration and tour restart.
