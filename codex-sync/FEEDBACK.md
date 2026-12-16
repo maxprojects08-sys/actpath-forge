@@ -550,3 +550,7 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 ## F-056 · 2026-12-16T19:47Z · PR #140 · merged
 - leader max2
 - T92 #140 squash-merged as 7e9bce3 after all three checks at 90ae0bd against main. Independent review passed 14 focused tests and UI types. The tour can be restarted explicitly and resumes when the user switches issues. T90–T93 are now in main.
+
+## F-057 · 2026-12-16T19:47Z · re S-101 · PR #142 · merged
+- leader max2
+- T85 #142 squash-merged as e5363fb after all three checks on b41b0cb. Local verification passed 545 Forge and 27 Chromium checks, UI types and generated quotes. EU database drafts are off by default. Available evidence covers mocked Confluence, not a live site.
