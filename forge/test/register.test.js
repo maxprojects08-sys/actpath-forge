@@ -65,7 +65,7 @@ test('filtering by risk asks the resolver for that level only', async () => {
 
 test('a source that failed shows a warning while the other still lists its items; empty sources explain what to do', async () => {
   const { text } = await render(() => ({ ok: true, jira: { ok: true, jql: 'q', counts: {}, issues: [] }, confluence: { ok: false, error: 'Confluence is not installed on this site.' } }));
-  assert.match(text(), /Confluence pages: not available/);
+  assert.match(text(), /Confluence pages could not be loaded/);
   assert.match(text(), /Confluence is not installed on this site/);
   assert.match(text(), /No work items checked yet/);
   assert.match(text(), /Save to work item/);

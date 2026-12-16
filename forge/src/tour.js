@@ -13,7 +13,7 @@ export async function tourState(accountId, store = kvs) {
   if (!key) return { ok: false };
   try {
     const value = await store.get(key);
-    if (value === undefined || value === null) {
+    if (value === undefined || value === null || value === false) {
       const step = await store.get(key + ':step');
       return { ok: true, dismissed: false, step: validTourStep(step) ? step : 0 };
     }
@@ -41,6 +41,20 @@ export async function saveTourStep(accountId, step, store = kvs) {
   if (!key || !validTourStep(step)) return { ok: false };
   try {
     await store.set(key + ':step', step);
+    return { ok: true };
+  } catch {
+    return { ok: false };
+  }
+}
+
+// Only an explicit restart clears dismissal. Reset progress first: a partial
+// restart failure must not un-dismiss an account with an old step.
+export async function restartTour(accountId, store = kvs) {
+  const key = keyFor(accountId);
+  if (!key) return { ok: false };
+  try {
+    await store.set(key + ':step', 0);
+    await store.set(key, false);
     return { ok: true };
   } catch {
     return { ok: false };

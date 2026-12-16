@@ -8,27 +8,27 @@ const subtasks = (n) => `${n} sub-task${n === 1 ? '' : 's'}`;
 /**
  * "Plan the duties": previews one Jira sub-task per duty (due on its legal start date, with the article and EUR-Lex
  * link), then creates the missing ones. A second run only adds what is missing.
- * @param {{ answers: any, invoke?: (key: string, payload: any) => Promise<any> }} props
+ * @param {{ answers: any, graphSnapshot?: string, invoke?: (key: string, payload: any) => Promise<any> }} props
  */
-export function CompliancePlan({ answers, invoke = bridgeInvoke }) {
+export function CompliancePlan({ answers, graphSnapshot, invoke = bridgeInvoke }) {
   const [dates, setDates] = useState(/** @type {{kind: string, value?: any}} */ ({ kind: 'idle' }));
   const [state, setState] = useState(/** @type {{ kind: string, plan?: any, message?: string, retryable?: boolean }} */ ({ kind: 'idle' }));
 
   useEffect(() => {
     let active = true;
-    invoke('planPreview', { ...requestPayload(answers), onlyExisting: true }).then((response) => {
+    invoke('planPreview', { ...requestPayload(answers, graphSnapshot), onlyExisting: true }).then((response) => {
       const drift = response?.plan?.drift;
       if (active && response?.ok && (drift?.moved?.length || drift?.missing?.length || drift?.obsolete?.length)) {
         setState((current) => current.kind === 'idle' ? { kind: 'preview', plan: response.plan } : current);
       }
     }).catch(() => {});
     return () => { active = false; };
-  }, [answers, invoke]);
+  }, [answers, graphSnapshot, invoke]);
 
   const call = async (key, busy, done) => {
     setState({ kind: busy });
     try {
-      const response = await invoke(key, requestPayload(answers));
+      const response = await invoke(key, requestPayload(answers, graphSnapshot));
       if (response?.ok) setState({ kind: done, plan: response.plan });
       else setState({ kind: 'error', message: response?.error ?? 'ActPath could not plan the duties.', retryable: response?.retryable !== false });
     } catch {
@@ -38,7 +38,7 @@ export function CompliancePlan({ answers, invoke = bridgeInvoke }) {
   const refreshDates = async () => {
     setDates({ kind: 'updating' });
     try {
-      const response = await invoke('planUpdateDates', requestPayload(answers));
+      const response = await invoke('planUpdateDates', requestPayload(answers, graphSnapshot));
       setDates(response?.ok ? { kind: 'done', value: response.update } : { kind: 'error', value: response?.error });
       if (response?.ok) await call('planPreview', 'previewing', 'preview');
     } catch { setDates({ kind: 'error' }); }

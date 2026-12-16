@@ -110,7 +110,8 @@ test('a thrown invoke (Forge timeout) is caught and shown as a retryable error',
 test('a missing backend (404) says the service is unavailable, not that Forge timed out, and offers a retry', async () => {
   const { text, renderer } = await renderWith({ ok: false, status: 'error', code: 'api_not_found', retryable: true, error: 'The ActPath service did not answer at its usual address (HTTP 404). It may be redeploying.' });
   assert.match(text(), /The ActPath service is unavailable/);
-  assert.match(text(), /HTTP 404/);
+  assert.match(text(), /Try again in a few minutes/);
+  assert.doesNotMatch(text(), /HTTP 404/);
   assert.doesNotMatch(text(), /timed out/);
   assert.equal(renderer.root.findAll((n) => n.type === 'SectionMessageAction').length, 1);
 });

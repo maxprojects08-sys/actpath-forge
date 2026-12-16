@@ -17,7 +17,7 @@ class FakeResolver {
 }
 mock.module('@forge/resolver', { defaultExport: FakeResolver });
 
-const { tourState, dismissTour, saveTourStep } = await import('../src/tour.js');
+const { tourState, dismissTour, restartTour, saveTourStep } = await import('../src/tour.js');
 const { resolver } = await import('../src/index.js');
 const { GuidedTour } = await importBundled('src/frontend/components/GuidedTour.jsx');
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -41,6 +41,7 @@ test('missing identity and invalid step never write, and storage failure never f
   for (const bad of [null, undefined, '', ' ']) {
     assert.deepEqual(await tourState(bad), { ok: false });
     assert.deepEqual(await dismissTour(bad), { ok: false });
+    assert.deepEqual(await restartTour(bad), { ok: false });
     assert.deepEqual(await saveTourStep(bad, 2), { ok: false });
   }
   for (const bad of [-1, 5, 1.5, '2', null, {}]) {
@@ -50,6 +51,7 @@ test('missing identity and invalid step never write, and storage failure never f
   const broken = { get: async () => { throw Error('unavailable'); }, set: async () => { throw Error('unavailable'); } };
   assert.deepEqual(await tourState('first-user', broken), { ok: false });
   assert.deepEqual(await dismissTour('first-user', broken), { ok: false });
+  assert.deepEqual(await restartTour('first-user', broken), { ok: false });
   assert.deepEqual(await saveTourStep('first-user', 2, broken), { ok: false });
 });
 
@@ -61,6 +63,9 @@ test('resolver uses authenticated context, not a forged account in the payload',
   assert.deepEqual(await resolver.tourState({ context, payload }), { ok: true, dismissed: false, step: 3 });
   assert.deepEqual(await resolver.dismissTour({ context, payload }), { ok: true });
   assert.deepEqual(await tourState('actual'), { ok: true, dismissed: true });
+  assert.deepEqual(await tourState('forged'), { ok: true, dismissed: false, step: 0 });
+  assert.deepEqual(await resolver.restartTour({ context, payload }), { ok: true });
+  assert.deepEqual(await tourState('actual'), { ok: true, dismissed: false, step: 0 });
   assert.deepEqual(await tourState('forged'), { ok: true, dismissed: false, step: 0 });
 });
 
@@ -101,10 +106,19 @@ test('five ordered steps, progress across issues, dismissal and manual reopening
   await third.click('Panel menu');
   await third.click('Show tour again');
   assert.match(third.text(), /Guided tour · 1 of 5/);
-  await third.click('Dismiss');
-  assert.doesNotMatch(third.text(), /Guided tour ·/);
-  assert.deepEqual(await tourState('judge'), { ok: true, dismissed: true });
+  await third.click('Next');
+  assert.match(third.text(), /2 of 5.*Customer support chatbot/);
+  // A different issue mounts a new panel after the explicit restart.
   await act(async () => third.tree.unmount());
+  const fourth = await render(invoke);
+  assert.match(fourth.text(), /2 of 5.*Customer support chatbot/);
+  await fourth.click('Next');
+  assert.match(fourth.text(), /3 of 5.*configured ActPath gate/);
+  await fourth.click('Dismiss');
+  assert.doesNotMatch(fourth.text(), /Guided tour ·/);
+  await saveTourStep('judge', 4);
+  assert.deepEqual(await tourState('judge'), { ok: true, dismissed: true });
+  await act(async () => fourth.tree.unmount());
 });
 
 test('unavailable preferences leave panel controls usable, and failed dismissal remains local', async () => {
@@ -113,9 +127,26 @@ test('unavailable preferences leave panel controls usable, and failed dismissal 
   await failed.click('Panel menu');
   await failed.click('Show tour again');
   assert.match(failed.text(), /Guided tour · 1 of 5/);
-  assert.match(failed.text(), /Could not remember this step/);
+  assert.match(failed.text(), /Could not remember the restart/);
   await failed.click('Dismiss');
   assert.doesNotMatch(failed.text(), /Guided tour ·/);
   assert.match(failed.text(), /Could not remember the dismissal/);
   await act(async () => failed.tree.unmount());
+});
+
+test('a partial explicit restart cannot clear a previous dismissal', async () => {
+  stored.clear();
+  await dismissTour('judge');
+  await saveTourStep('judge', 3);
+  const partlyBroken = {
+    ...store,
+    set: async (key, value) => {
+      if (!key.endsWith(':step')) throw Error('dismissal unavailable');
+      await store.set(key, value);
+    },
+  };
+  assert.deepEqual(await restartTour('judge', partlyBroken), { ok: false });
+  assert.deepEqual(await tourState('judge'), { ok: true, dismissed: true });
+  assert.deepEqual(await restartTour('judge'), { ok: true });
+  assert.deepEqual(await tourState('judge'), { ok: true, dismissed: false, step: 0 });
 });

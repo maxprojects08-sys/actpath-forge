@@ -53,3 +53,53 @@ test('a human review on a demo item is part of the reset plan', () => {
   assert.equal(isEmptyPlan(plan), false);
   assert.equal(isEmptyPlan(issueResetPlan({ labels: [], comments: [] })), true);
 });
+
+test('QA cleanup matches only the named markers in non-seeded PLAT issues', async () => {
+  const { isQaItem } = await import('../scripts/reset-demo.mjs');
+  const item = (key, summary, labels = []) => ({ key, fields: { summary, labels } });
+  assert.ok(isQaItem(item('PLAT-33539', 'QA fil B')));
+  assert.ok(isQaItem(item('PLAT-33540', 'Something', ['actpath-qa'])));
+  assert.ok(!isQaItem(item('PLAT-33540', 'QA filter')));
+  assert.ok(!isQaItem(item('OTHER-33539', 'QA fil B')));
+  assert.ok(!isQaItem(item('PLAT-33512', 'QA fil B', ['actpath-qa'])));
+  assert.ok(!isQaItem(item('PLAT-33539', 'QA fil B', ['actpath-demo'])));
+});
+
+test('QA cleanup pages through search; dry-run makes no writes; send rechecks markers', async () => {
+  const { resetQaItems } = await import('../scripts/reset-demo.mjs');
+  const calls = [];
+  const item = (key, summary) => ({ key, fields: { summary, labels: [] } });
+  const call = async (path, init = {}) => {
+    calls.push({ path, method: init.method ?? 'GET' });
+    if (path.includes('/search/jql?')) {
+      const params = new URLSearchParams(path.split('?')[1]);
+      assert.match(params.get('jql'), /^project = PLAT AND key > PLAT-33521/);
+      return params.has('nextPageToken') ? { issues: [item('PLAT-33540', 'QA fil C')], isLast: true } :
+        { issues: [item('PLAT-33539', 'QA fil B'), item('PLAT-33538', 'QA filter')], nextPageToken: 'next', isLast: false };
+    }
+    if (path.endsWith('33539?fields=summary,labels')) return item('PLAT-33539', 'QA fil B');
+    if (path.endsWith('33540?fields=summary,labels')) return item('PLAT-33540', 'real work now');
+    if (init.method === 'DELETE' && path.endsWith('33539')) return {};
+    throw new Error(`Unexpected ${path}`);
+  };
+  const lines = [];
+  assert.equal(await resetQaItems(call, { log: (line) => lines.push(line) }), 2);
+  assert.ok(calls.every((c) => c.method === 'GET'));
+  assert.match(lines.join('\n'), /would delete PLAT-33539/);
+  calls.length = 0;
+  assert.equal(await resetQaItems(call, { send: true, log: () => {} }), 1);
+  assert.deepEqual(calls.filter((c) => c.method === 'DELETE').map((c) => c.path), ['/rest/api/3/issue/PLAT-33539']);
+});
+
+test('draft report is read-only and flags the Jira editor and accessible Confluence draft', async () => {
+  const { reportDrafts } = await import('../scripts/reset-demo.mjs');
+  const lines = [];
+  await reportDrafts(async (path, init) => {
+    assert.match(path, /get-draft=true&status=draft/);
+    assert.equal(init.method, undefined);
+    return path.includes('/3899393?') ? { status: 'draft', title: 'Candidate ranking model spec' } : null;
+  }, { log: (line) => lines.push(line) });
+  assert.match(lines.join('\n'), /PLAT-33512.*manually/);
+  assert.match(lines.join('\n'), /page 3899393: unpublished draft/);
+  assert.match(lines.join('\n'), /no accessible draft returned/);
+});

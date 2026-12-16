@@ -12,10 +12,11 @@ export function useClassification(resolverKey, { autoRun = true, invoke = bridge
   const [response, setResponse] = useState(null);
   const [loading, setLoading] = useState(autoRun);
   const latest = useRef(0);
+  const graphSnapshot = useRef(null);
   // Once the user says "check anyway" for text that does not look like AI, every later run (answers, retries) keeps it.
   const forced = useRef(false);
 
-  const run = useCallback(async (nextAnswers, { fresh = false } = {}) => {
+  const run = useCallback(async (nextAnswers, { fresh = false, reuseGraph = false } = {}) => {
     const ticket = ++latest.current;
     setLoading(true);
     try {
@@ -23,9 +24,13 @@ export function useClassification(resolverKey, { autoRun = true, invoke = bridge
       /** @type {Record<string, any>} */
       const payload = { ...requestPayload(nextAnswers) };
       if (fresh) payload.fresh = true;
+      if (reuseGraph && graphSnapshot.current) payload.graphSnapshot = graphSnapshot.current;
       if (forced.current) payload.force = true;
-      const result = await invoke(resolverKey, payload);
-      if (ticket === latest.current) setResponse(result);
+      const result = /** @type {any} */ (await invoke(resolverKey, payload));
+      if (ticket === latest.current) {
+        graphSnapshot.current = result?.graph?.snapshot ?? null;
+        setResponse(result);
+      }
     } catch (error) {
       if (ticket === latest.current) {
         setResponse(bridgeErrorResponse(error));
@@ -45,7 +50,7 @@ export function useClassification(resolverKey, { autoRun = true, invoke = bridge
   const answer = useCallback((option) => {
     const next = mergeAnswers(answers, option);
     setAnswers(next);
-    return run(next);
+    return run(next, { reuseGraph: true });
   }, [answers, run]);
 
   const retry = useCallback(() => run(answers, { fresh: true }), [answers, run]);

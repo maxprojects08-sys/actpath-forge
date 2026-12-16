@@ -1,0 +1,19 @@
+{
+  "story": {
+    "key": "PLAT-33511",
+    "summary": "Train the scoring model for the new ranking service",
+    "description": "Train and evaluate the scoring model, then expose it behind the ranking service API."
+  },
+  "epic": {
+    "key": "PLAT-33510",
+    "summary": "Hiring assistant",
+    "description": "We build an AI that ranks job applicants for our HR team, so recruiters see the strongest CVs first.",
+    "roleUnspecifiedDescription": "An AI ranks job applicants so recruiters see the strongest CVs first."
+  },
+  "comment": "HR makes the final decision on every candidate.",
+  "page": {
+    "id": "3899393",
+    "title": "Candidate ranking model spec",
+    "body": "The candidate ranking model scores CVs against the job description. Recruiters review the ranked list."
+  }
+}

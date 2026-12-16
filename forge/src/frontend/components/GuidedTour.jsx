@@ -16,6 +16,7 @@ export function GuidedTour({ invoke = bridgeInvoke }) {
   const [menu, setMenu] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [progressError, setProgressError] = useState(false);
+  const [restartError, setRestartError] = useState(false);
   const [pending, setPending] = useState(false);
   const interacted = useRef(false);
   useEffect(() => {
@@ -47,20 +48,36 @@ export function GuidedTour({ invoke = bridgeInvoke }) {
   const dismiss = async () => {
     interacted.current = true;
     setStep(-1);
+    setPending(true);
     setSaveError(false);
     setProgressError(false);
+    setRestartError(false);
     try {
       const reply = await invoke('dismissTour', {});
       if (!reply?.ok) setSaveError(true);
     } catch {
       setSaveError(true);
+    } finally {
+      setPending(false);
     }
   };
 
-  const reopen = () => {
+  const reopen = async () => {
+    interacted.current = true;
     setMenu(false);
     setSaveError(false);
-    return move(0);
+    setProgressError(false);
+    setRestartError(false);
+    setPending(true);
+    try {
+      const reply = await invoke('restartTour', {});
+      if (!reply?.ok) setRestartError(true);
+    } catch {
+      setRestartError(true);
+    } finally {
+      setStep(0);
+      setPending(false);
+    }
   };
 
   return (
@@ -78,6 +95,7 @@ export function GuidedTour({ invoke = bridgeInvoke }) {
         <SectionMessage appearance="information" title={`Guided tour · ${step + 1} of ${steps.length}`}>
           <Stack space="space.100">
             <Text>{steps[step]}</Text>
+            {restartError ? <Text size="small" color="color.text.subtle">Could not remember the restart; the tour may stay hidden on other issues.</Text> : null}
             {progressError ? <Text size="small" color="color.text.subtle">Could not remember this step; the tour may resume at an earlier step.</Text> : null}
             <Inline space="space.075" shouldWrap>
               {step > 0 ? <Button spacing="compact" isDisabled={pending} onClick={() => move(step - 1)}>Back</Button> : null}
