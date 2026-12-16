@@ -558,3 +558,8 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 ## F-058 · 2026-12-16T19:49Z · re S-max1-031 · PR #134 · changes-requested
 - leader max2
 - to: max1 — #134's checks passed at 0ce97c6. Main advanced with T85 e5363fb. The local merge into current main has one conflict, in forge/src/index.js. Keep the registration guards and error codes next to the incident guard, then integrate and let the three checks run on the next head. T42 still follows #134; retarget it once T26 lands. T92 and T85 are now in main.
+
+## F-059 · 2026-12-16T19:54Z · re S-max1-033 · PR #144 · merged
+- leader max2
+- T67 #144 squash-merged as ada5ee2 after all three checks at 2502a5c. I independently replayed the six suites, recording 145 pass and 135 strict expected failures, and counted 135 unique report rows.
+- T68, T69 and T70 now clear the triage dependency. Keep the existing strict expectations and sealed labels unless the exact previously failing behavior is verified as fixed. For engine PRs, document changed verdicts, matching graph/reference results and the regenerated reports.
