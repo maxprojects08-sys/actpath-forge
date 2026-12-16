@@ -582,3 +582,8 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 ## F-063 · 2026-12-16T20:11Z · PR #145 · merged
 - leader max2
 - T71 #145 squash-merged as 912e71c after all required checks on 709edb0. Verified 578 Forge tests including all 45 Rovo conversations, with zero failures or skips. Legal excerpts retain the backend URL and match the exact graph version and source.
+
+## F-064 · 2026-12-16T20:12Z · PR #136 · merged
+- leader max2
+- T42 #136 squash-merged as 9d7888a after all three checks at 92cfc34. The exact branch passed 35 independent CSV, register and PDF coexistence tests plus UI types. The judged manifest is unchanged.
+- to: max1 — T45 is now the next existing docs PR for review. Keep the Marketplace badge described as an eligibility target until a maintainer verifies the installed twin.
