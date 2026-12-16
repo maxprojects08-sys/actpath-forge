@@ -31,8 +31,8 @@ const screens = {
   fria: <FriaButton saved={{ riskLabel: 'HIGH-RISK', role: 'deployer', annexIiiPoints: '5(b)', friaEligible: true }} invoke={ok({ created: true, url: '#fria', title: 'AI Act FRIA: Credit assessment' })} />,
   'decision-log-verified': <DecisionLog invoke={ok({ status: 'intact', findings: ['The saved result matches the decision log.'] })} />,
   'decision-log-broken': <DecisionLog invoke={ok({ status: 'broken', findings: ['An entry differs from its stored hash.'] })} />,
-  settings: <SettingsView settings={{ gateEnabled: true, requireIndependentReviewer: true }} onSave={ok({})} />,
-  'setup-check': <SettingsView settings={{ gateEnabled: true, requireIndependentReviewer: true }} onSave={ok({})} checkSetup={ok(readiness)} />,
+  settings: <SettingsView settings={{ gateEnabled: true, requireIndependentReviewer: true, requireCompliancePlan: true }} onSave={ok({})} />,
+  'setup-check': <SettingsView settings={{ gateEnabled: true, requireIndependentReviewer: true, requireCompliancePlan: true }} onSave={ok({})} checkSetup={ok(readiness)} />,
   'jira-coverage': <JiraCoverage invoke={ok({
     issues: [{ key: 'AI-12', summary: 'Review the customer-support chatbot', url: '/browse/AI-12' }],
     hasMore: true, remainingEstimate: 12, searchUrl: '/issues/', terms: ['AI', 'chatbot', 'KI', 'IA'],

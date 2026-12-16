@@ -21,6 +21,7 @@ import { jiraCoverage } from './jiraCoverage.js';
 import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
 import { REVIEW_PROPERTY, gateDecision, readReview, readSettings, reviewProblem, reviewRecord, reviewStatus, writeReview, writeSettings } from './review.js';
+import { planGateDecision } from './gatePlan.js';
 import { fingerprint, textHash } from './integrity.js';
 import { PROPERTY_KEY } from './jira.js';
 import { adfToText, describe } from './text.js';
@@ -504,7 +505,7 @@ export async function evidenceDownload(request) {
 /**
  * Workflow validator (jira:workflowValidator): a HIGH-RISK or PROHIBITED work item may not take the transitions an
  * admin adds this to until a person (by default not its reporter or whoever saved the result) has reviewed the
- * saved result, and the description has not changed since. Items without a saved result always pass.
+ * saved result, and the description has not changed since. High-risk items can also require the compliance plan.
  */
 export async function validateTransition(event) {
   const key = event?.issue?.key;
@@ -521,7 +522,11 @@ export async function validateTransition(event) {
     if (!saved?.riskLabel) return { result: true };
     const review = await readReview(key, reviewRequest(true));
     const currentHash = fingerprint(describe(issue?.fields?.summary ?? '', adfToText(issue?.fields?.description)));
-    return gateDecision({ saved, review, currentHash, settings, issueKey: key });
+    const decision = gateDecision({ saved, review, currentHash, settings, issueKey: key });
+    if (decision.result && settings.gateEnabled && settings.requireCompliancePlan && saved.riskLabel === 'HIGH-RISK') {
+      return planGateDecision(key, saved, (path, init) => app.requestJira(path, init));
+    }
+    return decision;
   } catch (error) {
     // Fail open on a read failure: a Jira or storage hiccup must not lock every transition on the site.
     console.error('ActPath workflow gate could not read the work item', key, error?.message);

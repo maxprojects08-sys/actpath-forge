@@ -31,6 +31,10 @@ export function SettingsView({ settings, onSave, checkSetup }) {
           <Toggle id="actpath-independent" isChecked={draft.requireIndependentReviewer} onChange={flip('requireIndependentReviewer')} label="Independent reviewer" />
           <Text>Require a reviewer who neither reported the work item nor saved the result (separation of duties)</Text>
         </Inline>
+        <Inline space="space.100" alignBlock="center">
+          <Toggle id="actpath-plan-gate" isChecked={draft.requireCompliancePlan} isDisabled={!draft.gateEnabled} onChange={flip('requireCompliancePlan')} label="Require the compliance plan before Done" />
+          <Text>For high-risk systems, close duties due by the as-of date plus 90 days. To waive a duty, add the actpath-waived label and a comment starting with “Waiver reason:”.</Text>
+        </Inline>
       </Stack>
       <Inline space="space.100" alignBlock="center">
         <Button appearance="primary" isDisabled={status === 'saving'} onClick={save}>Save settings</Button>
@@ -46,7 +50,7 @@ export function SettingsView({ settings, onSave, checkSetup }) {
         </List>
       </Stack>
       <SectionMessage appearance="information">
-        <Text>Legal information, not legal advice. The gate checks that a person reviewed the result; it does not decide whether the system complies.</Text>
+        <Text>Legal information, not legal advice. The gate checks the human review and the plan requirements selected here.</Text>
       </SectionMessage>
     </Stack>
   );

@@ -19,6 +19,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   gateEnabled: true,
   /** The reviewer may not be the reporter or whoever saved the result. Small teams can switch it off. */
   requireIndependentReviewer: true,
+  /** High-risk items need a plan and no open duties in the 90-day window. */
+  requireCompliancePlan: true,
 });
 
 /** Settings with defaults for anything missing or of the wrong type. */
