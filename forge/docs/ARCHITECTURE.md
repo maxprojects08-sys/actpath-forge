@@ -1,5 +1,7 @@
 # ActPath for Jira and Confluence: architecture and data flow
 
+Unless explicitly marked Marketplace edition, this page describes the judged/demo app.
+
 One page for reviewers. It covers what runs where, what leaves Atlassian and what is stored. Details are in
 [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md).
 
@@ -62,3 +64,35 @@ One page for reviewers. It covers what runs where, what leaves Atlassian and wha
 - **Text that does not describe an AI system, or no text at all.** The check gives guidance instead of a verdict.
 - **Non-English text.** The panel shows a notice that facts may be missed. The Rovo agent translates chat
   descriptions into English before calling the classifier.
+
+## Marketplace edition (ActPath EU AI Act)
+
+The diagram above is the judged/demo app, which retains the remote FastAPI classifier in Vercel's Frankfurt
+EU region (`fra1`). The next Marketplace twin version moves the classifier into the same Forge execution boundary
+as the resolvers. See [RUNS-ON-ATLASSIAN.md](RUNS-ON-ATLASSIAN.md) for the build and verification design.
+
+```text
+ Atlassian Forge
+ Jira / Confluence UI Kit / Rovo / MCP
+          |
+          v
+   resolver / action / trigger
+          |    asUser() product reads and authorised writes
+          +--> Jira / Confluence / Teamwork Graph / Forge storage
+          |
+          +--> localCall --> bundled Pyodide (same Python rules)
+                          +--> Relate WASM (read-only legal graph)
+          |
+          +--> requested CSV bytes --> signed-in user's browser
+```
+
+The same Python engine and legal graph are bundled at build time, with pinned and checked dependencies.
+The twin overlay selects the local engine, removes external fetch permissions and the evidence web trigger,
+and keeps the normal Atlassian calls and storage. Customer text and answers do not leave Atlassian for
+classification; no external runtime network call or remote-classifier fallback is required. Evidence export
+uses the current user's visible register rows and returns the CSV to that user's browser rather than a
+dynamic web trigger. The build downloads no customer data.
+
+The Marketplace edition is **built to qualify for Runs on Atlassian; eligibility is confirmed by `forge eligibility`
+after deploy**. The design is for the next twin version; live deployment, eligibility and cold-start
+verification remain release gates. The judged/demo app stays on the current Vercel flow and manifest.

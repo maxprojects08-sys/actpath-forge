@@ -1,5 +1,7 @@
 # ActPath for Jira and Confluence: privacy
 
+Unless explicitly marked Marketplace edition, this page describes the judged/demo app.
+
 ActPath screens a description of an AI system against the EU AI Act (Regulation (EU) 2024/1689) and shows the
 risk class, the duties, their dates and the exact articles. This page says what data the Forge app reads, where it
 goes, what it keeps and for how long. It describes the app in this repository as of 14 December 2026.
@@ -84,3 +86,24 @@ Confluence, where everything the app saves lives. No data is sold or used to tra
 ## Changes
 
 Changes to this page are made in the repository and listed in its history.
+
+## Marketplace edition (ActPath EU AI Act)
+
+The sections above describe the judged/demo app, which still processes classification text on the documented
+Vercel backend in Frankfurt (EU region `fra1`). The next Marketplace twin version has a different data flow,
+described in [RUNS-ON-ATLASSIAN.md](RUNS-ON-ATLASSIAN.md).
+
+- The same rule engine and legal graph run inside Atlassian Forge (bundled Pyodide and Relate WebAssembly).
+  Work item and page text, linked context and follow-up answers stay in Atlassian for processing; there is no
+  external fetch or remote classifier at runtime. Build-time dependencies are downloaded and verified before
+  packaging, not while handling customer data.
+- The twin retains the normal Atlassian product permissions and Forge storage described above. It reads and
+  writes Jira, Confluence and Teamwork Graph on the same permission basis; no new external processing or
+  storage is introduced. There is no model training on customer data.
+- For the twin, a user-requested evidence CSV is returned directly to that signed-in user's browser from the
+  resolver, not stashed behind a download token or web trigger. The browser may save the file locally; its
+  handling thereafter is up to the customer. This is an intentional export, not app egress to a remote service.
+
+The Marketplace edition is **built to qualify for Runs on Atlassian; eligibility is confirmed by `forge eligibility`
+after deploy**. This describes the next twin version, not a deployed or verified badge. The judged/demo app's
+Vercel flow and existing evidence web trigger remain as documented above.
