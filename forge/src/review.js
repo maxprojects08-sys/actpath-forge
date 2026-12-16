@@ -30,6 +30,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
 export function normaliseSettings(raw) {
   const out = { ...DEFAULT_SETTINGS };
   for (const key of Object.keys(DEFAULT_SETTINGS)) if (typeof raw?.[key] === 'boolean') out[key] = raw[key];
+  if (raw?.auditBinderEnabled === true) out.auditBinderEnabled = true;
   if (raw?.registrationDraftEnabled === true) out.registrationDraftEnabled = true;
   if (raw?.policy && typeof raw.policy === 'object') out.policy = normaliseGatePolicy(raw.policy, out);
   return out;

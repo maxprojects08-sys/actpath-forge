@@ -1,6 +1,6 @@
 # Changelog
 
-<!-- Git history snapshot: ada5ee23807603ffb6b7fcbe4b0eeca1a0cf6394 -->
+<!-- Git history snapshot: 5bb160cd79a1a9f33db3501952022f802478f577 -->
 
 Merged pull requests from the first-parent history of `main`. Release headings use Git tags when available.
 Regenerate with `node scripts/build-changelog.mjs --ref origin/main` after fetching main.
@@ -9,6 +9,8 @@ Regenerate with `node scripts/build-changelog.mjs --ref origin/main` after fetch
 
 ### 2026-12-16
 
+- T26: Track Article 73 serious incident reporting deadlines ([#134](https://github.com/maxprojects08-sys/actpath-forge/pull/134))
+- Export verifiable audit binders as PDF from the register ([#143](https://github.com/maxprojects08-sys/actpath-forge/pull/143))
 - \[max1\] T67 triage 135 strict expected engine gaps from T50-T55 ([#144](https://github.com/maxprojects08-sys/actpath-forge/pull/144))
 - T85: Create EU database registration drafts in Confluence ([#142](https://github.com/maxprojects08-sys/actpath-forge/pull/142))
 - \[max1\] T92 — native judge guided tour ([#140](https://github.com/maxprojects08-sys/actpath-forge/pull/140))

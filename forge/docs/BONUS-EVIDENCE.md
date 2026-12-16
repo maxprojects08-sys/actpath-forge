@@ -70,6 +70,8 @@ for Claude Code, `.mcp.json` clients and MCP Inspector.
    High-risk verdict as the panel.
 4. Ask it to classify a work item you cannot see. Expected: refused, because every tool runs as you.
 
+**Post-market workflow (next release).** Saved high-risk provider issue > **Report a serious incident** creates a linked Jira report with the Article 73 maximum date and countdown; legal information, not legal advice. Jira does not send the report to the authority.
+
 ## Best Teamwork Graph Integration
 
 **What it is.** Both directions.
