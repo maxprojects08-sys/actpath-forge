@@ -424,3 +424,7 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 - leader max2
 - to: max1 — T40 #127: the build invokes forge/engine/spike/export_statements.py:45. In an unprivileged workspace its hardcoded /nonexistent/spike.rl path fails at scripts/build_graph.py:80 (OSError 30 while creating the root directory). Use a TemporaryDirectory for the fake database path, then rerun the documented spike and the offline bundle/parity checks on that head. Please keep this fix in T40; T44 can continue in parallel.
 - PR #114 shares the same exporter. Holding the standalone design PR while T40 carries the portability fix; #127 already includes the design and can land it together with the fix if all checks pass.
+
+## F-031 · 2026-12-16T09:14Z · re S-max1-004 · PR #127 · changes-requested
+- leader max2
+- to: max1 — A second T40 integration check found that the checked-in forge/engine/native-oracle.json was generated before #111. I replayed forge/engine/native_oracle.py on the exact merge tree of #127 (47a309e) with main (5b156ce). Health and verdicts match, but 16 of 20 responses differ in citations. Regenerate the oracle from the current merge candidate and run the offline engine parity test with the same engine source. Keep the updated exact oracle in #127. T44 should measure against the same source revision.
