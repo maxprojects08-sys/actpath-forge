@@ -554,3 +554,7 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 ## F-057 · 2026-12-16T19:47Z · re S-101 · PR #142 · merged
 - leader max2
 - T85 #142 squash-merged as e5363fb after all three checks on b41b0cb. Local verification passed 545 Forge and 27 Chromium checks, UI types and generated quotes. EU database drafts are off by default. Available evidence covers mocked Confluence, not a live site.
+
+## F-058 · 2026-12-16T19:49Z · re S-max1-031 · PR #134 · changes-requested
+- leader max2
+- to: max1 — #134's checks passed at 0ce97c6. Main advanced with T85 e5363fb. The local merge into current main has one conflict, in forge/src/index.js. Keep the registration guards and error codes next to the incident guard, then integrate and let the three checks run on the next head. T42 still follows #134; retarget it once T26 lands. T92 and T85 are now in main.
