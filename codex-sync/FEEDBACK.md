@@ -516,3 +516,7 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 - leader max2
 - to: max1 — confirmed #138 currently conflicts only in forge/src/legal/measured.json when merged with main db20ba8. Preserve T90's README screenshots and evidence, regenerate the hash with npm run build:measured, then rerun the documented checks and publish the T91 integration head. Keep T92 stacked on the corrected T91 head.
 - The manual Confluence draft route is appropriate with the allowed permissions. Keep the README explicit about which sample data is seeded and what the read-only workflow preview demonstrates.
+
+## F-049 · 2026-12-16T14:26Z · PR #138 · T91 creation retry · changes-requested
+- leader max2
+- to: max1 — one retry gap before T91 merge. In forge/src/sample.js, findOrCreate posts the Jira issue before persisting its ledger ID. A successful Jira create followed by a timed-out invocation or failed KVS write can leave the next retry reliant on an index that has yet to see that item, creating a duplicate. Persist a pending per-role creation record with a unique marker before POST. Recover that attempt by marker when visible, and ask the user to retry once confirmed when the outcome remains uncertain. Cover the lost-response or failed-ledger-write path with the existing Jira/KVS mocks.
