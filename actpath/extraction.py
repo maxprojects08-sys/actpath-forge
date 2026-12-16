@@ -74,7 +74,7 @@ PROHIBITION_KEYWORDS = {
 }
 
 
-_NEGATION = r"(?:no|not|never|without|nobody|nothing|doesn't|does not|don't|do not|isn't|is not|won't|cannot|can't)"
+_NEGATION = r"(?:no|not|never|without|nobody|nothing|doesn't|does not|don't|do not|isn't|is not|won't|cannot|can't|neither|nor)"
 
 
 def _stems(text: str, stems: tuple[str, ...]) -> bool:
@@ -634,13 +634,22 @@ def suggest_from_description(description: str) -> dict[str, Any]:
         point_set.add("7(a)")
         if not stems(("police", "law enforcement", "criminal", "suspect", "detective")):
             point_set.discard("6(b)")
-    individual_crime_risk = contains(("person", "people", "individual", "named person", "suspect", "offender")) and contains(("offend", "reoffend", "re-offend", "criminal", "crime")) and contains(("risk", "chance", "probability", "predict", "assess"))
+    # Annex III 6(d) concerns the risk of offending or re-offending, distinct from victim risk and investigative profiling.
+    offence_indicators = ("reoffend", "re-offend", "risk of offending", "likelihood of offending", "committing an offence",
+                          "committing a crime", "commit a crime", "commit an offence", "commit a future offence", "commit another offence")
+    offending_assessment = any(
+        _affirmed(clause, offence_indicators)
+        and not re.search(rf"\b{_NEGATION}\b\W+(?:predict\w*|assess\w*|calculat\w*|estimat\w*)\b", clause)
+        for clause in re.split(r"[.;!?]", text)
+    )
+    individual_crime_risk = (contains(("person", "people", "individual", "named person", "suspect", "offender"))
+                             and contains(("risk", "chance", "probability", "predict", "assess")) and offending_assessment)
     if individual_crime_risk:
         point_set.add("6(d)")
     # Everyday-English use rules (actpath/use_rules.py): the uses people describe without the legal words.
     rule_hits = rule_points(text)
     point_set.update(rule_hits)
-    if "3(a)" in rule_hits and not job_context:
+    if {"3(a)", "3(c)"}.intersection(rule_hits) and not job_context:
         point_set.discard("4(a)")
     # Annex III 5(c) covers life and health insurance only.
     if "5(c)" not in rule_hits and re.search(r"\b(car|motor|vehicle|home|house|travel|pet|phone|contents|liability)[- ]insurance\b", text) and not re.search(r"\b(life|health|medical)\b", text):
@@ -840,7 +849,9 @@ def suggest_from_description(description: str) -> dict[str, Any]:
         "exception_no_material_influence": narrow_procedural and human_final_decision is True,
         "profiles_natural_persons": contains(("profiles natural persons", "profiles people", "profiles applicants", "profiling people")),
         "deployer_is_public_body": False,
-        "annex_i_product": contains(("safety component", "medical device", "toy safety", "vehicle type approval", "ce-marked", "ce marked", "ce marking", "notified body", "safety function"))
+        # A safety component for Annex III 2 infrastructure does not imply a regulated Annex I product.
+        "annex_i_product": _affirmed(text, ("medical device", "toy safety", "vehicle type approval", "ce-marked", "ce marked", "ce marking", "notified body"))
+        or ("2" not in points and _affirmed(text, ("safety component", "safety function")))
         or (contains(("x-ray", "x-rays", "mri", "ct scan", "radiolog", "medical imaging")) and contains(("software", "device", "tool", "system")))
         or (contains(("machinery", "industrial robot", "robot arm", "robots")) and contains(("safety", "stops the", "stop the")))
         or medical_device or machine_safety or vehicle_safety

@@ -15,14 +15,9 @@ AS_OF = "2026-12-15"
 CASES = json.loads(Path(__file__).with_name("golden_annex3_a.json").read_text(encoding="utf-8"))
 PROFILE_CASES = {"3-admissions-preparation-profile", "4-recruitment-accessibility-plus-profiling"}
 EXPECTED_FAILURES = {
-    "1-disability-category-from-movement": "intake adds identification to a point 1(b) categorisation use",
     "1-shopper-emotion-inference": "intake flags permitted shopper emotion recognition as prohibited",
     "1-performance-audience-reaction": "intake flags permitted audience emotion recognition as prohibited",
-    "1-sentiment-in-written-reviews": "intake treats non-biometric text sentiment as point 1(c) emotion recognition",
-    "2-district-heating-overheat": "intake selects Annex I instead of point 2 for district heating",
-    "2-critical-digital-fault-isolation": "intake selects Annex I instead of point 2 for critical digital infrastructure",
     "2-noncritical-office-log-presentation": "intake selects Annex I for a noncritical log summariser",
-    "3-language-level-gate": "intake adds recruitment to a point 3(c) education-access decision",
     "3-teacher-grade-transcription": "intake drops both the education point and the narrow procedural derogation",
     "3-admissions-format-preparation": "intake recognises admissions but misses the preparatory derogation",
     "3-admissions-preparation-profile": "intake returns high risk but misses the disclosed applicant profiling",
