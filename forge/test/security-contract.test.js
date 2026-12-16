@@ -30,7 +30,7 @@ for (const [name, reviewed, settings, edit, allowed] of [
 test('boolean settings survive a read while unrelated overrides are discarded', () => {
   assert.deepEqual(normaliseSettings({
     gateEnabled: false, requireIndependentReviewer: null, requireCompliancePlan: false, reviewerId: 'owner',
-  }), { gateEnabled: false, requireIndependentReviewer: true, requireCompliancePlan: false, registrationDraftEnabled: false });
+  }), { gateEnabled: false, requireIndependentReviewer: true, requireCompliancePlan: false });
 });
 
 test('the review note is bounded and the record stores the version of the text', () => {

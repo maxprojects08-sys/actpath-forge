@@ -24,13 +24,13 @@ export const DEFAULT_SETTINGS = Object.freeze({
   requireIndependentReviewer: true,
   /** High-risk items need a plan and no open duties in the 90-day window. */
   requireCompliancePlan: true,
-  registrationDraftEnabled: false,
 });
 
 /** Settings with defaults for anything missing or of the wrong type. */
 export function normaliseSettings(raw) {
   const out = { ...DEFAULT_SETTINGS };
   for (const key of Object.keys(DEFAULT_SETTINGS)) if (typeof raw?.[key] === 'boolean') out[key] = raw[key];
+  if (raw?.registrationDraftEnabled === true) out.registrationDraftEnabled = true;
   if (raw?.policy && typeof raw.policy === 'object') out.policy = normaliseGatePolicy(raw.policy, out);
   return out;
 }

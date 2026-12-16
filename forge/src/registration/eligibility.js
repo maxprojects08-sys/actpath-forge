@@ -22,5 +22,5 @@ export function savedRegistrationEligible(saved) {
   if (saved?.riskLabel !== 'HIGH-RISK' || !applicablePoints(String(saved.annexIiiPoints ?? '').split(',').map((point) => point.trim()))) return false;
   if (typeof saved.registrationEligible === 'boolean') return saved.registrationEligible;
   return hasRole(saved.role, 'provider')
-    || (hasRole(saved.role, 'deployer') && Boolean(saved.articles?.some((article) => /^Article 49\(3\)(?!\d)/.test(article))));
+    || (hasRole(saved.role, 'deployer') && Array.isArray(saved.articles) && saved.articles.some((article) => /^Article 49\(3\)(?!\d)/.test(article)));
 }

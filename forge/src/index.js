@@ -354,8 +354,9 @@ uiResolver.define('pageState', async ({ context }) => {
     const [saved, settings] = await Promise.all([readSavedPageResult(id), readSettings(kvs)]);
     const freshness = saved?.textHash ? freshnessFor(saved, (await readPage(id)).text) : null;
     const view = { ok: true, pageId: String(id), saved, freshness };
+    if (!settings.registrationDraftEnabled) return view;
     const eligible = savedRegistrationEligible(saved) && !(freshness?.stale ?? saved?.stale);
-    return settings.registrationDraftEnabled ? { ...view, registrationDraft: eligible } : view;
+    return { ...view, registrationDraft: eligible };
   } catch (error) { return panelFailure(error); }
 });
 
