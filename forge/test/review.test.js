@@ -70,7 +70,7 @@ test('the gate passes reviewed, ungated and switched-off cases, and catches stal
 test('settings default to a strict gate and ignore junk', async () => {
   assert.deepEqual(normaliseSettings(null), DEFAULT_SETTINGS);
   assert.deepEqual(normaliseSettings({ gateEnabled: 'no', requireIndependentReviewer: false, extra: 1 }), {
-    gateEnabled: true, requireIndependentReviewer: false, requireCompliancePlan: true,
+    gateEnabled: true, requireIndependentReviewer: false, requireCompliancePlan: true, registrationDraftEnabled: false,
   });
   const store = new Map();
   const kv = { get: async (k) => store.get(k), set: async (k, v) => store.set(k, v) };

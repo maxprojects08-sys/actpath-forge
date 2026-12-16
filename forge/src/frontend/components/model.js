@@ -292,6 +292,7 @@ export const ERROR_TITLES = {
   no_ai_described: 'No AI system described',
   dossier_page: 'This page is a system dossier',
   fria_page: 'This page is a FRIA draft',
+  registration_page: 'This page is a registration draft',
   not_found: 'Not found, or no permission to see it',
   forbidden: 'You do not have permission',
   site_error: 'Atlassian did not answer',

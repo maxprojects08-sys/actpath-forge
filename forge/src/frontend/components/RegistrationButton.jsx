@@ -24,9 +24,9 @@ export function RegistrationButton({ answers, invoke = bridgeInvoke }) {
   return (
     <Stack space="space.100">
       <Button isDisabled={busy} onClick={create}>{busy ? 'Preparing the registration draft…' : 'Create EU database registration draft'}</Button>
-      {draft ? (
+      {draft && !error ? (
         <SectionMessage appearance="success" title="EU database registration draft ready">
-          <Link href={draft.url}>{draft.title}</Link>
+          <Link href={draft.url} openNewTab>{draft.title}</Link>
         </SectionMessage>
       ) : null}
       {error ? <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage> : null}

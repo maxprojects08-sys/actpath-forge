@@ -35,6 +35,11 @@ export function SettingsView({ settings, onSave, checkSetup }) {
       </Stack>
       <GatePolicyFields settings={draft} onChange={(policy) => { setDraft({ ...draft, policy }); setStatus(null); }} />
       <Inline space="space.100" alignBlock="center">
+        <Toggle id="actpath-registration-draft" isChecked={draft.registrationDraftEnabled ?? false}
+          onChange={flip('registrationDraftEnabled')} label="EU database registration drafts" />
+        <Text>Allow eligible Confluence checks to create an EU database registration draft</Text>
+      </Inline>
+      <Inline space="space.100" alignBlock="center">
         <Button appearance="primary" isDisabled={status === 'saving'} onClick={save}>Save settings</Button>
         {status === 'saved' ? <Text color="color.text.success">Saved.</Text> : null}
         {status === 'error' ? <Text color="color.text.danger">Not saved. Try again.</Text> : null}

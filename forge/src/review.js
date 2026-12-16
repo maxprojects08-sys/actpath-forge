@@ -24,6 +24,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   requireIndependentReviewer: true,
   /** High-risk items need a plan and no open duties in the 90-day window. */
   requireCompliancePlan: true,
+  registrationDraftEnabled: false,
 });
 
 /** Settings with defaults for anything missing or of the wrong type. */

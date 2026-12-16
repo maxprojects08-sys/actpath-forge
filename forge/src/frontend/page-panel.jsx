@@ -5,14 +5,22 @@ import ForgeReconciler, { Heading, Inline, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { ClassificationView, DossierButton, SaveResult, RiskLozenge, StaleNotice, DecisionLog, formatDate, useClassification } from './components/index.js';
 import { FriaButton } from './components/FriaButton.jsx';
+import { RegistrationButton } from './components/RegistrationButton.jsx';
 
 export function PagePanel() {
   const state = useClassification('classifyPage');
   const [saved, setSaved] = useState(/** @type {any} */ (null));
   const [freshness, setFreshness] = useState(/** @type {any} */ (null));
+  const [savedRegistration, setSavedRegistration] = useState(false);
 
   useEffect(() => {
-    invoke('pageState').then((/** @type {any} */ r) => { if (r?.ok && r.saved) { setSaved(r.saved); setFreshness(r.freshness ?? null); } }).catch(() => {});
+    invoke('pageState').then((/** @type {any} */ r) => {
+      if (r?.ok && r.saved) {
+        setSaved(r.saved);
+        setFreshness(r.freshness ?? null);
+        setSavedRegistration(r.registrationDraft === true);
+      }
+    }).catch(() => {});
   }, []);
 
   const title = state.response?.title;
@@ -24,13 +32,18 @@ export function PagePanel() {
       resolverKey="savePage"
       answers={state.answers}
       target="page"
-      onSaved={(r) => { setSaved(r.saved?.property ?? null); setFreshness(null); }}
+      onSaved={(r) => {
+        setSaved(r.saved?.property ?? null);
+        setFreshness(null);
+        setSavedRegistration(state.response?.registrationDraft === true);
+      }}
     />
   );
   const actions = (
     <Stack space="space.100">
       {save}
       <DossierButton key={`dossier-${JSON.stringify(state.answers)}`} answers={state.answers} />
+      {state.response?.registrationDraft === true ? <RegistrationButton key={`registration-${JSON.stringify(state.answers)}`} answers={state.answers} /> : null}
       {showActionsWithVerdict ? fria : null}
     </Stack>
   );
@@ -49,6 +62,7 @@ export function PagePanel() {
       </Stack>
       <StaleNotice freshness={freshness} saved={saved} target="page" />
       {showActionsWithVerdict ? null : fria}
+      {!showActionsWithVerdict && savedRegistration ? <RegistrationButton /> : null}
       <ClassificationView state={state} kind="page" extraActions={actions} />
       {saved?.riskLabel ? <DecisionLog /> : null}
     </Stack>
