@@ -33,10 +33,15 @@ test('provider sees practice form, open/reporting countdown and can retry the sa
   assert.match(text(), /Due in 9 days/);
   assert.match(text(), /Overdue/);
   assert.match(text(), /Reported/);
+  assert.deepEqual(r.root.findAll((n) => n.type === 'LinkButton').map((n) => n.props.href), ['/browse/PLAT-33550', '/browse/PLAT-33551', '/browse/PLAT-33552']);
   assert.equal(r.root.findAll((n) => n.type === 'Lozenge' && textOf(n.props.children) === 'Overdue')[0].props.appearance, 'removed');
   await click('Report a serious incident');
   assert.match(text(), /Practice run, the duty applies from 2 Dec 2027/);
   assert.match(text(), /does not notify any authority/);
+  const articles = r.root.findAll((n) => n.type === 'LinkButton' && n.props.target === '_blank');
+  assert.equal(articles.length, 2);
+  assert.ok(articles.every((n) => n.props.href.startsWith('https://eur-lex.europa.eu/')));
+
   assert.equal(r.root.findAll((n) => n.type === 'DatePicker')[0].props.value, '2026-12-16');
   const select = r.root.findAll((n) => n.type === 'Select')[0];
   await act(async () => { select.props.onChange({ value: 'widespread' }); });

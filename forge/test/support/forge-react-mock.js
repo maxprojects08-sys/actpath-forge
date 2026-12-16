@@ -41,3 +41,5 @@ export const Select = host('Select');
 export const User = host('User');
 export const Toggle = host('Toggle');
 export const DatePicker = host('DatePicker');
+
+export const LinkButton = host('LinkButton');

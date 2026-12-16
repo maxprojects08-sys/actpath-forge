@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Button, DatePicker, Inline, Label, Link, Lozenge, SectionMessage, Select, Stack, Text } from '@forge/react';
+import { Button, DatePicker, Inline, Label, Link, LinkButton, Lozenge, SectionMessage, Select, Stack, Text } from '@forge/react';
 import { invoke as bridgeInvoke } from '@forge/bridge';
 import { INCIDENT_TYPES, INCIDENT_DISCLAIMER, countdown, dueDate, incidentEligibility } from '../../legal/incident-clock.js';
 import { INCIDENT_QUOTES } from '../../legal/article-73.js';
@@ -68,12 +68,16 @@ export function IncidentClock({ saved, invoke = bridgeInvoke }) {
           <Stack space="space.100">
             {practice ? <Text weight="medium">{`Practice run, the duty applies from ${formatDate(data.appliesFrom) ?? data.appliesFrom}.`}</Text> : null}
             {!data?.appliesFrom ? <Text>Check and save the system again first: the saved result has no dated Article 73 duty.</Text> : null}
-            <Text>This creates a linked Jira report. It does not notify any authority. Report promptly; the due date is the outer legal maximum, not a waiting period. Check sector-specific rules in <Link href={INCIDENT_QUOTES['1'].url} openNewTab>Article 73(9)–(10)</Link>.</Text>
+            <Text>This creates a linked Jira report. It does not notify any authority. Report promptly; the due date is the outer legal maximum, not a waiting period. Check sector-specific rules before reporting.</Text>
+            <Inline><LinkButton href={INCIDENT_QUOTES['1'].url} target="_blank">Article 73(9)–(10)</LinkButton></Inline>
             <Label labelFor="actpath-incident-date">When did you become aware?</Label>
             <DatePicker id="actpath-incident-date" name="actpath-incident-date" value={day} maxDate={data?.today} isDisabled={busy || locked} onChange={setDay} />
             <Label labelFor="actpath-incident-type">Incident type</Label>
             <Select inputId="actpath-incident-type" value={options.find((o) => o.value === type)} options={options} isDisabled={busy || locked} onChange={(option) => setType(option?.value ?? 'standard')} />
-            {due ? <Text>{`Legal maximum date: ${formatDate(due) ?? due}.`} {' '}<Link href={INCIDENT_TYPES.find((item) => item.id === type)?.url ?? INCIDENT_QUOTES['1'].url} openNewTab>Article 73 on EUR-Lex</Link></Text> : null}
+            {due ? <Stack space="space.075">
+              <Text>{`Legal maximum date: ${formatDate(due) ?? due}.`}</Text>
+              <Inline><LinkButton href={INCIDENT_TYPES.find((item) => item.id === type)?.url ?? INCIDENT_QUOTES['1'].url} target="_blank">Article 73 on EUR-Lex</LinkButton></Inline>
+            </Stack> : null}
             {error ? <Text color="color.text.danger">{error}</Text> : null}
             <Inline space="space.100">
               <Button appearance="primary" isDisabled={busy || !due || day > data?.today || !data?.appliesFrom} onClick={submit}>{busy ? 'Creating…' : locked ? 'Retry same report' : 'Create linked report'}</Button>
@@ -82,13 +86,13 @@ export function IncidentClock({ saved, invoke = bridgeInvoke }) {
           </Stack>
         </SectionMessage>
       )}
-      {created ? <Text>{'Created '}{<Link href={`/browse/${created.key}`}>{created.key}</Link>}{'. Send the report to the appropriate authority separately.'}</Text> : null}
+      {created ? <Text>{`Created ${created.key}. Send the report to the appropriate authority separately.`}</Text> : null}
       {reports.length ? <Stack space="space.075">
         <Text weight="medium">Serious incident reports</Text>
         {reports.map((report) => {
           const status = countdown(report, data?.today);
           return <Inline key={report.key} space="space.100" alignBlock="center" shouldWrap>
-            <Link href={`/browse/${report.key}`}>{report.key}</Link>
+            <LinkButton href={`/browse/${report.key}`}>{report.key}</LinkButton>
             {report.practice ? <Lozenge>Practice run</Lozenge> : null}
             <Lozenge appearance={report.done ? 'success' : status.urgent ? 'removed' : 'default'}>{status.text}</Lozenge>
             {report.dueDate ? <Text size="small">{formatDate(report.dueDate) ?? report.dueDate}</Text> : null}

@@ -100,3 +100,13 @@ export const Toggle = ({ id, isChecked, label, onChange }) => <input id={id} typ
 
 export const DatePicker = ({ id, name, value, maxDate, isDisabled, onChange }) =>
   <input id={id} name={name} type="date" value={value} max={maxDate} disabled={isDisabled} onChange={(event) => onChange?.(event.target.value)} />;
+
+// Native UI Kit LinkButton has a button-sized target, while still navigating as an anchor.
+export const LinkButton = ({ href, target, children }) => (
+  <a href={href} target={target} rel={target === '_blank' ? 'noopener noreferrer' : undefined}
+    style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box',
+      minHeight: 32, minWidth: 32, padding: '6px 12px', borderRadius: 3, background: '#0515240F',
+      color: '#292A2E', fontSize: 14, fontWeight: 500, textDecoration: 'none' }}>
+    {children}
+  </a>
+);
