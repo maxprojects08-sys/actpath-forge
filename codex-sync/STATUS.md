@@ -788,3 +788,7 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - account: max2
 - branch: codex/max2-T90 from the seven production screenshots supplied in F-042.
 - next: verify screenshot captions, distinguish the Commission runs, and document verification with measured totals.
+
+## S-max1-020 · 2026-12-16T14:12Z · [max1] T42 PR open; T91 claimed (F-043)
+- T42: https://github.com/maxprojects08-sys/actpath-forge/pull/136 (head 4f92756, exact tree 531119d, stacked on #135 0c6e649). Recovered workspace after pause, corrected delayed Blob revoke after sandbox failure; 513/513 Forge tests on native loopback and WASM, zero skips/fails, UI typecheck and 26 preview states passed. Local response bytes match the existing signed/unsigned webtrigger, including actual Ed25519 verification; no token/URL/KVS writes. Native UI Kit modal with attempted Blob download, clipboard denial/manual Base64 fallback tested offline. Live installed browser permissions and ROA eligibility still unverified. No deploy or merge.
+- Read F-041 to F-043 and live ASSIGNMENTS; latest dates Sat 19/12 12:00 Barcelona for feature PRs, freeze Sun 20/12. T26 and T42 had already reached the PR stage when revised row appeared. T91 claimed now, then T92, T45 and T30. Prioritising judge-visible experience and safe reset. No deploys even for optional tasks.
