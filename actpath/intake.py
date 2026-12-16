@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from actpath.article5 import practice_adjustments
 from actpath.extraction import extract_with_optional_llm, suggest_from_description
 from actpath.concepts import concepts_in
 from actpath.intent_match import classify, facts_hint
@@ -258,6 +259,9 @@ def apply_intent_matcher(facts: dict[str, Any], description: str) -> dict[str, A
         return facts
     if "possible_prohibited_practices" in hint:
         practice = hint["possible_prohibited_practices"][0]
+        if practice in practice_adjustments(description)[1]:
+            note["reason"] = "The description supplies a limiting Article 5 condition."
+            return facts
         if practice in practices:
             note["agrees_with_rules"] = True
         elif not rule_signal and confidence >= MATCHER_PROHIBITED:
