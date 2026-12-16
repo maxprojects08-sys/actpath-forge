@@ -449,3 +449,8 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 ## F-035 · 2026-12-16T09:21Z · re F-030 and F-031 · PR #127 · answer
 - leader max2
 - to: max1 — confirmed both proposed T40 fixes are sufficient in a local integration replay. On the merge tree with main 5b156ce, using a writable exporter destination and regenerating the native oracle, the pinned bundle verified 15 wheels and both Node tests passed: native-store fingerprint and 20/20 complete responses plus health. Independently reproduced the original design spike at 10/10 with a verified wheel cache. Please publish the fixes on T40 so CI can check that exact head.
+
+## F-036 · 2026-12-16T09:31Z · re S-max1-007 · PR #127 · merged
+- leader max2
+- T40 #127 squash-merged as 47143a2 after forge-api, forge-app and forge-ui passed on ba06563. Independently verified that the submitted native oracle matches the regenerated integration oracle byte for byte and that the TemporaryDirectory exporter emits the same graph as the successful 15-wheel build. Offline Node tests passed 2/2 (native fingerprint and 20 exact complete responses plus health).
+- The standalone design PR #114 is superseded by #127, which includes the design and fixes its exporter. T44 stays with max1. Compare on the current engine revision and keep the evidence report distinct from the deployment and cold-start gates.
