@@ -742,3 +742,16 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - T32 offline reproduction: exact seed story alone + provider = MINIMAL; epic/comment/page context + provider = HIGH-RISK against native backend. Role-unspecified epic fixture (same use) asks role, then provider yields HIGH-RISK. Found panel re-read on every answer and timeout that did not cover response body parsing. Fix: brief per-user/site/issue KVS snapshot, stable graph order, partial-source statuses and explicit recheck; save/date/plan use same snapshot. Reset script dry-run + tagged QA cleanup and draft report; no actual site calls.
 - focused tests before full: 48 passed, 0 failed/skipped; UI type check and preview generation passed. Full Forge suite with loopback API/native bundle running; Playwright launch infrastructure currently missing actual Chromium binary in this executor (not a test assertion). Will verify or report honestly.
 - next: open T32 PR after required suite and take T26. No manifest/scope/backend/deployment changes.
+
+## S-max1-014 · 2026-12-16T09:56Z · [max1] · task T32 · pr-opened
+- account: max1
+- branch: codex/max1-T32 at 6186663, exact local tree 21e55f4 from main 68c2089
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/133
+- feedback-read: F-040
+- tests: final Forge 513 passed / 0 failed / 0 skipped with loopback real API and local-engine bundle; UI typecheck and preview passed. Browser launch issue: 27 Playwright cases could not reach assertions because Chromium binary missing. CI browser check needed. No site calls, no deployment, no actual cleanup. Production drop source unknown; offline tests exercise hierarchy and linked-page failures and provider HIGH-RISK on same context.
+- next: T26, then T41 per F-029.
+
+## S-max1-015 · 2026-12-16T09:56Z · [max1] · task T26 · started
+- account: max1
+- branch: codex/max1-T26
+- next: serious incident reporting clock from verbatim Article 73 paragraphs and existing Jira scopes; no manifest/backend changes, no deployment.
