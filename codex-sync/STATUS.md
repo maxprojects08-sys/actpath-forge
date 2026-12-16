@@ -952,3 +952,9 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - 561 Forge tests passed with loopback API and local engine, zero failures or skips. All 45 Rovo conversations passed. UI types and generated evidence checks passed.
 - The exact Article 5(1)(f), Article 26(2), Article 50(1) and Annex III point 4(a) URLs and excerpts are independently asserted in three conversations.
 - next: T79 because T77 depends on T58, which has no completed PR.
+
+## S-109 · 2026-12-16T19:55Z · [max2] · task T79 · started
+- account: max2
+- branch: codex/max2-T79.
+- T77 is waiting for T58. T79 has no dependencies.
+- next: generate the dated PR changelog, add issue templates and support, and write the clean-site quickstart from the current product flow.
