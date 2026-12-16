@@ -35,10 +35,12 @@ export function IssuePanel() {
       .catch(() => {});
   }, []);
 
+  const graphSnapshot = state.response?.graph?.snapshot;
   const rulesAsOf = state.response?.result?.provenance?.as_of;
   const save = (
     <SaveResult
-      key={JSON.stringify(state.answers)}
+      key={JSON.stringify([state.answers, graphSnapshot])}
+      graphSnapshot={graphSnapshot}
       resolverKey="saveIssue"
       answers={state.answers}
       target="issue"
@@ -52,9 +54,9 @@ export function IssuePanel() {
       <StaleNotice freshness={freshness} saved={saved} target="issue" />
       {rulesAsOf ? <Text size="small">{`Rules as of ${formatDate(rulesAsOf) ?? rulesAsOf}`}</Text> : null}
       <ClassificationView state={state} kind="issue" extraActions={save} />
-      {state.view.kind === 'result' ? <DateWhatIf key={JSON.stringify(state.answers)} answers={state.answers} /> : null}
+      {state.view.kind === 'result' ? <DateWhatIf key={JSON.stringify([state.answers, graphSnapshot])} answers={state.answers} graphSnapshot={graphSnapshot} /> : null}
       {state.view.kind === 'result' && state.view.result?.verdict?.label !== 'PROHIBITED' && (state.view.result?.duties ?? []).length ? (
-        <CompliancePlan key={`plan-${JSON.stringify(state.answers)}`} answers={state.answers} />
+        <CompliancePlan key={`plan-${JSON.stringify([state.answers, graphSnapshot])}`} answers={state.answers} graphSnapshot={graphSnapshot} />
       ) : null}
       {saved ? <IncidentClock saved={saved} /> : null}
       {saved ? <ReviewBox refreshKey={JSON.stringify(saved)} /> : null}
@@ -64,6 +66,7 @@ export function IssuePanel() {
           canPublish={state.view.kind === 'result'}
           inCheck={Number(state.response?.graph?.used) > 0}
           initial={state.response?.graph?.context ?? null}
+          onRecheck={state.retry}
         />
       ) : null}
       {saved?.riskLabel ? <DecisionLog /> : null}

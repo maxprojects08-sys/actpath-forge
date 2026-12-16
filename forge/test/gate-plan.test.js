@@ -5,7 +5,7 @@ import { beforeEach, mock, test } from 'node:test';
 const parent = 'AI-7';
 const ok = (body) => ({ ok: true, status: 200, json: async () => body });
 const event = { issue: { key: parent } };
-const issue = { fields: { summary: 'CV ranker', description: 'We use AI to rank job applicants.' } };
+const issue = { id: '203', fields: { summary: 'CV ranker', description: 'We use AI to rank job applicants.' } };
 const asApp = () => ({ requestJira });
 let saved;
 let review;
@@ -14,11 +14,13 @@ let planPages;
 let comments;
 let searches;
 let commentReads;
+let independentReviews;
+let independentStoreUnavailable;
 
 async function requestJira(path, init) {
   if (path === `/rest/api/3/issue/${parent}/properties/actpath-classification`) return ok({ value: saved });
   if (path === `/rest/api/3/issue/${parent}/properties/actpath-review`) return ok({ value: review });
-  if (path === `/rest/api/3/issue/${parent}?fields=summary,description`) return ok(issue);
+  if (path === `/rest/api/3/issue/${parent}?fields=summary,description,reporter`) return ok(issue);
   if (path === '/rest/api/3/search/jql') {
     assert.equal(init.method, 'POST');
     const body = JSON.parse(init.body);
@@ -45,7 +47,28 @@ mock.module('@forge/api', {
     fetch: async () => { throw new Error('Tests must stay offline'); },
   },
 });
-mock.module('@forge/kvs', { namedExports: { kvs: { get: async () => settings } } });
+mock.module('@forge/kvs', {
+  namedExports: {
+    WhereConditions: { beginsWith: (prefix) => ({ prefix }) },
+    kvs: {
+      get: async () => settings,
+      query: () => ({
+        where: (field, condition) => {
+          assert.equal(field, 'key');
+          assert.equal(condition.prefix, 'independent-reviews:203:');
+          return {
+            limit: () => ({
+              getMany: async () => {
+                if (independentStoreUnavailable) throw new Error('Storage unavailable');
+                return { results: independentReviews.map((value) => ({ value })) };
+              },
+            }),
+          };
+        },
+      }),
+    },
+  },
+});
 mock.module('@forge/resolver', { defaultExport: Resolver });
 
 const { validateTransition } = await import('../src/index.js');
@@ -64,9 +87,9 @@ const duty = (number, { article = 'Article 9(1)', date = '2027-04-01', due = dat
   },
 });
 
-function reviewed(saved) {
+function reviewed(saved, reviewerId = 'reviewer') {
   return reviewRecord({
-    saved, reviewerId: 'reviewer', reporterId: 'reporter', hash: fingerprint(describe(issue.fields.summary, issue.fields.description)),
+    saved, reviewerId, reporterId: 'reporter', hash: fingerprint(describe(issue.fields.summary, issue.fields.description)),
   });
 }
 
@@ -78,6 +101,8 @@ beforeEach(() => {
   comments = {};
   searches = [];
   commentReads = [];
+  independentReviews = [];
+  independentStoreUnavailable = false;
 });
 
 test('a reviewed high-risk issue needs a plan by default, including on an older settings record', async () => {
@@ -142,6 +167,30 @@ test('a prohibited issue keeps the human-review gate without requiring a plan', 
   review = reviewed(saved);
   assert.deepEqual(await validateTransition(event), { result: true });
   assert.deepEqual(searches, []);
+});
+
+test('the per-level policy can require a plan without requiring a review', async () => {
+  saved = { ...saved, riskLabel: 'TRANSPARENCY' };
+  settings = { policy: { TRANSPARENCY: { review: false, plan: true } } };
+  review = null;
+  assert.deepEqual(await validateTransition(event), { result: false, errorMessage: 'Create the compliance plan first.' });
+  planPages.first = ok({ issues: [duty(8, { done: true })] });
+  assert.deepEqual(await validateTransition(event), { result: true });
+});
+
+test('the deployed validator checks the two app-owned approvals before the plan', async () => {
+  settings = { policy: { 'HIGH-RISK': { review: true, reviewers: 2, plan: true } } };
+  independentReviews = [reviewed(saved, 'first')];
+  assert.match((await validateTransition(event)).errorMessage, /1\/2 complete/);
+  assert.deepEqual(searches, []);
+  independentReviews.push(reviewed(saved, 'second'));
+  planPages.first = ok({ issues: [duty(8, { done: true })] });
+  assert.deepEqual(await validateTransition(event), { result: true });
+  assert.deepEqual(searches, ['first']);
+  independentStoreUnavailable = true;
+  assert.deepEqual(await validateTransition(event), {
+    result: false, errorMessage: 'ActPath could not check the required reviews. Try the transition again.',
+  });
 });
 
 test('the validator cannot confirm the plan when Jira refuses the search', async () => {

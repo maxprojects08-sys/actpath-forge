@@ -6,16 +6,16 @@ import { requestPayload, riskStyle } from './model.js';
 /**
  * "Save to page" / "Save to work item": writes the result back where the team works, then says exactly what was
  * written and how to find it again. The resolver re-runs the check server-side before saving.
- * @param {{ resolverKey: string, answers: any, target?: 'page' | 'issue', invoke?: (key: string, payload: any) => Promise<any>, onSaved?: (r: any) => any }} props
+ * @param {{ resolverKey: string, answers: any, graphSnapshot?: string, target?: 'page' | 'issue', invoke?: (key: string, payload: any) => Promise<any>, onSaved?: (r: any) => any }} props
  */
-export function SaveResult({ resolverKey, answers, target = 'page', invoke = bridgeInvoke, onSaved }) {
+export function SaveResult({ resolverKey, answers, graphSnapshot, target = 'page', invoke = bridgeInvoke, onSaved }) {
   const [status, setStatus] = useState(/** @type {{ kind: string, saved?: any, message?: string, retryable?: boolean }} */ ({ kind: 'idle' }));
   const thing = target === 'issue' ? 'work item' : 'page';
 
   const save = async () => {
     setStatus({ kind: 'saving' });
     try {
-      const response = await invoke(resolverKey, requestPayload(answers));
+      const response = await invoke(resolverKey, requestPayload(answers, graphSnapshot));
       if (response?.ok) {
         setStatus({ kind: 'saved', saved: response.saved });
         onSaved?.(response);
