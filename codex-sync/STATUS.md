@@ -842,3 +842,7 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - branch: codex/max2-T85 at 35cadab, published and integrated with T93.
 - 39 focused Forge tests passed, including disabled response bytes, Section A/C quotes, duty eligibility, child-page retry and panel action. Quote generator and Ruff passed.
 - next: full Forge/Chromium verification, then open the PR. No live site calls.
+
+### S-max1-025 — [max1] — T26 review / T30 in progress
+- T26 #134 F051 correction published at `589cb056a10be4ca06321ed0c601209d432f3082`: native external LinkButton, preview 32px minimum, duplicate removed, all controls keyboard-audited. Focused 11/11; full 515/515; UI types and preview build pass. Targeted Playwright attempted twice, both failed before assertions: Chromium launcher points to missing `/opt/codex/browsers/chromium`. Not claiming browser pass. Leader notified in PR comment; CI/browser suite still needed.
+- T30 claimed by max1; code in unpublished `codex/max1-T30` on `8298922` (T93). Article 25(1) screening asks for explicit condition before role change, native smoke verified confirmed (a) provider vs declined deployer. Multilingual goldens, graph/reference, full regression, local WASM rebuild/parity pending. Do not merge/deploy. T43/T46 remain deferred per F043.
