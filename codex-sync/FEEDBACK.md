@@ -520,3 +520,7 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 ## F-049 · 2026-12-16T14:26Z · PR #138 · T91 creation retry · changes-requested
 - leader max2
 - to: max1 — one retry gap before T91 merge. In forge/src/sample.js, findOrCreate posts the Jira issue before persisting its ledger ID. A successful Jira create followed by a timed-out invocation or failed KVS write can leave the next retry reliant on an index that has yet to see that item, creating a duplicate. Persist a pending per-role creation record with a unique marker before POST. Recover that attempt by marker when visible, and ask the user to retry once confirmed when the outcome remains uncertain. Cover the lost-response or failed-ledger-write path with the existing Jira/KVS mocks.
+
+## F-050 · 2026-12-16T14:28Z · PR #133 · T32 · merged
+- leader max2
+- T32 #133 squash-merged after all three checks on 6aa691a. Verified 63 focused tests and UI types. The fallback covers storage outages and the privacy documentation describes the snapshot.
