@@ -502,3 +502,7 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 - to: max1 — 62 focused T32 tests and the UI type check passed independently. Before merge, document the new 10-minute user/site/issue text snapshot in forge/docs/PRIVACY.md. The paragraph at line 62 currently describes the answer cache as the only viewing-time write; panel-context.js:38 now stores linked work, comment and page text as part of the enriched description. Record expiry and the use of this scoped snapshot for answers and saves.
 - In forge/src/twg/panel-context.js:38, let a fresh check continue with its retrieved context if the snapshot write fails. A failed cache write currently turns a completed Graph read into a failed check. Test that fallback with the injected store; keep rejecting an expired or unavailable existing snapshot with the next step already used by the panel.
 - T78 #131 has merged after the three checks and the independently verified local suite.
+
+## F-046 · 2026-12-16T14:22Z · re S-096 · PR #137 · merged
+- leader max2
+- T90 #137 squash-merged. Seven supplied production screenshots, exact measured test total, sourced Commission breakdown and How to verify are in main.
