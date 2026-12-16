@@ -146,3 +146,30 @@ def test_wizard_requires_confirmation():
     assert declined["role"] == "deployer"
     assert next_question(declined, {QUESTION_ID}) is None
     assert facts["role"] == "deployer"
+
+
+def test_prohibition_remains_decisive_after_article25_confirmation(client):
+    body = body_for("We use AI to detect employees' emotional state at work. We rebrand it.",
+                    answers={QUESTION_ID: "a"})
+    body["annex_iii_points"] = ["1(c)"]
+    result = classify(client, body)
+    assert result["verdict"]["label"] == "PROHIBITED"
+    assert result["verdict"]["legal_basis"][0] == "Article 5(1)(f)"
+    assert result["citations"][0]["article"] == "Article 5(1)(f)"
+    assert "Article 25(1)(a)" in result["verdict"]["legal_basis"]
+    assert any(c["article"] == "Article 25(1)(a)" for c in result["citations"])
+    assert not result["duty_ids"] or all("provider_" not in d for d in result["duty_ids"])
+
+
+def test_section_b_scope_remains_decisive_after_article25_confirmation(client):
+    body = body_for("We use an AI braking safety component for high-speed trains. We rebrand it.",
+                    answers={QUESTION_ID: "a", "annex_i_product": True, "annex_i_failure_endangers_safety": True})
+    body["annex_iii_points"] = []
+    result = classify(client, body)
+    assert result["verdict"]["label"] == "HIGH-RISK"
+    assert result["verdict"]["legal_basis"][0] == "Article 2(2)"
+    assert result["citations"][0]["article"] == "Article 2(2)"
+    assert "Article 25(1)(a)" in result["verdict"]["legal_basis"]
+    assert any(c["article"] == "Article 25(1)(a)" for c in result["citations"])
+    assert result["duties"] == []
+    assert "does not displace" in result["verdict"]["why"]

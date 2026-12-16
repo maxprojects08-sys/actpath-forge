@@ -790,14 +790,26 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
         article = f"Article 25(1)({confirmation})"
         verdict = result["verdict"]
         if verdict:
-            qualified = ("You confirmed the Article 25(1) condition; the system is screened as a provider: "
-                         if verdict["label"] == "HIGH-RISK" else
-                         "You confirmed an Article 25(1) condition, but this screening did not return high-risk. "
-                         "Verify that the statutory high-risk condition is met before relying on provider status: ")
+            if "Article 2(2)" in verdict["legal_basis"]:
+                qualified = ("You confirmed an Article 25(1) condition as role context; it does not displace "
+                             "the product-scope limitation above: ")
+            elif verdict["label"] == "HIGH-RISK":
+                qualified = "You confirmed the Article 25(1) condition; the system is screened as a provider: "
+            else:
+                qualified = ("You confirmed an Article 25(1) condition, but this screening did not return high-risk. "
+                             "Verify that the statutory high-risk condition is met before relying on provider status: ")
             verdict["why"] += f' {qualified}{article}: “{source["text"]}”'
-            verdict["legal_basis"] = [article, *[item for item in verdict["legal_basis"] if item != article]][:8]
-            result["citations"] = [{"article": article, "eurlex_url": source["url"]},
-                                   *[item for item in result["citations"] if item["article"] != article]][:12]
+            # Role context does not decide the risk or scope. Retain the decisive
+            # provision(s) in their existing order, reserving a slot for Article 25.
+            basis = [item for item in verdict["legal_basis"] if item != article]
+            citations = [item for item in result["citations"] if item["article"] != article]
+            if verdict["label"] == "PROHIBITED":
+                # Name the actual Article 5(1) practice before the umbrella Article 5.
+                practice_point = re.compile(r"^Article 5\(1\)(?:\([a-z]+\)|, point [a-z]+\b)")
+                basis.sort(key=lambda item: not practice_point.match(str(item)))
+                citations.sort(key=lambda item: not practice_point.match(str(item["article"])))
+            verdict["legal_basis"] = [*basis[:7], article]
+            result["citations"] = [*citations[:11], {"article": article, "eurlex_url": source["url"]}]
             result["provenance"]["cypher_queries"] += 1
     guide = article_6_3_guide(result, payload)
     if guide is not None:

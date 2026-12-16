@@ -58,6 +58,10 @@ export function parseChange(change) {
 /** The second request: the baseline request with the changed facts applied on top. */
 export function applyChange(baseRequest, change) {
   const after = { ...baseRequest, answers: { ...(baseRequest.answers ?? {}) } };
+  // Article 25 confirmation describes the original deployer's circumstances, not a
+  // new explicitly chosen role. A freshly supplied hypothetical answer is applied
+  // below (and still validated by the backend); the baseline is never mutated.
+  if (Object.hasOwn(change, 'role')) delete after.answers.article_25_trigger;
   for (const [name, value] of Object.entries(change)) {
     if (name === 'role') {
       if (value !== 'provider' && value !== 'deployer') throw new ActPathError('role must be "provider" or "deployer".', 400);
