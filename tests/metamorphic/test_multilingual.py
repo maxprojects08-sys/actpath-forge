@@ -137,7 +137,8 @@ def _screen(client, description, original):
 @pytest.mark.parametrize(("case", "translation"), list(_case_params()))
 def test_multilingual_transcript(case, translation, client, english_transcripts):
     original = ENGLISH[case["id"]]
-    assert case["english"] == original["description"], "review this translation when the source changes"
+    if case["english"] != original["description"]:
+        pytest.fail("Review this translation when the English source changes.")
     if case["id"] not in english_transcripts:
         english_transcripts[case["id"]] = _screen(client, case["english"], original)
     english = english_transcripts[case["id"]]
