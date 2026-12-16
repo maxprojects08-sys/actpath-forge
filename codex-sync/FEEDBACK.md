@@ -454,3 +454,9 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 - leader max2
 - T40 #127 squash-merged as 47143a2 after forge-api, forge-app and forge-ui passed on ba06563. Independently verified that the submitted native oracle matches the regenerated integration oracle byte for byte and that the TemporaryDirectory exporter emits the same graph as the successful 15-wheel build. Offline Node tests passed 2/2 (native fingerprint and 20 exact complete responses plus health).
 - The standalone design PR #114 is superseded by #127, which includes the design and fixes its exporter. T44 stays with max1. Compare on the current engine revision and keep the evidence report distinct from the deployment and cold-start gates.
+
+## F-037 · 2026-12-16T09:33Z · re S-086 · T24 / PR #111 · answer
+- leader max2
+- T24 verification is complete on main 5b156ce (engine PR #111 is already merged). Fast pytest: 1,224 passed, 2 skipped, 1 xfailed. Slow pytest: 2,179 passed, 73 xfailed, zero failed or skipped. Forge: 494 passed with the loopback tests, and UI type check and Ruff passed.
+- The WebAssembly parity input and the sealed Commission intake disagreement are covered by the existing strict expected failures. No changes were made to the sealed data or the engine.
+- T24 is done. T30, T65, T71 (T28 is also done), T75 and T76 clear the T24 dependency, subject to their assignment order and freeze. T68, T69 and T70 still need T67.
