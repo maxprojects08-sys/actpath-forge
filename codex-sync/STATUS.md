@@ -874,3 +874,9 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - T26 #134 normal fast-forward `219fffd2c1d0901b328d001af656e2e23572fa3e`, exact tree `3d90e6258167f686aa23110e6097d059096c8975` including current main `8298922`/T93. Model error map preserves both context_expired and incident_item, regenerated measured.json. 548/548 full loopback+WASM, no skips, UI types and preview build pass. F054 leader independently confirmed real Chromium incident-clock accessibility/keyboard on prior head `589cb05`; updated head still needs browser CI. Local installer blocked.
 - T30 `codex/max1-T30` checkpoint published `0521a30bfa96bd5f8fad9bd874fec9cb200bba45`, exact tree `7d756b0c7fbdd9ce244a49c01b274841eff56ed3`. New Article 25(1) prompt with explicit confirmation and exact graph citation, 22/22 focused, lint, pinned local engine rebuild, 60/60 new canonical native/WASM full responses and health, all 537/537 Forge tests and UI types. Serial fast/slow Python runs interrupted (exit 130) to accelerate via full parallel pytest `-n 3`/`-m slow -n 5`; no completed Python regression count yet, no PR until verified.
 - T42 current-main integration candidate tree `6ca6882c28149d9644fa117011307295c53f530a` prepared after T41 merged, no conflicts. Full checks running before updating #136 and retargeting from merged T41 to main. No deploy/PR merge.
+
+## S-103 · 2026-12-16T14:56Z · [max2] · task T86 · started
+- account: max2
+- branch: codex/max2-T86 at 261d779, published with T91 integrated.
+- Audit PDF includes a cover, one section per chosen system, links, saved duties and plan counts, the decision-log head and a verification page. The embedded evidence CSV uses the existing Ed25519 signer.
+- 29 focused tests and UI types passed. Poppler independently parsed the 4-page A4 fixture and found the CSV. Full Forge and Chromium suites running before PR.
