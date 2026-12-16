@@ -3,6 +3,7 @@
 // Confluence page, a Jira description or a pull request. Everything in it comes from /api/forge/classify.
 import { ActPathError, buildRequest, confirmedFacts } from '../actpath.js';
 import { penaltyFor } from '../legal/penalties.js';
+import { legalCitation, verdictCitations } from './citations.js';
 
 const DISCLAIMER = 'Legal information, not legal advice. Check the cited articles before relying on this result.';
 const humanise = (id) => String(id).replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
@@ -71,6 +72,16 @@ export function checklistMarkdown(result, { title, sourceLine } = {}) {
   if (result.provenance?.as_of) lines.push(`- **Checked as of:** ${result.provenance.as_of}`);
   lines.push('');
 
+  const basis = verdictCitations(result);
+  if (basis.length) {
+    lines.push('## Legal basis', '');
+    for (const { article, url, quote } of basis) {
+      lines.push(`- [${clean(article)}](${url})`);
+      if (quote) lines.push(`  - Verbatim excerpt: “${clean(quote)}”`);
+    }
+    lines.push('');
+  }
+
   const duties = result.duties ?? [];
   if (!duties.length) {
     lines.push('No duties returned for this role and use.', '');
@@ -80,6 +91,8 @@ export function checklistMarkdown(result, { title, sourceLine } = {}) {
     for (const d of group.duties) {
       const article = d.eurlex_url ? `[${clean(d.article)}](${d.eurlex_url})` : clean(d.article);
       lines.push(`- [ ] **${clean(d.title)}** (${article})${d.summary ? `: ${clean(d.summary)}` : ''}`);
+      const quote = legalCitation(d.article, d.eurlex_url, result.provenance?.graph_version)?.quote;
+      if (quote) lines.push(`  - Verbatim excerpt: “${clean(quote)}”`);
     }
     lines.push('');
   }
