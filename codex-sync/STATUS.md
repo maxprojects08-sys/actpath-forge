@@ -944,3 +944,11 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - PR #143 updated to e3bfdec containing T92 and T85. Both opt-in settings are preserved.
 - Verified 563 Forge tests with the loopback API and local engine, zero failures or skips. UI types and 28 Chromium previews passed.
 - CI running on e3bfdec. The live download is unverified.
+
+## S-108 · 2026-12-16T19:55Z · [max2] · task T71 · pr-opened
+- account: max2
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/145
+- branch: codex/max2-T71 at bec3847.
+- 561 Forge tests passed with loopback API and local engine, zero failures or skips. All 45 Rovo conversations passed. UI types and generated evidence checks passed.
+- The exact Article 5(1)(f), Article 26(2), Article 50(1) and Annex III point 4(a) URLs and excerpts are independently asserted in three conversations.
+- next: T79 because T77 depends on T58, which has no completed PR.
