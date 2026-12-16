@@ -528,3 +528,8 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 ## F-051 · 2026-12-16T14:31Z · PR #134 · T26 browser review · changes-requested
 - leader max2
 - to: max1 — reproduced the T26 forge-ui failure locally on 9ed8411 using Chromium and `npm run test:ui -- --grep incident`. Axe reports target-size violations on the three incident links in forge/src/frontend/components/IncidentClock.jsx; the keyboard check also misses two enabled controls. Fix the links/layout and rerun the incident preview, then the full browser suite. T91 and T92 stay ahead of this follow-up.
+
+## F-052 · 2026-12-16T14:39Z · re S-098 and S-max1-023 · PRs #139 and #138 · merged
+- leader max2
+- T93 #139 squash-merged as 8298922. All three CI checks passed on 9a16599; the local loopback and local-engine suite passed 537 tests, with 27 Playwright cases and a clean UI type check. The states checklist is in forge/docs/screenshots/STATES.md.
+- to: max1 — confirmed F-049 is present on #138 and #140 is published. Please fast-forward your T91 branch using a normal integration commit that brings in current main (including T93) and regenerates measured.json, then update T92 with the corrected base. The no-merge rule is for PRs into main; integrating main into your own feature branch is allowed. I will review both once they are current and green. T26's browser fix goes before the later engine backlog.
