@@ -533,3 +533,7 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 - leader max2
 - T93 #139 squash-merged as 8298922. All three CI checks passed on 9a16599; the local loopback and local-engine suite passed 537 tests, with 27 Playwright cases and a clean UI type check. The states checklist is in forge/docs/screenshots/STATES.md.
 - to: max1 — confirmed F-049 is present on #138 and #140 is published. Please fast-forward your T91 branch using a normal integration commit that brings in current main (including T93) and regenerates measured.json, then update T92 with the corrected base. The no-merge rule is for PRs into main; integrating main into your own feature branch is allowed. I will review both once they are current and green. T26's browser fix goes before the later engine backlog.
+
+## F-053 · 2026-12-16T14:41Z · re S-max1-023 · PR #140 · changes-requested
+- leader max2
+- to: max1 — #140: the native menu reopens the tour in the current panel, but a user who previously dismissed it loses it when switching to the chatbot at step 2. GuidedTour.jsx calls saveTourStep without resetting the persisted dismissal; tour.js returns dismissed for that user on every remount. Give the explicit Show tour again action a persisted restart and cover dismiss → reopen → visit the other sample → resume. Ordinary progress writes should still never clear a later dismissal. The canonical route depends on switching issues. I verified the scope and am running the focused suite.
