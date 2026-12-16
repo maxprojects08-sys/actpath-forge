@@ -19,6 +19,7 @@ import { isRegistrationPage, publishRegistration, refuseRegistrationPage } from 
 import { makeCompareWhatIf } from './rovo/whatif.js';
 import { makeExportChecklist } from './rovo/checklist.js';
 import { listPortfolio } from './rovo/portfolio.js';
+import { prepareAuditBinder, serveAuditBinder } from './binder/export.js';
 import { classifyForPlan, createPlan, previewPlan, readPlanTasks, refusePlanItem, updatePlanDates } from './plan.js';
 import { freshnessFor } from './freshness.js';
 import { confluenceCoverage } from './confluenceCoverage.js';
@@ -499,6 +500,12 @@ uiResolver.define('registerList', async ({ payload, context }) => loadRegister(p
 // directly to the local twin UI, or through the judged app's short-lived web trigger link.
 uiResolver.define('exportEvidence', async ({ payload, context }) => {
   try {
+    if (payload?.format === 'pdf') {
+      if (!(await readSettings(kvs)).auditBinderEnabled) {
+        throw new ActPathError('Ask a Jira admin to enable audit binder export in ActPath settings.', 403);
+      }
+      return { ok: true, ...await prepareAuditBinder(payload, { siteUrl: context?.siteUrl }) };
+    }
     const register = await loadRegister(payload, context);
     const rows = await evidenceRows(register, { siteUrl: context?.siteUrl });
     if (!rows.length) throw new ActPathError('There is nothing to export yet: no AI system in this list has a saved result.', 400, 'empty_input');
@@ -567,6 +574,7 @@ export const resolver = uiResolver.getDefinitions();
 
 /** Web trigger that serves an evidence export by its token. */
 export async function evidenceDownload(request) {
+  if (request?.queryParameters?.format?.[0] === 'pdf') return serveAuditBinder(request);
   return serveExport(request);
 }
 

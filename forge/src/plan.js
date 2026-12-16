@@ -112,11 +112,13 @@ function descriptionAdf(item, result, parentKey) {
 }
 
 /** Sub-tasks of the work item that an earlier plan created, by duty label. */
-async function existingDuties(parentKey) {
+async function existingDuties(parentKey, includeStatus = false) {
+  const fields = ['labels', 'summary', 'duedate'];
+  if (includeStatus) fields.push('status');
   const response = await api.asUser().requestJira(route`/rest/api/3/search/jql`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ jql: `parent = "${parentKey}" AND labels = "${PLAN_LABEL}"`, maxResults: 100, fields: ['labels', 'summary', 'duedate'] }),
+    body: JSON.stringify({ jql: `parent = "${parentKey}" AND labels = "${PLAN_LABEL}"`, maxResults: 100, fields }),
   });
   const data = await json(response, `Read the sub-tasks of ${parentKey}`);
   return data?.issues ?? [];
@@ -135,10 +137,10 @@ async function subtaskType(projectKey) {
 }
 
 /** What the plan would add: every item, marked with the sub-task that already covers it. */
-export async function readPlanTasks(issue) {
+export async function readPlanTasks(issue, { includeStatus = false } = {}) {
   refusePlanItem(issue);
   if (issue.isSubtask) throw new ActPathError(`${issue.key} is a sub-task. Run the plan on its parent work item.`, 400, 'is_subtask');
-  return existingDuties(issue.key);
+  return existingDuties(issue.key, includeStatus);
 }
 
 export async function previewPlan(issue, result, tasks) {

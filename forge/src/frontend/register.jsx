@@ -10,6 +10,7 @@ import { invoke } from '@forge/bridge';
 import { ConfluenceCoverage } from './components/ConfluenceCoverage.jsx';
 import { SetupCheckLink } from './components/SetupCheck.jsx';
 import { JiraCoverage } from './components/JiraCoverage.jsx';
+import { AuditBinder } from './components/AuditBinder.jsx';
 import { GatePolicySummary } from './components/GatePolicy.jsx';
 import { gatePolicyFor } from '../gatePolicy.js';
 import { bridgeErrorResponse, surfaceError } from './components/model.js';
@@ -255,6 +256,9 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
       </Inline>
 
       {data?.ok && summary.total > 0 ? <ExportEvidence key={risk ?? 'all'} riskLabel={risk} /> : null}
+      {data?.ok && summary.total > 0 && !loading && data.gateSettings?.auditBinderEnabled === true ? (
+        <AuditBinder key={risk ?? 'portfolio'} jira={data.jira} confluence={data.confluence} risk={risk} />
+      ) : null}
 
       <Stack space="space.050">
         <Label labelFor="actpath-register-search">Search by name</Label>
