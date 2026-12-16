@@ -901,3 +901,9 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - branch: codex/max2-T71.
 - dependencies T24 and T28 done. T86 PR is open.
 - next: carry backend-supplied legal links into Rovo answers and pair them with short exact quotes from the same legal graph. Validate three real conversations.
+
+## S-max1-030 · 2026-12-16 · [max1] T30 fast suite passed; preflight pending main
+- T30 checkpoint `0521a30` exact tree `7d756b0`: full fast pytest parallel 1246 passed, 2 unchanged skips, 1 unchanged xfail, 0 failures (249.73s). Slow suite ~94% at this checkpoint, no unexpected fail/error displayed, still running. Current actual-main T91 integration local candidate tree `dfafe5ceafde28b3c021d5f6f495c84b00a88a17`; verified no differences in actpath/api/tests/data compared to checkpoint, full Forge rerun with rebuilt T30 bundle in progress. Do not claim slow result until completed.
+- T26 provisional combined candidate against retargeted T92 `90ae0bd` (not merged yet) local tree `b9f315b09006e3ab7c0b7b486ee73b134ede95e8`, resolved preview, resolver, mock and measured conflicts preserving T92 Popup/tour as well as T26 native LinkButton/date/incident. 560/560 full loopback+WASM, types and preview build pass. Only publish against actual main after T92 merge and tree equality; current #134 still 219fffd.
+- T42 provisional combined candidate against above T26 tree `7a4f625cdf707113de036abb27e822527ad955e1`: preserved T42 modal, textarea and mocks plus T26/T92 preview controls; full Forge+types+preview running. Do not publish against an unmerged base; #136 still at 4f92756. T91 already merged, T92 CI in progress.
+- T80/T81 later require live proof; Forge CLI not available in PATH or local package. User's no-deploy directive also still applies. No deploy/PR merge.
