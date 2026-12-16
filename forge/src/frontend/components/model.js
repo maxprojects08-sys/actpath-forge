@@ -315,10 +315,10 @@ export function bridgeErrorResponse(error) {
   if (/timed? ?out|timeout|took too long/i.test(text)) {
     return { ok: false, code: 'forge_timeout', retryable: true, error: 'Forge stopped the check after 25 seconds, usually because the ActPath service was starting up. Try again: the second check is normally fast.' };
   }
-  if (error?.name === 'NEEDS_AUTHENTICATION_ERR' || /consent|allow access|authentication required/i.test(text)) {
+  if (error?.name === 'NEEDS_AUTHENTICATION_ERR' || /\b401\b|consent|allow access|authentication required/i.test(text)) {
     return { ok: false, code: 'forge_auth', retryable: true, error: 'This app needs your permission before it can read the content. Allow access when Atlassian asks, then try again.' };
   }
-  if (/\b40[13]\b|unauthori[sz]ed|forbidden|permission|authenticat/i.test(text)) {
+  if (/\b403\b|unauthori[sz]ed|forbidden|permission|authenticat/i.test(text)) {
     return { ok: false, code: 'forbidden', retryable: false };
   }
   return { ok: false, code: 'forge_error', retryable: true, error: 'The panel could not run the check in Forge. Reload the page and try again.' };
@@ -368,7 +368,8 @@ export function viewState(response) {
     if (response.code === 'no_ai_described') return { kind: 'not-ai', message };
     const kind = errorKind(message);
     if (kind === 'empty' || response.code === 'empty_input') return { kind: 'empty', message, retryable: false };
-    return surfaceError(response, 'ActPath could not check this. Try again.');
+    const problem = surfaceError(response, 'ActPath could not check this. Try again.');
+    return { ...problem, title: problem.title ?? ERROR_TITLES.unknown };
   }
   const result = response.result ?? response;
   const notices = Array.isArray(response.notices) ? response.notices : [];
