@@ -1,0 +1,152 @@
+// Exercise the deployed validator entry point with Jira responses for a saved compliance plan.
+import assert from 'node:assert/strict';
+import { beforeEach, mock, test } from 'node:test';
+
+const parent = 'AI-7';
+const ok = (body) => ({ ok: true, status: 200, json: async () => body });
+const event = { issue: { key: parent } };
+const issue = { fields: { summary: 'CV ranker', description: 'We use AI to rank job applicants.' } };
+const asApp = () => ({ requestJira });
+let saved;
+let review;
+let settings;
+let planPages;
+let comments;
+let searches;
+let commentReads;
+
+async function requestJira(path, init) {
+  if (path === `/rest/api/3/issue/${parent}/properties/actpath-classification`) return ok({ value: saved });
+  if (path === `/rest/api/3/issue/${parent}/properties/actpath-review`) return ok({ value: review });
+  if (path === `/rest/api/3/issue/${parent}?fields=summary,description`) return ok(issue);
+  if (path === '/rest/api/3/search/jql') {
+    assert.equal(init.method, 'POST');
+    const body = JSON.parse(init.body);
+    assert.equal(body.jql, 'parent = "AI-7" AND labels = "actpath-plan"');
+    assert.ok(body.fields.includes('status'));
+    searches.push(body.nextPageToken ?? 'first');
+    return planPages[body.nextPageToken ?? 'first'];
+  }
+  const match = /^\/rest\/api\/3\/issue\/(AI-\d+)\/comment\?startAt=(\d+)&maxResults=50$/.exec(path);
+  assert.ok(match, `Unexpected Jira request: ${path}`);
+  commentReads.push(`${match[1]}:${match[2]}`);
+  return ok(comments[match[1]]?.[match[2]] ?? { comments: [], total: 0 });
+}
+
+class Resolver {
+  define() {}
+  getDefinitions() { return {}; }
+}
+
+mock.module('@forge/api', {
+  defaultExport: { asApp, asUser: asApp },
+  namedExports: {
+    route: (parts, ...values) => String.raw({ raw: parts }, ...values.map(encodeURIComponent)),
+    fetch: async () => { throw new Error('Tests must stay offline'); },
+  },
+});
+mock.module('@forge/kvs', { namedExports: { kvs: { get: async () => settings } } });
+mock.module('@forge/resolver', { defaultExport: Resolver });
+
+const { validateTransition } = await import('../src/index.js');
+const { fingerprint } = await import('../src/integrity.js');
+const { describe } = await import('../src/text.js');
+const { reviewRecord } = await import('../src/review.js');
+
+const duty = (number, { article = 'Article 9(1)', date = '2027-04-01', due = date, done = false, waived = false } = {}) => ({
+  key: `AI-${number}`,
+  fields: {
+    labels: waived ? ['actpath-plan', 'actpath-waived'] : ['actpath-plan'],
+    summary: `AI Act: Risk management (${article})`,
+    description: `Legal basis: ${article} of Regulation (EU) 2024/1689.\nApplies from: ${date}`,
+    duedate: due,
+    status: { name: done ? 'Accepted' : 'In progress', statusCategory: { key: done ? 'done' : 'indeterminate' } },
+  },
+});
+
+function reviewed(saved) {
+  return reviewRecord({
+    saved, reviewerId: 'reviewer', reporterId: 'reporter', hash: fingerprint(describe(issue.fields.summary, issue.fields.description)),
+  });
+}
+
+beforeEach(() => {
+  saved = { riskLabel: 'HIGH-RISK', savedBy: 'owner', evaluatedAsOf: '2027-01-01', classifiedOn: '2027-12-01' };
+  review = reviewed(saved);
+  settings = undefined;
+  planPages = { first: ok({ issues: [] }) };
+  comments = {};
+  searches = [];
+  commentReads = [];
+});
+
+test('a reviewed high-risk issue needs a plan by default, including on an older settings record', async () => {
+  settings = { gateEnabled: true, requireIndependentReviewer: false };
+  assert.deepEqual(await validateTransition(event), { result: false, errorMessage: 'Create the compliance plan first.' });
+  assert.deepEqual(searches, ['first']);
+});
+
+test('the 90th day is included and the captured legal date works without a Jira due date', async () => {
+  planPages.first = ok({ issues: [duty(8, { due: null }), duty(9, { date: '2027-04-02' })] });
+  const decision = await validateTransition(event);
+  assert.equal(decision.result, false);
+  assert.match(decision.errorMessage, /AI-8 \(Article 9\(1\), 2027-04-01\)/);
+  assert.doesNotMatch(decision.errorMessage, /AI-9/);
+});
+
+test('Done status categories and duties after the as-of window allow the transition', async () => {
+  planPages.first = ok({ issues: [duty(8, { done: true }), duty(9, { date: '2027-04-02' })] });
+  assert.deepEqual(await validateTransition(event), { result: true });
+  assert.deepEqual(commentReads, []);
+});
+
+test('a waiver needs both the label and a reason, including a reason on a later comment page', async () => {
+  planPages.first = ok({ issues: [duty(8, { waived: true })] });
+  comments['AI-8'] = {
+    0: { total: 2, comments: [{ body: 'Waiver reason:' }] },
+    1: { total: 2, comments: [{ body: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Waiver reason: Covered by the approved plan for the shared service.' }] }] } }] },
+  };
+  assert.deepEqual(await validateTransition(event), { result: true });
+  assert.deepEqual(commentReads, ['AI-8:0', 'AI-8:1']);
+
+  comments['AI-8'][1].comments[0].body = 'Discussed at the team meeting.';
+  assert.equal((await validateTransition(event)).result, false);
+
+  comments['AI-8'][1].comments[0].body = 'Waiver reason: Covered by another plan.';
+  planPages.first = ok({ issues: [duty(8)] });
+  assert.equal((await validateTransition(event)).result, false);
+});
+
+test('the block lists at most three duties and counts the rest across search pages', async () => {
+  planPages.first = ok({ issues: [duty(11), duty(10)], nextPageToken: 'next' });
+  planPages.next = ok({ issues: [duty(9), duty(8)] });
+  const decision = await validateTransition(event);
+  assert.equal(decision.result, false);
+  assert.match(decision.errorMessage, /AI-8 .*AI-9 .*AI-10 .* and 1 more/);
+  assert.doesNotMatch(decision.errorMessage, /AI-11/);
+  assert.deepEqual(searches, ['first', 'next']);
+});
+
+test('switching off the plan still requires the existing high-risk human review', async () => {
+  settings = { requireCompliancePlan: false };
+  assert.deepEqual(await validateTransition(event), { result: true });
+  review = null;
+  const decision = await validateTransition(event);
+  assert.equal(decision.result, false);
+  assert.match(decision.errorMessage, /Mark reviewed/);
+  assert.deepEqual(searches, []);
+});
+
+test('a prohibited issue keeps the human-review gate without requiring a plan', async () => {
+  saved = { ...saved, riskLabel: 'PROHIBITED' };
+  review = reviewed(saved);
+  assert.deepEqual(await validateTransition(event), { result: true });
+  assert.deepEqual(searches, []);
+});
+
+test('the validator cannot confirm the plan when Jira refuses the search', async () => {
+  planPages.first = { ok: false, status: 403 };
+  assert.deepEqual(await validateTransition(event), {
+    result: false, errorMessage: 'ActPath could not check the compliance plan. Try the transition again.',
+  });
+});
