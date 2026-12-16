@@ -64,7 +64,7 @@ async function issueIdentity(key, siteUrl) {
 async function assertCanPublish(key) {
   const data = await jiraJson(route`/rest/api/3/mypermissions?issueKey=${key}&permissions=ADMINISTER_PROJECTS`);
   if (!data?.permissions?.ADMINISTER_PROJECTS?.havePermission) {
-    throw new ActPathError('Only a project admin can publish or withdraw this work item\'s finding in Teamwork Graph.', 403);
+    throw new ActPathError('Only a project admin can publish or withdraw this work item\'s finding in Teamwork Graph.', 403, 'graph_project_admin_required');
   }
 }
 
@@ -124,7 +124,7 @@ async function classifyAndPublish(key, cloudId, inputs, siteUrl) {
 function failure(error) {
   const known = error instanceof ActPathError || error?.name === 'FindingError' || error?.name === 'TeamworkGraphError';
   if (!known) console.error('ActPath Teamwork Graph action failed', error);
-  return { status: 'error', error: known ? error.message : 'Something went wrong while reading Teamwork Graph. Try again in a moment.' };
+  return { status: 'error', error: known ? error.message : 'Something went wrong while reading Teamwork Graph. Try again in a moment.', ...(error?.code === 'graph_project_admin_required' ? { code: error.code } : {}) };
 }
 
 // ---- Rovo / MCP actions ---------------------------------------------------------------------------------------

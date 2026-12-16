@@ -19,26 +19,36 @@ Legal information, not legal advice.
 
 Prize requirements and where the app meets them: [forge/README.md](forge/README.md#codegeist-2026-prize-requirements). To see each bonus prize live in a minute: [forge/docs/BONUS-EVIDENCE.md](forge/docs/BONUS-EVIDENCE.md).
 
-## Judge quick path (90 seconds)
+## Judge quick path
 
 You need a Jira site with Rovo, such as a Forge demo site.
 
-1. **Install** (20 s): open the [installation link](https://developer.atlassian.com/console/install/fd6b7919-80d6-43ce-a303-01f0496311c2?signature=AYABeGZYHC7dOWICUN%2F7q2OGgIoAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBfEpAoqGJfh32BPvvOaFWiwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDNvNhzfv64VtuBfoSwIBEIA7LSUAs1QtdQZ4OoucUso2lxI0DP1IJJCCd9WZxUy9fTIP%2BpnE6IHAD37n7bAlbvv9tPArKUC9OHNraMwAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFLoLEZk74YGWBMylH1WKN4AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMD0HrSEDayxRrSfdYAgEQgDvza6sBLZRn2l7NZy3vrn%2FDN0pKlsZrax6JnET5tylXSJCq5cqaDySDnkBjT0ZEubIzktbeoGzc4mtjvwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATYY8GGWRPOclcqfjPAAlbcAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzAHQb7IYoqO4SRDcECARCAO%2FYTqLvHobnJHrmAxCbiEFlJkp0v8LDaX16ebHaz2aT6rnQPdOrH38g3Yn%2BUQnRdK%2BvhOVJhSUJg6vxzAgAAAAAMAAAQAAAAAAAAAAAAAAAAAAd4RRLx%2F4D6CgMic1LWDrj%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLpj2aXqn%2ByifyZZuqgNhxHAEvKvhyItpWGue7V9T05jKdf%2Bb7KFXSVIMKyGQnsmGZxW3xi2hITgM6bZiIfdAxs1F4%3D&product=confluence&product=jira), pick your site, and approve. That one install covers
+1. **Install**: open the [installation link](https://developer.atlassian.com/console/install/fd6b7919-80d6-43ce-a303-01f0496311c2?signature=AYABeGZYHC7dOWICUN%2F7q2OGgIoAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBfEpAoqGJfh32BPvvOaFWiwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDNvNhzfv64VtuBfoSwIBEIA7LSUAs1QtdQZ4OoucUso2lxI0DP1IJJCCd9WZxUy9fTIP%2BpnE6IHAD37n7bAlbvv9tPArKUC9OHNraMwAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFLoLEZk74YGWBMylH1WKN4AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMD0HrSEDayxRrSfdYAgEQgDvza6sBLZRn2l7NZy3vrn%2FDN0pKlsZrax6JnET5tylXSJCq5cqaDySDnkBjT0ZEubIzktbeoGzc4mtjvwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATYY8GGWRPOclcqfjPAAlbcAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzAHQb7IYoqO4SRDcECARCAO%2FYTqLvHobnJHrmAxCbiEFlJkp0v8LDaX16ebHaz2aT6rnQPdOrH38g3Yn%2BUQnRdK%2BvhOVJhSUJg6vxzAgAAAAAMAAAQAAAAAAAAAAAAAAAAAAd4RRLx%2F4D6CgMic1LWDrj%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLpj2aXqn%2ByifyZZuqgNhxHAEvKvhyItpWGue7V9T05jKdf%2Bb7KFXSVIMKyGQnsmGZxW3xi2hITgM6bZiIfdAxs1F4%3D&product=confluence&product=jira), pick your site, and approve. That one install covers
    Jira and Confluence.
 2. **Make a work item** (30 s): in any Jira project, create an epic called "Hiring assistant" with the description
    *"We build an AI that ranks job applicants for our HR team, so recruiters see the strongest CVs first. HR makes
    the final decision on every candidate."* Under it, create a story with only *"Train the scoring model for the
    new ranking service. Expose it behind the ranking service API."* Or let ActPath do it: **Apps** > **AI Act
-   register** > **Try with sample data** creates both, plus a support chatbot, in a project you pick.
-3. **See the value in three clicks** (40 s), on the story. A Jira admin can run **ActPath settings > Check my setup** to check the demo prerequisites.
+   register** > **Start here** creates both, plus the other sample work items, in a project you pick. Running it again reuses the samples.
+   If creation is interrupted, retry Start here to confirm any earlier attempts before creating more.
+   **Reset sample data** asks for confirmation and removes only app-tracked samples that still carry the sample label/title
+   and have no subtasks; older untracked items and other work are left alone.
+3. **Try the core workflow without an org-admin connector step.** Start on the hiring epic. Open **EU AI Act check**,
+   follow the dismissible **Guided tour** in the issue panel (use **Panel menu > Show tour again** to reopen it),
+   save the cited result, and open the chatbot sample to answer its role question. The hiring issue's human-review box
+   shows the review-gate preview: Done would be blocked if the ActPath validator is attached to that transition.
+   Use **Plan the duties as sub-tasks**. In Confluence, create a design page with the hiring description in a space
+   you can edit, check and save it, and choose **Create system dossier**. Finish in the AI Act register with
+   **Export evidence (CSV)**. The sample reset is Jira-only and does not remove Confluence documents.
+4. **Try the linked-context bonus**, on the story. A Jira admin can run **ActPath settings > Check my setup** to check the demo prerequisites.
    - **Apps** button under the title > **EU AI Act check**. The verdict is **High-risk**, Annex III point 4(a),
      with the **Graph-checked** tag. Each duty shows its start date and an EUR-Lex link. The story alone says
-     nothing about hiring: the verdict comes from its epic, read through Teamwork Graph, and the panel tells you so.
+     nothing about hiring: when the epic is returned through Teamwork Graph, the verdict uses that context and the panel tells you so. If the context is unavailable, the hiring epic itself is enough for the core path.
    - **Ask Rovo** > **Agents** > **ActPath EU AI Act** > "Is the AI system in this work item high-risk under the EU
      AI Act?" The agent gives the same answer and cites the articles.
    - **Plan the duties as sub-tasks** in the panel: a preview lists one sub-task per duty, due on the date the
      duty starts, with its article and EUR-Lex link. Create them; a second run adds nothing that already exists.
-   - **Publish to Teamwork Graph** in the panel. This needs an org admin to connect the "ActPath EU AI Act findings"
+   - **Optional: Publish to Teamwork Graph** in the panel. Skip this step on a clean site without an org admin; the cited decision and plan still work. Publishing needs an org admin to connect the "ActPath EU AI Act findings"
      connector once in admin.atlassian.com > Connectors. The finding is then linked to the work item in Atlassian
      search and Rovo.
 

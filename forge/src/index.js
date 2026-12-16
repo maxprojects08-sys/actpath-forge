@@ -9,7 +9,8 @@ import { readPage } from './confluence.js';
 import { incidentState, incidentSubmit } from './incident.js';
 import { mentionsAiSystem, saysNoAi, screeningNotices } from './screening.js';
 import { bylineProperties, listClassifiedPages, readSavedPageResult, savePageResult } from './confluenceSave.js';
-import { createSampleData, sampleProjects } from './sample.js';
+import { createSampleData, resetSampleData, sampleProjects } from './sample.js';
+import { dismissTour, restartTour, saveTourStep, tourState } from './tour.js';
 import { DOSSIER_PREFIX, buildDossier } from './dossier/build.js';
 import { publishDossier } from './dossier/publish.js';
 import { createFria, readFriaSourcePage, refuseFriaPage } from './fria/publish.js';
@@ -187,6 +188,10 @@ const uiResolver = new Resolver();
 uiResolver.define('warmUp', async () => ({ ok: await warmUp() }));
 uiResolver.define('incidentState', async (req) => { try { return await incidentState(req); } catch (error) { return panelFailure(error); } });
 uiResolver.define('incidentSubmit', async (req) => { try { return await incidentSubmit(req); } catch (error) { return panelFailure(error, 'save'); } });
+uiResolver.define('tourState', async ({ context }) => tourState(context?.accountId));
+uiResolver.define('dismissTour', async ({ context }) => dismissTour(context?.accountId));
+uiResolver.define('restartTour', async ({ context }) => restartTour(context?.accountId));
+uiResolver.define('saveTourStep', async ({ context, payload }) => saveTourStep(context?.accountId, payload?.step));
 
 uiResolver.define('issueState', async ({ context }) => {
   try {
@@ -258,10 +263,11 @@ async function reviewView(key, accountId) {
       problem = { code: 'already_reviewed', message: 'Your independent review is recorded. Another person must review this result.' };
     }
   }
+  const gatePreview = gateDecision({ saved, review, currentHash, settings, independentReviews: records, reporterId: issue.reporterId, issueKey: key });
   const progress = needsTwo ? { reviewers: approvals.map(({ reviewer }) => reviewer), required: 2 } : null;
   return {
     issue, saved, settings, currentHash, needsTwo, records,
-    view: { status, review: needsTwo ? approvals.at(-1) ?? null : review, settings, problem, gated: settings.gateEnabled && rule.review, progress },
+    view: { status, review: needsTwo ? approvals.at(-1) ?? null : review, settings, problem, gatePreview, gated: settings.gateEnabled && rule.review, progress },
   };
 }
 
@@ -489,6 +495,12 @@ uiResolver.define('createSampleData', async ({ payload }) => {
       return { verdict: result.verdict?.label ?? null };
     };
     return { ok: true, ...(await createSampleData(payload?.projectKey, { classifyAndSave })) };
+  } catch (error) { return panelFailure(error, 'save'); }
+});
+
+uiResolver.define('resetSampleData', async ({ payload }) => {
+  try {
+    return { ok: true, ...(await resetSampleData(payload?.projectKey, { confirmed: payload?.confirmed })) };
   } catch (error) { return panelFailure(error, 'save'); }
 });
 

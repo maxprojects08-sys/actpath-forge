@@ -110,3 +110,5 @@ export const LinkButton = ({ href, target, children }) => (
     {children}
   </a>
 );
+
+export const Popup = ({ trigger, content, isOpen }) => <div style={{ position: 'relative' }}>{trigger()}{isOpen ? <div style={{ position: 'absolute', top: '100%', background: 'white', boxShadow: '0 2px 6px #0003', zIndex: 2 }}>{content()}</div> : null}</div>;
