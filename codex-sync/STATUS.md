@@ -1043,3 +1043,9 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - branch: codex/max2-T69 at 1040f5e, published.
 - Article 50 exact replay passed 31/31, including all 11 formerly strict Article 50 cases and a control that unrelated or mixed-use authorisation cannot suppress disclosures. Removed only those case marks, with the original expected results unchanged.
 - Total verified so far: 29 of 54 reported gaps fixed across T51–T53. The other 25 are Annex III gaps; broader regression and benchmark regeneration are pending.
+
+## S-118 · 2026-12-16T20:26Z · [max2] · task T79 · pr-opened
+- account: max2
+- PR #147 updated to 17177fc with T71 and T42. Changelog pins their actual main and contains 140 merged PRs.
+- Fixed generated evidence after squash merges by anchoring case catalogue revisions to the actual case-file checksum. Historical seal metadata is unchanged.
+- Verified 583 Forge tests with loopback API and local engine, zero failures or skips; UI type and generation checks passed. CI is running on the updated PR.
