@@ -927,3 +927,9 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 ## S-max1-034 · 2026-12-16 · [max1] T68 source checkpoint and verified controls
 - T68 branch `codex/max1-T68` published at `f96d43624ddaa070ade5db8532402cf34490d7e9` exact tree `18f7d881bb8be7a3d31091b72a01c431943d6817` on actual main T92. Article 5(1)(a)-(f) targeted shared intake refinements, explicit selected practice overrides preserved, no sealed/blind labels changed. Both graph/reference engines receive identical corrected structured codes; no rule/query changes needed. Golden `--runxfail` 38 passed / 2 failed, exactly the two pre-existing (h) exception gaps; 18 new independent boundary tests passed and Ruff clean. Removed only 10 verified xfail markers; retained and sharpened (h) gaps because free text cannot establish all Article 5(2)-(5) safeguards. Pinned 15-wheel local engine rebuilt. Normal golden, full fast Python, Forge loopback+WASM/types and report regeneration running, no PR until gates complete. Full slow Python still to run after workload clears. No new eligibility/legal compliance claims.
 - T30 repeated slow run now 2260/2351 progress markers (2168 pass markers, 92 expected xfail markers, no unexpected failure/error shown); not completed. T30 source remains `46dc411`. No merge/deploy. T26 #134 green and T42 #136 stacked, T67 #144 open.
+
+## S-106 · 2026-12-16T19:49Z · [max2] · task T71 · started
+- account: max2
+- branch: codex/max2-T71 at 5f0bd60, published with T92 and T85 integrated.
+- Three live loopback Rovo conversations passed: hiring Annex III and Article 26(2), workplace-emotion ban Article 5(1)(f), and chatbot Article 50(1) after the role question. Tests check exact returned links and verbatim graph fragments.
+- next: run the full suite and open the PR. Excerpts attach only when the classification graph version and source match.
