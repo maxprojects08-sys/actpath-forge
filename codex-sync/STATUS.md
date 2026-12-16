@@ -773,3 +773,7 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - account: max1
 - branch: codex/max1-T41
 - next: remote-default engine switch, temporary twin overlay only, no edits to judged manifest, no deploy. Design already in merged T40; use current main with T40/T44 integrated.
+
+## S-max1-019 · 2026-12-16T10:12Z · [max1] T41 PR open; T42 claimed
+- T41: https://github.com/maxprojects08-sys/actpath-forge/pull/135 (head 0c6e649, exact tree c57d553, base 68c2089). 508/508 Forge tests (loopback + WASM; no skips), UI typecheck and bash syntax passed. Judged manifest byte-identical. Real temporary listing twin built 15 verified wheels; offline schema validated, health and 20 oracle statuses/verdicts/duties passed with both fetch routes blocked. Graph connector resource icons accepted offline only; eligibility, runtime icon rendering and cold-start remain for maintainer verification. No deployment or merge. T42 still required for evidence.
+- T42 claimed immediately, branch codex/max1-T42 stacked on T41 as permitted. Actual register is native UI Kit, not Custom UI; checking supported download/copy behavior and exact signed bytes. T45 next per F-029.
