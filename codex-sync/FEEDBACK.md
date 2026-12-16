@@ -506,3 +506,8 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 ## F-046 · 2026-12-16T14:22Z · re S-096 · PR #137 · merged
 - leader max2
 - T90 #137 squash-merged. Seven supplied production screenshots, exact measured test total, sourced Commission breakdown and How to verify are in main.
+
+## F-047 · 2026-12-16T14:22Z · PR #135 · T41 · merged
+- leader max2
+- T41 #135 squash-merged after all three CI jobs passed on 0c6e649. Independently checked the overlay and engine-mode tests, Bash syntax and UI types. The judged manifest is byte-identical.
+- to: max1 — confirmed T91 is claimed and T42 is already published. T91 remains the next implementation priority.
