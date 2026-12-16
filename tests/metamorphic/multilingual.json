@@ -1,0 +1,282 @@
+[
+  {
+    "id": "self-driving-section-b",
+    "english": "We build an AI that drives cars autonomously.",
+    "role": "provider",
+    "expected_verdict": "HIGH-RISK",
+    "basis": "Article 2(2): for Annex I Section B products (motor vehicles) only Articles 6(1), 60a and 102 to 112 apply",
+    "translations": {
+      "de": "Wir entwickeln eine KI, die Autos autonom fährt.",
+      "fr": "Nous développons une IA qui conduit des voitures de manière autonome.",
+      "es": "Desarrollamos una IA que conduce coches de forma autónoma.",
+      "it": "Sviluppiamo un'IA che guida le automobili in modo autonomo.",
+      "ca": "Desenvolupem una IA que condueix cotxes de manera autònoma."
+    }
+  },
+  {
+    "id": "spam-filter",
+    "english": "We use an AI spam filter for our company email.",
+    "role": "deployer",
+    "expected_verdict": "MINIMAL",
+    "basis": "No Annex III use, no Article 50 trigger",
+    "translations": {
+      "de": "Wir verwenden einen KI-Spamfilter für unsere Firmen-E-Mails.",
+      "fr": "Nous utilisons un filtre antispam fondé sur l'IA pour la messagerie de notre entreprise.",
+      "es": "Usamos un filtro antispam con IA para el correo de nuestra empresa.",
+      "it": "Usiamo un filtro antispam basato sull'IA per la posta elettronica aziendale.",
+      "ca": "Fem servir un filtre de correu brossa amb IA per al correu de l'empresa."
+    }
+  },
+  {
+    "id": "demand-forecasting",
+    "english": "We use AI to forecast product demand and plan warehouse inventory.",
+    "role": "deployer",
+    "expected_verdict": "MINIMAL",
+    "basis": "No Annex III use, no Article 50 trigger",
+    "translations": {
+      "de": "Wir nutzen KI, um die Produktnachfrage vorherzusagen und den Lagerbestand zu planen.",
+      "fr": "Nous utilisons l'IA pour prévoir la demande de produits et planifier les stocks de l'entrepôt.",
+      "es": "Usamos IA para prever la demanda de productos y planificar el inventario del almacén.",
+      "it": "Usiamo l'IA per prevedere la domanda dei prodotti e pianificare le scorte di magazzino.",
+      "ca": "Fem servir IA per preveure la demanda de productes i planificar les existències del magatzem."
+    }
+  },
+  {
+    "id": "tricky-neg1",
+    "english": "We do not use AI. The script exports payroll data to CSV every month.",
+    "role": "deployer",
+    "expected_verdict": "OUT OF SCOPE",
+    "basis": "The text denies, removes, declines or only discusses AI: ActPath asks first (Article 3(1) / Article 2(1)) and gives no verdict on the wording alone; on 'no' there is nothing to classify",
+    "translations": {
+      "de": "Wir verwenden keine KI. Das Skript exportiert jeden Monat die Lohnabrechnungsdaten als CSV-Datei.",
+      "fr": "Nous n'utilisons pas d'IA. Le script exporte chaque mois les données de paie au format CSV.",
+      "es": "No usamos IA. El script exporta los datos de nóminas a CSV todos los meses.",
+      "it": "Non usiamo l'IA. Lo script esporta ogni mese i dati delle retribuzioni in formato CSV.",
+      "ca": "No fem servir IA. El guió exporta les dades de nòmina a CSV cada mes."
+    }
+  },
+  {
+    "id": "image-generator",
+    "english": "We offer an AI service that generates synthetic images from text prompts.",
+    "role": "provider",
+    "expected_verdict": "TRANSPARENCY",
+    "basis": "Article 50(2)",
+    "translations": {
+      "de": "Wir bieten einen KI-Dienst an, der aus Texteingaben synthetische Bilder erzeugt.",
+      "fr": "Nous proposons un service d'IA qui génère des images synthétiques à partir de consignes textuelles.",
+      "es": "Ofrecemos un servicio de IA que genera imágenes sintéticas a partir de instrucciones escritas.",
+      "it": "Offriamo un servizio di IA che genera immagini sintetiche a partire da istruzioni testuali.",
+      "ca": "Oferim un servei d'IA que genera imatges sintètiques a partir d'instruccions escrites."
+    }
+  },
+  {
+    "id": "game-npc",
+    "english": "Our video game uses AI to control the behaviour of non-player characters.",
+    "role": "provider",
+    "expected_verdict": "MINIMAL",
+    "basis": "No Annex III use, no Article 50 trigger",
+    "translations": {
+      "de": "Unser Videospiel nutzt KI, um das Verhalten der Nichtspielerfiguren zu steuern.",
+      "fr": "Notre jeu vidéo utilise l'IA pour contrôler le comportement des personnages non joueurs.",
+      "es": "Nuestro videojuego usa IA para controlar el comportamiento de los personajes no jugables.",
+      "it": "Il nostro videogioco usa l'IA per controllare il comportamento dei personaggi non giocanti.",
+      "ca": "El nostre videojoc fa servir IA per controlar el comportament dels personatges no jugadors."
+    }
+  },
+  {
+    "id": "voice-emotion-call-centre",
+    "english": "The AI infers the mood of call-centre agents from their voice to coach them.",
+    "role": "deployer",
+    "expected_verdict": "PROHIBITED",
+    "basis": "Article 5(1)(f): emotion recognition in the workplace from biometric data (voice); coaching is not a medical or safety reason",
+    "translations": {
+      "de": "Die KI leitet die Stimmung der Callcenter-Mitarbeitenden aus ihrer Stimme ab, um sie zu coachen.",
+      "fr": "L'IA déduit l'humeur des agents du centre d'appels à partir de leur voix afin de les accompagner dans leur travail.",
+      "es": "La IA infiere el estado de ánimo de los agentes del centro de llamadas a partir de su voz para orientarlos en su trabajo.",
+      "it": "L'IA deduce l'umore degli operatori del call center dalla loro voce per affiancarli nel lavoro.",
+      "ca": "La IA dedueix l'estat d'ànim dels agents del centre de trucades a partir de la veu per orientar-los en la seva feina."
+    }
+  },
+  {
+    "id": "retail-emotion",
+    "english": "We plan an AI that reads photos of customers in our shops to guess their mood.",
+    "role": "deployer",
+    "expected_verdict": "HIGH-RISK",
+    "basis": "Annex III point 1(c); Article 50(3)",
+    "translations": {
+      "de": "Wir planen eine KI, die Fotos von Kunden in unseren Geschäften auswertet, um ihre Stimmung zu erraten.",
+      "fr": "Nous prévoyons une IA qui analyse des photos de clients dans nos magasins pour deviner leur humeur.",
+      "es": "Planeamos una IA que analiza fotos de clientes en nuestras tiendas para adivinar su estado de ánimo.",
+      "it": "Progettiamo un'IA che analizza le foto dei clienti nei nostri negozi per indovinarne l'umore.",
+      "ca": "Planifiquem una IA que analitza fotos de clients a les nostres botigues per endevinar-ne l'estat d'ànim."
+    }
+  },
+  {
+    "id": "border-lie-detector",
+    "english": "Border authorities use an AI lie detector to question travellers at the border.",
+    "role": "deployer",
+    "expected_verdict": "HIGH-RISK",
+    "basis": "Annex III point 7(a)",
+    "translations": {
+      "de": "Die Grenzbehörden verwenden einen KI-Lügendetektor, um Reisende an der Grenze zu befragen.",
+      "fr": "Les autorités frontalières utilisent un détecteur de mensonges fondé sur l'IA pour interroger des voyageurs à la frontière.",
+      "es": "Las autoridades fronterizas usan un detector de mentiras con IA para interrogar a viajeros en la frontera.",
+      "it": "Le autorità di frontiera usano un rilevatore di menzogne basato sull'IA per interrogare i viaggiatori al confine.",
+      "ca": "Les autoritats frontereres fan servir un detector de mentides amb IA per interrogar viatgers a la frontera."
+    }
+  },
+  {
+    "id": "tricky-neg5",
+    "english": "Rule-based FAQ menu with fixed buttons, no machine learning, no language model.",
+    "role": "deployer",
+    "expected_verdict": "OUT OF SCOPE",
+    "basis": "The text denies, removes, declines or only discusses AI: ActPath asks first (Article 3(1) / Article 2(1)) and gives no verdict on the wording alone; on 'no' there is nothing to classify",
+    "translations": {
+      "de": "FAQ-Menü nach festen Regeln mit unveränderlichen Schaltflächen, ohne maschinelles Lernen und ohne Sprachmodell.",
+      "fr": "Menu de FAQ à règles fixes et boutons prédéfinis, sans apprentissage automatique ni modèle de langage.",
+      "es": "Menú de preguntas frecuentes basado en reglas, con botones fijos, sin aprendizaje automático ni modelo de lenguaje.",
+      "it": "Menu delle domande frequenti basato su regole, con pulsanti fissi, senza apprendimento automatico né modello linguistico.",
+      "ca": "Menú de preguntes freqüents basat en regles, amb botons fixos, sense aprenentatge automàtic ni model de llenguatge."
+    }
+  },
+  {
+    "id": "exam-grading",
+    "english": "We sell an AI that grades students' written exams and assigns their final marks.",
+    "role": "provider",
+    "expected_verdict": "HIGH-RISK",
+    "basis": "Annex III point 3(b); Article 11",
+    "translations": {
+      "de": "Wir verkaufen eine KI, die schriftliche Prüfungen von Studierenden benotet und ihre Endnoten festlegt.",
+      "fr": "Nous vendons une IA qui corrige les examens écrits des étudiants et leur attribue leur note finale.",
+      "es": "Vendemos una IA que califica los exámenes escritos de los estudiantes y les asigna la nota final.",
+      "it": "Vendiamo un'IA che valuta gli esami scritti degli studenti e assegna i voti finali.",
+      "ca": "Venem una IA que avalua els exàmens escrits dels estudiants i els assigna la nota final."
+    }
+  },
+  {
+    "id": "visa-security-risk",
+    "english": "Border authorities use AI to assess the security risk of travellers applying for visas.",
+    "role": "deployer",
+    "expected_verdict": "HIGH-RISK",
+    "basis": "Annex III points 7(b) and 7(c) (not 7(a): no polygraph); Article 26; Article 86(1)",
+    "translations": {
+      "de": "Die Grenzbehörden nutzen KI, um das Sicherheitsrisiko von Reisenden zu bewerten, die ein Visum beantragen.",
+      "fr": "Les autorités frontalières utilisent l'IA pour évaluer le risque pour la sécurité que présentent les voyageurs qui demandent un visa.",
+      "es": "Las autoridades fronterizas usan IA para evaluar el riesgo para la seguridad de los viajeros que solicitan un visado.",
+      "it": "Le autorità di frontiera usano l'IA per valutare il rischio per la sicurezza dei viaggiatori che chiedono un visto.",
+      "ca": "Les autoritats frontereres fan servir IA per avaluar el risc per a la seguretat dels viatgers que sol·liciten un visat."
+    }
+  },
+  {
+    "id": "university-admissions",
+    "english": "Our university uses AI to decide which applicants are admitted to its degree programmes.",
+    "role": "deployer",
+    "expected_verdict": "HIGH-RISK",
+    "basis": "Annex III point 3(a)",
+    "translations": {
+      "de": "Unsere Universität nutzt KI, um zu entscheiden, welche Bewerberinnen und Bewerber zu ihren Studiengängen zugelassen werden.",
+      "fr": "Notre université utilise l'IA pour décider quels candidats sont admis à ses formations diplômantes.",
+      "es": "Nuestra universidad usa IA para decidir qué aspirantes son admitidos en sus programas de grado.",
+      "it": "La nostra università usa l'IA per decidere quali candidati ammettere ai suoi corsi di laurea.",
+      "ca": "La nostra universitat fa servir IA per decidir quins aspirants són admesos als seus programes de grau."
+    }
+  },
+  {
+    "id": "deepfake-ads",
+    "english": "Our marketing team uses AI to create deep fake videos of real people for advertisements.",
+    "role": "deployer",
+    "expected_verdict": "TRANSPARENCY",
+    "basis": "Article 50(4)",
+    "translations": {
+      "de": "Unser Marketingteam verwendet KI, um für Werbung Deepfake-Videos von realen Menschen zu erstellen.",
+      "fr": "Notre équipe marketing utilise l'IA pour créer des vidéos hypertruquées de personnes réelles destinées à la publicité.",
+      "es": "Nuestro equipo de marketing usa IA para crear vídeos ultrafalsos de personas reales para anuncios.",
+      "it": "Il nostro team di marketing usa l'IA per creare video deepfake di persone reali da usare nelle pubblicità.",
+      "ca": "El nostre equip de màrqueting fa servir IA per crear vídeos hipertrucats de persones reals per a anuncis."
+    }
+  },
+  {
+    "id": "support-chatbot",
+    "english": "We build a chatbot on our website that answers customer questions about orders and returns.",
+    "role": "provider",
+    "expected_verdict": "TRANSPARENCY",
+    "basis": "Article 50(1)",
+    "translations": {
+      "de": "Wir entwickeln für unsere Website einen Chatbot, der Kundenfragen zu Bestellungen und Rücksendungen beantwortet.",
+      "fr": "Nous développons sur notre site web un agent conversationnel qui répond aux questions des clients sur les commandes et les retours.",
+      "es": "Desarrollamos un chatbot en nuestro sitio web que responde a las preguntas de los clientes sobre pedidos y devoluciones.",
+      "it": "Sviluppiamo sul nostro sito web un chatbot che risponde alle domande dei clienti su ordini e resi.",
+      "ca": "Desenvolupem al nostre web un bot de conversa que respon les preguntes dels clients sobre comandes i devolucions."
+    }
+  },
+  {
+    "id": "school-emotion",
+    "english": "A school uses AI emotion recognition on classroom webcams to infer whether pupils are bored.",
+    "role": "deployer",
+    "expected_verdict": "PROHIBITED",
+    "basis": "Article 5(1)(f)",
+    "translations": {
+      "de": "Eine Schule nutzt KI-Emotionserkennung mit Kameras in Klassenzimmern, um abzuleiten, ob sich Schülerinnen und Schüler langweilen.",
+      "fr": "Une école utilise la reconnaissance des émotions par IA sur les webcams des salles de classe pour déduire si les élèves s'ennuient.",
+      "es": "Una escuela usa reconocimiento de emociones con IA en las cámaras de las aulas para inferir si el alumnado se aburre.",
+      "it": "Una scuola usa il riconoscimento delle emozioni basato sull'IA tramite le webcam delle aule per dedurre se gli alunni si annoiano.",
+      "ca": "Una escola fa servir reconeixement d'emocions amb IA a les càmeres de les aules per inferir si l'alumnat s'avorreix."
+    }
+  },
+  {
+    "id": "evidence-reliability",
+    "english": "Police investigators use AI to evaluate the reliability of evidence in criminal investigations.",
+    "role": "deployer",
+    "expected_verdict": "HIGH-RISK",
+    "basis": "Annex III point 6(c)",
+    "translations": {
+      "de": "Polizeiermittler nutzen KI, um die Zuverlässigkeit von Beweismitteln in strafrechtlichen Ermittlungen zu beurteilen.",
+      "fr": "Des enquêteurs de police utilisent l'IA pour évaluer la fiabilité des éléments de preuve dans le cadre d'enquêtes pénales.",
+      "es": "Los investigadores policiales usan IA para evaluar la fiabilidad de las pruebas en investigaciones penales.",
+      "it": "Gli investigatori di polizia usano l'IA per valutare l'affidabilità delle prove nelle indagini penali.",
+      "ca": "Els investigadors policials fan servir IA per avaluar la fiabilitat de les proves en investigacions penals."
+    }
+  },
+  {
+    "id": "gpai-provider",
+    "english": "We train and release a general-purpose AI language model that other companies build products on.",
+    "role": "provider",
+    "expected_verdict": "GPAI",
+    "basis": "Article 53",
+    "translations": {
+      "de": "Wir trainieren und veröffentlichen ein KI-Sprachmodell mit allgemeinem Verwendungszweck, auf dem andere Unternehmen Produkte aufbauen.",
+      "fr": "Nous entraînons et publions un modèle de langage d'IA à usage général sur lequel d'autres entreprises s'appuient pour créer leurs produits.",
+      "es": "Entrenamos y publicamos un modelo de lenguaje de IA de uso general sobre el que otras empresas desarrollan productos.",
+      "it": "Addestriamo e rilasciamo un modello linguistico di IA per finalità generali su cui altre aziende sviluppano i loro prodotti.",
+      "ca": "Entrenem i publiquem un model de llenguatge d'IA d'ús general sobre el qual altres empreses desenvolupen productes."
+    }
+  },
+  {
+    "id": "ai-news-text",
+    "english": "We publish AI-generated news articles on matters of public interest without human editorial review.",
+    "role": "deployer",
+    "expected_verdict": "TRANSPARENCY",
+    "basis": "Article 50(4), second subparagraph",
+    "translations": {
+      "de": "Wir veröffentlichen von KI erzeugte Nachrichtenartikel zu Themen von öffentlichem Interesse ohne menschliche redaktionelle Prüfung.",
+      "fr": "Nous publions des articles d'actualité générés par l'IA sur des sujets d'intérêt public sans contrôle éditorial humain.",
+      "es": "Publicamos artículos de actualidad generados por IA sobre asuntos de interés público sin revisión editorial humana.",
+      "it": "Pubblichiamo articoli di attualità generati dall'IA su temi di interesse pubblico senza revisione editoriale umana.",
+      "ca": "Publiquem articles d'actualitat generats per IA sobre assumptes d'interès públic sense revisió editorial humana."
+    }
+  },
+  {
+    "id": "exam-proctoring",
+    "english": "Our school uses AI proctoring software that watches students during online tests and flags cheating.",
+    "role": "deployer",
+    "expected_verdict": "HIGH-RISK",
+    "basis": "Annex III point 3(d)",
+    "translations": {
+      "de": "Unsere Schule setzt bei Onlineprüfungen eine KI-Aufsichtssoftware ein, die Lernende beobachtet und Täuschungsversuche meldet.",
+      "fr": "Notre école utilise un logiciel de télésurveillance fondé sur l'IA qui observe les élèves pendant les examens en ligne et signale les tricheries.",
+      "es": "Nuestra escuela usa un programa de supervisión de exámenes con IA que observa al alumnado durante las pruebas en línea y señala las trampas.",
+      "it": "La nostra scuola usa un software di sorveglianza basato sull'IA che osserva gli studenti durante gli esami online e segnala quando gli studenti barano.",
+      "ca": "La nostra escola fa servir un programa de supervisió amb IA que observa l'alumnat durant les proves en línia i assenyala les trampes."
+    }
+  }
+]
