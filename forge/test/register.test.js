@@ -238,3 +238,68 @@ test('register rows show the human review state for gated verdicts', async () =>
   assert.ok(tags.includes('Edited since'));
   assert.equal(tags.filter((t) => t === 'Needs review').length, 1, 'a minimal-risk item does not ask for a review');
 });
+
+test('local evidence opens a native modal, never a URL, and offers exact-byte fallback', async (t) => {
+  const csv = '\ufeffSource,Name\r\nJira,Évaluation\r\n# actpath-signature none (no signing key configured)\r\n';
+  const filename = 'actpath-ai-act-evidence-2026-12-14.csv';
+  globalThis.__opened = [];
+  let exporting = false;
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis.navigator, 'clipboard');
+  let copied, deny = false;
+  Object.defineProperty(globalThis.navigator, 'clipboard', {
+    configurable: true, value: { writeText: async (value) => { if (deny) throw new Error('Permission denied'); copied = value; } },
+  });
+  t.after(() => {
+    if (descriptor) Object.defineProperty(globalThis.navigator, 'clipboard', descriptor);
+    else delete globalThis.navigator.clipboard;
+  });
+  const { r, text, calls } = await render(() => exporting
+    ? { ok: true, csv, filename, rows: 1 } : { ok: true, jira, confluence });
+  exporting = true;
+  const button = (label) => r.root.findAll((n) => n.type === 'Button' && textOf(n.children) === label)[0];
+  await act(async () => { await button('Export evidence (CSV)').props.onClick(); });
+  assert.deepEqual(calls.at(-1), { key: 'exportEvidence', payload: {} });
+  assert.deepEqual(globalThis.__opened, []);
+  assert.equal(r.root.findAllByType('Modal').length, 1);
+  const csvField = r.root.findAllByType('TextArea').find((n) => n.props.id === 'actpath-local-csv');
+  assert.equal(csvField.props.value, csv);
+  assert.equal(csvField.props.isReadOnly, true);
+  await act(async () => { await button('Copy CSV').props.onClick(); });
+  assert.equal(copied, csv);
+  assert.match(text(), /CSV copied/);
+  deny = true;
+  await act(async () => { await button('Copy CSV').props.onClick(); });
+  assert.match(text(), /Clipboard access is unavailable/);
+  await act(async () => { await button('Download CSV').props.onClick(); });
+  assert.match(text(), /cannot start a download/);
+  await act(async () => { await button('Show exact-byte copy (Base64)').props.onClick(); });
+  const base64 = r.root.findAllByType('TextArea').find((n) => n.props.id === 'actpath-local-base64').props.value;
+  assert.deepEqual(Buffer.from(base64, 'base64'), Buffer.from(csv, 'utf8'));
+  await act(async () => { await button('Close').props.onClick(); });
+  assert.equal(r.root.findAllByType('Modal').length, 0);
+  assert.equal(globalThis.__opened.length, 0);
+});
+
+test('browser download creates a Blob with the exact CSV, BOM and CRLF bytes', async (t) => {
+  const { downloadCsv } = await importBundled('src/frontend/components/ExportEvidence.jsx');
+  const csv = '\ufeffSource,Name\r\nJira,Évaluation\r\n';
+  const filename = 'evidence.csv';
+  let clicked = false, removed = false, appended = false, blob;
+  const anchor = { click: () => { clicked = true; }, remove: () => { removed = true; } };
+  const originalDoc = globalThis.document;
+  globalThis.document = { createElement: (tag) => { assert.equal(tag, 'a'); return anchor; }, body: { appendChild: (node) => { assert.equal(node, anchor); appended = true; } } };
+  const originalCreate = URL.createObjectURL;
+  const originalRevoke = URL.revokeObjectURL;
+  URL.createObjectURL = (value) => { blob = value; return 'blob:local-evidence'; };
+  let revoke;
+  const revoked = new Promise((resolve) => { revoke = resolve; });
+  URL.revokeObjectURL = (url) => revoke(url);
+  t.after(() => { globalThis.document = originalDoc; URL.createObjectURL = originalCreate; URL.revokeObjectURL = originalRevoke; });
+  downloadCsv(csv, filename);
+  assert.ok(clicked && appended && removed);
+  assert.equal(anchor.download, filename);
+  assert.equal(anchor.href, 'blob:local-evidence');
+  assert.equal(blob.type, 'text/csv;charset=utf-8');
+  assert.deepEqual(Buffer.from(await blob.arrayBuffer()), Buffer.from(csv, 'utf8'));
+  assert.equal(await revoked, 'blob:local-evidence');
+});

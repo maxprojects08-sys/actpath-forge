@@ -2,6 +2,7 @@
 // one or more facts changed, and report what the change does to the verdict, the duties and the next deadline.
 // Both runs go through the same graph-backed /api/forge/classify endpoint, so nothing here decides law.
 import { ActPathError, buildRequest, confirmedFacts, parsePoints } from '../actpath.js';
+import { legalCitation, verdictCitations } from './citations.js';
 
 const DISCLAIMER = 'Legal information, not legal advice. Check the cited articles before relying on this result.';
 const MAX_LISTED = 25;
@@ -81,7 +82,10 @@ const humanise = (id) => String(id).replace(/_/g, ' ').replace(/^./, (c) => c.to
 function dutyMap(result) {
   const map = new Map();
   for (const duty of result.duties ?? []) {
-    map.set(duty.id, { id: duty.id, title: duty.title, article: duty.article, url: duty.eurlex_url ?? null, appliesFrom: duty.applies_from ?? null });
+    const quote = legalCitation(duty.article, duty.eurlex_url, result.provenance?.graph_version)?.quote;
+    map.set(duty.id, { id: duty.id, title: duty.title, article: duty.article, url: duty.eurlex_url ?? null, appliesFrom: duty.applies_from ?? null,
+      ...(quote ? { quote } : {}),
+    });
   }
   // duty_ids, when the endpoint sends it, lists every duty, including those cut from the short "duties" list.
   for (const id of result.duty_ids ?? []) if (!map.has(id)) map.set(id, { id, title: humanise(id), article: null, url: null, appliesFrom: null });
@@ -94,6 +98,7 @@ function isComplete(result) {
 }
 
 function snapshot(result) {
+  const citations = verdictCitations(result);
   return {
     label: result.verdict?.label ?? null,
     plainLabel: result.verdict?.plain_label ?? null,
@@ -102,6 +107,7 @@ function snapshot(result) {
     annexIiiPoints: (result.system?.annex_iii_points ?? []).map((p) => p.point_code),
     dutyCount: result.duty_count ?? (result.duties ?? []).length,
     nextDeadline: result.next_deadline ?? null,
+    ...(citations.length ? { citations } : {}),
   };
 }
 
