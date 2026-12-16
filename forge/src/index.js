@@ -9,6 +9,7 @@ import { readPage } from './confluence.js';
 import { mentionsAiSystem, saysNoAi, screeningNotices } from './screening.js';
 import { bylineProperties, listClassifiedPages, readSavedPageResult, savePageResult } from './confluenceSave.js';
 import { createSampleData, resetSampleData, sampleProjects } from './sample.js';
+import { dismissTour, restartTour, saveTourStep, tourState } from './tour.js';
 import { DOSSIER_PREFIX, buildDossier } from './dossier/build.js';
 import { publishDossier } from './dossier/publish.js';
 import { createFria, readFriaSourcePage, refuseFriaPage } from './fria/publish.js';
@@ -184,6 +185,10 @@ const Resolver = /** @type {any} */ (resolverModule).default?.default ?? /** @ty
 const uiResolver = new Resolver();
 
 uiResolver.define('warmUp', async () => ({ ok: await warmUp() }));
+uiResolver.define('tourState', async ({ context }) => tourState(context?.accountId));
+uiResolver.define('dismissTour', async ({ context }) => dismissTour(context?.accountId));
+uiResolver.define('restartTour', async ({ context }) => restartTour(context?.accountId));
+uiResolver.define('saveTourStep', async ({ context, payload }) => saveTourStep(context?.accountId, payload?.step));
 
 uiResolver.define('issueState', async ({ context }) => {
   try {
