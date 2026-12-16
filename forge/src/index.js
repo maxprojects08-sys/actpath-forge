@@ -6,6 +6,7 @@ import { asUserJira, listClassified, readIssue, readSavedResult, saveResult, wri
 import { panelClassifyWithGraph, panelGraphContext, panelPublishFinding, panelWithdrawFinding } from './twg/index.js';
 import { graphForPanel, panelIssueText } from './twg/panel-context.js';
 import { readPage } from './confluence.js';
+import { incidentState, incidentSubmit } from './incident.js';
 import { mentionsAiSystem, saysNoAi, screeningNotices } from './screening.js';
 import { bylineProperties, listClassifiedPages, readSavedPageResult, savePageResult } from './confluenceSave.js';
 import { createSampleData, resetSampleData, sampleProjects } from './sample.js';
@@ -20,6 +21,7 @@ import { makeExportChecklist } from './rovo/checklist.js';
 import { listPortfolio } from './rovo/portfolio.js';
 import { forRovo } from './rovo/answer.js';
 import { legalCitation, verdictCitations } from './rovo/citations.js';
+import { prepareAuditBinder, serveAuditBinder } from './binder/export.js';
 import { classifyForPlan, createPlan, previewPlan, readPlanTasks, refusePlanItem, updatePlanDates } from './plan.js';
 import { freshnessFor } from './freshness.js';
 import { confluenceCoverage } from './confluenceCoverage.js';
@@ -53,7 +55,7 @@ function panelFailure(error, action = 'check') {
   // The user has not granted the app access yet: let the error through, so Atlassian shows its "Allow access" prompt.
   if (needsConsent(error)) throw error;
   const code = error instanceof ActPathError ? error.code : 'unknown';
-  const nonRetryable = ['fria_page', 'registration_page', 'registration_disabled'];
+  const nonRetryable = ['fria_page', 'incident_item', 'registration_page', 'registration_disabled'];
   const out = { ok: false, ...failure(error), code, retryable: !nonRetryable.includes(code) && (ERROR_CODES[code]?.retryable ?? true) };
   if (code === 'unknown' && action === 'save') out.error = 'Something went wrong while saving the result. Nothing may have been saved. Try again in a moment.';
   return out;
@@ -199,6 +201,8 @@ const Resolver = /** @type {any} */ (resolverModule).default?.default ?? /** @ty
 const uiResolver = new Resolver();
 
 uiResolver.define('warmUp', async () => ({ ok: await warmUp() }));
+uiResolver.define('incidentState', async (req) => { try { return await incidentState(req); } catch (error) { return panelFailure(error); } });
+uiResolver.define('incidentSubmit', async (req) => { try { return await incidentSubmit(req); } catch (error) { return panelFailure(error, 'save'); } });
 uiResolver.define('tourState', async ({ context }) => tourState(context?.accountId));
 uiResolver.define('dismissTour', async ({ context }) => dismissTour(context?.accountId));
 uiResolver.define('restartTour', async ({ context }) => restartTour(context?.accountId));
@@ -507,6 +511,12 @@ uiResolver.define('registerList', async ({ payload, context }) => loadRegister(p
 // through a web trigger link that works for a few minutes.
 uiResolver.define('exportEvidence', async ({ payload, context }) => {
   try {
+    if (payload?.format === 'pdf') {
+      if (!(await readSettings(kvs)).auditBinderEnabled) {
+        throw new ActPathError('Ask a Jira admin to enable audit binder export in ActPath settings.', 403);
+      }
+      return { ok: true, ...await prepareAuditBinder(payload, { siteUrl: context?.siteUrl }) };
+    }
     const register = await loadRegister(payload, context);
     const rows = await evidenceRows(register, { siteUrl: context?.siteUrl });
     if (!rows.length) throw new ActPathError('There is nothing to export yet: no AI system in this list has a saved result.', 400, 'empty_input');
@@ -576,6 +586,7 @@ export const resolver = uiResolver.getDefinitions();
 
 /** Web trigger that serves an evidence export by its token. */
 export async function evidenceDownload(request) {
+  if (request?.queryParameters?.format?.[0] === 'pdf') return serveAuditBinder(request);
   return serveExport(request);
 }
 

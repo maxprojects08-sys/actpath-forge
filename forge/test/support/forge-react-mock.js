@@ -42,4 +42,5 @@ export const User = host('User');
 export const Toggle = host('Toggle');
 export const DatePicker = host('DatePicker');
 
+export const LinkButton = host('LinkButton');
 export const Popup = (props) => React.createElement('Popup', props, props.trigger(), props.isOpen ? props.content() : null);
