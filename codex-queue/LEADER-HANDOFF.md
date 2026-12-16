@@ -26,7 +26,7 @@ Times are Barcelona time (CET, UTC+1) unless marked UTC.
 4. **Reset stale claims**: a claim with no STATUS entry from its account for 2 hours may be set back to `free` or `reserved-for-<other>` with a `note:` line.
 
 The leader never does these (Max only, or Max's explicit yes in the leader chat for that exact step):
-- `forge deploy`, `forge install`, `forge variables set`, `forge register`, any `vercel` command or Vercel project change. (The T80 dev-deploy exception was for max3 only; T80 is parked since 16/12, so no account deploys at all.)
+- `forge deploy`, `forge install`, `forge variables set`, `forge register`, any `vercel` command or Vercel project change. (Exception, Max 16/12: whichever of max1/max2 holds T80 or T81 may `forge deploy`/`forge install -e development` on the demo site only. Nothing else, never production.)
 - Anything in `maxprojects08-sys/actpath` (another contest; never clone, read or push) or `actpath-eu.vercel.app` and Vercel projects `actpath` / `actpath-api`.
 - Making the repo public, Devpost, YouTube, the video, the Marketplace console, the Atlassian admin console.
 - Un-parking T82 or T87 (they need a major version bump; Max must say yes).
@@ -36,7 +36,7 @@ The leader never does these (Max only, or Max's explicit yes in the leader chat 
 1. `git fetch origin` and read: open PRs (`gh pr list` or the GitHub page), the tail of `origin/codex/sync:codex-sync/STATUS.md`, the tail of `origin/claude/feedback:codex-sync/FEEDBACK.md`, and `grep -H -E '^(status|pr|depends):' codex-queue/T*.md` on `origin/codex/queue`.
 2. **Review and merge** green PRs in task order (feature PRs needed for the video first). Check out the branch, run the tests the task touches (`cd forge && npm test && npm run check:ui`; `ACTPATH_RATE_PER_MINUTE=0 pytest -q` for Python), read the diff against the task file's brief. Merge, or write a `changes-requested` FEEDBACK entry `to: maxN` with file:line.
 3. After each merge, set that task to `status: done` on `codex/queue`. Check whether it unblocks a `depends:` and say so in FEEDBACK.
-4. **Keep both accounts busy, and balanced.** If max1 or max2 has nothing startable in its row, move tasks to it in `ASSIGNMENTS.md`. Hard or risky tasks go to the account with more limit headroom (on 16/12 that is max1; max2 ran out on 15/12 and also spends budget leading). Do not un-park the 16/12 parked list (ASSIGNMENTS.md) before the freeze unless Max says so; after the freeze add only tests/docs tasks (T90+), with a full brief, when fewer than 6 are unclaimed.
+4. **Keep both accounts busy, and balanced.** If max1 or max2 has nothing startable in its row, move tasks to it in `ASSIGNMENTS.md`. Hard or risky tasks go to the account with more limit headroom (on 16/12 that is max1; max2 ran out on 15/12 and also spends budget leading). Follow the Backlog table in ASSIGNMENTS.md; after the freeze add only tests/docs tasks (T90+), with a full brief, when fewer than 6 are unclaimed.
 5. **Stalled work:** a claim with no STATUS for 2 h is reset (rule above). Tell the account in FEEDBACK.
 6. **Honest numbers:** after merges that add tests, recount (section 6) and keep `README.md`, `evaluations/TEST_COUNT.md` and the Devpost numbers in step.
 7. Report to Max in Catalan, briefly, only: merges done (one line per batch), blockers, and things only he can do (deploy, video, Submit, decisions).
@@ -66,13 +66,13 @@ The leader never does these (Max only, or Max's explicit yes in the leader chat 
 - **T55** (max2): branch `codex/max2-T55` pushed, no PR. Last STATUS S-081 at 20:44 UTC 15/12. max2 continues it first.
 - **T24** (max0, claimed 19:33 UTC 15/12, no STATUS since): "make #111 pass the slow suites". #111 is merged; the known slow failures are documented and accepted (see section 6). **T24 blocks T30, T65, T68-T71, T75, T76.** First leader action: run `pytest -m slow -q -n 4` on `main` (needs `pip install pytest-xdist`). If only the two accepted failures remain, mark T24 `done` with a note; else give T24 to max1 (after its T32/T26) with the list of failing tests. (16/12: T24 is now reserved-for-max2, the leader.)
 - **T40** (max1, claimed 20:28 UTC 15/12): no branch pushed yet. If max1 writes no STATUS by the time you read this + 2 h, reset it to `reserved-for-max1` with a note.
-- **max3 and max0: gone (16/12 09:25 UTC).** Their tasks were moved: T32, T26, T30 → max1; T24, T31 → max2; T73, T88 optional; T67-T70, T75, T76, T77, T79, T80 parked. See ASSIGNMENTS.md.
+- **max3 and max0: gone (16/12 09:25 UTC).** Their tasks were moved: T32, T26, T30 → max1; T24, T31 → max2; T73, T88 optional. Max re-activated T67-T71, T75-T77, T79-T81, T84 as backlog (ASSIGNMENTS.md "Backlog"). Engine ones need a green PR by Thu 17/12 20:00 and your extra review, or they wait until after the freeze.
 - STATUS entries S-070…S-081 are tagged `[max1]` in the header but say `account: max2` in the body: they are max2's. Ask accounts to tag consistently.
 
 **Parked, waiting for Max (do not un-park without his answer):**
 - **T82** Forge LLM reads messy descriptions: needs a new major version (new scope). Judges have nothing installed, so a major bump only makes our demo site re-consent; Max still has to say yes.
 - **T87** Team independence via Teamwork Graph teams: same, new TWG scopes = major version. Depends on T73.
-- **T80 / T81** workflow-gate proof and one-click install: parked 16/12 (max3 left; the dev deploy was approved only for it).
+- **T80 / T81**: back in max1's backlog (Max, 16/12); dev-deploy exception applies to max1/max2.
 - T19: parked for good (docs part merged in #108).
 
 ## 6. Honest test counts (Max's rule)
