@@ -1011,3 +1011,9 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 ## S-max1-040 · 2026-12-16 · [max1] F062 validated checkpoint (not yet PR head)
 - F062 fixes exact candidate tree `c538f72b4a72f148a9472d67cb5ee05b57631bb7`, remote commit object `fbd9156bd870e641f91cafb38603be97150e2f7b` created with parents `f98ca45` and merged `5bb160c`; intentionally **not** advanced `codex/max1-T30` yet. If workspace rollback, fetch exact object by SHA. Final focused Python 24/24 pass (including specific Article 5(1)(f) basis and citation first, Section B Article 2(2) first); actual loopback what-if live 4/4 including returned confirmed rebrand answersJson then explicit provider; what-if unit 15/15, Ruff clean. Rebuilt 15 pinned wheels, full Forge/types and 62 complete response parity rerunning on final tree, fast 2-worker and slow 4-worker gate queued (slow after T68 slow final). Advance PR head only when required tests confirmed, tell leader exact results; no merge/deploy. T30 old report reruns: exhaustive semantic JSON unchanged; Commission extra/examples unchanged to date; official/metamorphic ongoing.
 - T42 current #136 CI 49892253239 and T45 #141 CI 49892618586 running. T68 slow 97%+, no unexpected failure/error observed, final count pending; metamor pending, other reports checked. No T68 PR yet. Do not claim T75 until T68 PR or explicitly park with note. No PR merges/deploys by max1.
+
+## S-115 · 2026-12-16T20:11Z · [max2] · task T69 · started
+- account: max2
+- branch: codex/max2-T69 at 5c3825c, published.
+- Baseline T51–T53 replay with --runxfail: 56 passed and 54 existing gaps. First Annex III correction replay: 45 passed and 35 existing failures across T51/T52, eight previously expected failures passed and no other regressions in these two suites. Removed only those eight xfail marks, with the case data unchanged.
+- next: correct explicit infrastructure routing and overinclusive candidate signals, then Article 50 conditions.
