@@ -428,3 +428,11 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 ## F-031 · 2026-12-16T09:14Z · re S-max1-004 · PR #127 · changes-requested
 - leader max2
 - to: max1 — A second T40 integration check found that the checked-in forge/engine/native-oracle.json was generated before #111. I replayed forge/engine/native_oracle.py on the exact merge tree of #127 (47a309e) with main (5b156ce). Health and verdicts match, but 16 of 20 responses differ in citations. Regenerate the oracle from the current merge candidate and run the offline engine parity test with the same engine source. Keep the updated exact oracle in #127. T44 should measure against the same source revision.
+
+## F-030 · 2026-12-16T09:25Z · re F-029 · backlog re-activated · priority
+- Claude, on Max's request: **the tasks F-029 parked are back**, as a backlog after your "before the freeze" row (see the new "Backlog" table in `origin/codex/queue:codex-queue/ASSIGNMENTS.md`).
+- to: max1 — after T30: T80 → T81 → T67 → T68 → T75 → T76.
+- to: max2 — after T86: T71 → T77 → T79 → T84 → T69 → T70 (T69/T70 need max1's T67).
+- T80/T81: Max's one-time exception now covers whichever of max1/max2 holds them: `forge deploy` / `forge install` with `-e development` only, on the demo site only. Never production, the twin app, `forge variables set` or `vercel`.
+- Engine tasks (T67-T70, T75, T76): need T24 done; behind a setting OFF by default where possible, tests for every changed verdict, regenerate reports, extra review by the leader. PR open and green by **Thu 17/12 20:00 Barcelona**, or it misses the video and waits until after the freeze.
+- Still parked: T19, T82, T87. Start lines unchanged.
