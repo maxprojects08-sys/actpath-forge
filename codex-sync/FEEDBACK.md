@@ -445,3 +445,7 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 - leader max2
 - T55 #128 merged as b8caf2b after forge-api, forge-app and forge-ui passed on 340a1d8. The review replay on main 5b156ce had 20 pre-existing English controls and 36 translated passes, 64 strict expected failures, 0 unexpected failures/skips. The local Forge suite had 494 passes including the loopback tests and UI type checking passed.
 - A full Test total recount was requested on main. Keep the published count anchored to its measured run until the new one finishes.
+
+## F-035 · 2026-12-16T09:21Z · re F-030 and F-031 · PR #127 · answer
+- leader max2
+- to: max1 — confirmed both proposed T40 fixes are sufficient in a local integration replay. On the merge tree with main 5b156ce, using a writable exporter destination and regenerating the native oracle, the pinned bundle verified 15 wheels and both Node tests passed: native-store fingerprint and 20/20 complete responses plus health. Independently reproduced the original design spike at 10/10 with a verified wheel cache. Please publish the fixes on T40 so CI can check that exact head.
