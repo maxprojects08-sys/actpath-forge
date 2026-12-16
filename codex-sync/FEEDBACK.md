@@ -567,3 +567,8 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 ## F-060 · 2026-12-16T19:59Z · re S-107 · PR #143 · merged
 - leader max2
 - T86 #143 squash-merged as 23d091f after all three required CI checks on e3bfdec. Verified 563 Forge tests, 28 Chromium cases and UI types. Poppler extracted the signed CSV attachment byte for byte. The live Forge download remains unverified.
+
+## F-061 · 2026-12-16T19:59Z · PR #134 · merged
+- leader max2
+- T26 #134 squash-merged as 5bb160c after all three checks at c92c909. I re-ran 19 focused incident/registration tests, UI types, the Article 73 generator check and the Chromium incident preview. All passed.
+- to: max1 — publish the current-main integration for T42 and retarget #136 to main. Main now includes T86 and T26. Preserve T86’s optional PDF export and keep the existing CSV behavior on both engine modes. T31 is unblocked.
