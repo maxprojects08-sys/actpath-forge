@@ -1,6 +1,53 @@
 {
-  "about": "38 multi-turn conversations with the ActPath Rovo agent's actions. Each turn is what the agent prompt tells the model to do; expectations come from Regulation (EU) 2024/1689 as amended by 2026/1744. Run with ACTPATH_LIVE_URL set (see test/rovo/eval.live.test.js).",
+  "about": "Conversations with the ActPath Rovo agent's actions. Each turn is what the agent prompt tells the model to do; expectations come from Regulation (EU) 2024/1689 as amended by 2026/1744. Run with ACTPATH_LIVE_URL set (see test/rovo/eval.live.test.js).",
   "conversations": [
+    {
+      "id": "verbatim-hiring-basis",
+      "theme": "exact Annex III legal basis and deployer duty",
+      "description": "Our HR team uses a vendor AI tool that ranks job applicants and filters out CVs before a recruiter sees them.",
+      "turns": [{
+        "tool": "classify-ai-system",
+        "input": { "role": "deployer", "annexIiiPoints": ["4(a)"] },
+        "expect": {
+          "status": "classified", "verdict": "HIGH-RISK",
+          "verbatimCitations": [
+            { "article": "Annex III, point 4(a)", "node": "text_anx_iii_point_012", "source": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#anx_III" },
+            { "article": "Article 26(2)", "duty": "deployer_human_oversight", "node": "text_art_26_par_2", "source": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_26" }
+          ]
+        }
+      }]
+    },
+    {
+      "id": "verbatim-emotion-ban",
+      "theme": "exact Article 5(1)(f) legal basis",
+      "description": "We want to use AI to infer employees' emotions from webcam video during work meetings.",
+      "turns": [{
+        "tool": "classify-ai-system",
+        "expect": {
+          "status": "classified", "verdict": "PROHIBITED",
+          "verbatimCitations": [
+            { "article": "Article 5(1)(f)", "node": "text_art_5_point_f_par_1", "source": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_5" }
+          ]
+        }
+      }]
+    },
+    {
+      "id": "verbatim-chatbot-duty",
+      "theme": "transparency follow-up and exact Article 50(1) duty",
+      "description": "We run a customer service chatbot on our website built on a third-party LLM that answers questions from customers.",
+      "turns": [
+        { "tool": "classify-ai-system", "expect": { "status": "needs_input", "question": "role" } },
+        {
+          "choose": "build it, or have it built",
+          "expect": {
+            "status": "classified", "verdict": "TRANSPARENCY",
+            "verbatimCitations": [
+              { "article": "Article 50(1)", "duty": "ai_interaction_notice", "node": "text_art_50_par_1", "source": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_50" }
+            ]
+          }
+        }
+      ]
+    },
     {
       "id": "cv-ranker-deployer",
       "theme": "high-risk, deployer, what-if role",
