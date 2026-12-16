@@ -6,6 +6,7 @@ import { ActPathError, issueProperty, labelFor } from './actpath.js';
 import { textHash, textKey } from './integrity.js';
 import { recordDecision } from './decisions.js';
 import { resultHasFria } from './fria/eligibility.js';
+import { registrationDuties } from './registration/eligibility.js';
 
 /** Content property keys may only use letters, digits and underscores (Forge confluence:contentProperty). */
 export const PAGE_PROPERTY_KEY = 'actpath_classification';
@@ -36,11 +37,12 @@ export async function json(response, what) {
 }
 
 /** What is stored on the page: the same fields as the Jira issue property, plus the page title it was read from. */
-export function pageProperty(result, request, page) {
+export function pageProperty(result, request, page, registrationDraftEnabled = false) {
   // textHash: which text this result is for, so an edit afterwards marks it stale (see freshness.js).
   return {
     ...issueProperty(result, request),
     friaEligible: resultHasFria(result),
+    ...(registrationDraftEnabled ? { registrationEligible: registrationDuties(result).length > 0 } : {}),
     pageTitle: page?.title ?? null,
     textHash: page?.text ? textHash(page.text) : null,
     textKey: page?.text ? textKey(page.text) : null,
@@ -92,10 +94,10 @@ export async function writePageProperty(pageId, existing, value, call = asApp) {
 }
 
 /** Store the result on the page: property (create or bump its version) and one aiact-* label, replacing older ones. */
-export async function savePageResult(page, result, request, call = asUser) {
+export async function savePageResult(page, result, request, call = asUser, registrationDraftEnabled = false) {
   if (result.status !== 'classified' || !result.verdict) throw new ActPathError('Answer the open question before saving a result.', 400);
   const id = checkId(page.id);
-  const value = pageProperty(result, request, page);
+  const value = pageProperty(result, request, page, registrationDraftEnabled);
   const existing = await readPageProperty(id, call);
   const body = { key: PAGE_PROPERTY_KEY, value };
   if (existing) {
