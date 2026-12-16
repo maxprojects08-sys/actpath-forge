@@ -4,7 +4,7 @@ Written 16/12/2026 ~09:00 UTC by Claude (the previous leader), on Max's request:
 Times are Barcelona time (CET, UTC+1) unless marked UTC.
 
 - **Leader:** `max2` (the most productive account). If max2 is at its usage limit, `max1` leads instead, and gives the lead back when max2 returns only if Max says so.
-- **Workers:** every other account, with the usual prompt `You are maxN. Fetch origin/codex/queue and follow AGENTS.md.`
+- **Workers:** max1 only. **Update 16/12 09:25 UTC (Max):** max3 moved to another project and max0 is not active, so exactly two accounts work: max2 (leader + its own short row) and max1 (the rest, including the hard tasks). The plan is `codex-queue/ASSIGNMENTS.md`. Never reserve a task for max0 or max3.
 - This file lives on branch `codex/queue` (`codex-queue/LEADER-HANDOFF.md`). The leader re-reads it, plus `AGENTS.md` and `codex-queue/ASSIGNMENTS.md`, at the start of every session.
 
 ## 1. Start messages (Max pastes one line into each chat)
@@ -13,10 +13,8 @@ Times are Barcelona time (CET, UTC+1) unless marked UTC.
 |---|---|
 | Leader (max2) | `You are max2 and you are the LEADER. Fetch origin/codex/queue, read AGENTS.md, then codex-queue/LEADER-HANDOFF.md, and follow it. Talk to me in Catalan.` |
 | Leader fallback (max1) | `You are max1 and you are the LEADER (max2 is at its limit). Fetch origin/codex/queue, read AGENTS.md, then codex-queue/LEADER-HANDOFF.md, and follow it. Talk to me in Catalan.` |
-| max0 | `You are max0. Fetch origin/codex/queue and follow AGENTS.md.` |
 | max1 (when not leading) | `You are max1. Fetch origin/codex/queue and follow AGENTS.md.` |
 | max2 (when not leading) | `You are max2. Fetch origin/codex/queue and follow AGENTS.md.` |
-| max3 | `You are max3. Fetch origin/codex/queue and follow AGENTS.md.` |
 
 ## 2. What the leader may do that workers may not
 
@@ -28,7 +26,7 @@ Times are Barcelona time (CET, UTC+1) unless marked UTC.
 4. **Reset stale claims**: a claim with no STATUS entry from its account for 2 hours may be set back to `free` or `reserved-for-<other>` with a `note:` line.
 
 The leader never does these (Max only, or Max's explicit yes in the leader chat for that exact step):
-- `forge deploy`, `forge install`, `forge variables set`, `forge register`, any `vercel` command or Vercel project change. (Exception already approved: T80 lets max3 deploy to the **development** environment on the demo site only.)
+- `forge deploy`, `forge install`, `forge variables set`, `forge register`, any `vercel` command or Vercel project change. (The T80 dev-deploy exception was for max3 only; T80 is parked since 16/12, so no account deploys at all.)
 - Anything in `maxprojects08-sys/actpath` (another contest; never clone, read or push) or `actpath-eu.vercel.app` and Vercel projects `actpath` / `actpath-api`.
 - Making the repo public, Devpost, YouTube, the video, the Marketplace console, the Atlassian admin console.
 - Un-parking T82 or T87 (they need a major version bump; Max must say yes).
@@ -38,7 +36,7 @@ The leader never does these (Max only, or Max's explicit yes in the leader chat 
 1. `git fetch origin` and read: open PRs (`gh pr list` or the GitHub page), the tail of `origin/codex/sync:codex-sync/STATUS.md`, the tail of `origin/claude/feedback:codex-sync/FEEDBACK.md`, and `grep -H -E '^(status|pr|depends):' codex-queue/T*.md` on `origin/codex/queue`.
 2. **Review and merge** green PRs in task order (feature PRs needed for the video first). Check out the branch, run the tests the task touches (`cd forge && npm test && npm run check:ui`; `ACTPATH_RATE_PER_MINUTE=0 pytest -q` for Python), read the diff against the task file's brief. Merge, or write a `changes-requested` FEEDBACK entry `to: maxN` with file:line.
 3. After each merge, set that task to `status: done` on `codex/queue`. Check whether it unblocks a `depends:` and say so in FEEDBACK.
-4. **Keep every account busy.** If an account has nothing startable in its row, move tasks to it in `ASSIGNMENTS.md`. If fewer than 6 tasks are unclaimed, add tasks (T90+) with a full brief in the task file.
+4. **Keep both accounts busy, and balanced.** If max1 or max2 has nothing startable in its row, move tasks to it in `ASSIGNMENTS.md`. Hard or risky tasks go to the account with more limit headroom (on 16/12 that is max1; max2 ran out on 15/12 and also spends budget leading). Do not un-park the 16/12 parked list (ASSIGNMENTS.md) before the freeze unless Max says so; after the freeze add only tests/docs tasks (T90+), with a full brief, when fewer than 6 are unclaimed.
 5. **Stalled work:** a claim with no STATUS for 2 h is reset (rule above). Tell the account in FEEDBACK.
 6. **Honest numbers:** after merges that add tests, recount (section 6) and keep `README.md`, `evaluations/TEST_COUNT.md` and the Devpost numbers in step.
 7. Report to Max in Catalan, briefly, only: merges done (one line per batch), blockers, and things only he can do (deploy, video, Submit, decisions).
@@ -66,15 +64,15 @@ The leader never does these (Max only, or Max's explicit yes in the leader chat 
 
 **In progress / stalled:**
 - **T55** (max2): branch `codex/max2-T55` pushed, no PR. Last STATUS S-081 at 20:44 UTC 15/12. max2 continues it first.
-- **T24** (max0, claimed 19:33 UTC 15/12, no STATUS since): "make #111 pass the slow suites". #111 is merged; the known slow failures are documented and accepted (see section 6). **T24 blocks T30, T65, T68-T71, T75, T76.** First leader action: run `pytest -m slow -q -n 4` on `main` (needs `pip install pytest-xdist`). If only the two accepted failures remain, mark T24 `done` with a note; else reassign T24 to max3 with the list of failing tests.
+- **T24** (max0, claimed 19:33 UTC 15/12, no STATUS since): "make #111 pass the slow suites". #111 is merged; the known slow failures are documented and accepted (see section 6). **T24 blocks T30, T65, T68-T71, T75, T76.** First leader action: run `pytest -m slow -q -n 4` on `main` (needs `pip install pytest-xdist`). If only the two accepted failures remain, mark T24 `done` with a note; else give T24 to max1 (after its T32/T26) with the list of failing tests. (16/12: T24 is now reserved-for-max2, the leader.)
 - **T40** (max1, claimed 20:28 UTC 15/12): no branch pushed yet. If max1 writes no STATUS by the time you read this + 2 h, reset it to `reserved-for-max1` with a note.
-- **max3**: has not started (T32, T80 reserved). It is the account for risky work; make sure Max starts it.
+- **max3 and max0: gone (16/12 09:25 UTC).** Their tasks were moved: T32, T26, T30 → max1; T24, T31 → max2; T73, T88 optional; T67-T70, T75, T76, T77, T79, T80 parked. See ASSIGNMENTS.md.
 - STATUS entries S-070…S-081 are tagged `[max1]` in the header but say `account: max2` in the body: they are max2's. Ask accounts to tag consistently.
 
 **Parked, waiting for Max (do not un-park without his answer):**
 - **T82** Forge LLM reads messy descriptions: needs a new major version (new scope). Judges have nothing installed, so a major bump only makes our demo site re-consent; Max still has to say yes.
 - **T87** Team independence via Teamwork Graph teams: same, new TWG scopes = major version. Depends on T73.
-- **T81** one-click gate install: un-parked by T80's owner (max3) with GO / NO-GO.
+- **T80 / T81** workflow-gate proof and one-click install: parked 16/12 (max3 left; the dev deploy was approved only for it).
 - T19: parked for good (docs part merged in #108).
 
 ## 6. Honest test counts (Max's rule)
@@ -98,7 +96,7 @@ The leader never does these (Max only, or Max's explicit yes in the leader chat 
 
 | Step | When |
 |---|---|
-| Start max3 (and any idle account) with its one-line prompt | now |
+| Keep max1 and max2 running (restart a chat with its one-line prompt when its limit resets) | always |
 | Answer T82 / T87 major-version question (yes = un-park, no = leave parked) | before Thu 17/12 23:00 (freeze) |
 | Production deploy: Forge (`forge deploy -e production`, needs `forge login` with his Atlassian API token) and backend (Vercel, team skyrank1, project actpath-forge, manual deploy, `git.deploymentEnabled` is false) | Sat 19/12, from the frozen `main` (`forge/RUNBOOK.md`) |
 | Record the video (<5 min, English, YouTube public) with `video/recording-route.md` and `forge/demo/DEMO_KIT.md` | after the deploy |

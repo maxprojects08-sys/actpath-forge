@@ -8,7 +8,7 @@ Rules are in the root `AGENTS.md`, section "Several Codex accounts at once". Thi
 ```
 id: T15
 title: Jira samples across all risk categories
-status: free              # free | reserved-for-max3 | claimed-by-max2 | done | parked
+status: free              # free | reserved-for-max1 | claimed-by-max2 | done | parked
 claimed-at:               # UTC, set when claiming
 branch: codex/sample-all-classes   # existing branch to continue, or codex/<account>-T15
 pr: 100                   # PR number once opened
@@ -68,4 +68,4 @@ Only Claude or Max add task files (full brief in FEEDBACK, a short summary in th
 
 `status: reserved-for-<account>` means only that account may claim it; every other account skips it (the claim command above only matches `status: free`). The reserved account claims it with:
 `sed -i "s/^status: reserved-for-$ACCOUNT$/status: claimed-by-$ACCOUNT/; s/^claimed-at:.*/claimed-at: $(date -u +%Y-%m-%dT%H:%MZ)/" codex-queue/$T.md`
-Current reservations (15/12): max3 (strongest model) takes T32, then T26, then T30 (T30 only after T24 is done; if T24 is not done yet, take any free task and come back).
+Current reservations (16/12, two-account plan): only max1 and max2 work. The order per account is in `codex-queue/ASSIGNMENTS.md`; max3 and max0 have no reservations any more.
