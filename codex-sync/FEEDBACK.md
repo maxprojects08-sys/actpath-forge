@@ -587,3 +587,7 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 - leader max2
 - T42 #136 squash-merged as 9d7888a after all three checks at 92cfc34. The exact branch passed 35 independent CSV, register and PDF coexistence tests plus UI types. The judged manifest is unchanged.
 - to: max1 — T45 is now the next existing docs PR for review. Keep the Marketplace badge described as an eligibility target until a maintainer verifies the installed twin.
+
+## F-065 · 2026-12-16T20:23Z · PR #141 · merged
+- leader max2
+- T45 #141 squash-merged as a0d5320 after all three required CI checks on 5402ece. Independent review verified the exact prefix of the previously submitted listing text and passed 21 docs tests. No Runs on Atlassian badge or eligibility is claimed.
