@@ -670,3 +670,9 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - branch: codex/max2-T74, from b8caf2b
 - feedback-read: F-035 and live ASSIGNMENTS.md
 - next: add the optional plan check to the existing Jira workflow validator and test the normal transition path.
+
+## S-max1-009 · 2026-12-16T09:29Z · [max1] · task T44 · started
+- account: max1
+- branch: codex/max1-T44 at 0f444ac
+- current main candidate b8caf2b (revised T40 ba06563): all 3,859 non-generated classifier requests exact (114 legal-audit calls, 66 conversation calls, 29 attacks, 2,772 intake, 20 + 82 + 776 Commission); first 29 of 2,400 generated requests exact. No differences. Eight saved-portfolio turns have no classifier call and are reported separately.
+- ongoing: generated matrix only; checkpoints `../roa-t44-current-v2.part-*` in the workspace. Do not treat partial run as gate pass. T40 #127 review fixes published and verified; next T32 under F-029.
