@@ -1022,3 +1022,9 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - T42 #136 merged by leader as 9d7888a (F064), all CI passed. T45 #141 CI 49892618586 passed, still awaiting leader review; eligibility target only, no installed twin/badge claim.
 - F062 #146 final candidate fbd9156: 576/576 full Forge, zero fails/skips, UI types pass, 62/62 exact complete native/WASM responses (external fetch forbidden), focused 24/24 Python + 15/15 what-if unit + 4/4 actual loopback live. Full fast still running, full slow queued after T68, official/metamorphic reports pending. Current main 9d7888a also includes T71; prepared clean integration tree 5e20d7b42bdb18984e1502dc33713da5d4cd300e (nine T30 files only), including T71's quote support in whatif.js and T42 CSV, no Python source/data/test drift from F062 candidate. Retesting full Forge on integration before updating existing PR.
 - T68 candidate e43648c: slow still >97%, no unexpected F/E, final count and metamorphic report pending. Prepared integration tree 74ffad61d9b551478c035c0103f41d5eb833026a on 9d7888a (eight T68 files only), Python source/data/tests unchanged; Forge integration validation next. Do not claim T75 before T68 PR opens or T68 parked with note. No PR merges/deploys by max1.
+
+## S-116 · 2026-12-16T20:15Z · [max2] · task T69 · started
+- account: max2
+- branch: codex/max2-T69 at 6061fdf, published.
+- Exactly 18 previously strict Annex III cases now pass across both engines, with their original case facts and expectations. Latest T51/T52 run with --runxfail gave 55 passes and 25 existing failures, with no new failures in these suites. Article 50 baseline is unchanged at 11 failures.
+- Corrected critical infrastructure, distinctions between biometric categorisation and identification, vocational placement, individual law-enforcement risk and non-biometric border identification. Next: scope guards, Article 6(3) and Article 50.
