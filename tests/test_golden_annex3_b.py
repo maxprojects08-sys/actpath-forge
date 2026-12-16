@@ -15,7 +15,6 @@ AS_OF = "2026-12-15"
 CASES = json.loads(Path(__file__).with_name("golden_annex3_b.json").read_text(encoding="utf-8"))
 EXPECTED_FAILURES = {
     "5-reclaim-heating-assistance": "intake adds credit scoring to a public benefit recovery decision",
-    "5-public-home-care-eligibility": "intake misses public home-care eligibility under point 5(a)",
     "5-fraud-detection-only": "intake ignores the financial fraud detection exclusion in point 5(b)",
     "5-incorporated-business-only": "intake treats analysis limited to incorporated customers as worker management",
     "5-motor-property-premium": "intake reads motor property cover as life or health insurance",
@@ -30,7 +29,6 @@ EXPECTED_FAILURES = {
     "7-border-identification-no-document": "intake adds biometric identification to non-biometric border identification",
     "7-anonymous-traveller-footfall": "intake treats anonymous station footfall as individual immigration risk",
     "7-visa-website-language-menu": "intake treats translation of a visa menu as examination of a visa application",
-    "8-tribunal-interpret-disputed-facts": "intake misses applying law to disputed facts for a tribunal",
     "8-court-facilities-calendar": "intake reads court facilities scheduling as judicial decision support",
     "8-referendum-campaign-inventory": "intake flags referendum logistics without direct output exposure",
     "8-election-site-internal-staffing": "intake flags internal polling-station staffing as voter influence",
