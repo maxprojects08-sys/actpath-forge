@@ -20,8 +20,10 @@ import { setupCheck } from './setupCheck.js';
 import { jiraCoverage } from './jiraCoverage.js';
 import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
-import { REVIEW_PROPERTY, gateDecision, readReview, readSettings, reviewProblem, reviewRecord, reviewStatus, writeReview, writeSettings } from './review.js';
+import { REVIEW_PROPERTY, currentIndependentReviews, gateDecision, readReview, readSettings, reviewProblem, reviewRecord, reviewStatus, writeReview, writeSettings } from './review.js';
 import { planGateDecision } from './gatePlan.js';
+import { gatePolicyFor } from './gatePolicy.js';
+import { readIndependentReviews, writeIndependentReview } from './independentReviews.js';
 import { fingerprint, textHash } from './integrity.js';
 import { PROPERTY_KEY } from './jira.js';
 import { adfToText, describe } from './text.js';
@@ -239,9 +241,24 @@ async function reviewView(key, accountId) {
   refusePlanItem(issue);
   // Both fingerprints, so an edit of case, punctuation or spacing alone keeps the review valid.
   const currentHash = fingerprint(issue.text);
-  const status = reviewStatus({ saved, review, currentHash });
-  const problem = reviewProblem({ saved, reviewerId: accountId, reporterId: issue.reporterId, settings });
-  return { issue, saved, review, settings, currentHash, view: { status, review, settings, problem, gated: ['PROHIBITED', 'HIGH-RISK'].includes(saved?.riskLabel) } };
+  const rule = gatePolicyFor(settings, saved?.riskLabel);
+  const needsTwo = rule.review && rule.reviewers === 2;
+  const records = needsTwo ? await readIndependentReviews(issue.id) : [];
+  const approvals = needsTwo ? currentIndependentReviews(saved, records, currentHash, issue.reporterId) : [];
+  let status = reviewStatus({ saved, review, currentHash });
+  let problem = reviewProblem({ saved, reviewerId: accountId, reporterId: issue.reporterId, settings });
+  if (needsTwo) {
+    if (approvals.length >= 2) status = { state: 'reviewed' };
+    else if (status.state === 'reviewed') status = { state: 'unreviewed' };
+    if (!problem && approvals.some(({ reviewer }) => reviewer === accountId)) {
+      problem = { code: 'already_reviewed', message: 'Your independent review is recorded. Another person must review this result.' };
+    }
+  }
+  const progress = needsTwo ? { reviewers: approvals.map(({ reviewer }) => reviewer), required: 2 } : null;
+  return {
+    issue, saved, settings, currentHash, needsTwo, records,
+    view: { status, review: needsTwo ? approvals.at(-1) ?? null : review, settings, problem, gated: settings.gateEnabled && rule.review, progress },
+  };
 }
 
 uiResolver.define('reviewState', async ({ context }) => {
@@ -256,15 +273,19 @@ uiResolver.define('markReviewed', async ({ payload, context }) => {
   try {
     const key = context?.extension?.issue?.key;
     if (!key) throw new ActPathError('Open a work item to review it.', 400);
-    const { issue, saved, settings, currentHash } = await reviewView(key, context?.accountId);
-    const problem = reviewProblem({ saved, reviewerId: context?.accountId, reporterId: issue.reporterId, settings });
+    const { issue, saved, currentHash, needsTwo, records, view } = await reviewView(key, context?.accountId);
+    const problem = view.problem;
     if (problem) return { ok: false, code: problem.code, error: problem.message, retryable: false };
     const record = reviewRecord({ saved, reviewerId: context.accountId, reporterId: issue.reporterId, hash: currentHash, note: payload?.note });
+    if (needsTwo) await writeIndependentReview(issue.id, record);
     await writeReview(key, record, reviewRequest());
+    const done = !needsTwo || currentIndependentReviews(saved, [...records, record], currentHash, issue.reporterId).length >= 2;
     // Searchable review state on the saved result: aiActRisk = "HIGH-RISK" AND aiActReview != "current".
-    try { await writeSavedResult(key, { ...saved, reviewState: 'current' }, asUserJira); } catch (error) { console.error('ActPath review state not indexed', error?.message); }
+    if (done) {
+      try { await writeSavedResult(key, { ...saved, reviewState: 'current' }, asUserJira); } catch (error) { console.error('ActPath review state not indexed', error?.message); }
+    }
     await recordDecision('issue', issue.id, { action: 'reviewed', riskLabel: saved?.riskLabel ?? null, plainLabel: saved?.plainLabel ?? null, textHash: currentHash.textHash });
-    return { ok: true, review: record, status: reviewStatus({ saved, review: record, currentHash }) };
+    return { ok: true, review: record, status: done ? { state: 'reviewed' } : { state: 'unreviewed' } };
   } catch (error) { return panelFailure(error, 'save'); }
 });
 
@@ -277,7 +298,7 @@ uiResolver.define('setupCheck', async ({ context }) => ({
 uiResolver.define('saveSettings', async ({ payload, context }) => {
   // Only the Jira admin page (shown to Jira admins only) may change the settings.
   if (context?.moduleKey !== 'actpath-settings') return { ok: false, code: 'forbidden', error: 'Change ActPath settings from Jira settings > Apps > ActPath settings.', retryable: false };
-  return { ok: true, settings: await writeSettings(kvs, payload?.settings) };
+  return { ok: true, settings: await writeSettings(kvs, payload?.settings, context.accountId) };
 });
 
 async function panelPlan(payload, context, apply) {
@@ -414,11 +435,12 @@ async function loadRegister(payload, context) {
       return panelFailure(error);
     }
   };
-  const [jira, confluence] = await Promise.all([
+  const [jira, confluence, gateSettings] = await Promise.all([
     settle('jira', () => listClassified(filter)),
     settle('confluence', () => listClassifiedPages({ riskLabel: filter.riskLabel })),
+    readSettings(kvs),
   ]);
-  return { ok: true, home, links, jira, confluence };
+  return { ok: true, home, links, jira, confluence, gateSettings };
 }
 
 uiResolver.define('confluenceCoverage', async ({ payload }) => {
@@ -513,17 +535,32 @@ export async function validateTransition(event) {
   try {
     const app = api.asApp();
     const read = async (path) => { const r = await app.requestJira(path, { headers: { Accept: 'application/json' } }); return r.status === 404 ? null : r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)); };
-    const [savedProp, issue, settings] = await Promise.all([
+    const [savedProp, issueRead, settings] = await Promise.all([
       read(route`/rest/api/3/issue/${key}/properties/${PROPERTY_KEY}`),
-      read(route`/rest/api/3/issue/${key}?fields=summary,description`),
+      read(route`/rest/api/3/issue/${key}?fields=summary,description,reporter`).then((value) => ({ value }), (error) => ({ error })),
       readSettings(kvs),
     ]);
     const saved = savedProp?.value ?? null;
-    if (!saved?.riskLabel) return { result: true };
-    const review = await readReview(key, reviewRequest(true));
+    if (!saved?.riskLabel || !settings.gateEnabled) return { result: true };
+    const rule = gatePolicyFor(settings, saved.riskLabel);
+    const needsTwo = rule.review && rule.reviewers === 2;
+    const issue = issueRead.value;
+    let independentReviews = [];
+    let review = null;
+    try {
+      if (rule.review && issueRead.error) throw issueRead.error;
+      if (needsTwo) independentReviews = await readIndependentReviews(issue?.id);
+      else if (rule.review) review = await readReview(key, reviewRequest(true));
+    } catch (error) {
+      if (!needsTwo && !rule.plan) throw error;
+      console.error('ActPath workflow gate could not read the required reviews', key, error?.message);
+      return { result: false, errorMessage: 'ActPath could not check the required reviews. Try the transition again.' };
+    }
     const currentHash = fingerprint(describe(issue?.fields?.summary ?? '', adfToText(issue?.fields?.description)));
-    const decision = gateDecision({ saved, review, currentHash, settings, issueKey: key });
-    if (decision.result && settings.gateEnabled && settings.requireCompliancePlan && saved.riskLabel === 'HIGH-RISK') {
+    const decision = gateDecision({
+      saved, review, currentHash, settings, independentReviews, reporterId: issue?.fields?.reporter?.accountId, issueKey: key,
+    });
+    if (decision.result && rule.plan) {
       return planGateDecision(key, saved, (path, init) => app.requestJira(path, init));
     }
     return decision;

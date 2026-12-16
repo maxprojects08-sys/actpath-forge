@@ -10,7 +10,7 @@ import { kvs } from '@forge/kvs';
 export const GENESIS = '0'.repeat(64);
 /** At most this many entries are kept; older ones are dropped and the chain is then verified from `anchor`. */
 export const MAX_ENTRIES = 300;
-const ACTIONS = new Set(['saved', 'edited', 'edit-reverted', 'reviewed', 'review-withdrawn', 'dossier']);
+const ACTIONS = new Set(['saved', 'edited', 'edit-reverted', 'reviewed', 'review-withdrawn', 'dossier', 'gate-policy']);
 
 let store = { get: (key) => kvs.get(key), set: (key, value) => kvs.set(key, value) };
 /** Replace the store (tests). */
@@ -49,10 +49,8 @@ export function nextEntry(log, { action, actor = 'user', riskLabel = null, plain
   return { ...entry, hash: entryHash(entry) };
 }
 
-/** Add an entry to the log of a work item or page. Returns the new entry. */
-export async function appendDecision(kind, id, decision, now = new Date()) {
-  const key = logKey(kind, id);
-  const log = (await store.get(key)) ?? { v: 1, anchor: GENESIS, entries: [] };
+/** Add a chained entry to a log value before writing it to storage. */
+export function withDecision(log = { v: 1, anchor: GENESIS, entries: [] }, decision, now = new Date()) {
   const entry = nextEntry(log, decision, now);
   let entries = [...(log.entries ?? []), entry];
   let anchor = log.anchor ?? GENESIS;
@@ -61,7 +59,14 @@ export async function appendDecision(kind, id, decision, now = new Date()) {
     anchor = dropped[dropped.length - 1].hash;
     entries = entries.slice(-MAX_ENTRIES);
   }
-  await store.set(key, { v: 1, anchor, entries });
+  return { log: { v: 1, anchor, entries }, entry };
+}
+
+/** Add an entry to the log of a work item or page. Returns the new entry. */
+export async function appendDecision(kind, id, decision, now = new Date()) {
+  const key = logKey(kind, id);
+  const { log, entry } = withDecision((await store.get(key)) ?? undefined, decision, now);
+  await store.set(key, log);
   return entry;
 }
 
