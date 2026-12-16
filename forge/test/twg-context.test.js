@@ -248,3 +248,44 @@ test('a source that times out once is retried inside the deadline; a hanging one
   assert.equal(tries.jiraWorkItemHierarchy, 1, 'no retry after a good answer');
   assert.ok(Date.now() - started < 2000);
 });
+
+test('source deadline includes response JSON body, not only headers; retries once', async () => {
+  let tries = 0;
+  const request = async (q) => {
+    const field = ['jiraWorkItemHierarchy', 'jiraWorkItemComments', 'jiraWorkItemGoals', 'jiraWorkItemDevelopmentArtifacts'].find((f) => q.includes(`${f}(`));
+    if (field === 'jiraWorkItemHierarchy') {
+      tries += 1;
+      return { ok: true, json: () => new Promise(() => {}) };
+    }
+    return { data: { [field]: edges() } };
+  };
+  const ctx = await gatherWorkItemContext({ request, ari: ARI, timeoutMs: 30, deadlineMs: 2000 });
+  assert.equal(tries, 2);
+  assert.equal(ctx.sources[0].status, 'error');
+  assert.match(ctx.sources[0].error, /did not answer/);
+});
+
+test('same graph items in reversed edge order have the exact same description and used refs', async () => {
+  const members = Array.from({ length: 10 }, (_, i) => ({ __typename: 'JiraWorkItem', key: `PLAT-${i}`, summary: `Item ${i}` }));
+  const gather = (items) => gatherWorkItemContext({
+    request: fakeGraph({ jiraWorkItemHierarchy: edges(...items), jiraWorkItemComments: edges(), jiraWorkItemGoals: edges(), jiraWorkItemDevelopmentArtifacts: edges() }),
+    ari: ARI,
+  });
+  const a = describeWithContext('Story', await gather(members));
+  const b = describeWithContext('Story', await gather([...members].reverse()));
+  assert.deepEqual(a, b);
+  assert.equal(a.used[0].count, MAX_ITEMS_PER_SOURCE);
+});
+
+test('partial GraphQL data retains useful items but does not claim a complete answer', async () => {
+  const request = async (q) => {
+    const field = ['jiraWorkItemHierarchy', 'jiraWorkItemComments', 'jiraWorkItemGoals', 'jiraWorkItemDevelopmentArtifacts'].find((f) => q.includes(`${f}(`));
+    return field === 'jiraWorkItemHierarchy'
+      ? { data: { [field]: edges({ __typename: 'JiraWorkItem', key: 'PLAT-33510', summary: 'Hiring assistant' }) }, errors: [{ message: 'A linked node timed out' }] }
+      : { data: { [field]: edges() } };
+  };
+  const ctx = await gatherWorkItemContext({ request, ari: ARI });
+  assert.equal(ctx.sources[0].status, 'partial');
+  assert.equal(ctx.sources[0].error, 'A linked node timed out');
+  assert.match(describeWithContext('Story', ctx).description, /Hiring assistant/);
+});

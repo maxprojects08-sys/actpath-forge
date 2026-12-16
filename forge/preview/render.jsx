@@ -47,6 +47,7 @@ for (const name of Object.keys(interactiveStates)) {
 // The Jira "AI Act register" global page, filled with the five Confluence demo pages and three work items.
 const registerData = {
   ok: true,
+  gateSettings: { gateEnabled: true, requireIndependentReviewer: true, requireCompliancePlan: true },
   jira: { ok: true, jql: 'aiActRisk IS NOT EMPTY ORDER BY aiActNextDeadline ASC, updated DESC', counts: { 'HIGH-RISK': 1, TRANSPARENCY: 1, MINIMAL: 1 }, issues: [
     { key: 'HR-12', summary: 'Rank incoming CVs for recruiters', riskLabel: 'HIGH-RISK', role: 'deployer', nextDeadline: '2027-12-02', classifiedOn: '2026-12-14', dutyDates: [{ date: '2025-02-02', count: 1 }, { date: '2027-12-02', count: 8 }] },
     { key: 'CS-40', summary: 'Customer support chatbot on the help centre', riskLabel: 'TRANSPARENCY', role: 'provider', nextDeadline: null, classifiedOn: '2026-12-14', dutyDates: [{ date: '2025-02-02', count: 1 }, { date: '2026-08-02', count: 2 }] },

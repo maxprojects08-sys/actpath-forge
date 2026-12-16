@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Heading, Stack } from '@forge/react';
 import { ReviewBox } from '../src/frontend/components/ReviewBox.jsx';
@@ -7,6 +7,7 @@ import { DossierButton } from '../src/frontend/components/DossierButton.jsx';
 import { FriaButton } from '../src/frontend/components/FriaButton.jsx';
 import { DecisionLog } from '../src/frontend/components/DecisionLog.jsx';
 import { SettingsView } from '../src/frontend/settings.jsx';
+import { GraphContext } from '../src/frontend/components/GraphContext.jsx';
 import { JiraCoverage } from '../src/frontend/components/JiraCoverage.jsx';
 
 const mount = document.querySelector('main');
@@ -22,7 +23,20 @@ const readiness = {
     { id: 'graph', status: 'warning', title: 'Teamwork Graph', message: 'An org admin connects ActPath findings in Atlassian Administration.', href: 'https://admin.atlassian.com/' },
   ],
 };
+function GraphPartialPreview() {
+  const [complete, setComplete] = useState(false);
+  return <GraphContext canPublish={false} inCheck initial={{
+    status: 'ok',
+    summary: complete ? 'Used 1 related work item and 1 linked Confluence page from Teamwork Graph.' : 'Used 1 related work item from Teamwork Graph.',
+    used: [{ id: 'relatedWorkItems' }],
+    sources: [
+      { id: 'relatedWorkItems', label: 'Related work items', status: 'ok' },
+      { id: 'linkedConfluencePages', label: 'Linked Confluence pages', status: complete ? 'ok' : 'error' },
+    ],
+  }} onRecheck={() => setComplete(true)} />;
+}
 const screens = {
+  'graph-partial': <GraphPartialPreview />,
   stale: review({ state: 'stale', reason: 'The work item changed after the review.' }),
   reviewed: review({ state: 'reviewed' }, { review: { reviewer: 'demo', reviewedAt: '2026-12-14', independent: true } }),
   'review-blocked': review({ state: 'unreviewed' }, { problem: { message: 'Someone else must review this result.' } }),

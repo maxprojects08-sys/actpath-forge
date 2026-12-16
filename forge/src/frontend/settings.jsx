@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import ForgeReconciler, { Button, Heading, Inline, List, ListItem, SectionMessage, Stack, Text, Toggle } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { SetupCheck } from './components/SetupCheck.jsx';
+import { GatePolicyFields } from './components/GatePolicy.jsx';
 
 /** @param {{ settings: any, onSave: (s: any) => Promise<any>, checkSetup?: (key: string) => Promise<any> }} props */
 export function SettingsView({ settings, onSave, checkSetup }) {
@@ -25,17 +26,14 @@ export function SettingsView({ settings, onSave, checkSetup }) {
       <Stack space="space.150">
         <Inline space="space.100" alignBlock="center">
           <Toggle id="actpath-gate" isChecked={draft.gateEnabled} onChange={flip('gateEnabled')} label="Workflow gate" />
-          <Text>Keep HIGH-RISK and PROHIBITED work items from moving on until a person has reviewed the saved result</Text>
+          <Text>Apply the requirements below to transitions with the ActPath validator</Text>
         </Inline>
         <Inline space="space.100" alignBlock="center">
           <Toggle id="actpath-independent" isChecked={draft.requireIndependentReviewer} onChange={flip('requireIndependentReviewer')} label="Independent reviewer" />
-          <Text>Require a reviewer who neither reported the work item nor saved the result (separation of duties)</Text>
-        </Inline>
-        <Inline space="space.100" alignBlock="center">
-          <Toggle id="actpath-plan-gate" isChecked={draft.requireCompliancePlan} isDisabled={!draft.gateEnabled} onChange={flip('requireCompliancePlan')} label="Require the compliance plan before Done" />
-          <Text>For high-risk systems, close duties due by the as-of date plus 90 days. To waive a duty, add the actpath-waived label and a comment starting with “Waiver reason:”.</Text>
+          <Text>For one-reviewer policies, require someone who neither reported the work item nor saved the result</Text>
         </Inline>
       </Stack>
+      <GatePolicyFields settings={draft} onChange={(policy) => { setDraft({ ...draft, policy }); setStatus(null); }} />
       <Inline space="space.100" alignBlock="center">
         <Button appearance="primary" isDisabled={status === 'saving'} onClick={save}>Save settings</Button>
         {status === 'saved' ? <Text color="color.text.success">Saved.</Text> : null}

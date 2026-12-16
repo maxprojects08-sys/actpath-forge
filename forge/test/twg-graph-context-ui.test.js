@@ -121,3 +121,18 @@ test('when the main check already used the context, it says so and offers no sec
   assert.doesNotMatch(text(), /Check again with this context/);
   assert.match(text(), /Publish to Teamwork Graph/);
 });
+
+
+test('partial graph shows the actual response count and offers a fresh main check', async () => {
+  let rechecked = 0;
+  const { click, text, calls } = await render({}, {
+    initial: { status: 'ok', summary: 'Used 1 related work item from Teamwork Graph.', used: [{ id: 'relatedWorkItems' }],
+      sources: [{ id: 'relatedWorkItems', label: 'Related work items', status: 'ok' }, { id: 'linkedConfluencePages', label: 'Linked Confluence pages', status: 'error' }] },
+    canPublish: false, inCheck: true, onRecheck: () => { rechecked++; },
+  });
+  assert.match(text(), /1 of 2 sources answered fully/);
+  assert.match(text(), /Linked Confluence pages: not available/);
+  await click('Check again for context');
+  assert.equal(rechecked, 1);
+  assert.deepEqual(calls, []);
+});

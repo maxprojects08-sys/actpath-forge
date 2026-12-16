@@ -3,6 +3,7 @@ import { fetch } from '@forge/api';
 import { kvs } from '@forge/kvs';
 import { createHash } from 'node:crypto';
 import { looksEnglish, mayNotDescribeRealUse } from './screening.js';
+import { ENGINE_MODE } from './engine/mode.js';
 import { penaltyFor } from './legal/penalties.js';
 import { factSource, GRAPH_CONTEXT_HEADING } from './frontend/components/model.js';
 
@@ -62,7 +63,13 @@ function codeForStatus(status) {
 }
 
 /** The ActPath API answered with an HTTP error: say which kind, in words a panel user can act on. */
-export function apiHttpError(status, serverMessage) {
+export function apiHttpError(status, serverMessage, { local = false } = {}) {
+  if (local && status === 404) {
+    return new ActPathError('The local ActPath engine does not support this request. Try again or ask an admin to check the app version.', status, 'api_not_found');
+  }
+  if (local && status >= 500) {
+    return new ActPathError('The local ActPath engine could not complete this request. Try again in a moment.', status, 'api_server');
+  }
   if (status === 404) {
     return new ActPathError('The ActPath service did not answer at its usual address (HTTP 404). It may be redeploying. Nothing is wrong with your content. Try again in a few minutes.', 404, 'api_not_found');
   }
@@ -88,6 +95,18 @@ export function keyHeader(env = process.env) {
 }
 
 async function call(path, { method = 'GET', body, timeoutMs = TIMEOUT_MS } = {}) {
+  if (ENGINE_MODE === 'local') {
+    try {
+      const { localCall } = await import('./engine/local.js');
+      return await localCall(path, { method, body });
+    } catch (error) {
+      // Local initialization and runtime failures must never fall back to egress
+      // or suggest changing the judged app's network permission.
+      const status = Number.isInteger(error?.status) && error.status >= 400 && error.status <= 599
+        ? error.status : 503;
+      throw apiHttpError(status, error?.message, { local: true });
+    }
+  }
   const controller = typeof AbortController === 'function' ? new AbortController() : null;
   const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
   try {
