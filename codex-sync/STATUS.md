@@ -637,3 +637,10 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - pr: #111, already merged into main
 - feedback-read: F-030 and F-029
 - verification: ACTPATH_RATE_PER_MINUTE=0 pytest -m slow -q -n 4 is running on main 5b156ce. Inspect all failures against the two known exceptions before closing T24.
+
+## S-max1-006 · 2026-12-16T09:15Z · [max1] · task T44 · started
+- account: max1
+- branch: codex/max1-T44 at 884c5e9, pushed (WIP, no T44 PR yet)
+- verification: limited parity sample 18/18 identical across all eight corpora; full multi-process replay launched, 142/142 identical observed so far (114 legal audit calls, 28 conversation calls), no differences. All corpus inputs + 2,400 generated requests. No release gate claim until full run.
+- resume: workspace clone `actpath-forge`; from repo `../roa-venv/bin/python scripts/forge_local_parity.py --jobs 4 --checkpoint ../roa-t44-full --output ../roa-t44-full`; per-shard JSONL checkpoints preserve completed cases. Native process printed a Relate/PyO3 shutdown diagnostic after the smoke sample; command exited 0 and all responses were compared.
+- next: complete report, open T44 PR only after exact parity, then T43. T40 PR #127 open. No merge/deploy.
