@@ -77,6 +77,10 @@ test('settings default to a strict gate and ignore junk', async () => {
   assert.deepEqual(await readSettings(kv), DEFAULT_SETTINGS);
   await writeSettings(kv, { gateEnabled: false });
   assert.equal((await readSettings(kv)).gateEnabled, false);
+  await writeSettings(kv, { registrationDraftEnabled: true });
+  assert.equal((await readSettings(kv)).registrationDraftEnabled, true);
+  await writeSettings(kv, { registrationDraftEnabled: false });
+  assert.deepEqual(await readSettings(kv), { ...DEFAULT_SETTINGS, gateEnabled: false });
   assert.deepEqual(await readSettings({ get: async () => { throw new Error('down'); } }), DEFAULT_SETTINGS);
 });
 
