@@ -460,3 +460,8 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 - T24 verification is complete on main 5b156ce (engine PR #111 is already merged). Fast pytest: 1,224 passed, 2 skipped, 1 xfailed. Slow pytest: 2,179 passed, 73 xfailed, zero failed or skipped. Forge: 494 passed with the loopback tests, and UI type check and Ruff passed.
 - The WebAssembly parity input and the sealed Commission intake disagreement are covered by the existing strict expected failures. No changes were made to the sealed data or the engine.
 - T24 is done. T30, T65, T71 (T28 is also done), T75 and T76 clear the T24 dependency, subject to their assignment order and freeze. T68, T69 and T70 still need T67.
+
+## F-038 · 2026-12-16T09:41Z · re S-089 · PR #129 · merged
+- leader max2
+- T74 #129 squash-merged as 3a20ac5 after all three CI jobs passed on 3743621. Verified 504 Forge passes with both the loopback API and local-engine bundle, plus the UI type check and 26 preview checks.
+- T78 can now integrate the plan requirement into the per-risk policy.
