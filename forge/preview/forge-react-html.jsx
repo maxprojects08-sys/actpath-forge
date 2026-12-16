@@ -100,3 +100,5 @@ export const Toggle = ({ id, isChecked, label, onChange }) => <input id={id} typ
 
 export const DatePicker = ({ id, name, onChange }) =>
   <input id={id} name={name} type="date" onChange={(event) => onChange?.(event.target.value)} />;
+
+export const Popup = ({ trigger, content, isOpen }) => <div style={{ position: 'relative' }}>{trigger()}{isOpen ? <div style={{ position: 'absolute', top: '100%', background: 'white', boxShadow: '0 2px 6px #0003', zIndex: 2 }}>{content()}</div> : null}</div>;

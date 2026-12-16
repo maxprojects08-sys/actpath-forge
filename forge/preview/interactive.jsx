@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Heading, Stack } from '@forge/react';
+import { GuidedTour } from '../src/frontend/components/GuidedTour.jsx';
 import { ReviewBox } from '../src/frontend/components/ReviewBox.jsx';
 import { CompliancePlan } from '../src/frontend/components/CompliancePlan.jsx';
 import { DossierButton } from '../src/frontend/components/DossierButton.jsx';
@@ -36,6 +37,7 @@ function GraphPartialPreview() {
   }} onRecheck={() => setComplete(true)} />;
 }
 const screens = {
+  'guided-tour': <GuidedTour invoke={ok({ dismissed: false, step: 0 })} />,
   'graph-partial': <GraphPartialPreview />,
   stale: review({ state: 'stale', reason: 'The work item changed after the review.' }),
   reviewed: review({ state: 'reviewed' }, { review: { reviewer: 'demo', reviewedAt: '2026-12-14', independent: true } }),
