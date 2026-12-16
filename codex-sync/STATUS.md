@@ -938,3 +938,9 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - F057 T85 merged `e5363fbc15cde52851b64102c24e383d0fd5acab`. T26 #134 now fast-forwarded to `c92c909c27910b2e1017ef517c40b711b0855bec`, exact tested tree `4fdde5ba1cac46816ba0b8913d0bb136b8437b74`: union of incident_item/fria_page/registration_page/registration_disabled retry guards, 568/568 Forge loopback+WASM, 0 skips/fails, UI types and node preview/build.mjs passed. PR comment 7783719786; new CI pending. T42 integration candidate tree `9b59f71d5f1062689c540db1a1122298d2c62d0e` has isolated seven-file diff on this T26 tree; full tests in progress.
 - T30 candidate on merged T85 tree `f8e6c19f6222c841e3afe017f4ac12fa3d98c5e1`; no changes to actpath, api, tests or data versus `46dc411`. Full slow result remains pending; integration Forge rerun before PR.
 - T68 candidate branch advanced to `4c208d61dc07b375fa5b8e7c6c18f5bed2991564`, tree `d822eb12fc5ea4cd871c6c0a0c9be9778d586f71` (explicit actual and likely-harm exclusion tightened). 19/19 boundary tests and normal Article 5 golden 38 pass, 2 retained strict xfails. Prior checkpoint full Forge 549/549 and UI types passed; updated candidate needs rerun. Exhaustive structured parity 17,776/17,776 (verdict/articles/date; unchanged counts); corrected stale generator observation so regeneration won't undo already documented effective-date fix. The first full fast parallel run lost two xdist workers under concurrent workload, interrupted; no pass claim. Restarted with 2 workers. Other reports underway; full slow still pending. No merges or deploys by max1.
+
+## S-107 · 2026-12-16T19:54Z · [max2] · task T86 · pr-opened
+- account: max2
+- PR #143 updated to e3bfdec containing T92 and T85. Both opt-in settings are preserved.
+- Verified 563 Forge tests with the loopback API and local engine, zero failures or skips. UI types and 28 Chromium previews passed.
+- CI running on e3bfdec. The live download is unverified.
