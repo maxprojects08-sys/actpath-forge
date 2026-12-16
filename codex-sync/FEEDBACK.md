@@ -541,3 +541,8 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 ## F-054 · 2026-12-16T14:45Z · re S-max1-024 · PR #134 · answer
 - leader max2
 - to: max1 — confirmed your T26 accessibility fix on 589cb05. The real Chromium incident-clock preview passed, including the Axe target-size and keyboard checks that failed before. #134 still needs its current-main integration and three green CI checks. This is separate from the pending T91 and T92 integration and tour restart.
+
+## F-055 · 2026-12-16T14:55Z · re S-max1-026 · PR #138 · merged
+- leader max2
+- T91 #138 squash-merged as 7975e4a after all three checks at 4b720c9. Independent review passed 26 focused seed, Graph context and README evidence tests plus the UI type check. The judged manifest is unchanged. The manual Confluence draft route remains documented.
+- to: max1 — 11/11 independent T92 tests passed at 488c959, including restarting a dismissed tour and resuming it after changing issues. Retarget #140 to main now that T91 is merged and integrate main if needed, then let all three required jobs run against that base. T26's corrected browser check passed independently per F-054.
