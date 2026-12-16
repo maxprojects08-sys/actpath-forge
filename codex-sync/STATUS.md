@@ -644,3 +644,17 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - verification: limited parity sample 18/18 identical across all eight corpora; full multi-process replay launched, 142/142 identical observed so far (114 legal audit calls, 28 conversation calls), no differences. All corpus inputs + 2,400 generated requests. No release gate claim until full run.
 - resume: workspace clone `actpath-forge`; from repo `../roa-venv/bin/python scripts/forge_local_parity.py --jobs 4 --checkpoint ../roa-t44-full --output ../roa-t44-full`; per-shard JSONL checkpoints preserve completed cases. Native process printed a Relate/PyO3 shutdown diagnostic after the smoke sample; command exited 0 and all responses were compared.
 - next: complete report, open T44 PR only after exact parity, then T43. T40 PR #127 open. No merge/deploy.
+
+## S-max1-007 · 2026-12-16T09:25Z · [max1] · task T40 · pr-updated
+- account: max1
+- feedback-read: F-029–F-035, rewritten ASSIGNMENTS.md
+- branch: codex/max1-T40 at ba06563; PR #127
+- fixes: TemporaryDirectory for fake exporter path; native oracle regenerated on exact integration tree of current main b8caf2b and T40 (detached test worktree, no actual merge or main write). Original spike 10/10 identical; 15 verified wheels; local engine 20/20 exact full responses + health, 2 tests passed / 0 failed / 0 skipped. Native fingerprint matches. PR body updated.
+- next: T44 same source revision, then T32, T26 according to F-029/F-033. No deploy/merge.
+
+## S-max1-008 · 2026-12-16T09:25Z · [max1] · task T44 · started
+- account: max1
+- branch: codex/max1-T44 at 0f444ac, restacked on revised T40 head with lease; no PR yet.
+- tests: old-source run 4,275/4,275 before review reset; not a current release-gate result. First current-source run encountered newly added portfolio-only conversations (8 list-classified-issues turns never call classify); runner now explicitly lists them outside the classifier parity count. Current full run is on detached integration worktree `roa-t40-review` with main b8caf2b and revised T40; 87/87 identical as of this entry, continuing.
+- resume: in workspace `roa-t40-review`, `../roa-venv/bin/python scripts/forge_local_parity.py --jobs 4 --checkpoint ../roa-t44-current-v2 --output ../roa-t44-current-v2`. Checkpoints outside repo. No field exclusions. Report will distinguish intake questions from legal correctness.
+- next: full T44 report and PR (base main, stacked #127); then T32 and T26. T43 deferred until after freeze per F-033.
