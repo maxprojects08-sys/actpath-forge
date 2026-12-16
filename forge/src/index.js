@@ -2,7 +2,8 @@
 import * as resolverModule from '@forge/resolver';
 import { ActPathError, ERROR_CODES, userInputs, buildRequest, classify, forAgent, warmUp } from './actpath.js';
 import { asUserJira, listClassified, readIssue, readSavedResult, saveResult, writeSavedResult } from './jira.js';
-import { issueTextWithGraph, panelClassifyWithGraph, panelGraphContext, panelPublishFinding, panelWithdrawFinding } from './twg/index.js';
+import { panelClassifyWithGraph, panelGraphContext, panelPublishFinding, panelWithdrawFinding } from './twg/index.js';
+import { graphForPanel, panelIssueText } from './twg/panel-context.js';
 import { readPage } from './confluence.js';
 import { mentionsAiSystem, saysNoAi, screeningNotices } from './screening.js';
 import { bylineProperties, listClassifiedPages, readSavedPageResult, savePageResult } from './confluenceSave.js';
@@ -202,12 +203,10 @@ uiResolver.define('classifyIssue', async ({ payload, context }) => {
     if (!String(issue.body ?? '').trim()) screenForPanel('work item', issue.body, issue.text, payload);
     // Linked work, comments and pages often say what the work item alone does not (who the AI decides about), so
     // the headline verdict uses the Teamwork Graph context whenever it can be read.
-    const { description, graphContext } = await issueTextWithGraph(issue, context?.cloudId, context?.siteUrl);
+    const { description, graphContext, graphSnapshot } = await panelIssueText(issue, context, payload);
     const notices = screenForPanel('work item', issue.body, description, payload);
     const request = buildRequest({ ...userInputs(payload), description });
-    const graph = { summary: graphContext.summary, used: graphContext.used.length };
-    // The panel's Teamwork Graph strip shows what this check already read, so it needs no second graph read.
-    if (graphContext.sources.length) graph.context = { status: 'ok', summary: graphContext.summary, used: graphContext.used, sources: graphContext.sources.map(({ id, label, status }) => ({ id, label, status })) };
+    const graph = graphForPanel(graphContext, graphSnapshot);
     return { ok: true, issueKey: key, request, notices, graph, result: await classify(request, { fresh: payload?.fresh === true }) };
   } catch (error) { return panelFailure(error); }
 });
@@ -220,7 +219,7 @@ uiResolver.define('saveIssue', async ({ payload, context }) => {
     const issue = await readIssue(key);
     refusePlanItem(issue);
     // Request the full duty schedule from the graph for the saved portfolio record.
-    const { description } = await issueTextWithGraph(issue, context?.cloudId, context?.siteUrl);
+    const { description } = await panelIssueText(issue, context, payload);
     const request = buildRequest({ ...userInputs(payload), description });
     const result = await classifyForPlan(classify, request);
     const saved = await saveResult(issue, result, request, { savedBy: context?.accountId ?? null });
@@ -308,7 +307,7 @@ async function panelPlan(payload, context, apply) {
   const existing = payload?.onlyExisting && apply === previewPlan ? await readPlanTasks(issue) : undefined;
   if (existing?.length === 0) return null;
   // Same check as the panel showed (usually a cache hit), re-run server-side so the plan comes from the graph.
-  const { description } = await issueTextWithGraph(issue, context?.cloudId, context?.siteUrl);
+  const { description } = await panelIssueText(issue, context, payload);
   refusePlanItem(issue);
   const result = await classifyForPlan(classify, buildRequest({ ...userInputs(payload), description }));
   return apply(issue, result, existing);

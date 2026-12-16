@@ -246,7 +246,7 @@ export function mergeAnswers(previous, option) {
 }
 
 /** The payload the resolver expects ({role?, annexIiiPoints?, answers?}) from the accumulated answers. */
-export function requestPayload(answers) {
+export function requestPayload(answers, graphSnapshot = undefined) {
   const rest = { ...(answers ?? {}) };
   const payload = {};
   if (rest.role) payload.role = rest.role;
@@ -254,6 +254,7 @@ export function requestPayload(answers) {
   if (Array.isArray(rest.annex_iii_points)) payload.annexIiiPoints = rest.annex_iii_points.length ? rest.annex_iii_points.join(',') : 'none';
   delete rest.annex_iii_points;
   if (Object.keys(rest).length) payload.answers = rest;
+  if (graphSnapshot) payload.graphSnapshot = graphSnapshot;
   return payload;
 }
 
