@@ -34,6 +34,7 @@ You need a Jira site with Rovo, such as a Forge demo site.
    **Reset sample data** asks for confirmation and removes only app-tracked samples that still carry the sample label/title
    and have no subtasks; older untracked items and other work are left alone.
 3. **Try the core workflow without an org-admin connector step.** Start on the hiring epic. Open **EU AI Act check**,
+   follow the dismissible **Guided tour** in the issue panel (use **Panel menu > Show tour again** to reopen it),
    save the cited result, and open the chatbot sample to answer its role question. The hiring issue's human-review box
    shows the review-gate preview: Done would be blocked if the ActPath validator is attached to that transition.
    Use **Plan the duties as sub-tasks**. In Confluence, create a design page with the hiring description in a space
