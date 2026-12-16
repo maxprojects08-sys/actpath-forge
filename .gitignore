@@ -27,3 +27,7 @@ _inputs/
 # Local packaging output (pip install -e . / pip wheel .)
 *.egg-info/
 /build/
+
+# Generated local engine for the Marketplace twin (T40).
+/forge/engine/build/
+/forge/engine/build-tmp-*/
