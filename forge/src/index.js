@@ -14,6 +14,8 @@ import { dismissTour, restartTour, saveTourStep, tourState } from './tour.js';
 import { DOSSIER_PREFIX, buildDossier } from './dossier/build.js';
 import { publishDossier } from './dossier/publish.js';
 import { createFria, readFriaSourcePage, refuseFriaPage } from './fria/publish.js';
+import { registrationDuties, savedRegistrationEligible } from './registration/eligibility.js';
+import { isRegistrationPage, publishRegistration, refuseRegistrationPage } from './registration/publish.js';
 import { makeCompareWhatIf } from './rovo/whatif.js';
 import { makeExportChecklist } from './rovo/checklist.js';
 import { listPortfolio } from './rovo/portfolio.js';
@@ -50,7 +52,8 @@ function panelFailure(error, action = 'check') {
   // The user has not granted the app access yet: let the error through, so Atlassian shows its "Allow access" prompt.
   if (needsConsent(error)) throw error;
   const code = error instanceof ActPathError ? error.code : 'unknown';
-  const out = { ok: false, ...failure(error), code, retryable: code !== 'fria_page' && code !== 'incident_item' && (ERROR_CODES[code]?.retryable ?? true) };
+  const nonRetryable = ['fria_page', 'incident_item', 'registration_page', 'registration_disabled'];
+  const out = { ok: false, ...failure(error), code, retryable: !nonRetryable.includes(code) && (ERROR_CODES[code]?.retryable ?? true) };
   if (code === 'unknown' && action === 'save') out.error = 'Something went wrong while saving the result. Nothing may have been saved. Try again in a moment.';
   return out;
 }
@@ -101,7 +104,7 @@ export async function classifyConfluencePage(payload) {
   try {
     const id = pageIdFrom(payload);
     if (!id) throw new ActPathError('Which page? Give a page ID, or open the page first.', 400);
-    const page = await readFriaSourcePage(id);
+    const page = await readRegistrationSafePage(id, readFriaSourcePage);
     const request = buildRequest({ ...userInputs(payload), description: page.text });
     return forAgent(await classify(request), { kind: 'confluence', pageId: page.id, title: page.title }, request);
   } catch (error) { return failure(error); }
@@ -134,7 +137,7 @@ export async function listClassifiedIssues(payload) {
   } catch (error) { return failure(error); }
 }
 
-const runWhatIf = makeCompareWhatIf({ classify, readIssue, readPage: readFriaSourcePage });
+const runWhatIf = makeCompareWhatIf({ classify, readIssue, readPage: (id) => readRegistrationSafePage(id, readFriaSourcePage) });
 
 export async function compareWhatIf(payload) {
   try {
@@ -142,7 +145,7 @@ export async function compareWhatIf(payload) {
   } catch (error) { return failure(error); }
 }
 
-const runExportChecklist = makeExportChecklist({ classify, readIssue, readPage: readFriaSourcePage });
+const runExportChecklist = makeExportChecklist({ classify, readIssue, readPage: (id) => readRegistrationSafePage(id, readFriaSourcePage) });
 
 export async function exportObligationsChecklist(payload) {
   try {
@@ -343,11 +346,13 @@ uiResolver.define('classifyPage', async ({ payload, context }) => {
   try {
     const id = context?.extension?.content?.id;
     if (!id) throw new ActPathError('Open a page to check it.', 400);
-    const page = await readPage(id);
+    const page = await readRegistrationSafePage(id);
     notDossier(page);
     const notices = screenForPanel('page', page.body, page.text, payload);
     const request = buildRequest({ ...userInputs(payload), description: page.text });
-    return { ok: true, pageId: page.id, title: page.title, request, notices, result: await classify(request, { fresh: payload?.fresh === true }) };
+    const [result, settings] = await Promise.all([classify(request, { fresh: payload?.fresh === true }), readSettings(kvs)]);
+    const view = { ok: true, pageId: page.id, title: page.title, request, notices, result };
+    return settings.registrationDraftEnabled ? { ...view, registrationDraft: registrationDuties(result).length > 0 } : view;
   } catch (error) { return panelFailure(error); }
 });
 
@@ -355,9 +360,12 @@ uiResolver.define('pageState', async ({ context }) => {
   try {
     const id = context?.extension?.content?.id;
     if (!id) throw new ActPathError('Open a page to check it.', 400);
-    const saved = await readSavedPageResult(id);
+    const [saved, settings] = await Promise.all([readSavedPageResult(id), readSettings(kvs)]);
     const freshness = saved?.textHash ? freshnessFor(saved, (await readPage(id)).text) : null;
-    return { ok: true, pageId: String(id), saved, freshness };
+    const view = { ok: true, pageId: String(id), saved, freshness };
+    if (!settings.registrationDraftEnabled) return view;
+    const eligible = savedRegistrationEligible(saved) && !(freshness?.stale ?? saved?.stale);
+    return { ...view, registrationDraft: eligible };
   } catch (error) { return panelFailure(error); }
 });
 
@@ -365,13 +373,13 @@ uiResolver.define('savePage', async ({ payload, context }) => {
   try {
     const id = context?.extension?.content?.id;
     if (!id) throw new ActPathError('Open a page to save the result.', 400);
-    const page = await readPage(id);
+    const page = await readRegistrationSafePage(id);
     notDossier(page);
     // Re-run the classification server-side (usually a cache hit from the check just shown), so what is saved comes
     // from the graph, not from what the browser sent.
     const request = buildRequest({ ...userInputs(payload), description: page.text });
-    const result = await classify(request);
-    const saved = await savePageResult(page, result, request);
+    const [result, settings] = await Promise.all([classify(request), readSettings(kvs)]);
+    const saved = await savePageResult(page, result, request, undefined, settings.registrationDraftEnabled);
     return { ok: true, saved, result };
   } catch (error) { return panelFailure(error, 'save'); }
 });
@@ -384,9 +392,29 @@ function notDossier(page) {
   }
 }
 
+async function readRegistrationSafePage(id, reader = readPage) {
+  const page = await reader(id);
+  if (isRegistrationPage(page) && (await readSettings(kvs)).registrationDraftEnabled) refuseRegistrationPage(page);
+  return page;
+}
+
 uiResolver.define('createFria', async ({ context }) => {
-  try { return { ok: true, ...await createFria(context?.extension?.content?.id) }; }
+  try { return { ok: true, ...await createFria(context?.extension?.content?.id, (id) => readRegistrationSafePage(id, readFriaSourcePage)) }; }
   catch (error) { return panelFailure(error, 'save'); }
+});
+
+uiResolver.define('createRegistrationDraft', async ({ payload, context }) => {
+  try {
+    if (!(await readSettings(kvs)).registrationDraftEnabled) {
+      throw new ActPathError('Ask a Jira admin to enable EU database registration drafts in ActPath settings.', 403, 'registration_disabled');
+    }
+    const id = context?.extension?.content?.id;
+    if (!id) throw new ActPathError('Open the source Confluence page to create its registration draft.', 400);
+    const page = await readPage(id);
+    refuseRegistrationPage(page);
+    notDossier(page);
+    return { ok: true, ...await publishRegistration(page, payload?.fromSaved === true ? null : userInputs(payload)) };
+  } catch (error) { return panelFailure(error, 'save'); }
 });
 
 // System dossier: an Annex IV-style technical documentation draft as a child page of the open page.
@@ -394,7 +422,7 @@ uiResolver.define('createDossier', async ({ payload, context }) => {
   try {
     const id = context?.extension?.content?.id;
     if (!id) throw new ActPathError('Open a page to create its dossier.', 400);
-    const page = await readPage(id);
+    const page = await readRegistrationSafePage(id);
     notDossier(page);
     const request = buildRequest({ ...userInputs(payload), description: page.text });
     const result = await classify(request);
