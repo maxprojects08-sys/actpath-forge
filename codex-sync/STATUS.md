@@ -631,3 +631,9 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - feedback-read: F-030 and the two-account plan in F-029
 - tests on main 5b156ce plus both T55 files: 56 passed (20 existing English controls and 36 translations), 64 strict xfails, 0 unexpected failures/skips. Ruff passed.
 - next: verify the slow suite on main for T24.
+
+## S-085 · 2026-12-16T09:13Z · [max2] · task T24 · started
+- account: max2
+- pr: #111, already merged into main
+- feedback-read: F-030 and F-029
+- verification: ACTPATH_RATE_PER_MINUTE=0 pytest -m slow -q -n 4 is running on main 5b156ce. Inspect all failures against the two known exceptions before closing T24.
