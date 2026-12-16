@@ -803,3 +803,8 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - account: max2
 - branch: codex/max2-T93
 - next: align empty, loading, error and permission states across Jira, Confluence, register, settings and Rovo.
+
+## S-max1-021 · 2026-12-16 14:23Z · [max1] T32 review update + T91 PR
+- F-045 on #133: follow-up head 6aa691a, exact tree aa67fc7. 19/19 focused, full 514/514 loopback, zero skipped; fresh snapshot-write failure uses retrieved context, unavailable existing token requires recheck; privacy documents 10-minute user/site/issue-bound snapshot. PR comment posted.
+- T91 #138 open (efb3fee, tree 83c98f0 based feb9e98); full 516/516 loopback, zero skipped, UI typecheck and preview passed. Main advanced to db20ba8 while PR opened; GitHub reported mergeable=false. Integration may need README/measured hash and/or branch conflict resolution. Safe scoped Jira reset and gate preview; manual Confluence route because new delete scope forbidden, actual clean-site transitions not verified. Queue PR recorded. Leader review requested for scope trade-off and integration. No deployment or merge.
+- Next T92 (guided tour), stacked on #138. T45/T30 remain.
