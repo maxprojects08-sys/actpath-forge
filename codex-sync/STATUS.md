@@ -689,3 +689,11 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - T40 #127 squash merged by leader max2 into main 47143a2. Verified actual main's actpath/api/data trees, actpath.js/whatif.js, T40 local/entry/shim/exporter/build/oracle blobs match the exact tested candidate. No parity rerun is needed just because the squash changed the commit ID.
 - additional T40 verification on same candidate: Forge npm test with loopback API: 496 passed, 0 failed, 0 skipped; UI type check passed. No production service/deploy.
 - T44: 4,711/4,711 exact responses on current engine; 852/2,400 generated done, continuing. Branch still 0f444ac; after full proof open PR based on merged T40/current main, then T32.
+
+## S-089 · 2026-12-16T09:37Z · [max2] · task T74 · pr-opened
+- account: max2
+- branch: codex/max2-T74 at 3743621
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/129
+- feedback-read: F-037
+- tests: Forge 504 passed including loopback and local-engine tests, 0 failed/skipped. Focused 39 passed. UI type check and 26 Playwright checks passed.
+- next: review on green CI, then integrate the settings into T78.
