@@ -5,8 +5,8 @@ import { DutyList } from './DutyList.jsx';
 import { RiskLozenge } from './RiskBadge.jsx';
 import { formatDate, requestPayload, viewState } from './model.js';
 
-/** @param {{answers: any, invoke?: (key: string, payload: any) => Promise<any>}} props */
-export function DateWhatIf({ answers, invoke = bridgeInvoke }) {
+/** @param {{answers: any, graphSnapshot?: string, invoke?: (key: string, payload: any) => Promise<any>}} props */
+export function DateWhatIf({ answers, graphSnapshot, invoke = bridgeInvoke }) {
   const [open, setOpen] = useState(false);
   const [day, setDay] = useState('');
   const [busy, setBusy] = useState(false);
@@ -16,7 +16,7 @@ export function DateWhatIf({ answers, invoke = bridgeInvoke }) {
     setBusy(true);
     setResult(null);
     try {
-      const response = await invoke('classifyIssue', { ...requestPayload(answers), asOf: day });
+      const response = await invoke('classifyIssue', { ...requestPayload(answers, graphSnapshot), asOf: day });
       setResult(response);
     } catch {
       setResult({ ok: false, error: 'The date comparison did not finish. Try again.' });

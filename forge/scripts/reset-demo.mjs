@@ -10,6 +10,7 @@
 // that must stay saved for the JQL, CQL and register scenes still are. With --delete-takes it also deletes the work
 // items created in the "Create" scene (exact summary, newer than the seeded items, without the actpath-demo label).
 // Uses ATLASSIAN_EMAIL / ATLASSIAN_API_TOKEN (or FORGE_EMAIL / FORGE_API_TOKEN). The token is never printed.
+// QA leftovers in the demo project are listed by default and deleted only with --send. Drafts are reported, never removed.
 // Teamwork Graph findings and Rovo chats are not touched: withdraw a finding through the agent.
 
 export const JIRA_PROPERTY = 'actpath-classification';
@@ -64,6 +65,67 @@ export function isTakeItem(issue, demo = DEMO) {
     && issueNumber(issue.key) > issueNumber(demo.lastSeededIssue)
     && demo.takeSummaries.includes(String(issue.fields?.summary ?? '').trim())
     && !(issue.fields?.labels ?? []).includes('actpath-demo');
+}
+
+/** Only post-seed QA items in the demo project, never a seed or explicitly kept item. */
+export function isQaItem(issue, demo = DEMO) {
+  const [project] = demo.lastSeededIssue.split('-');
+  const key = String(issue?.key ?? '');
+  const labels = issue?.fields?.labels ?? [];
+  return new RegExp(`^${project}-[0-9]+$`).test(key)
+    && issueNumber(key) > issueNumber(demo.lastSeededIssue)
+    && !demo.cleanIssues.includes(key) && !Object.hasOwn(demo.keepIssues, key)
+    && !labels.includes('actpath-demo')
+    && (/\bQA fil\b/.test(String(issue?.fields?.summary ?? '')) || labels.includes('actpath-qa'));
+}
+
+/** Inspect every page of post-seed work items, re-read each candidate before a deletion. */
+export async function resetQaItems(call, { send = false, log = console.log, demo = DEMO } = {}) {
+  const [project] = demo.lastSeededIssue.split('-');
+  const jql = `project = ${project} AND key > ${demo.lastSeededIssue} ORDER BY key`;
+  const found = new Map();
+  let next;
+  const seen = new Set();
+  do {
+    const params = new URLSearchParams({ jql, fields: 'summary,labels', maxResults: '50' });
+    if (next) params.set('nextPageToken', next);
+    const page = await call(`/rest/api/3/search/jql?${params}`);
+    for (const issue of page.issues ?? []) if (isQaItem(issue, demo)) found.set(issue.key, issue);
+    next = page.nextPageToken;
+    if (next && seen.has(next)) throw new Error('Jira search repeated a page token; no QA deletions performed.');
+    if (next) seen.add(next);
+    if (page.isLast === false && !next) throw new Error('Jira search returned an incomplete page; no QA deletions performed.');
+  } while (next);
+  let count = 0;
+  for (const issue of found.values()) {
+    if (send) {
+      const current = await call(`/rest/api/3/issue/${issue.key}?fields=summary,labels`, {}, { allow404: true });
+      if (!current || current.key !== issue.key || !isQaItem(current, demo)) {
+        log(`CHECK    ${issue.key}: QA marker changed or item missing; not deleted.`);
+        continue;
+      }
+      await call(`/rest/api/3/issue/${issue.key}`, { method: 'DELETE' });
+    }
+    count += 1;
+    log(`${send ? 'deleted' : 'would delete'} ${issue.key} (${issue.fields.summary}, QA leftover)`);
+  }
+  return count;
+}
+
+/** Report drafts on the known demo pages; the Jira editor's unsaved changes aren't exposed by issue REST. */
+export async function reportDrafts(call, { log = console.log, demo = DEMO } = {}) {
+  log('CHECK    PLAT-33512: reported unsaved description; open the Jira editor and inspect it manually. Jira issue REST cannot see browser-local drafts.');
+  const pageIds = new Set([...demo.cleanPages, ...Object.keys(demo.keepPages), '3899393']);
+  for (const id of pageIds) {
+    try {
+      // Confluence REST API v2 Get page by id: get-draft returns an available unpublished draft.
+      const draft = await call(`/wiki/api/v2/pages/${id}?get-draft=true&status=draft`, {}, { allow404: true });
+      if (draft?.status === 'draft') log(`CHECK    page ${id}: unpublished draft (${draft.title ?? 'untitled'}); review manually.`);
+      else log(`draft    page ${id}: no accessible draft returned.`);
+    } catch (error) {
+      log(`CHECK    page ${id}: could not check for draft; check manually (${error.message}).`);
+    }
+  }
 }
 
 /** Problems with the items that must stay saved, as readable lines (empty when all is well). */
@@ -146,6 +208,9 @@ async function main(argv) {
       console.log(`take item ${issue.key} (${issue.fields.summary})${deleteTakes ? ': would delete' : ': add --delete-takes to delete it'}`);
     }
   }
+
+  changes += await resetQaItems(call, { send });
+  await reportDrafts(call);
 
   const savedIssues = {};
   for (const key of Object.keys(DEMO.keepIssues)) {
