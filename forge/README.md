@@ -15,7 +15,7 @@ Built for Atlassian Codegeist 2026 (Apps for Business Teams).
 | `jira:issuePanel` | `actpath-issue-panel` | "EU AI Act check": checks the open work item when the panel opens; "Save to work item", "Mark reviewed", "Verify decision log" |
 | `jira:entityProperty` | `actpath-issue-property` | Saved results searchable with JQL: `aiActRisk`, `aiActRole`, `aiActNextDeadline`, `aiActAnnexIii` |
 | `confluence:contentBylineItem` | `actpath-page-byline` | "EU AI Act check" on any page; after saving, the byline shows the risk level; "Create system dossier" (Annex IV draft as a child page) |
-| `jira:globalPage`, `confluence:globalPage` | `actpath-register`, `actpath-register-wiki` | "AI Act register": every classified work item or page, searchable and sortable, deadline countdown, law timeline with an "as of" day, "Try with sample data" |
+| `jira:globalPage`, `confluence:globalPage` | `actpath-register`, `actpath-register-wiki` | "AI Act register": every classified work item or page, searchable and sortable, deadline countdown, law timeline with an "as of" day, "Start here" and confirmed sample reset |
 | `jira:workflowValidator` | `actpath-ai-act-gate` | Blocks a transition for HIGH-RISK and PROHIBITED work items until an independent, current review exists ([docs/REVIEW_GATE.md](docs/REVIEW_GATE.md)) |
 | `jira:adminPage` | `actpath-settings` | Turns the gate and the independent-reviewer rule on or off |
 | `trigger` | `actpath-issue-edited`, `actpath-page-edited` | Marks a saved result "Edited since" when its text changes, and re-checks it |

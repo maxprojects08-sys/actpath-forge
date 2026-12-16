@@ -92,9 +92,11 @@ async function renderBox(reply) {
 }
 
 test('the review box asks for a review on a gated result and says why the author cannot give it', async () => {
-  const { tree } = await renderBox({ ok: true, gated: true, status: { state: 'unreviewed' }, problem: { code: 'self_review', message: 'You saved this result, so someone else must review it.' } });
+  const { tree } = await renderBox({ ok: true, gated: true, gatePreview: { result: false, errorMessage: 'EU AI Act: AI-1 is HIGH-RISK.' }, status: { state: 'unreviewed' }, problem: { code: 'self_review', message: 'You saved this result, so someone else must review it.' } });
   const text = textOf(tree);
   assert.match(text, /Human review needed/);
+  assert.match(text, /Review gate preview: Done would be blocked/);
+  assert.match(text, /not a workflow transition/);
   assert.match(text, /someone else must review it/);
   const button = tree.root.find((n) => n.type === 'Button');
   assert.equal(button.props.isDisabled, true);
