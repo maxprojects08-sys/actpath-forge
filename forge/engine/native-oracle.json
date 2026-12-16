@@ -33,6 +33,26 @@
         "candidate_uses": [],
         "citations": [
           {
+            "article": "Annex III",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#anx_III"
+          },
+          {
+            "article": "Annex III, point 4(a)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#anx_III"
+          },
+          {
+            "article": "Articles 6(2), 113; Annex III",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_6"
+          },
+          {
+            "article": "Article 3(3)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+          },
+          {
+            "article": "Article 4",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+          },
+          {
             "article": "Article 4(1)",
             "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
           },
@@ -59,26 +79,6 @@
           {
             "article": "Article 14",
             "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_14"
-          },
-          {
-            "article": "Article 15",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_15"
-          },
-          {
-            "article": "Article 16",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_16"
-          },
-          {
-            "article": "Article 17",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_17"
-          },
-          {
-            "article": "Article 18",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_18"
-          },
-          {
-            "article": "Article 19",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_19"
           }
         ],
         "deadlines": [
@@ -398,6 +398,34 @@
         "candidate_uses": [],
         "citations": [
           {
+            "article": "Article 55",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_55"
+          },
+          {
+            "article": "Annex III",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#anx_III"
+          },
+          {
+            "article": "Annex III, point 5(b)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#anx_III"
+          },
+          {
+            "article": "Articles 6(2), 113; Annex III",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_6"
+          },
+          {
+            "article": "Article 3, point 63",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+          },
+          {
+            "article": "Article 3(4)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+          },
+          {
+            "article": "Article 3(63)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+          },
+          {
             "article": "Article 4(1)",
             "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
           },
@@ -416,22 +444,6 @@
           {
             "article": "Article 26(5)",
             "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_26"
-          },
-          {
-            "article": "Article 26(6)",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_26"
-          },
-          {
-            "article": "Article 26(11)",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_26"
-          },
-          {
-            "article": "Article 27(1)",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_27"
-          },
-          {
-            "article": "Article 86(1)",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_86"
           }
         ],
         "deadlines": [
@@ -688,8 +700,32 @@
         "candidate_uses": [],
         "citations": [
           {
+            "article": "Article 5",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_5"
+          },
+          {
+            "article": "Article 5(1)(h)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_5"
+          },
+          {
+            "article": "Article 3(4)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+          },
+          {
+            "article": "Article 4",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+          },
+          {
             "article": "Article 4(1)",
             "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+          },
+          {
+            "article": "Article 95",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_95"
+          },
+          {
+            "article": "Article 95(1)-(3)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_95"
           }
         ],
         "deadlines": [
@@ -802,12 +838,36 @@
         "candidate_uses": [],
         "citations": [
           {
-            "article": "Article 4(1)",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+            "article": "Article 5",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_5"
+          },
+          {
+            "article": "Article 5(1)(f)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_5"
+          },
+          {
+            "article": "Article 5(1)(f); Annex III, point 1(c)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_5"
+          },
+          {
+            "article": "Annex III, point 1(c); Article 6(3)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#anx_III"
+          },
+          {
+            "article": "Article 50",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_50"
           },
           {
             "article": "Article 50(3)",
             "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_50"
+          },
+          {
+            "article": "Annex III, point 1(c)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#anx_III"
+          },
+          {
+            "article": "Article 4(1)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
           }
         ],
         "deadlines": [
@@ -1026,6 +1086,30 @@
         "candidate_uses": [],
         "citations": [
           {
+            "article": "Annex III",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#anx_III"
+          },
+          {
+            "article": "Annex III, point 3(a)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#anx_III"
+          },
+          {
+            "article": "Annex III, point 3(b)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#anx_III"
+          },
+          {
+            "article": "Articles 6(2), 113; Annex III",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_6"
+          },
+          {
+            "article": "Article 3(3)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+          },
+          {
+            "article": "Article 4",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+          },
+          {
             "article": "Article 4(1)",
             "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
           },
@@ -1048,30 +1132,6 @@
           {
             "article": "Article 13",
             "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_13"
-          },
-          {
-            "article": "Article 14",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_14"
-          },
-          {
-            "article": "Article 15",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_15"
-          },
-          {
-            "article": "Article 16",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_16"
-          },
-          {
-            "article": "Article 17",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_17"
-          },
-          {
-            "article": "Article 18",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_18"
-          },
-          {
-            "article": "Article 19",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_19"
           }
         ],
         "deadlines": [
@@ -1383,12 +1443,32 @@
         "candidate_uses": [],
         "citations": [
           {
-            "article": "Article 4(1)",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+            "article": "Article 5(1), point ba",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_5"
+          },
+          {
+            "article": "Article 50",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_50"
           },
           {
             "article": "Article 50(2)",
             "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_50"
+          },
+          {
+            "article": "Article 1(2), point c",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_1"
+          },
+          {
+            "article": "Article 3(3)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+          },
+          {
+            "article": "Article 4",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+          },
+          {
+            "article": "Article 4(1)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
           }
         ],
         "deadlines": [
@@ -1583,6 +1663,26 @@
         "candidate_uses": [],
         "citations": [
           {
+            "article": "Annex III",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#anx_III"
+          },
+          {
+            "article": "Annex III, point 5(d)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#anx_III"
+          },
+          {
+            "article": "Articles 6(2), 113; Annex III",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_6"
+          },
+          {
+            "article": "Article 3(3)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+          },
+          {
+            "article": "Article 4",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+          },
+          {
             "article": "Article 4(1)",
             "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
           },
@@ -1609,26 +1709,6 @@
           {
             "article": "Article 14",
             "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_14"
-          },
-          {
-            "article": "Article 15",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_15"
-          },
-          {
-            "article": "Article 16",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_16"
-          },
-          {
-            "article": "Article 17",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_17"
-          },
-          {
-            "article": "Article 18",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_18"
-          },
-          {
-            "article": "Article 19",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_19"
           }
         ],
         "deadlines": [
@@ -1945,6 +2025,30 @@
         "candidate_uses": [],
         "citations": [
           {
+            "article": "Article 50",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_50"
+          },
+          {
+            "article": "Annex III",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#anx_III"
+          },
+          {
+            "article": "Annex III, point 4(b)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#anx_III"
+          },
+          {
+            "article": "Articles 6(2), 113; Annex III",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_6"
+          },
+          {
+            "article": "Article 3(4)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+          },
+          {
+            "article": "Article 4",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+          },
+          {
             "article": "Article 4(1)",
             "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
           },
@@ -1967,18 +2071,6 @@
           {
             "article": "Article 26(6)",
             "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_26"
-          },
-          {
-            "article": "Article 26(7)",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_26"
-          },
-          {
-            "article": "Article 26(11)",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_26"
-          },
-          {
-            "article": "Article 86(1)",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_86"
           }
         ],
         "deadlines": [
@@ -2197,7 +2289,31 @@
         ],
         "citations": [
           {
+            "article": "Article 3(4)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+          },
+          {
+            "article": "Article 4",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+          },
+          {
             "article": "Article 4(1)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+          },
+          {
+            "article": "Article 95",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_95"
+          },
+          {
+            "article": "Article 95(1)-(3)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_95"
+          },
+          {
+            "article": "Article 113 and relevant provision",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_113"
+          },
+          {
+            "article": "Articles 4 and 95",
             "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
           }
         ],
@@ -2288,6 +2404,34 @@
         ],
         "citations": [
           {
+            "article": "Article 6(1)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_6"
+          },
+          {
+            "article": "Article 6(1), (1a)-(1c); Annex I",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_6"
+          },
+          {
+            "article": "Original Article 113(3)(c): Article 6(1) and corresponding obligations applied from 2 August 2027",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_113"
+          },
+          {
+            "article": "Article 3(3)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+          },
+          {
+            "article": "Article 3(21)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+          },
+          {
+            "article": "Article 3(22)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+          },
+          {
+            "article": "Article 4",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+          },
+          {
             "article": "Article 4(1)",
             "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
           },
@@ -2306,34 +2450,6 @@
           {
             "article": "Article 12",
             "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_12"
-          },
-          {
-            "article": "Article 13",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_13"
-          },
-          {
-            "article": "Article 14",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_14"
-          },
-          {
-            "article": "Article 15",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_15"
-          },
-          {
-            "article": "Article 16",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_16"
-          },
-          {
-            "article": "Article 17",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_17"
-          },
-          {
-            "article": "Article 18",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_18"
-          },
-          {
-            "article": "Article 19",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_19"
           }
         ],
         "deadlines": [
@@ -2559,6 +2675,34 @@
         "candidate_uses": [],
         "citations": [
           {
+            "article": "Article 5",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_5"
+          },
+          {
+            "article": "Article 5(1)(c)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_5"
+          },
+          {
+            "article": "Article 5(1), point c",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_5"
+          },
+          {
+            "article": "Annex III",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#anx_III"
+          },
+          {
+            "article": "Annex III, point 5",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#anx_III"
+          },
+          {
+            "article": "Article 3(4)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+          },
+          {
+            "article": "Article 4",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+          },
+          {
             "article": "Article 4(1)",
             "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
           }
@@ -2658,12 +2802,36 @@
         "candidate_uses": [],
         "citations": [
           {
-            "article": "Article 4(1)",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+            "article": "Article 52",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_52"
+          },
+          {
+            "article": "Article 52(2)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_52"
+          },
+          {
+            "article": "Article 53",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_53"
+          },
+          {
+            "article": "Article 53(1)(b)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_53"
           },
           {
             "article": "Article 53(1); Article 111(3)",
             "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_53"
+          },
+          {
+            "article": "Article 55(1), point d",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_55"
+          },
+          {
+            "article": "Article 3(3)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+          },
+          {
+            "article": "Article 4(1)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
           }
         ],
         "deadlines": [
@@ -2780,6 +2948,26 @@
         "candidate_uses": [],
         "citations": [
           {
+            "article": "Article 6(1), (1a)-(1c); Annex I",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_6"
+          },
+          {
+            "article": "Original Article 113(3)(c): Article 6(1) and corresponding obligations applied from 2 August 2027",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_113"
+          },
+          {
+            "article": "Article 3(3)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+          },
+          {
+            "article": "Article 3(22)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+          },
+          {
+            "article": "Article 4",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+          },
+          {
             "article": "Article 4(1)",
             "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
           },
@@ -2806,26 +2994,6 @@
           {
             "article": "Article 14",
             "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_14"
-          },
-          {
-            "article": "Article 15",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_15"
-          },
-          {
-            "article": "Article 16",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_16"
-          },
-          {
-            "article": "Article 17",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_17"
-          },
-          {
-            "article": "Article 18",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_18"
-          },
-          {
-            "article": "Article 19",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_19"
           }
         ],
         "deadlines": [
@@ -3051,12 +3219,32 @@
         "candidate_uses": [],
         "citations": [
           {
-            "article": "Article 4(1)",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+            "article": "Article 50",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_50"
           },
           {
             "article": "Article 50(4)",
             "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_50"
+          },
+          {
+            "article": "Article 3, point 60",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+          },
+          {
+            "article": "Article 3(4)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+          },
+          {
+            "article": "Article 3(60)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+          },
+          {
+            "article": "Article 4",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+          },
+          {
+            "article": "Article 4(1)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
           }
         ],
         "deadlines": [
@@ -3309,8 +3497,32 @@
         "candidate_uses": [],
         "citations": [
           {
+            "article": "Annex III",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#anx_III"
+          },
+          {
+            "article": "Annex III, point 4(a)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#anx_III"
+          },
+          {
+            "article": "Articles 6(2), 113; Annex III",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_6"
+          },
+          {
+            "article": "Article 3(4)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+          },
+          {
+            "article": "Article 4",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+          },
+          {
             "article": "Article 4(1)",
             "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+          },
+          {
+            "article": "Article 26",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_26"
           },
           {
             "article": "Article 26(1)",
@@ -3331,14 +3543,6 @@
           {
             "article": "Article 26(6)",
             "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_26"
-          },
-          {
-            "article": "Article 26(11)",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_26"
-          },
-          {
-            "article": "Article 86(1)",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_86"
           }
         ],
         "deadlines": [
@@ -3537,6 +3741,34 @@
         "candidate_uses": [],
         "citations": [
           {
+            "article": "Article 3(14); Article 6(1)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+          },
+          {
+            "article": "Article 6(1), (1a)-(1c); Annex I",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_6"
+          },
+          {
+            "article": "Article 6(1), point a",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_6"
+          },
+          {
+            "article": "Original Article 113(3)(c): Article 6(1) and corresponding obligations applied from 2 August 2027",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_113"
+          },
+          {
+            "article": "Annex III",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#anx_III"
+          },
+          {
+            "article": "Annex III, point 2",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#anx_III"
+          },
+          {
+            "article": "Articles 6(2), 113; Annex III",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_6"
+          },
+          {
             "article": "Article 4(1)",
             "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
           },
@@ -3555,34 +3787,6 @@
           {
             "article": "Article 12",
             "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_12"
-          },
-          {
-            "article": "Article 13",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_13"
-          },
-          {
-            "article": "Article 14",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_14"
-          },
-          {
-            "article": "Article 15",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_15"
-          },
-          {
-            "article": "Article 16",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_16"
-          },
-          {
-            "article": "Article 17",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_17"
-          },
-          {
-            "article": "Article 18",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_18"
-          },
-          {
-            "article": "Article 19",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_19"
           }
         ],
         "deadlines": [

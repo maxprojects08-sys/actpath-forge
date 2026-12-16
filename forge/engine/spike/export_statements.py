@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
@@ -42,6 +43,7 @@ class _FakeRelate:
 
 
 build_graph.relate = _FakeRelate
-build_graph.create_database(build_graph.DEFAULT_SOURCE, Path("/nonexistent/spike.rl"))
+with TemporaryDirectory(prefix="actpath-export-") as directory:
+    build_graph.create_database(build_graph.DEFAULT_SOURCE, Path(directory) / "spike.rl")
 Path(sys.argv[1]).write_text(json.dumps(statements), encoding="utf-8")
 print(f"{len(statements)} statements")
