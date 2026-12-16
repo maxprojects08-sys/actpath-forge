@@ -854,3 +854,8 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - 545 Forge tests passed, zero failures or skips, with loopback API and local-engine bundle. UI type check and 27 Chromium checks passed. Quote generation and Ruff passed.
 - Verified the disabled response bytes and settings shape, dated eligibility, both Annex VIII sections, child-page update, same-parent guard and actual panel action. Confluence calls were mocked.
 - next: T86 while the PR checks run.
+
+## S-102 · 2026-12-16T14:47Z · [max2] · task T86 · started
+- account: max2
+- branch: codex/max2-T86.
+- next: render a readable audit binder from the register evidence, with separate single-system and portfolio exports. Reuse the existing evidence signing and download route. Keep the feature off by default.
