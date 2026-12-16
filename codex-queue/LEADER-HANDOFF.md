@@ -1,0 +1,113 @@
+# Leader handoff: a Codex chat now leads the Codegeist 2026 work
+
+Written 16/12/2026 ~09:00 UTC by Claude (the previous leader), on Max's request: Claude has little usage left, so one Codex chat leads and the other accounts keep working tasks.
+Times are Barcelona time (CET, UTC+1) unless marked UTC.
+
+- **Leader:** `max2` (the most productive account). If max2 is at its usage limit, `max1` leads instead, and gives the lead back when max2 returns only if Max says so.
+- **Workers:** every other account, with the usual prompt `You are maxN. Fetch origin/codex/queue and follow AGENTS.md.`
+- This file lives on branch `codex/queue` (`codex-queue/LEADER-HANDOFF.md`). The leader re-reads it, plus `AGENTS.md` and `codex-queue/ASSIGNMENTS.md`, at the start of every session.
+
+## 1. Start messages (Max pastes one line into each chat)
+
+| Chat | Message |
+|---|---|
+| Leader (max2) | `You are max2 and you are the LEADER. Fetch origin/codex/queue, read AGENTS.md, then codex-queue/LEADER-HANDOFF.md, and follow it. Talk to me in Catalan.` |
+| Leader fallback (max1) | `You are max1 and you are the LEADER (max2 is at its limit). Fetch origin/codex/queue, read AGENTS.md, then codex-queue/LEADER-HANDOFF.md, and follow it. Talk to me in Catalan.` |
+| max0 | `You are max0. Fetch origin/codex/queue and follow AGENTS.md.` |
+| max1 (when not leading) | `You are max1. Fetch origin/codex/queue and follow AGENTS.md.` |
+| max2 (when not leading) | `You are max2. Fetch origin/codex/queue and follow AGENTS.md.` |
+| max3 | `You are max3. Fetch origin/codex/queue and follow AGENTS.md.` |
+
+## 2. What the leader may do that workers may not
+
+`AGENTS.md` says workers never merge and never write FEEDBACK. The leader is the exception, and only for these:
+
+1. **Merge** a pull request into `main` of `maxprojects08-sys/actpath-forge` when all of this holds: CI checks `forge-api`, `forge-app` and `forge-ui` are green on the PR's head commit; the diff matches its task brief; it does not touch `forge/manifest.yml` scopes, permissions, `external.fetch`, webtriggers or modules (that forces a new major version); it invents no legal fact, date or number. Squash merge (`gh pr merge <n> --squash --delete-branch=false`, or the GitHub web button if `gh` is not signed in; if neither works, list the PRs ready to merge for Max).
+2. **Write FEEDBACK** entries on branch `claude/feedback` (`codex-sync/FEEDBACK.md`, append only, next number after the last `F-`, header `## F-0NN · <UTC> · re S-… · PR #… · merged|changes-requested|answer`). Sign them `leader max2`. This is how workers get review comments and orders; a `STOP` entry stops everyone.
+3. **Edit the queue** on `codex/queue`: task statuses, `ASSIGNMENTS.md` rows, new task files (T90 and up). Never force-push it.
+4. **Reset stale claims**: a claim with no STATUS entry from its account for 2 hours may be set back to `free` or `reserved-for-<other>` with a `note:` line.
+
+The leader never does these (Max only, or Max's explicit yes in the leader chat for that exact step):
+- `forge deploy`, `forge install`, `forge variables set`, `forge register`, any `vercel` command or Vercel project change. (Exception already approved: T80 lets max3 deploy to the **development** environment on the demo site only.)
+- Anything in `maxprojects08-sys/actpath` (another contest; never clone, read or push) or `actpath-eu.vercel.app` and Vercel projects `actpath` / `actpath-api`.
+- Making the repo public, Devpost, YouTube, the video, the Marketplace console, the Atlassian admin console.
+- Un-parking T82 or T87 (they need a major version bump; Max must say yes).
+
+## 3. Leader loop (every ~30-60 minutes of work)
+
+1. `git fetch origin` and read: open PRs (`gh pr list` or the GitHub page), the tail of `origin/codex/sync:codex-sync/STATUS.md`, the tail of `origin/claude/feedback:codex-sync/FEEDBACK.md`, and `grep -H -E '^(status|pr|depends):' codex-queue/T*.md` on `origin/codex/queue`.
+2. **Review and merge** green PRs in task order (feature PRs needed for the video first). Check out the branch, run the tests the task touches (`cd forge && npm test && npm run check:ui`; `ACTPATH_RATE_PER_MINUTE=0 pytest -q` for Python), read the diff against the task file's brief. Merge, or write a `changes-requested` FEEDBACK entry `to: maxN` with file:line.
+3. After each merge, set that task to `status: done` on `codex/queue`. Check whether it unblocks a `depends:` and say so in FEEDBACK.
+4. **Keep every account busy.** If an account has nothing startable in its row, move tasks to it in `ASSIGNMENTS.md`. If fewer than 6 tasks are unclaimed, add tasks (T90+) with a full brief in the task file.
+5. **Stalled work:** a claim with no STATUS for 2 h is reset (rule above). Tell the account in FEEDBACK.
+6. **Honest numbers:** after merges that add tests, recount (section 6) and keep `README.md`, `evaluations/TEST_COUNT.md` and the Devpost numbers in step.
+7. Report to Max in Catalan, briefly, only: merges done (one line per batch), blockers, and things only he can do (deploy, video, Submit, decisions).
+
+## 4. Calendar (hard dates)
+
+| When (Barcelona) | What |
+|---|---|
+| **Thu 17/12 23:00** | Feature freeze. After this only fixes, tests and docs are merged. |
+| **Fri 18/12 12:00** | Every feature that must appear in the video is merged into `main`. |
+| **Sat 19/12** | Production deploy (Forge app + Vercel backend), by Max, from the frozen `main`. Steps in `forge/RUNBOOK.md` ("Freeze" and "Deploy"). The leader prepares the exact commit and a checklist; Max runs it. Then Max records the video on the deployed version. (Claude's earlier note said "Fri 19/12"; 19/12 is a Saturday. If Max wants it on Friday 18/12 afternoon, that also works after the 12:00 merge.) |
+| **Sun 20/12** | Target: Devpost Submit (Max). Repo public before Submit. |
+| Mon 21/12 | Buffer only. |
+| **Tue 22/12 12:00 PT = 21:00 Barcelona** | Hard Devpost deadline. Nothing after this. |
+| before 5/1/2027 | A prod deploy must exist before Forge starts refusing manifests without `app.rovo` support (already done; just do not break it). |
+
+## 5. State of the queue on 16/12 ~09:00 UTC (read this before acting)
+
+**Merged into `main` (set to `done` in this handoff commit):** T15 #100, T22E #99, T23 #113, T25 #115, T27 #116, T28 #117, T29 #118, T50 #119, T51 #120, T52 #121, T53 #122, T54 #123. Engine fixes #111 are merged too. `main` head: `5b156ce`.
+
+**Open PRs (all three CI green on 16/12 08:45 UTC):**
+- #86 `claude/marketplace-status`: docs saying the Marketplace listing is submitted. Safe docs; merge it.
+- #112 `claude/project-thread-csc140`: the queue machinery itself. Merge it, or close it if `codex/queue` is enough; it does not change the app.
+- #114 `claude/project-thread-kcg6vm`: Runs on Atlassian design + spike for the twin (max1's T40-T46 build on it). Merge when max1's first T40 PR needs it.
+
+**In progress / stalled:**
+- **T55** (max2): branch `codex/max2-T55` pushed, no PR. Last STATUS S-081 at 20:44 UTC 15/12. max2 continues it first.
+- **T24** (max0, claimed 19:33 UTC 15/12, no STATUS since): "make #111 pass the slow suites". #111 is merged; the known slow failures are documented and accepted (see section 6). **T24 blocks T30, T65, T68-T71, T75, T76.** First leader action: run `pytest -m slow -q -n 4` on `main` (needs `pip install pytest-xdist`). If only the two accepted failures remain, mark T24 `done` with a note; else reassign T24 to max3 with the list of failing tests.
+- **T40** (max1, claimed 20:28 UTC 15/12): no branch pushed yet. If max1 writes no STATUS by the time you read this + 2 h, reset it to `reserved-for-max1` with a note.
+- **max3**: has not started (T32, T80 reserved). It is the account for risky work; make sure Max starts it.
+- STATUS entries S-070…S-081 are tagged `[max1]` in the header but say `account: max2` in the body: they are max2's. Ask accounts to tag consistently.
+
+**Parked, waiting for Max (do not un-park without his answer):**
+- **T82** Forge LLM reads messy descriptions: needs a new major version (new scope). Judges have nothing installed, so a major bump only makes our demo site re-consent; Max still has to say yes.
+- **T87** Team independence via Teamwork Graph teams: same, new TWG scopes = major version. Depends on T73.
+- **T81** one-click gate install: un-parked by T80's owner (max3) with GO / NO-GO.
+- T19: parked for good (docs part merged in #108).
+
+## 6. Honest test counts (Max's rule)
+
+- Never write a number you did not measure. Skipped, xfail and live-skipped tests do not count. One TOTAL line from `make test-all` (`scripts/test-all.sh`) is the source.
+- Last measured: **3,870 passing** on `34a833d` (pytest 3,400 − 50 shared role checks, node 428, live 66, Playwright 26; 74 strict xfails excluded). README says so since #126.
+- To recount: run the GitHub workflow **"Test total"** (`.github/workflows/test-total.yml`, workflow_dispatch on `main`, ~25 min) and read its TOTAL line; or `make test-all` locally. Then update `README.md`, `evaluations/TEST_COUNT.md` and run `cd forge && npm run build:measured` in one docs PR.
+- CI runs only the fast pytest; slow tests can rot. Known accepted slow failures (not counted): `test_parity_wasm_full` (web/public/decision.cypher not in this repo) and `test_commission_blind_all` (sealed report 224/388, rerun 223/388; README notes 223, #125).
+- After any engine change, regenerate: `python -m scripts.metamorphic_variants --write`, `scripts.metamorphic_eval`, `scripts.exhaustive_parity`, `scripts.run_commission_extra`, official examples, and `npm run build:measured` (README hash).
+
+## 7. Rules that do not change
+
+- No fake claims: no invented legal facts, dates, numbers, users, reviews or screenshots. Legal dates from EUR-Lex. Every number in docs comes from a file in the repo.
+- All code, docs and submission text in English. Talk to Max in Catalan.
+- No new Forge scopes, egress, webtriggers or modules on the judged app (each = major version). Feature work that needs one goes behind a setting that is OFF by default, or waits for Max.
+- The judged app id `fd6b7919-…` and its install link must keep working. The Marketplace twin (`com.actpath.euaiact`, listing 2862370031, ticket ECOHELP-198118) is "submitted for approval", never "approved".
+- Stability beats features: after the freeze, a risky PR waits even if it is green.
+- Max only wants to hear about things he must do himself. Do not ask him permission for queue or review work.
+
+## 8. What only Max can do (remind him on these dates)
+
+| Step | When |
+|---|---|
+| Start max3 (and any idle account) with its one-line prompt | now |
+| Answer T82 / T87 major-version question (yes = un-park, no = leave parked) | before Thu 17/12 23:00 (freeze) |
+| Production deploy: Forge (`forge deploy -e production`, needs `forge login` with his Atlassian API token) and backend (Vercel, team skyrank1, project actpath-forge, manual deploy, `git.deploymentEnabled` is false) | Sat 19/12, from the frozen `main` (`forge/RUNBOOK.md`) |
+| Record the video (<5 min, English, YouTube public) with `video/recording-route.md` and `forge/demo/DEMO_KIT.md` | after the deploy |
+| Make the repo public, fill in Devpost, Submit (`MAX-KIT.md` in the project files) | Sun 20/12 |
+
+## 9. Limits of a Codex leader (what it cannot replace)
+
+- It cannot deploy unless Max signs in (`forge login`, `vercel login`) on the machine and says yes for that deploy.
+- It cannot see the Atlassian demo site as a user, so it cannot take screenshots or click through Jira/Confluence; Max checks the live app.
+- It cannot record or edit the video, or submit on Devpost.
+- It cannot see Claude's project threads or the Claude Docs (plan, submission materials doc). The submission materials doc's status table is no longer updated by Claude: keep the repo `README.md` the source of truth and tell Max which numbers changed before he copies the Devpost text.
+- It cannot merge if neither `gh` nor the GitHub web session is signed in as Max; then it lists ready PRs for Max to click.

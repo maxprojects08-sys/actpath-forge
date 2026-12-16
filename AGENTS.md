@@ -40,3 +40,6 @@ Max runs up to four Codex accounts in parallel. Each one is told its name (`max1
 - Work branch: `codex/<account>-T<id>` from the latest `origin/main`, unless the task file names an existing branch/PR to continue. One pull request per task. Do not merge.
 - Write STATUS entries on `codex/sync` tagged with your account (`S-max2-004 · … · account max2 · task T15 · pr-opened`).
 - Never sit idle: after your row and the free tasks (T50+ backlog), do the evergreen tasks in `codex-queue/EVERGREEN.md` (E1-E4) in order. Only if those give nothing, write a `proposals` STATUS entry with 3 proposed tasks (title, why, files, size) and stop. Do not put invented tasks in the queue yourself; Claude does.
+
+## Leader (from 16/12)
+One Codex account is the leader (normally max2; max1 if max2 is at its limit). Its rules and extra rights (merge green PRs, write FEEDBACK, edit the queue, reset stale claims) are in `codex-queue/LEADER-HANDOFF.md` on `origin/codex/queue`. Every other account follows the leader's FEEDBACK entries (signed `leader maxN`) exactly as it followed Claude's. The rules above still apply to every account, the leader included, except where that file says otherwise.

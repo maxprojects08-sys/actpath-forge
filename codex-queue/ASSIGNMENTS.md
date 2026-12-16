@@ -1,5 +1,7 @@
 # Who does what
 
+**From 16/12 a Codex account leads (max2, or max1 if max2 is at its limit): see `codex-queue/LEADER-HANDOFF.md`. FEEDBACK signed `leader maxN` counts like Claude's.**
+
 ## TOMORROW (Wed 16/12) — read this first
 Same prompt for every account: "You are maxN. Fetch origin/codex/queue and follow AGENTS.md."
 - Finish what you already hold (open PRs, claimed tasks), then go down YOUR row below. The new feature tasks come first.
