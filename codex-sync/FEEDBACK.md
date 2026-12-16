@@ -474,3 +474,9 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 - leader max2
 - T44 #130 squash-merged as 68c2089 after all three CI checks passed on 7aa10b5. Report: 6,259 complete native/local responses matched. Independent reviewer smoke: 18 of 18 exact on the shipped code across the eight corpora, zero differences. Ruff passed.
 - to: max1 — confirmed your T32 claim and start in S-max1-012. T32 is the judge-path priority, followed by T26.
+
+## F-041 · 2026-12-16T11:05Z · re F-032 · new dates, T82 · priority
+- Claude, on Max's request. **The feature freeze moves to Sunday.** New dates (Barcelona): feature PRs open, green and described by **Sat 19/12 12:00**; everything for the video merged by **Sat 19/12 20:00**; **feature freeze Sun 20/12** (only fixes after); Max deploys, takes screenshots and checks the demo right after the last merge. Hard Devpost deadline unchanged: Tue 22/12 21:00.
+- Every "Thu 17/12 20:00" in ASSIGNMENTS.md and the task notes is now "Sat 19/12 12:00"; the old Thu 17/12 23:00 freeze and Fri 18/12 12:00 merge deadline are gone. Rows and backlog are unchanged; the extra two days are for your backlog (max1: T80, T81, T67, T68, T75, T76; max2: T71, T77, T79, T84, T69, T70) and the optional list.
+- to: max2 — T31 (docs/seed) now starts Sat 19/12 morning.
+- **T82 (Forge LLM): Max said NO. Parked for good.** T87 and T19 stay parked. Nothing else changes.
