@@ -1,0 +1,110 @@
+{
+  "complete": true,
+  "limit": null,
+  "shards": 4,
+  "finished_shards": 4,
+  "failure": null,
+  "fingerprint": "696124b7a0f8e867531de82dbd75f70b3b0cf5c5e3b86b00dd88b641234772c6",
+  "counts": {
+    "legal_audit": {
+      "total": 114,
+      "identical": 114,
+      "different": 0,
+      "errors": 0
+    },
+    "conversations": {
+      "total": 66,
+      "identical": 66,
+      "different": 0,
+      "errors": 0
+    },
+    "attacks": {
+      "total": 29,
+      "identical": 29,
+      "different": 0,
+      "errors": 0
+    },
+    "intake_exemplars": {
+      "total": 2772,
+      "identical": 2772,
+      "different": 0,
+      "errors": 0
+    },
+    "commission_examples": {
+      "total": 20,
+      "identical": 20,
+      "different": 0,
+      "errors": 0
+    },
+    "commission_extra": {
+      "total": 82,
+      "identical": 82,
+      "different": 0,
+      "errors": 0
+    },
+    "commission_blind_all": {
+      "total": 776,
+      "identical": 776,
+      "different": 0,
+      "errors": 0
+    },
+    "generated": {
+      "total": 2400,
+      "identical": 2400,
+      "different": 0,
+      "errors": 0
+    }
+  },
+  "identical": 6259,
+  "different": 0,
+  "differences": [],
+  "outOfScopeTurns": [
+    {
+      "id": "portfolio-review-state/1",
+      "tool": "list-classified-issues",
+      "reason": "Reads saved Jira records; no classifier request"
+    },
+    {
+      "id": "portfolio-review-state/2",
+      "tool": "list-classified-issues",
+      "reason": "Reads saved Jira records; no classifier request"
+    },
+    {
+      "id": "portfolio-legacy-dates/1",
+      "tool": "list-classified-issues",
+      "reason": "Reads saved Jira records; no classifier request"
+    },
+    {
+      "id": "portfolio-legacy-dates/2",
+      "tool": "list-classified-issues",
+      "reason": "Reads saved Jira records; no classifier request"
+    },
+    {
+      "id": "portfolio-due-before/1",
+      "tool": "list-classified-issues",
+      "reason": "Reads saved Jira records; no classifier request"
+    },
+    {
+      "id": "portfolio-due-before/2",
+      "tool": "list-classified-issues",
+      "reason": "Reads saved Jira records; no classifier request"
+    },
+    {
+      "id": "portfolio-changes-on/1",
+      "tool": "list-classified-issues",
+      "reason": "Reads saved Jira records; no classifier request"
+    },
+    {
+      "id": "portfolio-changes-on/2",
+      "tool": "list-classified-issues",
+      "reason": "Reads saved Jira records; no classifier request"
+    }
+  ],
+  "verified_against": {
+    "engine_main_commit": "47143a21f57011ca44998fee234a8033e645b99f",
+    "tested_integration_base": "b8caf2bfb7a865433af67ccd9b7afea23f1993dd",
+    "tested_t40_head": "ba0656377c61b9077b0379f1d17739aeaf4d3b42",
+    "runner_head": "0f444ac47b6934725cc037b69307a02255fbaaa0",
+    "date": "2026-12-16"
+  }
+}
