@@ -26,7 +26,7 @@ import { fingerprint, textHash } from './integrity.js';
 import { PROPERTY_KEY } from './jira.js';
 import { adfToText, describe } from './text.js';
 import { readDecisions, recordDecision, verifyDecisions } from './decisions.js';
-import { evidenceRows, exportFilename, exportUrl, serveExport, stashExport, toCsv, EXPORT_TTL_MINUTES } from './evidence.js';
+import { evidenceRows, exportFilename, prepareExport, serveExport } from './evidence.js';
 
 
 function failure(error) {
@@ -433,15 +433,14 @@ uiResolver.define('jiraCoverage', async () => {
 uiResolver.define('registerList', async ({ payload, context }) => loadRegister(payload, context));
 
 // One-click evidence export: the register as a CSV file (what the user can see, with log checks), downloaded
-// through a web trigger link that works for a few minutes.
+// directly to the local twin UI, or through the judged app's short-lived web trigger link.
 uiResolver.define('exportEvidence', async ({ payload, context }) => {
   try {
     const register = await loadRegister(payload, context);
     const rows = await evidenceRows(register, { siteUrl: context?.siteUrl });
     if (!rows.length) throw new ActPathError('There is nothing to export yet: no AI system in this list has a saved result.', 400, 'empty_input');
     const filename = exportFilename(new Date(), payload?.riskLabel || null);
-    const token = await stashExport(toCsv(rows), filename);
-    return { ok: true, url: await exportUrl(token), filename, rows: rows.length, minutes: EXPORT_TTL_MINUTES };
+    return await prepareExport(rows, filename);
   } catch (error) { return panelFailure(error); }
 });
 

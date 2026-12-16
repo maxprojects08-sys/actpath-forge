@@ -100,3 +100,12 @@ export const Toggle = ({ id, isChecked, label, onChange }) => <input id={id} typ
 
 export const DatePicker = ({ id, name, onChange }) =>
   <input id={id} name={name} type="date" onChange={(event) => onChange?.(event.target.value)} />;
+
+// Native UI Kit modal/textarea approximation for offline evidence export preview.
+export const ModalTransition = ({ children }) => children;
+export const Modal = ({ children }) => <div role="dialog" aria-modal="true" style={{ background: '#fff', border: '1px solid #8C8F97', borderRadius: 6, padding: 16, maxWidth: 800, display: 'flex', flexDirection: 'column', gap: 12 }}>{children}</div>;
+export const ModalHeader = ({ children }) => <header>{children}</header>;
+export const ModalTitle = ({ children }) => <h2>{children}</h2>;
+export const ModalBody = ({ children }) => <div>{children}</div>;
+export const ModalFooter = ({ children }) => <footer>{children}</footer>;
+export const TextArea = ({ id, value, isReadOnly, minimumRows }) => <textarea id={id} value={value} readOnly={isReadOnly} rows={minimumRows} style={{ width: '100%', fontFamily: 'monospace' }} />;
