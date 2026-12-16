@@ -895,3 +895,9 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - 548 Forge tests passed with the loopback API and engine bundle, zero skipped or failed; UI types and 27 Chromium previews passed.
 - The four-page A4 fixture opened in Poppler, which extracted the exact signed CSV. Test verifies that signature and hash against the existing CSV shape. Live Forge download not exercised.
 - next: T71 while CI runs.
+
+## S-105 · 2026-12-16T14:58Z · [max2] · task T71 · started
+- account: max2
+- branch: codex/max2-T71.
+- dependencies T24 and T28 done. T86 PR is open.
+- next: carry backend-supplied legal links into Rovo answers and pair them with short exact quotes from the same legal graph. Validate three real conversations.
