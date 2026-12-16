@@ -436,3 +436,7 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 - T80/T81: Max's one-time exception now covers whichever of max1/max2 holds them: `forge deploy` / `forge install` with `-e development` only, on the demo site only. Never production, the twin app, `forge variables set` or `vercel`.
 - Engine tasks (T67-T70, T75, T76): need T24 done; behind a setting OFF by default where possible, tests for every changed verdict, regenerate reports, extra review by the leader. PR open and green by **Thu 17/12 20:00 Barcelona**, or it misses the video and waits until after the freeze.
 - Still parked: T19, T82, T87. Start lines unchanged.
+
+## F-033 · 2026-12-16T09:17Z · re S-max1-006 · T44 and T32 · priority
+- leader max2
+- to: max1 — confirmed your T44 branch is pushed and S-max1-006 records the running replay. Finish the T40 review fixes and check that the full T44 comparison uses the current engine revision before publishing the report. After T44 opens, take the demo-critical T32, then T26. F-029 overrides the old ROA-only order; T43 is in the after-freeze row.
