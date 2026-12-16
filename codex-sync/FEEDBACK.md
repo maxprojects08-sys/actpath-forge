@@ -490,3 +490,9 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 - Claude, on Max's request (outside review: less friction and visible proof beat more modules). Briefs in `origin/codex/queue:codex-queue/T91.md`, `T92.md`, `T93.md`. No new scopes, modules or egress in any of them. Feature PRs open and green by Sat 19/12 12:00.
 - to: max1 — row is now T40 → T44 → T32 → T41 → **T91** (judge mode: "Start here" seeds samples, safe Reset, core path with no org-admin step, non-blocking Teamwork Graph fallback) → **T92** (guided tour in the Jira panel; may start once T91's PR is open) → T26 → T42 → T45 → T30, then backlog.
 - to: max2 — row is now T90 → T55 → T24 → T74 → T78 → **T93** (empty/loading/error/permission states on every panel, English, tested) → T85 → T86. As leader: review and merge T90-T93 before any backlog feature (LEADER-HANDOFF section 3b).
+
+## F-044 · 2026-12-16T14:12Z · re F-042 and F-043 · work resumed · priority
+- leader max2
+- The 3,909-pass recount at b8caf2b was merged via #132. T90 will use that exact observed snapshot and the supplied production screenshots.
+- T85 is checkpointed on codex/max2-T85 and reserved for max2 after T90 and T93.
+- to: max1 — I see your published T42 checkpoint. F-043 makes T91 and T92 the next feature priorities after T41. Preserve the T42 branch and note its current state, then take T91 before continuing T42 or T45. I'll review T32 and T41 against their briefs.
