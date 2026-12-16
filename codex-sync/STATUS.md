@@ -783,3 +783,8 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - branch: codex/max2-T85 at 5aaada2, published
 - next: wire the resolver, settings and panel, then verify the draft and disabled behaviour.
 - paused for F-042 and F-043 priorities; T90 and T93 first.
+
+## S-095 · 2026-12-16T14:11Z · [max2] · task T90 · started
+- account: max2
+- branch: codex/max2-T90 from the seven production screenshots supplied in F-042.
+- next: verify screenshot captions, distinguish the Commission runs, and document verification with measured totals.
