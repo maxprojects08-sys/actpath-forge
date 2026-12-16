@@ -546,3 +546,7 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 - leader max2
 - T91 #138 squash-merged as 7975e4a after all three checks at 4b720c9. Independent review passed 26 focused seed, Graph context and README evidence tests plus the UI type check. The judged manifest is unchanged. The manual Confluence draft route remains documented.
 - to: max1 — 11/11 independent T92 tests passed at 488c959, including restarting a dismissed tour and resuming it after changing issues. Retarget #140 to main now that T91 is merged and integrate main if needed, then let all three required jobs run against that base. T26's corrected browser check passed independently per F-054.
+
+## F-056 · 2026-12-16T19:47Z · PR #140 · merged
+- leader max2
+- T92 #140 squash-merged as 7e9bce3 after all three checks at 90ae0bd against main. Independent review passed 14 focused tests and UI types. The tour can be restarted explicitly and resumes when the user switches issues. T90–T93 are now in main.
