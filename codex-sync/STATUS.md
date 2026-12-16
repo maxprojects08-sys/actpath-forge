@@ -755,3 +755,8 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - account: max1
 - branch: codex/max1-T26
 - next: serious incident reporting clock from verbatim Article 73 paragraphs and existing Jira scopes; no manifest/backend changes, no deployment.
+
+## S-max1-016 · 2026-12-16T10:04Z · [max1] · task T26 · started
+- T32 #133 GitHub Actions run 49769302335 completed success on 6186663 (including CI browser verification); ready for leader review. No merge by max1.
+- T26 implementation: exact Article 73(1)-(4) and 26(5) excerpts generated from data/ai_act.json, maxima parsed from the text and tested, provider-only saved-result form with backend dated duty, due-date countdown and drill state. Native local provider result independently confirms provider_serious_incidents (Article 73) is dated 2027-12-02; code does not hardcode this. Idempotent create/link retry, guard incident items before classification, restricted-parent refusal; no site calls/changes or new scopes.
+- focused 11 passed, 0 failed/skipped; UI typecheck and interactive preview generation passed; full loopback Forge suite running. Will open PR and take T41 after full validation.
