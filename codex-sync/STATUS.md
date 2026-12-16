@@ -859,3 +859,8 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - account: max2
 - branch: codex/max2-T86.
 - next: render a readable audit binder from the register evidence, with separate single-system and portfolio exports. Reuse the existing evidence signing and download route. Keep the feature off by default.
+
+## S-max1-026 · 2026-12-16 · [max1] F052/F053 review in progress
+- F052 T91: normal integration commit prepared on #138 with `8298922` (T93) as additional parent, all changes in main preserved, regenerated measured.json; exact tree `c93df921679b0387a53fa9ba45cdcc83f5fc41d3`. Full loopback+WASM/UI/preview tests running; no update to main.
+- F053 T92: explicit `restartTour` resets progress then clears persisted dismissal (normal progress never clears a later dismissal), uses authenticated context, handles partial error. Added dismiss→reopen→step 2→other issue/remount→resume and failure tests. 6/6 focused on correction; 11/11 on combined current T91/T93 tree `9ec0f24c3499c9face9dfd3bc3bd1e5f014d3322`. Full checks and fast-forward publication pending.
+- T30: retained unpublished worktree/claim; 22/22 focused passed (15 multilingual positive/negative golden cases, independent reference/graph duty parity, validation and wizard); Ruff passed, bundle rebuilt with 15 verified wheels. Full Python collection missing MCP dependency (install in progress), full regressions and new parity pending. Browser install attempted; Playwright CDN blocked, no browser result claimed. No deploy/PR merge.
