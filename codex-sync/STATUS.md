@@ -1049,3 +1049,11 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - PR #147 updated to 17177fc with T71 and T42. Changelog pins their actual main and contains 140 merged PRs.
 - Fixed generated evidence after squash merges by anchoring case catalogue revisions to the actual case-file checksum. Historical seal metadata is unchanged.
 - Verified 583 Forge tests with loopback API and local engine, zero failures or skips; UI type and generation checks passed. CI is running on the updated PR.
+
+## S-max1-044 · 2026-12-16T22:26Z · [max1] · validation checkpoint
+
+- **T68 / #148 stays draft.** Published head `91ebb049`: all three CI jobs and independent integrated Forge 583/583 passed; prior slow Python 2,225 passed + 127 expected failures. Two negation regressions were found through the actual classify endpoint. Local fix `32f67c0`: 63 focused passes + 2 unchanged expected failures; integrated Forge 583/583 with no skips. Fixed-head Python and report regeneration continue; extra leader review required. No fix pushed yet.
+- **T30 / #146 is not merge-ready.** Published head `efa1d79`: three CI jobs and independent integrated Forge 585/585 passed. Six fully negated lists can still prompt a redundant Article 25 question, without silently changing the role. Local fix `5c8d1de`: 40 focused passes and 22,711 corpus strings retain identical Article 25 signals. Slow replay, report regeneration and leader review remain.
+- **T75 stays the active max1 claim**; reconstructed locally and focused validation is green. Full verification and report regeneration are underway. T76 is local prep only, without a claim or a PR.
+- **T43/T46 stay post-freeze.** T46 local CI sample: 1,215/1,215 complete canonical responses identical across eight corpora, zero errors; hosted CI untested. T43 exact retrieval/latency checks remain underway and no speed target is claimed.
+- No merges, deployments, changes to `main`, new claims, or changes to judged-app permissions.
