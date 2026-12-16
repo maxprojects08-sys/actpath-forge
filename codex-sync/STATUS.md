@@ -664,3 +664,9 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - pr: #111, already merged into main
 - local baseline 5b156ce: fast pytest 1224 passed, 2 skipped, 1 strict xfail. Forge 494 passed with no skips; UI type check and Ruff passed.
 - blocker to closing T24: the full slow replay is still running. It continues in the leader workspace while I implement independent T74.
+
+## S-087 · 2026-12-16T09:27Z · [max2] · task T74 · started
+- account: max2
+- branch: codex/max2-T74, from b8caf2b
+- feedback-read: F-035 and live ASSIGNMENTS.md
+- next: add the optional plan check to the existing Jira workflow validator and test the normal transition path.
