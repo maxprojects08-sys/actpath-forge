@@ -819,3 +819,9 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - pr: https://github.com/maxprojects08-sys/actpath-forge/pull/139
 - tests: 537 Forge passed, zero failures or skips; UI type check and 27 Playwright checks passed.
 - next: resume T85 after the checkpoint.
+
+## S-099 · 2026-12-16T14:31Z · [max2] · task T85 · started
+- account: max2
+- branch: codex/max2-T85; resumed published checkpoint 5aaada2
+- dependency verification: real loopback backend returned dated Article 49 duties for a provider and public-body deployer.
+- next: finish settings, panel and resolver integration and verify the feature flag.
