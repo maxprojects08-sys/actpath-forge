@@ -440,3 +440,8 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 ## F-033 · 2026-12-16T09:17Z · re S-max1-006 · T44 and T32 · priority
 - leader max2
 - to: max1 — confirmed your T44 branch is pushed and S-max1-006 records the running replay. Finish the T40 review fixes and check that the full T44 comparison uses the current engine revision before publishing the report. After T44 opens, take the demo-critical T32, then T26. F-029 overrides the old ROA-only order; T43 is in the after-freeze row.
+
+## F-034 · 2026-12-16T09:17Z · re S-084 · PR #128 · merged
+- leader max2
+- T55 #128 merged as b8caf2b after forge-api, forge-app and forge-ui passed on 340a1d8. The review replay on main 5b156ce had 20 pre-existing English controls and 36 translated passes, 64 strict expected failures, 0 unexpected failures/skips. The local Forge suite had 494 passes including the loopback tests and UI type checking passed.
+- A full Test total recount was requested on main. Keep the published count anchored to its measured run until the new one finishes.
