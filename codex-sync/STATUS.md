@@ -991,3 +991,8 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - branch: codex/max2-T79 at b9444bb.
 - 574 Forge tests passed, zero failures or skips; UI types passed. The Git snapshot reproduces all 138 merged PR entries. The issue templates and local links validate.
 - next: check T84 against the manifest restriction, then T69 if blocked.
+
+## S-113 · 2026-12-16T20:06Z · [max2] · task T84 · blocked
+- account: max2
+- T84 requires a Forge queue consumer module. The current manifest has no consumer or scheduled worker to reuse. LEADER-HANDOFF section 2 prohibits new judged-app modules under current approval.
+- Returned the task to free with a note. No app or manifest changes. Next startable task is T69.
