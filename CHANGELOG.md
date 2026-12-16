@@ -1,6 +1,6 @@
 # Changelog
 
-<!-- Git history snapshot: 5bb160cd79a1a9f33db3501952022f802478f577 -->
+<!-- Git history snapshot: 9d7888adeb5fcb2dc1e0029e40b928d0c221d3aa -->
 
 Merged pull requests from the first-parent history of `main`. Release headings use Git tags when available.
 Regenerate with `node scripts/build-changelog.mjs --ref origin/main` after fetching main.
@@ -9,6 +9,8 @@ Regenerate with `node scripts/build-changelog.mjs --ref origin/main` after fetch
 
 ### 2026-12-16
 
+- T42: Local listing twin evidence CSV without the dynamic web trigger ([#136](https://github.com/maxprojects08-sys/actpath-forge/pull/136))
+- T71: Quote exact legal sources in Rovo answers ([#145](https://github.com/maxprojects08-sys/actpath-forge/pull/145))
 - T26: Track Article 73 serious incident reporting deadlines ([#134](https://github.com/maxprojects08-sys/actpath-forge/pull/134))
 - Export verifiable audit binders as PDF from the register ([#143](https://github.com/maxprojects08-sys/actpath-forge/pull/143))
 - \[max1\] T67 triage 135 strict expected engine gaps from T50-T55 ([#144](https://github.com/maxprojects08-sys/actpath-forge/pull/144))

@@ -13,6 +13,8 @@ const API_ORIGIN = 'https://actpath-forge-api.vercel.app';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const { conversations } = JSON.parse(readFileSync(join(root, 'eval/conversations.json'), 'utf8'));
 const portfolioIssues = JSON.parse(readFileSync(join(root, 'test/fixtures/portfolio-jira.json'), 'utf8'));
+const graphText = new Map(JSON.parse(readFileSync(join(root, '..', 'data', 'ai_act.json'), 'utf8')).nodes
+  .filter((node) => node.verbatim_text).map(({ id, verbatim_text }) => [id, verbatim_text]));
 
 function requestJira(path, init) {
   assert.equal(path, '/rest/api/3/search/jql');
@@ -36,6 +38,8 @@ mock.module('@forge/api', {
 class FakeResolver { define() {} getDefinitions() { return {}; } }
 mock.module('@forge/resolver', { defaultExport: FakeResolver });
 const handlers = await import('../../src/index.js');
+const { legalCitation } = await import('../../src/rovo/citations.js');
+const { CITATION_GRAPH_VERSION } = await import('../../src/rovo/citation-excerpts.js');
 const TOOLS = { 'classify-ai-system': 'classifyAiSystem', 'compare-what-if': 'compareWhatIf', 'list-classified-issues': 'listClassifiedIssues' };
 
 const ids = (out) => out.dutyIds ?? (out.duties ?? []).map((d) => d.id);
@@ -54,6 +58,14 @@ function check(out, expect, where) {
   if (expect.noNotices) assert.equal(out.notices, undefined, say('no notices'));
   if (expect.maxDuties !== undefined) assert.ok(out.dutyCount <= expect.maxDuties, say('too many duties'));
   for (const article of expect.articles ?? []) assert.ok(out.duties.some((d) => d.article === article && d.url?.startsWith('https://eur-lex.europa.eu/')), say(`article ${article} with EUR-Lex link`));
+  for (const { article, source, node, duty } of expect.verbatimCitations ?? []) {
+    const citation = duty ? out.duties.find(({ id }) => id === duty)
+      : out.verdict?.citations?.find((item) => item.article === article);
+    assert.equal(citation?.article, article, say('exact article'));
+    assert.equal(citation?.url, source, say('exact backend EUR-Lex URL'));
+    assert.ok(citation?.quote && graphText.get(node)?.includes(citation.quote), say('verbatim excerpt from the cited node'));
+    assert.ok(citation.quote.trim().split(/\s+/).length <= 40, say('at most 40 words'));
+  }
   for (const id of expect.inForce ?? []) assert.equal(out.duties.find((d) => d.id === id)?.inForce, true, say(`${id} in force`));
   for (const id of expect.notInForce ?? []) assert.equal(out.duties.find((d) => d.id === id)?.inForce, false, say(`${id} not yet in force`));
   if ('verdictChanged' in expect) assert.equal(out.verdictChanged, expect.verdictChanged, say(`verdictChanged (${out.headline})`));
@@ -90,6 +102,16 @@ test('the evaluation set has at least 30 conversations with unique ids', () => {
 test('live calls are redirected from the real API origin', () => {
   const source = readFileSync(join(root, 'src/actpath.js'), 'utf8');
   assert.ok(source.includes(`API_ORIGIN = '${API_ORIGIN}'`));
+});
+
+test('a citation shows only its original link when the provision or graph version cannot be matched', () => {
+  const article = 'Article 26(2)';
+  const url = 'https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_26';
+  const otherArticle = url.replace('#art_26', '#art_16');
+  assert.ok(legalCitation(article, url, CITATION_GRAPH_VERSION)?.quote);
+  assert.deepEqual(legalCitation(article, url, 'previous-version'), { article, url });
+  assert.deepEqual(legalCitation(article, otherArticle, CITATION_GRAPH_VERSION), { article, url: otherArticle });
+  assert.equal(legalCitation(article, 'https://example.com/#art_26', CITATION_GRAPH_VERSION), null);
 });
 
 for (const conversation of conversations) {

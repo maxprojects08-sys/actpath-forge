@@ -1,6 +1,6 @@
 // Forge entry points: the UI resolver for the Jira and Confluence panels, and one handler per Rovo/MCP action.
 import * as resolverModule from '@forge/resolver';
-import { ActPathError, ERROR_CODES, userInputs, buildRequest, classify, forAgent, warmUp } from './actpath.js';
+import { ActPathError, ERROR_CODES, userInputs, buildRequest, classify, warmUp } from './actpath.js';
 import { surfaceError } from './frontend/components/model.js';
 import { asUserJira, listClassified, readIssue, readSavedResult, saveResult, writeSavedResult } from './jira.js';
 import { panelClassifyWithGraph, panelGraphContext, panelPublishFinding, panelWithdrawFinding } from './twg/index.js';
@@ -19,6 +19,8 @@ import { isRegistrationPage, publishRegistration, refuseRegistrationPage } from 
 import { makeCompareWhatIf } from './rovo/whatif.js';
 import { makeExportChecklist } from './rovo/checklist.js';
 import { listPortfolio } from './rovo/portfolio.js';
+import { forRovo } from './rovo/answer.js';
+import { legalCitation, verdictCitations } from './rovo/citations.js';
 import { prepareAuditBinder, serveAuditBinder } from './binder/export.js';
 import { classifyForPlan, createPlan, previewPlan, readPlanTasks, refusePlanItem, updatePlanDates } from './plan.js';
 import { freshnessFor } from './freshness.js';
@@ -35,7 +37,7 @@ import { fingerprint, textHash } from './integrity.js';
 import { PROPERTY_KEY } from './jira.js';
 import { adfToText, describe } from './text.js';
 import { readDecisions, recordDecision, verifyDecisions } from './decisions.js';
-import { evidenceRows, exportFilename, exportUrl, serveExport, stashExport, toCsv, EXPORT_TTL_MINUTES } from './evidence.js';
+import { evidenceRows, exportFilename, prepareExport, serveExport } from './evidence.js';
 
 
 function failure(error) {
@@ -86,7 +88,7 @@ const pageIdFrom = (payload) => payload?.pageId || payload?.context?.confluence?
 export async function classifyAiSystem(payload) {
   try {
     const request = buildRequest(payload ?? {});
-    return forAgent(await classify(request), { kind: 'text' }, request);
+    return forRovo(await classify(request), { kind: 'text' }, request);
   } catch (error) { return failure(error); }
 }
 
@@ -97,7 +99,7 @@ export async function classifyJiraIssue(payload) {
     const issue = await readIssue(key);
     refusePlanItem(issue);
     const request = buildRequest({ ...userInputs(payload), description: issue.text });
-    return forAgent(await classify(request), { kind: 'jira', issueKey: issue.key, summary: issue.summary }, request);
+    return forRovo(await classify(request), { kind: 'jira', issueKey: issue.key, summary: issue.summary }, request);
   } catch (error) { return failure(error); }
 }
 
@@ -107,7 +109,7 @@ export async function classifyConfluencePage(payload) {
     if (!id) throw new ActPathError('Which page? Give a page ID, or open the page first.', 400);
     const page = await readRegistrationSafePage(id, readFriaSourcePage);
     const request = buildRequest({ ...userInputs(payload), description: page.text });
-    return forAgent(await classify(request), { kind: 'confluence', pageId: page.id, title: page.title }, request);
+    return forRovo(await classify(request), { kind: 'confluence', pageId: page.id, title: page.title }, request);
   } catch (error) { return failure(error); }
 }
 
@@ -118,13 +120,15 @@ export async function saveClassificationToIssue(payload) {
     const issue = await readIssue(key);
     const request = buildRequest({ ...userInputs(payload), description: issue.text });
     const result = await classifyForPlan(classify, request);
-    if (result.status !== 'classified') return forAgent(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, request);
+    if (result.status !== 'classified') return forRovo(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, request);
     const saved = await saveResult(issue, result, request);
+    const citations = verdictCitations(result);
     return {
       status: 'saved',
       issueKey: saved.issueKey,
       label: saved.label,
       verdict: result.verdict?.label,
+      ...(citations.length ? { citations } : {}),
       nextDeadline: result.next_deadline,
       searchWithJql: `aiActRisk = "${result.verdict?.label}"`,
       disclaimer: result.disclaimer,
@@ -163,20 +167,27 @@ export async function createCompliancePlan(payload) {
     refusePlanItem(issue);
     const request = buildRequest({ ...userInputs(payload), description: issue.text });
     const result = await classifyForPlan(classify, request);
-    if (result.status !== 'classified') return forAgent(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, request);
+    if (result.status !== 'classified') return forRovo(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, request);
     const confirmed = payload?.confirm === true || String(payload?.confirm).toLowerCase() === 'true';
     const plan = confirmed ? await createPlan(issue, result) : await previewPlan(issue, result);
+    const citations = verdictCitations(result);
     return {
       status: confirmed ? 'plan_created' : 'plan_preview',
       issueKey: plan.issueKey,
       verdict: plan.verdict,
+      ...(citations.length ? { citations } : {}),
       role: plan.role,
       toCreate: confirmed ? 0 : plan.toCreate,
       alreadyPlanned: plan.alreadyPlanned,
       dutyCount: plan.dutyCount,
       notListed: plan.notListed,
       created: plan.created ?? [],
-      items: plan.items.map((i) => ({ summary: i.summary, article: i.article, url: i.url, dueDate: i.appliesFrom, existingKey: i.existingKey })),
+      items: plan.items.map((i) => {
+        const quote = legalCitation(i.article, i.url, result.provenance?.graph_version)?.quote;
+        return { summary: i.summary, article: i.article, url: i.url, dueDate: i.appliesFrom, existingKey: i.existingKey,
+          ...(quote ? { quote } : {}),
+        };
+      }),
       disclaimer: result.disclaimer,
     };
   } catch (error) { return failure(error); }
@@ -497,7 +508,7 @@ uiResolver.define('jiraCoverage', async () => {
 uiResolver.define('registerList', async ({ payload, context }) => loadRegister(payload, context));
 
 // One-click evidence export: the register as a CSV file (what the user can see, with log checks), downloaded
-// through a web trigger link that works for a few minutes.
+// directly to the local twin UI, or through the judged app's short-lived web trigger link.
 uiResolver.define('exportEvidence', async ({ payload, context }) => {
   try {
     if (payload?.format === 'pdf') {
@@ -510,8 +521,7 @@ uiResolver.define('exportEvidence', async ({ payload, context }) => {
     const rows = await evidenceRows(register, { siteUrl: context?.siteUrl });
     if (!rows.length) throw new ActPathError('There is nothing to export yet: no AI system in this list has a saved result.', 400, 'empty_input');
     const filename = exportFilename(new Date(), payload?.riskLabel || null);
-    const token = await stashExport(toCsv(rows), filename);
-    return { ok: true, url: await exportUrl(token), filename, rows: rows.length, minutes: EXPORT_TTL_MINUTES };
+    return await prepareExport(rows, filename);
   } catch (error) { return panelFailure(error); }
 });
 
