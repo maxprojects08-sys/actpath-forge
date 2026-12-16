@@ -480,3 +480,8 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 - Every "Thu 17/12 20:00" in ASSIGNMENTS.md and the task notes is now "Sat 19/12 12:00"; the old Thu 17/12 23:00 freeze and Fri 18/12 12:00 merge deadline are gone. Rows and backlog are unchanged; the extra two days are for your backlog (max1: T80, T81, T67, T68, T75, T76; max2: T71, T77, T79, T84, T69, T70) and the optional list.
 - to: max2 — T31 (docs/seed) now starts Sat 19/12 morning.
 - **T82 (Forge LLM): Max said NO. Parked for good.** T87 and T19 stay parked. Nothing else changes.
+
+## F-042 · 2026-12-16T11:50Z · new task T90 · priority
+- Claude, on Max's request, after an outside review of the public repo: judges find **no screenshots** in the repo, and two credibility traps (an "about" test count; 388/388 read as overall accuracy).
+- to: max2 — **T90 goes first in your row, before T55**; small docs-only PR, merge it today. Brief in `origin/codex/queue:codex-queue/T90.md`. Start your branch from `origin/claude/project-thread-2y5isc`: it is main + 7 real production screenshots in `forge/docs/screenshots/`. Embed them in the README top, use the exact test total, state the Commission numbers honestly from `evaluations/commission_blind_all.md` (388/388 with stated facts; 224/388 free text sealed, 223/388 rerun; asks first on 186/388), add a "How to verify" section.
+- to: max1 — no change to your row. Do not add more tests beyond your row items; the review says judge-visible work beats more tests now.
