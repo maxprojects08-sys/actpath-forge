@@ -45,11 +45,10 @@ The leader never does these (Max only, or Max's explicit yes in the leader chat 
 
 | When (Barcelona) | What |
 |---|---|
-| **Thu 17/12 23:00** | Feature freeze. After this only fixes, tests and docs are merged. |
-| **Fri 18/12 12:00** | Every feature that must appear in the video is merged into `main`. |
-| **Sat 19/12** | Production deploy (Forge app + Vercel backend), by Max, from the frozen `main`. Steps in `forge/RUNBOOK.md` ("Freeze" and "Deploy"). The leader prepares the exact commit and a checklist; Max runs it. Then Max records the video on the deployed version. (Claude's earlier note said "Fri 19/12"; 19/12 is a Saturday. If Max wants it on Friday 18/12 afternoon, that also works after the 12:00 merge.) |
-| **Sun 20/12** | Target: Devpost Submit (Max). Repo public before Submit. |
-| Mon 21/12 | Buffer only. |
+| **Sat 19/12 12:00** | Every feature PR open, green and described. (Max moved the freeze on 16/12 10:49 UTC; the old Thu 17/12 / Fri 18/12 dates are gone.) |
+| **Sat 19/12 20:00** | Everything for the video merged into `main`. |
+| **Sun 20/12** | Feature freeze: only fixes after this. Right after the last merge, Max deploys to production (Forge app + Vercel backend) from the frozen `main` (`forge/RUNBOOK.md`, "Freeze" and "Deploy"; the leader prepares the exact commit and a checklist), takes screenshots, checks the demo, then records the video. |
+| Mon 21/12 | Target: repo public, Devpost Submit (Max). |
 | **Tue 22/12 12:00 PT = 21:00 Barcelona** | Hard Devpost deadline. Nothing after this. |
 | before 5/1/2027 | A prod deploy must exist before Forge starts refusing manifests without `app.rovo` support (already done; just do not break it). |
 
@@ -66,11 +65,11 @@ The leader never does these (Max only, or Max's explicit yes in the leader chat 
 - **T55** (max2): branch `codex/max2-T55` pushed, no PR. Last STATUS S-081 at 20:44 UTC 15/12. max2 continues it first.
 - **T24** (max0, claimed 19:33 UTC 15/12, no STATUS since): "make #111 pass the slow suites". #111 is merged; the known slow failures are documented and accepted (see section 6). **T24 blocks T30, T65, T68-T71, T75, T76.** First leader action: run `pytest -m slow -q -n 4` on `main` (needs `pip install pytest-xdist`). If only the two accepted failures remain, mark T24 `done` with a note; else give T24 to max1 (after its T32/T26) with the list of failing tests. (16/12: T24 is now reserved-for-max2, the leader.)
 - **T40** (max1, claimed 20:28 UTC 15/12): no branch pushed yet. If max1 writes no STATUS by the time you read this + 2 h, reset it to `reserved-for-max1` with a note.
-- **max3 and max0: gone (16/12 09:25 UTC).** Their tasks were moved: T32, T26, T30 → max1; T24, T31 → max2; T73, T88 optional. Max re-activated T67-T71, T75-T77, T79-T81, T84 as backlog (ASSIGNMENTS.md "Backlog"). Engine ones need a green PR by Thu 17/12 20:00 and your extra review, or they wait until after the freeze.
+- **max3 and max0: gone (16/12 09:25 UTC).** Their tasks were moved: T32, T26, T30 → max1; T24, T31 → max2; T73, T88 optional. Max re-activated T67-T71, T75-T77, T79-T81, T84 as backlog (ASSIGNMENTS.md "Backlog"). Engine ones need a green PR by Sat 19/12 12:00 and your extra review, or they wait until after the freeze.
 - STATUS entries S-070…S-081 are tagged `[max1]` in the header but say `account: max2` in the body: they are max2's. Ask accounts to tag consistently.
 
 **Parked, waiting for Max (do not un-park without his answer):**
-- **T82** Forge LLM reads messy descriptions: needs a new major version (new scope). Judges have nothing installed, so a major bump only makes our demo site re-consent; Max still has to say yes.
+- **T82** Forge LLM reads messy descriptions: needs a new major version (new scope). Judges have nothing installed, so a major bump only makes our demo site re-consent; Max still has to say yes. **16/12: Max said NO (no Forge LLM); parked for good.**
 - **T87** Team independence via Teamwork Graph teams: same, new TWG scopes = major version. Depends on T73.
 - **T80 / T81**: back in max1's backlog (Max, 16/12); dev-deploy exception applies to max1/max2.
 - T19: parked for good (docs part merged in #108).
@@ -97,10 +96,10 @@ The leader never does these (Max only, or Max's explicit yes in the leader chat 
 | Step | When |
 |---|---|
 | Keep max1 and max2 running (restart a chat with its one-line prompt when its limit resets) | always |
-| Answer T82 / T87 major-version question (yes = un-park, no = leave parked) | before Thu 17/12 23:00 (freeze) |
-| Production deploy: Forge (`forge deploy -e production`, needs `forge login` with his Atlassian API token) and backend (Vercel, team skyrank1, project actpath-forge, manual deploy, `git.deploymentEnabled` is false) | Sat 19/12, from the frozen `main` (`forge/RUNBOOK.md`) |
+| Answer the T87 major-version question (T82: Max said NO on 16/12, stays parked) | before Sat 19/12 12:00 |
+| Production deploy right after the last merge (Sat 19/12 evening or Sun 20/12): Forge (`forge deploy -e production`, needs `forge login` with his Atlassian API token) and backend (Vercel, team skyrank1, project actpath-forge, manual deploy, `git.deploymentEnabled` is false) | Sat 19/12, from the frozen `main` (`forge/RUNBOOK.md`) |
 | Record the video (<5 min, English, YouTube public) with `video/recording-route.md` and `forge/demo/DEMO_KIT.md` | after the deploy |
-| Make the repo public, fill in Devpost, Submit (`MAX-KIT.md` in the project files) | Sun 20/12 |
+| Make the repo public, fill in Devpost, Submit (`MAX-KIT.md` in the project files) | Mon 21/12 (hard limit Tue 22/12 21:00) |
 
 ## 9. Limits of a Codex leader (what it cannot replace)
 

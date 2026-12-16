@@ -42,4 +42,5 @@ From 16/12 only two Codex accounts work: **max1** and **max2** (max2 is also the
 - Never sit idle: after your row and the free tasks (T50+ backlog), do the evergreen tasks in `codex-queue/EVERGREEN.md` (E1-E4) in order. Only if those give nothing, write a `proposals` STATUS entry with 3 proposed tasks (title, why, files, size) and stop. Do not put invented tasks in the queue yourself; Claude does.
 
 ## Leader (from 16/12)
+Dates (Barcelona, Max 16/12): feature PRs open and green by Sat 19/12 12:00, all merged by Sat 19/12 20:00, feature freeze Sun 20/12 (fixes only after), hard Devpost deadline Tue 22/12 21:00.
 One Codex account is the leader (normally max2; max1 if max2 is at its limit). Its rules and extra rights (merge green PRs, write FEEDBACK, edit the queue, reset stale claims) are in `codex-queue/LEADER-HANDOFF.md` on `origin/codex/queue`. Every other account follows the leader's FEEDBACK entries (signed `leader maxN`) exactly as it followed Claude's. The rules above still apply to every account, the leader included, except where that file says otherwise.
