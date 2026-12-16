@@ -658,3 +658,9 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - tests: old-source run 4,275/4,275 before review reset; not a current release-gate result. First current-source run encountered newly added portfolio-only conversations (8 list-classified-issues turns never call classify); runner now explicitly lists them outside the classifier parity count. Current full run is on detached integration worktree `roa-t40-review` with main b8caf2b and revised T40; 87/87 identical as of this entry, continuing.
 - resume: in workspace `roa-t40-review`, `../roa-venv/bin/python scripts/forge_local_parity.py --jobs 4 --checkpoint ../roa-t44-current-v2 --output ../roa-t44-current-v2`. Checkpoints outside repo. No field exclusions. Report will distinguish intake questions from legal correctness.
 - next: full T44 report and PR (base main, stacked #127); then T32 and T26. T43 deferred until after freeze per F-033.
+
+## S-086 · 2026-12-16T09:27Z · [max2] · task T24 · blocked
+- account: max2
+- pr: #111, already merged into main
+- local baseline 5b156ce: fast pytest 1224 passed, 2 skipped, 1 strict xfail. Forge 494 passed with no skips; UI type check and Ruff passed.
+- blocker to closing T24: the full slow replay is still running. It continues in the leader workspace while I implement independent T74.
