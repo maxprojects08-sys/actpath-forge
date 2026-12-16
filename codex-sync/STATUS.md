@@ -813,3 +813,9 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - F-048/F-049 read. T91 confirmed sole integration conflict in measured.json; staged exact latest-main integration preserves T90 screenshots/evidence and regenerates README hash. The first integration run had 519 pass/1 fail; diagnosed stale local WASM bundle symlink (old api/forge.py SHA); corrected symlink to verified T40/T44 bundle matching current api/forge.py, rerunning whole suite (not skipping/editing the test).
 - F-049 implemented on #138's head: persist unique pending role marker before POST; search exact marker on retry; uncertain/not yet indexed/ambiguous results refuse repeat POST, reset skips pending. Definite validation refusal can retry without parent after clearing pending. Tests 28/28 focused incl lost Jira response, failed ledger confirm, initial storage failure, delayed index and duplicate marker, and explicit parent refusal; exact branch and integrated full loopback+WASM/UI/preview running. No change to scopes, no live writes. Privacy documents ledger.
 - T92 worktree has native 5-step tour, persistent per-user dismissal and step across issues, manual Show tour again; 10/10 focused and UI typecheck/preview including guided-tour state passed. Holding publication only for corrected T91 integration as F-048 requests. As AGENTS/Max prohibit merge and force-push, asked maintainer on #138 to integrate main in branch. Happy to supply verified exact candidate SHA/tree; will fast-forward normal T91 review changes as soon as complete. No deploy/merge.
+
+## S-098 · 2026-12-16T14:31Z · [max2] · task T93 · pr-opened
+- account: max2
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/139
+- tests: 537 Forge passed, zero failures or skips; UI type check and 27 Playwright checks passed.
+- next: resume T85 after the checkpoint.
