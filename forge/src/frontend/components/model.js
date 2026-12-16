@@ -295,6 +295,7 @@ export const ERROR_TITLES = {
   forbidden: 'You do not have permission',
   site_error: 'Atlassian did not answer',
   plan_item: 'This sub-task is part of a compliance plan',
+  context_expired: 'The linked context has changed',
   prohibited: 'Nothing to plan for a banned practice',
   no_duties: 'No duties to plan',
   is_subtask: 'Plan on the parent work item',
@@ -314,10 +315,43 @@ export function bridgeErrorResponse(error) {
   if (/timed? ?out|timeout|took too long/i.test(text)) {
     return { ok: false, code: 'forge_timeout', retryable: true, error: 'Forge stopped the check after 25 seconds, usually because the ActPath service was starting up. Try again: the second check is normally fast.' };
   }
-  if (/\b40[13]\b|unauthori[sz]ed|forbidden|consent|permission|authenticat/i.test(text)) {
+  if (error?.name === 'NEEDS_AUTHENTICATION_ERR' || /consent|allow access|authentication required/i.test(text)) {
     return { ok: false, code: 'forge_auth', retryable: true, error: 'This app needs your permission before it can read the content. Allow access when Atlassian asks, then try again.' };
   }
+  if (/\b40[13]\b|unauthori[sz]ed|forbidden|permission|authenticat/i.test(text)) {
+    return { ok: false, code: 'forbidden', retryable: false };
+  }
   return { ok: false, code: 'forge_error', retryable: true, error: 'The panel could not run the check in Forge. Reload the page and try again.' };
+}
+
+const ERROR_MESSAGES = {
+  forbidden: 'Ask your Jira or Confluence admin for access, then try again.',
+  not_found: 'Check the work item or page and make sure you have access, then try again.',
+  forge_auth: 'Allow access when Atlassian asks, then try again.',
+  api_auth: 'Ask your admin to check the app’s access to ActPath.',
+  api_not_found: 'The ActPath service is unavailable. Try again in a few minutes.',
+  api_server: 'The ActPath service could not finish this request. Try again in a moment.',
+  api_timeout: 'The ActPath service took too long to answer. Try again.',
+  api_network: 'ActPath could not reach its service. Try again in a moment.',
+  api_rejected: 'Check the description and selected answers, then try again.',
+  site_error: 'Atlassian could not complete the request. Try again in a moment.',
+};
+
+/** Present actionable copy while keeping protocol and trace details out of user-facing surfaces. */
+export function surfaceError(response, fallback = 'ActPath could not complete this request. Try again.') {
+  const raw = String(response?.error ?? '').trim();
+  const accessDenied = /\bHTTP\s+40[13]\b|permission denied|access denied/i.test(raw);
+  const code = response?.code && response.code !== 'unknown' ? response.code : accessDenied ? 'forbidden' : 'unknown';
+  const permission = ['forbidden', 'not_found', 'forge_auth', 'api_auth'].includes(code);
+  const technical = /\bHTTP\s+\d{3}\b|\b(?:TypeError|ReferenceError|SyntaxError)\b|\n\s*at\s+/i.test(raw);
+  return {
+    kind: permission ? 'permission' : 'error', code,
+    title: ERROR_TITLES[code],
+    message: code === 'api_rejected' && raw && !technical
+      ? raw
+      : ERROR_MESSAGES[code] ?? (!technical && raw ? raw : fallback),
+    retryable: response?.retryable ?? (!permission || code === 'forge_auth'),
+  };
 }
 
 const LOW_LABELS = new Set(['MINIMAL', 'NOT HIGH-RISK']);
@@ -334,9 +368,7 @@ export function viewState(response) {
     if (response.code === 'no_ai_described') return { kind: 'not-ai', message };
     const kind = errorKind(message);
     if (kind === 'empty' || response.code === 'empty_input') return { kind: 'empty', message, retryable: false };
-    const code = response.code && ERROR_TITLES[response.code] ? response.code : 'unknown';
-    const retryable = typeof response.retryable === 'boolean' ? response.retryable : kind === 'retryable' || code === 'unknown';
-    return { kind: 'error', message, code, title: ERROR_TITLES[code], retryable };
+    return surfaceError(response, 'ActPath could not check this. Try again.');
   }
   const result = response.result ?? response;
   const notices = Array.isArray(response.notices) ? response.notices : [];
@@ -348,7 +380,7 @@ export function viewState(response) {
     return { kind: 'language-unsure', result, notices };
   }
   if (result.status === 'classified') return { kind: 'result', result, notices };
-  return { kind: 'error', message: 'ActPath returned an answer this panel does not understand.', retryable: true };
+  return { kind: 'error', message: 'ActPath returned an incomplete answer. Check again.', retryable: true };
 }
 
 /** True for verdicts that mean the practice is (or may be) banned under Article 5. */

@@ -1,6 +1,7 @@
 // Forge entry points: the UI resolver for the Jira and Confluence panels, and one handler per Rovo/MCP action.
 import * as resolverModule from '@forge/resolver';
 import { ActPathError, ERROR_CODES, userInputs, buildRequest, classify, forAgent, warmUp } from './actpath.js';
+import { surfaceError } from './frontend/components/model.js';
 import { asUserJira, listClassified, readIssue, readSavedResult, saveResult, writeSavedResult } from './jira.js';
 import { issueTextWithGraph, panelClassifyWithGraph, panelGraphContext, panelPublishFinding, panelWithdrawFinding } from './twg/index.js';
 import { readPage } from './confluence.js';
@@ -20,7 +21,7 @@ import { setupCheck } from './setupCheck.js';
 import { jiraCoverage } from './jiraCoverage.js';
 import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
-import { REVIEW_PROPERTY, currentIndependentReviews, gateDecision, readReview, readSettings, reviewProblem, reviewRecord, reviewStatus, writeReview, writeSettings } from './review.js';
+import { REVIEW_PROPERTY, currentIndependentReviews, gateDecision, readReview, readSettings, readSettingsState, reviewProblem, reviewRecord, reviewStatus, writeReview, writeSettings } from './review.js';
 import { planGateDecision } from './gatePlan.js';
 import { gatePolicyFor } from './gatePolicy.js';
 import { readIndependentReviews, writeIndependentReview } from './independentReviews.js';
@@ -34,9 +35,10 @@ import { evidenceRows, exportFilename, exportUrl, serveExport, stashExport, toCs
 function failure(error) {
   const known = error instanceof ActPathError;
   if (!known) console.error('ActPath action failed', error);
+  const message = known ? error.message : 'ActPath could not complete this request. Try again.';
   return {
     status: 'error',
-    error: known ? error.message : 'Something went wrong while checking this against the EU AI Act. Try again in a moment.',
+    error: surfaceError({ error: message, code: known ? error.code : undefined }).message,
   };
 }
 
@@ -289,7 +291,10 @@ uiResolver.define('markReviewed', async ({ payload, context }) => {
   } catch (error) { return panelFailure(error, 'save'); }
 });
 
-uiResolver.define('getSettings', async () => ({ ok: true, settings: await readSettings(kvs) }));
+uiResolver.define('getSettings', async ({ context }) => {
+  if (context?.moduleKey !== 'actpath-settings') return { ok: false, code: 'forbidden', retryable: false };
+  try { return { ok: true, ...(await readSettingsState(kvs)) }; } catch (error) { return panelFailure(error); }
+});
 
 uiResolver.define('setupCheck', async ({ context }) => ({
   ok: true, ...await setupCheck({ accountId: context?.accountId }),
