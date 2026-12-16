@@ -159,9 +159,14 @@ export function classifiedPagesCql(riskLabel) {
  * Confluence pages with a saved ActPath result, for the AI Act register: found by label with CQL, then each
  * page's saved property is read (at most 25 pages), as the current user sees them.
  */
-export async function listClassifiedPages({ riskLabel } = {}, call = asUser) {
+export async function listClassifiedPages({ riskLabel } = {}, call = asUser, { paged = false, cursor } = {}) {
   const cql = classifiedPagesCql(riskLabel);
-  const response = await call(route`/wiki/rest/api/search?cql=${cql}&limit=25`, { headers: { Accept: 'application/json' } });
+  const start = /^offset:(\d+)$/.exec(cursor ?? '')?.[1];
+  const search = cursor?.startsWith('cursor:') ? cursor.slice('cursor:'.length) : null;
+  const path = start ? route`/wiki/rest/api/search?cql=${cql}&limit=25&start=${start}`
+    : search ? route`/wiki/rest/api/search?cql=${cql}&limit=25&cursor=${search}`
+    : route`/wiki/rest/api/search?cql=${cql}&limit=25`;
+  const response = await call(path, { headers: { Accept: 'application/json' } });
   const data = await json(response, 'Search Confluence pages');
   const hits = (data?.results ?? []).filter((r) => r.content?.id);
   const pages = await Promise.all(hits.map(async (hit) => {
@@ -187,5 +192,12 @@ export async function listClassifiedPages({ riskLabel } = {}, call = asUser) {
   }));
   const counts = {};
   for (const page of pages) counts[page.riskLabel ?? 'unknown'] = (counts[page.riskLabel ?? 'unknown'] ?? 0) + 1;
-  return { cql, total: pages.length, counts, pages };
+  const result = { cql, total: pages.length, counts, pages };
+  if (!paged) return result;
+  const next = data?._links?.next;
+  if (!next) return { ...result, nextCursor: null };
+  const params = new URL(next, 'https://confluence.invalid').searchParams;
+  if (params.get('cursor')) return { ...result, nextCursor: `cursor:${params.get('cursor')}` };
+  if (/^\d+$/.test(params.get('start') ?? '')) return { ...result, nextCursor: `offset:${params.get('start')}` };
+  throw new ActPathError('Confluence did not provide the next search page.', 503);
 }

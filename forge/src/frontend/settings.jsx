@@ -42,6 +42,11 @@ export function SettingsView({ settings, configured = true, onSave, checkSetup }
           <Toggle id="actpath-independent" isChecked={draft.requireIndependentReviewer} onChange={flip('requireIndependentReviewer')} label="Independent reviewer" />
           <Text>For one-reviewer policies, require someone who neither reported the work item nor saved the result</Text>
         </Inline>
+        <Inline space="space.100" alignBlock="center">
+          <Toggle id="actpath-audit-binder" isChecked={draft.auditBinderEnabled ?? false}
+            onChange={flip('auditBinderEnabled')} label="Audit binder export" />
+          <Text>Allow register users to download audit evidence as a PDF</Text>
+        </Inline>
       </Stack>
       <GatePolicyFields settings={draft} onChange={(policy) => { setDraft({ ...draft, policy }); setStatus(null); }} />
       <Inline space="space.100" alignBlock="center">

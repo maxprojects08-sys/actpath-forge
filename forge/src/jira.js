@@ -138,8 +138,12 @@ export function reviewSummary(saved, review) {
 const RISK_LABELS = new Set(['PROHIBITED', 'HIGH-RISK', 'TRANSPARENCY', 'GPAI', 'NOT HIGH-RISK', 'MINIMAL', 'OUT OF SCOPE']);
 
 /** Work items that carry a saved ActPath result, found with the property's JQL alias. */
-export async function listClassified({ projectKey, riskLabel } = {}, { portfolio = false, nextPageToken } = {}) {
+export async function listClassified({ projectKey, riskLabel, issueKey } = {}, { portfolio = false, nextPageToken } = {}) {
   const clauses = ['aiActRisk IS NOT EMPTY'];
+  if (issueKey) {
+    if (!/^[A-Z][A-Z0-9_]*-\d+$/.test(issueKey)) throw new ActPathError('Choose a Jira work item from the register.', 400);
+    clauses.push(`key = "${issueKey}"`);
+  }
   if (projectKey && String(projectKey).trim()) {
     const project = String(projectKey).trim().toUpperCase();
     if (!/^[A-Z][A-Z0-9_]+$/.test(project)) throw new ActPathError(`"${projectKey}" is not a Jira project key.`, 400);
