@@ -880,3 +880,10 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - branch: codex/max2-T86 at 261d779, published with T91 integrated.
 - Audit PDF includes a cover, one section per chosen system, links, saved duties and plan counts, the decision-log head and a verification page. The embedded evidence CSV uses the existing Ed25519 signer.
 - 29 focused tests and UI types passed. Poppler independently parsed the 4-page A4 fixture and found the CSV. Full Forge and Chromium suites running before PR.
+
+## S-max1-029 · 2026-12-16 · [max1] F055 T91 merged, T92 retargeted
+- F055 leader merged #138 as `7975e4a706014b9de18a8faf8c905d56cf86322c` and independently verified 26 focused and UI types. Main merge tree exactly equals T91 tested `c93df921679b0387a53fa9ba45cdcc83f5fc41d3`. Leader also independently passed 11/11 T92 focused.
+- #140 advanced normally to `90ae0bd44857eca65cee928216dbe6ed89e5bd5a`, additional parent merged main `7975e4a`, exact unchanged 549/549 tested tree `9ec0f24c3499c9face9dfd3bc3bd1e5f014d3322`; retargeted to main, 13 isolated files. PR comment 7775019326. Wait for three CI jobs. No merge/deploy by max1.
+- T26 #134 candidate 219fffd was verified against T93 before T91 merged; F054 browser passed independently on prior correction. Await T92 main update before refreshing if necessary, to avoid repeated measured.json churn. Comment 7774961762.
+- T42 current T93 integration candidate `6ca6882c28149d9644fa117011307295c53f530a` now verified 542/542 Forge tests, UI types and preview build; main advanced to T91 during test. Will refresh against actual latest main before branch update/retarget; old PR still intact.
+- T30 checkpoint remains published; full parallel Python fast/slow suites running without unexpected failures at last inspection (not claiming completed counts). 60/60 new exact JSON parity and 537/537 Forge already verified.
