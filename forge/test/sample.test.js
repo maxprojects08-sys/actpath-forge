@@ -6,6 +6,9 @@ const calls = [];
 const created = [];
 let nextId = 1;
 let jiraOverride;
+const storage = new Map();
+const unrelated = [];
+const deleted = [];
 const reply = (status, body) => ({ ok: status >= 200 && status < 300, status, text: async () => (body === undefined ? '' : JSON.stringify(body)) });
 const route = (strings, ...values) => strings.reduce((out, s, i) => out + s + (i < values.length ? encodeURIComponent(values[i]) : ''), '');
 
@@ -23,20 +26,41 @@ async function requestJira(path, init = {}) {
       { id: '3', name: 'Task', hierarchyLevel: 0 }, { id: '4', name: 'Subtask', hierarchyLevel: -1, subtask: true },
     ] });
   }
+  if (/^\/rest\/api\/3\/issue\/\d+$/.test(bare)) {
+    const id = bare.split('/').at(-1);
+    const issue = [...created, ...unrelated].find((i) => i.id === id);
+    if (!issue) return reply(404, {});
+    if (method === 'DELETE') {
+      assert.match(path, /deleteSubtasks=false/);
+      assert.ok(created.includes(issue), 'only actually seeded issues may be deleted');
+      deleted.push(issue.key);
+      created.splice(created.indexOf(issue), 1);
+      return reply(204);
+    }
+    return reply(200, issue);
+  }
   if (bare === '/rest/api/3/search/jql') {
     const jql = decodeURIComponent(path.split('jql=')[1].split('&')[0]);
-    return reply(200, { issues: created.filter((i) => jql.includes(i.fields.summary)).map((i) => ({ key: i.key, fields: { summary: i.fields.summary } })) });
+    return reply(200, { issues: [...created, ...unrelated].filter((i) => jql.includes(i.fields.summary) && i.fields.labels?.includes('actpath-sample')).map((i) => ({ key: i.key, fields: { summary: i.fields.summary } })) });
   }
   if (method === 'POST' && bare === '/rest/api/3/issue') {
-    const issue = { key: `AI-${nextId++}`, fields: body.fields };
+    const issue = { id: String(10000 + nextId), key: `AI-${nextId++}`, fields: body.fields };
     created.push(issue);
-    return reply(201, { key: issue.key });
+    return reply(201, { id: issue.id, key: issue.key });
   }
   return reply(404, { errorMessages: ['not found'] });
 }
 
 mock.module('@forge/api', { defaultExport: { asUser: () => ({ requestJira }) }, namedExports: { route, fetch: async () => reply(500, {}) } });
-const { createSampleData, pickTypes, sampleProjects, SAMPLE, SAMPLE_LABEL } = await import('../src/sample.js');
+mock.module('@forge/kvs', { namedExports: { kvs: {
+  get: async (key) => storage.get(key),
+  set: async (key, value, options) => {
+    if (options?.keyPolicy === 'FAIL_IF_EXISTS' && storage.has(key)) throw new Error('Already exists');
+    storage.set(key, value);
+  },
+  delete: async (key) => { storage.delete(key); },
+} } });
+const { createSampleData, resetSampleData, pickTypes, sampleProjects, SAMPLE, SAMPLE_LABEL } = await import('../src/sample.js');
 
 test('work types: epic, story and task, never a sub-task', () => {
   const t = pickTypes([{ id: '4', name: 'Sub-task', hierarchyLevel: 0, subtask: true }, { id: '1', name: 'Epic', hierarchyLevel: 1 }, { id: '3', name: 'Task', hierarchyLevel: 0 }]);
@@ -124,4 +148,33 @@ test('project discovery reports Jira permission and server errors', async () => 
     jiraOverride = () => reply(502, { errorMessages: ['Gateway unavailable'] });
     await assert.rejects(sampleProjects(), /HTTP 502.*Gateway unavailable/);
   } finally { jiraOverride = undefined; }
+});
+
+test('reset needs explicit confirmation and protects unrelated, moved, relabelled and parent items with subtasks', async () => {
+  const snapshot = created.map((i) => i.key);
+  await assert.rejects(resetSampleData('AI'), /Confirm reset/);
+  assert.deepEqual(deleted, []);
+  unrelated.push({ id: '99999', key: 'AI-999', fields: { project: { key: 'AI' }, summary: SAMPLE.task.summary, labels: [SAMPLE_LABEL] } });
+  // A copied label/title cannot enter the app-owned creation ledger.
+  const relabelled = created.find((i) => i.key === 'AI-4');
+  relabelled.fields.labels = [];
+  const moved = created.find((i) => i.key === 'AI-5');
+  moved.fields.project.key = 'OTHER';
+  const parent = created.find((i) => i.key === 'AI-1');
+  parent.fields.subtasks = [{ id: '99998', key: 'AI-998' }];
+  const result = await resetSampleData('AI', { confirmed: true, keys: ['AI-999'] });
+  assert.deepEqual(new Set(result.deleted), new Set(snapshot.filter((k) => !['AI-1', 'AI-4', 'AI-5'].includes(k))));
+  assert.deepEqual(new Set(created.map((i) => i.key)), new Set(['AI-1', 'AI-4', 'AI-5']));
+  assert.equal(result.skipped.length, 3);
+  assert.ok(!deleted.includes('AI-999'));
+  assert.ok(unrelated.some((i) => i.key === 'AI-999'));
+});
+
+test('sample operation rejects a concurrent reset without issuing deletes', async () => {
+  storage.set('judge-sample:v1:lock:AI', 'another invocation');
+  const before = deleted.length;
+  try {
+    await assert.rejects(resetSampleData('AI', { confirmed: true }), /Another sample operation/);
+    assert.equal(deleted.length, before);
+  } finally { storage.delete('judge-sample:v1:lock:AI'); }
 });
