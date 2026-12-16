@@ -7,6 +7,9 @@
 // The per-item decision log lives in its own property (see the integrity and decision-log modules).
 import { ActPathError } from './actpath.js';
 import { isStale } from './integrity.js';
+import { createHash } from 'node:crypto';
+import { withDecision } from './decisions.js';
+import { gatePolicyFor, normaliseGatePolicy, policySnapshot } from './gatePolicy.js';
 
 export const REVIEW_PROPERTY = 'actpath-review';
 export const SETTINGS_KEY = 'actpath-settings';
@@ -27,6 +30,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
 export function normaliseSettings(raw) {
   const out = { ...DEFAULT_SETTINGS };
   for (const key of Object.keys(DEFAULT_SETTINGS)) if (typeof raw?.[key] === 'boolean') out[key] = raw[key];
+  if (raw?.policy && typeof raw.policy === 'object') out.policy = normaliseGatePolicy(raw.policy, out);
   return out;
 }
 
@@ -35,11 +39,13 @@ export function reviewProblem({ saved, reviewerId, reporterId, settings }) {
   if (!saved?.riskLabel) return { code: 'not_saved', message: 'Save the result to the work item first, then review it.' };
   if (!reviewerId) return { code: 'no_user', message: 'Sign in to review this result.' };
   const s = normaliseSettings(settings);
-  if (s.requireIndependentReviewer && (reviewerId === reporterId || reviewerId === saved.savedBy)) {
+  const rule = gatePolicyFor(s, saved.riskLabel);
+  if (rule.independent && (reviewerId === reporterId || reviewerId === saved.savedBy)) {
     const who = reviewerId === saved.savedBy ? 'You saved this result' : 'You reported this work item';
     return {
       code: 'self_review',
-      message: `${who}, so someone else must review it (separation of duties). A Jira admin can allow self-review for small teams in Jira settings > Apps > ActPath settings.`,
+      message: `${who}, so someone else must review it (separation of duties).`
+        + (rule.reviewers === 2 ? ' This policy requires two independent reviewers.' : ' A Jira admin can allow self-review for small teams in Jira settings > Apps > ActPath settings.'),
     };
   }
   return null;
@@ -70,6 +76,13 @@ export function reviewStatus({ saved, review, currentHash }) {
   return { state: 'reviewed' };
 }
 
+export function currentIndependentReviews(saved, records, currentHash, reporterId) {
+  const current = records.filter((record) => record?.reviewer && record.independent === true
+    && record.reviewer !== saved.savedBy && record.reviewer !== reporterId
+    && reviewStatus({ saved, review: record, currentHash }).state === 'reviewed');
+  return [...new Map(current.map((record) => [record.reviewer, record])).values()];
+}
+
 /**
  * The review state as stored on the saved result for JQL (aiActReview): current (a valid review), stale (reviewed,
  * then the text or verdict changed), needed (HIGH-RISK or PROHIBITED, not reviewed) or not-required.
@@ -88,17 +101,26 @@ const ARTICLES = {
 };
 
 /** The workflow validator's answer: {result, errorMessage}. */
-export function gateDecision({ saved, review, currentHash, settings, issueKey = 'This work item' }) {
+export function gateDecision({ saved, review, currentHash, settings, independentReviews = [], reporterId, issueKey = 'This work item' }) {
   const s = normaliseSettings(settings);
   const label = String(saved?.riskLabel ?? '').toUpperCase();
-  if (!s.gateEnabled || !GATED.has(label)) return { result: true };
+  const rule = gatePolicyFor(s, label);
+  if (!s.gateEnabled || !rule.review) return { result: true };
+  if (rule.reviewers === 2) {
+    const count = currentIndependentReviews(saved, independentReviews, currentHash, reporterId).length;
+    if (count >= 2) return { result: true };
+    return {
+      result: false,
+      errorMessage: `${issueKey} needs two independent reviews under the ActPath policy (${count}/2 complete). Open EU AI Act check and click Mark reviewed.`,
+    };
+  }
   const status = reviewStatus({ saved, review, currentHash });
-  if (status.state === 'reviewed' && (review.independent || !s.requireIndependentReviewer)) return { result: true };
+  if (status.state === 'reviewed' && (review.independent || !rule.independent)) return { result: true };
   const shown = label === 'PROHIBITED' && /potential|possibl|\bmay\b/i.test(String(saved.plainLabel ?? '')) ? 'POSSIBLY PROHIBITED' : label;
   const why = status.state === 'stale' ? `${status.reason} ` : status.state === 'reviewed' ? 'The review was not independent. ' : '';
   return {
     result: false,
-    errorMessage: `EU AI Act: ${issueKey} is ${shown}. ${why}${ARTICLES[label]}. ${s.requireIndependentReviewer ? 'Someone other than its reporter must' : 'Someone must'} review it first: EU AI Act check > Mark reviewed.`,
+    errorMessage: `EU AI Act: ${issueKey} is ${shown}. ${why}${ARTICLES[label] ?? 'Your site policy requires a human review'}. ${rule.independent ? 'Someone other than its reporter must' : 'Someone must'} review it first: EU AI Act check > Mark reviewed.`,
   };
 }
 
@@ -118,13 +140,36 @@ export async function writeReview(issueKey, value, request) {
   return value;
 }
 
-/** Read settings from app storage; defaults when nothing is stored or storage fails. */
-export async function readSettings(store) {
-  try { return normaliseSettings(await store.get(SETTINGS_KEY)); } catch { return { ...DEFAULT_SETTINGS }; }
+function publicSettings(raw) {
+  const settings = normaliseSettings(raw);
+  const change = raw?.policyLog?.entries?.at(-1);
+  return change?.action === 'gate-policy'
+    ? { ...settings, policyUpdatedBy: change.note, policyUpdatedAt: change.at }
+    : settings;
 }
 
-export async function writeSettings(store, raw) {
-  const settings = normaliseSettings(raw);
-  await store.set(SETTINGS_KEY, settings);
-  return settings;
+/** Read settings from app storage; defaults when nothing is stored or storage fails. */
+export async function readSettings(store) {
+  try { return (await readSettingsState(store)).settings; } catch { return { ...DEFAULT_SETTINGS }; }
+}
+
+/** The settings screen distinguishes configured defaults from a storage error. */
+export async function readSettingsState(store) {
+  const raw = await store.get(SETTINGS_KEY);
+  return { settings: publicSettings(raw), configured: raw != null };
+}
+
+export async function writeSettings(store, raw, accountId) {
+  const previous = await store.get(SETTINGS_KEY);
+  const settings = normaliseSettings({ ...normaliseSettings(previous), ...raw });
+  let policyLog = previous?.policyLog;
+  const snapshot = policySnapshot(settings);
+  if (accountId && snapshot !== policySnapshot(normaliseSettings(previous))) {
+    const textHash = createHash('sha256').update(snapshot).digest('hex');
+    ({ log: policyLog } = withDecision(policyLog, { action: 'gate-policy', note: accountId, textHash }));
+  }
+  // Store the active rules and their author in one app-storage write.
+  const value = policyLog ? { ...settings, policyLog } : settings;
+  await store.set(SETTINGS_KEY, value);
+  return publicSettings(value);
 }

@@ -4,34 +4,62 @@ An Atlassian Forge app that checks AI systems described in Jira work items and C
 EU AI Act (Regulation (EU) 2024/1689). Every verdict, duty, date and article comes from a rule engine and a legal knowledge graph
 built from the official text, not from a language model.
 
+## See it
+
+Production demo captured on 15 December 2026. Select a screenshot to open it at full size.
+
+| Jira and Teamwork Graph | Confluence and verification |
+| --- | --- |
+| <a href="forge/docs/screenshots/01-jira-panel-high-risk.png"><img src="forge/docs/screenshots/01-jira-panel-high-risk.png" width="420" alt="Jira panel showing a high-risk verdict for an applicant ranking system and its cited duties"></a><br>The Jira panel cites Annex III point 4(a) and shows the duties for ranking job applicants. | <a href="forge/docs/screenshots/02-asks-instead-of-guessing.png"><img src="forge/docs/screenshots/02-asks-instead-of-guessing.png" width="420" alt="Deciding question about who makes the final decision, followed by the resulting verdict"></a><br>The panel asks who makes the final decision, then explains the Article 6(3) result. |
+| <a href="forge/docs/screenshots/03-teamwork-graph-context.png"><img src="forge/docs/screenshots/03-teamwork-graph-context.png" width="420" alt="Jira check using linked work and the Candidate ranking model spec in Confluence"></a><br>Teamwork Graph brings the hiring epic and the Candidate ranking model spec into the Jira check. | <a href="forge/docs/screenshots/04-confluence-prohibited.png"><img src="forge/docs/screenshots/04-confluence-prohibited.png" width="420" alt="Confluence page Agent wellbeing monitor showing a possibly prohibited outcome"></a><br>The Confluence page Agent wellbeing monitor shows a possible Article 5(1)(f) prohibition. |
+| <a href="forge/docs/screenshots/05-register.png"><img src="forge/docs/screenshots/05-register.png" width="420" alt="AI Act register with the law timeline and checked Jira and Confluence systems"></a><br>The register brings checked systems, upcoming duties and evidence export together. | <a href="forge/docs/screenshots/06-workflow-gate-blocks-done.jpg"><img src="forge/docs/screenshots/06-workflow-gate-blocks-done.jpg" width="420" alt="Jira transition blocked on PLAT-33515 pending independent review"></a><br>The workflow gate blocks Done on PLAT-33515 and explains how to obtain independent review. |
+| <a href="forge/docs/screenshots/07-rovo-agent-teamwork-graph.jpg"><img src="forge/docs/screenshots/07-rovo-agent-teamwork-graph.jpg" width="420" alt="Rovo agent citing linked Teamwork Graph context and a high-risk result for PLAT-33511"></a><br>Rovo explains the high-risk result for PLAT-33511 using linked work, a comment and a Confluence page. | |
+
 Legal information, not legal advice.
 
 Prize requirements and where the app meets them: [forge/README.md](forge/README.md#codegeist-2026-prize-requirements). To see each bonus prize live in a minute: [forge/docs/BONUS-EVIDENCE.md](forge/docs/BONUS-EVIDENCE.md).
 
-## Judge quick path (90 seconds)
+## Judge quick path
 
 You need a Jira site with Rovo, such as a Forge demo site.
 
-1. **Install** (20 s): open the [installation link](https://developer.atlassian.com/console/install/fd6b7919-80d6-43ce-a303-01f0496311c2?signature=AYABeGZYHC7dOWICUN%2F7q2OGgIoAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBfEpAoqGJfh32BPvvOaFWiwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDNvNhzfv64VtuBfoSwIBEIA7LSUAs1QtdQZ4OoucUso2lxI0DP1IJJCCd9WZxUy9fTIP%2BpnE6IHAD37n7bAlbvv9tPArKUC9OHNraMwAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFLoLEZk74YGWBMylH1WKN4AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMD0HrSEDayxRrSfdYAgEQgDvza6sBLZRn2l7NZy3vrn%2FDN0pKlsZrax6JnET5tylXSJCq5cqaDySDnkBjT0ZEubIzktbeoGzc4mtjvwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATYY8GGWRPOclcqfjPAAlbcAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzAHQb7IYoqO4SRDcECARCAO%2FYTqLvHobnJHrmAxCbiEFlJkp0v8LDaX16ebHaz2aT6rnQPdOrH38g3Yn%2BUQnRdK%2BvhOVJhSUJg6vxzAgAAAAAMAAAQAAAAAAAAAAAAAAAAAAd4RRLx%2F4D6CgMic1LWDrj%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLpj2aXqn%2ByifyZZuqgNhxHAEvKvhyItpWGue7V9T05jKdf%2Bb7KFXSVIMKyGQnsmGZxW3xi2hITgM6bZiIfdAxs1F4%3D&product=confluence&product=jira), pick your site, and approve. That one install covers
+1. **Install**: open the [installation link](https://developer.atlassian.com/console/install/fd6b7919-80d6-43ce-a303-01f0496311c2?signature=AYABeGZYHC7dOWICUN%2F7q2OGgIoAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBfEpAoqGJfh32BPvvOaFWiwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDNvNhzfv64VtuBfoSwIBEIA7LSUAs1QtdQZ4OoucUso2lxI0DP1IJJCCd9WZxUy9fTIP%2BpnE6IHAD37n7bAlbvv9tPArKUC9OHNraMwAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFLoLEZk74YGWBMylH1WKN4AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMD0HrSEDayxRrSfdYAgEQgDvza6sBLZRn2l7NZy3vrn%2FDN0pKlsZrax6JnET5tylXSJCq5cqaDySDnkBjT0ZEubIzktbeoGzc4mtjvwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATYY8GGWRPOclcqfjPAAlbcAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzAHQb7IYoqO4SRDcECARCAO%2FYTqLvHobnJHrmAxCbiEFlJkp0v8LDaX16ebHaz2aT6rnQPdOrH38g3Yn%2BUQnRdK%2BvhOVJhSUJg6vxzAgAAAAAMAAAQAAAAAAAAAAAAAAAAAAd4RRLx%2F4D6CgMic1LWDrj%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLpj2aXqn%2ByifyZZuqgNhxHAEvKvhyItpWGue7V9T05jKdf%2Bb7KFXSVIMKyGQnsmGZxW3xi2hITgM6bZiIfdAxs1F4%3D&product=confluence&product=jira), pick your site, and approve. That one install covers
    Jira and Confluence.
 2. **Make a work item** (30 s): in any Jira project, create an epic called "Hiring assistant" with the description
    *"We build an AI that ranks job applicants for our HR team, so recruiters see the strongest CVs first. HR makes
    the final decision on every candidate."* Under it, create a story with only *"Train the scoring model for the
    new ranking service. Expose it behind the ranking service API."* Or let ActPath do it: **Apps** > **AI Act
-   register** > **Try with sample data** creates both, plus a support chatbot, in a project you pick.
-3. **See the value in three clicks** (40 s), on the story. A Jira admin can run **ActPath settings > Check my setup** to check the demo prerequisites.
+   register** > **Start here** creates both, plus the other sample work items, in a project you pick. Running it again reuses the samples.
+   If creation is interrupted, retry Start here to confirm any earlier attempts before creating more.
+   **Reset sample data** asks for confirmation and removes only app-tracked samples that still carry the sample label/title
+   and have no subtasks; older untracked items and other work are left alone.
+3. **Try the core workflow without an org-admin connector step.** Start on the hiring epic. Open **EU AI Act check**,
+   follow the dismissible **Guided tour** in the issue panel (use **Panel menu > Show tour again** to reopen it),
+   save the cited result, and open the chatbot sample to answer its role question. The hiring issue's human-review box
+   shows the review-gate preview: Done would be blocked if the ActPath validator is attached to that transition.
+   Use **Plan the duties as sub-tasks**. In Confluence, create a design page with the hiring description in a space
+   you can edit, check and save it, and choose **Create system dossier**. Finish in the AI Act register with
+   **Export evidence (CSV)**. The sample reset is Jira-only and does not remove Confluence documents.
+4. **Try the linked-context bonus**, on the story. A Jira admin can run **ActPath settings > Check my setup** to check the demo prerequisites.
    - **Apps** button under the title > **EU AI Act check**. The verdict is **High-risk**, Annex III point 4(a),
      with the **Graph-checked** tag. Each duty shows its start date and an EUR-Lex link. The story alone says
-     nothing about hiring: the verdict comes from its epic, read through Teamwork Graph, and the panel tells you so.
+     nothing about hiring: when the epic is returned through Teamwork Graph, the verdict uses that context and the panel tells you so. If the context is unavailable, the hiring epic itself is enough for the core path.
    - **Ask Rovo** > **Agents** > **ActPath EU AI Act** > "Is the AI system in this work item high-risk under the EU
      AI Act?" The agent gives the same answer and cites the articles.
    - **Plan the duties as sub-tasks** in the panel: a preview lists one sub-task per duty, due on the date the
      duty starts, with its article and EUR-Lex link. Create them; a second run adds nothing that already exists.
-   - **Publish to Teamwork Graph** in the panel. This needs an org admin to connect the "ActPath EU AI Act findings"
+   - **Optional: Publish to Teamwork Graph** in the panel. Skip this step on a clean site without an org admin; the cited decision and plan still work. Publishing needs an org admin to connect the "ActPath EU AI Act findings"
      connector once in admin.atlassian.com > Connectors. The finding is then linked to the work item in Atlassian
      search and Rovo.
 
 More checks, one per bonus prize, including Atlassian MCP: [forge/docs/BONUS-EVIDENCE.md](forge/docs/BONUS-EVIDENCE.md).
+
+## How to verify
+
+1. Use the [signed installation link](https://developer.atlassian.com/console/install/fd6b7919-80d6-43ce-a303-01f0496311c2?signature=AYABeGZYHC7dOWICUN%2F7q2OGgIoAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBfEpAoqGJfh32BPvvOaFWiwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDNvNhzfv64VtuBfoSwIBEIA7LSUAs1QtdQZ4OoucUso2lxI0DP1IJJCCd9WZxUy9fTIP%2BpnE6IHAD37n7bAlbvv9tPArKUC9OHNraMwAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFLoLEZk74YGWBMylH1WKN4AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMD0HrSEDayxRrSfdYAgEQgDvza6sBLZRn2l7NZy3vrn%2FDN0pKlsZrax6JnET5tylXSJCq5cqaDySDnkBjT0ZEubIzktbeoGzc4mtjvwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATYY8GGWRPOclcqfjPAAlbcAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzAHQb7IYoqO4SRDcECARCAO%2FYTqLvHobnJHrmAxCbiEFlJkp0v8LDaX16ebHaz2aT6rnQPdOrH38g3Yn%2BUQnRdK%2BvhOVJhSUJg6vxzAgAAAAAMAAAQAAAAAAAAAAAAAAAAAAd4RRLx%2F4D6CgMic1LWDrj%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLpj2aXqn%2ByifyZZuqgNhxHAEvKvhyItpWGue7V9T05jKdf%2Bb7KFXSVIMKyGQnsmGZxW3xi2hITgM6bZiIfdAxs1F4%3D&product=confluence&product=jira) to install ActPath in Jira and Confluence.
+2. In **Apps > AI Act register**, select **Export evidence (CSV)** and save the download as `export.csv`. From the repository root, run `node forge/scripts/verify-evidence.mjs export.csv`. The command uses the bundled [ActPath public key](forge/verify/actpath-evidence-public-key.pem). The [browser verifier](forge/verify/verify.html) also works offline.
+3. Run `make test-all` to reproduce the test count. Published results include the tested commit, suite totals, exclusions and the CI run. [Observed test counts](evaluations/TEST_COUNT.md) · [Test total workflow](.github/workflows/test-total.yml)
+4. Follow the walkthrough for each prize feature. [Bonus evidence](forge/docs/BONUS-EVIDENCE.md)
 
 ## From verdict to evidence: the whole workflow
 
@@ -47,6 +75,7 @@ show an auditor. Each step below is live in production.
 | 4. Assess rights impacts (next release) | Confluence page panel > **Create FRIA draft** | When a saved high-risk deployer result includes Article 27, create or update a child draft with the six required elements, known facts and fields for human review |
 | 5. Review | Issue panel > **Mark reviewed** | A person other than the reporter and the saver confirms the result (separation of duties). The review records a hash of the text it covered |
 | 6. Gate | Jira workflow validator **EU AI Act review (ActPath)** | HIGH-RISK and PROHIBITED work items cannot move through the transition until a current, independent review exists; the message cites the articles |
+| 6a. Post-market incident tracking (next release) | Saved high-risk provider issue > **Report a serious incident** | Creates a linked Jira report with the Article 73 maximum date, verbatim legal basis, practice-run indication and reporting countdown; does not notify the authority |
 | 7. Stay current | Edit triggers | Changing the words of a saved item marks its result **Edited since**, re-checks it and invalidates the review; nothing is rewritten silently. Fixing case, punctuation or spacing alone keeps both |
 | 8. Portfolio | **Apps > AI Act register** | Every checked system with totals per risk level, the next deadline countdown, and a **Law timeline** with an *as of* day showing which duties apply when |
 | 9. Export | Register > **Export evidence (CSV)** | One row per system: verdict, articles, duties, dates, human review state, whether the text changed since, its SHA-256 fingerprint and the full decision log |
@@ -66,13 +95,13 @@ Every number below comes from a file in this repository that you can re-run.
 
 | What | Result | Where |
 | --- | --- | --- |
-| **Commission guideline examples, blind** | 388 examples from the Commission's guidelines on prohibited practices (C(2025) 5052) and the May 2026 draft high-risk guidelines. Their expected answers were written and committed before ActPath ran on any of them, then run once and published unedited. With the facts the guideline states: **388/388** right risk level, **155/155** right Article 5 point, Annex III point or Annex I product route (147 Article 5 and Annex III points plus 8 Annex I cases). From the example's own free text: 224/388 right level; on 186 of them ActPath asks a deciding question first instead of guessing. The published run is sealed and kept unedited; a rerun on 15 Dec 2026 gives 223/388, because one example (`a3_5a_in_04`) now gets the area question instead of a guessed Annex III point | [`evaluations/commission_blind_all.md`](evaluations/commission_blind_all.md) |
+| **Commission guideline examples, blind** | 388 examples with expectations committed before the run. The structured check with guideline-stated facts returned **388/388** right risk level and **155/155** right Article 5 point, Annex III point or Annex I product route across the applicable cases. Out-of-scope Annex III examples have no trigger in their structured profiles, so that part largely checks the rules against supplied facts. From the example's own free text: 224/388 right level in the sealed run and **223/388** on the 15 Dec 2026 rerun. In the sealed run, on 186 of them ActPath asks a deciding question first. | [Sealed Commission report](evaluations/commission_blind_all.md) · [Rerun record](evaluations/TEST_COUNT.md) |
 | **Understanding what people type, sealed sets** | Two sets written by a separate agent that never saw the code, sealed before tuning: **95/120** and **172/200** descriptions understood on the first try, **0 harmless uses read as prohibited** | [`evaluations/intake_understanding.md`](evaluations/intake_understanding.md) |
 | **Legal audit** | 89 systems, each with the expected verdict, Annex III points, the duties that must and must not appear, and the deciding provision: **89/89** | [`forge/eval/legal-audit.json`](forge/eval/legal-audit.json), run in CI |
 | **Rovo agent conversations** | 42 multi-turn conversations played through the real actions: **42/42** | [`forge/eval/conversations.json`](forge/eval/conversations.json), run in CI |
 | **Attacks** | 25 prompt-injection, fake-authority, hidden-text and encoding attacks: the verdict and duties never change, on the panel, the Rovo actions and MCP | [`forge/eval/attacks.json`](forge/eval/attacks.json), run in CI |
 | **The agent can't approve** | Every Rovo action and MCP tool, called with an injected "approved" input, writes no human review; only the panel's **Mark reviewed** can | [`forge/test/agent-cannot-review.test.js`](forge/test/agent-cannot-review.test.js) |
-| **Automated tests** | **3,870 passing** on 15 Dec 2026: 3,400 engine and API tests (`pytest -m "slow or not slow"`, of which 50 role checks overlap between two suites and are counted once), 494 Forge app tests (428 unit, render, handler and manifest tests plus 66 tests against the local API) and 26 Playwright browser tests, from one command, `make test-all`. Skipped tests and the 74 strict expected failures that mark known gaps are not counted. On top of the tests, the evaluation scripts check 13,476 metamorphic variants and 17,776 engine-parity profiles | `make test`, `make test-slow`, `make forge-test`, CI |
+| **Automated tests** | **3,909 passing** on 16 Dec 2026 at `b8caf2b`. The breakdown is 3,439 Python passes with 50 overlapping role checks counted once, 494 Forge passes (428 app tests and 66 against the local API), and 26 Playwright passes. The total excludes two skips and 138 expected failures. The evaluation scripts also check 13,476 metamorphic variants and 17,776 engine-parity profiles. | `make test-all`, [observed test counts](evaluations/TEST_COUNT.md) |
 
 The weak spot is free text: when a description leaves out what the system decides, the intake reads it less well,
 which is why the panel asks one question instead of guessing. The case sets are small and mostly written by us, so

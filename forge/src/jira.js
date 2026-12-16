@@ -5,6 +5,7 @@ import { ActPathError, commentAdf, issueProperty, labelFor } from './actpath.js'
 import { textHash, textKey } from './integrity.js';
 import { REVIEW_PROPERTY, reviewIndex, reviewStatus } from './review.js';
 import { recordDecision } from './decisions.js';
+import { refuseIncidentItem } from './incident-guard.js';
 
 export const PROPERTY_KEY = 'actpath-classification';
 const ISSUE_KEY = /^[A-Z][A-Z0-9_]+-\d+$/;
@@ -37,6 +38,7 @@ export async function readIssue(issueKey, request = asUserJira) {
     { headers: { Accept: 'application/json' } },
   );
   const issue = await json(response, `Work item ${key}`);
+  refuseIncidentItem({ labels: issue.fields?.labels });
   const summary = issue.fields?.summary ?? '';
   const body = adfToText(issue.fields?.description);
   return {
@@ -84,6 +86,7 @@ export async function writeSavedResult(issueKey, value, request = asAppJira) {
 
 /** Store the result on the work item: searchable property, verdict label (old ActPath labels replaced) and a comment. */
 export async function saveResult(issue, result, request, { savedBy = null } = {}) {
+  refuseIncidentItem(issue);
   if (result.status !== 'classified') throw new ActPathError('Answer the open question before saving a result.', 400);
   const key = issue.key;
   // textHash: which text this result is for, so an edit afterwards marks it stale (see freshness.js).

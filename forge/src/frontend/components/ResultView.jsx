@@ -113,7 +113,8 @@ export function ClassificationView({ state, kind = 'page', extraActions, loading
     case 'not-ai':
       return <NotAiState kind={kind} message={view.message} onCheckAnyway={checkAnyway} />;
     case 'error':
-      return <ErrorState title={view.title} message={view.message} retryable={view.retryable} onRetry={retry} />;
+    case 'permission':
+      return <ErrorState title={view.title} message={view.message} retryable={view.retryable} onRetry={retry} kind={view.kind} />;
     case 'question':
       return (
         <Stack space="space.250">
@@ -141,7 +142,7 @@ export function ClassificationView({ state, kind = 'page', extraActions, loading
         />
       );
     default:
-      return <ErrorState message="Unexpected state." onRetry={retry} />;
+      return <ErrorState message="ActPath could not show this result. Check again." onRetry={retry} />;
   }
   }
 }

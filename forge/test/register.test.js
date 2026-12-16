@@ -65,7 +65,7 @@ test('filtering by risk asks the resolver for that level only', async () => {
 
 test('a source that failed shows a warning while the other still lists its items; empty sources explain what to do', async () => {
   const { text } = await render(() => ({ ok: true, jira: { ok: true, jql: 'q', counts: {}, issues: [] }, confluence: { ok: false, error: 'Confluence is not installed on this site.' } }));
-  assert.match(text(), /Confluence pages: not available/);
+  assert.match(text(), /Confluence pages could not be loaded/);
   assert.match(text(), /Confluence is not installed on this site/);
   assert.match(text(), /No work items checked yet/);
   assert.match(text(), /Save to work item/);
@@ -151,6 +151,7 @@ test('the Jira register offers sample data, creates it in the chosen project and
   const replies = {
     registerList: () => ({ ok: true, home: 'jira', jira: { ...jira, issues: [], counts: {}, total: 0 }, confluence }),
     sampleProjects: () => ({ ok: true, projects: [{ key: 'AI', name: 'AI systems' }] }),
+    resetSampleData: (payload) => { assert.deepEqual(payload, { projectKey: 'AI', confirmed: true }); return { ok: true, projectKey: 'AI', deleted: ['AI-2'], skipped: [{ key: 'AI-1', reason: 'Has subtasks; left untouched.' }] }; },
     createSampleData: () => ({ ok: true, projectKey: 'AI', items: [
       { role: 'epic', key: 'AI-1', summary: 'Hiring assistant', verdict: 'HIGH-RISK' },
       { role: 'story', key: 'AI-2', summary: 'Train the scoring model for the new ranking service' },
@@ -162,12 +163,23 @@ test('the Jira register offers sample data, creates it in the chosen project and
   let r;
   await act(async () => { r = TestRenderer.create(React.createElement(Register)); });
   const button = (label) => r.root.findAll((n) => n.type === 'Button' && textOf(n.props.children).includes(label))[0];
-  await act(async () => { await button('Try with sample data').props.onClick(); });
+  await act(async () => { await button('Start here').props.onClick(); });
   await act(async () => { await button('Create sample work items').props.onClick(); });
   const page = textOf(r.toJSON());
   assert.match(page, /Sample work items ready in AI/);
   assert.match(page, /open AI-2/);
+  assert.match(page, /Start with AI-1/);
   assert.deepEqual(calls, ['registerList', 'sampleProjects', 'createSampleData', 'registerList']);
+  await act(async () => { await button('Reset sample data').props.onClick(); });
+  assert.match(textOf(r.toJSON()), /Only work items this app recorded creating/);
+  assert.ok(!calls.includes('resetSampleData'));
+  await act(async () => { await button('Cancel').props.onClick(); });
+  assert.ok(!calls.includes('resetSampleData'));
+  await act(async () => { await button('Reset sample data').props.onClick(); });
+  await act(async () => { await button('Confirm reset').props.onClick(); });
+  assert.equal(calls.at(-2), 'resetSampleData');
+  assert.match(textOf(r.toJSON()), /Reset: 1 sample work items removed/);
+  assert.match(textOf(r.toJSON()), /Has subtasks; left untouched/);
 });
 
 test('law timeline: every saved date with its systems and duties, and the register as of a chosen day', () => {

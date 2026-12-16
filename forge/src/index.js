@@ -1,12 +1,16 @@
 // Forge entry points: the UI resolver for the Jira and Confluence panels, and one handler per Rovo/MCP action.
 import * as resolverModule from '@forge/resolver';
 import { ActPathError, ERROR_CODES, userInputs, buildRequest, classify, forAgent, warmUp } from './actpath.js';
+import { surfaceError } from './frontend/components/model.js';
 import { asUserJira, listClassified, readIssue, readSavedResult, saveResult, writeSavedResult } from './jira.js';
-import { issueTextWithGraph, panelClassifyWithGraph, panelGraphContext, panelPublishFinding, panelWithdrawFinding } from './twg/index.js';
+import { panelClassifyWithGraph, panelGraphContext, panelPublishFinding, panelWithdrawFinding } from './twg/index.js';
+import { graphForPanel, panelIssueText } from './twg/panel-context.js';
 import { readPage } from './confluence.js';
+import { incidentState, incidentSubmit } from './incident.js';
 import { mentionsAiSystem, saysNoAi, screeningNotices } from './screening.js';
 import { bylineProperties, listClassifiedPages, readSavedPageResult, savePageResult } from './confluenceSave.js';
-import { createSampleData, sampleProjects } from './sample.js';
+import { createSampleData, resetSampleData, sampleProjects } from './sample.js';
+import { dismissTour, restartTour, saveTourStep, tourState } from './tour.js';
 import { DOSSIER_PREFIX, buildDossier } from './dossier/build.js';
 import { publishDossier } from './dossier/publish.js';
 import { createFria, readFriaSourcePage, refuseFriaPage } from './fria/publish.js';
@@ -20,8 +24,10 @@ import { setupCheck } from './setupCheck.js';
 import { jiraCoverage } from './jiraCoverage.js';
 import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
-import { REVIEW_PROPERTY, gateDecision, readReview, readSettings, reviewProblem, reviewRecord, reviewStatus, writeReview, writeSettings } from './review.js';
+import { REVIEW_PROPERTY, currentIndependentReviews, gateDecision, readReview, readSettings, readSettingsState, reviewProblem, reviewRecord, reviewStatus, writeReview, writeSettings } from './review.js';
 import { planGateDecision } from './gatePlan.js';
+import { gatePolicyFor } from './gatePolicy.js';
+import { readIndependentReviews, writeIndependentReview } from './independentReviews.js';
 import { fingerprint, textHash } from './integrity.js';
 import { PROPERTY_KEY } from './jira.js';
 import { adfToText, describe } from './text.js';
@@ -32,9 +38,10 @@ import { evidenceRows, exportFilename, prepareExport, serveExport } from './evid
 function failure(error) {
   const known = error instanceof ActPathError;
   if (!known) console.error('ActPath action failed', error);
+  const message = known ? error.message : 'ActPath could not complete this request. Try again.';
   return {
     status: 'error',
-    error: known ? error.message : 'Something went wrong while checking this against the EU AI Act. Try again in a moment.',
+    error: surfaceError({ error: message, code: known ? error.code : undefined }).message,
   };
 }
 
@@ -43,7 +50,7 @@ function panelFailure(error, action = 'check') {
   // The user has not granted the app access yet: let the error through, so Atlassian shows its "Allow access" prompt.
   if (needsConsent(error)) throw error;
   const code = error instanceof ActPathError ? error.code : 'unknown';
-  const out = { ok: false, ...failure(error), code, retryable: code !== 'fria_page' && (ERROR_CODES[code]?.retryable ?? true) };
+  const out = { ok: false, ...failure(error), code, retryable: code !== 'fria_page' && code !== 'incident_item' && (ERROR_CODES[code]?.retryable ?? true) };
   if (code === 'unknown' && action === 'save') out.error = 'Something went wrong while saving the result. Nothing may have been saved. Try again in a moment.';
   return out;
 }
@@ -179,6 +186,12 @@ const Resolver = /** @type {any} */ (resolverModule).default?.default ?? /** @ty
 const uiResolver = new Resolver();
 
 uiResolver.define('warmUp', async () => ({ ok: await warmUp() }));
+uiResolver.define('incidentState', async (req) => { try { return await incidentState(req); } catch (error) { return panelFailure(error); } });
+uiResolver.define('incidentSubmit', async (req) => { try { return await incidentSubmit(req); } catch (error) { return panelFailure(error, 'save'); } });
+uiResolver.define('tourState', async ({ context }) => tourState(context?.accountId));
+uiResolver.define('dismissTour', async ({ context }) => dismissTour(context?.accountId));
+uiResolver.define('restartTour', async ({ context }) => restartTour(context?.accountId));
+uiResolver.define('saveTourStep', async ({ context, payload }) => saveTourStep(context?.accountId, payload?.step));
 
 uiResolver.define('issueState', async ({ context }) => {
   try {
@@ -200,12 +213,10 @@ uiResolver.define('classifyIssue', async ({ payload, context }) => {
     if (!String(issue.body ?? '').trim()) screenForPanel('work item', issue.body, issue.text, payload);
     // Linked work, comments and pages often say what the work item alone does not (who the AI decides about), so
     // the headline verdict uses the Teamwork Graph context whenever it can be read.
-    const { description, graphContext } = await issueTextWithGraph(issue, context?.cloudId, context?.siteUrl);
+    const { description, graphContext, graphSnapshot } = await panelIssueText(issue, context, payload);
     const notices = screenForPanel('work item', issue.body, description, payload);
     const request = buildRequest({ ...userInputs(payload), description });
-    const graph = { summary: graphContext.summary, used: graphContext.used.length };
-    // The panel's Teamwork Graph strip shows what this check already read, so it needs no second graph read.
-    if (graphContext.sources.length) graph.context = { status: 'ok', summary: graphContext.summary, used: graphContext.used, sources: graphContext.sources.map(({ id, label, status }) => ({ id, label, status })) };
+    const graph = graphForPanel(graphContext, graphSnapshot);
     return { ok: true, issueKey: key, request, notices, graph, result: await classify(request, { fresh: payload?.fresh === true }) };
   } catch (error) { return panelFailure(error); }
 });
@@ -218,7 +229,7 @@ uiResolver.define('saveIssue', async ({ payload, context }) => {
     const issue = await readIssue(key);
     refusePlanItem(issue);
     // Request the full duty schedule from the graph for the saved portfolio record.
-    const { description } = await issueTextWithGraph(issue, context?.cloudId, context?.siteUrl);
+    const { description } = await panelIssueText(issue, context, payload);
     const request = buildRequest({ ...userInputs(payload), description });
     const result = await classifyForPlan(classify, request);
     const saved = await saveResult(issue, result, request, { savedBy: context?.accountId ?? null });
@@ -239,9 +250,25 @@ async function reviewView(key, accountId) {
   refusePlanItem(issue);
   // Both fingerprints, so an edit of case, punctuation or spacing alone keeps the review valid.
   const currentHash = fingerprint(issue.text);
-  const status = reviewStatus({ saved, review, currentHash });
-  const problem = reviewProblem({ saved, reviewerId: accountId, reporterId: issue.reporterId, settings });
-  return { issue, saved, review, settings, currentHash, view: { status, review, settings, problem, gated: ['PROHIBITED', 'HIGH-RISK'].includes(saved?.riskLabel) } };
+  const rule = gatePolicyFor(settings, saved?.riskLabel);
+  const needsTwo = rule.review && rule.reviewers === 2;
+  const records = needsTwo ? await readIndependentReviews(issue.id) : [];
+  const approvals = needsTwo ? currentIndependentReviews(saved, records, currentHash, issue.reporterId) : [];
+  let status = reviewStatus({ saved, review, currentHash });
+  let problem = reviewProblem({ saved, reviewerId: accountId, reporterId: issue.reporterId, settings });
+  if (needsTwo) {
+    if (approvals.length >= 2) status = { state: 'reviewed' };
+    else if (status.state === 'reviewed') status = { state: 'unreviewed' };
+    if (!problem && approvals.some(({ reviewer }) => reviewer === accountId)) {
+      problem = { code: 'already_reviewed', message: 'Your independent review is recorded. Another person must review this result.' };
+    }
+  }
+  const gatePreview = gateDecision({ saved, review, currentHash, settings, independentReviews: records, reporterId: issue.reporterId, issueKey: key });
+  const progress = needsTwo ? { reviewers: approvals.map(({ reviewer }) => reviewer), required: 2 } : null;
+  return {
+    issue, saved, settings, currentHash, needsTwo, records,
+    view: { status, review: needsTwo ? approvals.at(-1) ?? null : review, settings, problem, gatePreview, gated: settings.gateEnabled && rule.review, progress },
+  };
 }
 
 uiResolver.define('reviewState', async ({ context }) => {
@@ -256,19 +283,26 @@ uiResolver.define('markReviewed', async ({ payload, context }) => {
   try {
     const key = context?.extension?.issue?.key;
     if (!key) throw new ActPathError('Open a work item to review it.', 400);
-    const { issue, saved, settings, currentHash } = await reviewView(key, context?.accountId);
-    const problem = reviewProblem({ saved, reviewerId: context?.accountId, reporterId: issue.reporterId, settings });
+    const { issue, saved, currentHash, needsTwo, records, view } = await reviewView(key, context?.accountId);
+    const problem = view.problem;
     if (problem) return { ok: false, code: problem.code, error: problem.message, retryable: false };
     const record = reviewRecord({ saved, reviewerId: context.accountId, reporterId: issue.reporterId, hash: currentHash, note: payload?.note });
+    if (needsTwo) await writeIndependentReview(issue.id, record);
     await writeReview(key, record, reviewRequest());
+    const done = !needsTwo || currentIndependentReviews(saved, [...records, record], currentHash, issue.reporterId).length >= 2;
     // Searchable review state on the saved result: aiActRisk = "HIGH-RISK" AND aiActReview != "current".
-    try { await writeSavedResult(key, { ...saved, reviewState: 'current' }, asUserJira); } catch (error) { console.error('ActPath review state not indexed', error?.message); }
+    if (done) {
+      try { await writeSavedResult(key, { ...saved, reviewState: 'current' }, asUserJira); } catch (error) { console.error('ActPath review state not indexed', error?.message); }
+    }
     await recordDecision('issue', issue.id, { action: 'reviewed', riskLabel: saved?.riskLabel ?? null, plainLabel: saved?.plainLabel ?? null, textHash: currentHash.textHash });
-    return { ok: true, review: record, status: reviewStatus({ saved, review: record, currentHash }) };
+    return { ok: true, review: record, status: done ? { state: 'reviewed' } : { state: 'unreviewed' } };
   } catch (error) { return panelFailure(error, 'save'); }
 });
 
-uiResolver.define('getSettings', async () => ({ ok: true, settings: await readSettings(kvs) }));
+uiResolver.define('getSettings', async ({ context }) => {
+  if (context?.moduleKey !== 'actpath-settings') return { ok: false, code: 'forbidden', retryable: false };
+  try { return { ok: true, ...(await readSettingsState(kvs)) }; } catch (error) { return panelFailure(error); }
+});
 
 uiResolver.define('setupCheck', async ({ context }) => ({
   ok: true, ...await setupCheck({ accountId: context?.accountId }),
@@ -277,7 +311,7 @@ uiResolver.define('setupCheck', async ({ context }) => ({
 uiResolver.define('saveSettings', async ({ payload, context }) => {
   // Only the Jira admin page (shown to Jira admins only) may change the settings.
   if (context?.moduleKey !== 'actpath-settings') return { ok: false, code: 'forbidden', error: 'Change ActPath settings from Jira settings > Apps > ActPath settings.', retryable: false };
-  return { ok: true, settings: await writeSettings(kvs, payload?.settings) };
+  return { ok: true, settings: await writeSettings(kvs, payload?.settings, context.accountId) };
 });
 
 async function panelPlan(payload, context, apply) {
@@ -287,7 +321,7 @@ async function panelPlan(payload, context, apply) {
   const existing = payload?.onlyExisting && apply === previewPlan ? await readPlanTasks(issue) : undefined;
   if (existing?.length === 0) return null;
   // Same check as the panel showed (usually a cache hit), re-run server-side so the plan comes from the graph.
-  const { description } = await issueTextWithGraph(issue, context?.cloudId, context?.siteUrl);
+  const { description } = await panelIssueText(issue, context, payload);
   refusePlanItem(issue);
   const result = await classifyForPlan(classify, buildRequest({ ...userInputs(payload), description }));
   return apply(issue, result, existing);
@@ -414,11 +448,12 @@ async function loadRegister(payload, context) {
       return panelFailure(error);
     }
   };
-  const [jira, confluence] = await Promise.all([
+  const [jira, confluence, gateSettings] = await Promise.all([
     settle('jira', () => listClassified(filter)),
     settle('confluence', () => listClassifiedPages({ riskLabel: filter.riskLabel })),
+    readSettings(kvs),
   ]);
-  return { ok: true, home, links, jira, confluence };
+  return { ok: true, home, links, jira, confluence, gateSettings };
 }
 
 uiResolver.define('confluenceCoverage', async ({ payload }) => {
@@ -459,6 +494,12 @@ uiResolver.define('createSampleData', async ({ payload }) => {
       return { verdict: result.verdict?.label ?? null };
     };
     return { ok: true, ...(await createSampleData(payload?.projectKey, { classifyAndSave })) };
+  } catch (error) { return panelFailure(error, 'save'); }
+});
+
+uiResolver.define('resetSampleData', async ({ payload }) => {
+  try {
+    return { ok: true, ...(await resetSampleData(payload?.projectKey, { confirmed: payload?.confirmed })) };
   } catch (error) { return panelFailure(error, 'save'); }
 });
 
@@ -512,17 +553,32 @@ export async function validateTransition(event) {
   try {
     const app = api.asApp();
     const read = async (path) => { const r = await app.requestJira(path, { headers: { Accept: 'application/json' } }); return r.status === 404 ? null : r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)); };
-    const [savedProp, issue, settings] = await Promise.all([
+    const [savedProp, issueRead, settings] = await Promise.all([
       read(route`/rest/api/3/issue/${key}/properties/${PROPERTY_KEY}`),
-      read(route`/rest/api/3/issue/${key}?fields=summary,description`),
+      read(route`/rest/api/3/issue/${key}?fields=summary,description,reporter`).then((value) => ({ value }), (error) => ({ error })),
       readSettings(kvs),
     ]);
     const saved = savedProp?.value ?? null;
-    if (!saved?.riskLabel) return { result: true };
-    const review = await readReview(key, reviewRequest(true));
+    if (!saved?.riskLabel || !settings.gateEnabled) return { result: true };
+    const rule = gatePolicyFor(settings, saved.riskLabel);
+    const needsTwo = rule.review && rule.reviewers === 2;
+    const issue = issueRead.value;
+    let independentReviews = [];
+    let review = null;
+    try {
+      if (rule.review && issueRead.error) throw issueRead.error;
+      if (needsTwo) independentReviews = await readIndependentReviews(issue?.id);
+      else if (rule.review) review = await readReview(key, reviewRequest(true));
+    } catch (error) {
+      if (!needsTwo && !rule.plan) throw error;
+      console.error('ActPath workflow gate could not read the required reviews', key, error?.message);
+      return { result: false, errorMessage: 'ActPath could not check the required reviews. Try the transition again.' };
+    }
     const currentHash = fingerprint(describe(issue?.fields?.summary ?? '', adfToText(issue?.fields?.description)));
-    const decision = gateDecision({ saved, review, currentHash, settings, issueKey: key });
-    if (decision.result && settings.gateEnabled && settings.requireCompliancePlan && saved.riskLabel === 'HIGH-RISK') {
+    const decision = gateDecision({
+      saved, review, currentHash, settings, independentReviews, reporterId: issue?.fields?.reporter?.accountId, issueKey: key,
+    });
+    if (decision.result && rule.plan) {
       return planGateDecision(key, saved, (path, init) => app.requestJira(path, init));
     }
     return decision;

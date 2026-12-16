@@ -35,8 +35,15 @@ export function ReviewBox({ refreshKey, invoke = bridgeInvoke }) {
     }
   };
 
-  const { status, review: record, problem, gated } = state;
+  const { status, review: record, problem, gated, progress } = state;
   const reviewed = status.state === 'reviewed';
+  const gatePreview = state.gatePreview?.result === false ? (
+    <Stack space="space.075">
+      <Text weight="medium">Review gate preview: Done would be blocked</Text>
+      <Text>{state.gatePreview.errorMessage}</Text>
+      <Text size="small">This is the review rule's result, not a workflow transition. Blocking Done in Jira requires the ActPath validator on that transition.</Text>
+    </Stack>
+  ) : null;
   const button = (
     <Box>
       <Button appearance={gated ? 'primary' : 'default'} isDisabled={busy || Boolean(problem)} onClick={review}>
@@ -47,17 +54,18 @@ export function ReviewBox({ refreshKey, invoke = bridgeInvoke }) {
 
   if (reviewed) {
     return (
-      <SectionMessage appearance="success" title="Reviewed by a person" testId="actpath-review">
+      <SectionMessage appearance="success" title={progress ? 'Independent reviews complete' : 'Reviewed by a person'} testId="actpath-review">
         <Stack space="space.075">
           <Inline space="space.075" alignBlock="center" shouldWrap>
-            <User accountId={record.reviewer} />
-            <Text>{`on ${formatDate(record.reviewedAt) ?? record.reviewedAt}`}</Text>
+            {progress ? progress.reviewers.map((reviewer) => <User key={reviewer} accountId={reviewer} />) : <User accountId={record.reviewer} />}
+            {progress ? null : <Text>{`on ${formatDate(record.reviewedAt) ?? record.reviewedAt}`}</Text>}
           </Inline>
           <Text size="small" color="color.text.subtle">
             {record.independent
               ? 'Independent review: the reviewer neither reported this work item nor saved the result.'
               : 'Self-review: allowed by this site’s ActPath settings, without separation of duties.'}
           </Text>
+          {gatePreview}
         </Stack>
       </SectionMessage>
     );
@@ -69,10 +77,13 @@ export function ReviewBox({ refreshKey, invoke = bridgeInvoke }) {
       <Stack space="space.100">
         {status.state === 'stale' ? <Text>{status.reason}</Text> : null}
         <Text>
-          {gated
+          {progress
+            ? `${progress.reviewers.length} of ${progress.required} independent reviews recorded.`
+            : gated
             ? 'This result is a screening. Someone who did not report this work item checks it against the cited articles; until then, a workflow with the ActPath gate keeps it from moving on.'
             : 'Record that a person checked this result against the cited articles.'}
         </Text>
+        {gatePreview}
         {problem ? <Text color="color.text.subtle">{problem.message}</Text> : null}
         {error ? <Text color="color.text.danger">{error}</Text> : null}
         {button}

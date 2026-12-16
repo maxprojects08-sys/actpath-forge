@@ -28,6 +28,10 @@ const route = (strings, ...values) => strings.reduce((out, s, i) => out + s + (i
 
 async function requestJira(path) {
   state.calls.push(`jira ${path.split('?')[0]}`);
+  if (state.demo && path.startsWith('/rest/api/3/issue/PLAT-33511?fields=summary')) {
+    return reply(200, { key: demo.story.key, id: '33511', fields: { summary: demo.story.summary, description: adf(demo.story.description), labels: [], project: { key: 'PLAT' }, parent: { key: demo.epic.key } } });
+  }
+  if (state.demo && path.startsWith('/rest/api/3/issue/PLAT-33511?fields=security')) return reply(200, { id: '33511', key: demo.story.key, fields: { security: null } });
   if (path.startsWith('/rest/api/3/issue/PLAT-11?fields=summary')) {
     return reply(200, { key: 'PLAT-11', fields: { summary: 'Train the scoring model', description: adf('Train the scoring model for the ranking service.'), labels: [], project: { key: 'PLAT' } } });
   }
@@ -69,6 +73,8 @@ mock.module('@forge/api', {
       const body = init?.body ? JSON.parse(init.body) : undefined;
       if (url.endsWith('/api/forge/classify')) {
         state.classifyBodies.push(body);
+        if (state.realBackend) return fetch(String(url).replace('https://actpath-forge-api.vercel.app', process.env.ACTPATH_LIVE_URL), init);
+        if (state.roleQuestion && !body.role) return reply(200, { ...classified, status: 'needs_input', verdict: null, duties: [], question: { id: 'role', question: 'Do you build it?', options: [] } });
         const hasContext = /Context from Teamwork Graph/.test(body.description);
         return reply(200, hasContext ? classified : { ...classified, status: 'needs_input', verdict: null, duties: [], question: { id: 'role', question: 'Do you build it?', options: [] } });
       }
@@ -285,4 +291,110 @@ test('the main panel check and its save use the Teamwork Graph context, so the h
   assert.equal(alone.ok, true);
   assert.equal(alone.graph.used, 0);
   assert.doesNotMatch(state.classifyBodies.at(-1).description, /Context from Teamwork Graph/);
+});
+
+const demo = JSON.parse((await import('node:fs')).readFileSync(new URL('./fixtures/twg-demo-context.json', import.meta.url), 'utf8'));
+const { panelIssueText } = await import('../src/twg/panel-context.js');
+
+test('snapshot rejects cross-user/site/issue, edited or expired context without another graph read', async () => {
+  const who = { accountId: 'account-a', cloudId: CLOUD, siteUrl: SITE };
+  const issue = { key: demo.story.key, text: demo.story.description, parentKey: demo.epic.key, id: '33511' };
+  const enriched = { description: 'Exact linked text', graphContext: { sources: [], used: [], summary: 'none' } };
+  let reads = 0;
+  let clock = 0;
+  let ttl;
+  const options = {
+    gather: async () => { reads++; return enriched; },
+    now: () => clock,
+    store: { get: async (k) => state.kv[k], set: async (k, v, opts) => { state.kv[k] = v; ttl = opts.ttl; } },
+  };
+  const first = await panelIssueText(issue, who, {}, options);
+  assert.equal(ttl.value, 10);
+  assert.equal(ttl.unit, 'MINUTES');
+  const payload = { graphSnapshot: first.graphSnapshot };
+  assert.deepEqual(await panelIssueText(issue, who, payload, options), first);
+  for (const [changedIssue, changedOwner] of [
+    [issue, { ...who, accountId: 'account-b' }],
+    [issue, { ...who, cloudId: 'another-site' }],
+    [{ ...issue, key: 'PLAT-33512' }, who],
+    [{ ...issue, text: 'edited' }, who],
+    [{ ...issue, parentKey: 'PLAT-33509' }, who],
+  ]) {
+    await assert.rejects(panelIssueText(changedIssue, changedOwner, payload, options), { code: 'context_expired' });
+  }
+  await assert.rejects(panelIssueText(issue, who, { graphSnapshot: 'forged' }, options), { code: 'context_expired' });
+  clock = 10 * 60_000;
+  await assert.rejects(panelIssueText(issue, who, payload, options), { code: 'context_expired' });
+  assert.equal(reads, 1);
+});
+
+test('a fresh check keeps retrieved linked text if snapshot storage fails; an existing unavailable token requires recheck', async () => {
+  const who = { accountId: 'account-a', cloudId: CLOUD, siteUrl: SITE };
+  const issue = { key: demo.story.key, text: demo.story.description, parentKey: demo.epic.key, id: '33511' };
+  const enriched = { description: 'Exact linked text despite storage failure', graphContext: { sources: [], used: [], summary: 'none' } };
+  let reads = 0;
+  let writes = 0;
+  const options = {
+    gather: async () => { reads++; return enriched; },
+    store: {
+      get: async () => { throw new Error('Storage unavailable'); },
+      set: async () => { writes++; throw new Error('Storage unavailable'); },
+    },
+  };
+  const fresh = await panelIssueText(issue, who, {}, options);
+  assert.deepEqual(fresh, enriched);
+  assert.equal(fresh.graphSnapshot, undefined);
+  assert.equal(reads, 1);
+  assert.equal(writes, 1);
+  await assert.rejects(panelIssueText(issue, who, { graphSnapshot: '00000000-0000-0000-0000-000000000000' }, options),
+    { code: 'context_expired', status: 409 });
+  assert.equal(reads, 1, 'never silently replace existing context');
+  assert.equal(writes, 1);
+});
+
+test('demo role answer reuses exact graph text when the epic and page drop on the next read', async () => {
+  const original = process.env.TWG_QUERY_KEY_LINKED_PAGES;
+  process.env.TWG_QUERY_KEY_LINKED_PAGES = 'fixture-query-key';
+  try {
+    state.demo = true;
+    state.realBackend = Boolean(process.env.ACTPATH_LIVE_URL);
+    state.roleQuestion = true;
+    state.graph = {
+      jiraWorkItemHierarchy: edges({ __typename: 'JiraWorkItem', key: demo.epic.key, summary: demo.epic.summary, description: demo.epic.roleUnspecifiedDescription }),
+      jiraWorkItemComments: edges({ __typename: 'JiraWorkItemComment', id: 'c1', content: demo.comment }),
+      jiraWorkItemGoals: edges(),
+      jiraWorkItemDevelopmentArtifacts: edges(),
+      customQuery: { edges: [{ node: { columns: [{ value: { __typename: 'CypherQueryResultNode', data: { __typename: 'ConfluencePage', id: demo.page.id, title: demo.page.title } } }] } }] },
+    };
+    const context = { cloudId: CLOUD, siteUrl: SITE, accountId: 'fixture-user', extension: { issue: { key: demo.story.key } } };
+    const first = await core.resolver.classifyIssue({ payload: {}, context });
+    assert.equal(first.ok, true);
+    assert.equal(first.result.status, 'needs_input');
+    assert.equal(first.result.question.id, 'role');
+    assert.ok(first.graph.snapshot);
+    const initialRequest = state.classifyBodies.at(-1);
+    assert.match(initialRequest.description, /Hiring assistant.*ranks job applicants/);
+    assert.match(initialRequest.description, /Candidate ranking model spec/);
+    const graphReads = state.calls.filter((c) => c.startsWith('twg')).length;
+
+    state.graph.jiraWorkItemHierarchy = { http: 503 };
+    state.graph.customQuery = { http: 503 };
+    const answer = await core.resolver.classifyIssue({ payload: { role: 'provider', graphSnapshot: first.graph.snapshot }, context });
+    assert.equal(answer.ok, true);
+    assert.equal(answer.result.verdict.label, 'HIGH-RISK');
+    assert.equal(answer.result.system.role, 'provider');
+    assert.deepEqual(answer.graph, first.graph);
+    assert.deepEqual(state.classifyBodies.at(-1), { ...initialRequest, role: 'provider' });
+    assert.equal(state.calls.filter((c) => c.startsWith('twg')).length, graphReads, 'role answer makes no graph requests');
+
+    // Explicit recheck does read the graph; show the two failed sources instead of silently claiming full context.
+    const recheck = await core.resolver.classifyIssue({ payload: { role: 'provider', fresh: true }, context });
+    assert.equal(recheck.ok, true);
+    assert.notEqual(recheck.graph.snapshot, first.graph.snapshot);
+    assert.deepEqual(recheck.graph.context.sources.filter((s) => s.status === 'error').map((s) => s.id), ['relatedWorkItems', 'linkedConfluencePages']);
+    assert.ok(state.calls.filter((c) => c.startsWith('twg')).length > graphReads);
+  } finally {
+    if (original === undefined) delete process.env.TWG_QUERY_KEY_LINKED_PAGES;
+    else process.env.TWG_QUERY_KEY_LINKED_PAGES = original;
+  }
 });

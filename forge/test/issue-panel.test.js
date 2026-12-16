@@ -20,7 +20,7 @@ test('the Jira panel answers the question, saves with the same answers and confi
     if (key === 'graphContext') return { status: 'ok', summary: 'x', used: [{ id: 'comments', label: 'Comments', count: 1, refs: ['10001'] }, { id: 'linkedConfluencePages', label: 'Linked Confluence pages', count: 1, refs: ['Candidate ranking model spec'] }], sources: [] };
     if (key === 'publishFinding') return { status: 'ok', summary: 'x', publication: { published: false, reason: 'not_connected', connections: 0 } };
     if (key === 'saveIssue') return { ok: true, saved: { issueKey: 'AI-1', label: 'aiact-high-risk', commentId: '10', property: { riskLabel: 'HIGH-RISK' } }, result };
-    return { ok: true, issueKey: 'AI-1', result: payload.role ? result : fixture('needs-input-role') };
+    return { ok: true, issueKey: 'AI-1', graph: { snapshot: 'demo-snapshot', used: 1, context: { status: 'ok', sources: [], used: [] } }, result: payload.role ? result : fixture('needs-input-role') };
   };
   let r;
   await act(async () => { r = TestRenderer.create(React.createElement(IssuePanel)); });
@@ -30,7 +30,9 @@ test('the Jira panel answers the question, saves with the same answers and confi
   await act(async () => { await deployer.props.onClick(); });
   const save = r.root.findAll((n) => n.type === 'Button' && textOf(n.children) === 'Save to work item')[0];
   await act(async () => { await save.props.onClick(); });
-  assert.deepEqual(calls.find((c) => c.key === 'saveIssue').payload, { role: 'deployer' });
+  assert.deepEqual(calls.filter((c) => c.key === 'classifyIssue').at(-1).payload, { role: 'deployer', graphSnapshot: 'demo-snapshot' });
+  assert.deepEqual(calls.find((c) => c.key === 'saveIssue').payload, { role: 'deployer', graphSnapshot: 'demo-snapshot' });
+  assert.ok(calls.every((c) => c.key !== 'graphContext'), 'no independent graph read');
   assert.match(text(), /Saved on this work item/);
   assert.match(text(), /aiact-high-risk, and a comment lists the duties and articles/);
   assert.match(text(), /aiActRisk = "HIGH-RISK"/);
@@ -98,4 +100,27 @@ test('the Jira panel previews the compliance plan and creates only the missing s
   await act(async () => { await button('Create 1 sub-task').props.onClick(); });
   assert.match(text(), /1 sub-task created/);
   assert.match(text(), /AI-51\. Each one is due on the date its duty starts/);
+});
+
+test('the first-visit tour never hides the real classification or its actions', async () => {
+  globalThis.__invoke = async (key) => {
+    if (key === 'tourState') return { ok: true, dismissed: false, step: 0 };
+    if (key === 'dismissTour' || key === 'warmUp' || key === 'issueState') return { ok: true };
+    if (key === 'graphContext') return { status: 'ok', used: [], sources: [] };
+    return { ok: true, result: fixture('classified-high-risk') };
+  };
+  let r;
+  await act(async () => { r = TestRenderer.create(React.createElement(IssuePanel)); });
+  const text = () => textOf(r.toJSON());
+  assert.match(text(), /Guided tour · 1 of 5/);
+  assert.match(text(), /High-risk/);
+  const buttons = () => r.root.findAll((n) => n.type === 'Button').map((n) => textOf(n.children));
+  assert.ok(buttons().includes('Save to work item'));
+  assert.ok(buttons().includes('Plan the duties as sub-tasks'));
+  const dismiss = r.root.findAll((n) => n.type === 'Button' && textOf(n.children) === 'Dismiss')[0];
+  await act(async () => { await dismiss.props.onClick(); });
+  assert.doesNotMatch(text(), /Guided tour ·/);
+  assert.match(text(), /High-risk/);
+  assert.ok(buttons().includes('Save to work item'));
+  await act(async () => r.unmount());
 });

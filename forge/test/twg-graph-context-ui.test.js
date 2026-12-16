@@ -79,11 +79,15 @@ test('publishes with the current answers, then can withdraw', async () => {
 test('explains a missing connector and other refusals', async () => {
   const notConnected = await render({ graphContext: CONTEXT, publishFinding: { status: 'ok', publication: { published: false, reason: 'not_connected' } } });
   await notConnected.click('Publish to Teamwork Graph');
-  assert.match(notConnected.text(), /An admin has not connected the ActPath findings connector/);
+  assert.match(notConnected.text(), /An org admin has not connected the ActPath findings connector/);
 
-  const refused = await render({ graphContext: CONTEXT, publishFinding: { status: 'error', error: 'Only a project admin can publish or withdraw this work item\'s finding in Teamwork Graph.' } });
+  const refused = await render({ graphContext: CONTEXT, publishFinding: { status: 'error', code: 'graph_project_admin_required', error: 'Only a project admin can publish or withdraw this work item\'s finding in Teamwork Graph.' } });
   await refused.click('Publish to Teamwork Graph');
-  assert.match(refused.text(), /Only a project admin/);
+  assert.match(refused.text(), /A project admin can publish/);
+  assert.match(refused.text(), /You can still use the check/);
+  const contextual = await render({ graphContext: CONTEXT, publishFinding: { status: 'ok', publication: { published: false, reason: 'not_connected' } } }, { inCheck: true });
+  await contextual.click('Publish to Teamwork Graph');
+  assert.match(contextual.text(), /The check above already used Teamwork Graph context/);
 });
 
 test('hides the publish button when the panel has no result to publish', async () => {
@@ -120,4 +124,19 @@ test('when the main check already used the context, it says so and offers no sec
   assert.match(text(), /already includes this context/);
   assert.doesNotMatch(text(), /Check again with this context/);
   assert.match(text(), /Publish to Teamwork Graph/);
+});
+
+
+test('partial graph shows the actual response count and offers a fresh main check', async () => {
+  let rechecked = 0;
+  const { click, text, calls } = await render({}, {
+    initial: { status: 'ok', summary: 'Used 1 related work item from Teamwork Graph.', used: [{ id: 'relatedWorkItems' }],
+      sources: [{ id: 'relatedWorkItems', label: 'Related work items', status: 'ok' }, { id: 'linkedConfluencePages', label: 'Linked Confluence pages', status: 'error' }] },
+    canPublish: false, inCheck: true, onRecheck: () => { rechecked++; },
+  });
+  assert.match(text(), /1 of 2 sources answered fully/);
+  assert.match(text(), /Linked Confluence pages: not available/);
+  await click('Check again for context');
+  assert.equal(rechecked, 1);
+  assert.deepEqual(calls, []);
 });
