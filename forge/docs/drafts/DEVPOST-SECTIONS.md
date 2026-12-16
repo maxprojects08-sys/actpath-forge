@@ -33,9 +33,12 @@ small mid-cap enterprises. [Penalty wording](../../src/legal/penalties.js)
 Article 50 starts on 2 August 2026. The Digital Omnibus moves Annex III duties to 2 December 2027 and Annex I
 product duties to 2 August 2028. [Legal graph](../../../data/ai_act.json)
 
-Measured results include 388/388 Commission examples with confirmed facts, 224/388 from free text, 95/120 in
-the first sealed intake pass, 89/89 legal audit cases, 25/25 attacks and 38/38 agent conversations.
-[Measured results](../../src/legal/measured.json)
+The structured check matched the Commission's risk level in 388/388 examples when given the facts stated in the
+guidance. The out-of-scope Annex III profiles had no trigger by construction. The free-text check matched
+224/388 levels in the sealed run and 223/388 on the 15 December rerun. ActPath asked a deciding question first
+in 186/388 cases in the sealed run. [Commission report](../../../evaluations/commission_blind_all.md)
+
+The measured snapshot at `b8caf2b` had 3,909 passing tests. [Observed test counts](../../../evaluations/TEST_COUNT.md)
 
 ## What ActPath does in a compliance workflow
 
