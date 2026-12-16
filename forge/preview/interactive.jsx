@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Heading, Stack } from '@forge/react';
+import { GuidedTour } from '../src/frontend/components/GuidedTour.jsx';
 import { ReviewBox } from '../src/frontend/components/ReviewBox.jsx';
+import { IncidentClock } from '../src/frontend/components/IncidentClock.jsx';
 import { CompliancePlan } from '../src/frontend/components/CompliancePlan.jsx';
 import { DossierButton } from '../src/frontend/components/DossierButton.jsx';
 import { FriaButton } from '../src/frontend/components/FriaButton.jsx';
@@ -16,6 +18,7 @@ const ok = (fields) => async () => ({ ok: true, ...fields });
 const review = (status, fields = {}) => (
   <ReviewBox invoke={ok({ status, gated: true, ...fields })} />
 );
+const incidentSaved = { riskLabel: 'HIGH-RISK', role: 'provider' };
 const readiness = {
   fixCount: 1,
   rows: [
@@ -36,6 +39,7 @@ function GraphPartialPreview() {
   }} onRecheck={() => setComplete(true)} />;
 }
 const screens = {
+  'guided-tour': <GuidedTour invoke={ok({ dismissed: false, step: 0 })} />,
   'graph-partial': <GraphPartialPreview />,
   stale: review({ state: 'stale', reason: 'The work item changed after the review.' }),
   reviewed: review({ state: 'reviewed' }, { review: { reviewer: 'demo', reviewedAt: '2026-12-14', independent: true } }),
@@ -47,6 +51,11 @@ const screens = {
   'decision-log-broken': <DecisionLog invoke={ok({ status: 'broken', findings: ['An entry differs from its stored hash.'] })} />,
   settings: <SettingsView settings={{ gateEnabled: true, requireIndependentReviewer: true, requireCompliancePlan: true }} onSave={ok({})} />,
   'setup-check': <SettingsView settings={{ gateEnabled: true, requireIndependentReviewer: true, requireCompliancePlan: true }} onSave={ok({})} checkSetup={ok(readiness)} />,
+  'incident-clock': <IncidentClock saved={incidentSaved} invoke={ok({ today: '2026-12-16', appliesFrom: '2027-12-02', reports: [
+    { key: 'PLAT-33550', dueDate: '2026-12-25', practice: true, done: false },
+    { key: 'PLAT-33551', dueDate: '2026-12-15', practice: true, done: false },
+    { key: 'PLAT-33552', dueDate: '2026-12-14', practice: true, done: true },
+  ] })} />,
   'jira-coverage': <JiraCoverage invoke={ok({
     issues: [{ key: 'AI-12', summary: 'Review the customer-support chatbot', url: '/browse/AI-12' }],
     hasMore: true, remainingEstimate: 12, searchUrl: '/issues/', terms: ['AI', 'chatbot', 'KI', 'IA'],

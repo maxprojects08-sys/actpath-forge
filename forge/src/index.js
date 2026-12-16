@@ -1,19 +1,25 @@
 // Forge entry points: the UI resolver for the Jira and Confluence panels, and one handler per Rovo/MCP action.
 import * as resolverModule from '@forge/resolver';
 import { ActPathError, ERROR_CODES, userInputs, buildRequest, classify, forAgent, warmUp } from './actpath.js';
+import { surfaceError } from './frontend/components/model.js';
 import { asUserJira, listClassified, readIssue, readSavedResult, saveResult, writeSavedResult } from './jira.js';
 import { panelClassifyWithGraph, panelGraphContext, panelPublishFinding, panelWithdrawFinding } from './twg/index.js';
 import { graphForPanel, panelIssueText } from './twg/panel-context.js';
 import { readPage } from './confluence.js';
+import { incidentState, incidentSubmit } from './incident.js';
 import { mentionsAiSystem, saysNoAi, screeningNotices } from './screening.js';
 import { bylineProperties, listClassifiedPages, readSavedPageResult, savePageResult } from './confluenceSave.js';
-import { createSampleData, sampleProjects } from './sample.js';
+import { createSampleData, resetSampleData, sampleProjects } from './sample.js';
+import { dismissTour, restartTour, saveTourStep, tourState } from './tour.js';
 import { DOSSIER_PREFIX, buildDossier } from './dossier/build.js';
 import { publishDossier } from './dossier/publish.js';
 import { createFria, readFriaSourcePage, refuseFriaPage } from './fria/publish.js';
+import { registrationDuties, savedRegistrationEligible } from './registration/eligibility.js';
+import { isRegistrationPage, publishRegistration, refuseRegistrationPage } from './registration/publish.js';
 import { makeCompareWhatIf } from './rovo/whatif.js';
 import { makeExportChecklist } from './rovo/checklist.js';
 import { listPortfolio } from './rovo/portfolio.js';
+import { prepareAuditBinder, serveAuditBinder } from './binder/export.js';
 import { classifyForPlan, createPlan, previewPlan, readPlanTasks, refusePlanItem, updatePlanDates } from './plan.js';
 import { freshnessFor } from './freshness.js';
 import { confluenceCoverage } from './confluenceCoverage.js';
@@ -21,7 +27,7 @@ import { setupCheck } from './setupCheck.js';
 import { jiraCoverage } from './jiraCoverage.js';
 import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
-import { REVIEW_PROPERTY, currentIndependentReviews, gateDecision, readReview, readSettings, reviewProblem, reviewRecord, reviewStatus, writeReview, writeSettings } from './review.js';
+import { REVIEW_PROPERTY, currentIndependentReviews, gateDecision, readReview, readSettings, readSettingsState, reviewProblem, reviewRecord, reviewStatus, writeReview, writeSettings } from './review.js';
 import { planGateDecision } from './gatePlan.js';
 import { gatePolicyFor } from './gatePolicy.js';
 import { readIndependentReviews, writeIndependentReview } from './independentReviews.js';
@@ -35,9 +41,10 @@ import { evidenceRows, exportFilename, exportUrl, serveExport, stashExport, toCs
 function failure(error) {
   const known = error instanceof ActPathError;
   if (!known) console.error('ActPath action failed', error);
+  const message = known ? error.message : 'ActPath could not complete this request. Try again.';
   return {
     status: 'error',
-    error: known ? error.message : 'Something went wrong while checking this against the EU AI Act. Try again in a moment.',
+    error: surfaceError({ error: message, code: known ? error.code : undefined }).message,
   };
 }
 
@@ -46,7 +53,8 @@ function panelFailure(error, action = 'check') {
   // The user has not granted the app access yet: let the error through, so Atlassian shows its "Allow access" prompt.
   if (needsConsent(error)) throw error;
   const code = error instanceof ActPathError ? error.code : 'unknown';
-  const out = { ok: false, ...failure(error), code, retryable: code !== 'fria_page' && (ERROR_CODES[code]?.retryable ?? true) };
+  const nonRetryable = ['fria_page', 'incident_item', 'registration_page', 'registration_disabled'];
+  const out = { ok: false, ...failure(error), code, retryable: !nonRetryable.includes(code) && (ERROR_CODES[code]?.retryable ?? true) };
   if (code === 'unknown' && action === 'save') out.error = 'Something went wrong while saving the result. Nothing may have been saved. Try again in a moment.';
   return out;
 }
@@ -97,7 +105,7 @@ export async function classifyConfluencePage(payload) {
   try {
     const id = pageIdFrom(payload);
     if (!id) throw new ActPathError('Which page? Give a page ID, or open the page first.', 400);
-    const page = await readFriaSourcePage(id);
+    const page = await readRegistrationSafePage(id, readFriaSourcePage);
     const request = buildRequest({ ...userInputs(payload), description: page.text });
     return forAgent(await classify(request), { kind: 'confluence', pageId: page.id, title: page.title }, request);
   } catch (error) { return failure(error); }
@@ -130,7 +138,7 @@ export async function listClassifiedIssues(payload) {
   } catch (error) { return failure(error); }
 }
 
-const runWhatIf = makeCompareWhatIf({ classify, readIssue, readPage: readFriaSourcePage });
+const runWhatIf = makeCompareWhatIf({ classify, readIssue, readPage: (id) => readRegistrationSafePage(id, readFriaSourcePage) });
 
 export async function compareWhatIf(payload) {
   try {
@@ -138,7 +146,7 @@ export async function compareWhatIf(payload) {
   } catch (error) { return failure(error); }
 }
 
-const runExportChecklist = makeExportChecklist({ classify, readIssue, readPage: readFriaSourcePage });
+const runExportChecklist = makeExportChecklist({ classify, readIssue, readPage: (id) => readRegistrationSafePage(id, readFriaSourcePage) });
 
 export async function exportObligationsChecklist(payload) {
   try {
@@ -182,6 +190,12 @@ const Resolver = /** @type {any} */ (resolverModule).default?.default ?? /** @ty
 const uiResolver = new Resolver();
 
 uiResolver.define('warmUp', async () => ({ ok: await warmUp() }));
+uiResolver.define('incidentState', async (req) => { try { return await incidentState(req); } catch (error) { return panelFailure(error); } });
+uiResolver.define('incidentSubmit', async (req) => { try { return await incidentSubmit(req); } catch (error) { return panelFailure(error, 'save'); } });
+uiResolver.define('tourState', async ({ context }) => tourState(context?.accountId));
+uiResolver.define('dismissTour', async ({ context }) => dismissTour(context?.accountId));
+uiResolver.define('restartTour', async ({ context }) => restartTour(context?.accountId));
+uiResolver.define('saveTourStep', async ({ context, payload }) => saveTourStep(context?.accountId, payload?.step));
 
 uiResolver.define('issueState', async ({ context }) => {
   try {
@@ -253,10 +267,11 @@ async function reviewView(key, accountId) {
       problem = { code: 'already_reviewed', message: 'Your independent review is recorded. Another person must review this result.' };
     }
   }
+  const gatePreview = gateDecision({ saved, review, currentHash, settings, independentReviews: records, reporterId: issue.reporterId, issueKey: key });
   const progress = needsTwo ? { reviewers: approvals.map(({ reviewer }) => reviewer), required: 2 } : null;
   return {
     issue, saved, settings, currentHash, needsTwo, records,
-    view: { status, review: needsTwo ? approvals.at(-1) ?? null : review, settings, problem, gated: settings.gateEnabled && rule.review, progress },
+    view: { status, review: needsTwo ? approvals.at(-1) ?? null : review, settings, problem, gatePreview, gated: settings.gateEnabled && rule.review, progress },
   };
 }
 
@@ -288,7 +303,10 @@ uiResolver.define('markReviewed', async ({ payload, context }) => {
   } catch (error) { return panelFailure(error, 'save'); }
 });
 
-uiResolver.define('getSettings', async () => ({ ok: true, settings: await readSettings(kvs) }));
+uiResolver.define('getSettings', async ({ context }) => {
+  if (context?.moduleKey !== 'actpath-settings') return { ok: false, code: 'forbidden', retryable: false };
+  try { return { ok: true, ...(await readSettingsState(kvs)) }; } catch (error) { return panelFailure(error); }
+});
 
 uiResolver.define('setupCheck', async ({ context }) => ({
   ok: true, ...await setupCheck({ accountId: context?.accountId }),
@@ -329,11 +347,13 @@ uiResolver.define('classifyPage', async ({ payload, context }) => {
   try {
     const id = context?.extension?.content?.id;
     if (!id) throw new ActPathError('Open a page to check it.', 400);
-    const page = await readPage(id);
+    const page = await readRegistrationSafePage(id);
     notDossier(page);
     const notices = screenForPanel('page', page.body, page.text, payload);
     const request = buildRequest({ ...userInputs(payload), description: page.text });
-    return { ok: true, pageId: page.id, title: page.title, request, notices, result: await classify(request, { fresh: payload?.fresh === true }) };
+    const [result, settings] = await Promise.all([classify(request, { fresh: payload?.fresh === true }), readSettings(kvs)]);
+    const view = { ok: true, pageId: page.id, title: page.title, request, notices, result };
+    return settings.registrationDraftEnabled ? { ...view, registrationDraft: registrationDuties(result).length > 0 } : view;
   } catch (error) { return panelFailure(error); }
 });
 
@@ -341,9 +361,12 @@ uiResolver.define('pageState', async ({ context }) => {
   try {
     const id = context?.extension?.content?.id;
     if (!id) throw new ActPathError('Open a page to check it.', 400);
-    const saved = await readSavedPageResult(id);
+    const [saved, settings] = await Promise.all([readSavedPageResult(id), readSettings(kvs)]);
     const freshness = saved?.textHash ? freshnessFor(saved, (await readPage(id)).text) : null;
-    return { ok: true, pageId: String(id), saved, freshness };
+    const view = { ok: true, pageId: String(id), saved, freshness };
+    if (!settings.registrationDraftEnabled) return view;
+    const eligible = savedRegistrationEligible(saved) && !(freshness?.stale ?? saved?.stale);
+    return { ...view, registrationDraft: eligible };
   } catch (error) { return panelFailure(error); }
 });
 
@@ -351,13 +374,13 @@ uiResolver.define('savePage', async ({ payload, context }) => {
   try {
     const id = context?.extension?.content?.id;
     if (!id) throw new ActPathError('Open a page to save the result.', 400);
-    const page = await readPage(id);
+    const page = await readRegistrationSafePage(id);
     notDossier(page);
     // Re-run the classification server-side (usually a cache hit from the check just shown), so what is saved comes
     // from the graph, not from what the browser sent.
     const request = buildRequest({ ...userInputs(payload), description: page.text });
-    const result = await classify(request);
-    const saved = await savePageResult(page, result, request);
+    const [result, settings] = await Promise.all([classify(request), readSettings(kvs)]);
+    const saved = await savePageResult(page, result, request, undefined, settings.registrationDraftEnabled);
     return { ok: true, saved, result };
   } catch (error) { return panelFailure(error, 'save'); }
 });
@@ -370,9 +393,29 @@ function notDossier(page) {
   }
 }
 
+async function readRegistrationSafePage(id, reader = readPage) {
+  const page = await reader(id);
+  if (isRegistrationPage(page) && (await readSettings(kvs)).registrationDraftEnabled) refuseRegistrationPage(page);
+  return page;
+}
+
 uiResolver.define('createFria', async ({ context }) => {
-  try { return { ok: true, ...await createFria(context?.extension?.content?.id) }; }
+  try { return { ok: true, ...await createFria(context?.extension?.content?.id, (id) => readRegistrationSafePage(id, readFriaSourcePage)) }; }
   catch (error) { return panelFailure(error, 'save'); }
+});
+
+uiResolver.define('createRegistrationDraft', async ({ payload, context }) => {
+  try {
+    if (!(await readSettings(kvs)).registrationDraftEnabled) {
+      throw new ActPathError('Ask a Jira admin to enable EU database registration drafts in ActPath settings.', 403, 'registration_disabled');
+    }
+    const id = context?.extension?.content?.id;
+    if (!id) throw new ActPathError('Open the source Confluence page to create its registration draft.', 400);
+    const page = await readPage(id);
+    refuseRegistrationPage(page);
+    notDossier(page);
+    return { ok: true, ...await publishRegistration(page, payload?.fromSaved === true ? null : userInputs(payload)) };
+  } catch (error) { return panelFailure(error, 'save'); }
 });
 
 // System dossier: an Annex IV-style technical documentation draft as a child page of the open page.
@@ -380,7 +423,7 @@ uiResolver.define('createDossier', async ({ payload, context }) => {
   try {
     const id = context?.extension?.content?.id;
     if (!id) throw new ActPathError('Open a page to create its dossier.', 400);
-    const page = await readPage(id);
+    const page = await readRegistrationSafePage(id);
     notDossier(page);
     const request = buildRequest({ ...userInputs(payload), description: page.text });
     const result = await classify(request);
@@ -457,6 +500,12 @@ uiResolver.define('registerList', async ({ payload, context }) => loadRegister(p
 // through a web trigger link that works for a few minutes.
 uiResolver.define('exportEvidence', async ({ payload, context }) => {
   try {
+    if (payload?.format === 'pdf') {
+      if (!(await readSettings(kvs)).auditBinderEnabled) {
+        throw new ActPathError('Ask a Jira admin to enable audit binder export in ActPath settings.', 403);
+      }
+      return { ok: true, ...await prepareAuditBinder(payload, { siteUrl: context?.siteUrl }) };
+    }
     const register = await loadRegister(payload, context);
     const rows = await evidenceRows(register, { siteUrl: context?.siteUrl });
     if (!rows.length) throw new ActPathError('There is nothing to export yet: no AI system in this list has a saved result.', 400, 'empty_input');
@@ -481,6 +530,12 @@ uiResolver.define('createSampleData', async ({ payload }) => {
       return { verdict: result.verdict?.label ?? null };
     };
     return { ok: true, ...(await createSampleData(payload?.projectKey, { classifyAndSave })) };
+  } catch (error) { return panelFailure(error, 'save'); }
+});
+
+uiResolver.define('resetSampleData', async ({ payload }) => {
+  try {
+    return { ok: true, ...(await resetSampleData(payload?.projectKey, { confirmed: payload?.confirmed })) };
   } catch (error) { return panelFailure(error, 'save'); }
 });
 
@@ -520,6 +575,7 @@ export const resolver = uiResolver.getDefinitions();
 
 /** Web trigger that serves an evidence export by its token. */
 export async function evidenceDownload(request) {
+  if (request?.queryParameters?.format?.[0] === 'pdf') return serveAuditBinder(request);
   return serveExport(request);
 }
 

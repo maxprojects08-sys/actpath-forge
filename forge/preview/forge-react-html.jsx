@@ -90,13 +90,25 @@ export const DynamicTable = ({ caption, head, rows }) => (
 export default { render: () => {} };
 export const Label = ({ children, labelFor }) => <label htmlFor={labelFor} style={{ fontSize: 12, fontWeight: 653, color: '#505258' }}>{children}</label>;
 export const Textfield = ({ id, placeholder, value }) => <input id={id} placeholder={placeholder} defaultValue={value} style={{ width: 320, padding: '6px 8px', border: '1px solid #8C8F97', borderRadius: 3, fontSize: 14 }} />;
-export const Select = ({ inputId, value, options }) => (
-  <select id={inputId} defaultValue={value?.value} style={{ width: 320, padding: '6px 8px', border: '1px solid #8C8F97', borderRadius: 3, fontSize: 14 }}>
+export const Select = ({ inputId, value, options, onChange, isDisabled }) => (
+  <select id={inputId} value={value?.value} disabled={isDisabled} onChange={(event) => onChange?.(options?.find((o) => o.value === event.target.value))} style={{ width: 320, padding: '6px 8px', border: '1px solid #8C8F97', borderRadius: 3, fontSize: 14 }}>
     {(options ?? []).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
   </select>
 );
 export const User = ({ accountId }) => <span style={{ fontWeight: 653 }}>{accountId ? 'User' : 'Unknown user'}</span>;
 export const Toggle = ({ id, isChecked, label, onChange }) => <input id={id} type="checkbox" checked={isChecked} aria-label={label} onChange={onChange} />;
 
-export const DatePicker = ({ id, name, onChange }) =>
-  <input id={id} name={name} type="date" onChange={(event) => onChange?.(event.target.value)} />;
+export const DatePicker = ({ id, name, value, maxDate, isDisabled, onChange }) =>
+  <input id={id} name={name} type="date" value={value} max={maxDate} disabled={isDisabled} onChange={(event) => onChange?.(event.target.value)} />;
+
+// Native UI Kit LinkButton has a button-sized target, while still navigating as an anchor.
+export const LinkButton = ({ href, target, children }) => (
+  <a href={href} target={target} rel={target === '_blank' ? 'noopener noreferrer' : undefined}
+    style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box',
+      minHeight: 32, minWidth: 32, padding: '6px 12px', borderRadius: 3, background: '#0515240F',
+      color: '#292A2E', fontSize: 14, fontWeight: 500, textDecoration: 'none' }}>
+    {children}
+  </a>
+);
+
+export const Popup = ({ trigger, content, isOpen }) => <div style={{ position: 'relative' }}>{trigger()}{isOpen ? <div style={{ position: 'absolute', top: '100%', background: 'white', boxShadow: '0 2px 6px #0003', zIndex: 2 }}>{content()}</div> : null}</div>;

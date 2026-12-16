@@ -77,6 +77,10 @@ test('settings default to a strict gate and ignore junk', async () => {
   assert.deepEqual(await readSettings(kv), DEFAULT_SETTINGS);
   await writeSettings(kv, { gateEnabled: false });
   assert.equal((await readSettings(kv)).gateEnabled, false);
+  await writeSettings(kv, { registrationDraftEnabled: true });
+  assert.equal((await readSettings(kv)).registrationDraftEnabled, true);
+  await writeSettings(kv, { registrationDraftEnabled: false });
+  assert.deepEqual(await readSettings(kv), { ...DEFAULT_SETTINGS, gateEnabled: false });
   assert.deepEqual(await readSettings({ get: async () => { throw new Error('down'); } }), DEFAULT_SETTINGS);
 });
 
@@ -92,9 +96,11 @@ async function renderBox(reply) {
 }
 
 test('the review box asks for a review on a gated result and says why the author cannot give it', async () => {
-  const { tree } = await renderBox({ ok: true, gated: true, status: { state: 'unreviewed' }, problem: { code: 'self_review', message: 'You saved this result, so someone else must review it.' } });
+  const { tree } = await renderBox({ ok: true, gated: true, gatePreview: { result: false, errorMessage: 'EU AI Act: AI-1 is HIGH-RISK.' }, status: { state: 'unreviewed' }, problem: { code: 'self_review', message: 'You saved this result, so someone else must review it.' } });
   const text = textOf(tree);
   assert.match(text, /Human review needed/);
+  assert.match(text, /Review gate preview: Done would be blocked/);
+  assert.match(text, /not a workflow transition/);
   assert.match(text, /someone else must review it/);
   const button = tree.root.find((n) => n.type === 'Button');
   assert.equal(button.props.isDisabled, true);

@@ -47,6 +47,10 @@ export function GraphContext({ answers, canPublish = true, inCheck = false, init
     try {
       const reply = await invoke(key, payload);
       if (reply?.status !== 'ok') {
+        if (key === 'publishFinding' && reply?.code === 'graph_project_admin_required') {
+          setPublish({ kind: 'optional', message: 'A project admin can publish the finding once an org admin connects the connector.' });
+          return;
+        }
         setPublish({ kind: 'error', message: reply?.error ?? (reply?.status === 'needs_input' ? 'Answer the open question first.' : 'That did not finish. Try again.') });
         return;
       }
@@ -56,6 +60,7 @@ export function GraphContext({ answers, canPublish = true, inCheck = false, init
       }
       const p = reply.publication ?? {};
       if (p.published) setPublish({ kind: 'published', objectId: p.objectId });
+      else if (p.reason === 'not_connected') setPublish({ kind: 'optional', message: 'An org admin has not connected the ActPath findings connector yet. Publishing is optional.' });
       else setPublish({ kind: 'error', message: PUBLISH_REASONS[p.reason] ?? `Teamwork Graph did not accept the finding: ${p.reason ?? 'unknown reason'}.` });
     } catch {
       setPublish({ kind: 'error', message: 'That did not finish. Try again.' });
@@ -134,6 +139,10 @@ export function GraphContext({ answers, canPublish = true, inCheck = false, init
               </Button>
             ) : null}
           </Inline>
+          {publish.kind === 'idle' ? <Text size="small" color="color.text.subtle">Optional: publishing needs a project admin and an org admin to connect the connector; the check and compliance plan do not need it.</Text> : null}
+          {publish.kind === 'optional' ? <SectionMessage appearance="information" title="Publishing is optional">
+            <Text>{publish.message} {inCheck ? 'The check above already used Teamwork Graph context.' : 'You can still use the check, save the result and plan the duties.'}</Text>
+          </SectionMessage> : null}
           {publish.kind === 'error' ? <Text color="color.text.danger">{publish.message}</Text> : null}
         </Stack>
       ) : null}

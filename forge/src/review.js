@@ -30,6 +30,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
 export function normaliseSettings(raw) {
   const out = { ...DEFAULT_SETTINGS };
   for (const key of Object.keys(DEFAULT_SETTINGS)) if (typeof raw?.[key] === 'boolean') out[key] = raw[key];
+  if (raw?.auditBinderEnabled === true) out.auditBinderEnabled = true;
+  if (raw?.registrationDraftEnabled === true) out.registrationDraftEnabled = true;
   if (raw?.policy && typeof raw.policy === 'object') out.policy = normaliseGatePolicy(raw.policy, out);
   return out;
 }
@@ -150,7 +152,13 @@ function publicSettings(raw) {
 
 /** Read settings from app storage; defaults when nothing is stored or storage fails. */
 export async function readSettings(store) {
-  try { return publicSettings(await store.get(SETTINGS_KEY)); } catch { return { ...DEFAULT_SETTINGS }; }
+  try { return (await readSettingsState(store)).settings; } catch { return { ...DEFAULT_SETTINGS }; }
+}
+
+/** The settings screen distinguishes configured defaults from a storage error. */
+export async function readSettingsState(store) {
+  const raw = await store.get(SETTINGS_KEY);
+  return { settings: publicSettings(raw), configured: raw != null };
 }
 
 export async function writeSettings(store, raw, accountId) {
