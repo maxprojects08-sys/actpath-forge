@@ -16,8 +16,8 @@ Same one-line prompt for every chat, see LEADER-HANDOFF.md section 1.
 
 | Account | Before the freeze (features) | After the freeze (tests/docs only) | Why |
 |---|---|---|---|
-| **max2** (leader) | **T90** (README screenshots + honest numbers, merge today) → T55 (finish, open PR) → T24 (leader is verifying the slow suite, close it) → T74 → T78 → T85 → T86 | T31 (start Sat 19/12 morning, or as soon as T26 is merged) → T61 → T63 → T60 | Leading costs max2 time and its limit ran out on 15/12, so it gets the short, low-risk Forge features plus the final docs |
-| **max1** (most limit headroom) | T40 (PR #127 open: answer review) → T44 (already claimed: finish it) → **T32** (demo-critical) → **T26** → T41 → T42 → T45 → T30 (only if T24 is done and the PR can open before Thu 20:00; else leader parks it) | T43 → T46 → T56 → T57 → T62 | Hard and risky work (flaky Teamwork Graph demo, Article 73 clock, engine role switch) goes to the account with the most headroom; Runs on Atlassian stays with its owner |
+| **max2** (leader) | **T90** (README screenshots + honest numbers, merge today) → T55 (finish, open PR) → T24 (leader is verifying the slow suite, close it) → T74 → T78 → **T93** (states QA) → T85 → T86 | T31 (start Sat 19/12 morning, or as soon as T26 is merged) → T61 → T63 → T60 | Leading costs max2 time and its limit ran out on 15/12, so it gets the short, low-risk Forge features plus the final docs |
+| **max1** (most limit headroom) | T40 (PR #127 open: answer review) → T44 (already claimed: finish it) → **T32** (demo-critical) → T41 → **T91** (judge mode) → **T92** (guided tour) → **T26** → T42 → T45 → T30 (only if T24 is done and the PR can open before Thu 20:00; else leader parks it) | T43 → T46 → T56 → T57 → T62 | Hard and risky work (flaky Teamwork Graph demo, Article 73 clock, engine role switch) goes to the account with the most headroom; Runs on Atlassian stays with its owner |
 
 Optional before the freeze (either account, rule 3 only, and only if the PR can open before Sat 19/12 12:00): T89 → T72 → T73 (needs T32 done) → T83 → T88.
 

@@ -41,6 +41,9 @@ The leader never does these (Max only, or Max's explicit yes in the leader chat 
 6. **Honest numbers:** after merges that add tests, recount (section 6) and keep `README.md`, `evaluations/TEST_COUNT.md` and the Devpost numbers in step.
 7. Report to Max in Catalan, briefly, only: merges done (one line per batch), blockers, and things only he can do (deploy, video, Submit, decisions).
 
+## 3b. Judge-friendliness first (Max, 16/12)
+An outside review says the score rises with less friction and visible proof, not more modules. T90 (README screenshots, honest numbers), T91 (judge mode, no org-admin step), T92 (guided tour) and T93 (states QA) outrank every backlog feature. Review and merge them first. No new scopes for any of them.
+
 ## 4. Calendar (hard dates)
 
 | When (Barcelona) | What |
