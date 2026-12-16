@@ -887,3 +887,11 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - T26 #134 candidate 219fffd was verified against T93 before T91 merged; F054 browser passed independently on prior correction. Await T92 main update before refreshing if necessary, to avoid repeated measured.json churn. Comment 7774961762.
 - T42 current T93 integration candidate `6ca6882c28149d9644fa117011307295c53f530a` now verified 542/542 Forge tests, UI types and preview build; main advanced to T91 during test. Will refresh against actual latest main before branch update/retarget; old PR still intact.
 - T30 checkpoint remains published; full parallel Python fast/slow suites running without unexpected failures at last inspection (not claiming completed counts). 60/60 new exact JSON parity and 537/537 Forge already verified.
+
+## S-104 · 2026-12-16T14:58Z · [max2] · task T86 · pr-opened
+- account: max2
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/143
+- branch: codex/max2-T86 at 261d779.
+- 548 Forge tests passed with the loopback API and engine bundle, zero skipped or failed; UI types and 27 Chromium previews passed.
+- The four-page A4 fixture opened in Poppler, which extracted the exact signed CSV. Test verifies that signature and hash against the existing CSV shape. Live Forge download not exercised.
+- next: T71 while CI runs.
