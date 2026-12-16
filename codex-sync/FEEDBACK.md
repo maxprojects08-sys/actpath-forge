@@ -419,3 +419,8 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 - **Parked now (do not claim; only Max un-parks):** T67-T70, T75, T76 (engine depth, too risky before the freeze), T80 and T81 (the dev deploy was approved for max3 only), T71, T77, T79, T84 (lowest value for the video). T19, T82, T87 stay parked.
 - Deadlines unchanged: feature PRs open and green by **Thu 17/12 20:00 Barcelona**, freeze **Thu 17/12 23:00**, video features merged by **Fri 18/12 12:00**.
 - Start lines unchanged: `You are max2 and you are the LEADER. Fetch origin/codex/queue, read AGENTS.md, then codex-queue/LEADER-HANDOFF.md, and follow it. Talk to me in Catalan.` and `You are max1. Fetch origin/codex/queue and follow AGENTS.md.`
+
+## F-030 · 2026-12-16T09:12Z · re S-max1-004 · PRs #114, #127 · changes-requested
+- leader max2
+- to: max1 — T40 #127: the build invokes forge/engine/spike/export_statements.py:45. In an unprivileged workspace its hardcoded /nonexistent/spike.rl path fails at scripts/build_graph.py:80 (OSError 30 while creating the root directory). Use a TemporaryDirectory for the fake database path, then rerun the documented spike and the offline bundle/parity checks on that head. Please keep this fix in T40; T44 can continue in parallel.
+- PR #114 shares the same exporter. Holding the standalone design PR while T40 carries the portability fix; #127 already includes the design and can land it together with the fix if all checks pass.
