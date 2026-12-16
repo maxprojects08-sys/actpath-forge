@@ -6,6 +6,7 @@ from datetime import date as dt_date
 from pathlib import Path
 from typing import Any
 
+from actpath.article50 import ARTISTIC_DEEPFAKE_DISCLOSURE
 from actpath.audit_types import AuditProfile
 from actpath.db import read_connection
 from actpath.query_log import record_query_run
@@ -686,6 +687,9 @@ def graph_audit(profile: AuditProfile, database: Path = DEFAULT_DATABASE, *,
         for row in transparency_rows:
             obligation = _record_node(row, "obligation")
             date = row["date"]
+            summary = row["obligation"].properties["summary"]
+            if obligation["id"] == "deepfake_disclosure" and "evidently_artistic_deepfake" in profile.article_50_facts:
+                summary = f"{summary} {ARTISTIC_DEEPFAKE_DISCLOSURE}"
             output["paths"].append(_combined_native_path(
                 [row["p"], row["article_path"], row["date_path"]], TRANSPARENCY_QUERY,
                 conclusion="Article 50 transparency obligation", obligation_id=obligation["id"],
@@ -693,7 +697,7 @@ def graph_audit(profile: AuditProfile, database: Path = DEFAULT_DATABASE, *,
             ))
             output["transparency"].append({
                 "id": obligation["id"], "label": "Obligation", "obligation_id": obligation["id"],
-                "title": obligation["title"], "summary": row["obligation"].properties["summary"],
+                "title": obligation["title"], "summary": summary,
                 "article": obligation.get("article", ""), "source": obligation["source"],
                 "role_id": role_id,
                 "applies_from": date.properties.get("effective_date") if date else None,

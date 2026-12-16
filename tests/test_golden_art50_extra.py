@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from actpath.article50 import ARTISTIC_DEEPFAKE_DISCLOSURE, article50_facts
 from actpath.eval.reference_rules import evaluate
 from actpath.graph_audit import graph_audit
 from actpath.intake import apply_intent_matcher, suggest_analysis_facts
@@ -15,17 +16,6 @@ from scripts.build_graph import DEFAULT_SOURCE
 AS_OF = "2026-12-15"
 CASES = json.loads(Path(__file__).with_name("golden_art50_extra.json").read_text(encoding="utf-8"))
 EXPECTED_FAILURES = {
-    "1-prerecorded-ivr-obvious-ai": "the notice is returned despite AI interaction being obvious on the stated facts",
-    "2-generative-police-evidence-lab": "marking is still returned for the authorised criminal-investigation use",
-    "3-biometric-adult-age-category": "intake misses the use of biometric data to categorise individual age bands",
-    "3-lawful-police-categorisation": "the notice is returned despite the authorised biometric-investigation exception",
-    "4-news-lookalike-video": "synthetic video is found but the deployer's deepfake disclosure is missing",
-    "4-existing-person-cloned-audio": "synthetic audio is found but the deployer's deepfake disclosure is missing",
-    "4-satirical-film-realistic-deepfake": "the graph misses the deployer's limited disclosure for an evidently satirical work",
-    "4-authorised-investigation-deepfake": "the tool returns public-interest text disclosure for the authorised deepfake investigation",
-    "5-review-without-responsible-person": "public-interest disclosure is missing even though no publisher holds editorial responsibility",
-    "5-responsible-but-no-review": "public-interest disclosure is missing even though the text had no review or editorial control",
-    "5-private-internal-policy-note": "the tool returns public-interest disclosure for an unpublished internal note",
 }
 
 
@@ -57,5 +47,14 @@ def test_article_50_golden_case(case, legal_database):
         f"{case['basis']} Role: {profile.role}, intake transparency codes: {profile.transparency_codes}."
     )
     if case["id"] == "4-satirical-film-realistic-deepfake":
-        summary = " ".join(row["summary"] for row in graph_duties).casefold()
+        summary = " ".join(row["summary"] for row in graph_duties)
+        assert ARTISTIC_DEEPFAKE_DISCLOSURE in summary
+        summary = summary.casefold()
         assert re.search(r"artistic|satiric|fictional", summary) and re.search(r"hamper|enjoy", summary), case["basis"]
+
+
+def test_authorisation_for_a_different_purpose_does_not_remove_disclosure():
+    unrelated = "The venue's AI audio generator is legally permitted. An unrelated archive concerns a criminal investigation."
+    multiple_uses = "An AI generates material for criminal investigations authorised by law. It also generates advertising audio."
+    for description in (unrelated, multiple_uses):
+        assert "authorised_criminal_offence_use" not in article50_facts(description.casefold(), deepfake=False)

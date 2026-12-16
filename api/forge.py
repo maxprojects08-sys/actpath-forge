@@ -35,7 +35,7 @@ ANSWERABLE_FACTS = (
     "annex_i_product", "annex_i_non_safety_only_use", "annex_i_failure_endangers_safety",
     "annex_i_conformity_assessment_only_non_safety_risks", "possible_prohibited_practices",
     "direct_human_interaction", "generates_synthetic_content", "emotion_recognition", "biometric_categorisation",
-    "public_interest_text", "uses_gpai_model", "provides_gpai_model", "uses_third_party_gpai_model",
+    "public_interest_text", "article_50_facts", "uses_gpai_model", "provides_gpai_model", "uses_third_party_gpai_model",
     "gpai_systemic_risk", "exception_no_significant_risk", "exception_no_material_influence", "exception_task_codes",
     "profiles_natural_persons", "deployer_is_public_body", "deployer_is_employer", "used_at_workplace",
     "deployer_provides_public_services", "affected_person_explanation_trigger", "human_final_decision",

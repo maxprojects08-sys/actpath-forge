@@ -7,6 +7,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from actpath.article50 import Article50Fact
 from actpath.audit_types import AuditProfile
 
 
@@ -49,10 +50,11 @@ class AuditProfilePayload(StrictModel):
     as_known_on: date | None = None
     role_unclear: bool = False
     area_unclear: bool = False
+    article_50_facts: list[Article50Fact] = Field(default_factory=list)
 
     def to_audit_profile(self) -> AuditProfile:
         values: dict[str, Any] = self.model_dump()
-        for field in ("annex_iii_areas", "annex_iii_points", "possible_prohibited_practices", "exception_task_codes"):
+        for field in ("annex_iii_areas", "annex_iii_points", "possible_prohibited_practices", "exception_task_codes", "article_50_facts"):
             values[field] = tuple(values[field])
         for field in ("as_of_date", "as_known_on"):
             if values[field] is not None:

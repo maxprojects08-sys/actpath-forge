@@ -226,6 +226,9 @@ def apply_intent_matcher(facts: dict[str, Any], description: str) -> dict[str, A
         note["reason"] = "An everyday topic was read in the text; the matcher's reading was not strong enough to add."
         return facts
     hint = facts_hint(category)
+    # Article 50(4) requires publication of public-interest text. A similar example cannot supply that fact.
+    if "nonpublic_text" in facts.get("article_50_facts", ()):
+        hint.pop("public_interest_text", None)
 
     def use(kind: str) -> None:
         note.update(used=True, reason=reason, applied=kind)
