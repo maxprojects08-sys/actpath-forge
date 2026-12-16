@@ -59,30 +59,33 @@ export function workItemAri(cloudId, issueId) {
 }
 
 /** Run one GraphQL document and return `data`, or throw with the first GraphQL error. */
-export async function runQuery(request, query, variables, { timeoutMs = QUERY_TIMEOUT_MS } = {}) {
+export async function runQuery(request, query, variables, { timeoutMs = QUERY_TIMEOUT_MS, withErrors = false } = {}) {
   let timer;
   const timeout = new Promise((_, reject) => {
     timer = setTimeout(() => reject(new TeamworkGraphError(`Teamwork Graph did not answer within ${timeoutMs} ms.`, { code: 'TIMEOUT' })), timeoutMs);
   });
-  let response;
+  const read = async () => {
+    const response = await request(query, variables);
+    if (response && typeof response.ok === 'boolean' && !response.ok) {
+      throw new TeamworkGraphError(`Teamwork Graph returned HTTP ${response.status}.`, { status: response.status });
+    }
+    const body = typeof response?.json === 'function' ? await response.json() : response;
+    const errors = Array.isArray(body?.errors) ? body.errors : [];
+    const data = body?.data;
+    const nothing = !data || Object.values(data).every((value) => value === null || value === undefined);
+    if (errors.length && nothing) {
+      const first = errors[0] ?? {};
+      const code = first.extensions?.errorType ?? first.extensions?.code ?? first.extensions?.classification;
+      throw new TeamworkGraphError(first.message ?? 'Teamwork Graph returned an error.', { code });
+    }
+    return withErrors ? { data: data ?? {}, errors } : data ?? {};
+  };
   try {
-    response = await Promise.race([request(query, variables), timeout]);
+    // The full response (including a slow body) must fit the source deadline.
+    return await Promise.race([read(), timeout]);
   } finally {
     clearTimeout(timer);
   }
-  if (response && typeof response.ok === 'boolean' && !response.ok) {
-    throw new TeamworkGraphError(`Teamwork Graph returned HTTP ${response.status}.`, { status: response.status });
-  }
-  const body = typeof response?.json === 'function' ? await response.json() : response;
-  const errors = Array.isArray(body?.errors) ? body.errors : [];
-  const data = body?.data;
-  const nothing = !data || Object.values(data).every((value) => value === null || value === undefined);
-  if (errors.length && nothing) {
-    const first = errors[0] ?? {};
-    const code = first.extensions?.errorType ?? first.extensions?.code ?? first.extensions?.classification;
-    throw new TeamworkGraphError(first.message ?? 'Teamwork Graph returned an error.', { code });
-  }
-  return data ?? {};
 }
 
 /** Nodes of a curated-query connection, keeping only the typenames asked for. */
@@ -206,9 +209,15 @@ export function contextSources(queryKeys = {}) {
   return sources;
 }
 
+const compareItems = (a, b) => {
+  const left = JSON.stringify([a.ref, a.text, a.url]);
+  const right = JSON.stringify([b.ref, b.text, b.url]);
+  return left < right ? -1 : left > right ? 1 : 0;
+};
+
 /**
  * Read every source for one work item.
- * Returns { ari, sources: [{ id, label, status: 'ok' | 'empty' | 'error', items, error? }] }.
+ * Returns { ari, sources: [{ id, label, status: 'ok' | 'empty' | 'partial' | 'error', items, error? }] }.
  * `status: 'empty'` is also what a missing or ungranted scope looks like, so the panel says "nothing found or not
  * shared with ActPath" rather than "nothing exists".
  */
@@ -218,18 +227,21 @@ export async function gatherWorkItemContext({ request, ari, queryKeys = {}, skip
   const end = now() + deadlineMs;
   const query = async (source) => {
     try {
-      return await runQuery(request, source.query, source.variables(ari), { timeoutMs: Math.min(timeoutMs, end - now()) });
+      return await runQuery(request, source.query, source.variables(ari), { timeoutMs: Math.min(timeoutMs, end - now()), withErrors: true });
     } catch (error) {
       const left = end - now();
       if (!transient(error) || left < MIN_RETRY_MS) throw error;
-      return runQuery(request, source.query, source.variables(ari), { timeoutMs: Math.min(timeoutMs, left) });
+      return runQuery(request, source.query, source.variables(ari), { timeoutMs: Math.min(timeoutMs, left), withErrors: true });
     }
   };
   const results = await Promise.all(contextSources(queryKeys).map(async (source) => {
     try {
-      const data = await query(source);
-      const items = source.read(data).filter((item) => item.text && !skip.has(item.ref));
-      return { id: source.id, label: source.label, status: items.length ? 'ok' : 'empty', items };
+      const { data, errors } = await query(source);
+      if (data[source.field] == null) throw new TeamworkGraphError(`Teamwork Graph did not return ${source.label}.`);
+      // GraphQL edge order is not a classification input; sort before applying the per-source text cap.
+      const items = source.read(data).filter((item) => item.text && !skip.has(item.ref)).sort(compareItems);
+      const status = errors.length ? 'partial' : items.length ? 'ok' : 'empty';
+      return { id: source.id, label: source.label, status, items, ...(errors.length ? { error: errors.map((e) => e.message).join('; ') } : {}) };
     } catch (error) {
       return { id: source.id, label: source.label, status: 'error', items: [], error: String(error?.message ?? error) };
     }
@@ -250,7 +262,7 @@ export function describeWithContext(baseText, context, { maxChars = MAX_CONTEXT_
   // Whatever ActPath would cut off is not "used", so the budget is what is left after the work item's own text.
   let budget = Math.min(maxChars, ACTPATH_MAX_CHARS - base.length - header.length - 3);
   for (const source of context?.sources ?? []) {
-    if (source.status !== 'ok') continue;
+    if (source.status !== 'ok' && source.status !== 'partial') continue;
     let count = 0;
     for (const item of source.items.slice(0, perSource)) {
       const line = `- ${source.label}: ${item.text}`;

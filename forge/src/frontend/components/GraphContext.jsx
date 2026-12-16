@@ -6,8 +6,10 @@ import { RiskLozenge } from './RiskBadge.jsx';
 /** Plain-language status of one Teamwork Graph source. Empty also covers a scope an admin has not granted. */
 const SOURCE_STATUS = {
   ok: { text: 'used', appearance: 'success' },
-  empty: { text: 'nothing found', appearance: 'default' },
+  empty: { text: 'nothing found or not shared', appearance: 'default' },
   error: { text: 'not available', appearance: 'removed' },
+  partial: { text: 'partial answer', appearance: 'inprogress' },
+  unconfigured: { text: 'not configured', appearance: 'default' },
 };
 
 const PUBLISH_REASONS = {
@@ -21,9 +23,9 @@ const PUBLISH_REASONS = {
  * `inCheck` is true when the panel's main check already used this context: the verdict above is the one with
  * context, so there is nothing to compare and no second check to offer.
  * `initial` is the context the panel's main check already read; when given, the strip does not read the graph again.
- * @param {{ answers?: any, canPublish?: boolean, inCheck?: boolean, initial?: any, invoke?: (key: string, payload?: any) => Promise<any> }} props
+ * @param {{ answers?: any, canPublish?: boolean, inCheck?: boolean, initial?: any, onRecheck?: () => any, invoke?: (key: string, payload?: any) => Promise<any> }} props
  */
-export function GraphContext({ answers, canPublish = true, inCheck = false, initial = null, invoke = bridgeInvoke }) {
+export function GraphContext({ answers, canPublish = true, inCheck = false, initial = null, onRecheck, invoke = bridgeInvoke }) {
   const [context, setContext] = useState(/** @type {any} */ (initial ?? { status: 'loading' }));
   const [check, setCheck] = useState(/** @type {any} */ ({ status: 'idle' }));
   const [publish, setPublish] = useState(/** @type {{ kind: string, message?: string, objectId?: string }} */ ({ kind: 'idle' }));
@@ -77,6 +79,9 @@ export function GraphContext({ answers, canPublish = true, inCheck = false, init
 
   const busy = publish.kind === 'publishing' || publish.kind === 'withdrawing';
   const sources = Array.isArray(context.sources) ? context.sources : [];
+  const attempted = sources.filter((s) => s.status !== 'unconfigured');
+  const answered = attempted.filter((s) => s.status === 'ok' || s.status === 'empty').length;
+  const incomplete = context.status === 'error' || answered < attempted.length;
 
   return (
     <Stack space="space.100" testId="actpath-graph-context">
@@ -84,6 +89,8 @@ export function GraphContext({ answers, canPublish = true, inCheck = false, init
       {context.status === 'loading' ? <Text color="color.text.subtle">Reading linked work, comments, goals and pages…</Text> : null}
       {context.status === 'ok' ? <Text>{context.summary}</Text> : null}
       {context.status === 'error' ? <Text color="color.text.subtle">{`Context not read: ${context.error ?? 'Teamwork Graph is not available.'} The check uses the work item's own text.`}</Text> : null}
+      {attempted.length && incomplete ? <Text testId="actpath-graph-partial">{`${answered} of ${attempted.length} sources answered fully. This check may have missed context.`}</Text> : null}
+      {incomplete && onRecheck ? <Button onClick={onRecheck}>Check again for context</Button> : null}
       {sources.length ? (
         <Inline space="space.075" shouldWrap>
           {sources.map((s) => (
@@ -94,7 +101,7 @@ export function GraphContext({ answers, canPublish = true, inCheck = false, init
         </Inline>
       ) : null}
       {inCheck ? (
-        <Text color="color.text.subtle" testId="actpath-graph-in-check">The verdict above already includes this context.</Text>
+        <Text color="color.text.subtle" testId="actpath-graph-in-check">{canPublish ? 'The verdict above already includes this context.' : 'The check above already includes this context.'}</Text>
       ) : null}
       {!inCheck && context.status === 'ok' && Array.isArray(context.used) && context.used.length ? (
         <Stack space="space.075">

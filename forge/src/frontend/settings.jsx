@@ -1,27 +1,37 @@
 // ActPath settings (Jira admin page): the switches behind the EU AI Act workflow gate and the human review.
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import ForgeReconciler, { Button, Heading, Inline, List, ListItem, SectionMessage, Stack, Text, Toggle } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { SetupCheck } from './components/SetupCheck.jsx';
 import { GatePolicyFields } from './components/GatePolicy.jsx';
+import { bridgeErrorResponse, surfaceError } from './components/model.js';
+import { ErrorState, LoadingState } from './components/States.jsx';
 
-/** @param {{ settings: any, onSave: (s: any) => Promise<any>, checkSetup?: (key: string) => Promise<any> }} props */
-export function SettingsView({ settings, onSave, checkSetup }) {
+/** @param {{ settings: any, configured?: boolean, onSave: (s: any) => Promise<any>, checkSetup?: (key: string) => Promise<any> }} props */
+export function SettingsView({ settings, configured = true, onSave, checkSetup }) {
   const [draft, setDraft] = useState(settings);
   const [status, setStatus] = useState(/** @type {string | null} */ (null));
+  const [saveError, setSaveError] = useState(/** @type {any} */ (null));
   useEffect(() => setDraft(settings), [settings]);
-  if (!draft) return <Text>Loading the settings…</Text>;
+  if (!draft) return <LoadingState label="Loading ActPath settings…" slowAfterMs={0} />;
 
   const flip = (key) => () => { setDraft({ ...draft, [key]: !draft[key] }); setStatus(null); };
   const save = async () => {
+    setSaveError(null);
     setStatus('saving');
-    const reply = await onSave(draft).catch(() => null);
+    const reply = await onSave(draft).catch(bridgeErrorResponse);
+    if (!reply?.ok) setSaveError(surfaceError(reply, 'ActPath could not save the settings. Try again.'));
     setStatus(reply?.ok ? 'saved' : 'error');
   };
 
   return (
     <Stack space="space.300">
       <Text>These settings apply to every project on this site.</Text>
+      {!configured ? (
+        <SectionMessage title="Default settings are active" testId="actpath-settings-defaults">
+          <Text>Review the defaults below. Choose Save settings to apply your changes.</Text>
+        </SectionMessage>
+      ) : null}
       <SetupCheck invoke={checkSetup} />
       <Stack space="space.150">
         <Inline space="space.100" alignBlock="center">
@@ -37,8 +47,10 @@ export function SettingsView({ settings, onSave, checkSetup }) {
       <Inline space="space.100" alignBlock="center">
         <Button appearance="primary" isDisabled={status === 'saving'} onClick={save}>Save settings</Button>
         {status === 'saved' ? <Text color="color.text.success">Saved.</Text> : null}
-        {status === 'error' ? <Text color="color.text.danger">Not saved. Try again.</Text> : null}
       </Inline>
+      {status === 'error' && saveError ? (
+        <ErrorState {...saveError} title={saveError.title ?? 'ActPath could not save the settings'} onRetry={save} />
+      ) : null}
       <Stack space="space.100">
         <Heading as="h2" size="small">Turn the gate on in a workflow</Heading>
         <List type="ordered">
@@ -54,10 +66,25 @@ export function SettingsView({ settings, onSave, checkSetup }) {
   );
 }
 
-function Settings() {
-  const [settings, setSettings] = useState(/** @type {any} */ (null));
-  useEffect(() => { invoke('getSettings').then((/** @type {any} */ r) => setSettings(r?.settings ?? null)).catch(() => {}); }, []);
-  return <SettingsView settings={settings} onSave={async (s) => { const r = /** @type {any} */ (await invoke('saveSettings', { settings: s })); if (r?.ok) setSettings(r.settings); return r; }} />;
+export function Settings() {
+  const [reply, setReply] = useState(/** @type {any} */ (null));
+  const load = useCallback(async () => {
+    setReply(null);
+    try { setReply(await invoke('getSettings')); } catch (error) { setReply(bridgeErrorResponse(error)); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  if (!reply) return <LoadingState label="Loading ActPath settings…" slowAfterMs={0} />;
+  if (!reply.ok || !reply.settings) {
+    const problem = surfaceError(reply, 'ActPath could not load the settings. Try again.');
+    return <ErrorState {...problem} title={problem.title ?? 'ActPath could not load the settings'} onRetry={load} />;
+  }
+  return (
+    <SettingsView settings={reply.settings} configured={reply.configured} onSave={async (settings) => {
+      const result = /** @type {any} */ (await invoke('saveSettings', { settings }));
+      if (result?.ok) setReply({ ...result, configured: true });
+      return result;
+    }} />
+  );
 }
 
 ForgeReconciler.render(

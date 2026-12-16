@@ -12,6 +12,7 @@ import { SetupCheckLink } from './components/SetupCheck.jsx';
 import { JiraCoverage } from './components/JiraCoverage.jsx';
 import { GatePolicySummary } from './components/GatePolicy.jsx';
 import { gatePolicyFor } from '../gatePolicy.js';
+import { bridgeErrorResponse, surfaceError } from './components/model.js';
 import {
   DATA_NOTICE, ErrorState, ExportEvidence, LoadingState, displayLabel, filterRegisterRows, formatDate, plural, productSearchUrl, registerSummary, registerDeadlines, daysAway, riskRank, riskStyle, roleText, sortRegisterRows, SampleData, LawTimeline,
 } from './components/index.js';
@@ -85,8 +86,8 @@ function rowsFor(items, kind, gateSettings) {
   });
 }
 
-/** @param {{ title: string, source: any, kind: 'issue' | 'page', query: string | null, howTo: string, search?: string, gateSettings?: any }} props */
-function SourceSection({ title, source, kind, query, howTo, search = '', gateSettings }) {
+/** @param {{ title: string, source: any, kind: 'issue' | 'page', query: string | null, howTo: string, search?: string, gateSettings?: any, onRetry?: () => void }} props */
+function SourceSection({ title, source, kind, query, howTo, search = '', gateSettings, onRetry }) {
   if (!source) return null;
   if (!source.ok && source.code === 'other_product') {
     return (
@@ -99,11 +100,8 @@ function SourceSection({ title, source, kind, query, howTo, search = '', gateSet
     );
   }
   if (!source.ok) {
-    return (
-      <SectionMessage appearance="warning" title={`${title}: not available`}>
-        <Text>{source.error}</Text>
-      </SectionMessage>
-    );
+    const problem = surfaceError(source, 'ActPath could not load these results. Try again.');
+    return <ErrorState {...problem} title={`${title} could not be loaded`} onRetry={onRetry} />;
   }
   const all = kind === 'issue' ? source.issues : source.pages;
   const items = filterRegisterRows(all, search);
@@ -146,8 +144,8 @@ export function Register() {
     setLoading(true);
     try {
       setData(await invoke('registerList', riskLabel ? { riskLabel } : {}));
-    } catch {
-      setData({ ok: false, error: 'The register did not load. Try again.' });
+    } catch (error) {
+      setData(bridgeErrorResponse(error));
     } finally {
       setLoading(false);
     }
@@ -183,6 +181,7 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
       query={risk ? `actpathRisk = "${risk}"` : (data.confluence?.cql ?? null)}
       howTo='Open a design page, use "EU AI Act check" in the byline and choose "Save to page".'
       search={search}
+      onRetry={onRetry}
     />
   ) : null;
 
@@ -272,7 +271,10 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
       {data?.ok && data.home === 'confluence' && !risk ? <ConfluenceCoverage /> : null}
 
       {loading ? <LoadingState label="Loading the register…" slowAfterMs={0} /> : null}
-      {!loading && data && !data.ok ? <ErrorState message={data.error} onRetry={onRetry} /> : null}
+      {!loading && data && !data.ok ? (
+        <ErrorState {...surfaceError(data, 'ActPath could not load the register. Try again.')}
+          title="ActPath could not load the register" onRetry={onRetry} />
+      ) : null}
       {!loading && data?.ok ? (
         <Stack space="space.400">
           {data.home === 'confluence' ? confluenceSection : null}
@@ -284,6 +286,7 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
             howTo='Open a work item that describes an AI system, run "EU AI Act check" and choose "Save to work item".'
             search={search}
             gateSettings={data.gateSettings}
+            onRetry={onRetry}
           />
           {data.home === 'jira' && !risk ? <JiraCoverage /> : null}
           {data.home === 'confluence' ? null : confluenceSection}

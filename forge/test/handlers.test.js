@@ -118,6 +118,19 @@ test('saveResult writes the property, swaps the aiact label and comments', async
   assert.equal(comment.body.body.type, 'doc');
 });
 
+test('Rovo gives an actionable answer if Jira denies access or the classifier fails', async () => {
+  jiraRoutes['GET /rest/api/3/issue/AI-8'] = () => reply(403, {});
+  const denied = await handlers.classifyJiraIssue({ issueKey: 'AI-8' });
+  assert.equal(denied.status, 'error');
+  assert.match(denied.error, /admin for access/);
+  assert.doesNotMatch(denied.error, /HTTP|403/);
+  fetchReply = () => reply(503, { error: { message: 'Unexpected\n    at internal' } });
+  const unavailable = await handlers.classifyAiSystem({ description: 'We use AI to schedule deliveries for our warehouse.' });
+  assert.equal(unavailable.status, 'error');
+  assert.match(unavailable.error, /Try again/);
+  assert.doesNotMatch(unavailable.error, /HTTP|503|at internal/);
+});
+
 test('saveResult accepts the empty body Jira sends when an issue property is created', async () => {
   // Live Jira answers PUT .../properties/... with 201 and no body; parsing it as JSON failed every first save.
   const empty = (status) => ({ ok: true, status, text: async () => '', json: async () => { throw new SyntaxError('Unexpected end of JSON input'); } });
@@ -235,13 +248,13 @@ test('resolver classifies the issue in the panel context and rejects other conte
 
 test('ActPath API failures carry a code the panel can explain, and only transient ones are retried', async () => {
   const cases = [
-    [() => reply(404, undefined), 'api_not_found', true, /HTTP 404/, 1],
-    [() => reply(500, { error: { message: 'boom' } }), 'api_server', true, /HTTP 500/, 2],
-    [() => reply(401, undefined), 'api_auth', false, /HTTP 401/, 1],
-    [() => reply(429, undefined), 'api_server', true, /busy/, 1],
+    [() => reply(404, undefined), 'api_not_found', true, /service is unavailable/, 1],
+    [() => reply(500, { error: { message: 'boom' } }), 'api_server', true, /could not finish/, 2],
+    [() => reply(401, undefined), 'api_auth', false, /Ask your admin/, 1],
+    [() => reply(429, undefined), 'api_server', true, /Try again/, 1],
     [() => reply(422, { error: { message: 'Describe the system in more words.' } }), 'api_rejected', false, /more words/, 1],
-    [() => { throw new TypeError('fetch failed'); }, 'api_network', true, /could not connect/, 2],
-    [() => { throw Object.assign(new Error('aborted'), { name: 'AbortError' }); }, 'api_timeout', true, /did not answer within/, 2],
+    [() => { throw new TypeError('fetch failed'); }, 'api_network', true, /could not reach/, 2],
+    [() => { throw Object.assign(new Error('aborted'), { name: 'AbortError' }); }, 'api_timeout', true, /took too long/, 2],
   ];
   for (const [answer, code, retryable, message, attempts] of cases) {
     calls.length = 0;
@@ -251,6 +264,7 @@ test('ActPath API failures carry a code the panel can explain, and only transien
     assert.equal(out.code, code);
     assert.equal(out.retryable, retryable, code);
     assert.match(out.error, message);
+    assert.doesNotMatch(out.error, /\bHTTP\b/);
     assert.equal(calls.filter((c) => c.product === 'actpath').length, attempts, `${code} attempts`);
   }
 });
