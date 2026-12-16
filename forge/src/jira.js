@@ -5,6 +5,7 @@ import { ActPathError, commentAdf, issueProperty, labelFor } from './actpath.js'
 import { textHash, textKey } from './integrity.js';
 import { REVIEW_PROPERTY, reviewIndex, reviewStatus } from './review.js';
 import { recordDecision } from './decisions.js';
+import { refuseIncidentItem } from './incident-guard.js';
 
 export const PROPERTY_KEY = 'actpath-classification';
 const ISSUE_KEY = /^[A-Z][A-Z0-9_]+-\d+$/;
@@ -37,6 +38,7 @@ export async function readIssue(issueKey, request = asUserJira) {
     { headers: { Accept: 'application/json' } },
   );
   const issue = await json(response, `Work item ${key}`);
+  refuseIncidentItem({ labels: issue.fields?.labels });
   const summary = issue.fields?.summary ?? '';
   const body = adfToText(issue.fields?.description);
   return {
@@ -84,6 +86,7 @@ export async function writeSavedResult(issueKey, value, request = asAppJira) {
 
 /** Store the result on the work item: searchable property, verdict label (old ActPath labels replaced) and a comment. */
 export async function saveResult(issue, result, request, { savedBy = null } = {}) {
+  refuseIncidentItem(issue);
   if (result.status !== 'classified') throw new ActPathError('Answer the open question before saving a result.', 400);
   const key = issue.key;
   // textHash: which text this result is for, so an edit afterwards marks it stale (see freshness.js).
@@ -138,8 +141,12 @@ export function reviewSummary(saved, review) {
 const RISK_LABELS = new Set(['PROHIBITED', 'HIGH-RISK', 'TRANSPARENCY', 'GPAI', 'NOT HIGH-RISK', 'MINIMAL', 'OUT OF SCOPE']);
 
 /** Work items that carry a saved ActPath result, found with the property's JQL alias. */
-export async function listClassified({ projectKey, riskLabel } = {}, { portfolio = false, nextPageToken } = {}) {
+export async function listClassified({ projectKey, riskLabel, issueKey } = {}, { portfolio = false, nextPageToken } = {}) {
   const clauses = ['aiActRisk IS NOT EMPTY'];
+  if (issueKey) {
+    if (!/^[A-Z][A-Z0-9_]*-\d+$/.test(issueKey)) throw new ActPathError('Choose a Jira work item from the register.', 400);
+    clauses.push(`key = "${issueKey}"`);
+  }
   if (projectKey && String(projectKey).trim()) {
     const project = String(projectKey).trim().toUpperCase();
     if (!/^[A-Z][A-Z0-9_]+$/.test(project)) throw new ActPathError(`"${projectKey}" is not a Jira project key.`, 400);

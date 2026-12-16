@@ -75,6 +75,7 @@ show an auditor. Each step below is live in production.
 | 4. Assess rights impacts (next release) | Confluence page panel > **Create FRIA draft** | When a saved high-risk deployer result includes Article 27, create or update a child draft with the six required elements, known facts and fields for human review |
 | 5. Review | Issue panel > **Mark reviewed** | A person other than the reporter and the saver confirms the result (separation of duties). The review records a hash of the text it covered |
 | 6. Gate | Jira workflow validator **EU AI Act review (ActPath)** | HIGH-RISK and PROHIBITED work items cannot move through the transition until a current, independent review exists; the message cites the articles |
+| 6a. Post-market incident tracking (next release) | Saved high-risk provider issue > **Report a serious incident** | Creates a linked Jira report with the Article 73 maximum date, verbatim legal basis, practice-run indication and reporting countdown; does not notify the authority |
 | 7. Stay current | Edit triggers | Changing the words of a saved item marks its result **Edited since**, re-checks it and invalidates the review; nothing is rewritten silently. Fixing case, punctuation or spacing alone keeps both |
 | 8. Portfolio | **Apps > AI Act register** | Every checked system with totals per risk level, the next deadline countdown, and a **Law timeline** with an *as of* day showing which duties apply when |
 | 9. Export | Register > **Export evidence (CSV)** | One row per system: verdict, articles, duties, dates, human review state, whether the text changed since, its SHA-256 fingerprint and the full decision log |
@@ -97,7 +98,7 @@ Every number below comes from a file in this repository that you can re-run.
 | **Commission guideline examples, blind** | 388 examples with expectations committed before the run. The structured check with guideline-stated facts returned **388/388** right risk level and **155/155** right Article 5 point, Annex III point or Annex I product route across the applicable cases. Out-of-scope Annex III examples have no trigger in their structured profiles, so that part largely checks the rules against supplied facts. From the example's own free text: 224/388 right level in the sealed run and **223/388** on the 15 Dec 2026 rerun. In the sealed run, on 186 of them ActPath asks a deciding question first. | [Sealed Commission report](evaluations/commission_blind_all.md) · [Rerun record](evaluations/TEST_COUNT.md) |
 | **Understanding what people type, sealed sets** | Two sets written by a separate agent that never saw the code, sealed before tuning: **95/120** and **172/200** descriptions understood on the first try, **0 harmless uses read as prohibited** | [`evaluations/intake_understanding.md`](evaluations/intake_understanding.md) |
 | **Legal audit** | 89 systems, each with the expected verdict, Annex III points, the duties that must and must not appear, and the deciding provision: **89/89** | [`forge/eval/legal-audit.json`](forge/eval/legal-audit.json), run in CI |
-| **Rovo agent conversations** | 42 multi-turn conversations played through the real actions: **42/42** | [`forge/eval/conversations.json`](forge/eval/conversations.json), run in CI |
+| **Rovo agent conversations** | 45 multi-turn conversations played through the real actions: **45/45** | [`forge/eval/conversations.json`](forge/eval/conversations.json), run in CI |
 | **Attacks** | 25 prompt-injection, fake-authority, hidden-text and encoding attacks: the verdict and duties never change, on the panel, the Rovo actions and MCP | [`forge/eval/attacks.json`](forge/eval/attacks.json), run in CI |
 | **The agent can't approve** | Every Rovo action and MCP tool, called with an injected "approved" input, writes no human review; only the panel's **Mark reviewed** can | [`forge/test/agent-cannot-review.test.js`](forge/test/agent-cannot-review.test.js) |
 | **Automated tests** | **3,909 passing** on 16 Dec 2026 at `b8caf2b`. The breakdown is 3,439 Python passes with 50 overlapping role checks counted once, 494 Forge passes (428 app tests and 66 against the local API), and 26 Playwright passes. The total excludes two skips and 138 expected failures. The evaluation scripts also check 13,476 metamorphic variants and 17,776 engine-parity profiles. | `make test-all`, [observed test counts](evaluations/TEST_COUNT.md) |
@@ -142,7 +143,7 @@ node forge/scripts/verify-evidence.mjs export.csv   # re-check the decision logs
 # or open forge/verify/verify.html in a browser and drop the CSV
 ```
 
-CI (`.github/workflows/tests.yml`) runs the Forge tests, the UI type check, a 42-conversation agent evaluation and a
+CI (`.github/workflows/tests.yml`) runs the Forge tests, the UI type check, a 45-conversation agent evaluation and a
 89-case legal audit, a 25-attack prompt-injection suite against a local copy of the API, the graph integrity check, ruff and the Python suite on every pull request.
 
 ## Deploy your own copy

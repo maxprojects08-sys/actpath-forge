@@ -11,7 +11,8 @@
 import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
 import { graph } from '@forge/teamwork-graph';
-import { ActPathError, buildRequest, classify, forAgent } from '../actpath.js';
+import { ActPathError, buildRequest, classify } from '../actpath.js';
+import { forRovo } from '../rovo/answer.js';
 import { readIssue } from '../jira.js';
 import { describeWithContext, gatherWorkItemContext, summariseUsed, workItemAri } from './context.js';
 import { publishFinding, recordConnectionChange, withdrawFinding } from './findings.js';
@@ -135,7 +136,7 @@ export async function classifyJiraIssueWithContext(payload) {
     const key = issueKeyFrom(payload);
     if (!key) throw new ActPathError('Which work item? Give a key such as AI-12, or open the work item first.', 400);
     const { issue, result, graphContext } = await classifyIssueWithGraph(key, cloudIdFrom(payload), payload ?? {}, siteUrlFrom(payload));
-    return { ...forAgent(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, payload ?? {}, { text: issue.text }), teamworkGraph: graphContext };
+    return { ...forRovo(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, payload ?? {}, { text: issue.text }), teamworkGraph: graphContext };
   } catch (error) { return failure(error); }
 }
 
@@ -146,7 +147,7 @@ export async function publishFindingToGraph(payload) {
     if (!key) throw new ActPathError('Which work item? Give a key such as AI-12, or open the work item first.', 400);
     const { issue, result, graphContext, publication } = await classifyAndPublish(key, cloudIdFrom(payload), payload ?? {}, siteUrlFrom(payload));
     return {
-      ...forAgent(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, payload ?? {}, { text: issue.text }),
+      ...forRovo(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, payload ?? {}, { text: issue.text }),
       teamworkGraph: { ...graphContext, publication },
     };
   } catch (error) { return failure(error); }

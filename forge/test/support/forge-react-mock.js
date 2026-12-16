@@ -42,4 +42,13 @@ export const User = host('User');
 export const Toggle = host('Toggle');
 export const DatePicker = host('DatePicker');
 
+export const LinkButton = host('LinkButton');
 export const Popup = (props) => React.createElement('Popup', props, props.trigger(), props.isOpen ? props.content() : null);
+
+export const Modal = host('Modal');
+export const ModalTransition = host('ModalTransition');
+export const ModalHeader = host('ModalHeader');
+export const ModalTitle = host('ModalTitle');
+export const ModalBody = host('ModalBody');
+export const ModalFooter = host('ModalFooter');
+export const TextArea = host('TextArea');
