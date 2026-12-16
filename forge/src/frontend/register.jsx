@@ -10,6 +10,8 @@ import { invoke } from '@forge/bridge';
 import { ConfluenceCoverage } from './components/ConfluenceCoverage.jsx';
 import { SetupCheckLink } from './components/SetupCheck.jsx';
 import { JiraCoverage } from './components/JiraCoverage.jsx';
+import { GatePolicySummary } from './components/GatePolicy.jsx';
+import { gatePolicyFor } from '../gatePolicy.js';
 import {
   DATA_NOTICE, ErrorState, ExportEvidence, LoadingState, displayLabel, filterRegisterRows, formatDate, plural, productSearchUrl, registerSummary, registerDeadlines, daysAway, riskRank, riskStyle, roleText, sortRegisterRows, SampleData, LawTimeline,
 } from './components/index.js';
@@ -40,11 +42,10 @@ const REVIEW_TAG = {
   unreviewed: { text: 'Needs review', appearance: 'removed' },
 };
 
-function riskCell(label, plainLabel, stale, review) {
+function riskCell(label, plainLabel, stale, review, gateSettings) {
   const style = riskStyle(displayLabel(label, plainLabel));
   const badge = <Lozenge appearance={style.appearance} isBold>{style.short}</Lozenge>;
-  // Human review state, shown where the workflow gate needs one (HIGH-RISK, PROHIBITED) or where one exists.
-  const gated = ['HIGH-RISK', 'PROHIBITED'].includes(String(label ?? '').toUpperCase());
+  const gated = gateSettings?.gateEnabled !== false && gatePolicyFor(gateSettings, label).review;
   const tag = review && (gated || review.state === 'reviewed' || review.state === 'stale') ? REVIEW_TAG[review.state] : null;
   if (!stale && !tag) return badge;
   return (
@@ -60,7 +61,7 @@ function riskCell(label, plainLabel, stale, review) {
 // In DynamicTable a cell's key is its sort value, so each key is what that column sorts by.
 const TODAY = new Date().toISOString().slice(0, 10);
 const pad = (n) => String(n).padStart(2, '0');
-function rowsFor(items, kind) {
+function rowsFor(items, kind, gateSettings) {
   return sortRegisterRows(items).map((item) => {
     const name = kind === 'issue' ? `${item.key} ${item.summary ?? ''}` : (item.title || `Page ${item.id}`);
     return {
@@ -72,7 +73,7 @@ function rowsFor(items, kind) {
             ? <Link href={`/browse/${item.key}`}>{name}</Link>
             : (item.url ? <Link href={item.url}>{name}</Link> : <Text>{name}</Text>),
         },
-        { key: `${pad(riskRank(item.riskLabel))} ${item.nextDeadline ?? '9999'}`, content: riskCell(item.riskLabel, item.plainLabel, item.stale, item.review) },
+        { key: `${pad(riskRank(item.riskLabel))} ${item.nextDeadline ?? '9999'}`, content: riskCell(item.riskLabel, item.plainLabel, item.stale, item.review, gateSettings) },
         { key: item.role ?? 'zz', content: <Text>{item.role ? roleText(item.role) : 'Not confirmed'}</Text> },
         { key: item.evaluatedAsOf ?? '0000-00-00', content: <Text>{formatDate(item.evaluatedAsOf) ?? 'Unknown'}</Text> },
         { key: item.nextDeadline ?? '9999-12-31', content: <Text>{item.nextDeadline
@@ -84,8 +85,8 @@ function rowsFor(items, kind) {
   });
 }
 
-/** @param {{ title: string, source: any, kind: 'issue' | 'page', query: string | null, howTo: string, search?: string }} props */
-function SourceSection({ title, source, kind, query, howTo, search = '' }) {
+/** @param {{ title: string, source: any, kind: 'issue' | 'page', query: string | null, howTo: string, search?: string, gateSettings?: any }} props */
+function SourceSection({ title, source, kind, query, howTo, search = '', gateSettings }) {
   if (!source) return null;
   if (!source.ok && source.code === 'other_product') {
     return (
@@ -115,7 +116,7 @@ function SourceSection({ title, source, kind, query, howTo, search = '' }) {
         <Lozenge>{search.trim() ? `${items.length} of ${all?.length ?? 0}` : plural(items?.length ?? 0, kind === 'issue' ? 'work item' : 'page')}</Lozenge>
       </Inline>
       {items?.length ? (
-        <DynamicTable head={HEAD(kind === 'issue' ? 'Work item' : 'Page')} rows={rowsFor(items, kind)} rowsPerPage={10} />
+        <DynamicTable head={HEAD(kind === 'issue' ? 'Work item' : 'Page')} rows={rowsFor(items, kind, gateSettings)} rowsPerPage={10} />
       ) : all?.length ? (
         <Text color="color.text.subtle">{`No ${noun} match “${search.trim()}”.`}</Text>
       ) : (
@@ -236,6 +237,7 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
       ) : null}
 
       {data?.ok && data.home !== 'confluence' && !loading && !risk ? <RegisterRiskChart rows={data.jira?.issues ?? []} /> : null}
+      {data?.ok && !loading && !risk ? <GatePolicySummary settings={data.gateSettings} /> : null}
 
       {data?.ok && !risk && !loading ? <LawTimeline jira={data.jira} confluence={data.confluence} today={TODAY} /> : null}
 
@@ -280,6 +282,7 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
             query={data.jira?.jql ?? null}
             howTo='Open a work item that describes an AI system, run "EU AI Act check" and choose "Save to work item".'
             search={search}
+            gateSettings={data.gateSettings}
           />
           {data.home === 'jira' && !risk ? <JiraCoverage /> : null}
           {data.home === 'confluence' ? null : confluenceSection}
