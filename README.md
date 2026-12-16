@@ -19,6 +19,7 @@ You need a Jira site with Rovo, such as a Forge demo site.
    the final decision on every candidate."* Under it, create a story with only *"Train the scoring model for the
    new ranking service. Expose it behind the ranking service API."* Or let ActPath do it: **Apps** > **AI Act
    register** > **Start here** creates both, plus the other sample work items, in a project you pick. Running it again reuses the samples.
+   If creation is interrupted, retry Start here to confirm any earlier attempts before creating more.
    **Reset sample data** asks for confirmation and removes only app-tracked samples that still carry the sample label/title
    and have no subtasks; older untracked items and other work are left alone.
 3. **Try the core workflow without an org-admin connector step.** Start on the hiring epic. Open **EU AI Act check**,

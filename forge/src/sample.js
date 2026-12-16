@@ -11,6 +11,10 @@ const PROJECT_KEY = /^[A-Z][A-Z0-9_]{0,9}$/;
 
 const ledgerKey = (project, role) => `judge-sample:v1:jira:${project}:${role}`;
 const lockKey = (project) => `judge-sample:v1:lock:${project}`;
+const markerPattern = /^actpath-attempt-[0-9a-f-]{36}$/;
+const uncertainCreate = () => new ActPathError(
+  'Jira has not confirmed an earlier sample creation yet. Retry Start here once it is visible; no duplicate will be created while its outcome is uncertain.', 503,
+);
 
 function validProject(projectKey) {
   const project = String(projectKey ?? '').trim().toUpperCase();
@@ -43,7 +47,8 @@ function matchesOwnedIssue(issue, record, project, role) {
   return String(issue?.id) === String(record?.id)
     && issue.fields?.project?.key === project
     && issue.fields?.summary === SAMPLE[role].summary
-    && (issue.fields?.labels ?? []).includes(SAMPLE_LABEL);
+    && (issue.fields?.labels ?? []).includes(SAMPLE_LABEL)
+    && (!record.marker || (issue.fields?.labels ?? []).includes(record.marker));
 }
 
 async function readOwnedIssue(record, project, role, jira = jiraRequest) {
@@ -153,22 +158,52 @@ async function createInProject(project, classifyAndSave) {
 
   const findOrCreate = async (role, type, extra = {}) => {
     const item = SAMPLE[role];
-    const record = await kvs.get(ledgerKey(project, role));
+    const ledger = ledgerKey(project, role);
+    const record = await kvs.get(ledger);
+    if (record?.pending) {
+      // Only a unique attempt marker that was durably stored before POST can
+      // recover an uncertain creation. A missing JQL hit may be indexing lag.
+      if (!markerPattern.test(record.pending)) throw uncertainCreate();
+      const jql = `project = "${project}" AND labels = "${record.pending}"`;
+      const found = await body(await jira(route`/rest/api/3/search/jql?jql=${jql}&fields=project,summary,labels&maxResults=2`), 'confirm an earlier sample creation');
+      if (found?.issues?.length !== 1 || found.nextPageToken || found.isLast === false) throw uncertainCreate();
+      const hit = found.issues[0];
+      const confirmed = { id: String(hit.id), marker: record.pending };
+      const existing = await readOwnedIssue(confirmed, project, role, jira);
+      if (!existing) throw uncertainCreate();
+      try { await kvs.set(ledger, confirmed); } catch { throw uncertainCreate(); }
+      return { key: existing.key, created: false, owned: true };
+    }
     if (record) {
       // The exact issue ID recorded at creation avoids duplicates during JQL
       // indexing delay and never adopts another issue with a similar label.
       const existing = await readOwnedIssue(record, project, role, jira);
       if (existing) return { key: existing.key, created: false, owned: true };
-      throw new ActPathError('An earlier sample is no longer visible or its sample label/title changed. Leave it untouched and choose another project, or ask a project admin to check it.', 400);
+      throw new ActPathError('An earlier sample is no longer visible or its sample label/title or creation marker changed. Leave it untouched and choose another project, or ask a project admin to check it.', 400);
     }
     const jql = `project = "${project}" AND labels = ${SAMPLE_LABEL} AND summary ~ "\\"${item.summary}\\""`;
     const found = await body(await jira(route`/rest/api/3/search/jql?jql=${jql}&fields=summary&maxResults=10`), 'search for earlier samples');
     const hit = (found?.issues ?? []).find((i) => i.fields?.summary === item.summary);
     if (hit) return { key: hit.key, created: false, owned: false };
-    const fields = { project: { key: project }, summary: item.summary, labels: [SAMPLE_LABEL], issuetype: { id: type.id }, description: adf(item.description), ...extra };
-    const made = await body(await jira(route`/rest/api/3/issue`, { method: 'POST', body: JSON.stringify({ fields }) }), `create "${item.summary}"`);
-    if (!/^\d+$/.test(String(made.id ?? ''))) throw new ActPathError('Jira created a work item but did not return its ID. It cannot be safely tracked for reset.', 502);
-    await kvs.set(ledgerKey(project, role), { id: String(made.id) });
+    const marker = 'actpath-attempt-' + randomUUID();
+    // Never submit a create unless its recovery marker has been stored first.
+    // If even this write has an uncertain outcome, the next call fails closed.
+    try { await kvs.set(ledger, { pending: marker }, { keyPolicy: 'FAIL_IF_EXISTS' }); }
+    catch { throw uncertainCreate(); }
+    const fields = { project: { key: project }, summary: item.summary, labels: [SAMPLE_LABEL, marker], issuetype: { id: type.id }, description: adf(item.description), ...extra };
+    let response;
+    try { response = await jira(route`/rest/api/3/issue`, { method: 'POST', body: JSON.stringify({ fields }) }); }
+    catch { throw uncertainCreate(); }
+    // A definite validation/permission refusal did not create an issue.
+    // The existing story-without-parent fallback may run only after this cleanup.
+    if ([400, 401, 403].includes(response.status)) {
+      try { await kvs.delete(ledger); } catch { throw uncertainCreate(); }
+      await body(response, `create "${item.summary}"`);
+    }
+    let made;
+    try { made = await body(response, `create "${item.summary}"`); } catch { throw uncertainCreate(); }
+    if (!/^\d+$/.test(String(made?.id ?? '')) || !made?.key) throw uncertainCreate();
+    try { await kvs.set(ledger, { id: String(made.id), marker }); } catch { throw uncertainCreate(); }
     return { key: made.key, created: true, owned: true };
   };
 
@@ -224,6 +259,10 @@ export async function resetSampleData(projectKey, { confirmed } = {}) {
       const ledger = ledgerKey(project, role);
       const record = await kvs.get(ledger);
       if (!record) continue;
+      if (record.pending) {
+        skipped.push({ role, reason: 'Creation has not been confirmed. Retry Start here once the sample is visible; reset left it untouched.' });
+        continue;
+      }
       try {
         const issue = await readOwnedIssue(record, project, role);
         if (!issue) { skipped.push({ role, reason: 'Sample no longer visible, moved or changed; left untouched.' }); continue; }

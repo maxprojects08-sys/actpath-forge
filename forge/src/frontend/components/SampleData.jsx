@@ -26,9 +26,9 @@ export function SampleData({ onCreated }) {
 
   const create = async () => {
     setBusy(true); setError(null); setConfirm(false); setResetResult(null);
-    const answer = /** @type {any} */ (await invoke('createSampleData', { projectKey: project }).catch(() => ({ ok: false, error: 'The sample work items were not created. Try again.' })));
+    const answer = /** @type {any} */ (await invoke('createSampleData', { projectKey: project }).catch(() => ({ ok: false, error: 'Sample creation did not finish. Retry Start here to confirm any earlier work items.' })));
     setBusy(false);
-    if (!answer?.ok) { setError(answer?.error ?? 'The sample work items were not created. Try again.'); return; }
+    if (!answer?.ok) { setError(answer?.error ?? 'Sample creation did not finish. Retry Start here to confirm any earlier work items.'); return; }
     setDone(answer);
     onCreated();
   };

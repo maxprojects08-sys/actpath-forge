@@ -6,6 +6,11 @@ const calls = [];
 const created = [];
 let nextId = 1;
 let jiraOverride;
+let lostResponse = false;
+let failLedger = false;
+let hidePending = false;
+let rejectParent = false;
+let failPending = false;
 const storage = new Map();
 const unrelated = [];
 const deleted = [];
@@ -16,7 +21,7 @@ async function requestJira(path, init = {}) {
   const method = init.method ?? 'GET';
   const body = init.body ? JSON.parse(init.body) : undefined;
   calls.push({ method, path, body });
-  const override = jiraOverride?.(path);
+  const override = jiraOverride?.(path, init);
   if (override) return override;
   const bare = path.split('?')[0];
   if (bare === '/rest/api/3/project/search') return reply(200, { values: [{ key: 'AI', name: 'AI systems' }] });
@@ -41,11 +46,17 @@ async function requestJira(path, init = {}) {
   }
   if (bare === '/rest/api/3/search/jql') {
     const jql = decodeURIComponent(path.split('jql=')[1].split('&')[0]);
+    const marker = jql.match(/labels = "(actpath-attempt-[0-9a-f-]+)"/)?.[1];
+    if (marker) return reply(200, { issues: hidePending ? [] : [...created, ...unrelated].filter((i) => i.fields.labels?.includes(marker)) });
     return reply(200, { issues: [...created, ...unrelated].filter((i) => jql.includes(i.fields.summary) && i.fields.labels?.includes('actpath-sample')).map((i) => ({ key: i.key, fields: { summary: i.fields.summary } })) });
   }
   if (method === 'POST' && bare === '/rest/api/3/issue') {
+    const marker = body.fields.labels.find((label) => label.startsWith('actpath-attempt-'));
+    assert.ok([...storage.values()].some((record) => record?.pending === marker), 'attempt marker is persisted before POST');
+    if (rejectParent && body.fields.parent) return reply(400, { errors: { parent: 'not permitted' } });
     const issue = { id: String(10000 + nextId), key: `AI-${nextId++}`, fields: body.fields };
     created.push(issue);
+    if (lostResponse) { lostResponse = false; throw Error('Jira response lost after successful creation'); }
     return reply(201, { id: issue.id, key: issue.key });
   }
   return reply(404, { errorMessages: ['not found'] });
@@ -56,6 +67,8 @@ mock.module('@forge/kvs', { namedExports: { kvs: {
   get: async (key) => storage.get(key),
   set: async (key, value, options) => {
     if (options?.keyPolicy === 'FAIL_IF_EXISTS' && storage.has(key)) throw new Error('Already exists');
+    if (failLedger && value?.id) { failLedger = false; throw Error('KVS confirmation failed'); }
+    if (failPending && value?.pending) { failPending = false; throw Error('KVS pending write failed'); }
     storage.set(key, value);
   },
   delete: async (key) => { storage.delete(key); },
@@ -177,4 +190,69 @@ test('sample operation rejects a concurrent reset without issuing deletes', asyn
     await assert.rejects(resetSampleData('AI', { confirmed: true }), /Another sample operation/);
     assert.equal(deleted.length, before);
   } finally { storage.delete('judge-sample:v1:lock:AI'); }
+});
+
+
+// Isolate each new retry scenario from the shared legacy-reset fixture above.
+function clearSamples() {
+  storage.clear(); calls.length = 0; created.length = 0; unrelated.length = 0; deleted.length = 0;
+  nextId = 1; lostResponse = false; failLedger = false; hidePending = false; rejectParent = false; failPending = false;
+}
+const classifyAndSave = async () => ({ verdict: 'MINIMAL' });
+const creationCalls = () => calls.filter(({ method, path }) => method === 'POST' && path === '/rest/api/3/issue').length;
+
+test('a lost create response does not trigger a duplicate while the Jira index catches up, and reset skips pending data', async () => {
+  clearSamples();
+  lostResponse = true;
+  await assert.rejects(createSampleData('AI', { classifyAndSave }), /earlier sample creation/);
+  assert.equal(creationCalls(), 1);
+  assert.equal(created.length, 1);
+  const marker = storage.get('judge-sample:v1:jira:AI:epic').pending;
+  assert.ok(created[0].fields.labels.includes(marker));
+  hidePending = true;
+  await assert.rejects(createSampleData('AI', { classifyAndSave }), /Retry Start here/);
+  assert.equal(creationCalls(), 1);
+  const reset = await resetSampleData('AI', { confirmed: true });
+  assert.equal(reset.deleted.length, 0);
+  assert.match(reset.skipped[0].reason, /not been confirmed/);
+  hidePending = false;
+  const result = await createSampleData('AI', { classifyAndSave });
+  assert.equal(result.items[0].key, created[0].key);
+  assert.equal(result.items[0].created, false);
+  assert.equal(creationCalls(), Object.keys(SAMPLE).length);
+  assert.equal(created.length, Object.keys(SAMPLE).length);
+  assert.deepEqual(storage.get('judge-sample:v1:jira:AI:epic'), { id: created[0].id, marker });
+});
+
+test('a failed ledger confirmation recovers by the durable marker, not a second POST', async () => {
+  clearSamples();
+  failLedger = true;
+  await assert.rejects(createSampleData('AI', { classifyAndSave }), /earlier sample creation/);
+  assert.equal(creationCalls(), 1);
+  assert.equal(created.length, 1);
+  const marker = storage.get('judge-sample:v1:jira:AI:epic').pending;
+  hidePending = true;
+  await assert.rejects(createSampleData('AI', { classifyAndSave }), /Retry Start here/);
+  assert.equal(creationCalls(), 1);
+  hidePending = false;
+  // A second issue using the marker is ambiguous. Neither candidate is adopted.
+  unrelated.push({ id: '99999', key: 'AI-999', fields: { ...created[0].fields } });
+  await assert.rejects(createSampleData('AI', { classifyAndSave }), /earlier sample creation/);
+  assert.equal(creationCalls(), 1);
+  unrelated.length = 0;
+  await createSampleData('AI', { classifyAndSave });
+  assert.equal(creationCalls(), Object.keys(SAMPLE).length);
+  assert.ok(storage.get('judge-sample:v1:jira:AI:epic').marker === marker);
+});
+
+test('a pending-write failure means no creation; a definite parent validation refusal permits the safe fallback', async () => {
+  clearSamples();
+  failPending = true;
+  await assert.rejects(createSampleData('AI', { classifyAndSave }), /earlier sample creation/);
+  assert.equal(creationCalls(), 0);
+  rejectParent = true;
+  await createSampleData('AI', { classifyAndSave });
+  assert.equal(creationCalls(), Object.keys(SAMPLE).length + 1);
+  assert.equal(created.length, Object.keys(SAMPLE).length);
+  assert.equal(created.find((i) => i.fields.summary === SAMPLE.story.summary).fields.parent, undefined);
 });
