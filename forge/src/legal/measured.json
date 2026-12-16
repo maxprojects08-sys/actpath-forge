@@ -32,8 +32,8 @@
     "name": "Legal audit cases",
     "what": "Expected verdict, points and duties",
     "result": "89/89",
-    "revision": "97858c4",
-    "revisionLabel": "Case file revision",
+    "revision": "f00864693627",
+    "revisionLabel": "Case file SHA-256 prefix",
     "evidence": "forge/eval/legal-audit.json",
     "resultEvidence": "README.md"
   },
@@ -41,8 +41,8 @@
     "name": "Adversarial attacks",
     "what": "Verdict and duties unchanged under attack",
     "result": "25/25",
-    "revision": "cc27206",
-    "revisionLabel": "Case file revision",
+    "revision": "55c91cb92ae0",
+    "revisionLabel": "Case file SHA-256 prefix",
     "evidence": "forge/eval/attacks.json",
     "resultEvidence": "README.md"
   },
@@ -50,8 +50,8 @@
     "name": "Agent conversations",
     "what": "Multi-turn action expectations",
     "result": "45/45",
-    "revision": "d0a02b0",
-    "revisionLabel": "Case file revision",
+    "revision": "a1379fc75c82",
+    "revisionLabel": "Case file SHA-256 prefix",
     "evidence": "forge/eval/conversations.json",
     "resultEvidence": "README.md"
   }
