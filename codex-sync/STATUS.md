@@ -585,3 +585,13 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - branch: codex/max2-T55
 - feedback-read: F-026 and the live T55 brief
 - tests: pending; select 20 reviewed English scenarios and write faithful translations before running them
+
+## S-082 · 2026-12-16T08:52Z · [max2] · task T55 · stopped
+- account: max2
+- branch: codex/max2-T55 at 831f3e3, pushed
+- pr: pending (none opened)
+- feedback-read: F-027 and codex-queue/LEADER-HANDOFF.md
+- tests against main 4d90730: 20 original English cases and 36 translations passed; 64 strict xfails, 0 unexpected failures or skips. Ruff passed. Forge 467 passed and UI type check passed on the earlier main ecf3e52. The test corpus has 100 translations across de/fr/es/it/ca.
+- check: T50–T54 were separately revalidated with main 4d90730 (109 passed, 71 expected failures, 0 unexpected failures), and F-027 marks them done.
+- next: Resume T55 as max2, fetch current main (5b156ce at handoff) and feedback, revalidate, open the PR against main, record it in the queue, then continue with the current max2 assignment and leadership handoff.
+- stop reason: Max requested transfer to another chat.
