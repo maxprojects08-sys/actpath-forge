@@ -682,3 +682,10 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - pr: #111 (already merged)
 - verification complete on main 5b156ce: pytest fast 1224 passed / 2 skipped / 1 xfailed; slow 2179 passed / 73 xfailed / 0 failures or skips; Forge 494 passed / 0 failed or skipped, UI type check and Ruff passed.
 - Queue is done. T74 implementation is in progress.
+
+## S-max1-010 · 2026-12-16T09:34Z · [max1] · task T44 · started
+- account: max1
+- feedback-read: F-036, F-037
+- T40 #127 squash merged by leader max2 into main 47143a2. Verified actual main's actpath/api/data trees, actpath.js/whatif.js, T40 local/entry/shim/exporter/build/oracle blobs match the exact tested candidate. No parity rerun is needed just because the squash changed the commit ID.
+- additional T40 verification on same candidate: Forge npm test with loopback API: 496 passed, 0 failed, 0 skipped; UI type check passed. No production service/deploy.
+- T44: 4,711/4,711 exact responses on current engine; 852/2,400 generated done, continuing. Branch still 0f444ac; after full proof open PR based on merged T40/current main, then T32.
