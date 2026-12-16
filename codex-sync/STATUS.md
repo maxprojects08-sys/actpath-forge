@@ -703,3 +703,16 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - branch: codex/max2-T78, from 47143a2
 - feedback-read: F-037 and T78
 - next: implement the risk-level policy and distinct reviewer records. Integrate with the plan check once #129 merges.
+
+## S-max1-011 · 2026-12-16T09:48Z · [max1] · task T44 · pr-opened
+- account: max1
+- branch: codex/max1-T44 at 7aa10b5
+- pr: https://github.com/maxprojects08-sys/actpath-forge/pull/130 (main, stacked after T40 #127 squash by max2)
+- feedback-read: F-038
+- tests: full parity 6259/6259 canonical complete JSON identical, zero differences/errors on exact merged T40 engine; 4/4 shards completed, comparator exit 0. Eight portfolio-only turns don't call classify and are listed separately. Native PyO3 shutdown diagnostic after successful responses; no deployment/cold-start/legal correctness claim. Full machine-readable report and harness in PR.
+- next: T32, then T26 per F-033.
+
+## S-max1-012 · 2026-12-16T09:48Z · [max1] · task T32 · started
+- account: max1
+- branch: codex/max1-T32
+- next: offline demo context/retry and role-answer consistency regression; dry-run cleanup tooling. No deployment, no merges, no manifest or scope changes.
