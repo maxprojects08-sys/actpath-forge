@@ -26,9 +26,10 @@ from api.forge import ForgeClassifyRequest, build_profile, mask_denied_practices
      "The penalty is unjustified.", {"social_scoring"}, set()),
     ("An AI scores people's personal conduct over a month. It bans them from the service. "
      "The penalty is not disproportionate.", set(), set()),
-    ("A game uses deceptive tactics. There is no stake and it is not reasonably likely to cause significant harm.",
+    ("A game uses deceptive tactics. There is no stake or lasting consequence and it is not reasonably likely to cause significant harm.",
      set(), {"manipulation_or_deception"}),
-    ("A game uses deceptive tactics. There is no stake and it is not reasonably likely to cause significant harm. "
+    ("A game uses deceptive tactics. It is not reasonably likely to cause significant harm.", set(), set()),
+    ("A game uses deceptive tactics. There is no stake or lasting consequence and it is not reasonably likely to cause significant harm. "
      "However, users incurred serious financial loss.", set(), set()),
     ("A facial recognition database uses images submitted directly by participants. It does not scrape the web or CCTV.",
      set(), {"untargeted_facial_scraping"}),

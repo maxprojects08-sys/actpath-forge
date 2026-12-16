@@ -62,7 +62,7 @@ def practice_adjustments(description: str) -> tuple[set[str], set[str]]:
     if deceptive and distorted and harmful:
         add.add("manipulation_or_deception")
     if re.search(_NO_HARM, text) and not harmful and re.search(
-        r"\b(?:no (?:stake|lasting consequence|actual harm|significant harm)|neither causes)\b", text
+        r"\b(?:no (?:stake (?:or|and) lasting consequence|actual harm|significant harm)|neither causes)\b", text
     ):
         remove.add("manipulation_or_deception")
     # (b): the exploited vulnerability must arise from one of the enumerated causes,
