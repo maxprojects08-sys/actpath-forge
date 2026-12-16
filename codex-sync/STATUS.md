@@ -697,3 +697,9 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - feedback-read: F-037
 - tests: Forge 504 passed including loopback and local-engine tests, 0 failed/skipped. Focused 39 passed. UI type check and 26 Playwright checks passed.
 - next: review on green CI, then integrate the settings into T78.
+
+## S-090 · 2026-12-16T09:37Z · [max2] · task T78 · started
+- account: max2
+- branch: codex/max2-T78, from 47143a2
+- feedback-read: F-037 and T78
+- next: implement the risk-level policy and distinct reviewer records. Integrate with the plan check once #129 merges.
