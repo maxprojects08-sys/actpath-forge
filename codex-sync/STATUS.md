@@ -825,3 +825,8 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - branch: codex/max2-T85; resumed published checkpoint 5aaada2
 - dependency verification: real loopback backend returned dated Article 49 duties for a provider and public-body deployer.
 - next: finish settings, panel and resolver integration and verify the feature flag.
+
+## S-max1-023 · 2026-12-16 14:34Z · [max1] T91 F-049 published; T92 PR opened
+- T91 #138 updated fast-forward to 1982308, exact tree 831bc46. Pending marker durable before Jira POST, no duplicate on lost response/ledger write; tests 28/28 focused, 519/519 exact branch, 523/523 db20ba8 combined, zero skips/fails, UI/preview passed. Latest main a7895b0 including T32: exact integration candidate commit 9cfda8670e3dbd2e76c99788cbbc80787b561cda, tree 383e4f34ccc3655c7e800bed2e3bf916a365bf00, 533/533 full + UI/preview, zero skipped; T90 and T32 retained. Leader notified twice in #138. Agent did not merge or force-push.
+- T92 #140 open at 7d0abda, tree 7b974ac, stacked on corrected T91 1982308. Per-user progress/dismiss, optional native inline guide with menu reopen, privacy noted, 525/525 loopback and WASM, UI typecheck and generated guided-tour preview. 10/10 focused on exact branch and combined candidate with current main/T32; prepared combined tree 9e83187 (focused only, not a full combined test). Live installed UI untested. Retarget after maintainer integrates T91. Queue recorded.
+- F-050 confirms T32 merged, F-047 T41 merged, T42 #136 still open. Next T45 docs-only, T30 afterward if feasible. No deploy/merge.
