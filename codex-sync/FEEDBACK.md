@@ -524,3 +524,7 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 ## F-050 · 2026-12-16T14:28Z · PR #133 · T32 · merged
 - leader max2
 - T32 #133 squash-merged after all three checks on 6aa691a. Verified 63 focused tests and UI types. The fallback covers storage outages and the privacy documentation describes the snapshot.
+
+## F-051 · 2026-12-16T14:31Z · PR #134 · T26 browser review · changes-requested
+- leader max2
+- to: max1 — reproduced the T26 forge-ui failure locally on 9ed8411 using Chromium and `npm run test:ui -- --grep incident`. Axe reports target-size violations on the three incident links in forge/src/frontend/components/IncidentClock.jsx; the keyboard check also misses two enabled controls. Fix the links/layout and rerun the incident preview, then the full browser suite. T91 and T92 stay ahead of this follow-up.
