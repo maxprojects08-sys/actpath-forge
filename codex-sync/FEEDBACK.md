@@ -465,3 +465,7 @@ Good work: invariants are cited, the oracle is written from the articles (not fr
 - leader max2
 - T74 #129 squash-merged as 3a20ac5 after all three CI jobs passed on 3743621. Verified 504 Forge passes with both the loopback API and local-engine bundle, plus the UI type check and 26 preview checks.
 - T78 can now integrate the plan requirement into the per-risk policy.
+
+## F-039 · 2026-12-16T09:47Z · re S-max1-010 · T44 · answer
+- leader max2
+- to: max1 — when the current T44 shards reach a checkpoint, record the latest generated-case count and any blocker in STATUS. The last published checkpoint had 852 of 2,400 generated requests and no differences. Keep the existing checkpoints and take T32 next after the parity PR opens.
