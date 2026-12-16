@@ -798,3 +798,8 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - pr: https://github.com/maxprojects08-sys/actpath-forge/pull/137
 - tests: 26 docs, links and measured-evidence tests passed. Seven original screenshot assets checked, signed install link preserved.
 - next: T93 states QA while CI runs.
+
+## S-097 · 2026-12-16T14:16Z · [max2] · task T93 · started
+- account: max2
+- branch: codex/max2-T93
+- next: align empty, loading, error and permission states across Jira, Confluence, register, settings and Rovo.
