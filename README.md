@@ -79,7 +79,7 @@ show an auditor. Each step below is live in production.
 | 7. Stay current | Edit triggers | Changing the words of a saved item marks its result **Edited since**, re-checks it and invalidates the review; nothing is rewritten silently. Fixing case, punctuation or spacing alone keeps both |
 | 8. Portfolio | **Apps > AI Act register** | Every checked system with totals per risk level, the next deadline countdown, and a **Law timeline** with an *as of* day showing which duties apply when |
 | 9. Export | Register > **Export evidence (CSV)** | One row per system: verdict, articles, duties, dates, human review state, whether the text changed since, its SHA-256 fingerprint and the full decision log |
-| 10. Verify anywhere | Open [`forge/verify/verify.html`](forge/verify/verify.html) in any browser and drop the CSV, or run `node forge/scripts/verify-evidence.mjs <export>.csv` | Re-checks every decision log in the file without Jira, the app or a network: each hash, the chain order, and that the newest save matches the row. Change one character and it says **NOT VERIFIED** and names the entry. The page uploads nothing and works offline |
+| 10. Verify anywhere | Open [`forge/verify/verify.html`](forge/verify/verify.html) in any browser and drop the CSV, or run `node forge/scripts/verify-evidence.mjs <export>.csv` | Checks each decision log offline: hashes, entry order and whether the latest save matches the row’s risk level and text fingerprint. Only a valid signature from a trusted key verifies the entire CSV. An unsigned file can pass the log checks without proving that every field is unchanged. The page uploads nothing |
 
 Search it with JQL too: `aiActRisk = "HIGH-RISK" AND aiActReview != "current"` lists the high-risk systems that still
 need a valid human review (`aiActReview` is `current`, `stale`, `needed` or `not-required`), and
@@ -159,9 +159,10 @@ What ActPath does not do yet, stated plainly:
   it is no substitute for a conformity assessment.
 - **The law as of 27 July 2026.** That includes the 2026 Digital Omnibus date changes. It does not include national
   implementing law, harmonised standards or guidance published later.
-- **English text.** The matcher reads English. In other languages the panel warns that facts may be missed, and
-  the Rovo agent translates chat descriptions first. For a work item or page in another language the panel asks
-  for an English summary instead of showing a verdict, and the agent re-checks a translation.
+- **English text.** The matcher reads English. If a work item or page appears to be in another language, the
+  panel warns that it may have missed facts. For a MINIMAL or NOT HIGH-RISK result, it first asks for an
+  English summary and lets you reveal the result anyway. The Rovo agent is instructed to translate chat
+  descriptions before checking them.
 - **It asks when the text is thin.** The answer is only as complete as the work item. Teamwork Graph context
   (epic, comments, linked pages) fills many gaps, and when a decisive fact is still missing ActPath asks instead
   of guessing. Each graph source gets 4 seconds and one retry, within 8 seconds for all of them; a source that
