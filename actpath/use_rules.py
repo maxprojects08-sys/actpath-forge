@@ -52,6 +52,7 @@ CONCEPTS: dict[str, str] = {
     "vocational_training": r"\b(?:vocational|professional) (?:training|education|college|schools?|institutions?)\b",
     "training_admission": r"\b(?:assign\w*|allocat\w*|offer\w*|decid\w*)\b(?:\W+\w+){0,7}\W+(?:seats?|training places?|admission)\b",
     "learning_evaluation": r"\b(?:evaluat\w*|assess\w*|scor\w*|measur\w*)\b(?:\W+\w+){0,6}\W+learning (?:outcomes?|progress|results?)\b",
+    "grading_transcription": r"\b(?:transcrib\w*|cop(?:y|ies|ying)|digiti[sz]\w*)\b(?:\W+\w+){0,7}\W+(?:grades?|grading|marks?|assessment results?)\b",
     "admit": r"\b(get in|gets in|got in|turned down|turns? down|refused a place|offered a place|admi(?:t|ts|tted|ssions?)|gets? (?:a place|into)|get (?:a place|into)|places? (?:at|in)|enrol\w*|who gets in|accept\w*|reject\w*|applicants?|applications?)\b",
     "decide": r"\b(decid\w*|picks?|choos\w*|selects?|ranks?|ranking|auto-rejects?|rejects?|approv\w*|filters?|says? who|who gets)\b",
     # A grading verb with the pupils or their work right after it ("marks the kids homework"), or what they learned.
@@ -143,7 +144,7 @@ USE_RULES: dict[str, dict[str, list]] = {
     "1(c)": {"any": [["emotion", "biometric_channel", "sense"]], "veto": []},
     "2": {"any": [["infrastructure", "operate"], ["infrastructure", "infrastructure_safety", "protect_operation"]], "veto": []},
     "3(a)": {"any": [["edu_place", "admit", "decide", "!job"], ["vocational_training", "training_admission"]], "veto": []},
-    "3(b)": {"any": [["pass_fail", "pupils"], ["grade", "student_work", "pupils"], ["grade", "student_work", "edu_place"], ["grade", "school_subject"], ["learning_evaluation", "pupils", "edu_place"], ["learning_evaluation", "pupils", "vocational_training"]], "veto": ["game"]},
+    "3(b)": {"any": [["pass_fail", "pupils"], ["grade", "student_work", "pupils"], ["grade", "student_work", "edu_place"], ["grade", "school_subject"], ["learning_evaluation", "pupils", "edu_place"], ["learning_evaluation", "pupils", "vocational_training"], ["grading_transcription", "edu_place", "school_subject"]], "veto": ["game"]},
     "3(c)": {"any": [["level", "pupils"], ["level", "edu_place"]], "veto": []},
     "3(d)": {"any": [["cheating", "pupils"], ["cheating", "exam"], ["watch_for", "pupils"], ["watch_for", "exam"], ["exam_during", "surveil"], ["exam", "proctor_signal", "surveil"]], "veto": ["game"]},
     "4(a)": {"any": [["job", "job_pick"], ["applicant", "job_pick", "!other_applicant"]], "veto": []},
@@ -168,7 +169,8 @@ _COMPILED = {name: re.compile(pattern) for name, pattern in CONCEPTS.items()}
 # What the AI does to people: "it does not grade anything" must not count as grading.
 _NEGATABLE = {"grade", "decide", "job_pick", "work_decision", "entitle", "credit_decide", "examine", "operate", "identify_person", "categorise", "sense", "judicial_task",
               "persuade", "level", "cheating", "profile", "remote_identity", "training_admission", "learning_evaluation", "terms_decision", "task_allocation",
-              "infrastructure_safety", "protect_operation", "police", "face_or_biometric", "biometric_channel", "border_identity", "travel_doc_check"}
+              "infrastructure_safety", "protect_operation", "police", "face_or_biometric", "biometric_channel", "border_identity", "travel_doc_check",
+              "grading_transcription"}
 # "does not screen, rank or evaluate": a negated list keeps its negation up to the last item after "or"/"nor".
 _NEGATION = re.compile(r"\b(?:no|not|never|without|nothing|doesn't|does not|don't|do not|isn't|is not|won't|cannot|can't|neither|nor)\b(?:\W+\w+){0,2}(?:\W+(?:or|nor))?\W*$")
 

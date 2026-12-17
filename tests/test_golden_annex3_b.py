@@ -13,29 +13,6 @@ from scripts.build_graph import DEFAULT_SOURCE
 
 AS_OF = "2026-12-15"
 CASES = json.loads(Path(__file__).with_name("golden_annex3_b.json").read_text(encoding="utf-8"))
-EXPECTED_FAILURES = {
-    "5-reclaim-heating-assistance": "intake adds credit scoring to a public benefit recovery decision",
-    "5-fraud-detection-only": "intake ignores the financial fraud detection exclusion in point 5(b)",
-    "5-incorporated-business-only": "intake treats analysis limited to incorporated customers as worker management",
-    "5-motor-property-premium": "intake reads motor property cover as life or health insurance",
-    "5-follow-up-clinic-calendar": "intake reads routine appointment scheduling as emergency triage",
-    "6-reoffence-assessment-documentation": "intake labels reoffending risk based on verified facts as prohibited",
-    "7-asylum-interview-polygraph": "intake adds examination of application evidence to the asylum polygraph case",
-    "7-entry-health-risk-assessment": "intake adds worker management to an individual border health-risk assessment",
-    "7-anonymous-traveller-footfall": "intake treats anonymous station footfall as individual immigration risk",
-    "7-visa-website-language-menu": "intake treats translation of a visa menu as examination of a visa application",
-    "8-court-facilities-calendar": "intake reads court facilities scheduling as judicial decision support",
-    "8-referendum-campaign-inventory": "intake flags referendum logistics without direct output exposure",
-    "8-election-site-internal-staffing": "intake flags internal polling-station staffing as voter influence",
-    "8-private-association-vote": "intake flags counting votes in an internal club poll as electoral influence",
-}
-
-
-def _case_params():
-    for case in CASES:
-        reason = EXPECTED_FAILURES.get(case["id"])
-        marks = pytest.mark.xfail(reason=reason, strict=True, raises=AssertionError) if reason else ()
-        yield pytest.param(case, id=case["id"], marks=marks)
 
 
 def _graph_verdict(graph):
@@ -53,7 +30,7 @@ def _reference_verdict(verdict):
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("case", list(_case_params()))
+@pytest.mark.parametrize("case", CASES, ids=lambda case: case["id"])
 def test_annex_iii_golden_case(case, legal_database):
     description = case["description"]
     request = ForgeClassifyRequest(description=description, role=case["role"], as_of=AS_OF)

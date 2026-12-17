@@ -27,9 +27,12 @@ def needs_one_more_fact(facts: dict[str, Any]) -> dict[str, str] | None:
 
     points = set(facts.get("annex_iii_points", []))
     limited_task = bool(facts.get("exception_task_codes"))
+    safeguards_confirmed = facts.get("exception_no_significant_risk") and facts.get("exception_no_material_influence")
     if (
         points & {"4(a)", "4(b)"}
         and limited_task
+        and not safeguards_confirmed
+        and not facts.get("profiles_natural_persons")
         and facts.get("human_final_decision") is None
         and (facts.get("human_decision_unclear") or "human" in answered)
     ):
@@ -229,6 +232,12 @@ def apply_intent_matcher(facts: dict[str, Any], description: str) -> dict[str, A
     # Article 50(4) requires publication of public-interest text. A similar example cannot supply that fact.
     if "nonpublic_text" in facts.get("article_50_facts", ()):
         hint.pop("public_interest_text", None)
+
+    # Article 6(1) requires a product or safety component. Respect an explicit denial of that function.
+    if hint.get("annex_i_product") and re.search(
+        r"\b(?:nor|never|does not|doesn't) (?:perform|provide|serve)\w* (?:a |any )?safety function\b", description, re.I
+    ):
+        return facts
 
     def use(kind: str) -> None:
         note.update(used=True, reason=reason, applied=kind)

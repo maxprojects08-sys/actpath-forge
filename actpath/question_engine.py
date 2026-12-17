@@ -74,7 +74,9 @@ def next_question(facts: dict[str, Any], answered: set[str]) -> dict[str, Any] |
         term in str(facts.get("description", "")).casefold()
         for term in ("only checks", "procedural", "preparatory", "narrow task")
     )
-    if points & {"4(a)", "4(b)"} and limited_task and facts.get("human_final_decision") is None and "human" not in answered:
+    safeguards_confirmed = facts.get("exception_no_significant_risk") and facts.get("exception_no_material_influence")
+    if (points & {"4(a)", "4(b)"} and limited_task and not safeguards_confirmed and not facts.get("profiles_natural_persons")
+            and facts.get("human_final_decision") is None and "human" not in answered):
         return {
             "id": "human", "kind": "single_select", "prompt": "Does a person make the final decision?",
             "why": "Human review is relevant to the limited Article 6(3) exception, but does not by itself remove high-risk status.",

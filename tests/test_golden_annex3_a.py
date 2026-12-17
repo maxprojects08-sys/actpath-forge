@@ -14,26 +14,6 @@ from scripts.build_graph import DEFAULT_SOURCE
 AS_OF = "2026-12-15"
 CASES = json.loads(Path(__file__).with_name("golden_annex3_a.json").read_text(encoding="utf-8"))
 PROFILE_CASES = {"3-admissions-preparation-profile", "4-recruitment-accessibility-plus-profiling"}
-EXPECTED_FAILURES = {
-    "1-shopper-emotion-inference": "intake flags permitted shopper emotion recognition as prohibited",
-    "1-performance-audience-reaction": "intake flags permitted audience emotion recognition as prohibited",
-    "2-noncritical-office-log-presentation": "intake selects Annex I for a noncritical log summariser",
-    "3-teacher-grade-transcription": "intake drops both the education point and the narrow procedural derogation",
-    "3-admissions-format-preparation": "intake recognises admissions but misses the preparatory derogation",
-    "3-admissions-preparation-profile": "intake returns high risk but misses the disclosed applicant profiling",
-    "3-archive-curriculum-search": "intake treats searching a curriculum archive as admission or institutional assignment",
-    "4-recruitment-accessibility-preparation": "intake misses the preparatory derogation for accessibility formatting",
-    "4-recruitment-accessibility-plus-profiling": "intake returns high risk but misses the disclosed recruitment profiling",
-    "4-warehouse-box-sequencing": "intake treats sequencing cartons as worker management",
-    "4-untargeted-vacancy-proofreading": "intake classifies proofreading without ad targeting as recruitment",
-}
-
-
-def _case_params():
-    for case in CASES:
-        reason = EXPECTED_FAILURES.get(case["id"])
-        marks = pytest.mark.xfail(reason=reason, strict=True, raises=AssertionError) if reason else ()
-        yield pytest.param(case, id=case["id"], marks=marks)
 
 
 def _graph_verdict(graph):
@@ -51,7 +31,7 @@ def _reference_verdict(verdict):
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("case", list(_case_params()))
+@pytest.mark.parametrize("case", CASES, ids=lambda case: case["id"])
 def test_annex_iii_golden_case(case, legal_database):
     description = case["description"]
     request = ForgeClassifyRequest(description=description, role=case["role"], as_of=AS_OF)

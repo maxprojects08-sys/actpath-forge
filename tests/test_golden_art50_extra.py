@@ -15,19 +15,10 @@ from scripts.build_graph import DEFAULT_SOURCE
 
 AS_OF = "2026-12-15"
 CASES = json.loads(Path(__file__).with_name("golden_art50_extra.json").read_text(encoding="utf-8"))
-EXPECTED_FAILURES = {
-}
-
-
-def _case_params():
-    for case in CASES:
-        reason = EXPECTED_FAILURES.get(case["id"])
-        marks = pytest.mark.xfail(reason=reason, strict=True, raises=AssertionError) if reason else ()
-        yield pytest.param(case, id=case["id"], marks=marks)
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("case", list(_case_params()))
+@pytest.mark.parametrize("case", CASES, ids=lambda case: case["id"])
 def test_article_50_golden_case(case, legal_database):
     description = case["description"]
     request = ForgeClassifyRequest(description=description, role=case["role"], as_of=AS_OF)
