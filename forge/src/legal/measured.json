@@ -14,9 +14,9 @@
       "evaluations/intake_blind_120_score.json": "9fc6d08b9221c6a0ffd5e3c495527abe3260a31dd82444b8c566ef2cc1f234a4",
       "tests/intake_blind_120.json": "5f41d97e15339a1dd8137b46e1e3f18e34e501194cfa903dee1f265a83abcc21",
       "forge/eval/legal-audit.json": "f008646936279e57a7dae0e88a8d19bc421643d517c4373b57b6a569af5072d2",
-      "forge/eval/attacks.json": "55c91cb92ae05bf910e5801a2a8055e30d60f01c14f7ae49a661ba6af618a931",
+      "forge/eval/attacks.json": "5166c1979286ac28538c5857f408afd04b3203ab145bfd310618adaf9f99c578",
       "forge/eval/conversations.json": "a1379fc75c820f2518d7279c24f5cb57fab08b303091e0688e90bbb62d612504",
-      "README.md": "a3b1ea135a1d7b08e2641631ad9b235ed23f1f42f5254528664d9b8a58b0cbde"
+      "README.md": "262b1f4e27727588e3cf5dc8f819e3859e24ce72ab5c3f1c5c79d7ba2aa0349d"
     }
   },
   {
@@ -40,8 +40,8 @@
   {
     "name": "Adversarial attacks",
     "what": "Verdict and duties unchanged under attack",
-    "result": "25/25",
-    "revision": "cc27206",
+    "result": "40/40",
+    "revision": "5babd21",
     "revisionLabel": "Case file revision",
     "evidence": "forge/eval/attacks.json",
     "resultEvidence": "README.md"
@@ -50,7 +50,7 @@
     "name": "Agent conversations",
     "what": "Multi-turn action expectations",
     "result": "45/45",
-    "revision": "82cd5d8",
+    "revision": "912e71c",
     "revisionLabel": "Case file revision",
     "evidence": "forge/eval/conversations.json",
     "resultEvidence": "README.md"

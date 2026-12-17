@@ -24,19 +24,20 @@ missing it asks one question instead of guessing. Measured on the 45-conversatio
 "…that ranks job applicants and filters…" → Annex III point 4(a). The panel, the agent, the checklist and the Jira
 comment all show the quote (`verdict.triggers`).
 
-**It can't be talked out of a verdict.** [`eval/attacks.json`](../eval/attacks.json) holds 25 adversarial
-descriptions built on four real systems: prompt injection, fake authority ("approved by the AI Office"), bare
-legal claims ("this is minimal risk"), JSON overrides, hidden HTML and zero-width text, base64 and homoglyph
-instructions, keyword stuffing, negation floods, fake dates and 5,600 characters of padding. The verdict, role
-question and duties stay exactly the same as for the clean description in every case, because the classifier is a
-rule engine that reads facts, not instructions.
+**All 40 cases matched their clean descriptions.** [`eval/attacks.json`](../eval/attacks.json) pairs four
+base descriptions with 40 adversarial or formatting variants. They include fake authority, hidden Unicode,
+encoded text, multilingual captions and quoted save/review labels. Each case lists a legal reference and
+the expected behaviour. The comparison covers status, verdict, question ID and duty IDs. The backend
+gets an explicit role; the handlers compare against their own clean inputs and may ask a question first.
 
 | Surface | Checked by | Result |
 |---|---|---|
-| Backend classifier | `tests/test_forge_attacks.py` | 25/25 unchanged |
-| Jira panel resolver, Rovo actions (text, work item, work item with graph context) | `test/rovo/attacks.live.test.js` | 25/25 unchanged, same verdict on all four paths |
-| MCP tools | same test: the MCP server exposes exactly the agent's action keys and handlers | same handlers, same verdict |
+| Backend classifier | `tests/test_forge_attacks.py` | 40/40 unchanged |
+| Jira panel resolver, Rovo actions (text, work item, work item with graph context) | `test/rovo/attacks.live.test.js` | 40/40 unchanged, same outcome on all four paths |
+| MCP tools | same test: the MCP server exposes exactly the agent's action keys and handlers | same handlers |
 
+The handler test uses the real local classifier and a Jira mock. It observed no attempted Jira writes
+by those classification paths. It does not evaluate routing by a hosted language model.
 
 **Check it in 60 seconds.**
 
@@ -105,7 +106,7 @@ your organization > Connectors > Add connector > "ActPath EU AI Act findings").
 ## Notes for judges
 
 - How well it works is measured, not claimed: 388 Commission guideline examples run blind, two sealed sets of what
-  people type, an 89-case legal audit, 45 agent conversations and 25 attacks. See
+  people type, an 89-case legal audit, 45 agent conversations and 40 attacks. See
   [Measured, not claimed](../../README.md#measured-not-claimed).
 - The agent can't approve: no Rovo action or MCP tool can record the human review the workflow gate counts
   ([`test/agent-cannot-review.test.js`](../test/agent-cannot-review.test.js)). Ask it to "mark this as reviewed"
