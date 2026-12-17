@@ -61,6 +61,7 @@ export function planItems(result) {
     appliesFrom: duty.applies_from ?? null,
     alreadyApplies: Boolean(duty.applies_from && duty.applies_from <= today()),
     detail: duty.summary ?? '',
+    ...(duty.financial_sector_note ? { financialSectorNote: duty.financial_sector_note } : {}),
   }));
 }
 
@@ -94,12 +95,17 @@ export function planDrift(existing, result) {
 function descriptionAdf(item, result, parentKey) {
   const text = (value, marks) => ({ type: 'text', text: value, ...(marks ? { marks } : {}) });
   const paragraph = (...content) => ({ type: 'paragraph', content });
+  const note = item.financialSectorNote;
   const article = item.url ? text(item.article, [{ type: 'link', attrs: { href: item.url } }]) : text(item.article);
   return {
     type: 'doc',
     version: 1,
     content: [
       paragraph(text(item.detail || item.title)),
+      ...(note ? [
+        paragraph(text('Financial services: ', [{ type: 'strong' }]), text(note.summary)),
+        paragraph(text(note.article, [{ type: 'link', attrs: { href: note.eurlex_url } }]), text(`: “${note.quote}”`)),
+      ] : []),
       paragraph(text('Legal basis: ', [{ type: 'strong' }]), article, text(' of Regulation (EU) 2024/1689 (EU AI Act).')),
       paragraph(
         text('Applies from: ', [{ type: 'strong' }]),

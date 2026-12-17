@@ -21,6 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from actpath.api_models import AuditProfilePayload
 from actpath.presentation import official_article_url
 from actpath.intake import apply_intent_matcher, needs_one_more_fact, suggest_analysis_facts
+from actpath.financial_sector import FINANCIAL_QUESTION, FINANCIAL_SIGNAL, REGULATED
 
 router = APIRouter()
 
@@ -31,7 +32,7 @@ DISCLAIMER = "Legal information, not legal advice. Check the cited articles befo
 WEB_APP_URL = None  # the Forge app links to no external web app
 
 # Facts a caller may set directly. Everything else in the profile is read from the description.
-ANSWERABLE_FACTS = (
+INTAKE_FACTS = (
     "annex_i_product", "annex_i_non_safety_only_use", "annex_i_failure_endangers_safety",
     "annex_i_conformity_assessment_only_non_safety_risks", "possible_prohibited_practices",
     "direct_human_interaction", "generates_synthetic_content", "emotion_recognition", "biometric_categorisation",
@@ -40,7 +41,9 @@ ANSWERABLE_FACTS = (
     "profiles_natural_persons", "deployer_is_public_body", "deployer_is_employer", "used_at_workplace",
     "deployer_provides_public_services", "affected_person_explanation_trigger", "human_final_decision",
 )
-PROFILE_FACTS = ("annex_iii_areas",) + ANSWERABLE_FACTS
+PROFILE_FACTS = ("annex_iii_areas",) + INTAKE_FACTS
+# Financial status is an explicit, typed answer only. Never infer it from intake.
+ANSWERABLE_FACTS = INTAKE_FACTS + ("financial_sector",)
 
 ROLE_OPTIONS = [
     {"value": "provider", "label": "We build it, or have it built, under our name", "facts": {"role": "provider"}},
@@ -273,6 +276,8 @@ class ForgeClassifyRequest(BaseModel):
     as_of: date | None = None
     # The compliance plan needs every duty; panels and the agent get the first MAX_DUTIES.
     all_duties: bool = False
+    # Site admins may enable the optional confirmation in Jira and Confluence panels.
+    financial_sector_guidance: bool = False
 
     @field_validator("answers")
     @classmethod
@@ -434,6 +439,9 @@ def build_profile(request: ForgeClassifyRequest, facts: dict[str, Any],
             guessed = [code for code in points if code not in rule_points]
             points = [code for code in points if code in rule_points]
             area_unclear = bool(guessed) and not points
+    # Avoid echoing invalid input in a Pydantic error from the internal profile.
+    if "financial_sector" in answers and answers["financial_sector"] not in (*REGULATED, "no", "unsure"):
+        raise ValueError("Confirm the financial sector using one of the offered answers.")
     values: dict[str, Any] = {key: facts[key] for key in PROFILE_FACTS if key in facts}
     values.update(answers)
     # Annex III 1(b) and 1(c) are, by definition, biometric categorisation and emotion recognition systems, so the
@@ -564,6 +572,7 @@ def compact(screen: dict[str, Any], payload: AuditProfilePayload, facts: dict[st
             "id": d["id"], "title": d["plain_title"], "summary": d["plain_summary"], "article": d["article"],
             "eurlex_url": d.get("eurlex_url"), "applies_from": d.get("applies_from"),
             "in_force": bool(d.get("in_force_on_as_of")), "verified": bool(d.get("verified")),
+            **({"financial_sector_note": d["financial_sector_note"]} if d.get("financial_sector_note") else {}),
         } for d in duties[:max_duties]],
         "duty_count": len(duties),
         # Every duty id, also those cut from "duties", so the what-if tool can diff complete sets.
@@ -771,4 +780,16 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
                 {"ids": ARTICLE_6_3_NODES},
             ).fetchall()
         result["article_6_3"] = fill_article_6_3(guide, {str(dict(r)["id"]): dict(r) for r in rows})
+    # Ask only after role, scope, prohibitions and Article 6(3) have been resolved.
+    # A sector word in a client's name is not proof of the operator's status.
+    if (result.get("verdict") or {}).get("label") == "HIGH-RISK" and result["duty_count"]:
+        if request.financial_sector_guidance and payload.financial_sector is None and FINANCIAL_SIGNAL.search(text):
+            return {
+                "status": "needs_input", "system": result["system"], "question": FINANCIAL_QUESTION,
+                "verdict": None, "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None,
+                "deadlines": [], "omnibus_changes": 0, "candidate_uses": [], "citations": [], "provenance": None,
+                "disclaimer": DISCLAIMER, "web_app_url": WEB_APP_URL,
+            }
+        if screen.get("market_surveillance_authority"):
+            result["market_surveillance_authority"] = screen["market_surveillance_authority"]
     return result

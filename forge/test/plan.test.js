@@ -148,3 +148,18 @@ test('updating dates writes only changed due dates and safely retries a partial 
   assert.deepEqual(writes[0].body, { fields: { duedate: '2025-02-02' } });
   assert.ok(calls.every(({ method }) => method !== 'DELETE'));
 });
+
+test('financial plan adds the cited note only to its matching sub-task, leaving the legal date intact', async () => {
+  const note = { article: 'Article 18(3)', summary: 'Keep technical documentation with your financial records.',
+    eurlex_url: 'https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32024R1689#018.003',
+    quote: 'shall maintain the technical documentation as part of the documentation kept under the relevant Union financial services law.' };
+  const entry = { ...duty('provider_documentation_retention', 'Article 18', '2027-12-02'), financial_sector_note: note };
+  const result = { ...RESULT, duties: [...RESULT.duties, entry] };
+  await createPlan(ISSUE, result);
+  const items = calls.find((call) => call.path === '/rest/api/3/issue/bulk').body.issueUpdates;
+  const item = items.find(({ fields }) => fields.labels.includes('actpath-duty-' + entry.id));
+  assert.equal(item.fields.duedate, entry.applies_from);
+  const content = JSON.stringify(item.fields.description);
+  for (const value of Object.values(note)) assert.ok(content.includes(value));
+  assert.equal(items.filter(({ fields }) => JSON.stringify(fields.description).includes(note.article)).length, 1);
+});

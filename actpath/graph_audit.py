@@ -8,6 +8,7 @@ from typing import Any
 
 from actpath.audit_types import AuditProfile
 from actpath.db import read_connection
+from actpath.financial_sector import POINT_FIVE, REGULATED, SOURCE_IDS, duty_note, financial_supervisor
 from actpath.query_log import record_query_run
 from scripts.build_graph import DEFAULT_DATABASE
 
@@ -581,6 +582,24 @@ def graph_audit(profile: AuditProfile, database: Path = DEFAULT_DATABASE, *,
                         "applies_from": date.get("effective_date"), "risk_id": risk["id"],
                         "risk_schedule": risk.get("schedule"), "role_id": role["id"],
                     })
+
+        # Confirmation can annotate existing high-risk duties; it cannot change their
+        # extent, schedule, evidence paths or the classification itself.
+        if selected_schedules and not profile.provides_gpai_model and profile.financial_sector in REGULATED:
+            rows = record_query_run(
+                connection, "financial_sector_sources",
+                "MATCH (n:LegalNode) WHERE n.id IN $ids RETURN n.id AS id, n.article AS article, "
+                "n.verbatim_text AS verbatim_text, n.source_url AS source_url",
+                {"ids": SOURCE_IDS}, runs,
+            )
+            sources = {row["id"]: dict(row) for row in rows}
+            point_five = any(r["is_high_risk"] and r.get("point_code") in POINT_FIVE for r in output["risks"])
+            for duty in output["obligations"]:
+                note = duty_note(duty["id"], point_five, sources)
+                if note:
+                    duty["financial_sector_note"] = note
+            if profile.financial_sector == "regulated_direct":
+                output["market_surveillance_authority"] = financial_supervisor(sources)
 
         if annex_exempt_point_ids and not profile.profiles_natural_persons:
             seen_exception_obligations: set[str] = set()

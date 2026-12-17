@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Article63 } from './Article63.jsx';
 import { Box, Button, Inline, Link, SectionMessage, Stack, Text, xcss } from '@forge/react';
 import { RiskBadge } from './RiskBadge.jsx';
+import { FinancialSectorNote } from './FinancialSectorNote.jsx';
 import { DutyList } from './DutyList.jsx';
 import { Citations } from './Citations.jsx';
 import { UnderstoodList } from './UnderstoodList.jsx';
@@ -71,6 +72,7 @@ export function ClassifiedResult({ result, answers, evidence, onStartOver, onRec
         {extraActions}
         {onRecheck ? <Button appearance="subtle" iconBefore="refresh" isDisabled={isBusy} onClick={onRecheck}>Check again</Button> : null}
       </Inline>
+      {result.market_surveillance_authority ? <FinancialSectorNote note={result.market_surveillance_authority} /> : null}
       <DutyList duties={result.duties} dutyCount={result.duty_count} webAppUrl={result.web_app_url} role={result.system?.role} />
       <Article63 guide={result.article_6_3} />
       <Citations result={result} />

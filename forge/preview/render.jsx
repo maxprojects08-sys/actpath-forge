@@ -15,6 +15,7 @@ const prohibited = { ...highRisk, verdict: { ...highRisk.verdict, label: 'PROHIB
 const states = {
   'high-risk': state({ kind: 'result', result: fixture('classified-high-risk') }, { role: 'deployer' }),
   question: state({ kind: 'question', result: fixture('needs-input-role') }),
+  'financial-sector': state({ kind: 'result', result: fixture('classified-financial-sector') }, { financial_sector: 'regulated_direct' }),
   transparency: state({ kind: 'result', result: fixture('classified-chatbot') }),
   minimal: state({ kind: 'result', result: fixture('classified-minimal') }),
   loading: state({ kind: 'loading' }),
@@ -33,7 +34,7 @@ for (const [name, s] of Object.entries(states)) {
     <Stack space="space.200">
       <Stack space="space.050">
         <Heading as="h1" size="medium">EU AI Act check</Heading>
-        <Text color="color.text.subtle">Page: CV ranking for recruiters</Text>
+        <Text color="color.text.subtle">{name === 'financial-sector' ? 'Bank credit scoring: financial duty excerpts' : 'Page: CV ranking for recruiters'}</Text>
       </Stack>
       <ClassificationView state={s} kind="page" />
     </Stack>,

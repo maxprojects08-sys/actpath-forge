@@ -8,6 +8,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from actpath.audit_types import AuditProfile
+from actpath.financial_sector import FinancialSector
 
 
 class StrictModel(BaseModel):
@@ -47,6 +48,7 @@ class AuditProfilePayload(StrictModel):
     role: Literal["provider", "deployer"] | None = None
     as_of_date: date | None = None
     as_known_on: date | None = None
+    financial_sector: FinancialSector | None = Field(default=None, exclude_if=lambda v: v is None)
     role_unclear: bool = False
     area_unclear: bool = False
 
@@ -196,6 +198,7 @@ class DutyPayload(BaseModel):
     id: str
     plain_title: str
     plain_summary: str
+    financial_sector_note: dict[str, str] | None = Field(default=None, exclude_if=lambda v: v is None)
     article: str
     eurlex_url: str | None
     applies_from: str | None
@@ -290,6 +293,7 @@ class ScreenResponse(BaseModel):
     verdict: VerdictPayload | None
     needs_more_fact: MissingFact | None
     duties: list[DutyPayload]
+    market_surveillance_authority: dict[str, str] | None = Field(default=None, exclude_if=lambda v: v is None)
     duties_by_deadline: list[DeadlineGroup]
     omnibus_changes: list[OmnibusChange]
     evidence_graph: EvidenceGraphPayload

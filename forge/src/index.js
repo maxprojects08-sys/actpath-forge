@@ -23,6 +23,7 @@ import { forRovo } from './rovo/answer.js';
 import { legalCitation, verdictCitations } from './rovo/citations.js';
 import { prepareAuditBinder, serveAuditBinder } from './binder/export.js';
 import { classifyForPlan, createPlan, previewPlan, readPlanTasks, refusePlanItem, updatePlanDates } from './plan.js';
+import { financialPanelRequest } from './financialSector.js';
 import { freshnessFor } from './freshness.js';
 import { confluenceCoverage } from './confluenceCoverage.js';
 import { setupCheck } from './setupCheck.js';
@@ -230,7 +231,7 @@ uiResolver.define('classifyIssue', async ({ payload, context }) => {
     // the headline verdict uses the Teamwork Graph context whenever it can be read.
     const { description, graphContext, graphSnapshot } = await panelIssueText(issue, context, payload);
     const notices = screenForPanel('work item', issue.body, description, payload);
-    const request = buildRequest({ ...userInputs(payload), description });
+    const request = financialPanelRequest(buildRequest({ ...userInputs(payload), description }), await readSettings(kvs));
     const graph = graphForPanel(graphContext, graphSnapshot);
     return { ok: true, issueKey: key, request, notices, graph, result: await classify(request, { fresh: payload?.fresh === true }) };
   } catch (error) { return panelFailure(error); }
@@ -245,7 +246,7 @@ uiResolver.define('saveIssue', async ({ payload, context }) => {
     refusePlanItem(issue);
     // Request the full duty schedule from the graph for the saved portfolio record.
     const { description } = await panelIssueText(issue, context, payload);
-    const request = buildRequest({ ...userInputs(payload), description });
+    const request = financialPanelRequest(buildRequest({ ...userInputs(payload), description }), await readSettings(kvs));
     const result = await classifyForPlan(classify, request);
     const saved = await saveResult(issue, result, request, { savedBy: context?.accountId ?? null });
     return { ok: true, saved, result };
@@ -338,7 +339,8 @@ async function panelPlan(payload, context, apply) {
   // Same check as the panel showed (usually a cache hit), re-run server-side so the plan comes from the graph.
   const { description } = await panelIssueText(issue, context, payload);
   refusePlanItem(issue);
-  const result = await classifyForPlan(classify, buildRequest({ ...userInputs(payload), description }));
+  const request = financialPanelRequest(buildRequest({ ...userInputs(payload), description }), await readSettings(kvs));
+  const result = await classifyForPlan(classify, request);
   return apply(issue, result, existing);
 }
 
@@ -361,8 +363,9 @@ uiResolver.define('classifyPage', async ({ payload, context }) => {
     const page = await readRegistrationSafePage(id);
     notDossier(page);
     const notices = screenForPanel('page', page.body, page.text, payload);
-    const request = buildRequest({ ...userInputs(payload), description: page.text });
-    const [result, settings] = await Promise.all([classify(request, { fresh: payload?.fresh === true }), readSettings(kvs)]);
+    const settings = await readSettings(kvs);
+    const request = financialPanelRequest(buildRequest({ ...userInputs(payload), description: page.text }), settings);
+    const result = await classify(request, { fresh: payload?.fresh === true });
     const view = { ok: true, pageId: page.id, title: page.title, request, notices, result };
     return settings.registrationDraftEnabled ? { ...view, registrationDraft: registrationDuties(result).length > 0 } : view;
   } catch (error) { return panelFailure(error); }
@@ -389,8 +392,9 @@ uiResolver.define('savePage', async ({ payload, context }) => {
     notDossier(page);
     // Re-run the classification server-side (usually a cache hit from the check just shown), so what is saved comes
     // from the graph, not from what the browser sent.
-    const request = buildRequest({ ...userInputs(payload), description: page.text });
-    const [result, settings] = await Promise.all([classify(request), readSettings(kvs)]);
+    const settings = await readSettings(kvs);
+    const request = financialPanelRequest(buildRequest({ ...userInputs(payload), description: page.text }), settings);
+    const result = await classify(request);
     const saved = await savePageResult(page, result, request, undefined, settings.registrationDraftEnabled);
     return { ok: true, saved, result };
   } catch (error) { return panelFailure(error, 'save'); }

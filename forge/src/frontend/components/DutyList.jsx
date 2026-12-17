@@ -1,6 +1,7 @@
 import React from 'react';
 import { Box, Heading, Inline, Link, List, ListItem, Lozenge, Stack, Strong, Text, xcss } from '@forge/react';
 import { groupDuties, plural } from './model.js';
+import { FinancialSectorNote } from './FinancialSectorNote.jsx';
 import { dutyCrosswalk } from '../../legal/crosswalk.js';
 
 const groupStyle = xcss({
@@ -21,7 +22,8 @@ const inForceStyle = xcss({
 export function DutyItem({ duty }) {
   return (
     <ListItem>
-      <Stack space="space.025">
+      {/* Leave room between the financial disclosure button and the next reference link. */}
+      <Stack space={duty.financial_sector_note ? 'space.100' : 'space.025'}>
         <Text><Strong>{duty.title}</Strong></Text>
         {duty.summary ? <Text>{duty.summary}</Text> : null}
         <Inline space="space.075" alignBlock="center" shouldWrap>
@@ -30,6 +32,7 @@ export function DutyItem({ duty }) {
             : <Text color="color.text.subtle">{duty.article}</Text>}
           {duty.verified ? null : <Lozenge appearance="default">Not re-checked</Lozenge>}
         </Inline>
+        {duty.financial_sector_note ? <FinancialSectorNote note={duty.financial_sector_note} /> : null}
         {dutyCrosswalk(duty.id).length ? (
           <Inline space="space.075" alignBlock="center" shouldWrap>
             <Text size="small">Related references to review</Text>

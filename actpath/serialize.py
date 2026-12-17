@@ -98,6 +98,7 @@ def _duties(result: AuditResult, as_of: date) -> tuple[list[dict[str, Any]], lis
             "id": duty_id,
             "plain_title": str(item.get("plain_title") or item.get("title", "Applicable duty")),
             "plain_summary": str(item.get("plain_summary") or item.get("summary", "Review the cited provision.")),
+            **({"financial_sector_note": item["financial_sector_note"]} if item.get("financial_sector_note") else {}),
             "article": article,
             "eurlex_url": item.get("source_url") or official_article_url(article),
             "applies_from": effective if effective_date else None,
@@ -164,6 +165,8 @@ def serialize_audit(
                     "legal_basis": articles, "colour_key": colors.get(label, "green"), "verified": verified},
         "needs_more_fact": needs_more_fact,
         "duties": duties,
+        **({"market_surveillance_authority": result.market_surveillance_authority}
+           if result.market_surveillance_authority else {}),
         "duties_by_deadline": duties_by_deadline,
         "omnibus_changes": date_changes,
         "evidence_graph": {"main_chain": _evidence_graph(result.paths, main_chain=True),

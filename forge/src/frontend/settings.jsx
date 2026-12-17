@@ -2,6 +2,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import ForgeReconciler, { Button, Heading, Inline, List, ListItem, SectionMessage, Stack, Text, Toggle } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import { BANK_SAMPLE } from '../financialSector.js';
 import { SetupCheck } from './components/SetupCheck.jsx';
 import { GatePolicyFields } from './components/GatePolicy.jsx';
 import { bridgeErrorResponse, surfaceError } from './components/model.js';
@@ -47,6 +48,16 @@ export function SettingsView({ settings, configured = true, onSave, checkSetup }
             onChange={flip('auditBinderEnabled')} label="Audit binder export" />
           <Text>Allow register users to download audit evidence as a PDF</Text>
         </Inline>
+      </Stack>
+      <Stack space="space.100">
+        <Inline space="space.100" alignBlock="center" shouldWrap>
+          <Toggle id="actpath-financial-sector" isChecked={draft.financialSectorEnabled ?? false}
+            onChange={flip('financialSectorEnabled')} label="Financial sector guidance" />
+          <Text>Ask about financial services rules for high-risk systems in Jira and Confluence</Text>
+        </Inline>
+        {draft.financialSectorEnabled ? (
+          <Text size="small">{`Example to try after saving: ${BANK_SAMPLE.description}`}</Text>
+        ) : null}
       </Stack>
       <GatePolicyFields settings={draft} onChange={(policy) => { setDraft({ ...draft, policy }); setStatus(null); }} />
       <Inline space="space.100" alignBlock="center">
