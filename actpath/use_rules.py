@@ -180,6 +180,22 @@ def _affirmed(regex: re.Pattern[str], text: str) -> bool:
     return any(not _NEGATION.search(text[max(0, match.start() - 40):match.start()]) for match in regex.finditer(text))
 
 
+def affirmative_uses(text: str) -> str:
+    """Keep independent Annex III uses while excluding explicitly denied lists of actions."""
+    actions = re.sub(
+        r"\b(?:does not|do not|never|doesn't|don't|neither|rather than) "
+        r"(?:evaluat|monitor|assess|produc|classif|analys|analyz|plac|see|assign|work on behalf)\w*"
+        r"[^.;!?]*?(?=[.;!?]|$|\b(?:but|however|instead|also|yet)\b|\band (?:it|the system|does)\b)",
+        " ", text,
+    )
+    # A negated subject or insurance class can supply both a keyword and a concept.
+    return re.sub(
+        r"\bno (?:(?:person|individual)'s )?(?:migration risk|employees?|workers?|"
+        r"(?:life|health|medical)(?: or (?:life|health|medical))? insurance)\b",
+        " ", actions,
+    )
+
+
 def rule_points(text: str) -> dict[str, list[str]]:
     """Annex III points whose everyday-English rule matches, each with the concept patterns that matched (for reasons)."""
     present = {name for name, regex in _COMPILED.items() if name in _NEGATABLE and _affirmed(regex, text) or name not in _NEGATABLE and regex.search(text)}

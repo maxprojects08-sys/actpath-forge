@@ -10,7 +10,7 @@ from typing import Any
 
 from actpath.article50 import affirmed as article50_affirmed, article50_facts
 from actpath.typos import repair_typos
-from actpath.use_rules import rule_points
+from actpath.use_rules import affirmative_uses, rule_points
 
 # Repaired spelling -> the word as typed, for the description being read (so reasons still quote the person's words).
 _TYPED_AS: ContextVar[dict[str, str]] = ContextVar("_TYPED_AS", default={})
@@ -42,6 +42,12 @@ POINT_KEYWORDS = {
     "7(d)": ("border biometric identification", "identify migrants biometrically", "biometric data to establish the identity of people arriving", "border fingerprint identification"),
     "8(a)": ("judicial research", "legal research for a court", "assist a judge", "helps judges research case law"),
     "8(b)": ("influence a referendum", "voting behaviour", "electoral microtargeting", "microtargeting voters", "influence election choices", "target voters", "sway their ballot choices", "tailor political messages to individual voters", "political campaign messages", "campaign persuades voters", "tailored messages to voters", "change voters' choices", "change each voter's choice", "personalised messages to voters", "personalized messages to voters"),
+}
+
+# Require the beginning of a word so that "determination" cannot match "termination".
+POINT_PATTERNS = {
+    code: re.compile(r"\b(?:" + "|".join(map(re.escape, terms)) + ")")
+    for code, terms in POINT_KEYWORDS.items()
 }
 
 
@@ -581,16 +587,8 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     def stems(terms: tuple[str, ...]) -> bool:
         return _stems(text, terms)
 
-    # Annex III concerns intended uses. A denial may govern a whole list of actions.
-    # Retain independent uses after a sentence boundary or a contrast.
-    uses = re.sub(
-        r"\b(?:does not|do not|never|doesn't|don't|neither|rather than) "
-        r"(?:evaluat|monitor|assess|produc|classif|analys|analyz|plac|see|assign|seek|work on behalf)\w*"
-        r"[^.;!?]*?(?=[.;!?]|$|\b(?:but|however|instead|also)\b|,? and (?:it|the system)\b)",
-        " ", text,
-    )
-    uses = re.sub(r"\bno (?:person's |individual's )?(?:migration risk|employee|worker|life or health insurance)\b", " ", uses)
-    points = [point for point, terms in POINT_KEYWORDS.items() if _stems(uses, terms)]
+    uses = affirmative_uses(text)
+    points = [point for point, pattern in POINT_PATTERNS.items() if pattern.search(uses)]
     point_set = set(points)
     # Whole words: "hr" must not match "through" or "three".
     employment = _affirmed(uses, WORKPLACE_STEMS) or _words(uses, ("hr",))
