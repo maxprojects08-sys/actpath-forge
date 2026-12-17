@@ -399,7 +399,9 @@ export function forAgent(result, source, request, { text } = {}) {
   if (penalty) out.penalty = penalty;
   out.duties = (result.duties ?? []).map((d) => ({
     id: d.id, title: d.title, summary: d.summary, article: d.article, url: d.eurlex_url, appliesFrom: d.applies_from, inForce: d.in_force,
+    ...(d.financial_sector_note ? { financialSectorNote: d.financial_sector_note } : {}),
   }));
+  if (result.market_surveillance_authority) out.marketSurveillanceAuthority = result.market_surveillance_authority;
   out.dutyCount = result.duty_count;
   if (Array.isArray(result.duty_ids)) out.dutyIds = result.duty_ids;
   out.nextDeadline = result.next_deadline;

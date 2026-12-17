@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from actpath.audit_types import AuditProfile
+from actpath.financial_sector import duty_note, market_authority
 
 
 
@@ -18,6 +19,7 @@ class ReferenceDecision:
     verdict: str
     articles: frozenset[str]
     key_date: str | None
+    market_surveillance_authority: dict[str, str] | None = None
 
 
 def _day(value: str | None) -> date:
@@ -54,7 +56,7 @@ def evaluate(profile: AuditProfile, source: Path) -> ReferenceDecision:
     return _evaluate(profile, source)[0]
 
 
-def _evaluate(profile: AuditProfile, source: Path) -> tuple[ReferenceDecision, dict[str, set[str]]]:
+def _evaluate(profile: AuditProfile, source: Path) -> tuple[ReferenceDecision, dict[str, set[str]], bool]:
     """The decision plus, for every listed obligation, the branches that list it (see ``duties``)."""
     stat = source.stat()
     data = _load(Path(source), (stat.st_mtime_ns, stat.st_size))
@@ -247,7 +249,9 @@ def _evaluate(profile: AuditProfile, source: Path) -> tuple[ReferenceDecision, d
         main_date = min(valid) if valid else None
 
     practice_branches = {practice: {"prohibition"} for practice in selected_practices}
-    return ReferenceDecision(verdict, frozenset(articles), main_date), {**branches, **practice_branches}
+    authority = market_authority(profile.financial_sector, is_high and not is_prohibited, nodes)
+    high_financial_point = any(str(nodes[point].get("point_code", "")).startswith("5(") for point in high_points)
+    return ReferenceDecision(verdict, frozenset(articles), main_date, authority), {**branches, **practice_branches}, high_financial_point
 
 
 @dataclass(frozen=True)
@@ -256,6 +260,7 @@ class ReferenceDuty:
 
     id: str
     applies_from: str | None
+    financial_sector_note: dict[str, str] | None = None
 
     def active_on(self, day: date) -> bool:
         return self.applies_from is not None and date.fromisoformat(self.applies_from) <= day
@@ -276,7 +281,7 @@ def duties(profile: AuditProfile, source: Path) -> tuple[ReferenceDuty, ...]:
       as-known-on day;
     - a duty listed through several branches applies from the earliest of their dates.
     """
-    _, branches = _evaluate(profile, source)
+    _, branches, high_financial_point = _evaluate(profile, source)
     stat = source.stat()
     data = _load(Path(source), (stat.st_mtime_ns, stat.st_size))
     nodes = {node["id"]: node for node in data["nodes"]}
@@ -302,5 +307,6 @@ def duties(profile: AuditProfile, source: Path) -> tuple[ReferenceDuty, ...]:
                 if target in nodes and not nodes[target].get("schedule") and nodes[target].get("effective_date")
                 and _day(nodes[target].get("recorded_from", "1900-01-01")) <= known_on
             )
-        listed.append(ReferenceDuty(duty_id, min(dates) if dates else None))
+        listed.append(ReferenceDuty(duty_id, min(dates) if dates else None,
+                                    duty_note(duty_id, profile.financial_sector, high_financial_point, nodes)))
     return tuple(listed)

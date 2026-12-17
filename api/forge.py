@@ -19,6 +19,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from actpath.api_models import AuditProfilePayload
+from actpath.financial_sector import FINANCIAL_QUESTION, financial_signal
 from actpath.presentation import official_article_url
 from actpath.intake import apply_intent_matcher, needs_one_more_fact, suggest_analysis_facts
 
@@ -39,6 +40,7 @@ ANSWERABLE_FACTS = (
     "gpai_systemic_risk", "exception_no_significant_risk", "exception_no_material_influence", "exception_task_codes",
     "profiles_natural_persons", "deployer_is_public_body", "deployer_is_employer", "used_at_workplace",
     "deployer_provides_public_services", "affected_person_explanation_trigger", "human_final_decision",
+    "financial_sector",
 )
 PROFILE_FACTS = ("annex_iii_areas",) + ANSWERABLE_FACTS
 
@@ -254,7 +256,7 @@ def section_b(result: dict[str, Any], text: str) -> dict[str, Any]:
         return result
     article = "Article 2(2)"
     return {
-        **result,
+        **{key: value for key, value in result.items() if key != "market_surveillance_authority"},
         "verdict": {**verdict, "plain_label": "High-risk product AI regulated through sector type-approval law (Article 2(2) and Annex I, Section B)",
                     "why": SECTION_B_WHY, "legal_basis": [article, "Article 6(1)", "Annex I, Section B", "Articles 102 to 112"]},
         "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None,
@@ -435,6 +437,8 @@ def build_profile(request: ForgeClassifyRequest, facts: dict[str, Any],
             points = [code for code in points if code in rule_points]
             area_unclear = bool(guessed) and not points
     values: dict[str, Any] = {key: facts[key] for key in PROFILE_FACTS if key in facts}
+    # Financial status is never inferred from text or an optional language model.
+    values.pop("financial_sector", None)
     values.update(answers)
     # Annex III 1(b) and 1(c) are, by definition, biometric categorisation and emotion recognition systems, so the
     # Article 50(3) notice applies to their deployers even when the text never set the transparency fact.
@@ -564,6 +568,7 @@ def compact(screen: dict[str, Any], payload: AuditProfilePayload, facts: dict[st
             "id": d["id"], "title": d["plain_title"], "summary": d["plain_summary"], "article": d["article"],
             "eurlex_url": d.get("eurlex_url"), "applies_from": d.get("applies_from"),
             "in_force": bool(d.get("in_force_on_as_of")), "verified": bool(d.get("verified")),
+            **({"financial_sector_note": d["financial_sector_note"]} if d.get("financial_sector_note") else {}),
         } for d in duties[:max_duties]],
         "duty_count": len(duties),
         # Every duty id, also those cut from "duties", so the what-if tool can diff complete sets.
@@ -576,6 +581,8 @@ def compact(screen: dict[str, Any], payload: AuditProfilePayload, facts: dict[st
         "deadlines": [{"date": g["date"], "duty_count": len(g.get("duty_ids") or [])}
                       for g in screen.get("duties_by_deadline") or [] if g.get("date")],
         "omnibus_changes": len(screen.get("omnibus_changes") or []),
+        **({"market_surveillance_authority": screen["market_surveillance_authority"]}
+           if screen.get("market_surveillance_authority") else {}),
         "candidate_uses": [] if payload.annex_iii_points else _candidate_uses(facts),
         "citations": [{"article": a, "eurlex_url": u} for a, u in list(citations.items())[:12]],
         "provenance": {
@@ -762,6 +769,16 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
             point_titles[str(item["code"])] = {"title": str(item["title"]), "area": str(item["area"] or "")}
     limit = None if request.all_duties else MAX_DUTIES
     result = section_b(compact(screen, payload, facts, point_titles, limit), text)
+    # Only regulated financial institutions with a high-risk system need these special notes.
+    # Ask once; a negative or unsure answer leaves every ordinary duty unchanged.
+    if (payload.financial_sector is None and (result.get("verdict") or {}).get("label") == "HIGH-RISK"
+            and result.get("duty_count") and financial_signal(text)):
+        return {
+            "status": "needs_input", "system": result["system"], "question": FINANCIAL_QUESTION,
+            "verdict": None, "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None,
+            "deadlines": [], "omnibus_changes": 0, "candidate_uses": result["candidate_uses"],
+            "citations": [], "provenance": None, "disclaimer": DISCLAIMER, "web_app_url": WEB_APP_URL,
+        }
     guide = article_6_3_guide(result, payload)
     if guide is not None:
         with read_connection(database) as connection:
