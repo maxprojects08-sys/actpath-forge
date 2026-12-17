@@ -114,10 +114,13 @@ try {
   // to the single WASM graph. The reference fingerprint identifies the exact
   // verified native source snapshot (not the bytes of a nonexistent WASM file).
   await writeFile(join(data, 'ai_act.local'), expected + '\n');
-  const statements = join(stage, 'graph.json');
-  execFileSync(process.env.PYTHON || 'python', [join(forge, 'engine/spike/export_statements.py'), statements], { cwd: repo, stdio: 'inherit' });
-  const manifest = { version: 1, pyodide: version, relate: '1.5.0', roots, multipart: multipart.file_name,
-    nativeStoreSha256: expected, graphSha256: digest(await readFile(statements)),
+  const graph = join(stage, 'graph.json.gz');
+  execFileSync(process.env.PYTHON || 'python', [join(forge, 'engine/export_graph.py'), graph], { cwd: repo, stdio: 'inherit' });
+  await cp(join(forge, 'engine/graph-worker.mjs'), join(stage, 'graph-worker.mjs'));
+  execFileSync(process.execPath, [join(forge, 'engine/snapshot.mjs'), stage], { env: {}, stdio: 'inherit' });
+  const manifest = { version: 2, pyodide: version, relate: '1.5.0', roots, multipart: multipart.file_name,
+    nativeStoreSha256: expected, graphSha256: digest(await readFile(graph)),
+    snapshotSha256: digest(await readFile(join(stage, 'stdlib.gz'))),
     sourceSha256: digest(await readFile(join(data, 'ai_act.json'))),
     wheels: Object.fromEntries(wheels.map(pkg => [pkg.file_name, pkg.sha256])) };
   await writeFile(join(stage, 'bundle.json'), JSON.stringify(manifest, null, 2) + '\n');
