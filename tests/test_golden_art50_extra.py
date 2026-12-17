@@ -8,6 +8,7 @@ import pytest
 
 from actpath.article50 import ARTISTIC_DEEPFAKE_DISCLOSURE, article50_facts
 from actpath.eval.reference_rules import evaluate
+from actpath.extraction import suggest_from_description
 from actpath.graph_audit import graph_audit
 from actpath.intake import apply_intent_matcher, suggest_analysis_facts
 from api.forge import ForgeClassifyRequest, build_profile, mask_denied_practices
@@ -49,3 +50,10 @@ def test_authorisation_for_a_different_purpose_does_not_remove_disclosure():
     multiple_uses = "An AI generates material for criminal investigations authorised by law. It also generates advertising audio."
     for description in (unrelated, multiple_uses):
         assert "authorised_criminal_offence_use" not in article50_facts(description.casefold(), deepfake=False)
+
+
+def test_editor_review_alone_cannot_cancel_explicit_public_interest_disclosure():
+    description = "Our newspaper publishes AI-written public-interest news. An editor reviews every article."
+    assert suggest_from_description(description)["public_interest_text"]
+    accountable = description + " The publisher accepts editorial responsibility."
+    assert not suggest_from_description(accountable)["public_interest_text"]

@@ -802,11 +802,15 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     # Article 50(4) requires both review/control and an editorially responsible person for the text exemption.
     editorial_review = article50_affirmed(
         text, r"\b(?:human review|editorial (?:review|control)|reviewed by|fact-check\w*|proofread\w*|"
-        r"(?:checks?|reviews?) (?:the |their )?(?:draft|text|content))\b",
+        r"(?:checks?|reviews?) (?:the |their |every |each )?(?:draft|text|content|article|story))\b",
     )
     editorial_responsibility = article50_affirmed(
         text, r"\b(?:holds?|retains?|takes?|accepts?|assumes?) (?:and accepts? )?editorial responsibility\b",
     ) and not re.search(r"\bno (?:natural or legal )?person\b.{0,30}\beditorial responsibility\b", text)
+    # Keep newsroom context as a weak signal for unreviewed output. An explicit
+    # public-interest purpose still requires both review and responsibility.
+    public_interest = contains(("public interest", "public-interest", "public news", "inform the public"))
+    inferred_news_publication = news_context and ai_writing and not editorial_review
     explicit_publication = article50_affirmed(text, r"\bpublish\w*\b(?:\W+\w+){0,7}\W+the public\b")
     private_text = bool(re.search(r"\b(?:never published|unpublished|not published|not intended to inform the public|only for internal use)\b", text))
     # Article 3(60) and Article 50(4): fabricated likeness must appear authentic and be image, audio or video.
@@ -914,7 +918,7 @@ def suggest_from_description(description: str) -> dict[str, Any]:
             and stems(("age band", "age group", "age bracket", "personal attribute", "physical characteristic"))
         ),
         "public_interest_text": deepfake or (
-            (contains(("public interest", "public-interest", "public news", "inform the public")) or (news_context and ai_writing))
+            (public_interest or inferred_news_publication)
             and (not private_text or explicit_publication) and not (editorial_review and editorial_responsibility)
         ),
         "uses_gpai_model": contains(("gpt", "llama", "foundation model", "general-purpose model", "general purpose model", "general purpose ai model", "chatgpt", "copilot", "midjourney"))
