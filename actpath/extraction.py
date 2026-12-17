@@ -643,7 +643,7 @@ def suggest_from_description(description: str) -> dict[str, Any]:
         if not stems(("police", "law enforcement", "criminal", "suspect", "detective")):
             point_set.discard("6(b)")
     # Annex III 6(d) concerns the risk of offending or re-offending, distinct from victim risk and investigative profiling.
-    offence_indicators = ("reoffend", "re-offend", "risk of offending", "likelihood of offending", "committing an offence",
+    offence_indicators = ("reoffend", "re-offend", "offending again", "risk of offending", "likelihood of offending", "committing an offence",
                           "committing a crime", "commit a crime", "commit an offence", "commit a future offence", "commit another offence")
     offending_assessment = any(
         _affirmed(clause, offence_indicators)
