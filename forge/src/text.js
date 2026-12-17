@@ -19,7 +19,8 @@ export function adfToText(node) {
     // People's names stay in Jira: a mention is sent to the classifier as a neutral placeholder.
     else if (n.type === 'mention') out.push('@person');
     else if (n.type === 'inlineCard' || n.type === 'blockCard') out.push(n.attrs?.url ?? '');
-    else if (n.type === 'emoji') out.push(n.attrs?.text ?? '');
+    // ADF renders the short name when the optional Unicode text is absent.
+    else if (n.type === 'emoji') out.push(n.attrs?.text ?? n.attrs?.shortName ?? '');
     else if (n.type === 'status') out.push(n.attrs?.text ?? '');
     if (Array.isArray(n.content)) {
       n.content.forEach((child, i) => {
@@ -61,5 +62,8 @@ function tidy(text) {
 /** Title plus body, cut to what the classifier accepts. */
 export function describe(title, body) {
   const text = [title, body].filter((part) => part && String(part).trim()).join('\n\n');
-  return text.length > MAX_CHARS ? `${text.slice(0, MAX_CHARS)}…` : text;
+  if (text.length <= MAX_CHARS) return text;
+  // Keep the UTF-16 budget without sending half a surrogate pair to the API.
+  const end = text.codePointAt(MAX_CHARS - 1) > 0xffff ? MAX_CHARS - 1 : MAX_CHARS;
+  return `${text.slice(0, end)}…`;
 }
