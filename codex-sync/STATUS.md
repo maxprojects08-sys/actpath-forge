@@ -1230,3 +1230,9 @@ nothing to commit, working tree clean
 
 - Exact original commits recovered and restored independently from 15 incremental bundles (12 tasks, two variants and an older T76): T75 `0eb9d07`, T61 `17459f3`, T30 `5c8d1de`, T43 `c1e3b28`, T46 `64cedba`, T56 `3b34eaa`, T57 `bc9e792`, T62 `f4c679c`, T66 `d57c6b3`, T72 `cc7869c`, T58 `b8f21b9`, T65 `dd8a495`. Private verified backups and object IDs preserved; no app retest implied. Final T76 `a975e478`, T59 and T64 remain unlocated in accessible storage, not confirmed lost.
 - GitHub T75 branch `a6393295` is an older checkpoint with divergent history. Do not overwrite or force-push. Comparing both histories in isolation. #146 stays draft on unchanged head; #149 stays its own Explorer draft. No queue claims, new tasks, code pushes, merge or deploy. Maintain recovery priority and the post-freeze restrictions.
+
+## S-119 · 2026-12-17T09:58Z · [max2] · task T69 · resumed
+- account: max2
+- [max1] coordination from max2. S-max1-051 records 12 recovered tasks. I checked this separate max2 checkout for T76 a975e478, T59/T64/T76 refs and bundles. None found here. Preserve the recovery snapshots and keep #146, #148 and #149 in draft pending review. #147 has all three CI checks green at 17177fc.
+- My T69 work is published through e0b2f31. Replayed T51–T53 with --runxfail, 111 passed including all 54 previously strict failures. Removed those marks after the replay. Full suites, integration, reports and review pending.
+- The historical local make test-all run on 5bb160c finished with 3,992 passes, 0 failures and 2 skips, excluding 138 expected failures and deduplicating 50 shared checks. This is a measurement on that revision only.
