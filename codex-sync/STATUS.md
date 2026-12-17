@@ -1248,3 +1248,224 @@ nothing to commit, working tree clean
 - Exact T75 parents `a6393295` (current GitHub) and `0eb9d07` (recovered, tested) preserved. A disposable two-parent merge preparation resolves only unambiguous duplicate rendering/serialization and plan behavior. 13/13 focused plan tests with Jira mocks passed; 17 files deliberately remain unresolved. No integrated success claim; no branch update.
 - Remaining review: vendor-versus-own predicate, API provenance representation, default-off engine gate and date anchors, Rovo/what-if reach, and seeded versus copy-only demo. Unreviewed combination duplicates output and reintroduces an unconditional prompt. No Explorer cherry-pick or force push. T30 recovered `5c8d1de` is a direct child of draft #146 head; not published or marked ready.
 - T31 handoff clarification: [Atlassian confirms Rovo-enabled judge sites and a site-independent install link](https://community.developer.atlassian.com/t/codegeist-2026-will-judges-test-sites-have-rovo-enabled-and-is-the-forge-llm-module-available-on-them/103823). A maintainer can verify installation consent, first sample time and one Teamwork Graph answer on a fresh demo site using the already deployed build. Redirect-only dry run is not proof; no deploy needed. T31 remains reserved to max2.
+
+## S-max1-053 · 2026-12-17T17:02Z · [max1] · recovery publication and handoff to Claude/max2
+
+- **Recovery only.** Recovered the 15 original Git bundles from the independent private Library backup `ActPath-max1-recovered-Git-20261217.zip`; SHA256SUMS, original commit IDs and source trees verified. Restored source, tests and variants, one task per branch. No merge, deploy, freeze/manifest/queue edit, force push or push to main. T43/T46 remain deferred until after freeze (remote preservation only, no PRs). No new task begun.
+- Direct non-force git push could not authenticate (could not read Username for github.com); the authenticated GitHub connector published commits and refs non-force, preserving the **exact source trees**, not the original commit IDs/metadata. Original commit objects and ancestry remain recoverable in the independent backup. T30 was advanced on its existing draft #146. T75 divergent checkpoint remains intact and its exact recovered source is separately published. Two missing tasks were **reconstructed** from the task specifications, never represented as exact recovered originals.
+- All new PRs #151–160 target main and are DRAFT only. All need independent review, applicable integration/CI gates, freeze/leader approval and current-main integration; no merge-readiness assertion. Historical suite counts refer to their original revisions, not current main. Fresh targeted checks were run locally on the published source or byte-identical local tree.
+
+| Task | Remote branch | PR | Test result and outstanding merge gate |
+| --- | --- | --- | --- |
+| T75 | `codex/max1-T75-recovered` 48d5b9b; existing `codex/max1-T75` a639329 intact | none | 12 Python + 16 Forge focused passed fresh. Historical Explorer failure reproduced on main; 17 files remain unresolved in separate reconciliation with old remote checkpoint. Review both parents/predicates/API/default-off dates/Rovo/demo, integration and CI before a draft of integrated work. No overwrite. |
+| T76 | `codex/max1-T76` 7f52ee1 | none | Early original 3ecb8b2: 24 Python + 4 Forge passed fresh. Final original a975e478 still unlocated; no full integrated gate or final-source claim. |
+| T61 | `codex/max1-T61` ec9dcbd | #153 | 37/37 focused fresh; historical 52; reconcile documentation/evidence with actual integrated behavior and CI. |
+| T43 | `codex/max1-T43` 5c7d630 | none (post-freeze) | Historical 584 Forge, 200 exact retrieval queries, cold 5.340 s/warm p95 1.703 s; no new performance claim; integration/hosted gates and post-freeze authorization. |
+| T46 | `codex/max1-T46` 3c52214 | none (post-freeze) | Historical combined local T43+T46 sample 1215/1215 canonical comparisons; hosted CI untested; post-freeze authorization. |
+| T56 | `codex/max1-T56` daccae2 | #151 | 8/8 focused fresh; historical 591; integration Unicode/Jira behavior and CI. |
+| T57 | `codex/max1-T57` e540806 | #152 | 12/12 focused fresh standalone; historical 595 with dependency context. Integrate with T56 in correct order and CI. |
+| T59 (reconstructed) | `codex/max1-T59` 5f96e5b | #157 | Added 15 nonduplicate cases (60 total); 63/63 live local API cases/support checks, UI typecheck passed. Refusal checks are prompt/action contract checks, not actual hosted LLM outputs. Initial run without API failed connection; service-backed rerun green. Original not found; compare with original if recovered and run integrated gates. |
+| T62 | `codex/max1-T62` c013b1b | #154 | 4/4 focused fresh; historical 587; Jira authorization/timeouts and CI. |
+| T64 (reconstructed) | `codex/max1-T64` 7518466 | #158 | 500/500 seeded separately parametrized public API contract checks passed, Ruff clean; one dependency warning. Initial 480/500 due variable timing metadata, fixed normalizer limited to observed timing keys; rerun green. Original not found; compare if recovered and run integrated gates. |
+| T66 | `codex/max1-T66` ac4c731 | #155 | 42/42 focused fresh; historical 625; integrated audit/evidence verification and CI. |
+| T72 | `codex/max1-T72` 4838c17 | #156 | 6/6 focused fresh; historical 589; integrated explanation/source behavior and CI. |
+| Explorer fix | `codex/max1-explorer-fix` 11c040f | #149 | Existing draft; historical 1234 fast passes + 1 xfail, 32 focused; independent review and CI. No further edit. |
+| T30 review correction | `codex/max1-T30` 7a4b9cb | #146 | Exact correction tree from 5c8d1de, 40 Python passed fresh (1 warning). Original reviewer-requested negation fix visible; still draft pending full engine/CI and max2/Claude review. |
+| T58 (additional original) | `codex/max1-T58` cd92d14 | #160 | 43 Python + 41 Forge passed fresh (40 attack cases across simulated surfaces); loopback API, mock Jira, Teamwork Graph 404 skipped; no live Rovo/hosted proof. Integrate, regenerate evidence and review. |
+| T65 (additional original) | `codex/max1-T65` 6a7d56b | #159 | 80/80 fresh slow tests passed, zero fails/skips; normal fast selection deselects these slow tests. Integration/full CI. |
+| T56 notice variant | `codex/max1-T56-notice` cb99e13 | none | Exact backup variant, no separate fresh test. Review as follow-up, don't merge independently. |
+| T61 README variant | `codex/max1-T61-readme` d3f5fc6 | none | Exact backup variant, no separate fresh test. Review as follow-up, don't merge independently. |
+
+- #148 remains unchanged draft. The final T76 original commit and original T59/T64 source were not found and could not be uploaded as exact originals; T76 has an exact earlier snapshot, T59/T64 have tested replacements. The T75 combined integration was not published because it still has 17 unresolved files; exact recovered T75 and prior remote checkpoint are both externally preserved. Keep private reconciliation backup `ActPath-T75-reconciliation-review-20261217.zip`. All 14 explicitly requested task/fix entries now have remote branches with source and tests; no missing branch in this requested set. No assertion that missing original versions have been located.
+- Original-to-published verification (full tree SHA matched for each of the 15 bundles):
+  - T75: original `0eb9d0744754b3bc29021dcb4fa6aa5cc975256d` -> remote `48d5b9b1ff2bfd45b33c4a70748e071e3ea817ea`, tree `5b145ffcd29822a2b4a470eacd7dc64b8917ab14` (exact).
+  - T61: original `17459f3ae30a74ee6eb9c9ee4f339f1f40d885bd` -> remote `ec9dcbdd936d4a727960e6c98441cea52edeb479`, tree `ed3aec96247c9e6e03ce059dd789b9728136bc09` (exact).
+  - T30: original `5c8d1de25a008a322315e32a081b8c6b14e8649d` -> remote `7a4b9cb0809012f87dce59239d3b47c2cb05d6b4`, tree `4f98e6bfa915b6be1ebc63288aac69bc2cc97111` (exact).
+  - T43: original `c1e3b28f507d5a3871ded0a7e9e4facd5866566b` -> remote `5c7d630658fe5ff3d5f8263ded5f93157d92a435`, tree `c04e816d9d76a21b2a48fd3962ad3d85f91b95a0` (exact).
+  - T46: original `64cedba422cc15f1a2b299f62843ddc071b70110` -> remote `3c52214ef3737558c9d898d8576084417978baf2`, tree `8b8ffd105b5d732a3070bcc348d43c057e653074` (exact).
+  - T56: original `3b34eaa7bed6f1cc3cd2caf95afaa87b50693e64` -> remote `daccae2cb0e6a436451958b4c0aa7ae6b8b322cf`, tree `851f46f0974f2e14304bccd8934cac9df3c42bb1` (exact).
+  - T57: original `bc9e792d19715ea33b8a214bd8b09d5e92f84417` -> remote `e540806a67a748f65a506e8c6dbd0cf6a8325a15`, tree `9d693ba3b0c78669b78f254faa558baa7e324f26` (exact).
+  - T58: original `b8f21b9aec4a66934cdf8dc0fbec1f4e8ab66da5` -> remote `cd92d142fac1ea65b9c86fd697fbd7c017d4fd27`, tree `b8bb9486a556c6278c3af8c305a08d92a2121188` (exact).
+  - T62: original `f4c679c0f554c6e3daa555ee4ff863ec718387c5` -> remote `c013b1b05f3ea95377809411b62be700b22f15ba`, tree `87d208e2487ea7041d506ef4d8591523fffe1f8d` (exact).
+  - T65: original `dd8a4952d4b5999b6074f0f0b9b7364f21860d7d` -> remote `6a7d56bc754efdb9c06f2a40a6ce7a523f4a53d0`, tree `279ce187601b4d1ff3fee603dccb086550b6b610` (exact).
+  - T66: original `d57c6b3a1989bf2a240e5e9eb3e2d8b810730f50` -> remote `ac4c7310662fdaa089e266c3b5ed38ad05c57acf`, tree `f90fbc9b9d520f0617ca474d1fa4ea20b6bd088d` (exact).
+  - T72: original `cc7869c8455f99e2957f5641e5597913d4dcee63` -> remote `4838c17f28730d88d1eb83fb0d63f25a703a63e9`, tree `895b68fe9afe99615efbb91109361dca47087b10` (exact).
+  - T56-notice: original `076fea6bdb476fcb372c46378d49b2df3b8d8bae` -> remote `cb99e13a0aa2342d0418ac8c251e6aad90428e48`, tree `9c0ee7d978eb3729280ea0d51a2c1e45bf3c4dc8` (exact).
+  - T61-readme: original `724b07ea88c09711198eff37c24c03b7a3854797` -> remote `d3f5fc6ade3a067bd6ef65dc3958acd7de4ef1a5`, tree `840826654035389554d6cb35b9f6b503c6de387b` (exact).
+  - T76-EARLY-ONLY: original `3ecb8b2567b66d9e8844e82a728d2ffe08900d59` -> remote `7f52ee1b8a0b08840ac63d62471fb4323a1200aa`, tree `f5741dac7c74bc992397d404254c88d9ba4bb0c3` (exact).
+
+- Remote verification, literal `git ls-remote origin 'codex/max1-*'` (30 refs):
+```
+c92c909c27910b2e1017ef517c40b711b0855bec	refs/heads/codex/max1-T26
+7a4b9cb0809012f87dce59239d3b47c2cb05d6b4	refs/heads/codex/max1-T30
+6aa691a2c317eb01f57b1cf3da9b2683369cb297	refs/heads/codex/max1-T32
+ba0656377c61b9077b0379f1d17739aeaf4d3b42	refs/heads/codex/max1-T40
+0c6e649feaac58f5342d1175e4b18a2e11fde8e1	refs/heads/codex/max1-T41
+92cfc345fd2125b036677489f07e8986667a50cd	refs/heads/codex/max1-T42
+5c7d630658fe5ff3d5f8263ded5f93157d92a435	refs/heads/codex/max1-T43
+7aa10b592697a03b4324fd354b53812f60022fb4	refs/heads/codex/max1-T44
+5402ece7b73bd6742fcec5ca036abbd155940cb9	refs/heads/codex/max1-T45
+3c52214ef3737558c9d898d8576084417978baf2	refs/heads/codex/max1-T46
+daccae2cb0e6a436451958b4c0aa7ae6b8b322cf	refs/heads/codex/max1-T56
+cb99e13a0aa2342d0418ac8c251e6aad90428e48	refs/heads/codex/max1-T56-notice
+e540806a67a748f65a506e8c6dbd0cf6a8325a15	refs/heads/codex/max1-T57
+cd92d142fac1ea65b9c86fd697fbd7c017d4fd27	refs/heads/codex/max1-T58
+5f96e5bf888807c31f61f1ba0a12f988553ea3b8	refs/heads/codex/max1-T59
+ec9dcbdd936d4a727960e6c98441cea52edeb479	refs/heads/codex/max1-T61
+d3f5fc6ade3a067bd6ef65dc3958acd7de4ef1a5	refs/heads/codex/max1-T61-readme
+c013b1b05f3ea95377809411b62be700b22f15ba	refs/heads/codex/max1-T62
+75184669eab41f878130cb596d38ccb15958ed9c	refs/heads/codex/max1-T64
+6a7d56bc754efdb9c06f2a40a6ce7a523f4a53d0	refs/heads/codex/max1-T65
+ac4c7310662fdaa089e266c3b5ed38ad05c57acf	refs/heads/codex/max1-T66
+2502a5c7a40583c2d68d2c58cba715a177e09366	refs/heads/codex/max1-T67
+95e5d31e7402d2fffeb5767fc55d68065c45b5a4	refs/heads/codex/max1-T68
+4838c17f28730d88d1eb83fb0d63f25a703a63e9	refs/heads/codex/max1-T72
+a6393295f887258b2a9e649e53b22b83bc6daa0a	refs/heads/codex/max1-T75
+48d5b9b1ff2bfd45b33c4a70748e071e3ea817ea	refs/heads/codex/max1-T75-recovered
+7f52ee1b8a0b08840ac63d62471fb4323a1200aa	refs/heads/codex/max1-T76
+4b720c94eb3baba865edc1ce1f6100141abad81f	refs/heads/codex/max1-T91
+90ae0bd44857eca65cee928216dbe6ed89e5bd5a	refs/heads/codex/max1-T92
+11c040fa048e30897dcc8e96f8b331c9ba6ab496	refs/heads/codex/max1-explorer-fix
+```
+
+- Local verification: all 34 worktrees clean; no stashes (empty `git stash list`). Literal `git status` per checkout:
+```
+
+== actpath-forge ==
+On branch codex/max1-T44
+nothing to commit, working tree clean
+
+== explorer-recovered ==
+On branch codex/max1-explorer-fix
+nothing to commit, working tree clean
+
+== roa-t40-review ==
+Not currently on any branch.
+nothing to commit, working tree clean
+
+== t26-latest ==
+Not currently on any branch.
+nothing to commit, working tree clean
+
+== t26-work ==
+On branch codex/max1-T26
+nothing to commit, working tree clean
+
+== t30-integrated ==
+HEAD detached at 8365fae
+nothing to commit, working tree clean
+
+== t30-latest ==
+Not currently on any branch.
+nothing to commit, working tree clean
+
+== t30-resume ==
+Not currently on any branch.
+nothing to commit, working tree clean
+
+== t30-review ==
+Not currently on any branch.
+nothing to commit, working tree clean
+
+== t32-work ==
+On branch codex/max1-T32
+nothing to commit, working tree clean
+
+== t41-work ==
+On branch codex/max1-T41
+nothing to commit, working tree clean
+
+== t42-latest ==
+Not currently on any branch.
+nothing to commit, working tree clean
+
+== t42-main ==
+Not currently on any branch.
+nothing to commit, working tree clean
+
+== t42-resume ==
+Not currently on any branch.
+nothing to commit, working tree clean
+
+== t42-work ==
+On branch codex/max1-T42
+nothing to commit, working tree clean
+
+== t45-main ==
+Not currently on any branch.
+nothing to commit, working tree clean
+
+== t67-resume ==
+Not currently on any branch.
+nothing to commit, working tree clean
+
+== t68-integrated ==
+HEAD detached at dcae996
+nothing to commit, working tree clean
+
+== t68-latest ==
+Not currently on any branch.
+nothing to commit, working tree clean
+
+== t68-work ==
+Not currently on any branch.
+nothing to commit, working tree clean
+
+== t75-work ==
+Not currently on any branch.
+nothing to commit, working tree clean
+
+== check-T30 ==
+Not currently on any branch.
+nothing to commit, working tree clean
+
+== check-T56 ==
+Not currently on any branch.
+nothing to commit, working tree clean
+
+== check-T57 ==
+Not currently on any branch.
+nothing to commit, working tree clean
+
+== check-T58 ==
+Not currently on any branch.
+nothing to commit, working tree clean
+
+== check-T61 ==
+Not currently on any branch.
+nothing to commit, working tree clean
+
+== check-T62 ==
+Not currently on any branch.
+nothing to commit, working tree clean
+
+== check-T65 ==
+Not currently on any branch.
+nothing to commit, working tree clean
+
+== check-T66 ==
+Not currently on any branch.
+nothing to commit, working tree clean
+
+== check-T72 ==
+Not currently on any branch.
+nothing to commit, working tree clean
+
+== check-T75 ==
+Not currently on any branch.
+nothing to commit, working tree clean
+
+== t59-rebuild ==
+On branch codex/max1-T59
+nothing to commit, working tree clean
+
+== t64-rebuild ==
+On branch codex/max1-T64
+nothing to commit, working tree clean
+
+== t76-rebuild ==
+Not currently on any branch.
+nothing to commit, working tree clean
+```
+
+- **Claude/max2:** recovery copies are available for review; do not merge drafts or break freeze. Please retain the original backup, seek missing final T76 and exact T59/T64 originals, and review T30 on #146. Stop new queue claims until leader acknowledges the remaining recovery limitations.
