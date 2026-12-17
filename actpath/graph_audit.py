@@ -738,3 +738,25 @@ def graph_audit(profile: AuditProfile, database: Path = DEFAULT_DATABASE, *,
         deduplicated_paths.append(path)
     output["paths"] = deduplicated_paths
     return output
+
+
+def product_route(profile: AuditProfile, selection: str, database: Path = DEFAULT_DATABASE) -> dict[str, Any]:
+    """Look up a screened Annex I product's schedule and quotations as of the same legal snapshot."""
+    from actpath.product_route import ROUTE_IDS, describe_route
+
+    if not profile.annex_i_eligible:
+        raise ValueError("An Annex I route requires an eligible Article 6(1) product.")
+    as_of = profile.as_of_date or dt_date.today().isoformat()
+    dates = {"as_of": as_of, "as_known_on": profile.as_known_on or as_of}
+    with read_connection(database) as connection:
+        schedule = connection.execute(APPLICATION_VERSION_QUERY, {**dates, "schedule": "annex_i"}).fetchone()
+        application = _record_node(_require_row(schedule, "annex_i_schedule"), "application")
+        rows = connection.execute(
+            "MATCH (n:LegalNode) WHERE n.id IN $ids AND n.instrument = 'AI_ACT' "
+            "AND n.valid_from <= $as_of AND n.recorded_from <= $as_known_on "
+            "RETURN n.id AS id, n.title AS title, n.article AS article, n.source_url AS source_url, "
+            "n.verbatim_text AS verbatim_text",
+            {**dates, "ids": ROUTE_IDS},
+        ).fetchall()
+    return describe_route({row["id"]: dict(row) for row in rows}, application.get("effective_date"),
+                          profile.system_description, selection)

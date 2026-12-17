@@ -11,8 +11,12 @@ const fixture = (n) => JSON.parse(readFileSync(`${process.cwd()}/test/fixtures/$
 const noop = () => {};
 const state = (view, answers = {}) => ({ view, answers, answer: noop, retry: noop, startOver: noop, checkAnyway: noop, loading: false });
 const highRisk = fixture('classified-high-risk');
+const products = fixture('product-routes');
 const prohibited = { ...highRisk, verdict: { ...highRisk.verdict, label: 'PROHIBITED', plain_label: 'Prohibited AI practice: emotion recognition at work (Article 5(1)(f))', why: 'Inferring the emotions of workers in the workplace is banned, except for medical or safety reasons.' } };
 const states = {
+  'product-medical': state({ kind: 'result', result: products.medical }, { role: 'provider', annex_i_act: 'check' }),
+  'product-choice': state({ kind: 'question', result: products.choice }, { role: 'provider', annex_i_act: 'check' }),
+  'product-motor': state({ kind: 'result', result: products.motor }, { role: 'provider', annex_i_act: '19' }),
   'high-risk': state({ kind: 'result', result: fixture('classified-high-risk') }, { role: 'deployer' }),
   question: state({ kind: 'question', result: fixture('needs-input-role') }),
   transparency: state({ kind: 'result', result: fixture('classified-chatbot') }),
@@ -33,7 +37,7 @@ for (const [name, s] of Object.entries(states)) {
     <Stack space="space.200">
       <Stack space="space.050">
         <Heading as="h1" size="medium">EU AI Act check</Heading>
-        <Text color="color.text.subtle">Page: CV ranking for recruiters</Text>
+        <Text color="color.text.subtle">{name.startsWith('product-') ? 'Page: Product safety review' : 'Page: CV ranking for recruiters'}</Text>
       </Stack>
       <ClassificationView state={s} kind="page" />
     </Stack>,

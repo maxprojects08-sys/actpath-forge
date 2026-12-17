@@ -264,6 +264,10 @@ export function answeredSummary(answers) {
   for (const [key, value] of Object.entries(answers ?? {})) {
     if (key === 'role') out.push(roleText(value));
     else if (key === 'annex_iii_points') out.push(value?.length ? `Use: Annex III ${value.join(', ')}` : 'Use: none of the Annex III uses');
+    else if (key === 'annex_i_act') {
+      if (value === 'check') out.push('Product law check requested');
+      else out.push(value === 'unsure' ? 'Product law not confirmed' : `Annex I point ${value}`);
+    }
     else if (key === 'human_final_decision') out.push(value ? 'A person makes the final decision' : 'No person makes the final decision');
     else if (key === 'provides_gpai_model') out.push(value ? 'You provide the general-purpose model' : 'You do not provide the model');
     else out.push(`${key.replace(/_/g, ' ')}: ${Array.isArray(value) ? value.join(', ') || 'none' : String(value)}`);

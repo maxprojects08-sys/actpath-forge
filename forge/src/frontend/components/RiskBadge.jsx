@@ -3,8 +3,8 @@ import { Em, Heading, Inline, Link, Lozenge, Stack, Text } from '@forge/react';
 import { annexPointOf, annexQuote, displayLabel, riskStyle } from './model.js';
 
 /** Verdict header: a bold lozenge with the label as text (never colour alone), the plain label and what it means. */
-/** @param {{ verdict: any, headingLevel?: 'h2' | 'h3' | 'h4' }} props */
-export function RiskBadge({ verdict, headingLevel = 'h2' }) {
+/** @param {{ verdict: any, sectorOnly?: boolean, headingLevel?: 'h2' | 'h3' | 'h4' }} props */
+export function RiskBadge({ verdict, sectorOnly = false, headingLevel = 'h2' }) {
   const style = riskStyle(displayLabel(verdict?.label, verdict?.plain_label));
   return (
     <Stack space="space.075">
@@ -15,7 +15,7 @@ export function RiskBadge({ verdict, headingLevel = 'h2' }) {
         {verdict?.verified ? <Lozenge>Graph-checked</Lozenge> : null}
       </Inline>
       {verdict?.plain_label ? <Heading as={headingLevel} size="small">{verdict.plain_label}</Heading> : null}
-      <Text>{style.meaning}</Text>
+      <Text>{sectorOnly ? 'The sector rules determine the applicable product duties.' : style.meaning}</Text>
       {verdict?.why ? <Text color="color.text.subtle">{verdict.why}</Text> : null}
       {(verdict?.triggers ?? []).slice(0, 3).map((t) => {
         const code = annexPointOf(t.provision);

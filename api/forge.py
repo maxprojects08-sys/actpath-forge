@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from actpath.api_models import AuditProfilePayload
 from actpath.presentation import official_article_url
+from actpath.product_route import validate_selection
 from actpath.intake import apply_intent_matcher, needs_one_more_fact, suggest_analysis_facts
 
 router = APIRouter()
@@ -414,6 +415,9 @@ def build_profile(request: ForgeClassifyRequest, facts: dict[str, Any],
                   rule_points: set[str] | None = None) -> tuple[AuditProfilePayload, dict[str, Any]]:
     """Turn intake facts plus the caller's answers into a screening profile."""
     answers = dict(request.answers)
+    # This optional Annex I guide is not an input to the risk classification.
+    if "annex_i_act" in answers:
+        validate_selection(answers.pop("annex_i_act"))
     unknown = sorted(set(answers) - set(ANSWERABLE_FACTS) - {"role", "annex_iii_points"})
     if unknown:
         raise ValueError(f"Unknown answer keys: {', '.join(unknown)}.")
@@ -761,7 +765,38 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
             item = dict(row)
             point_titles[str(item["code"])] = {"title": str(item["title"]), "area": str(item["area"] or "")}
     limit = None if request.all_duties else MAX_DUTIES
-    result = section_b(compact(screen, payload, facts, point_titles, limit), text)
+    result = compact(screen, payload, facts, point_titles, limit)
+    selection = request.answers.get("annex_i_act")
+    if selection and (result["verdict"] or {}).get("label") == "HIGH-RISK" and payload.to_audit_profile().annex_i_eligible:
+        from actpath.graph_audit import product_route
+
+        profile = payload.model_copy(update={"as_of_date": request.as_of, "system_description": text})
+        route = product_route(profile.to_audit_profile(), selection, database)
+        if route["status"] == "needs_input":
+            return {
+                "status": "needs_input", "system": result["system"], "question": route["question"],
+                "verdict": None, "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None,
+                "deadlines": [], "omnibus_changes": 0, "candidate_uses": [], "citations": [],
+                "provenance": None, "disclaimer": DISCLAIMER, "web_app_url": WEB_APP_URL,
+            }
+        # Only a high-risk Annex III schedule executes this query. The presence
+        # of an input point is not enough (it may meet the Article 6(3) exception).
+        if any(q["name"] == "annex_iii_obligations" for q in screen["provenance"]["queries"]):
+            route["separate_annex_iii"] = True
+        result["product_route"] = route
+        result["provenance"]["cypher_queries"] += 2
+        # A separate high-risk Annex III use keeps its own duties and earlier schedule.
+        if route.get("section") == "B" and not route.get("separate_annex_iii"):
+            result.update(duties=[], duty_count=0, duty_ids=[], next_deadline=None, deadlines=[],
+                          citations=[{"article": q["article"], "eurlex_url": q["url"]} for q in route["quotes"]])
+            result["verdict"].update(
+                plain_label="High-risk product AI under sector legislation (Article 2(2) and Annex I, Section B)",
+                why="Check the sector law for this product. ActPath does not perform a conformity assessment.",
+                legal_basis=["Article 2(2)", "Article 6(1)", "Annex I, Section B", "Articles 102 to 112"],
+            )
+            result["provenance"].update(verified_claims=int(result["verdict"]["verified"]), total_claims=1)
+    else:
+        result = section_b(result, text)
     guide = article_6_3_guide(result, payload)
     if guide is not None:
         with read_connection(database) as connection:

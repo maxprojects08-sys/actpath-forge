@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { ProductRoute, ProductQuestion } from './ProductRoute.jsx';
+import { onlySectorDuties } from '../../legal/productRoute.js';
 import { Article63 } from './Article63.jsx';
 import { Box, Button, Inline, Link, SectionMessage, Stack, Text, xcss } from '@forge/react';
 import { RiskBadge } from './RiskBadge.jsx';
@@ -47,14 +49,15 @@ function AnsweredBar({ answers, onStartOver, isBusy }) {
 
 /**
  * A classified result: verdict, next date, duties by date, sources, what was read, and provenance.
- * @param {{ result: any, answers?: any, evidence?: any, onStartOver?: () => any, onRecheck?: () => any, extraActions?: any, isBusy?: boolean }} props
+ * @param {{ result: any, answers?: any, evidence?: any, onStartOver?: () => any, onRecheck?: () => any, onAnswer?: (option: any) => any, extraActions?: any, isBusy?: boolean }} props
  */
-export function ClassifiedResult({ result, answers, evidence, onStartOver, onRecheck, extraActions, isBusy }) {
+export function ClassifiedResult({ result, answers, evidence, onStartOver, onRecheck, onAnswer, extraActions, isBusy }) {
   const deadline = deadlineSentence(result.next_deadline);
-  const penalty = result.penalty ?? penaltyFor(result.verdict);
+  const sectorOnly = onlySectorDuties(result);
+  const penalty = sectorOnly ? null : result.penalty ?? penaltyFor(result.verdict);
   return (
     <Stack space="space.250">
-      <RiskBadge verdict={result.verdict} />
+      <RiskBadge verdict={result.verdict} sectorOnly={sectorOnly} />
       {penalty ? <Text size="small" color="color.text.subtle">{penalty.text}{' '}<Link href={penalty.url} openNewTab>{penalty.article}</Link></Text> : null}
       {isProhibited(result.verdict?.label) ? (
         <SectionMessage appearance="error" title="Stop before anyone uses this in the EU" testId="actpath-prohibited">
@@ -71,7 +74,10 @@ export function ClassifiedResult({ result, answers, evidence, onStartOver, onRec
         {extraActions}
         {onRecheck ? <Button appearance="subtle" iconBefore="refresh" isDisabled={isBusy} onClick={onRecheck}>Check again</Button> : null}
       </Inline>
-      <DutyList duties={result.duties} dutyCount={result.duty_count} webAppUrl={result.web_app_url} role={result.system?.role} />
+      <ProductRoute result={result} onAnswer={onAnswer} isBusy={isBusy} />
+      {sectorOnly ? null : (
+        <DutyList duties={result.duties} dutyCount={result.duty_count} webAppUrl={result.web_app_url} role={result.system?.role} />
+      )}
       <Article63 guide={result.article_6_3} />
       <Citations result={result} />
       <Box xcss={divider}>
@@ -118,7 +124,9 @@ export function ClassificationView({ state, kind = 'page', extraActions, loading
     case 'question':
       return (
         <Stack space="space.250">
-          <QuestionCard question={view.result.question} onAnswer={answer} isBusy={loading} />
+          {view.result.question?.id === 'annex_i_act'
+            ? <ProductQuestion question={view.result.question} onAnswer={answer} isBusy={loading} />
+            : <QuestionCard question={view.result.question} onAnswer={answer} isBusy={loading} />}
           <AnsweredBar answers={answers} onStartOver={startOver} isBusy={loading} />
           <UnderstoodList system={view.result.system} evidence={evidence} answers={answers} />
           <ProvenanceFooter disclaimer={view.result.disclaimer} webAppUrl={view.result.web_app_url} />
@@ -137,6 +145,7 @@ export function ClassificationView({ state, kind = 'page', extraActions, loading
           evidence={evidence}
           onStartOver={startOver}
           onRecheck={retry}
+          onAnswer={answer}
           extraActions={extraActions}
           isBusy={loading}
         />

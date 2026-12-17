@@ -1,0 +1,275 @@
+{
+  "medical": {
+    "status": "classified",
+    "system": {
+      "title": "AI as a safety component in a medical device assessed by a notified body",
+      "role": "provider",
+      "annex_iii_points": [],
+      "understood": [
+        {
+          "fact": "annex i product",
+          "phrase": "safety component"
+        },
+        {
+          "fact": "Medical diagnosis and devices",
+          "phrase": "medical device"
+        }
+      ]
+    },
+    "question": null,
+    "verdict": {
+      "label": "HIGH-RISK",
+      "plain_label": "Potential high-risk product AI — Article 6(1) and Annex I",
+      "why": "You indicated that the AI is, or is a safety component of, a product covered by Annex I that needs a third-party conformity assessment (Article 6(1)).",
+      "legal_basis": [
+        "Article 3(14); Article 6(1)",
+        "Article 6(1), (1a)-(1c); Annex I",
+        "Original Article 113(3)(c): Article 6(1) and corresponding obligations applied from 2 August 2027",
+        "Article 1(5) and Article 4, Regulation (EU) 2026/1744",
+        "Article 3(3)",
+        "Article 3(14)",
+        "Article 3(22)",
+        "Article 4"
+      ],
+      "triggers": [
+        {
+          "quote": "as a safety component in a",
+          "phrase": "safety component",
+          "provision": "Article 6(1) and Annex I"
+        }
+      ],
+      "verified": true
+    },
+    "duties": [
+      {
+        "id": "ai_literacy",
+        "title": "Help your staff understand the AI they use",
+        "summary": "Take steps to build AI understanding in staff and anyone using AI for you, suited to their skills and situation.",
+        "article": "Article 4(1)",
+        "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4",
+        "applies_from": "2025-02-02",
+        "in_force": true,
+        "verified": true
+      },
+      {
+        "id": "risk_management",
+        "title": "Manage risks across the whole lifecycle",
+        "summary": "Set up, run, document and keep updating a risk management process for the system's entire life.",
+        "article": "Article 9",
+        "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_9",
+        "applies_from": "2028-08-02",
+        "in_force": false,
+        "verified": true
+      }
+    ],
+    "duty_count": 19,
+    "next_deadline": {
+      "date": "2028-08-02",
+      "days": 595,
+      "duty_count": 18
+    },
+    "citations": [
+      {
+        "article": "Article 3(14); Article 6(1)",
+        "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+      },
+      {
+        "article": "Article 6(1), (1a)-(1c); Annex I",
+        "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_6"
+      }
+    ],
+    "product_route": {
+      "applies_from": "2028-08-02",
+      "status": "matched",
+      "source": "text",
+      "section": "A",
+      "point": "11",
+      "product": "Medical devices",
+      "act": "Regulation (EU) 2017/745",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#anx_I",
+      "date_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#art_113",
+      "quotes": [
+        {
+          "article": "Article 43(3)",
+          "text": "3. For high-risk AI systems covered by the Union harmonisation legislation listed in Section A of Annex I, the provider of the system shall follow the relevant conformity assessment procedure as required in accordance with the relevant Union harmonisation legislation. The requirements set out in Section 2 of this Chapter shall apply to those high-risk AI systems and shall be part of that assessment. Assessment of the quality management system set out in Article 17 shall also be undertaken, and points 3, 4.3, 4.4. and 4.5, the fifth paragraph of point 4.6 and point 5 of Annex VII shall apply.",
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#art_43.par_3"
+        },
+        {
+          "article": "Article 11(2)",
+          "text": "2. Where a high-risk AI system related to a product covered by the Union harmonisation legislation listed in Section A of Annex I is placed on the market or put into service, a single set of technical documentation shall be drawn up containing all the information set out in paragraph 1, as well as the information required under those legal acts.",
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#art_11.par_2"
+        }
+      ]
+    },
+    "disclaimer": "Legal information, not legal advice. Check the cited articles before relying on this result."
+  },
+  "choice": {
+    "status": "needs_input",
+    "system": {
+      "title": "AI as a safety component in a car",
+      "role": "provider",
+      "annex_iii_points": [],
+      "understood": [
+        {
+          "fact": "annex i product",
+          "phrase": "safety component"
+        }
+      ]
+    },
+    "question": {
+      "id": "annex_i_act",
+      "question": "Which Annex I law covers the product for this assessment?",
+      "options": [
+        {
+          "value": "18",
+          "label": "Motor vehicle approval: Regulation (EU) 2018/858",
+          "facts": {
+            "annex_i_act": "18"
+          }
+        },
+        {
+          "value": "19",
+          "label": "Motor vehicle safety: Regulation (EU) 2019/2144",
+          "facts": {
+            "annex_i_act": "19"
+          }
+        },
+        {
+          "value": "unsure",
+          "label": "Not sure or more than one",
+          "facts": {
+            "annex_i_act": "unsure"
+          }
+        }
+      ]
+    },
+    "verdict": null,
+    "duties": [],
+    "duty_count": 0,
+    "next_deadline": null,
+    "citations": [],
+    "disclaimer": "Legal information, not legal advice. Check the cited articles before relying on this result."
+  },
+  "motor": {
+    "status": "classified",
+    "system": {
+      "title": "AI as a safety component in a car",
+      "role": "provider",
+      "annex_iii_points": [],
+      "understood": [
+        {
+          "fact": "annex i product",
+          "phrase": "safety component"
+        }
+      ]
+    },
+    "question": null,
+    "verdict": {
+      "label": "HIGH-RISK",
+      "plain_label": "High-risk product AI under sector legislation (Article 2(2) and Annex I, Section B)",
+      "why": "Check the sector law for this product. ActPath does not perform a conformity assessment.",
+      "legal_basis": [
+        "Article 2(2)",
+        "Article 6(1)",
+        "Annex I, Section B",
+        "Articles 102 to 112"
+      ],
+      "triggers": [
+        {
+          "quote": "as a safety component in a",
+          "phrase": "safety component",
+          "provision": "Article 6(1) and Annex I"
+        }
+      ],
+      "verified": true
+    },
+    "duties": [],
+    "duty_count": 0,
+    "next_deadline": null,
+    "citations": [
+      {
+        "article": "Article 2(2)",
+        "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#art_2.par_2"
+      },
+      {
+        "article": "Article 109",
+        "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#art_109"
+      }
+    ],
+    "product_route": {
+      "applies_from": "2028-08-02",
+      "status": "matched",
+      "source": "answer",
+      "section": "B",
+      "point": "19",
+      "product": "Motor vehicle safety",
+      "act": "Regulation (EU) 2019/2144",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#anx_I",
+      "date_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#art_113",
+      "quotes": [
+        {
+          "article": "Article 2(2)",
+          "text": "2. For AI systems classified as high-risk AI systems in accordance with Article 6(1) related to products covered by the Union harmonisation legislation listed in Section B of Annex I, only Article 6(1), Article 60a and Articles 102 to 112 shall apply. Articles 57, 58 and 59 shall apply only in so far as the requirements for high-risk AI systems under this Regulation have been integrated in that Union harmonisation legislation.",
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#art_2.par_2"
+        },
+        {
+          "article": "Article 109",
+          "text": "Article 109 Amendment to Regulation (EU) 2019/2144 In Article 11 of Regulation (EU) 2019/2144, the following paragraph is added: ‘3. When adopting the implementing acts pursuant to paragraph 2, concerning artificial intelligence systems which are safety components within the meaning of Regulation (EU) 2024/1689 of the European Parliament and of the Council ( *8 ), the requirements set out in Chapter III, Section 2, of that Regulation shall be taken into account.",
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#art_109"
+        }
+      ]
+    },
+    "disclaimer": "Legal information, not legal advice. Check the cited articles before relying on this result."
+  },
+  "historical": {
+    "status": "classified",
+    "system": {
+      "title": "AI as a safety component in a medical device assessed by a notified body",
+      "role": "provider",
+      "annex_iii_points": [],
+      "understood": [
+        {
+          "fact": "annex i product",
+          "phrase": "safety component"
+        },
+        {
+          "fact": "Medical diagnosis and devices",
+          "phrase": "medical device"
+        }
+      ]
+    },
+    "verdict": {
+      "label": "HIGH-RISK",
+      "plain_label": "Potential high-risk product AI — Article 6(1) and Annex I",
+      "why": "You indicated that the AI is, or is a safety component of, a product covered by Annex I that needs a third-party conformity assessment (Article 6(1)).",
+      "legal_basis": [
+        "Article 3(14); Article 6(1)",
+        "Article 6(1), (1a)-(1c); Annex I",
+        "Original Article 113(3)(c): Article 6(1) and corresponding obligations applied from 2 August 2027",
+        "Article 1(5) and Article 4, Regulation (EU) 2026/1744",
+        "Article 3(3)",
+        "Article 3(14)",
+        "Article 3(22)",
+        "Article 4"
+      ],
+      "triggers": [
+        {
+          "quote": "as a safety component in a",
+          "phrase": "safety component",
+          "provision": "Article 6(1) and Annex I"
+        }
+      ],
+      "verified": true
+    },
+    "next_deadline": {
+      "date": "2027-08-02",
+      "days": 725,
+      "duty_count": 18
+    },
+    "product_route": {
+      "applies_from": "2027-08-02",
+      "status": "unavailable"
+    },
+    "disclaimer": "Legal information, not legal advice. Check the cited articles before relying on this result."
+  }
+}

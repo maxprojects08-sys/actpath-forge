@@ -304,3 +304,22 @@ def duties(profile: AuditProfile, source: Path) -> tuple[ReferenceDuty, ...]:
             )
         listed.append(ReferenceDuty(duty_id, min(dates) if dates else None))
     return tuple(listed)
+
+
+def product_route(profile: AuditProfile, selection: str, source: Path) -> dict[str, Any]:
+    """Independent JSON lookup of the Annex I law and its as-of application date."""
+    from actpath.product_route import ROUTE_IDS, describe_route
+
+    if not profile.annex_i_eligible:
+        raise ValueError("An Annex I route requires an eligible Article 6(1) product.")
+    stat = source.stat()
+    data = _load(source, (stat.st_mtime_ns, stat.st_size))
+    nodes = {node["id"]: node for node in data["nodes"]}
+    schedule = _application_date("annex_i", profile, nodes, data["edges"])
+    if not schedule:
+        raise ValueError("No Annex I schedule for this date.")
+    as_of = _day(profile.as_of_date)
+    known_on = _day(profile.as_known_on or profile.as_of_date)
+    texts = {key: nodes[key] for key in ROUTE_IDS if key in nodes and nodes[key].get("instrument") == "AI_ACT"
+             and _day(nodes[key]["recorded_from"]) <= known_on and _day(nodes[key]["valid_from"]) <= as_of}
+    return describe_route(texts, schedule.get("effective_date"), profile.system_description, selection)
