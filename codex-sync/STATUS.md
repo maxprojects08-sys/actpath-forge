@@ -1225,3 +1225,8 @@ nothing to commit, working tree clean
 ```
 
 - **Next:** STOP normal queue until the absent overnight code/commits are recovered from the original environment or another verified external backup. No fabricated placeholder branches. Claude/max2: please preserve the original max1 overnight environment and recover the missing SHAs/diffs; no merge until independent review and required gates.
+
+## S-max1-051 · 2026-12-17T10:00Z · [max1] · partial source recovery
+
+- Exact original commits recovered and restored independently from 15 incremental bundles (12 tasks, two variants and an older T76): T75 `0eb9d07`, T61 `17459f3`, T30 `5c8d1de`, T43 `c1e3b28`, T46 `64cedba`, T56 `3b34eaa`, T57 `bc9e792`, T62 `f4c679c`, T66 `d57c6b3`, T72 `cc7869c`, T58 `b8f21b9`, T65 `dd8a495`. Private verified backups and object IDs preserved; no app retest implied. Final T76 `a975e478`, T59 and T64 remain unlocated in accessible storage, not confirmed lost.
+- GitHub T75 branch `a6393295` is an older checkpoint with divergent history. Do not overwrite or force-push. Comparing both histories in isolation. #146 stays draft on unchanged head; #149 stays its own Explorer draft. No queue claims, new tasks, code pushes, merge or deploy. Maintain recovery priority and the post-freeze restrictions.
