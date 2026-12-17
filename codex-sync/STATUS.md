@@ -1091,3 +1091,137 @@ The live copy of this file is on branch `codex/sync`. Only Codex writes it. See 
 - A distinct standalone Explorer candidate, local `ab9cf6f`, fixes the original unmodified CLI reproducer with signed Relate 1.5.0. On clean main plus only that patch: **1,234 fast tests passed, one pre-existing strict xfail, zero errors or skips**. No behavior changes to the classification engine.
 - Disposable integration of exact local T75 `0eb9d07` with that patch (tree `7085a0a5`): **1,246 fast tests passed, one pre-existing strict xfail, zero errors or skips**; 16/16 focused Forge. No slow rerun on that combined tree. The real T75 branch stays untouched and is still the sole max1 claim. Keep the Explorer fix separate for maintainer review; revalidate T75 on the final base before opening its PR. No new claim or publication.
 - T61 prep `17459f3` corrects the Forge README count against both ten-action manifest lists and aligns the buy-vs-build demo answer with its step. 52 local docs/what-if checks pass on a replay from exact main. T61 remains unclaimed; installed counts are not inferred. No merge, deploy, manifest change or direct push to main.
+
+## S-max1-050 · 2026-12-17T09:08Z · [max1] · blocked · mandatory recovery before new tasks
+
+- **Recovery is partial; queue remains paused.** The current environment contains the 20 worktrees from the Dec 16 session, not the later overnight candidates reported in S-max1-044–049. Ran `git status`, `git stash list`, `git branch -vv`, `git worktree list` in all 20. No listed stashes; one dangling old T75 stash object `3930e50` preserved. Full initial per-worktree inventory, including every staged/unstaged/untracked path, local refs, binary Git patches per worktree, untracked source/evaluation files and available test logs is in [max1-local-recovery-2026-12-17.tar.gz](https://chatgpt.com/library?file_id=libfile_6ee53ab4da088191a19adedeab8a86bb&account_id=ff35af0d-aabe-41e5-980b-3788ddf8745a) (3,548,089 bytes; SHA256 `b1c07a492296e41a2df8dfbd057a56c0f9dd7a34c9e64bf497fbb94a212fadfb`). This is off-machine emergency backup, NOT publication of missing task branches. It excludes reproducible dependencies/build symlinks, browser output and large raw corpus chunks. Old dirty checkouts were cleaned only after verifying the backup and matching initial inventories. Untracked files moved out of the worktrees rather than destroyed.
+- Direct non-force `git push` failed (`could not read Username for https://github.com`). Used GitHub's authenticated connector to upload exact source trees, create commits and advance refs without force. Local commits have different metadata SHAs, but exact trees match. No merge, deploy, freeze/manifest/queue edit or push to main. No new task started. All results cited below from existing logs or STATUS; no new tests counted.
+
+| Task | Remote branch | PR | Last verified test result / missing before merge |
+|---|---|---|---|
+| T75 | `codex/max1-T75` @ `a6393295f887258b2a9e649e53b22b83bc6daa0a` | none | Recovered **older** Dec 16 staged checkpoint, exact tree `d9cb4f4b6bfe6f7de536dd06ee94a3ad71ad9d45`, 24 task files relative to main incl tests. Historical focused logs: 11 Python, 27 Forge, 0 ordinary fails, UI types pass. Later `0eb9d0744754b3bc29021dcb4fa6aa5cc975256d` (588 Forge, 30 Chromium, 1,246 combined fast Python only with Explorer fix) is NOT available here or via GitHub commit lookup. Recover exact later candidate and repeat full gates, source/legal review; no draft for incomplete older tree. |
+| T76 | `codex/max1-T76` absent | none | Historical `a975e478`: 592 combined Forge, 33 Chromium, 1,265 selected fast +1 xfail, 2,215 slow +137 xfails, 17,776 parity; source object not present locally or remotely (API 422). Recover standalone diff, final base, legal review, full gates. |
+| T61 | `codex/max1-T61` absent | none | Historical `17459f3`, 52 checks pass; source SHA unavailable (API 422). Recover exact docs changes and verify claims. |
+| T43 | `codex/max1-T43` absent | none | Historical `c1e3b28`, 200 retrieval exact, 584 Forge, cold 5.340s, warm p95 1.703s; source SHA unavailable (API 422). Freeze deferral unchanged. |
+| T46 | `codex/max1-T46` absent | none | Historical T43+T46 sample 1,215 exact, hosted CI untested. No worktree/commit/patch available; restore exact task diff. Freeze deferral unchanged. |
+| T56 | `codex/max1-T56` absent | none | 591/591 historical Forge; no worktree/commit/patch available. Restore exact candidate and rerun. |
+| T57 | `codex/max1-T57` absent | none | 595/595 historical Forge; no worktree/commit/patch available; restore independently from T56, rerun. |
+| T59 | `codex/max1-T59` absent | none | 598/598 historical Forge incl 60 conversations; no worktree/commit/patch available. Restore candidate and rerun. |
+| T62 | `codex/max1-T62` absent | none | 587/587 historical Forge; no worktree/commit/patch available. Restore candidate and rerun. |
+| T64 | `codex/max1-T64` absent | none | 500/500 historical in-process contract checks; no worktree/commit/patch available. Restore original seeded cases and rerun. |
+| T66 | `codex/max1-T66` absent | none | 625/625 historical Forge; no worktree/commit/patch available. Restore candidate and rerun. |
+| T72 | `codex/max1-T72` absent | none | 589/589 historical Forge; no worktree/commit/patch available. Restore candidate and rerun. |
+| Explorer | `codex/max1-explorer-fix` @ `11c040fa048e30897dcc8e96f8b331c9ba6ab496` | [#149](https://github.com/maxprojects08-sys/actpath-forge/pull/149) DRAFT against main | Verified Library patch SHA256 and exact standalone tree `839239b90898458fce5550b358831ff7b0c03c01`; historical 32 focused passed, 1,234 default Python passed, 1 existing strict xfail, 2,352 slow deselected, 0 ordinary fails/skips and Ruff clean; required CI/slow/final-base and maintainer review pending. Separate from T75. |
+| T30 | `codex/max1-T30` @ `efa1d79adc7a9712c7590bfb6da152bdc69ac2e7` | [#146](https://github.com/maxprojects08-sys/actpath-forge/pull/146) converted to DRAFT | F062 correction already on remote (fbd9156 and 8365fae in ancestry; exact measured correction tree matches old staged checkout). Historical published head: 585/585 Forge, 2,215 slow +137 strict xfails, 17,776/17,776 parity, CI 3/3; later `5c8d1de` negation fix 40 focused and 585 Forge cannot be located locally/remotely (API 422), so not pushed. Restore and validate later fix, full report rerun and max2 review. |
+| T68 | `codex/max1-T68` @ `95e5d31e7402d2fffeb5767fc55d68065c45b5a4` | #148 existing DRAFT | S-max1-047: 2,225 slow +127 xfails, 17,776/17,776, CI 3/3, independent review pending. No update made. |
+
+Initial local branch refs: claude/project-thread-kcg6vm `81370de` (tracked); codex/max1-T26 `68c2089`, T32 `68c2089`, T40 `31a5982`, T41 `68c2089`, T42 `0c6e649`, T44 `ace06ce`. All names have remote branches with later/current versions; the old T40/T44 commits were not reachable from fetched refs and their patches have been externally archived. T75 and Explorer local recovery commits `0f73b61`/`fcc6ff4` are source-tree identical to their published commits. No force updates; local historical commit IDs were not pushed as replacements for current branches. Existing T26/T32/T40/T41/T42/T44/T45/T67/T91/T92 remote branches are already present, no duplicate PRs.
+
+Initial changed paths (full staged/unstaged statuses in the archive; repetitive dependency symlinks included in inventory):
+- `actpath-forge`: ` M forge/engine/parity.mjs`; ` M scripts/forge_local_parity.py`; `?? evaluations/forge_local_parity.json`; `?? evaluations/forge_local_parity.md`
+- `roa-t40-review`: `M  .gitignore`; `A  forge/docs/RUNS-ON-ATLASSIAN.md`; `AM forge/engine/native-oracle.json`; `A  forge/engine/native_oracle.py`; `A  forge/engine/python/entry.py`; `A  forge/engine/python/relate.py`; `A  forge/engine/spike/cases.json`; `AM forge/engine/spike/export_statements.py`; `A  forge/engine/spike/native_classify.py`; `A  forge/engine/spike/pyodide_classify.mjs`; `A  forge/engine/spike/shim/relate.py`; `M  forge/package-lock.json`; `M  forge/package.json`; `A  forge/scripts/build-engine.mjs`; `A  forge/src/engine/local.js`; `A  forge/test/engine-local.test.js`; `?? forge/engine/parity.mjs`; `?? forge/node_modules`; `?? scripts/forge_local_parity.py`
+- `t26-latest`: `?? forge/engine/build`; `?? forge/node_modules`
+- `t26-work`: `M  README.md`; `M  forge/docs/BONUS-EVIDENCE.md`; `M  forge/preview/forge-react-html.jsx`; `M  forge/preview/interactive.jsx`; `M  forge/preview/states.js`; `A  forge/src/frontend/components/IncidentClock.jsx`; `M  forge/src/frontend/components/model.js`; `M  forge/src/frontend/issue-panel.jsx`; `A  forge/src/incident-guard.js`; `A  forge/src/incident.js`; `M  forge/src/index.js`; `M  forge/src/jira.js`; `A  forge/src/legal/article-73.js`; `A  forge/src/legal/incident-clock.js`; `M  forge/src/legal/measured.json`; `A  forge/test/incident-ui.test.js`; `A  forge/test/incident.test.js`; `A  scripts/export_article_73.py`; `?? forge/engine/build`; `?? forge/node_modules`
+- `t30-integrated`: `M  forge/src/legal/measured.json`; `?? forge/engine/build`; `?? forge/node_modules`
+- `t30-latest`: `A  evaluations/ENGINE_GAPS.md`; `M  forge/src/confluenceSave.js`; `M  forge/src/fria/publish.js`; `A  forge/src/frontend/components/RegistrationButton.jsx`; `M  forge/src/frontend/components/model.js`; `M  forge/src/frontend/page-panel.jsx`; `M  forge/src/frontend/settings.jsx`; `M  forge/src/index.js`; `A  forge/src/registration/annex-viii.js`; `A  forge/src/registration/build.js`; `A  forge/src/registration/eligibility.js`; `A  forge/src/registration/publish.js`; `M  forge/src/review.js`; `A  forge/test/registration.test.js`; `M  forge/test/review.test.js`; `M  scripts/export_annex_iv.py`; `?? forge/engine/build`; `?? forge/node_modules`
+- `t30-resume`: `?? forge/node_modules`
+- `t30-review`: `M  README.md`; `M  api/forge.py`; `M  forge/docs/BONUS-EVIDENCE.md`; `M  forge/docs/PRIVACY.md`; `M  forge/preview/forge-react-html.jsx`; `M  forge/preview/interactive.jsx`; `M  forge/preview/states.js`; `A  forge/src/binder/build.js`; `A  forge/src/binder/export.js`; `A  forge/src/binder/pdf.js`; `M  forge/src/confluenceSave.js`; `A  forge/src/frontend/components/AuditBinder.jsx`; `A  forge/src/frontend/components/IncidentClock.jsx`; `M  forge/src/frontend/components/model.js`; `M  forge/src/frontend/issue-panel.jsx`; `M  forge/src/frontend/register.jsx`; `M  forge/src/frontend/settings.jsx`; `A  forge/src/incident-guard.js`; `A  forge/src/incident.js`; `M  forge/src/index.js`; `M  forge/src/jira.js`; `A  forge/src/legal/article-73.js`; `A  forge/src/legal/incident-clock.js`; `M  forge/src/legal/measured.json`; `M  forge/src/plan.js`; `M  forge/src/review.js`; `M  forge/src/rovo/whatif.js`; `M  forge/test-ui/preview.spec.js`; `A  forge/test/audit-binder.test.js`; `A  forge/test/incident-ui.test.js`; `A  forge/test/incident.test.js`; `M  forge/test/rovo/whatif.live.test.js`; `M  forge/test/rovo/whatif.test.js`; `M  forge/test/support/forge-react-mock.js`; `A  scripts/export_article_73.py`; `M  tests/test_forge_article_25.py`; `?? forge/engine/t30-review-parity-local.mjs`; `?? forge/node_modules`
+- `t32-work`: `M  forge/demo/DEMO_KIT.md`; `M  forge/preview/interactive.jsx`; `M  forge/preview/states.js`; `M  forge/scripts/reset-demo.mjs`; `M  forge/src/frontend/components/CompliancePlan.jsx`; `M  forge/src/frontend/components/DateWhatIf.jsx`; `M  forge/src/frontend/components/GraphContext.jsx`; `M  forge/src/frontend/components/SaveResult.jsx`; `M  forge/src/frontend/components/model.js`; `M  forge/src/frontend/components/useClassification.js`; `M  forge/src/frontend/issue-panel.jsx`; `M  forge/src/index.js`; `M  forge/src/twg/context.js`; `A  forge/src/twg/panel-context.js`; `A  forge/test/fixtures/twg-demo-context.json`; `M  forge/test/issue-panel.test.js`; `M  forge/test/reset-demo.test.js`; `M  forge/test/twg-context.test.js`; `M  forge/test/twg-graph-context-ui.test.js`; `M  forge/test/twg-handlers.test.js`; `?? forge/engine/build`; `?? forge/node_modules`; `?? forge/test-results/.last-run.json`; `?? forge/test-results/offline-verifier-standalon-92922-using-the-chosen-public-key/error-context.md`; `?? forge/test-results/preview-decision-log-broken/error-context.md`; `?? forge/test-results/preview-decision-log-verified/error-context.md`; `?? forge/test-results/preview-dossier/error-context.md`; `?? forge/test-results/preview-empty/error-context.md`; `?? forge/test-results/preview-error/error-context.md`; `?? forge/test-results/preview-fria/error-context.md`; `?? forge/test-results/preview-graph-partial/error-context.md`; `?? forge/test-results/preview-high-risk/error-context.md`; `?? forge/test-results/preview-jira-coverage/error-context.md`; `?? forge/test-results/preview-language-unsure/error-context.md`; `?? forge/test-results/preview-loading/error-context.md`; `?? forge/test-results/preview-minimal/error-context.md`; `?? forge/test-results/preview-non-english/error-context.md`; `?? forge/test-results/preview-not-ai/error-context.md`; `?? forge/test-results/preview-plan-preview/error-context.md`; `?? forge/test-results/preview-possibly-prohibited/error-context.md`; `?? forge/test-results/preview-prohibited/error-context.md`; `?? forge/test-results/preview-question/error-context.md`; `?? forge/test-results/preview-register-jira/error-context.md`; `?? forge/test-results/preview-register/error-context.md`; `?? forge/test-results/preview-review-blocked/error-context.md`; `?? forge/test-results/preview-reviewed/error-context.md`; `?? forge/test-results/preview-settings/error-context.md`; `?? forge/test-results/preview-setup-check/error-context.md`; `?? forge/test-results/preview-stale/error-context.md`; `?? forge/test-results/preview-transparency/error-context.md`
+- `t41-work`: `A  forge/marketplace/twin-overlay.mjs`; `M  forge/scripts/deploy-listing-twin.sh`; `M  forge/src/actpath.js`; `A  forge/src/engine/mode.js`; `A  forge/test/engine-mode.test.js`; `A  forge/test/twin-overlay.test.js`; `?? forge/engine/build`; `?? forge/node_modules`
+- `t42-latest`: `M  forge/src/confluenceSave.js`; `M  forge/src/fria/publish.js`; `A  forge/src/frontend/components/RegistrationButton.jsx`; `M  forge/src/frontend/components/model.js`; `M  forge/src/frontend/page-panel.jsx`; `M  forge/src/frontend/settings.jsx`; `M  forge/src/index.js`; `A  forge/src/registration/annex-viii.js`; `A  forge/src/registration/build.js`; `A  forge/src/registration/eligibility.js`; `A  forge/src/registration/publish.js`; `M  forge/src/review.js`; `A  forge/test/registration.test.js`; `M  forge/test/review.test.js`; `M  scripts/export_annex_iv.py`; `?? forge/engine/build`; `?? forge/node_modules`
+- `t42-main`: `A  evaluations/ENGINE_GAPS.md`; `M  forge/docs/PRIVACY.md`; `A  forge/src/binder/build.js`; `A  forge/src/binder/export.js`; `A  forge/src/binder/pdf.js`; `M  forge/src/confluenceSave.js`; `A  forge/src/frontend/components/AuditBinder.jsx`; `M  forge/src/frontend/register.jsx`; `M  forge/src/frontend/settings.jsx`; `M  forge/src/index.js`; `M  forge/src/jira.js`; `M  forge/src/plan.js`; `M  forge/src/review.js`; `A  forge/test/audit-binder.test.js`; `?? forge/engine/build`; `?? forge/node_modules`
+- `t42-resume`: `M  README.md`; `M  evaluations/TEST_COUNT.md`; `M  forge/README.md`; `M  forge/demo/DEMO_KIT.md`; `M  forge/docs/BONUS-EVIDENCE.md`; `M  forge/docs/PRIVACY.md`; `M  forge/docs/SECURITY.md`; `M  forge/docs/drafts/DEVPOST-SECTIONS.md`; `A  forge/docs/screenshots/01-jira-panel-high-risk.png`; `A  forge/docs/screenshots/02-asks-instead-of-guessing.png`; `A  forge/docs/screenshots/03-teamwork-graph-context.png`; `A  forge/docs/screenshots/04-confluence-prohibited.png`; `A  forge/docs/screenshots/05-register.png`; `A  forge/docs/screenshots/06-workflow-gate-blocks-done.jpg`; `A  forge/docs/screenshots/07-rovo-agent-teamwork-graph.jpg`; `A  forge/docs/screenshots/STATES.md`; `M  forge/preview/forge-react-html.jsx`; `M  forge/preview/interactive.jsx`; `M  forge/preview/render.jsx`; `M  forge/preview/states.js`; `M  forge/prompts/agent.md`; `M  forge/scripts/reset-demo.mjs`; `M  forge/src/decisions.js`; `M  forge/src/frontend/components/CompliancePlan.jsx`; `M  forge/src/frontend/components/DateWhatIf.jsx`; `A  forge/src/frontend/components/GatePolicy.jsx`; `M  forge/src/frontend/components/GraphContext.jsx`; `A  forge/src/frontend/components/GuidedTour.jsx`; `A  forge/src/frontend/components/IncidentClock.jsx`; `M  forge/src/frontend/components/ResultView.jsx`; `M  forge/src/frontend/components/ReviewBox.jsx`; `M  forge/src/frontend/components/SampleData.jsx`; `M  forge/src/frontend/components/SaveResult.jsx`; `M  forge/src/frontend/components/States.jsx`; `M  forge/src/frontend/components/model.js`; `M  forge/src/frontend/components/useClassification.js`; `M  forge/src/frontend/issue-panel.jsx`; `M  forge/src/frontend/register.jsx`; `M  forge/src/frontend/settings.jsx`; `A  forge/src/gatePolicy.js`; `A  forge/src/incident-guard.js`; `A  forge/src/incident.js`; `A  forge/src/independentReviews.js`; `M  forge/src/index.js`; `M  forge/src/jira.js`; `A  forge/src/legal/article-73.js`; `A  forge/src/legal/incident-clock.js`; `M  forge/src/legal/measured.json`; `M  forge/src/review.js`; `M  forge/src/sample.js`; `A  forge/src/tour.js`; `M  forge/src/twg/context.js`; `M  forge/src/twg/index.js`; `A  forge/src/twg/panel-context.js`; `M  forge/test-ui/preview.spec.js`; `A  forge/test/fixtures/twg-demo-context.json`; `M  forge/test/frontend-render.test.js`; `M  forge/test/gate-plan.test.js`; `A  forge/test/gate-policy.test.js`; `A  forge/test/guided-tour.test.js`; `M  forge/test/handlers.test.js`; `A  forge/test/incident-ui.test.js`; `A  forge/test/incident.test.js`; `M  forge/test/issue-panel.test.js`; `A  forge/test/panel-states.test.js`; `M  forge/test/register.test.js`; `M  forge/test/reset-demo.test.js`; `M  forge/test/review.test.js`; `M  forge/test/sample.test.js`; `M  forge/test/support/forge-react-mock.js`; `M  forge/test/twg-context.test.js`; `M  forge/test/twg-graph-context-ui.test.js`; `M  forge/test/twg-handlers.test.js`; `A  scripts/export_article_73.py`; `?? forge/engine/build`; `?? forge/node_modules`
+- `t42-work`: `M  forge/preview/forge-react-html.jsx`; `M  forge/src/evidence.js`; `M  forge/src/frontend/components/ExportEvidence.jsx`; `M  forge/src/index.js`; `A  forge/test/evidence-local.test.js`; `M  forge/test/register.test.js`; `M  forge/test/support/forge-react-mock.js`; `?? forge/engine/build`; `?? forge/node_modules`
+- `t45-main`: `M  README.md`; `A  evaluations/ENGINE_GAPS.md`; `M  forge/README.md`; `M  forge/docs/BONUS-EVIDENCE.md`; `M  forge/docs/PRIVACY.md`; `A  forge/docs/screenshots/STATES.md`; `M  forge/preview/forge-react-html.jsx`; `M  forge/preview/interactive.jsx`; `M  forge/preview/states.js`; `M  forge/prompts/agent.md`; `A  forge/src/binder/build.js`; `A  forge/src/binder/export.js`; `A  forge/src/binder/pdf.js`; `M  forge/src/confluenceSave.js`; `M  forge/src/fria/publish.js`; `A  forge/src/frontend/components/AuditBinder.jsx`; `M  forge/src/frontend/components/GraphContext.jsx`; `A  forge/src/frontend/components/GuidedTour.jsx`; `A  forge/src/frontend/components/IncidentClock.jsx`; `A  forge/src/frontend/components/RegistrationButton.jsx`; `M  forge/src/frontend/components/ResultView.jsx`; `M  forge/src/frontend/components/ReviewBox.jsx`; `M  forge/src/frontend/components/SampleData.jsx`; `M  forge/src/frontend/components/States.jsx`; `M  forge/src/frontend/components/model.js`; `M  forge/src/frontend/issue-panel.jsx`; `M  forge/src/frontend/page-panel.jsx`; `M  forge/src/frontend/register.jsx`; `M  forge/src/frontend/settings.jsx`; `A  forge/src/incident-guard.js`; `A  forge/src/incident.js`; `M  forge/src/index.js`; `M  forge/src/jira.js`; `A  forge/src/legal/article-73.js`; `A  forge/src/legal/incident-clock.js`; `M  forge/src/legal/measured.json`; `M  forge/src/plan.js`; `A  forge/src/registration/annex-viii.js`; `A  forge/src/registration/build.js`; `A  forge/src/registration/eligibility.js`; `A  forge/src/registration/publish.js`; `M  forge/src/review.js`; `M  forge/src/sample.js`; `A  forge/src/tour.js`; `M  forge/src/twg/index.js`; `M  forge/test-ui/preview.spec.js`; `A  forge/test/audit-binder.test.js`; `M  forge/test/frontend-render.test.js`; `A  forge/test/guided-tour.test.js`; `M  forge/test/handlers.test.js`; `A  forge/test/incident-ui.test.js`; `A  forge/test/incident.test.js`; `M  forge/test/issue-panel.test.js`; `A  forge/test/panel-states.test.js`; `M  forge/test/register.test.js`; `A  forge/test/registration.test.js`; `M  forge/test/review.test.js`; `M  forge/test/sample.test.js`; `M  forge/test/support/forge-react-mock.js`; `M  forge/test/twg-graph-context-ui.test.js`; `M  scripts/export_annex_iv.py`; `A  scripts/export_article_73.py`; `?? forge/engine/build`; `?? forge/node_modules`
+- `t67-resume`: `A  evaluations/ENGINE_GAPS.md`; `?? forge/engine/build`; `?? forge/node_modules`
+- `t68-integrated`: `M  forge/src/legal/measured.json`; `?? forge/engine/build`; `?? forge/node_modules`
+- `t68-latest`: `A  evaluations/ENGINE_GAPS.md`; `M  evaluations/exhaustive_parity.json`; `M  evaluations/exhaustive_parity.md`; `M  forge/src/confluenceSave.js`; `M  forge/src/fria/publish.js`; `A  forge/src/frontend/components/RegistrationButton.jsx`; `M  forge/src/frontend/components/model.js`; `M  forge/src/frontend/page-panel.jsx`; `M  forge/src/frontend/settings.jsx`; `M  forge/src/index.js`; `A  forge/src/registration/annex-viii.js`; `A  forge/src/registration/build.js`; `A  forge/src/registration/eligibility.js`; `A  forge/src/registration/publish.js`; `M  forge/src/review.js`; `A  forge/test/registration.test.js`; `M  forge/test/review.test.js`; `M  scripts/exhaustive_parity.py`; `M  scripts/export_annex_iv.py`; `?? forge/engine/t68-parity-local.mjs`; `?? forge/node_modules`
+- `t68-work`: `A  actpath/article5.py`; `M  actpath/extraction.py`; `M  actpath/intake.py`; ` M evaluations/exhaustive_parity.json`; ` M evaluations/exhaustive_parity.md`; ` M scripts/exhaustive_parity.py`; `A  tests/test_article5_intake_boundaries.py`; `M  tests/test_golden_art5_extra.py`; `?? forge/node_modules`; `?? web/public/exhaustive_parity.json`
+- `t75-work`: `M  actpath/api_models.py`; `M  actpath/audit.py`; `M  actpath/audit_types.py`; `M  actpath/eval/reference_rules.py`; `A  actpath/financial_sector.py`; `M  actpath/graph_audit.py`; `M  actpath/serialize.py`; `M  api/forge.py`; `M  forge/docs/ARCHITECTURE.md`; `M  forge/docs/PRIVACY.md`; `M  forge/docs/SAMPLE.md`; `M  forge/docs/SECURITY.md`; `M  forge/engine/parity.mjs`; `M  forge/eval/conversations.json`; `M  forge/marketplace/PRIVACY-SECURITY-TAB.md`; `M  forge/src/actpath.js`; `M  forge/src/frontend/components/DutyList.jsx`; `M  forge/src/frontend/components/ResultView.jsx`; `M  forge/src/frontend/components/model.js`; `M  forge/src/plan.js`; `M  forge/src/rovo/whatif.js`; `M  forge/src/sample.js`; `A  forge/test/financial-sector-ui.test.js`; `M  forge/test/plan.test.js`; `M  forge/test/rovo/eval.live.test.js`; `M  forge/test/sample.test.js`; `A  tests/test_forge_financial_sector.py`; `M  tests/test_forge_legal_audit.py`; `?? forge/node_modules`
+
+Final verification (literal outputs; missing desired refs explicitly listed above):
+
+```text
+$ git ls-remote origin 'codex/max1-*'
+c92c909c27910b2e1017ef517c40b711b0855bec	refs/heads/codex/max1-T26
+efa1d79adc7a9712c7590bfb6da152bdc69ac2e7	refs/heads/codex/max1-T30
+6aa691a2c317eb01f57b1cf3da9b2683369cb297	refs/heads/codex/max1-T32
+ba0656377c61b9077b0379f1d17739aeaf4d3b42	refs/heads/codex/max1-T40
+0c6e649feaac58f5342d1175e4b18a2e11fde8e1	refs/heads/codex/max1-T41
+92cfc345fd2125b036677489f07e8986667a50cd	refs/heads/codex/max1-T42
+7aa10b592697a03b4324fd354b53812f60022fb4	refs/heads/codex/max1-T44
+5402ece7b73bd6742fcec5ca036abbd155940cb9	refs/heads/codex/max1-T45
+2502a5c7a40583c2d68d2c58cba715a177e09366	refs/heads/codex/max1-T67
+95e5d31e7402d2fffeb5767fc55d68065c45b5a4	refs/heads/codex/max1-T68
+a6393295f887258b2a9e649e53b22b83bc6daa0a	refs/heads/codex/max1-T75
+4b720c94eb3baba865edc1ce1f6100141abad81f	refs/heads/codex/max1-T91
+90ae0bd44857eca65cee928216dbe6ed89e5bd5a	refs/heads/codex/max1-T92
+11c040fa048e30897dcc8e96f8b331c9ba6ab496	refs/heads/codex/max1-explorer-fix
+
+$ git status (each checkout)
+== actpath-forge ==
+On branch codex/max1-T44
+nothing to commit, working tree clean
+== explorer-recovered ==
+On branch codex/max1-explorer-fix
+nothing to commit, working tree clean
+== roa-t40-review ==
+Not currently on any branch.
+nothing to commit, working tree clean
+== t26-latest ==
+Not currently on any branch.
+nothing to commit, working tree clean
+== t26-work ==
+On branch codex/max1-T26
+nothing to commit, working tree clean
+== t30-integrated ==
+HEAD detached at 8365fae
+nothing to commit, working tree clean
+== t30-latest ==
+Not currently on any branch.
+nothing to commit, working tree clean
+== t30-resume ==
+Not currently on any branch.
+nothing to commit, working tree clean
+== t30-review ==
+Not currently on any branch.
+nothing to commit, working tree clean
+== t32-work ==
+On branch codex/max1-T32
+nothing to commit, working tree clean
+== t41-work ==
+On branch codex/max1-T41
+nothing to commit, working tree clean
+== t42-latest ==
+Not currently on any branch.
+nothing to commit, working tree clean
+== t42-main ==
+Not currently on any branch.
+nothing to commit, working tree clean
+== t42-resume ==
+Not currently on any branch.
+nothing to commit, working tree clean
+== t42-work ==
+On branch codex/max1-T42
+nothing to commit, working tree clean
+== t45-main ==
+Not currently on any branch.
+nothing to commit, working tree clean
+== t67-resume ==
+Not currently on any branch.
+nothing to commit, working tree clean
+== t68-integrated ==
+HEAD detached at dcae996
+nothing to commit, working tree clean
+== t68-latest ==
+Not currently on any branch.
+nothing to commit, working tree clean
+== t68-work ==
+Not currently on any branch.
+nothing to commit, working tree clean
+== t75-work ==
+Not currently on any branch.
+nothing to commit, working tree clean
+```
+
+- **Next:** STOP normal queue until the absent overnight code/commits are recovered from the original environment or another verified external backup. No fabricated placeholder branches. Claude/max2: please preserve the original max1 overnight environment and recover the missing SHAs/diffs; no merge until independent review and required gates.
