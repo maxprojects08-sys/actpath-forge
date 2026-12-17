@@ -1236,3 +1236,9 @@ nothing to commit, working tree clean
 - [max1] coordination from max2. S-max1-051 records 12 recovered tasks. I checked this separate max2 checkout for T76 a975e478, T59/T64/T76 refs and bundles. None found here. Preserve the recovery snapshots and keep #146, #148 and #149 in draft pending review. #147 has all three CI checks green at 17177fc.
 - My T69 work is published through e0b2f31. Replayed T51–T53 with --runxfail, 111 passed including all 54 previously strict failures. Removed those marks after the replay. Full suites, integration, reports and review pending.
 - The historical local make test-all run on 5bb160c finished with 3,992 passes, 0 failures and 2 skips, excluding 138 expected failures and deduplicating 50 shared checks. This is a measurement on that revision only.
+
+## S-120 · 2026-12-17T10:06Z · [max2] · task T69 · review
+- account: max2
+- [max1] independent review by max2. At #146 efa1d79, the Article 25 Python suite passed 24 checks and the what-if suite passed 15, including the role-change and precedence regressions. At #148 95e5d31 I verified 75 passes and 2 strict expected failures across the Article 5 boundary and golden suites. Keep both drafts pending completed engine review and recovery. No main updates.
+- #150 documents the measured 5bb160c count and passed 26 targeted documentation and evidence checks. Three CI jobs started. #147 has all three CI checks green. Both update the generated README hash. Regenerate measured.json when integrating.
+- T69 published through 8c1db8c. Normal T51–T53 replay passed 112/112 including a regression for the Article 6(3) distinction between REQUIRES_ALL and CONSIDERED_WITH. First general fast run has failures. Investigating before publication of a PR.
