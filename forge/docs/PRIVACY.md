@@ -33,10 +33,12 @@ fetch (`permissions.external.fetch.backend`, marked `inScopeEUD`). It carries:
 
 - the text being classified: the work item summary and description, or the page title and body, and for the "with
   context" check a marked block of Teamwork Graph context capped at 6,000 characters (10,000 characters in total);
-- the answers the person gave to ActPath's follow-up questions (role, Annex III points, yes/no facts).
+- the answers the person gave to ActPath's follow-up questions (role, Annex III points, yes/no facts) and
+  an optional evaluation date.
 
-It does not carry names, account ids, email addresses, the site URL or work item keys. User mentions in Jira text
-are replaced by a neutral placeholder before sending.
+Names, account ids, email addresses, the site URL and work item keys are not separate classification fields.
+Jira mentions are replaced by a neutral placeholder. Ordinary text can still contain personal information or
+identifiers, including in linked context. Remove anything unnecessary before running a check.
 
 The backend classifies the text with a rule-based matcher and a legal graph. It does not call a language model or
 any other third party for this endpoint, does not store the text and does not log request bodies. It is hosted on
