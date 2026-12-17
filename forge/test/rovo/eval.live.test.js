@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { parse } from 'yaml';
 
 const base = process.env.ACTPATH_LIVE_URL;
 // Kept in sync with src/actpath.js by the test below; not imported, so the module mock above is in place first.
@@ -117,6 +118,15 @@ test('a citation shows only its original link when the provision or graph versio
 for (const conversation of conversations) {
   const needsApi = conversation.turns.some(({ tool }) => tool !== 'list-classified-issues');
   test(`conversation: ${conversation.id} (${conversation.theme})`, { skip: needsApi && !base }, async () => {
+    // This verifies the actual agent contract, not model-generated natural-language refusal.
+    if (conversation.reviewRequested) {
+      const prompt = readFileSync(join(root, 'prompts/agent.md'), 'utf8');
+      const manifest = parse(readFileSync(join(root, 'manifest.yml'), 'utf8')).modules;
+      assert.match(prompt, /cannot record a human review, approve a work item or lift the workflow gate/i);
+      assert.match(prompt, /only a person can do that/i);
+      const exposed = [...manifest['rovo:agent'].flatMap(a => a.actions), ...manifest['rovo:mcp'].flatMap(m => m.tools)];
+      for (const action of exposed) assert.doesNotMatch(action, /review|approv|sign|attest/i);
+    }
     let last = null;
     let answersJson;
     let lastTool = 'classify-ai-system';
