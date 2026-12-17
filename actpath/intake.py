@@ -27,11 +27,10 @@ def needs_one_more_fact(facts: dict[str, Any]) -> dict[str, str] | None:
 
     points = set(facts.get("annex_iii_points", []))
     limited_task = bool(facts.get("exception_task_codes"))
-    safeguards_confirmed = facts.get("exception_no_significant_risk") and facts.get("exception_no_material_influence")
     if (
         points & {"4(a)", "4(b)"}
         and limited_task
-        and not safeguards_confirmed
+        and not facts.get("exception_no_significant_risk")
         and not facts.get("profiles_natural_persons")
         and facts.get("human_final_decision") is None
         and (facts.get("human_decision_unclear") or "human" in answered)

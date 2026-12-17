@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from actpath.audit_types import AuditProfile
 from actpath.eval.reference_rules import evaluate
 from actpath.graph_audit import graph_audit
 from actpath.intake import apply_intent_matcher, suggest_analysis_facts
@@ -54,3 +55,15 @@ def test_annex_iii_golden_case(case, legal_database):
     )
     if case["id"] in PROFILE_CASES:
         assert profile.profiles_natural_persons, case["basis"]
+
+
+def test_article_6_3_no_significant_risk_is_the_required_condition(legal_database):
+    # The graph distinguishes REQUIRES_ALL from CONSIDERED_WITH (Article 6(3)).
+    for no_risk, no_influence, expected in ((True, False, "EXEMPT"), (False, True, "HIGH-RISK")):
+        profile = AuditProfile(
+            "Admissions", "Prepare forms", "Prepare forms", annex_iii_points=("3(a)",),
+            exception_task_codes=("preparatory",), exception_no_significant_risk=no_risk,
+            exception_no_material_influence=no_influence, as_of_date=AS_OF,
+        )
+        assert _graph_verdict(graph_audit(profile, legal_database, as_of_date=AS_OF)) == expected
+        assert _reference_verdict(evaluate(profile, DEFAULT_SOURCE).verdict) == expected

@@ -89,9 +89,10 @@ def _evaluate(profile: AuditProfile, source: Path) -> tuple[ReferenceDecision, d
             edge["from"] for edge in edges if edge["type"] == "PART_OF" and edge["to"] in selected_areas
         }
 
+    # Article 6(3), first subparagraph: lack of material influence is one way
+    # to establish absence of significant harm, not a second mandatory finding.
     exception_ok = (
         profile.exception_no_significant_risk
-        and profile.exception_no_material_influence
         and any(
             node.get("label") == "ExceptionTask" and node.get("intake_code") in profile.exception_task_codes
             for node in nodes.values()
