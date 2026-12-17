@@ -65,3 +65,62 @@ def test_explicit_selected_practices_still_override_free_text_suggestion():
         description=description, role="provider", answers={"possible_prohibited_practices": ["untargeted_facial_scraping"]}
     ), facts, points)
     assert payload.possible_prohibited_practices == ["untargeted_facial_scraping"]
+
+
+@pytest.mark.parametrize(("description", "practice"), [
+    # Article 5(1)(a) and (b): the distortion requirement is not met by a denial.
+    ("A chatbot intentionally misleads borrowers about their rights. It does not materially distort choices. "
+     "The result is serious financial harm.", "manipulation_or_deception"),
+    ("An AI exploits a person's disability-related vulnerability. It never appreciably impairs decisions. "
+     "It causes substantial financial loss.", "exploitation_of_vulnerability"),
+])
+def test_negated_distortion_is_not_evidence(description, practice):
+    assert practice not in practice_adjustments(description)[0]
+    assert practice not in suggest_from_description(description)["possible_prohibited_practices"]
+
+
+@pytest.mark.parametrize("purpose", [
+    "not solely to prevent an imminent safety incident.",
+    "not only to prevent injury but also to pick staff for layoffs.",
+    "not only to prevent injuries but also to pick staff for layoffs.",
+    "not only to prevent accidents but also to pick staff for layoffs.",
+    "not exclusively for safety.",
+    "purely for safety. It is also used for performance scoring.",
+    "solely to prevent injuries. It is also used for performance scoring.",
+    "solely to prevent an accident. It is not exclusively for safety.",
+    "only to prevent injuries. In practice it is not solely to prevent injuries.",
+    "solely to prevent an imminent safety incident. It also picks staff for layoffs.",
+    "exclusively to prevent an accident. It is also used for performance scoring.",
+])
+def test_negated_or_mixed_safety_purpose_keeps_emotion_warning(purpose):
+    # Article 5(1)(f): an expressly mixed use does not establish a safety-only exception.
+    description = f"An AI at work infers individual staff emotions from biometric signals, {purpose}"
+    assert "emotion_workplace_or_school" not in practice_adjustments(description)[1]
+    facts = suggest_from_description(description)
+    assert "emotion_workplace_or_school" in facts["possible_prohibited_practices"]
+    assert "1(c)" in facts["annex_iii_points"]
+
+
+@pytest.mark.parametrize("purpose", [
+    "only to prevent workplace injuries. It is not used for discipline or performance.",
+    "only to prevent accidents. The system is never used for discipline or performance.",
+    "exclusively for safety. It is not used for discipline or performance.",
+    "purely for workplace safety.",
+])
+def test_safety_wording_variants_do_not_create_new_removal_rules(purpose):
+    description = f"An AI at work infers individual staff emotions from biometric signals, {purpose}"
+    # These forms already match the generic safety-purpose signal; they must not
+    # independently remove a warning raised by another signal.
+    assert "emotion_workplace_or_school" not in practice_adjustments(description)[1]
+    facts = suggest_from_description(description)
+    assert "emotion_workplace_or_school" not in facts["possible_prohibited_practices"]
+    assert "1(c)" in facts["annex_iii_points"]
+
+
+def test_compatible_repeated_safety_claim_preserves_narrow_exception():
+    description = ("An AI at work infers individual staff emotions from biometric signals "
+                   "solely to prevent an accident. It is purely for safety.")
+    assert "emotion_workplace_or_school" in practice_adjustments(description)[1]
+    facts = suggest_from_description(description)
+    assert "emotion_workplace_or_school" not in facts["possible_prohibited_practices"]
+    assert "1(c)" in facts["annex_iii_points"]

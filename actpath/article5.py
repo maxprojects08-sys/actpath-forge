@@ -39,10 +39,39 @@ _NO_HARM = r"\b(?:not reasonably likely to cause|does not cause and is not likel
 _NEGATION = r"\b(?:not|no|never|without|neither|cannot|can't|doesn't|don't|isn't)\b[^,;.!?]{0,45}$"
 
 
+def _negated(text: str, start: int) -> bool:
+    return bool(re.search(_NEGATION, text[max(0, start - 55):start]))
+
+
 def _affirmed(pattern: str, text: str) -> bool:
     """A nearby negation is not evidence that a condition is present."""
-    return any(not re.search(_NEGATION, text[max(0, m.start() - 55):m.start()])
-               for m in re.finditer(pattern, text))
+    return any(not _negated(text, m.start()) for m in re.finditer(pattern, text))
+
+
+def sole_safety_claim(text: str) -> bool | None:
+    """True permits a narrow removal; False vetoes a generic safety signal; None abstains."""
+    prevention = r"\b(?:solely|only|exclusively) to prevent (?:an? )?(?:\w+ ){0,3}(?:safety incident|accident|injury)\b"
+    # Other wordings already match extraction's generic safety signal. Check
+    # them for contradictions, but do not grant them a new removal rule.
+    purpose = prevention + (
+        r"|\b(?:solely|only|exclusively) to prevent (?:\w+ ){0,2}(?:injuries|accidents)\b"
+        r"|\b(?:solely|only|exclusively|purely) for (?:\w+ )?safety\b"
+    )
+    if not re.search(purpose, text):
+        return None
+    # Unlike a positive fact, exclusivity cannot be inferred if also denied.
+    if any(_negated(text, m.start()) for m in re.finditer(purpose, text)):
+        return False
+    # Ignore explicit denials only. An unresolved competing use precludes a safety-only inference.
+    denied_use = r"(?:productivity|discipline|performance|dismissal|layoffs?|promotion|evaluation|monitoring)"
+    remaining = re.sub(
+        rf"\b(?:it|the system) (?:is not used|is never used) for {denied_use}"
+        rf"(?:\s*(?:,|or|and)\s*{denied_use})*(?=\s*[.!?;]|$)", " ", text
+    )
+    competing = r"\b(?:productivity|disciplin\w*|performance|dismiss\w*|lay[ -]?offs?|promot\w*|evaluat\w*|monitor\w*)\b"
+    if re.search(competing, remaining):
+        return False
+    return True if re.search(prevention, text) else None
 
 
 def practice_adjustments(description: str) -> tuple[set[str], set[str]]:
@@ -54,7 +83,7 @@ def practice_adjustments(description: str) -> tuple[set[str], set[str]]:
     text = re.sub(r"\s+", " ", description.casefold().replace("’", "'")).strip()
     add: set[str] = set()
     remove: set[str] = set()
-    distorted = bool(re.search(_CHANGED_CHOICE, text))
+    distorted = _affirmed(_CHANGED_CHOICE, text)
     harmful = _affirmed(_HARM, text)
     deceptive = _affirmed(_DECEPTION, text)
     # (a): deception/subliminal technique AND material distortion AND significant harm,
@@ -92,16 +121,6 @@ def practice_adjustments(description: str) -> tuple[set[str], set[str]]:
             remove.add("untargeted_facial_scraping")
     # (f): a clearly sole safety purpose is a limited exception, not an exemption
     # from Annex III or the rest of the Act. Do not ignore a competing use.
-    sole_safety = re.search(r"\b(?:solely|only|exclusively) to prevent (?:an? )?(?:\w+ ){0,3}(?:safety incident|accident|injury)\b", text)
-    if sole_safety and _affirmed(r"\b(?:emotion\w*|emotional state|feelings)\b", text):
-        non_safety = r"\b(?:productivity|disciplin\w*|performance|dismiss\w*|promot\w*|evaluat\w*|monitor\w*)\b"
-        # Remove explicit denial sentences only; other mentions of competing purposes
-        # are unresolved, so keep the prohibition suggestion.
-        denied_use = r"(?:productivity|discipline|performance|dismissal|promotion|evaluation|monitoring)"
-        remaining = re.sub(
-            rf"\b(?:it|the system) (?:is not used|is never used) for {denied_use}"
-            rf"(?:\s*(?:,|or|and)\s*{denied_use})*(?=\s*[.!?;]|$)", " ", text
-        )
-        if not re.search(non_safety, remaining):
-            remove.add("emotion_workplace_or_school")
+    if sole_safety_claim(text) and _affirmed(r"\b(?:emotion\w*|emotional state|feelings)\b", text):
+        remove.add("emotion_workplace_or_school")
     return add - remove, remove

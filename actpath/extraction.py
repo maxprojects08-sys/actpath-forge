@@ -8,7 +8,7 @@ import re
 from contextvars import ContextVar
 from typing import Any
 
-from actpath.article5 import practice_adjustments
+from actpath.article5 import practice_adjustments, sole_safety_claim
 from actpath.typos import repair_typos
 from actpath.use_rules import rule_points
 
@@ -620,7 +620,8 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     if emotion_at_work:
         point_set.add("1(c)")
     # Article 5(1)(f) does not prohibit emotion recognition put in place for medical or safety reasons; it stays Annex III 1(c).
-    medical_or_safety = bool(MEDICAL_OR_SAFETY_PURPOSE.search(text))
+    # A generic "prevent injury" match must not override a negated or mixed safety-only claim.
+    medical_or_safety = bool(MEDICAL_OR_SAFETY_PURPOSE.search(text)) and sole_safety_claim(text) is not False
     workplace_emotion = emotion_at_work and not medical_or_safety
     education_signal = stems(EDUCATION_STEMS)
     if emotion_signal and education_signal:
