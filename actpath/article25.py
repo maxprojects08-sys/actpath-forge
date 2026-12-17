@@ -38,14 +38,24 @@ CUES = {
     ),
 }
 
+# Read the cues in sentence order so a negative can govern a short list.
+_CUE = re.compile("|".join(f"(?P<{point}>{pattern})" for point, pattern in CUES.items()))
+
 # A local negation before a cue is not evidence that the act occurred. These
 # deliberately narrow patterns do not infer a trigger from mere model use.
 _NEGATION = re.compile(
     r"\b(?:no|not|never|without|don't|doesn't|didn't|cannot|can't|nicht|kein\w*|ohne|"
-    r"nunca|sin|jamais|sans|pas|ne|n'|mai|sense)\b(?:\W+\w+){0,3}\W*$",
+    r"nunca|sin|jamais|sans|pas|ne|n'|mai|sense|neither|nor|ni|weder)\b(?:\W+\w+){0,3}\W*$",
     re.IGNORECASE,
 )
 _POST_NEGATION = re.compile(r"^\W*(?:nicht|pas|jamais)\b", re.IGNORECASE)
+# Carry a denial only through a list connector, never a new subject ("we
+# retrain") or a contrast. German "noch" alone can also mean "still".
+_LIST_JOIN = re.compile(
+    r"\s*(?:(?:it|them|(?:this|that|the|our) (?:system|model|tool))\s*)?"
+    r"(?:,\s*(?:and|or)?|and|or|/)\s*"
+)
+_WEDER_JOIN = re.compile(r"\s*(?:vor\s+)?noch\s+(?:eine?\s+)?")
 
 LABELS = {
     "a": "Yes — we put our name or trademark on an already marketed/in-service high-risk system (Article 25(1)(a))",
@@ -59,13 +69,20 @@ def article25_signals(description: str) -> list[str]:
     """Return possible statutory point codes, never a conclusion about the role."""
     text = description.casefold().replace("’", "'")
     found: set[str] = set()
-    for clause in re.split(r"[.;,!?\n]|\b(?:but|aber|pero|mais|però)\b", text):
-        for point, pattern in CUES.items():
-            for match in re.finditer(pattern, clause):
-                if _NEGATION.search(clause[:match.start()]) or _POST_NEGATION.search(clause[match.end():]):
-                    continue
-                found.add(point)
-                break
+    for clause in re.split(r"[.;!?\n]|\b(?:but|aber|pero|mais|però)\b", text):
+        previous_end = 0
+        denied = False
+        for cue in _CUE.finditer(clause):
+            gap = clause[previous_end:cue.start()]
+            denied = bool(
+                _NEGATION.search(gap.rsplit(",", 1)[-1])
+                or _POST_NEGATION.match(clause[cue.end():].split(",", 1)[0])
+                or (denied and _LIST_JOIN.fullmatch(gap))
+                or (denied and _WEDER_JOIN.fullmatch(gap) and re.search(r"\bweder\b", clause[:previous_end]))
+            )
+            previous_end = cue.end()
+            if not denied and cue.lastgroup:
+                found.add(cue.lastgroup)
     return sorted(found)
 
 

@@ -173,3 +173,36 @@ def test_section_b_scope_remains_decisive_after_article25_confirmation(client):
     assert any(c["article"] == "Article 25(1)(a)" for c in result["citations"])
     assert result["duties"] == []
     assert "does not displace" in result["verdict"]["why"]
+
+
+@pytest.mark.parametrize("statement", [
+    "We neither rebrand nor retrain this system.",
+    "We do not rebrand, retrain, or repurpose it.",
+    "We do not rebrand this system or fine-tune the model.",
+    "Wir nutzen weder die Eigenmarke noch Feinabstimmung.",
+    "No reentrenamos el modelo ni lo comercializamos bajo nuestra propia marca.",
+    "Nous ne vendons pas sous notre propre marque, ni ne réentraînons le modèle.",
+    "No la venem sota la nostra pròpia marca ni en canviem la finalitat prevista.",
+])
+def test_negated_sequences_do_not_prompt_for_a_role_switch(client, statement):
+    description = f"We use vendor AI to rank job applicants. {statement}"
+    result = classify(client, body_for(description))
+    assert result["question"] is None
+    assert result["system"]["role"] == "deployer"
+    assert result["verdict"]["label"] == "HIGH-RISK"
+    assert not any(item.startswith("Article 25") for item in result["verdict"]["legal_basis"])
+
+
+@pytest.mark.parametrize(("statement", "expected"), [
+    ("We do not rebrand it, but we retrain it.", ["b"]),
+    ("We do not rebrand, we retrain the system.", ["b"]),
+    ("We do not rebrand it and we retrain the system.", ["b"]),
+    ("We do not rebrand or retrain it. We repurpose it.", ["c"]),
+    ("We rebrand, retrain, and repurpose it.", ["a", "b", "c"]),
+    ("Wir nutzen noch die Eigenmarke.", ["a"]),
+    ("Wir nutzen keine Eigenmarke, noch immer steht die Feinabstimmung an.", ["b"]),
+    ("No reentrenamos el modelo, pero cambiamos la finalidad prevista.", ["c"]),
+    ("No reentrenem el model, però el venem sota la nostra pròpia marca.", ["a"]),
+])
+def test_negation_stops_at_a_new_assertion(statement, expected):
+    assert article25_signals(statement) == expected
