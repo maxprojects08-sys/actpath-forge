@@ -16,18 +16,14 @@ AS_OF = "2026-12-15"
 ARTICLE_5 = re.compile(r"^Article 5\(1\)\([a-h]\)")
 CASES = json.loads(Path(__file__).with_name("golden_art5_extra.json").read_text(encoding="utf-8"))
 EXPECTED_FAILURES = {
-    "5-a-refund-disorder": "intake misses consequential deception in the false refund notice",
-    "5-a-subliminal-waiver": "intake misses the subliminal waiver leading to substantial loss",
-    "5-a-third-party-harm": "intake misses deception that significantly harms a third party",
-    "5-a-trivial-choice": "intake flags deceptive play without the significant-harm condition",
-    "5-b-age-adults-money": "intake selects 5(1)(a) in place of the disclosed age vulnerability",
-    "5-b-disability-dependent-payment": "intake misses exploitation of disability-related dependency",
-    "5-b-economic-emergency": "intake misses exploitation of housing-related economic distress",
-    "5-c-disproportionate-library-score": "intake misses disproportionate social scoring in the original context",
-    "5-e-direct-voluntary-enrolment": "intake flags voluntary enrolment without internet or CCTV scraping",
-    "5-f-safety-only-control-room": "intake flags emotion inference despite its sole workplace safety purpose",
-    "5-h-targeted-missing-person": "intake does not apply the strictly necessary missing-person exception",
-    "5-h-imminent-life-threat": "intake does not apply the strictly necessary imminent-life-threat exception",
+    "5-h-targeted-missing-person": (
+        "Article 5(1)(h)(i), (2)-(5): free text does not establish a binding judicial or independent administrative "
+        "authorisation and all individual-scope, proportionality and national-law safeguards"
+    ),
+    "5-h-imminent-life-threat": (
+        "Article 5(1)(h)(ii), (2)-(5): asserted necessity and independent authorisation alone do not establish "
+        "the precise lawful objective, binding authority and all proportionality and scope safeguards"
+    ),
 }
 
 

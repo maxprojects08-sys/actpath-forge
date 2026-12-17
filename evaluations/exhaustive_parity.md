@@ -37,7 +37,7 @@ All combinations: 18304. Excluded as invalid: 528. Screened: 17776. No other pro
 
 Cypher-engine verdicts across the screened profiles: HIGH-RISK 2400, MINIMAL 32, NOT HIGH-RISK 800, PROHIBITED 14544.
 
-Run: 4 worker processes, one read-only Relate connection each, 47.0 s. Hybrid retrieval cached per worker: yes (the query text is the same for every profile and it only adds related sources; `--no-retrieval-cache` runs it for every profile).
+Run: 2 worker processes, one read-only Relate connection each, 192.0 s. Hybrid retrieval cached per worker: yes (the query text is the same for every profile and it only adds related sources; `--no-retrieval-cache` runs it for every profile).
 
 ## Mismatches
 

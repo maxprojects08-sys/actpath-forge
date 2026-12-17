@@ -214,10 +214,10 @@ OBSERVATIONS = [
     "`article_49_2_exception_registration`) only to `role_provider`. Neither engine filters the exception duties "
     "by role. Agreement between the engines does not settle this; it needs a legal review, and is left unchanged "
     "here.",
-    "Shared behaviour, not a parity failure: an Article 5 practice gives the PROHIBITED verdict on every as-of "
-    "date, including dates before the practice applies (Article 5(1)(ba) and (bb) apply from 2 December 2026, "
-    "so the 2025-03-01 and 2026-09-01 profiles are affected); both engines then show the practice's application "
-    "date as the key date.",
+    "Fixed 15/12/2026 in both engines: an Article 5 practice prohibits only from its own application date. "
+    "Before it (2025-03-01 and 2026-09-01 profiles for points (ba) and (bb), which apply from 2 December 2026), "
+    "the profile is screened without the practice, which is why the PROHIBITED count dropped by 1,616 and the "
+    "other verdicts doubled; the engines still agree on every profile.",
 ]
 
 

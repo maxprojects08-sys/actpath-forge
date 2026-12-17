@@ -8,6 +8,7 @@ import re
 from contextvars import ContextVar
 from typing import Any
 
+from actpath.article5 import practice_adjustments, sole_safety_claim
 from actpath.typos import repair_typos
 from actpath.use_rules import rule_points
 
@@ -244,9 +245,9 @@ PRACTICE_TRIGGERS: dict[str, list[str]] = {
     "sensitive_biometric_inference": _stem(SENSITIVE_TRAIT_STEMS),
     "predictive_crime_risk": _sub(("personality", "profiling", "profile", "traits")),
     "real_time_remote_biometric": _sub(("real-time", "real time", "live")),
-    "manipulation_or_deception": _stem(("subliminal", "dark pattern", "psychological weak", "fake countdown", "fake scarcity", "fake urgency")) + list(SUBLIMINAL_RES),
+    "manipulation_or_deception": _stem(("subliminal", "dark pattern", "psychological weak", "fake countdown", "fake scarcity", "fake urgency", "misrepresent", "mislead", "false", "deceiv")) + list(SUBLIMINAL_RES),
     "exploitation_of_vulnerability": _stem(("in debt", "desperate", "poverty", "low-income", "low income", "addict", "gambling problem", "problem gambler",
-                                            "dementia", "lonely elderly", "dares", "dare", "risky stunt", "dangerous challenge", "dangerous stunt", "self-harm")),
+                                            "dementia", "lonely elderly", "dares", "dare", "risky stunt", "dangerous challenge", "dangerous stunt", "self-harm", "exploit", "vulnerab", "disability-related", "economic distress")),
     "social_scoring": _stem(("trust score", "citizen score", "social credit", "score", "rating", "rates", "rated", "ranks", "ranking")),
 }
 
@@ -619,7 +620,8 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     if emotion_at_work:
         point_set.add("1(c)")
     # Article 5(1)(f) does not prohibit emotion recognition put in place for medical or safety reasons; it stays Annex III 1(c).
-    medical_or_safety = bool(MEDICAL_OR_SAFETY_PURPOSE.search(text))
+    # A generic "prevent injury" match must not override a negated or mixed safety-only claim.
+    medical_or_safety = bool(MEDICAL_OR_SAFETY_PURPOSE.search(text)) and sole_safety_claim(text) is not False
     workplace_emotion = emotion_at_work and not medical_or_safety
     education_signal = stems(EDUCATION_STEMS)
     if emotion_signal and education_signal:
@@ -753,6 +755,9 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     for code, hit in composite_prohibitions.items():
         if hit and code not in prohibitions:
             prohibitions.append(code)
+    article5_add, article5_remove = practice_adjustments(text)
+    prohibitions = [code for code in prohibitions if code not in article5_remove]
+    prohibitions.extend(sorted(article5_add - set(prohibitions)))
     if composite_prohibitions["sensitive_biometric_inference"]:
         point_set.add("1(b)")
         points = sorted(point_set)
@@ -876,7 +881,7 @@ def suggest_from_description(description: str) -> dict[str, Any]:
         "uses_third_party_gpai_model": 0.9 if facts["uses_third_party_gpai_model"] else 0.0,
         "human_final_decision": 0.9 if human_final_decision is not None else 0.0,
     }
-    if emotion_signal and education_signal and not medical_or_safety:
+    if emotion_signal and education_signal and not medical_or_safety and "emotion_workplace_or_school" not in article5_remove:
         if "emotion_workplace_or_school" not in facts["possible_prohibited_practices"]:
             facts["possible_prohibited_practices"].append("emotion_workplace_or_school")
             facts["fact_confidence"]["possible_prohibited_practices"]["emotion_workplace_or_school"] = 0.95

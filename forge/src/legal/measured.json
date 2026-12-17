@@ -50,7 +50,7 @@
     "name": "Agent conversations",
     "what": "Multi-turn action expectations",
     "result": "45/45",
-    "revision": "82cd5d8",
+    "revision": "912e71c",
     "revisionLabel": "Case file revision",
     "evidence": "forge/eval/conversations.json",
     "resultEvidence": "README.md"
