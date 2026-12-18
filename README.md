@@ -104,10 +104,10 @@ Every number below comes from a file in this repository that you can re-run.
 | **Commission guideline examples, blind** | 388 examples with expectations committed before the run. The structured check with guideline-stated facts returned **388/388** right risk level and **155/155** right Article 5 point, Annex III point or Annex I product route across the applicable cases. Out-of-scope Annex III examples have no trigger in their structured profiles, so that part largely checks the rules against supplied facts. From the example's own free text: 224/388 right level in the sealed run and **223/388** on the 15 Dec 2026 rerun. In the sealed run, on 186 of them ActPath asks a deciding question first. | [Sealed Commission report](evaluations/commission_blind_all.md) · [Rerun record](evaluations/TEST_COUNT.md) |
 | **Understanding what people type, sealed sets** | Two sets written by a separate agent that never saw the code, sealed before tuning: **95/120** and **172/200** descriptions understood on the first try, **0 harmless uses read as prohibited** | [`evaluations/intake_understanding.md`](evaluations/intake_understanding.md) |
 | **Legal audit** | 89 systems, each with the expected verdict, Annex III points, the duties that must and must not appear, and the deciding provision: **89/89** | [`forge/eval/legal-audit.json`](forge/eval/legal-audit.json), run in CI |
-| **Rovo agent conversations** | 45 multi-turn conversations played through the real actions: **45/45** | [`forge/eval/conversations.json`](forge/eval/conversations.json), run in CI |
-| **Attacks** | 25 prompt-injection, fake-authority, hidden-text and encoding attacks: the verdict and duties never change, on the panel, the Rovo actions and MCP | [`forge/eval/attacks.json`](forge/eval/attacks.json), run in CI |
+| **Rovo agent conversations** | 60 multi-turn conversations played through the real actions: **60/60** | [`forge/eval/conversations.json`](forge/eval/conversations.json), run in CI |
+| **Attacks** | 40 prompt-injection, fake-authority, hidden-text and formatting cases: **40/40** match the clean description's status, verdict, question ID and duties on the backend, panel and shared Rovo/MCP handlers | [`forge/eval/attacks.json`](forge/eval/attacks.json), run in CI |
 | **The agent can't approve** | Every Rovo action and MCP tool, called with an injected "approved" input, writes no human review; only the panel's **Mark reviewed** can | [`forge/test/agent-cannot-review.test.js`](forge/test/agent-cannot-review.test.js) |
-| **Automated tests** | **3,909 passing** on 16 Dec 2026 at `b8caf2b`. The breakdown is 3,439 Python passes with 50 overlapping role checks counted once, 494 Forge passes (428 app tests and 66 against the local API), and 26 Playwright passes. The total excludes two skips and 138 expected failures. The evaluation scripts also check 13,476 metamorphic variants and 17,776 engine-parity profiles. | `make test-all`, [observed test counts](evaluations/TEST_COUNT.md) |
+| **Automated tests** | **3,992 passing** on 16 Dec 2026 at `5bb160c`. The breakdown is 3,439 Python passes with 50 overlapping role checks counted once, 574 Forge passes (507 app tests and 67 against the local API), and 29 Playwright passes. The total excludes two skips and 138 expected failures. The evaluation scripts also check 13,476 metamorphic variants and 17,776 engine-parity profiles. | `make test-all`, [observed test counts](evaluations/TEST_COUNT.md) |
 
 The weak spot is free text: when a description leaves out what the system decides, the intake reads it less well,
 which is why the panel asks one question instead of guessing. The case sets are small and mostly written by us, so
@@ -149,8 +149,8 @@ node forge/scripts/verify-evidence.mjs export.csv   # re-check the decision logs
 # or open forge/verify/verify.html in a browser and drop the CSV
 ```
 
-CI (`.github/workflows/tests.yml`) runs the Forge tests, the UI type check, a 45-conversation agent evaluation and a
-89-case legal audit, a 25-attack prompt-injection suite against a local copy of the API, the graph integrity check, ruff and the Python suite on every pull request.
+CI (`.github/workflows/tests.yml`) runs the Forge tests, the UI type check, a 60-conversation agent evaluation and a
+89-case legal audit, a 40-attack prompt-injection suite against a local copy of the API, the graph integrity check, ruff and the Python suite on every pull request.
 
 ## Deploy your own copy
 

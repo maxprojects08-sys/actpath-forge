@@ -38,7 +38,7 @@ guidance. The out-of-scope Annex III profiles had no trigger by construction. Th
 224/388 levels in the sealed run and 223/388 on the 15 December rerun. ActPath asked a deciding question first
 in 186/388 cases in the sealed run. [Commission report](../../../evaluations/commission_blind_all.md)
 
-The measured snapshot at `b8caf2b` had 3,909 passing tests. [Observed test counts](../../../evaluations/TEST_COUNT.md)
+The measured snapshot at `5bb160c` had 3,992 passing tests. [Observed test counts](../../../evaluations/TEST_COUNT.md)
 
 ## What ActPath does in a compliance workflow
 
