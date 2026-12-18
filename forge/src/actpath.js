@@ -242,19 +242,32 @@ async function cacheWrite(key, result, now) {
   try { await cacheStore.set(key, { at: now, result: forCache(result) }); } catch { /* a cache miss next time is fine */ }
 }
 
-// The admin setting for financial-sector notes (Articles 17(4), 18(3), 19(2), 26(5), 72(4), 74(6)); off by default.
+// Admin opt-ins that change what the backend is asked, all off by default (Forge settings, see review.js):
+// financialSectorEnabled -> financial_sector_rules (Articles 17(4), 18(3), 19(2), 26(5), 72(4), 74(6));
+// productRouteEnabled -> annex_i_route (Annex I act, Article 43(3), Article 11(2), Article 2(2)).
 // Same storage key and rule as review.js SETTINGS_KEY / normaliseSettings (not imported: review.js imports this file).
-let financialSectorSetting = async () => {
-  try { return (await kvs.get('actpath-settings'))?.financialSectorEnabled === true; } catch { return false; }
+const OPT_INS = [['financialSectorEnabled', 'financial_sector_rules'], ['productRouteEnabled', 'annex_i_route']];
+let optInSettings = async () => {
+  try { return (await kvs.get('actpath-settings')) ?? {}; } catch { return {}; }
 };
 
+/** Replace how the opt-in settings are read (tests): read() returns the stored settings object. */
+export function setOptInSettings(read) { optInSettings = read; }
+
 /** Replace how the financial-sector setting is read (tests). */
-export function setFinancialSectorSetting(read) { financialSectorSetting = read; }
+export function setFinancialSectorSetting(read) { optInSettings = async () => ({ financialSectorEnabled: await read() }); }
+
+async function withOptIns(input) {
+  if (!input) return input;
+  const settings = await optInSettings();
+  const flags = Object.fromEntries(OPT_INS.filter(([setting, flag]) => settings?.[setting] === true && !(flag in input))
+    .map(([, flag]) => [flag, true]));
+  return Object.keys(flags).length ? { ...input, ...flags } : input;
+}
 
 export async function classify(input, { now = Date.now(), fresh = false } = {}) {
-  // Only an opted-in site sends the flag, so every other request (and its cache key) stays as before.
-  const request = input && !('financial_sector_rules' in input) && await financialSectorSetting()
-    ? { ...input, financial_sector_rules: true } : input;
+  // Only an opted-in site sends a flag, so every other request (and its cache key) stays as before.
+  const request = await withOptIns(input);
   const key = classifyCacheKey(request);
   if (!fresh) {
     const cached = await cacheRead(key, now, request);
@@ -414,6 +427,7 @@ export function forAgent(result, source, request, { text } = {}) {
     ...(d.financial_sector_note ? { financialSectorNote: d.financial_sector_note } : {}),
   }));
   if (result.market_surveillance_authority) out.marketSurveillanceAuthority = result.market_surveillance_authority;
+  if (result.product_route) out.productRoute = result.product_route;
   out.dutyCount = result.duty_count;
   if (Array.isArray(result.duty_ids)) out.dutyIds = result.duty_ids;
   out.nextDeadline = result.next_deadline;

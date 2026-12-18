@@ -33,6 +33,7 @@ export function normaliseSettings(raw) {
   if (raw?.auditBinderEnabled === true) out.auditBinderEnabled = true;
   if (raw?.registrationDraftEnabled === true) out.registrationDraftEnabled = true;
   if (raw?.financialSectorEnabled === true) out.financialSectorEnabled = true;
+  if (raw?.productRouteEnabled === true) out.productRouteEnabled = true;
   if (raw?.policy && typeof raw.policy === 'object') out.policy = normaliseGatePolicy(raw.policy, out);
   return out;
 }
