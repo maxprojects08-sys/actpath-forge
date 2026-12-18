@@ -1,0 +1,171 @@
+{
+  "measured": "2026-12-18, this container (4 vCPU, other agents running), node forge/engine/bench.mjs (fresh process per run, 30 warm classify calls over native-oracle.json cases)",
+  "target": {
+    "coldFirstAnswerMs": "< 8000",
+    "warmP95Ms": "< 2500"
+  },
+  "before": {
+    "commit": "f62a132 (main)",
+    "node24": [
+      {
+        "coldFirstAnswerMs": 19256,
+        "graphLoadMs": 12990,
+        "pythonLoadMs": 4011,
+        "warmP95Ms": 1514,
+        "rssMB": 519
+      }
+    ],
+    "node22": [
+      {
+        "coldFirstAnswerMs": 19258,
+        "graphLoadMs": 13855,
+        "pythonLoadMs": 3570,
+        "warmP95Ms": 1682,
+        "rssMB": 525
+      },
+      {
+        "coldFirstAnswerMs": 19656,
+        "graphLoadMs": 12800,
+        "pythonLoadMs": 4619,
+        "warmP95Ms": 1990,
+        "rssMB": 523
+      }
+    ]
+  },
+  "after": {
+    "node24": [
+      {
+        "node": "v24.24.0",
+        "coldFirstAnswerMs": 4973,
+        "metrics": {
+          "graphLoadMs": 2488,
+          "graphThread": "worker",
+          "pythonLoadMs": 2953,
+          "initializeMs": 3349
+        },
+        "warmCalls": 30,
+        "warmP50Ms": 815,
+        "warmP95Ms": 1252,
+        "warmMaxMs": 1301,
+        "rssMB": 565
+      },
+      {
+        "node": "v24.24.0",
+        "coldFirstAnswerMs": 4803,
+        "metrics": {
+          "graphLoadMs": 2513,
+          "graphThread": "worker",
+          "pythonLoadMs": 2787,
+          "initializeMs": 3192
+        },
+        "warmCalls": 30,
+        "warmP50Ms": 798,
+        "warmP95Ms": 1251,
+        "warmMaxMs": 1495,
+        "rssMB": 585
+      },
+      {
+        "node": "v24.24.0",
+        "coldFirstAnswerMs": 5150,
+        "metrics": {
+          "graphLoadMs": 2735,
+          "graphThread": "worker",
+          "pythonLoadMs": 3161,
+          "initializeMs": 3531
+        },
+        "warmCalls": 30,
+        "warmP50Ms": 843,
+        "warmP95Ms": 1442,
+        "warmMaxMs": 1485,
+        "rssMB": 581
+      }
+    ],
+    "node22": [
+      {
+        "node": "v22.23.5",
+        "coldFirstAnswerMs": 5006,
+        "metrics": {
+          "graphLoadMs": 2888,
+          "graphThread": "worker",
+          "pythonLoadMs": 2632,
+          "initializeMs": 3294
+        },
+        "warmCalls": 30,
+        "warmP50Ms": 1056,
+        "warmP95Ms": 1571,
+        "warmMaxMs": 1879,
+        "rssMB": 586
+      },
+      {
+        "node": "v22.23.5",
+        "coldFirstAnswerMs": 5443,
+        "metrics": {
+          "graphLoadMs": 3032,
+          "graphThread": "worker",
+          "pythonLoadMs": 2860,
+          "initializeMs": 3526
+        },
+        "warmCalls": 30,
+        "warmP50Ms": 1002,
+        "warmP95Ms": 1542,
+        "warmMaxMs": 1664,
+        "rssMB": 560
+      }
+    ]
+  },
+  "classifyParity": {
+    "command": "node --experimental-test-module-mocks forge/engine/parity.mjs --python .venv/bin/python --limit 300",
+    "identical": 1215,
+    "different": 0,
+    "counts": {
+      "legal_audit": {
+        "total": 114,
+        "identical": 114,
+        "different": 0,
+        "errors": 0
+      },
+      "conversations": {
+        "total": 70,
+        "identical": 70,
+        "different": 0,
+        "errors": 0
+      },
+      "attacks": {
+        "total": 29,
+        "identical": 29,
+        "different": 0,
+        "errors": 0
+      },
+      "intake_exemplars": {
+        "total": 300,
+        "identical": 300,
+        "different": 0,
+        "errors": 0
+      },
+      "commission_examples": {
+        "total": 20,
+        "identical": 20,
+        "different": 0,
+        "errors": 0
+      },
+      "commission_extra": {
+        "total": 82,
+        "identical": 82,
+        "different": 0,
+        "errors": 0
+      },
+      "commission_blind_all": {
+        "total": 300,
+        "identical": 300,
+        "different": 0,
+        "errors": 0
+      },
+      "generated": {
+        "total": 300,
+        "identical": 300,
+        "different": 0,
+        "errors": 0
+      }
+    }
+  }
+}

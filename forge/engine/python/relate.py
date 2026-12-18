@@ -100,7 +100,19 @@ class Duration:
                    sign * nanos, value)
 
 
+_SCALARS = (str, int, float, bool)
+
+
 def _convert(value, column_type=None):
+    # Fast paths (no behaviour change): without type metadata a JSON scalar is
+    # returned as is, and a list of scalars cannot be a PATH or temporal list.
+    # Node properties hold 512-float embeddings, so this is most of the work.
+    kind = type(value)
+    if column_type is None:
+        if kind in _SCALARS:
+            return value
+        if kind is list and all(type(item) in _SCALARS for item in value):
+            return list(value)
     if value is None:
         return None
     if isinstance(column_type, str):
