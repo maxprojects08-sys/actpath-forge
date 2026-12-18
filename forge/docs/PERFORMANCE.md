@@ -1,0 +1,68 @@
+# Panel load budgets
+
+Run from `forge/` after `npm ci`:
+
+```sh
+node --test --experimental-test-module-mocks test/perf-budget.test.js
+```
+
+The test prints a JSON diagnostic per load and is included in `npm test`. It mounts
+the actual Jira issue panel and Confluence page panel, connects the bridge to the
+real resolver definitions and waits for **all** automatic requests to settle.
+It checks for a usable result and, on Jira, the expected graph evidence. An error
+or a dropped source cannot count as a faster load.
+
+## Measured loads
+
+The cases use `twg-demo-context.json` and `classified-high-risk.json`, with no
+saved result or existing action plan. Cold starts with empty mock KVS; cached
+remounts the same panel for the same user with KVS retained. The linked-pages
+case also configures the persisted Teamwork Graph (TWG) query. No actual site,
+production customer data or live service is involved.
+
+| Panel | Cache | Bridge calls | Product REST | Backend | TWG | Mock ms |
+|---|---|---:|---:|---:|---:|---:|
+| Jira | Cold | 5 | 4 | 2 | 4 | 110 |
+| Jira | Cached | 5 | 4 | 1 | 4 | 60 |
+| Jira + linked pages | Cold | 5 | 4 | 2 | 5 | 110 |
+| Jira + linked pages | Cached | 5 | 4 | 1 | 5 | 60 |
+| Confluence | Cold | 3 | 2 | 2 | 0 | 60 |
+| Confluence | Cached | 3 | 2 | 1 | 0 | 10 |
+
+| Panel | Cache | Bridge requests (B) | Bridge replies (B) | Backend bodies (B) | TWG queries (B) |
+|---|---|---:|---:|---:|---:|
+| Jira | Cold | 80 | 11,404 | 440 | 1,561 |
+| Jira | Cached | 80 | 11,381 | 0 | 1,561 |
+| Jira + linked pages | Cold | 80 | 11,618 | 497 | 2,245 |
+| Jira + linked pages | Cached | 80 | 11,595 | 0 | 2,245 |
+| Confluence | Cold | 2 | 10,269 | 152 | 0 |
+| Confluence | Cached | 2 | 10,246 | 0 | 0 |
+
+Bytes are totals per load, measured as UTF-8 compact JSON for bridge arguments
+and replies, the actual serialized backend request bodies, and TWG
+`{query, variables}` pairs. An absent payload costs zero. These are not wire
+sizes: no bridge metadata, headers, compression or REST response bodies.
+The fixture ceilings are 128 B in and 16 KiB out at the bridge, 1 KiB of
+backend bodies cold (zero cached) and 4 KiB of TWG queries on Jira (zero on
+Confluence). They allow minor content changes, not additional round trips.
+
+The clock advances in 5 ms steps. Product REST takes 10 ms per call, each
+parallel TWG query 30 ms, backend health 5 ms and classification 50 ms. Bridge,
+KVS and rendering have no simulated delay. The time ceilings above catch
+accidentally serialized calls, **not** real-world latency, cold starts or SLAs.
+
+## Why these calls remain
+
+- Jira invokes `tourState`, `warmUp`, `classifyIssue`, `issueState` and
+  `planPreview` (existing plans only). Confluence invokes `warmUp`,
+  `classifyPage` and `pageState`. A cache hit saves the classifier call,
+  not the health check or product reads.
+- The Jira panel now uses the numeric ID already read as the current user for
+  graph queries. Removing a redundant `fields=security` lookup reduced Jira
+  REST calls from five to four and saved one simulated 10 ms round trip on
+  both cold and cached loads. Publication still fetches the security level
+  and rejects restricted work items; a separate test checks that boundary.
+- The plan resolver must re-read the work item as the current user and validate
+  its snapshot before looking up an existing plan. It does not trust browser
+  input or repeat the TWG reads. The other product read checks the saved
+  classification. Confluence reads the page and the saved property.

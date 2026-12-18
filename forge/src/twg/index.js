@@ -90,13 +90,15 @@ export async function classifyIssueWithGraph(issueKey, cloudId, inputs = {}, sit
  * The panel's main check and its save use this, so the headline verdict is the one with context. Graph trouble
  * never blocks: on any error the work item's own text is returned, and graphContext says so.
  */
-export async function issueTextWithGraph(issue, cloudId, siteUrl) {
+export async function issueTextWithGraph(issue, cloudId, siteUrl, { panelOnly = false } = {}) {
   let identity = null;
   let description = issue.text;
   let graphContext = { summary: 'Teamwork Graph context was not read.', used: [], sources: [] };
   try {
-    identity = await issueIdentity(issue.key, siteUrl);
-    const ari = workItemAri(cloudId, identity.id);
+    // The panel has just read this ID as the current user. Publication still needs
+    // a separate, authoritative check of the issue's URL and security level.
+    if (!panelOnly || !/^\d+$/.test(issue.id)) identity = await issueIdentity(issue.key, siteUrl);
+    const ari = workItemAri(cloudId, identity ? identity.id : issue.id);
     const context = await gatherWorkItemContext({ request: twgRequest, ari, queryKeys: queryKeys(), skipRefs: [issue.key] });
     const enriched = describeWithContext(issue.text, context);
     description = enriched.description;
