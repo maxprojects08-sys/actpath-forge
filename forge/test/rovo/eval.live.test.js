@@ -56,6 +56,12 @@ function check(out, expect, where) {
   if (expect.notices) assert.deepEqual(out.notices, expect.notices, say('notices'));
   if (expect.notices) assert.match(out.languageNote ?? '', /English translation/, say('languageNote'));
   if (expect.noNotices) assert.equal(out.notices, undefined, say('no notices'));
+  if (expect.financialSectorAuthority) assert.equal(out.marketSurveillanceAuthority?.article, expect.financialSectorAuthority, say('financial supervisor'));
+  for (const [id, article] of Object.entries(expect.financialSectorNotes ?? {})) {
+    const note = out.duties.find(d => d.id === id)?.financialSectorNote;
+    assert.equal(note?.article, article, say('financial-sector duty note'));
+    assert.ok(note?.quote && graphText.get(note.source_node_id)?.includes(note.quote), say('exact financial-sector text'));
+  }
   if (expect.maxDuties !== undefined) assert.ok(out.dutyCount <= expect.maxDuties, say('too many duties'));
   for (const article of expect.articles ?? []) assert.ok(out.duties.some((d) => d.article === article && d.url?.startsWith('https://eur-lex.europa.eu/')), say(`article ${article} with EUR-Lex link`));
   for (const { article, source, node, duty } of expect.verbatimCitations ?? []) {

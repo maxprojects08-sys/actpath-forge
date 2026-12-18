@@ -1,0 +1,324 @@
+{
+  "status": "classified",
+  "system": {
+    "title": "Bank credit-scoring model",
+    "role": "provider",
+    "annex_iii_points": [
+      {
+        "point_code": "5(b)",
+        "title": "Annex III point 5(b)",
+        "area": "Access to and enjoyment of essential private and public services and benefits"
+      }
+    ],
+    "understood": [
+      {
+        "fact": "You build the AI, or have it built, under your name",
+        "phrase": "our bank builds"
+      },
+      {
+        "fact": "Annex III 5(b)",
+        "phrase": "creditworthiness"
+      },
+      {
+        "fact": "Credit scoring and lending",
+        "phrase": "creditworthiness"
+      }
+    ]
+  },
+  "question": null,
+  "verdict": {
+    "label": "HIGH-RISK",
+    "plain_label": "Potential high-risk AI system — Article 6(2) and Annex III",
+    "why": "The confirmed use is listed as high-risk in Annex III (Article 6(2)).",
+    "legal_basis": [
+      "Annex III",
+      "Annex III, point 5(b)",
+      "Articles 6(2), 113; Annex III",
+      "Article 1(5) and Article 4, Regulation (EU) 2026/1744",
+      "Article 3(3)",
+      "Article 4",
+      "Article 4(1)",
+      "Article 9"
+    ],
+    "triggers": [
+      {
+        "quote": "individual consumers’ creditworthiness and decides",
+        "phrase": "creditworthiness",
+        "provision": "Annex III point 5(b)"
+      }
+    ],
+    "verified": true
+  },
+  "duties": [
+    {
+      "id": "ai_literacy",
+      "title": "Help your staff understand the AI they use",
+      "summary": "Take steps to build AI understanding in staff and anyone using AI for you, suited to their skills and situation.",
+      "article": "Article 4(1)",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4",
+      "applies_from": "2025-02-02",
+      "in_force": true,
+      "verified": true
+    },
+    {
+      "id": "risk_management",
+      "title": "Manage risks across the whole lifecycle",
+      "summary": "Set up, run, document and keep updating a risk management process for the system's entire life.",
+      "article": "Article 9",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_9",
+      "applies_from": "2027-12-02",
+      "in_force": false,
+      "verified": true
+    },
+    {
+      "id": "data_governance",
+      "title": "Control the data used to build and test",
+      "summary": "Apply the required rules for managing data to the datasets used to train, validate and test the system.",
+      "article": "Article 10",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_10",
+      "applies_from": "2027-12-02",
+      "in_force": false,
+      "verified": true
+    },
+    {
+      "id": "technical_documentation",
+      "title": "Write and maintain the technical file",
+      "summary": "Draw up and keep updated the technical documentation required to show how the high-risk system works and complies.",
+      "article": "Article 11",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_11",
+      "applies_from": "2027-12-02",
+      "in_force": false,
+      "verified": true
+    },
+    {
+      "id": "record_keeping",
+      "title": "Build in automatic logging of events",
+      "summary": "Design the system so it records events automatically, and keep the logs you control.",
+      "article": "Article 12",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_12",
+      "applies_from": "2027-12-02",
+      "in_force": false,
+      "verified": true
+    },
+    {
+      "id": "transparency_instructions",
+      "title": "Give users clear instructions and information",
+      "summary": "Supply the companies using your system with the information and instructions they need to understand and use it correctly.",
+      "article": "Article 13",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_13",
+      "applies_from": "2027-12-02",
+      "in_force": false,
+      "verified": true
+    },
+    {
+      "id": "human_oversight",
+      "title": "Design the system so people can intervene",
+      "summary": "Build the system and its controls so that a person can effectively oversee how it works.",
+      "article": "Article 14",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_14",
+      "applies_from": "2027-12-02",
+      "in_force": false,
+      "verified": true
+    },
+    {
+      "id": "accuracy_robustness_cybersecurity",
+      "title": "Keep the system accurate, robust and secure",
+      "summary": "Meet the accuracy, robustness and cybersecurity requirements that apply to your system throughout its whole life.",
+      "article": "Article 15",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_15",
+      "applies_from": "2027-12-02",
+      "in_force": false,
+      "verified": true
+    },
+    {
+      "id": "provider_obligations",
+      "title": "Make sure your high-risk system complies",
+      "summary": "Ensure the high-risk system meets the listed requirements and that you meet every duty placed on the company building it.",
+      "article": "Article 16",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_16",
+      "applies_from": "2027-12-02",
+      "in_force": false,
+      "verified": true
+    },
+    {
+      "id": "provider_quality_management",
+      "title": "Run a documented quality management system",
+      "summary": "Put a documented quality management system in place.",
+      "article": "Article 17",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_17",
+      "applies_from": "2027-12-02",
+      "in_force": false,
+      "verified": true,
+      "financial_sector_note": {
+        "article": "Article 17(4)",
+        "summary": "Meet the quality management system duty through internal governance under financial services law, except Article 17(1)(g), (h) and (i), which still apply; take Article 40 harmonised standards into account.",
+        "quote": "4. For providers that are financial institutions subject to requirements regarding their internal governance, arrangements or processes under Union financial services law, the obligation to put in place a quality management system, with the exception of paragraph 1, points (g), (h) and (i) of this Article, shall be deemed to be fulfilled by complying with the rules on internal governance arrangements or processes pursuant to the relevant Union financial services law. To that end, any harmonised standards referred to in Article 40 shall be taken into account.",
+        "source_node_id": "text_art_17_par_4",
+        "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#art_17.par_4"
+      }
+    },
+    {
+      "id": "provider_documentation_retention",
+      "title": "Keep your technical and compliance records",
+      "summary": "Keep the technical file, the compliance-check records and the EU declaration available for the required retention period.",
+      "article": "Article 18",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_18",
+      "applies_from": "2027-12-02",
+      "in_force": false,
+      "verified": true,
+      "financial_sector_note": {
+        "article": "Article 18(3)",
+        "summary": "Keep the technical documentation as part of the documentation under the relevant Union financial services law.",
+        "quote": "3. Providers that are financial institutions subject to requirements regarding their internal governance, arrangements or processes under Union financial services law shall maintain the technical documentation as part of the documentation kept under the relevant Union financial services law.",
+        "source_node_id": "text_art_18_par_3",
+        "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#art_18.par_3"
+      }
+    },
+    {
+      "id": "provider_logs_retention",
+      "title": "Keep the logs your system generates",
+      "summary": "Keep the automatically generated logs that you control for the period the rules require.",
+      "article": "Article 19",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_19",
+      "applies_from": "2027-12-02",
+      "in_force": false,
+      "verified": true,
+      "financial_sector_note": {
+        "article": "Article 19(2)",
+        "summary": "Keep automatically generated high-risk AI system logs as part of the documentation under the relevant financial services law.",
+        "quote": "2. Providers that are financial institutions subject to requirements regarding their internal governance, arrangements or processes under Union financial services law shall maintain the logs automatically generated by their high-risk AI systems as part of the documentation kept under the relevant financial services law.",
+        "source_node_id": "text_art_19_par_2",
+        "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#art_19.par_2"
+      }
+    }
+  ],
+  "duty_count": 20,
+  "duty_ids": [
+    "ai_literacy",
+    "risk_management",
+    "data_governance",
+    "technical_documentation",
+    "record_keeping",
+    "transparency_instructions",
+    "human_oversight",
+    "accuracy_robustness_cybersecurity",
+    "provider_obligations",
+    "provider_quality_management",
+    "provider_documentation_retention",
+    "provider_logs_retention",
+    "provider_corrective_action",
+    "provider_authority_cooperation",
+    "provider_conformity_assessment",
+    "provider_eu_declaration",
+    "provider_ce_marking",
+    "provider_registration",
+    "provider_post_market_monitoring",
+    "provider_serious_incidents"
+  ],
+  "next_deadline": {
+    "date": "2027-12-02",
+    "days": 349,
+    "duty_count": 19
+  },
+  "deadlines": [
+    {
+      "date": "2025-02-02",
+      "duty_count": 1
+    },
+    {
+      "date": "2027-12-02",
+      "duty_count": 19
+    }
+  ],
+  "omnibus_changes": 1,
+  "market_surveillance_authority": {
+    "article": "Article 74(6)",
+    "summary": "The relevant national authority responsible for financial supervision is the market surveillance authority for this directly connected use. Check whether the Member State has designated another authority under Article 74(7).",
+    "quote": "6. For high-risk AI systems placed on the market, put into service, or used by financial institutions regulated by Union financial services law, the market surveillance authority for the purposes of this Regulation shall be the relevant national authority responsible for the financial supervision of those institutions under that legislation in so far as the placing on the market, putting into service, or the use of the AI system is in direct connection with the provision of those financial services.",
+    "source_node_id": "text_art_74_par_6",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#art_74.par_6"
+  },
+  "candidate_uses": [],
+  "citations": [
+    {
+      "article": "Annex III",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#anx_III"
+    },
+    {
+      "article": "Annex III, point 5(b)",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#anx_III"
+    },
+    {
+      "article": "Articles 6(2), 113; Annex III",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_6"
+    },
+    {
+      "article": "Article 3(3)",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+    },
+    {
+      "article": "Article 4",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+    },
+    {
+      "article": "Article 4(1)",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+    },
+    {
+      "article": "Article 9",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_9"
+    },
+    {
+      "article": "Article 10",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_10"
+    },
+    {
+      "article": "Article 11",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_11"
+    },
+    {
+      "article": "Article 12",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_12"
+    },
+    {
+      "article": "Article 13",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_13"
+    },
+    {
+      "article": "Article 14",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_14"
+    }
+  ],
+  "provenance": {
+    "graph_version": "2026-12-10-official-act-text-v24",
+    "store_sha256": "340e8b810bb9ffc495ce03fa4710493a6f94c88d4380e06cf99ec50d9b9f0429",
+    "as_of": "2026-12-18",
+    "cypher_queries": 18,
+    "verified_claims": 21,
+    "total_claims": 21
+  },
+  "disclaimer": "Legal information, not legal advice. Check the cited articles before relying on this result.",
+  "web_app_url": null,
+  "article_6_3": {
+    "open": false,
+    "blocked_by": "profiling",
+    "role": "provider",
+    "test": "3. By derogation from paragraph 2, an AI system referred to in Annex III shall not be considered to be high-risk where it does not pose a significant risk of harm to the health, safety or fundamental rights of natural persons, including by not materially influencing the outcome of decision making.",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#art_6.par_3",
+    "tasks": [],
+    "if_used": [
+      {
+        "article": "Article 6(4)",
+        "text": "4. A provider who considers that an AI system referred to in Annex III is not high-risk shall document its assessment before that system is placed on the market or put into service. Such provider shall be subject to the registration obligation set out in Article 49(2). Upon request of national competent authorities, the provider shall provide the documentation of the assessment.",
+        "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#art_6.par_4"
+      },
+      {
+        "article": "Article 49(2)",
+        "text": "2. Before placing on the market or putting into service an AI system for which the provider has concluded that it is not high-risk according to Article 6(3), that provider or, where applicable, the authorised representative shall register themselves and that system in the EU database referred to in Article 71.",
+        "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#art_49.par_2"
+      }
+    ],
+    "caveat": "Article 6(3) is a narrow exception for Annex III systems. Only the provider can rely on it: it must assess the system, document that assessment before placing it on the market or putting it into service (Article 6(4)) and register the system in the EU database (Article 49(2)). A market surveillance authority can review the classification (Article 80). This is a hypothetical check, not a finding that the exception applies. Legal information, not legal advice.",
+    "why_closed": "An AI system that performs profiling of natural persons within the meaning of Article 4(4) GDPR is always considered high-risk under Article 6(3), regardless of the exception conditions. The description says the system evaluates people (\"evaluates individual\"). Evaluating people's personal aspects, such as ranking or scoring them, is profiling, so the exception cannot apply while the system does that. If it does not evaluate people, describe what it does more precisely and check again."
+  }
+}

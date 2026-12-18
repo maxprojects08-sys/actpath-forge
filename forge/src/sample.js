@@ -101,6 +101,12 @@ export const SAMPLE = {
     description: 'We do not use AI. A fixed script copies payroll records into a CSV each month.',
     save: true,
   },
+  bankCredit: {
+    summary: 'Bank credit-scoring model',
+    description: 'Our bank builds an AI model that evaluates individual consumers’ creditworthiness and decides whether to approve their loans. '
+      + 'We are subject to internal-governance requirements under Union financial services law, and the model is directly connected to our lending service.',
+    save: false, // The evaluator must confirm the financial-sector facts before the result is saved.
+  },
 };
 
 const adf = (text) => ({ type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] });

@@ -18,7 +18,9 @@ from typing import Any, Literal
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from actpath import annex_i_route
 from actpath.api_models import AuditProfilePayload
+from actpath.financial_sector import FINANCIAL_QUESTION, financial_signal
 from actpath.presentation import official_article_url
 from actpath.intake import apply_intent_matcher, needs_one_more_fact, suggest_analysis_facts
 
@@ -39,6 +41,7 @@ ANSWERABLE_FACTS = (
     "gpai_systemic_risk", "exception_no_significant_risk", "exception_no_material_influence", "exception_task_codes",
     "profiles_natural_persons", "deployer_is_public_body", "deployer_is_employer", "used_at_workplace",
     "deployer_provides_public_services", "affected_person_explanation_trigger", "human_final_decision",
+    "financial_sector",
 )
 PROFILE_FACTS = ("annex_iii_areas",) + ANSWERABLE_FACTS
 
@@ -252,9 +255,14 @@ def section_b(result: dict[str, Any], text: str) -> dict[str, Any]:
     # "Annex I" must not match inside "Annex III" (an Annex III verdict is never a Section B product).
     if not re.search(r"\bAnnex I\b", str(verdict.get("plain_label", ""))) or not _SECTION_B.search(lowered) or re.search(r"\btoys?\b", lowered):
         return result
+    return _as_section_b(result)
+
+
+def _as_section_b(result: dict[str, Any]) -> dict[str, Any]:
+    verdict = result.get("verdict") or {}
     article = "Article 2(2)"
     return {
-        **result,
+        **{key: value for key, value in result.items() if key != "market_surveillance_authority"},
         "verdict": {**verdict, "plain_label": "High-risk product AI regulated through sector type-approval law (Article 2(2) and Annex I, Section B)",
                     "why": SECTION_B_WHY, "legal_basis": [article, "Article 6(1)", "Annex I, Section B", "Articles 102 to 112"]},
         "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None,
@@ -273,6 +281,12 @@ class ForgeClassifyRequest(BaseModel):
     as_of: date | None = None
     # The compliance plan needs every duty; panels and the agent get the first MAX_DUTIES.
     all_duties: bool = False
+    # The Annex I product route (which product act, Article 43(3), Article 11(2), Section B scope) is an admin opt-in,
+    # off by default: only then can an Article 6(1) result ask which Annex I act applies.
+    annex_i_route: bool = False
+    # Financial-sector notes (Articles 17(4), 18(3), 19(2), 26(5), 72(4), 74(6)) are an admin opt-in, off by default:
+    # only then does a bank or insurer text get the one confirming question.
+    financial_sector_rules: bool = False
 
     @field_validator("answers")
     @classmethod
@@ -435,7 +449,12 @@ def build_profile(request: ForgeClassifyRequest, facts: dict[str, Any],
             points = [code for code in points if code in rule_points]
             area_unclear = bool(guessed) and not points
     values: dict[str, Any] = {key: facts[key] for key in PROFILE_FACTS if key in facts}
+    # Financial status is never inferred from text or an optional language model.
+    values.pop("financial_sector", None)
     values.update(answers)
+    # With the setting off, an answer from an earlier opt-in (or a what-if) changes nothing.
+    if not request.financial_sector_rules:
+        values.pop("financial_sector", None)
     # Annex III 1(b) and 1(c) are, by definition, biometric categorisation and emotion recognition systems, so the
     # Article 50(3) notice applies to their deployers even when the text never set the transparency fact.
     for code, fact in (("1(b)", "biometric_categorisation"), ("1(c)", "emotion_recognition")):
@@ -564,6 +583,7 @@ def compact(screen: dict[str, Any], payload: AuditProfilePayload, facts: dict[st
             "id": d["id"], "title": d["plain_title"], "summary": d["plain_summary"], "article": d["article"],
             "eurlex_url": d.get("eurlex_url"), "applies_from": d.get("applies_from"),
             "in_force": bool(d.get("in_force_on_as_of")), "verified": bool(d.get("verified")),
+            **({"financial_sector_note": d["financial_sector_note"]} if d.get("financial_sector_note") else {}),
         } for d in duties[:max_duties]],
         "duty_count": len(duties),
         # Every duty id, also those cut from "duties", so the what-if tool can diff complete sets.
@@ -576,6 +596,8 @@ def compact(screen: dict[str, Any], payload: AuditProfilePayload, facts: dict[st
         "deadlines": [{"date": g["date"], "duty_count": len(g.get("duty_ids") or [])}
                       for g in screen.get("duties_by_deadline") or [] if g.get("date")],
         "omnibus_changes": len(screen.get("omnibus_changes") or []),
+        **({"market_surveillance_authority": screen["market_surveillance_authority"]}
+           if screen.get("market_surveillance_authority") else {}),
         "candidate_uses": [] if payload.annex_iii_points else _candidate_uses(facts),
         "citations": [{"article": a, "eurlex_url": u} for a, u in list(citations.items())[:12]],
         "provenance": {
@@ -685,6 +707,58 @@ def fill_article_6_3(guide: dict[str, Any], nodes: dict[str, dict[str, Any]]) ->
     return out
 
 
+def product_route(result: dict[str, Any], text: str, answer: Any, payload: AuditProfilePayload,
+                  as_of: date | None, database: Any) -> dict[str, Any]:
+    """Article 6(1) results: add the Annex I product route, or ask which Annex I act applies. Never changes duties,
+    except that a confirmed Section B product gets the Article 2(2) treatment that section_b() gives cars."""
+    from actpath.db import read_connection
+    from actpath.graph_audit import APPLICATION_VERSION_QUERY
+
+    verdict = result.get("verdict") or {}
+    if verdict.get("label") != "HIGH-RISK" or not re.search(r"\bAnnex I\b", str(verdict.get("plain_label", ""))):
+        return result
+    day = as_of or date.today()
+    known_on = payload.as_known_on or day
+    with read_connection(database) as connection:
+        rows = connection.execute("MATCH (n:LegalNode) WHERE n.id IN $ids RETURN n",
+                                  {"ids": annex_i_route.ROUTE_NODE_IDS}).fetchall()
+        dates = connection.execute(APPLICATION_VERSION_QUERY, {"schedule": "annex_i", "as_of": day.isoformat(),
+                                                               "as_known_on": known_on.isoformat()}).fetchall()
+    nodes = {str(row["n"]["id"]): dict(row["n"].properties) for row in rows}
+    application = dict(dates[0]["application"].properties) if dates else None
+    entries = annex_i_route.annex_i_entries(str((nodes.get(annex_i_route.ANNEX_I_NODE) or {}).get("verbatim_text") or ""))
+    if not entries:
+        return result
+    if answer is not None:
+        if answer == annex_i_route.NONE_LISTED:
+            entry = None
+        elif str(answer).isdigit() and int(answer) in entries:
+            entry = int(answer)
+        else:
+            raise ValueError("annex_i_act must be an Annex I point number or 'none'.")
+        found = [entry] if entry else []
+    else:
+        found = annex_i_route.candidates(text, entries)
+        entry = found[0] if len(found) == 1 else None
+    already_b = "Section B" in str(verdict.get("plain_label", ""))
+    in_b = already_b or (bool(found) and all(annex_i_route.section_of(e) == "B" for e in found))
+    if answer is None and entry is None and not in_b:
+        return {
+            "status": "needs_input", "system": result["system"], "question": annex_i_route.question(found, entries),
+            "verdict": None, "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None,
+            "deadlines": [], "omnibus_changes": 0, "candidate_uses": result.get("candidate_uses", []),
+            "citations": [], "provenance": None, "disclaimer": DISCLAIMER, "web_app_url": WEB_APP_URL,
+        }
+    route = annex_i_route.route(entry, nodes, entries, application, section="B" if in_b else None)
+    if route is None:
+        return result
+    if in_b and not already_b:
+        result = _as_section_b(result)
+    if route["section"] == "B" and len(found) > 1:
+        route = {**route, "candidates": [{"point": e, "title": entries[e]} for e in found]}
+    return {**result, "product_route": route}
+
+
 @router.post("/api/forge/classify")
 def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
     # Imported lazily to avoid a circular import with api.index, which includes this router.
@@ -693,6 +767,9 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
 
     database, _ = legal_graph_snapshot()
     text = "\n".join(part for part in (request.title, request.description) if part)
+    annex_act = request.answers.get("annex_i_act")
+    if annex_act is not None:
+        request = request.model_copy(update={"answers": {k: v for k, v in request.answers.items() if k != "annex_i_act"}})
     scope = request.answers.get("scope_exclusion")
     is_ai = request.answers.get("ai_system")
     is_real = request.answers.get("real_system")
@@ -762,6 +839,21 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
             point_titles[str(item["code"])] = {"title": str(item["title"]), "area": str(item["area"] or "")}
     limit = None if request.all_duties else MAX_DUTIES
     result = section_b(compact(screen, payload, facts, point_titles, limit), text)
+    if request.annex_i_route:
+        routed = product_route(result, text, annex_act, payload, request.as_of, database)
+        if routed.get("status") == "needs_input":
+            return routed
+        result = routed
+    # Only regulated financial institutions with a high-risk system need these special notes.
+    # Ask once; a negative or unsure answer leaves every ordinary duty unchanged.
+    if (request.financial_sector_rules and payload.financial_sector is None and (result.get("verdict") or {}).get("label") == "HIGH-RISK"
+            and result.get("duty_count") and financial_signal(text)):
+        return {
+            "status": "needs_input", "system": result["system"], "question": FINANCIAL_QUESTION,
+            "verdict": None, "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None,
+            "deadlines": [], "omnibus_changes": 0, "candidate_uses": result["candidate_uses"],
+            "citations": [], "provenance": None, "disclaimer": DISCLAIMER, "web_app_url": WEB_APP_URL,
+        }
     guide = article_6_3_guide(result, payload)
     if guide is not None:
         with read_connection(database) as connection:

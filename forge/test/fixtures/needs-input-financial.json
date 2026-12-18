@@ -1,0 +1,74 @@
+{
+  "status": "needs_input",
+  "system": {
+    "title": "Bank credit-scoring model",
+    "role": "provider",
+    "annex_iii_points": [
+      {
+        "point_code": "5(b)",
+        "title": "Annex III point 5(b)",
+        "area": "Access to and enjoyment of essential private and public services and benefits"
+      }
+    ],
+    "understood": [
+      {
+        "fact": "You build the AI, or have it built, under your name",
+        "phrase": "our bank builds"
+      },
+      {
+        "fact": "Annex III 5(b)",
+        "phrase": "creditworthiness"
+      },
+      {
+        "fact": "Credit scoring and lending",
+        "phrase": "creditworthiness"
+      }
+    ]
+  },
+  "question": {
+    "id": "financial_sector",
+    "question": "Is your organisation a financial institution subject to internal-governance requirements under Union financial services law, and is this AI system directly connected to those financial services?",
+    "options": [
+      {
+        "value": "regulated_direct",
+        "label": "Yes — regulated institution, directly connected to those financial services",
+        "facts": {
+          "financial_sector": "regulated_direct"
+        }
+      },
+      {
+        "value": "regulated_other",
+        "label": "Yes — regulated institution, but not directly connected or unsure about the connection",
+        "facts": {
+          "financial_sector": "regulated_other"
+        }
+      },
+      {
+        "value": "no",
+        "label": "No — the organisation is not such a regulated financial institution",
+        "facts": {
+          "financial_sector": "no"
+        }
+      },
+      {
+        "value": "unsure",
+        "label": "Not sure — do not assume the financial-sector rules",
+        "facts": {
+          "financial_sector": "unsure"
+        }
+      }
+    ]
+  },
+  "verdict": null,
+  "duties": [],
+  "duty_count": 0,
+  "duty_ids": [],
+  "next_deadline": null,
+  "deadlines": [],
+  "omnibus_changes": 0,
+  "candidate_uses": [],
+  "citations": [],
+  "provenance": null,
+  "disclaimer": "Legal information, not legal advice. Check the cited articles before relying on this result.",
+  "web_app_url": null
+}
