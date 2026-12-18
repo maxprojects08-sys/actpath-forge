@@ -17,7 +17,7 @@ re-checked against the graph (`provenance.verified_claims`).
 | Behaviour | How it is enforced | Tested by |
 |---|---|---|
 | Give the verdict label and the reason from the result, quoting the user's own words that triggered it (`verdict.triggers`), and list the duties for the user's role grouped by date, each with its article linked to EUR-Lex | Prompt step 3; every duty carries `article` and an EUR-Lex `url` | `eval/conversations.json` (checks article and link), `test/rovo/conversation.test.js` |
-| Ask one question at a time when a decisive fact is missing (role, human final decision, Annex I product...) and never answer it for the user | The engine returns `needs_input` with options. The agent sends back the chosen option's `answersJson` unchanged | 45-conversation eval, `conversation.test.js` |
+| Ask one question at a time when a decisive fact is missing (role, human final decision, Annex I product...) and never answer it for the user | The engine returns `needs_input` with options. The agent sends back the chosen option's `answersJson` unchanged | 60-conversation eval, `conversation.test.js` |
 | Answer "what if" questions with the duties added and removed | `compare-what-if` returns `headline`, `dutiesAdded`, `dutiesRemoved` | eval (6 what-if turns), `whatif.test.js` |
 | Answer for a given date ("what do we owe in August 2027?") | `asOf` input; each duty has `inForce` and `appliesFrom` | eval: life insurance, judicial research |
 | End every answer that has a verdict or duties with "Legal information, not legal advice." | Prompt style rule; every result carries `disclaimer` | Eval asserts the disclaimer on every classified and compared turn |
@@ -50,7 +50,7 @@ re-checked against the graph (`provenance.verified_claims`).
   5(b); Article 86 does not apply to critical infrastructure (Annex III point 2); point 2 systems register at
   national level (Article 49(5)); a team building on a GPAI model is not a GPAI model provider. Run by
   `tests/test_forge_legal_audit.py` in CI.
-- `eval/conversations.json`: 45 multi-turn agent conversations run through the real action handlers against the
+- `eval/conversations.json`: 60 multi-turn agent conversations run through the real action handlers against the
   API: borderline high-risk vs transparency, GPAI with and without systemic risk, several systems in one
   description, non-English text, questions and follow-ups. Run by `test/rovo/eval.live.test.js` in CI.
 - The prompt contract test (`test/rovo/conversation.test.js`) fails if the prompt names a field that no action
