@@ -156,3 +156,12 @@ test('handler explains what is missing without a system', async () => {
   await assert.rejects(run({ change: 'role=provider' }), /Describe the AI system/);
   await assert.rejects(run({ description: 'x' }), /what should change/);
 });
+
+test('changing a role never carries a stale Article 25 confirmation into the hypothetical request', () => {
+  const base = { description: 'We rebrand our vendor AI.', role: 'deployer', answers: { article_25_trigger: 'a', human_final_decision: true } };
+  const after = applyChange(base, { role: 'provider' });
+  assert.deepEqual(after, { description: base.description, role: 'provider', answers: { human_final_decision: true } });
+  assert.equal(base.answers.article_25_trigger, 'a', 'baseline remains a confirmed rebrand');
+  assert.equal(applyChange(base, { profiles_natural_persons: true }).answers.article_25_trigger, 'a');
+  assert.equal(applyChange(base, { article_25_trigger: 'b', role: 'deployer' }).answers.article_25_trigger, 'b', 'a new hypothetical answer is validated normally');
+});
