@@ -1,8 +1,14 @@
 # ActPath for Jira and Confluence
 
+[![Tests](https://github.com/maxprojects08-sys/actpath-forge/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/maxprojects08-sys/actpath-forge/actions/workflows/tests.yml)
+[![Health check](https://github.com/maxprojects08-sys/actpath-forge/actions/workflows/healthcheck.yml/badge.svg?branch=main)](https://github.com/maxprojects08-sys/actpath-forge/actions/workflows/healthcheck.yml)
+[![License](https://img.shields.io/github/license/maxprojects08-sys/actpath-forge)](LICENSE)
+
 An Atlassian Forge app that checks AI systems described in Jira work items and Confluence pages against the
 EU AI Act (Regulation (EU) 2024/1689). Every verdict, duty, date and article comes from a rule engine and a legal knowledge graph
 built from the official text, not from a language model.
+
+[Getting started](forge/docs/GETTING_STARTED.md) · [Changelog](CHANGELOG.md) · [Support](SUPPORT.md)
 
 ## See it
 
