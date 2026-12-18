@@ -213,6 +213,7 @@ def _execute_tool(
         emotion_recognition=bool(facts.get("emotion_recognition")),
         biometric_categorisation=bool(facts.get("biometric_categorisation")),
         public_interest_text=bool(facts.get("public_interest_text")),
+        article_50_facts=tuple(facts.get("article_50_facts", ())),
         uses_gpai_model=bool(facts.get("uses_gpai_model")),
         provides_gpai_model=bool(facts.get("provides_gpai_model")),
         uses_third_party_gpai_model=bool(facts.get("uses_third_party_gpai_model")),

@@ -19,12 +19,16 @@ _EDU_PLACE = r"\b(schools?|universit\w*|college|degree|programmes?|programs?|cou
 
 CONCEPTS: dict[str, str] = {
     # 1 biometrics
-    "face_or_biometric": r"\b(mugshots?|faces?|facial|face scans?|biometric\w*|fingerprints?|iris|gait)\b",
+    "face_or_biometric": r"\b(mugshots?|faces?|facial|face scans?|(?<!non-)biometric\w*|fingerprints?|iris|gait)\b",
     "camera": r"\b(cameras?|cams?|cctv|webcams?|footage|video feeds?|stage cams|doorbell videos?|video stills?|stills?)\b",
     "person_image": r"\b(?:persons?|people|someone|shoppers|visitors|customers|users|individuals) in (?:a|the|each|every) (?:photos?|pictures?|images?|videos?)\b|\b(?:photos?|pictures?|images?) of (?:people|persons|faces|users|customers)\b|\bselfies?\b",
-    "identify_person": r"\b(who (?:it|they|he|she) (?:might|may|could) be|find (?:the|a|that) person|identif\w*|recogni[sz]\w*|match\w*|look\w* (?:them|him|her|people) up|who (?:someone|somebody|they|he|she|people|\w+ people) (?:is|are)"
+    "identify_person": r"\b(who (?:it|they|he|she) (?:might|may|could) be|find (?:the|a|that) person|identif\w*\b(?!\s+(?:(?:a|an|the|their)\s+)?(?:(?:disability|age|gender|protected)\s+)?(?:categor\w*|traits?|characteristics?))|recogni[sz]\w*|match\w*|look\w* (?:them|him|her|people) up|who (?:someone|somebody|they|he|she|people|\w+ people) (?:is|are)"
                        r"|who \w+ (?:is|are)|watchlists?|ban(?:ned)? list|banned|blacklist\w*|against (?:a|the|our) (?:list|database|watchlist))\b",
     "known_person": r"\b(known|repeat|past|banned|wanted|flagged|vip|blacklisted|barred)\s+(?:\w+\s+)?(thie(?:f|ves)|shoplifters?|troublemakers?|offenders?|criminals?|people|persons|suspects?)\b",
+    # Annex III 1(a) applies to remote identification against a reference database, including recorded footage.
+    "recorded_images": r"\b(?:archived|recorded|stored|historical) (?:video|footage|images?|camera recordings?)\b",
+    "remote_identity": r"\b(?:identif\w*|recogni[sz]\w*|match\w*)\b(?:\W+\w+){0,6}\W+(?:remotely|at a distance)\b",
+    "identity_reference": r"\b(?:rosters?|reference (?:galleries|sets?|databases?)|identity databases?|watchlists?)\b",
     "arrives": r"\b(walks? in|comes? in|enters? (?:the )?(?:shop|store|mall|premises|building)|at the (?:door|entrance))\b",
     "verification_only": r"\b(unlock\w*|log(?:s|ging)? ?in|sign(?:s|ing)? in|own phone|verify (?:that )?(?:it'?s|the) (?:owner|user|account holder)|face id)\b",
     "protected_trait": r"\b(disability status|gender|sex|how old|age (?:groups?|brackets?|ranges?)|their age|man or (?:a )?woman|male or female|disabilit\w*)\b",
@@ -35,12 +39,20 @@ CONCEPTS: dict[str, str] = {
     "biometric_channel": r"\b(cameras?|webcams?|cctv|faces?|facial|voices?|microphones?|listens?|listening|tone of voice|expressions?)\b",
     # 2 critical infrastructure
     "infrastructure": r"\b(water (?:supply|network|mains|pipes|treatment)|drinking[- ]water|valves|gas (?:pipelines?|network|supply|pressure|grid)|oil pipelines?"
-                      r"|electricity|power grid|power operator|power cuts?|blackouts?|power supply|power outages?|load shedding|water treatment|transmission lines|the grid|electricity grid|grid (?:load|operator|balancing)|substations?|traffic lights?|traffic signals?|junctions|district heating|power plant)\b",
+                      r"|electricity|power grid|power operator|power cuts?|blackouts?|power supply|power outages?|load shedding|water treatment|transmission lines|the grid|electricity grid|grid (?:load|operator|balancing)|substations?|traffic lights?|traffic signals?|junctions|district heating|power plant|critical digital infrastructure)\b",
     "operate": r"\b(controls?|controlling|decid\w*|open\w*|clos\w*|shut\w*|sheds?|shedding|balanc\w*|switch\w*|regulat\w*|automatically|runs?|steers?|sets? the timing)\b",
+    # Annex III 2 also covers safety components that protect an infrastructure supply during a fault.
+    "infrastructure_safety": r"\b(?:safety components?|safety functions?)\b",
+    "protect_operation": r"\b(?:isolat\w*|stops?|shuts? down|disconnect\w*|protect\w*)\b",
     # 3 education
     "pupils": _PUPILS,
     "exam": _EXAM,
     "edu_place": _EDU_PLACE,
+    # Annex III 3(a) and 3(b) cover vocational training as well as general education.
+    "vocational_training": r"\b(?:vocational|professional) (?:training|education|college|schools?|institutions?)\b",
+    "training_admission": r"\b(?:assign\w*|allocat\w*|offer\w*|decid\w*)\b(?:\W+\w+){0,7}\W+(?:seats?|training places?|admission)\b",
+    "learning_evaluation": r"\b(?:evaluat\w*|assess\w*|scor\w*|measur\w*)\b(?:\W+\w+){0,6}\W+learning (?:outcomes?|progress|results?)\b",
+    "grading_transcription": r"\b(?:transcrib\w*|cop(?:y|ies|ying)|digiti[sz]\w*)\b(?:\W+\w+){0,7}\W+(?:grades?|grading|marks?|assessment results?)\b",
     "admit": r"\b(get in|gets in|got in|turned down|turns? down|refused a place|offered a place|admi(?:t|ts|tted|ssions?)|gets? (?:a place|into)|get (?:a place|into)|places? (?:at|in)|enrol\w*|who gets in|accept\w*|reject\w*|applicants?|applications?)\b",
     "decide": r"\b(decid\w*|picks?|choos\w*|selects?|ranks?|ranking|auto-rejects?|rejects?|approv\w*|filters?|says? who|who gets)\b",
     # A grading verb with the pupils or their work right after it ("marks the kids homework"), or what they learned.
@@ -52,7 +64,7 @@ CONCEPTS: dict[str, str] = {
     "level": r"\b(gifted|(?:goes|go|moved?|put) into the \w+ (?:class|group|set|stream|track)|stays? in the \w+ (?:class|group|set|stream|track)|placement|which level|what level|(?:advanced|basic|higher|lower|top|bottom) or (?:the )?(?:advanced|basic|higher|lower|top|bottom)"
              r"|academic or (?:the )?vocational|vocational track|which (?:group|class|track|stream|set)|puts? (?:children|kids|students|pupils) into|level of \w+ class"
              r"|(?:moves?|puts?|places?|assigns?|sorts?) (?:\w+ ){0,3}(?:up or down|into) (?:a |the )?(?:\w+ )?(?:level|group|set|stream|track|class)|up or down (?:a |the )?(?:\w+ )?level)\b",
-    "cheating": r"\b(used (?:ai|chatgpt|gpt|a chatbot) to (?:write|do)|cheat\w*|crib\w*|peek\w*|suspicious (?:behaviou?r|activity|movements?)|misconduct|irregularit\w*|(?:look|glanc)\w* at (?:each other'?s|their neighbou?r'?s)|cop(?:y|ying|ies) (?:off|from|each other|answers)|copying|look\w* away|someone else (?:is )?in the room|proctor\w*|invigilat\w*)\b",
+    "cheating": r"\b(used (?:ai|chatgpt|gpt|a chatbot) to (?:write|do)|cheat\w*|crib\w*|peek\w*|suspicious (?:behaviou?r|activity|movements?)|misconduct|irregularit\w*|(?:prohibited|unauthori[sz]ed) (?:collaboration|communication|assistance)|(?:look|glanc)\w* at (?:each other'?s|their neighbou?r'?s)|cop(?:y|ying|ies) (?:off|from|each other|answers)|copying|look\w* away|someone else (?:is )?in the room|proctor\w*|invigilat\w*)\b",
     "watch_for": r"\b(watch\w*|monitor\w*|catch\w*|checks?|spots?|detects?|flags?|make sure|ensure|see if|know if|keeps? an eye)\b(?:\W+\w+){0,4}?\W+(?:don'?t |do not |doesn'?t |not |aren'?t |are not )?(cop(?:y|ies|ying)|cheat\w*)\b",
     "proctor_signal": r"\b(webcams?|screen recording|records? (?:the |their )?(?:webcam|screen|camera)s?|dodgy|suspicious|look(?:s|ing)? away|eye movements?|gaze)\b",
     "exam_during": r"\b(?:during|in|while (?:taking|sitting|doing)|throughout) (?:the |their |an |our |online |remote )?(?:exams?|tests?|quiz\w*|finals?|midterms?|assessments?)\b",
@@ -73,6 +85,12 @@ CONCEPTS: dict[str, str] = {
                      r"|keeps? an eye on what|deserve a promotion|dismiss\w*|lay(?:s|ing)? off|warnings?|kicks? \w+ off|deactivat\w*|acceptance rates?|ratings? drops?"
                      r"|suspends? (?:\w+ )?(?:accounts?|riders|drivers|couriers|workers)|who gets (?:a )?(?:raise|bonus|overtime)|pay rises?|raises)\b",
     "layoff": r"\b(laid off|layoffs?|made redundant|redundanc\w*|who (?:gets|to|should be|will be) (?:fired|sacked|laid off|let go|promoted|dismissed)|sack(?:s|ed|ing)? (?:staff|people|employees|workers))\b",
+    # Annex III 4(b) includes terms of work and allocation based on personal behaviour or characteristics.
+    "people_at_work": r"\b(?:employees?|workers?|contractors?|staff|couriers?|drivers?|workforce)\b",
+    "terms_decision": r"\b(?:propos\w*|determines?|sets?|recommends?|decid\w*)\b(?:\W+\w+){0,7}\W+(?:pay (?:bands?|grades?)|employment terms|contract renewals?|(?:salary|wage) (?:levels?|bands?|increases?)"
+                      r"|(?:employee|staff|worker|workers'|employees') compensation|compensation (?:of|for) (?:\w+ )?(?:employees?|workers?|staff|contractors?))\b",
+    "task_allocation": r"\b(?:allocat\w*|assign\w*|distribut\w*)\b(?:\W+\w+){0,5}\W+(?:tasks?|assignments?|jobs?|work orders?)\b",
+    "individual_work_criteria": r"\b(?:personal (?:traits?|characteristics?)|past performance|individual (?:behavio[u]?r|performance)|behavio[u]?ral scores?)\b",
     "self_declared": r"\b(availability they enter|they enter themselves|their own availability|self-reported)\b",
     # 5 essential services
     "public_benefit": r"\b(?:free treatment|health scheme|uninsured|housing help|unemployment claims?|benefit claims?|jobseeker'?s? allowance"
@@ -80,6 +98,7 @@ CONCEPTS: dict[str, str] = {
                       r"|\bclaiming (?:\w+ )?benefits?|\bbenefits? (?:fraud|claim\w*|claimants?)|\b(allowances?|welfare|unemployment (?:payments?|benefits?)|social security|childcare support|public (?:support|assistance|aid|housing)|free healthcare"
                       r"|healthcare treatment|state pension|benefits? office|social assistance|housing (?:allowance|benefit|support))\b",
     "entitle": r"\b(decid\w*|who gets|who is entitled|entitle\w*|qualif\w*|eligib\w*|lose|approv\w*|den(?:y|ies|ied)|grants?|cuts?|stops?)\b",
+    "public_care": r"\b(?:publicly (?:funded|provided)|state[- ]funded|government[- ]funded)\b(?:\W+\w+){0,4}\W+(?:home (?:nursing )?care|nursing care|social care|medical treatment|healthcare services?)\b",
     "credit": r"\b(pay[- ]later|pay in (?:\d+|two|three|four)|split the (?:purchase|payment|bill)|instal?lments?|car finance|finance applications?|borrowers?|loans?|credit(?! card payments)|mortgages?|bnpl|buy now pay later|pay (?:it )?back|repay\w*|lend\w*|financing)\b",
     "credit_decide": r"\b(decid\w*|approv\w*|rejects?|den(?:y|ies|ied)|who gets|can get|how much|credit limits?|scor\w*|eligib\w*|works? out if|says? yes or no|yes/no|gives? a yes|risky|risk|default\w*|afford\w*|creditworth\w*|limits?"
                      r"|(?:whether|if) (?:the |a )?(?:person|customer|client|borrower|applicant|they|someone|people) (?:can|will|would|could) (?:pay|repay))\b",
@@ -107,9 +126,12 @@ CONCEPTS: dict[str, str] = {
     "asylum_visa": r"\b(asylum|visas?|residence permits?|refugee status|who can stay|permission to (?:stay|remain))\b",
     "examine": r"\b(evaluat\w*|credib\w*|decisions?|picks?|rejections?|fast-track\w*|decid\w*|eligib\w*|approv\w*|rejects?|reviews?|assess\w*|examin\w*|checks?|recommend\w*|says who)\b",
     "identify_who": r"\b(identif\w*|who (?:they|\w+ people) (?:are|is)|who \w+ (?:are|is)|recogni[sz]\w*|match\w*|works? out who)\b",
+    # Annex III 7(d) also reaches non-biometric identification, except verification of travel documents.
+    "border_identity": r"\b(?:identif\w*|establish\w* (?:the )?identit\w* of)\b(?:\W+\w+){0,4}\W+(?:persons?|people|travell?ers?|individuals?)\b",
+    "travel_doc_check": r"\b(?:verif\w*|validat\w*|checks?)\b(?:\W+\w+){0,4}\W+(?:passports?|travel documents?)\b",
     # 8 justice and democracy
     "court": r"\b(judges?|courts?|arbitrat\w*|tribunals?|dispute resolution)\b",
-    "judicial_task": r"\b(judge?ments?|drafts?|opinions?|bail|research\w*|apply (?:it|the law)|sentences?|rulings?|verdicts?|decid\w*|propos\w*|suggests?|case law|precedents?)\b",
+    "judicial_task": r"\b(judge?ments?|drafts?|opinions?|bail|research\w*|apply (?:it|the law)|sentences?|rulings?|verdicts?|decid\w*|propos\w*|suggests?|case law|precedents?|interpret\w* (?:disputed )?(?:evidence|facts)|(?:legal|statutory) test (?:applies|applicable))\b",
     "court_ancillary": r"\b(translat\w*|anonymi[sz]\w*|transcri\w*|redact\w*|scheduling|room bookings?)\b",
     "court_lookalike": r"\b(tennis|food|basketball|squash|badminton) courts?\b",
     "voters": r"\b(voters?|electorate|election|referendum|ballot)\b",
@@ -118,17 +140,17 @@ CONCEPTS: dict[str, str] = {
 
 # point -> alternatives (all concepts of one alternative must occur) and vetoes (none may occur).
 USE_RULES: dict[str, dict[str, list]] = {
-    "1(a)": {"any": [["face_or_biometric", "identify_person"], ["camera", "known_person"], ["known_person", "arrives"], ["camera", "identify_person", "police"], ["camera", "identify_person", "known_person"]], "veto": ["verification_only"]},
+    "1(a)": {"any": [["face_or_biometric", "identify_person"], ["camera", "known_person"], ["known_person", "arrives"], ["camera", "identify_person", "police"], ["camera", "identify_person", "known_person"], ["recorded_images", "remote_identity", "identity_reference"]], "veto": ["verification_only"]},
     "1(b)": {"any": [["face_or_biometric", "protected_trait", "categorise"], ["camera", "protected_trait", "categorise"], ["person_image", "protected_trait", "categorise"]], "veto": []},
     "1(c)": {"any": [["emotion", "biometric_channel", "sense"]], "veto": []},
-    "2": {"any": [["infrastructure", "operate"]], "veto": []},
-    "3(a)": {"any": [["edu_place", "admit", "decide"]], "veto": ["job"]},
-    "3(b)": {"any": [["pass_fail", "pupils"], ["grade", "student_work", "pupils"], ["grade", "student_work", "edu_place"], ["grade", "school_subject"]], "veto": ["game"]},
+    "2": {"any": [["infrastructure", "operate"], ["infrastructure", "infrastructure_safety", "protect_operation"]], "veto": []},
+    "3(a)": {"any": [["edu_place", "admit", "decide", "!job"], ["vocational_training", "training_admission"]], "veto": []},
+    "3(b)": {"any": [["pass_fail", "pupils"], ["grade", "student_work", "pupils"], ["grade", "student_work", "edu_place"], ["grade", "school_subject"], ["learning_evaluation", "pupils", "edu_place"], ["learning_evaluation", "pupils", "vocational_training"], ["grading_transcription", "edu_place", "school_subject"]], "veto": ["game"]},
     "3(c)": {"any": [["level", "pupils"], ["level", "edu_place"]], "veto": []},
     "3(d)": {"any": [["cheating", "pupils"], ["cheating", "exam"], ["watch_for", "pupils"], ["watch_for", "exam"], ["exam_during", "surveil"], ["exam", "proctor_signal", "surveil"]], "veto": ["game"]},
     "4(a)": {"any": [["job", "job_pick"], ["applicant", "job_pick", "!other_applicant"]], "veto": []},
-    "4(b)": {"any": [["workers", "work_decision"], ["layoff"]], "veto": ["self_declared"]},
-    "5(a)": {"any": [["public_benefit", "entitle"]], "veto": []},
+    "4(b)": {"any": [["workers", "work_decision"], ["layoff"], ["people_at_work", "terms_decision"], ["people_at_work", "task_allocation", "individual_work_criteria"]], "veto": ["self_declared"]},
+    "5(a)": {"any": [["public_benefit", "entitle"], ["public_care", "entitle"]], "veto": []},
     "5(b)": {"any": [["credit", "credit_decide"]], "veto": ["calculator"]},
     "5(c)": {"any": [["life_health_insurance", "premium"]], "veto": []},
     "5(d)": {"any": [["emergency", "prioritise"]], "veto": []},
@@ -139,7 +161,7 @@ USE_RULES: dict[str, dict[str, list]] = {
     "6(e)": {"any": [["profile", "suspects"]], "veto": []},
     "7(b)": {"any": [["migration_risk", "border"], ["risk_word", "border_strong"]], "veto": []},
     "7(c)": {"any": [["asylum_visa", "examine"]], "veto": []},
-    "7(d)": {"any": [["border", "face_or_biometric", "identify_who"]], "veto": []},
+    "7(d)": {"any": [["border", "face_or_biometric", "identify_who"], ["border_strong", "border_identity"]], "veto": ["travel_doc_check"]},
     "8(a)": {"any": [["court", "judicial_task"]], "veto": ["court_lookalike", "court_ancillary"]},
     "8(b)": {"any": [["voters", "persuade"]], "veto": []},
 }
@@ -147,14 +169,32 @@ USE_RULES: dict[str, dict[str, list]] = {
 _COMPILED = {name: re.compile(pattern) for name, pattern in CONCEPTS.items()}
 # What the AI does to people: "it does not grade anything" must not count as grading.
 _NEGATABLE = {"grade", "decide", "job_pick", "work_decision", "entitle", "credit_decide", "examine", "operate", "identify_person", "categorise", "sense", "judicial_task",
-              "persuade", "level", "cheating", "profile"}
+              "persuade", "level", "cheating", "profile", "remote_identity", "training_admission", "learning_evaluation", "terms_decision", "task_allocation",
+              "infrastructure_safety", "protect_operation", "police", "face_or_biometric", "biometric_channel", "border_identity", "travel_doc_check",
+              "grading_transcription"}
 # "does not screen, rank or evaluate": a negated list keeps its negation up to the last item after "or"/"nor".
-_NEGATION = re.compile(r"\b(?:no|not|never|without|nothing|doesn't|does not|don't|do not|isn't|is not|won't|cannot|can't|nor)\b(?:\W+\w+){0,2}(?:\W+(?:or|nor))?\W*$")
+_NEGATION = re.compile(r"\b(?:no|not|never|without|nothing|doesn't|does not|don't|do not|isn't|is not|won't|cannot|can't|neither|nor)\b(?:\W+\w+){0,2}(?:\W+(?:or|nor))?\W*$")
 
 
 def _affirmed(regex: re.Pattern[str], text: str) -> bool:
     """At least one match with no negation in the three words before it."""
     return any(not _NEGATION.search(text[max(0, match.start() - 40):match.start()]) for match in regex.finditer(text))
+
+
+def affirmative_uses(text: str) -> str:
+    """Keep independent Annex III uses while excluding explicitly denied lists of actions."""
+    actions = re.sub(
+        r"\b(?:does not|do not|never|doesn't|don't|neither|rather than) "
+        r"(?:evaluat|monitor|assess|produc|classif|analys|analyz|plac|see|assign|work on behalf)\w*"
+        r"[^.;!?]*?(?=[.;!?]|$|\b(?:but|however|instead|also|yet)\b|\band (?:it|the system|does)\b)",
+        " ", text,
+    )
+    # A negated subject or insurance class can supply both a keyword and a concept.
+    return re.sub(
+        r"\bno (?:(?:person|individual)'s )?(?:migration risk|employees?|workers?|"
+        r"(?:life|health|medical)(?: or (?:life|health|medical))? insurance)\b",
+        " ", actions,
+    )
 
 
 def rule_points(text: str) -> dict[str, list[str]]:

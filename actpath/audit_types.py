@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from actpath.article50 import Article50Fact
+
 
 @dataclass(frozen=True)
 class AuditProfile:
@@ -39,6 +41,7 @@ class AuditProfile:
     role: str = "provider"
     as_of_date: str | None = None
     as_known_on: str | None = None
+    article_50_facts: tuple[Article50Fact, ...] = ()
 
     @property
     def category_codes(self) -> tuple[str, ...]:
@@ -61,14 +64,23 @@ class AuditProfile:
 
     @property
     def transparency_codes(self) -> tuple[str, ...]:
+        circumstances = set(self.article_50_facts)
+        authorised_use = "authorised_criminal_offence_use" in circumstances
+        safeguarded_use = authorised_use and "third_party_safeguards" in circumstances
+        interaction_exception = "obvious_ai_interaction" in circumstances or (
+            safeguarded_use and "public_offence_reporting" not in circumstances
+        )
+        biometric_exception = safeguarded_use and {
+            "criminal_detection_prevention_or_investigation", "in_accordance_with_union_law",
+        } <= circumstances
         selected: list[str] = []
-        if self.direct_human_interaction:
+        if self.direct_human_interaction and not interaction_exception:
             selected.append("direct_human_interaction")
-        if self.generates_synthetic_content:
+        if self.generates_synthetic_content and not authorised_use:
             selected.append("generates_synthetic_content")
-        if self.emotion_recognition or self.biometric_categorisation:
+        if (self.emotion_recognition or self.biometric_categorisation) and not biometric_exception:
             selected.extend(("emotion_recognition", "biometric_categorisation"))
-        if self.public_interest_text:
+        if self.public_interest_text and not authorised_use:
             selected.append("public_interest_text")
         return tuple(selected)
 

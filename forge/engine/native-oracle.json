@@ -3717,7 +3717,7 @@
       "id": "water-network-safety",
       "result": {
         "article_6_3": {
-          "blocked_by": "annex_i",
+          "blocked_by": null,
           "caveat": "Article 6(3) is a narrow exception for Annex III systems. Only the provider can rely on it: it must assess the system, document that assessment before placing it on the market or putting it into service (Article 6(4)) and register the system in the EU database (Article 49(2)). A market surveillance authority can review the classification (Article 80). This is a hypothetical check, not a finding that the exception applies. Legal information, not legal advice.",
           "if_used": [
             {
@@ -3731,12 +3731,72 @@
               "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#art_49.par_2"
             }
           ],
-          "open": false,
+          "open": true,
           "role": "provider",
-          "tasks": [],
+          "tasks": [
+            {
+              "article": "Article 6(3)(a)",
+              "change": {
+                "exception_no_material_influence": true,
+                "exception_no_significant_risk": true,
+                "exception_task_codes": [
+                  "narrow_procedural"
+                ],
+                "human_final_decision": true,
+                "profiles_natural_persons": false
+              },
+              "code": "narrow_procedural",
+              "summary": "Perform a narrow procedural task.",
+              "title": "Narrow procedural task"
+            },
+            {
+              "article": "Article 6(3)(b)",
+              "change": {
+                "exception_no_material_influence": true,
+                "exception_no_significant_risk": true,
+                "exception_task_codes": [
+                  "improve_human_work"
+                ],
+                "human_final_decision": true,
+                "profiles_natural_persons": false
+              },
+              "code": "improve_human_work",
+              "summary": "Improve the result of a previously completed human activity.",
+              "title": "Improve the result of a completed human activity"
+            },
+            {
+              "article": "Article 6(3)(c)",
+              "change": {
+                "exception_no_material_influence": true,
+                "exception_no_significant_risk": true,
+                "exception_task_codes": [
+                  "pattern_detection"
+                ],
+                "human_final_decision": true,
+                "profiles_natural_persons": false
+              },
+              "code": "pattern_detection",
+              "summary": "Detect decision-making patterns or deviations from prior patterns, without replacing or influencing a completed human assessment unless there is proper human review.",
+              "title": "Detect patterns or deviations"
+            },
+            {
+              "article": "Article 6(3)(d)",
+              "change": {
+                "exception_no_material_influence": true,
+                "exception_no_significant_risk": true,
+                "exception_task_codes": [
+                  "preparatory"
+                ],
+                "human_final_decision": true,
+                "profiles_natural_persons": false
+              },
+              "code": "preparatory",
+              "summary": "Perform a preparatory task to an assessment relevant for an Annex III use case.",
+              "title": "Preparatory task"
+            }
+          ],
           "test": "3. By derogation from paragraph 2, an AI system referred to in Annex III shall not be considered to be high-risk where it does not pose a significant risk of harm to the health, safety or fundamental rights of natural persons, including by not materially influencing the outcome of decision making.",
-          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#art_6.par_3",
-          "why_closed": "The system is also high-risk as an Annex I product (Article 6(1)). Article 6(3) only covers the Annex III route, so the product route still applies."
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#art_6.par_3"
         },
         "candidate_uses": [],
         "citations": [
@@ -3745,16 +3805,8 @@
             "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
           },
           {
-            "article": "Article 6(1), (1a)-(1c); Annex I",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_6"
-          },
-          {
             "article": "Article 6(1), point a",
             "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_6"
-          },
-          {
-            "article": "Original Article 113(3)(c): Article 6(1) and corresponding obligations applied from 2 August 2027",
-            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_113"
           },
           {
             "article": "Annex III",
@@ -3767,6 +3819,14 @@
           {
             "article": "Articles 6(2), 113; Annex III",
             "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_6"
+          },
+          {
+            "article": "Article 3, point 14",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+          },
+          {
+            "article": "Article 3(3)",
+            "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
           },
           {
             "article": "Article 4(1)",
@@ -3949,10 +4009,10 @@
           "days": 352,
           "duty_count": 18
         },
-        "omnibus_changes": 2,
+        "omnibus_changes": 1,
         "provenance": {
           "as_of": "2026-12-15",
-          "cypher_queries": 24,
+          "cypher_queries": 17,
           "graph_version": "2026-12-10-official-act-text-v24",
           "store_sha256": "340e8b810bb9ffc495ce03fa4710493a6f94c88d4380e06cf99ec50d9b9f0429",
           "total_claims": 20,
@@ -3972,10 +4032,6 @@
           "title": "Our AI is a safety component that controls valves and pressure in a city's drink",
           "understood": [
             {
-              "fact": "annex i product",
-              "phrase": "safety component"
-            },
-            {
               "fact": "Annex III 2",
               "phrase": "water supply"
             },
@@ -3989,13 +4045,13 @@
           "label": "HIGH-RISK",
           "legal_basis": [
             "Article 3(14); Article 6(1)",
-            "Article 6(1), (1a)-(1c); Annex I",
             "Article 6(1), point a",
-            "Original Article 113(3)(c): Article 6(1) and corresponding obligations applied from 2 August 2027",
             "Annex III",
             "Annex III, point 2",
             "Articles 6(2), 113; Annex III",
-            "Article 1(5) and Article 4, Regulation (EU) 2026/1744"
+            "Article 1(5) and Article 4, Regulation (EU) 2026/1744",
+            "Article 3, point 14",
+            "Article 3(3)"
           ],
           "plain_label": "Potential high-risk AI system — Article 6(2) and Annex III",
           "triggers": [
@@ -4003,15 +4059,10 @@
               "phrase": "water supply",
               "provision": "Annex III point 2",
               "quote": "city's drinking water supply network"
-            },
-            {
-              "phrase": "safety component",
-              "provision": "Article 6(1) and Annex I",
-              "quote": "is a safety component that controls"
             }
           ],
           "verified": true,
-          "why": "You indicated that the AI is, or is a safety component of, a product covered by Annex I that needs a third-party conformity assessment (Article 6(1))."
+          "why": "The confirmed use is listed as high-risk in Annex III (Article 6(2))."
         },
         "web_app_url": null
       }

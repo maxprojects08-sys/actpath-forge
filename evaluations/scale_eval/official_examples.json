@@ -26,7 +26,7 @@
    439
   ],
   "intake": [
-   256,
+   257,
    439
   ],
   "confirmed_clean": [
@@ -34,7 +34,7 @@
    392
   ],
   "intake_clean": [
-   237,
+   238,
    392
   ],
   "confirmed_point": [
@@ -52,7 +52,7 @@
      20
     ],
     "intake": [
-     9,
+     10,
      20
     ]
    },
@@ -94,7 +94,7 @@
      216
     ],
     "intake": [
-     122,
+     123,
      216
     ]
    },
@@ -121,11 +121,11 @@
   },
   "prudence": {
    "answered_correct": 111,
-   "answered_wrong": 122,
-   "asked": 206,
-   "asked_forced_correct": 145,
+   "answered_wrong": 120,
+   "asked": 208,
+   "asked_forced_correct": 146,
    "asked_by_question": {
-    "area": 205,
+    "area": 207,
     "human": 1
    },
    "role_also_asked": 427
@@ -139,7 +139,7 @@
     10
    ],
    "intake": [
-    6,
+    7,
     10
    ],
    "confirmed_clean": [
@@ -147,7 +147,7 @@
     9
    ],
    "intake_clean": [
-    5,
+    6,
     9
    ],
    "confirmed_point": [
@@ -165,7 +165,7 @@
       8
      ],
      "intake": [
-      5,
+      6,
       8
      ]
     },
@@ -197,7 +197,7 @@
       4
      ],
      "intake": [
-      2,
+      3,
       4
      ]
     },
@@ -224,11 +224,11 @@
    },
    "prudence": {
     "answered_correct": 4,
-    "answered_wrong": 3,
-    "asked": 3,
-    "asked_forced_correct": 2,
+    "answered_wrong": 2,
+    "asked": 4,
+    "asked_forced_correct": 3,
     "asked_by_question": {
-     "area": 3
+     "area": 4
     },
     "role_also_asked": 10
    }
@@ -315,11 +315,11 @@
    },
    "prudence": {
     "answered_correct": 12,
-    "answered_wrong": 12,
-    "asked": 17,
+    "answered_wrong": 11,
+    "asked": 18,
     "asked_forced_correct": 14,
     "asked_by_question": {
-     "area": 17
+     "area": 18
     },
     "role_also_asked": 40
    }
@@ -660,16 +660,14 @@
    "confirmed_categories": [
     "Minimum-risk screening baseline — no higher-risk trigger selected"
    ],
-   "intake_verdict": "HIGH-RISK",
-   "intake_match": false,
+   "intake_verdict": "MINIMAL",
+   "intake_match": true,
    "intake_point_match": null,
-   "intake_points": [
-    "8(b)"
-   ],
+   "intake_points": [],
    "intake_practices": [],
    "intake_annex_i": false,
    "intake_prohibitions": [],
-   "asked": "",
+   "asked": "area",
    "role_asked": true,
    "set": "commission_examples",
    "paragraph": "Annex III, points 8(b) practical examples"
@@ -882,7 +880,6 @@
    "intake_match": false,
    "intake_point_match": false,
    "intake_points": [
-    "4(b)",
     "5(c)"
    ],
    "intake_practices": [],
@@ -989,16 +986,14 @@
    "confirmed_categories": [
     "Potentially prohibited practice — Article 5"
    ],
-   "intake_verdict": "HIGH-RISK",
+   "intake_verdict": "MINIMAL",
    "intake_match": false,
    "intake_point_match": false,
-   "intake_points": [
-    "6(d)"
-   ],
+   "intake_points": [],
    "intake_practices": [],
    "intake_annex_i": false,
    "intake_prohibitions": [],
-   "asked": "",
+   "asked": "area",
    "role_asked": false,
    "set": "commission_extra",
    "paragraph": "202"
@@ -1075,8 +1070,7 @@
    "intake_match": false,
    "intake_point_match": null,
    "intake_points": [
-    "5(a)",
-    "6(d)"
+    "5(a)"
    ],
    "intake_practices": [
     "predictive_crime_risk"
