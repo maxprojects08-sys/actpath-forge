@@ -220,11 +220,13 @@ uiResolver.define('issueState', async ({ context }) => {
 });
 
 uiResolver.define('classifyIssue', async ({ payload, context }) => {
+  let textTruncated = false;
   try {
     const key = context?.extension?.issue?.key;
     if (!key) throw new ActPathError('Open a work item to check it.', 400);
     const issue = await readIssue(key);
     refusePlanItem(issue);
+    textTruncated = issue.textTruncated;
     if (!String(issue.body ?? '').trim()) screenForPanel('work item', issue.body, issue.text, payload);
     // Linked work, comments and pages often say what the work item alone does not (who the AI decides about), so
     // the headline verdict uses the Teamwork Graph context whenever it can be read.
@@ -232,8 +234,8 @@ uiResolver.define('classifyIssue', async ({ payload, context }) => {
     const notices = screenForPanel('work item', issue.body, description, payload);
     const request = buildRequest({ ...userInputs(payload), description });
     const graph = graphForPanel(graphContext, graphSnapshot);
-    return { ok: true, issueKey: key, request, notices, graph, result: await classify(request, { fresh: payload?.fresh === true }) };
-  } catch (error) { return panelFailure(error); }
+    return { ok: true, issueKey: key, request, notices, graph, textTruncated, result: await classify(request, { fresh: payload?.fresh === true }) };
+  } catch (error) { return { ...panelFailure(error), textTruncated }; }
 });
 
 uiResolver.define('saveIssue', async ({ payload, context }) => {
