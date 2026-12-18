@@ -7,7 +7,7 @@ what data is read, sent and stored. Current as of 14 December 2026.
 
 ## Reporting a vulnerability
 
-Email peulapeulapeula@gmail.com with the steps to reproduce. Please do not open a public issue. We answer within two
+Email peulapeulapeula@gmail.com with the steps to reproduce. Please do not open a public issue. We aim to answer within two
 working days and fix confirmed issues before disclosing them.
 
 ## Design
@@ -17,13 +17,14 @@ working days and fix confirmed issues before disclosing them.
 - **Acts as the user.** Every Jira, Confluence and Teamwork Graph read and write that a person starts uses `asUser()`,
   so the app can only see and change what the person using it can. Three paths run `asApp()`, because no person is present or the viewer may not be able to read the saved result: (1) the Confluence byline title reads the saved label of the page the viewer has open; (2) the edit triggers (`avi:jira:updated:issue`, `avi:confluence:updated:page`, with `ignoreSelf`) act only on a work item or page that already carries a saved ActPath result: they read its new text, re-check it with the backend and update only ActPath's own saved property (stale flag, re-check result, review state), plus a decision-log entry in Forge storage; (3) the Jira workflow validator reads the saved result and review of the work item being transitioned. None of them writes anything else.
 - **One external host.** The only egress is `https://actpath-forge-api.vercel.app` (declared in `manifest.yml`). The app
-  sends the text being classified and the person's answers, nothing else (no names, ids, keys, site URL or tokens).
-- **No secrets.** The app holds no API keys, and the backend endpoint it calls needs none and calls no third party. An
-  optional shared key (Forge encrypted variable `ACTPATH_API_KEY`, checked by the backend) is built but switched off, so
-  anyone can test the stateless endpoint; it can be switched on without a code change (`forge/RUNBOOK.md`).
+  sends the system text, optional context, answers and evaluation date. It does not forward Atlassian credentials.
+  Personal information in ordinary text may be included. See [Privacy](PRIVACY.md).
+- **Optional credentials.** When configured, Forge sends `ACTPATH_API_KEY` to the classifier, which checks
+  `ACTPATH_FORGE_KEYS`. Without configured backend keys the endpoint requires no shared key. The optional
+  export signing key is separate. Neither setting can be inferred for a live deployment from this repository.
 - **One web trigger.** `actpath-evidence-download` serves the CSV a person has just exported from the AI Act register. It
-  answers only for the random 192-bit token that export created, the file expires after 10 minutes, and it takes no
-  other input.
+  uses a random 192-bit token. CSV links expire after 10 minutes. The same trigger serves the optional audit
+  binder download when enabled.
 - **The panel cannot be pointed elsewhere.** UI resolvers take the work item key or page id from the Forge
   extension context, not from the browser payload, and keep only the person's answers from the payload
   (`userInputs`). Publishing to Teamwork Graph re-reads and re-classifies the work item on the server; it never
@@ -50,8 +51,8 @@ There are no admin, user-management or account scopes, and no `manage:*` scopes.
 - **Publishing is restricted.** Only a project admin (`ADMINISTER_PROJECTS` checked with Jira `mypermissions`) can
   publish or withdraw a finding, a work item under an issue security level is never published, and a finding never
   contains the work item's description, comments or graph context.
-- **Input limits.** Description at most 10,000 characters, title 255, at most 10 Annex III points and 40 answers,
-  both in the app (`buildRequest`) and in the backend (Pydantic models with `extra = "forbid"`). Teamwork Graph
+- **Input limits.** The app and backend cap the description at 10,000 characters and title at 255. The backend
+  also limits requests to 10 Annex III points and 40 answers (Pydantic, `extra="forbid"`). Teamwork Graph
   context is capped at 6,000 characters, 6 items per source and 4 seconds per query (one retry on a timeout or 5xx, 8 seconds in total).
 - **Strict validation.** Role must be `provider` or `deployer`; risk labels used in JQL and CQL come from a fixed
   list, so search strings cannot be injected. Paths to Atlassian APIs are built with Forge's `route` template,
@@ -84,8 +85,8 @@ There are no admin, user-management or account scopes, and no `manage:*` scopes.
 
 ## Known limits
 
-- The backend endpoint is public and unauthenticated, as it holds no data and needs no key. Request bodies are capped
-  at 64 KB and each client address has a per-instance rate limit (240 requests a minute, 429 with `Retry-After`).
+- By default the backend accepts requests without a key. The default request cap is 64 KiB and the per-instance
+  rate limit is 240 requests a minute per client (429 with `Retry-After`). These defaults are configurable.
 - The app is not "Runs on Atlassian" eligible, because it calls an external host.
 - Teamwork Graph and Rovo MCP are in Preview at Atlassian; their behaviour may change.
 

@@ -21,21 +21,21 @@ Built for Atlassian Codegeist 2026 (Apps for Business Teams).
 | `trigger` | `actpath-issue-edited`, `actpath-page-edited` | Marks a saved result "Edited since" when its text changes, and re-checks it |
 | `confluence:contentProperty` | `actpath-page-property` | Saved page results searchable with CQL: `actpathRisk`, `actpathRole`, `actpathNextDeadline` |
 | `rovo:agent` | `actpath-agent` | "ActPath EU AI Act" agent, prompt in `prompts/agent.md` |
-| `action` (x9) | see below | Shared by the agent and MCP |
-| `rovo:mcp` | `actpath-mcp` | The nine actions as MCP tools; skill in `skills/actpath-eu-ai-act/SKILL.md` |
+| `action` (x10) | see below | Shared by the agent and MCP |
+| `rovo:mcp` | `actpath-mcp` | The same 10 declared actions as MCP tools; skill in `skills/actpath-eu-ai-act/SKILL.md` |
 | `graph:connector` | `actpath-findings` | Publishes findings to Teamwork Graph as `atlassian:document` |
 
 Actions: `classify-ai-system`, `classify-jira-issue`, `classify-confluence-page`,
 `classify-jira-issue-with-context`, `compare-what-if`, `export-obligations-checklist`, `save-classification-to-issue`,
-`list-classified-issues`, `publish-finding-to-graph`.
+`create-compliance-plan`, `list-classified-issues`, `publish-finding-to-graph`.
 
 ## Codegeist 2026 prize requirements
 
 | Prize | Requirement (Codegeist 2026 rules) | Where this app meets it |
 | --- | --- | --- |
 | Apps for Business Teams | A Forge app with a manifest and at least one Forge module, built in the submission period, that installs from the install link | `manifest.yml`: Jira, Confluence, Rovo and Teamwork Graph modules; `forge install` from the install link |
-| Best Rovo Agent | Uses the `rovo:agent` (or `rovo:agentConnector`) module | `rovo:agent` `actpath-agent` with 9 actions, prompt `prompts/agent.md`, 45-conversation eval in `eval/conversations.json` |
-| Best App with Atlassian MCP | Exposes tools through the Atlassian MCP server with the `rovo:mcp` module | `rovo:mcp` `actpath-mcp` with the same 9 tools; `scripts/mcp-demo.mjs` calls them from an MCP client |
+| Best Rovo Agent | Uses the `rovo:agent` (or `rovo:agentConnector`) module | `rovo:agent` `actpath-agent` with 10 declared actions, prompt `prompts/agent.md`, 45-conversation eval in `eval/conversations.json` |
+| Best App with Atlassian MCP | Exposes tools through the Atlassian MCP server with the `rovo:mcp` module | `rovo:mcp` `actpath-mcp` with the same 10 declared tools; `scripts/mcp-demo.mjs` calls them from an MCP client |
 | Best Teamwork Graph Integration | Connects data into the Teamwork Graph and/or consumes data from the Teamwork Graph API | Both: `classify-jira-issue-with-context` reads epics, links, comments, goals, pull requests and pages; `graph:connector` `actpath-findings` publishes findings as `atlassian:document` ([TEAMWORK_GRAPH.md](TEAMWORK_GRAPH.md)) |
 
 ## How it works

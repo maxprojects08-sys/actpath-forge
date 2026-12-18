@@ -1,6 +1,6 @@
 // Read Jira work items and write ActPath results back to them.
 import api, { route } from '@forge/api';
-import { adfToText, describe } from './text.js';
+import { adfToText, describeWithLimit } from './text.js';
 import { ActPathError, commentAdf, issueProperty, labelFor } from './actpath.js';
 import { textHash, textKey } from './integrity.js';
 import { REVIEW_PROPERTY, reviewIndex, reviewStatus } from './review.js';
@@ -51,7 +51,7 @@ export async function readIssue(issueKey, request = asUserJira) {
     isSubtask: issue.fields?.issuetype?.subtask === true,
     parentKey: issue.fields?.parent?.key ?? null,
     reporterId: issue.fields?.reporter?.accountId ?? null,
-    text: describe(summary, body),
+    ...describeWithLimit(summary, body),
   };
 }
 

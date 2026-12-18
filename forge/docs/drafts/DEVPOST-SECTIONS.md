@@ -9,14 +9,14 @@
 | The text being checked, including linked context when used, plus confirmed role, Annex III points, answers and an optional evaluation date | The classification API runs on Vercel in Frankfurt (`fra1`). It does not store request bodies. [Privacy](../PRIVACY.md) · [Request builder](../../src/actpath.js) · [Hosting configuration](../../../vercel.json) |
 | Saved results, labels and review state | Jira issue properties or Confluence page properties. The user chooses when to save. [Privacy](../PRIVACY.md) |
 | Recent classifications, decision logs and short-lived exports | Forge app storage. [Security](../SECURITY.md) |
-| Atlassian credentials, account IDs and site URLs | Stay inside Atlassian for the classification call. [Privacy](../PRIVACY.md) |
+| Atlassian credentials and identity fields | The classifier does not receive Atlassian credentials or separate account ID and site URL fields. Ordinary text may contain identifiers. [Privacy](../PRIVACY.md) |
 
 The external classification API makes ActPath ineligible for Runs on Atlassian. [Security](../SECURITY.md)
 
 ## The law and the workflow gate
 
-Admins can switch the Jira gate and the independent-reviewer requirement on or off. When the gate is active, a
-high-risk or prohibited work item needs a current review before that workflow transition can proceed.
+Admins choose which transitions and risk levels require a review. By default, the gate requires a current
+independent review for high-risk and prohibited work items, plus a compliance plan for high-risk items.
 [Review gate](../REVIEW_GATE.md) · [Settings panel](../../src/frontend/settings.jsx)
 
 The role you confirm affects which legal duties apply to your situation. Classification follows the rule

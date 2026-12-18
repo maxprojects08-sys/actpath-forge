@@ -16,15 +16,18 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 import scripts.build_graph as build_graph  # noqa: E402
 
-statements: list[str] = []
-
 
 class _Recorder:
     autocommit = True
 
+    def __init__(self):
+        self.statements: list[str] = []
+
     def execute(self, query: str, *_args, **_kwargs) -> None:
-        statements.append(query.replace("MATCH (source {id:", "MATCH (source:LegalNode {id:")
-                          .replace("(target {id:", "(target:LegalNode {id:"))
+        self.statements.append(
+            query.replace("MATCH (source {id:", "MATCH (source:LegalNode {id:")
+            .replace("(target {id:", "(target:LegalNode {id:")
+        )
 
     def commit(self) -> None:
         pass
@@ -36,14 +39,26 @@ class _Recorder:
         pass
 
 
-class _FakeRelate:
-    @staticmethod
-    def connect(*_args, **_kwargs):
-        return _Recorder()
+def export_statements() -> list[str]:
+    """Capture the real builder's DDL without writing a database."""
+    recorder = _Recorder()
+
+    class _FakeRelate:
+        @staticmethod
+        def connect(*_args, **_kwargs):
+            return recorder
+
+    original = build_graph.relate
+    try:
+        build_graph.relate = _FakeRelate
+        with TemporaryDirectory(prefix="actpath-export-") as directory:
+            build_graph.create_database(build_graph.DEFAULT_SOURCE, Path(directory) / "spike.rl")
+        return recorder.statements
+    finally:
+        build_graph.relate = original
 
 
-build_graph.relate = _FakeRelate
-with TemporaryDirectory(prefix="actpath-export-") as directory:
-    build_graph.create_database(build_graph.DEFAULT_SOURCE, Path(directory) / "spike.rl")
-Path(sys.argv[1]).write_text(json.dumps(statements), encoding="utf-8")
-print(f"{len(statements)} statements")
+if __name__ == "__main__":
+    statements = export_statements()
+    Path(sys.argv[1]).write_text(json.dumps(statements), encoding="utf-8")
+    print(f"{len(statements)} statements")
