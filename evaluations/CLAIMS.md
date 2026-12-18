@@ -61,7 +61,7 @@ the total. A new measurement never replaces the sealed reports.
 | Holdout descriptions understood on first pass: 172/200. | Historical | [intake_understanding.md](../evaluations/intake_understanding.md) |
 | The two sealed sets recorded zero harmless cases read as prohibited. | Historical | [intake_understanding.md](../evaluations/intake_understanding.md) |
 | 89/89 legal audit cases, checked against expected labels, points and duties. | Historical | [legal-audit.json](../forge/eval/legal-audit.json) · [test_forge_legal_audit.py](../tests/test_forge_legal_audit.py) |
-| 45/45 action conversations. The JSON defines cases; the loopback tests establish the result. | Historical | [conversations.json](../forge/eval/conversations.json) · [eval.live.test.js](../forge/test/rovo/eval.live.test.js) |
+| 60/60 action conversations (15 added by T59; local loopback run 18 December 2026). The JSON defines cases; the loopback tests establish the result. | Historical | [conversations.json](../forge/eval/conversations.json) · [eval.live.test.js](../forge/test/rovo/eval.live.test.js) |
 | 25 adversarial examples tested against the classifier. | Historical | [attacks.json](../forge/eval/attacks.json) · [test_forge_attacks.py](../tests/test_forge_attacks.py) |
 | An injected approval does not let a Rovo action or MCP tool write a human review. | Match | [agent-cannot-review.test.js](../forge/test/agent-cannot-review.test.js) |
 | 3,909 passes at `b8caf2b` on 16 Dec 2026, not a running count of main. | Historical | [TEST_COUNT.md](../evaluations/TEST_COUNT.md) · [test-all.sh](../scripts/test-all.sh) |
@@ -127,7 +127,7 @@ the total. A new measurement never replaces the sealed reports.
 | Publishing rechecks permissions and excludes secured work items. | Match | [twg-findings.test.js](../forge/test/twg-findings.test.js) |
 | 25 attacks exercise the same action surfaces. | Historical | [attacks.json](../forge/eval/attacks.json) · [attacks.live.test.js](../forge/test/rovo/attacks.live.test.js) |
 | 89 legal cases. | Historical | [legal-audit.json](../forge/eval/legal-audit.json) · [test_forge_legal_audit.py](../tests/test_forge_legal_audit.py) |
-| 45 scripted conversations. | Historical | [conversations.json](../forge/eval/conversations.json) · [eval.live.test.js](../forge/test/rovo/eval.live.test.js) |
+| 60 scripted conversations. | Historical | [conversations.json](../forge/eval/conversations.json) · [eval.live.test.js](../forge/test/rovo/eval.live.test.js) |
 | English-first intake and a prompt to translate are not a multilingual accuracy guarantee. | Match | [screening.test.js](../forge/test/screening.test.js) · [agent.md](../forge/prompts/agent.md) |
 
 ## [forge/docs/ARCHITECTURE.md](../forge/docs/ARCHITECTURE.md)
@@ -154,7 +154,7 @@ the total. A new measurement never replaces the sealed reports.
 | Claim on the page | Status | Evidence or check |
 | --- | --- | --- |
 | One Rovo agent exposes ten actions; the same ten are shared with MCP. | Match | [manifest.yml](../forge/manifest.yml) · [docs-claims.test.js](../forge/test/docs-claims.test.js) |
-| The conversation set comprises 45 cases, not 45 users. | Historical | [conversations.json](../forge/eval/conversations.json) · [eval.live.test.js](../forge/test/rovo/eval.live.test.js) |
+| The conversation set comprises 60 cases, not 60 users. | Historical | [conversations.json](../forge/eval/conversations.json) · [eval.live.test.js](../forge/test/rovo/eval.live.test.js) |
 | 25/25 classifier attacks leave checked outputs unchanged in the reported run. | Historical | [attacks.json](../forge/eval/attacks.json) · [test_forge_attacks.py](../tests/test_forge_attacks.py) |
 | 25/25 corresponding resolver and action attacks are a separate route through the same examples. | Historical | [attacks.json](../forge/eval/attacks.json) · [attacks.live.test.js](../forge/test/rovo/attacks.live.test.js) |
 | The padding attack uses a generated payload; the fixture describes the 5,600-character case. | Match | [attacks.json](../forge/eval/attacks.json) |
