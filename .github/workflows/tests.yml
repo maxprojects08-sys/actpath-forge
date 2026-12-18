@@ -83,3 +83,43 @@ jobs:
           (cd .. && python -m uvicorn api.index:app --port 8765 > /tmp/actpath-api.log 2>&1 &)
           for i in $(seq 1 30); do curl -sf localhost:8765/api/health > /dev/null && break; sleep 1; done
           ACTPATH_LIVE_URL=http://localhost:8765 node --test --experimental-test-module-mocks test/rovo/whatif.live.test.js test/rovo/eval.live.test.js test/rovo/attacks.live.test.js
+
+  forge-local-engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-api.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: forge/package-lock.json
+      - run: python -m pip install -r requirements.txt -r requirements-api.txt
+      - run: npm ci --no-audit --no-fund
+        working-directory: forge
+      # The builder checks each restored wheel's SHA-256 before reusing it.
+      # The extra multipart wheel is pinned in the builder, not Pyodide's lock.
+      - uses: actions/cache@v4
+        with:
+          path: forge/engine/build/pyodide/*.whl
+          key: pyodide-wheels-${{ hashFiles('forge/package-lock.json', 'forge/node_modules/pyodide/pyodide-lock.json', 'forge/scripts/build-engine.mjs') }}
+      - name: Build the local engine
+        working-directory: forge
+        run: node scripts/build-engine.mjs
+      - name: Check offline native fixtures without skips
+        shell: bash
+        run: |
+          test -s forge/engine/build/bundle.json
+          node --test --test-reporter=tap forge/test/engine-local.test.js | tee "$RUNNER_TEMP/engine-local.tap"
+          grep -Fxq '# skipped 0' "$RUNNER_TEMP/engine-local.tap"
+      - name: Compare native and local responses (up to 300 cases per corpus)
+        run: |
+          python scripts/forge_local_parity.py --limit 300 --jobs 2 \
+            --checkpoint "$RUNNER_TEMP/parity.jsonl" --output "$RUNNER_TEMP/parity"
