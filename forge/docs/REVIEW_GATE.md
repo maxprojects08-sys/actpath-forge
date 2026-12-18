@@ -1,7 +1,7 @@
 # Human review and the EU AI Act workflow gate
 
-A saved ActPath result is a screening. For HIGH-RISK and PROHIBITED results, ActPath adds the control that turns it
-into a process: a person reviews the result, and Jira will not let the work item move on until they have.
+A saved ActPath result is a screening. On transitions with the validator enabled, the default policy requires
+a human review for HIGH-RISK and PROHIBITED results. A HIGH-RISK result also needs a compliance plan by default.
 
 ## Review (issue panel)
 
@@ -16,17 +16,21 @@ into a process: a person reviews the result, and Jira will not let the work item
 
 - A Jira admin adds it to a transition (for example into Done): Project settings > Workflows > Edit > transition >
   Validate details > EU AI Act review (ActPath).
-- Work items without a saved result, or with any verdict other than HIGH-RISK and PROHIBITED, always pass.
-- HIGH-RISK and PROHIBITED items pass only with a current, independent review. Otherwise Jira shows why, naming the
-  verdict and the articles (Article 5; Articles 14 and 26).
-- A read failure lets the transition through and is logged, so a Jira hiccup never locks a whole site.
+- An item without a saved verdict passes. A site admin can set review and plan requirements separately for
+  PROHIBITED, HIGH-RISK, TRANSPARENCY and MINIMAL. A two-reviewer policy always requires independent reviewers.
+- Where a plan is required, create it first. Open duties due on or before the evaluation date plus 90 days block
+  the transition unless waived with both the `actpath-waived` label and a comment starting with `Waiver reason:`
+  followed by a reason. The gate uses the Jira due date, falling back to the date in the duty description.
+- If Jira cannot read the saved result, the validator logs the error and lets the transition through. A failed
+  plan check blocks the transition. A review read error also blocks it when two reviews or a plan are required.
 
 ## Settings (Jira settings > Apps > ActPath settings)
 
 | Setting | Default | Effect |
 |---|---|---|
 | Workflow gate | On | Off: the validator always passes. |
-| Independent reviewer | On | Off: the reporter or saver may review (shown as "Self-review" on the panel). |
+| Independent reviewer | On | Off: the reporter or saver may review under a single-reviewer policy. |
+| Compliance plan | On for HIGH-RISK | A per-level policy can override this default. |
 
 Settings live in Forge app storage (`actpath-settings`) and can only be changed from the admin page.
 

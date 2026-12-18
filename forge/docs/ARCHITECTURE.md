@@ -10,7 +10,7 @@ One page for reviewers. It covers what runs where, what leaves Atlassian and wha
                                                                     |
  Jira issue panel ─┐                                                |
  Confluence byline ┼─ UI Kit ── invoke ──> Forge functions (Node) ──┼── POST /api/forge/classify ──> FastAPI
- AI Act register ──┘                        │  asUser() reads       |   text + answers, no names     │
+ AI Act register ──┘                        │  asUser() reads       |   text + answers               │
  Rovo agent / MCP ── Forge actions ────────>│  Jira, Confluence,    |   (max 10,000 chars)           ▼
                                             │  Teamwork Graph       |                     rule-based matcher +
                                             │                       |                     legal graph (read-only,
@@ -28,8 +28,8 @@ One page for reviewers. It covers what runs where, what leaves Atlassian and wha
   in Jira and Confluence. They only call the app's own resolvers. No external scripts and no external frontend
   calls.
 - **Functions.** Node.js 24 Forge functions. They read the work item or page as the current user (`asUser()`),
-  call the backend, and write results only when someone clicks Save or Publish or asks the agent to.
-- **Rovo agent and MCP tools.** Nine Forge actions shared by the `rovo:agent` and `rovo:mcp` modules. The agent's
+  call the backend and save or publish on request. Edit triggers also re-check previously saved items.
+- **Rovo agent and MCP tools.** Ten Forge actions shared by the `rovo:agent` and `rovo:mcp` modules. The agent's
   language model is Atlassian's Rovo. ActPath sends it only the action results, which come from the legal graph.
 - **Teamwork Graph.** The app reads context around one work item as the user: parent, links, comments from the
   last 90 days, goals, pull requests, and linked pages through a persisted query owned by the app. With the
@@ -45,8 +45,9 @@ One page for reviewers. It covers what runs where, what leaves Atlassian and wha
   marked `inScopeEUD`. Nothing else is called.
 - **What is sent.** The text being checked: work item summary and description, or page title and body, plus up to
   6,000 characters of Teamwork Graph context when the user asks for it. That is capped at 10,000 characters in
-  total. It also includes the user's answers to follow-up questions (role, Annex III points, yes/no facts). It
-  never includes names, account ids, emails, the site URL or work item keys, and mentions are replaced first.
+  total. The request can include answers, the role, Annex III points and an evaluation date. There are no
+  dedicated fields for names, account ids, emails, the site URL or work item keys. Jira mentions are replaced,
+  but names and identifiers written in ordinary text can still be sent.
 - **Where it runs.** A FastAPI function on Vercel, pinned to region `fra1` (Frankfurt, EU), both in `vercel.json`
   and in the response header checked by `forge/scripts/healthcheck.mjs`.
 - **What it does.** A rule-based matcher turns the text into facts. The engine then answers from a read-only legal
