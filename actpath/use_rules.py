@@ -87,7 +87,8 @@ CONCEPTS: dict[str, str] = {
     "layoff": r"\b(laid off|layoffs?|made redundant|redundanc\w*|who (?:gets|to|should be|will be) (?:fired|sacked|laid off|let go|promoted|dismissed)|sack(?:s|ed|ing)? (?:staff|people|employees|workers))\b",
     # Annex III 4(b) includes terms of work and allocation based on personal behaviour or characteristics.
     "people_at_work": r"\b(?:employees?|workers?|contractors?|staff|couriers?|drivers?|workforce)\b",
-    "terms_decision": r"\b(?:propos\w*|determines?|sets?|recommends?|decid\w*)\b(?:\W+\w+){0,7}\W+(?:pay (?:bands?|grades?)|compensation|employment terms|contract renewals?)\b",
+    "terms_decision": r"\b(?:propos\w*|determines?|sets?|recommends?|decid\w*)\b(?:\W+\w+){0,7}\W+(?:pay (?:bands?|grades?)|employment terms|contract renewals?|(?:salary|wage) (?:levels?|bands?|increases?)"
+                      r"|(?:employee|staff|worker|workers'|employees') compensation|compensation (?:of|for) (?:\w+ )?(?:employees?|workers?|staff|contractors?))\b",
     "task_allocation": r"\b(?:allocat\w*|assign\w*|distribut\w*)\b(?:\W+\w+){0,5}\W+(?:tasks?|assignments?|jobs?|work orders?)\b",
     "individual_work_criteria": r"\b(?:personal (?:traits?|characteristics?)|past performance|individual (?:behavio[u]?r|performance)|behavio[u]?ral scores?)\b",
     "self_declared": r"\b(availability they enter|they enter themselves|their own availability|self-reported)\b",
