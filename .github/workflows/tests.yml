@@ -83,3 +83,55 @@ jobs:
           (cd .. && python -m uvicorn api.index:app --port 8765 > /tmp/actpath-api.log 2>&1 &)
           for i in $(seq 1 30); do curl -sf localhost:8765/api/health > /dev/null && break; sleep 1; done
           ACTPATH_LIVE_URL=http://localhost:8765 node --test --experimental-test-module-mocks test/rovo/whatif.live.test.js test/rovo/eval.live.test.js test/rovo/attacks.live.test.js
+
+  forge-local-engine:
+    # Runs on Atlassian twin: the same Python classifier inside Pyodide + Relate WASM
+    # (forge/docs/RUNS-ON-ATLASSIAN.md). Build-time downloads only; tests run offline.
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ACTPATH_RATE_PER_MINUTE: "0"
+      ACTPATH_WHEEL_CACHE: ${{ github.workspace }}/.cache/pyodide-wheels
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: forge/package-lock.json
+      - name: Cache Pyodide wheels
+        uses: actions/cache@v4
+        with:
+          path: .cache/pyodide-wheels
+          key: pyodide-wheels-${{ hashFiles('forge/package-lock.json', 'forge/scripts/build-engine.mjs') }}
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements.txt -r requirements-api.txt
+          (cd forge && npm ci --no-audit --no-fund)
+      - name: Build the local engine
+        run: |
+          PYTHON=python node forge/scripts/build-engine.mjs
+          mkdir -p "$ACTPATH_WHEEL_CACHE"
+          cp forge/engine/build/pyodide/*.whl "$ACTPATH_WHEEL_CACHE"/
+      - name: Local engine vs native oracle (must not skip)
+        working-directory: forge
+        run: |
+          set -o pipefail
+          node --test --experimental-test-module-mocks --test-reporter=tap test/engine-local.test.js | tee /tmp/engine-local.tap
+          grep -q '^# skipped 0$' /tmp/engine-local.tap || { echo "::error::engine-local test skipped"; exit 1; }
+          grep -q '^# pass [1-9]' /tmp/engine-local.tap
+      - name: Native vs local parity (subset, --limit 300 per corpus)
+        run: python scripts/forge_local_parity.py --limit 300 --checkpoint "$RUNNER_TEMP/parity.jsonl" --output "$RUNNER_TEMP/forge_local_parity"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-local-parity
+          path: ${{ runner.temp }}/forge_local_parity.*
+          if-no-files-found: ignore
