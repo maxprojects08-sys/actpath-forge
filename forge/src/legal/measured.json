@@ -15,8 +15,8 @@
       "tests/intake_blind_120.json": "5f41d97e15339a1dd8137b46e1e3f18e34e501194cfa903dee1f265a83abcc21",
       "forge/eval/legal-audit.json": "f008646936279e57a7dae0e88a8d19bc421643d517c4373b57b6a569af5072d2",
       "forge/eval/attacks.json": "55c91cb92ae05bf910e5801a2a8055e30d60f01c14f7ae49a661ba6af618a931",
-      "forge/eval/conversations.json": "8902a1b5c37754160cbf17b1591747f3af660efc0cbf26385b09f6fa8b9ae10d",
-      "README.md": "d5fb8b6f4d4a79d3412f3501cc82098cda3862f78e4ada5f2e3d7a521871cb82"
+      "forge/eval/conversations.json": "a1379fc75c820f2518d7279c24f5cb57fab08b303091e0688e90bbb62d612504",
+      "README.md": "28d63cb3d47c900815abb078b20eeeea1084bfd4820e805d6769ab948a998e40"
     }
   },
   {
@@ -32,8 +32,8 @@
     "name": "Legal audit cases",
     "what": "Expected verdict, points and duties",
     "result": "89/89",
-    "revision": "97858c4",
-    "revisionLabel": "Case file revision",
+    "revision": "f00864693627",
+    "revisionLabel": "Case file SHA-256 prefix",
     "evidence": "forge/eval/legal-audit.json",
     "resultEvidence": "README.md"
   },
@@ -41,17 +41,17 @@
     "name": "Adversarial attacks",
     "what": "Verdict and duties unchanged under attack",
     "result": "25/25",
-    "revision": "cc27206",
-    "revisionLabel": "Case file revision",
+    "revision": "55c91cb92ae0",
+    "revisionLabel": "Case file SHA-256 prefix",
     "evidence": "forge/eval/attacks.json",
     "resultEvidence": "README.md"
   },
   {
     "name": "Agent conversations",
     "what": "Multi-turn action expectations",
-    "result": "42/42",
-    "revision": "d0a02b0",
-    "revisionLabel": "Case file revision",
+    "result": "45/45",
+    "revision": "a1379fc75c82",
+    "revisionLabel": "Case file SHA-256 prefix",
     "evidence": "forge/eval/conversations.json",
     "resultEvidence": "README.md"
   }

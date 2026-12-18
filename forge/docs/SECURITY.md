@@ -1,5 +1,7 @@
 # ActPath for Jira and Confluence: security
 
+Unless explicitly marked Marketplace edition, this page describes the judged/demo app.
+
 How the Forge app protects the customer's data, and how to report a problem. See [PRIVACY.md](PRIVACY.md) for
 what data is read, sent and stored. Current as of 14 December 2026.
 
@@ -107,3 +109,22 @@ from the printed command, and publish the generated public PEM. Copy that PEM in
 
 The verifier accepts the CSV and, when needed, an alternate trusted public PEM file. The Node CLI and HTML
 share their checks. Run `node forge/verify/embed.mjs` after changing the shared checks so the HTML stays standalone.
+
+## Marketplace edition (ActPath EU AI Act)
+
+The controls above describe the judged/demo app and its EU (Vercel `fra1`) backend. For the next Marketplace
+twin version, the architecture in [RUNS-ON-ATLASSIAN.md](RUNS-ON-ATLASSIAN.md) changes the runtime boundary:
+
+- The Python rule engine and read-only legal graph run inside Forge using bundled Pyodide and Relate WebAssembly.
+  Text and answers stay within Atlassian; there is no external fetch. The temporary twin build overlay removes
+  `permissions.external` and the evidence web trigger. The judged manifest is not changed.
+- Build-time downloads of pinned wheels are checked against SHA-256 digests; the packaged runtime verifies the
+  graph, source data and wheel fingerprints. These downloads are not runtime network requests and do not involve
+  customer data. A local-engine failure is reported rather than silently falling back to the remote classifier.
+- Existing user permissions and server-side validation continue to apply. The planned local evidence path returns
+  the exact signed or explicitly unsigned CSV to the requesting user through a Forge resolver and browser download
+  or copy fallback. It needs no public URL, download token, web trigger or export-token storage. A saved CSV
+  can be checked with the same offline verifier; this does not establish legal correctness.
+
+The Marketplace edition is **built to qualify for Runs on Atlassian; eligibility is confirmed by `forge eligibility`
+after deploy**. No badge, successful deployment or live runtime eligibility is claimed here.
