@@ -124,9 +124,10 @@ def profile_read_only_query(query: str, database: Path = DEFAULT_DATABASE) -> di
     if not executable:
         raise FileNotFoundError("The Relate CLI is required to show PROFILE plans; install it and reopen the app.")
     safe_query = prepare_read_only_query(query)
+    database_path = str(Path(database).resolve())
     completed = subprocess.run(
         [
-            executable, "--database", str(Path(database).resolve()), "--read-only",
+            executable, "--database", database_path, "--read-only",
             "--mode", "envelope", "--timeout", "5s", "-c", f"PROFILE {safe_query}",
         ],
         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10, check=False,
@@ -138,12 +139,21 @@ def profile_read_only_query(query: str, database: Path = DEFAULT_DATABASE) -> di
         payload = json.loads(completed.stdout)
     except json.JSONDecodeError as exc:
         raise RuntimeError("The Relate CLI did not return a valid PROFILE envelope.") from exc
-    if not isinstance(payload.get("plan"), dict):
+    if not isinstance(payload, dict) or not isinstance(payload.get("plan"), dict):
         raise RuntimeError("This Relate CLI did not include a PROFILE plan in its response.")
+    query_type = payload.get("queryType")
+    if query_type in (None, ""):
+        # Relate 1.5 omits queryType in CLI envelopes. Ask the native planner for
+        # the classification without running the profiled statement a second time.
+        with relate.connect(database_path, read_only=True) as connection:
+            connection.statement_timeout = 5
+            query_type = connection.execute(f"EXPLAIN {safe_query}").consume().query_type
+    if query_type != "r":
+        raise RuntimeError("Relate did not confirm a read-only PROFILE query.")
     return {
         "plan": payload["plan"],
         "timings": payload.get("timings", {}),
-        "query_type": payload.get("queryType", ""),
+        "query_type": query_type,
     }
 
 

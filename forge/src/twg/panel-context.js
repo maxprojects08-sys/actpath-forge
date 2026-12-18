@@ -26,7 +26,7 @@ export async function panelIssueText(issue, context, payload, { store = kvs, gat
     if (!entry || entry.expires <= now() || JSON.stringify(entry.owner) !== JSON.stringify(who) || entry.issueHash !== issueHash(issue)) throw expired();
     return { ...entry.enriched, graphSnapshot: token };
   }
-  const enriched = await gather(issue, context?.cloudId, context?.siteUrl);
+  const enriched = await gather(issue, context?.cloudId, context?.siteUrl, { panelOnly: true });
   // A real Jira panel has accountId and cloudId. Legacy/non-panel callers cannot mint a transferable snapshot.
   if (!who) return enriched;
   const graphSnapshot = randomUUID();

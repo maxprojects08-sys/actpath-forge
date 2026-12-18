@@ -93,7 +93,7 @@ def test_profile_subprocess_requests_utf8(monkeypatch, tmp_path):
 
     def fake_run(args, **kwargs):
         captured.update(kwargs)
-        return subprocess.CompletedProcess(args, 0, stdout=json.dumps({"plan": {}, "timings": {}}), stderr="")
+        return subprocess.CompletedProcess(args, 0, stdout=json.dumps({"plan": {}, "timings": {}, "queryType": "r"}), stderr="")
 
     monkeypatch.setattr(explorer.shutil, "which", lambda _: "relate")
     monkeypatch.setattr(explorer.subprocess, "run", fake_run)

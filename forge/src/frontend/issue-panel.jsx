@@ -1,12 +1,13 @@
 // Jira issue panel: classify the AI system the work item describes and save the result on it
 // (searchable issue property, aiact-* label and a comment with the duties and articles).
 import React, { useEffect, useState } from 'react';
-import ForgeReconciler, { Inline, Stack, Text } from '@forge/react';
+import ForgeReconciler, { Inline, SectionMessage, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { GuidedTour } from './components/GuidedTour.jsx';
 import { DateWhatIf } from './components/DateWhatIf.jsx';
 import { IncidentClock } from './components/IncidentClock.jsx';
-import { ClassificationView, CompliancePlan, DecisionLog, GraphContext, ReviewBox, RiskLozenge, SaveResult, StaleNotice, formatDate, roleText, useClassification } from './components/index.js';
+import { IssueClassification } from './components/VerdictTrace.jsx';
+import { CompliancePlan, DecisionLog, GraphContext, ReviewBox, RiskLozenge, SaveResult, StaleNotice, formatDate, roleText, useClassification } from './components/index.js';
 
 /** @param {{ saved: any }} props */
 function SavedLine({ saved }) {
@@ -54,8 +55,13 @@ export function IssuePanel() {
       <GuidedTour />
       <SavedLine saved={saved} />
       <StaleNotice freshness={freshness} saved={saved} target="issue" />
+      {!state.loading && state.response?.textTruncated ? (
+        <SectionMessage appearance="warning" title="Part of the description was left out">
+          <Text>This work item was too long to check in full. Move the AI system’s purpose, users and affected people to the top, then check again.</Text>
+        </SectionMessage>
+      ) : null}
       {rulesAsOf ? <Text size="small">{`Rules as of ${formatDate(rulesAsOf) ?? rulesAsOf}`}</Text> : null}
-      <ClassificationView state={state} kind="issue" extraActions={save} />
+      <IssueClassification state={state} extraActions={save} />
       {state.view.kind === 'result' ? <DateWhatIf key={JSON.stringify([state.answers, graphSnapshot])} answers={state.answers} graphSnapshot={graphSnapshot} /> : null}
       {state.view.kind === 'result' && state.view.result?.verdict?.label !== 'PROHIBITED' && (state.view.result?.duties ?? []).length ? (
         <CompliancePlan key={`plan-${JSON.stringify([state.answers, graphSnapshot])}`} answers={state.answers} graphSnapshot={graphSnapshot} />
