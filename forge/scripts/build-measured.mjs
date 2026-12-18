@@ -42,7 +42,7 @@ const suite = (label, file, key, name, what) => {
   const match = line.match(/\*\*(\d+)\/(\d+)\*\*/);
   if (match && (+match[1] !== count || +match[2] !== count)) throw new Error(`README result and ${file} disagree`);
   if (!match && (label !== 'Attacks' || !line.includes('verdict and duties never change'))) throw new Error(`Missing reported result for ${label}`);
-  return { name, what, result: `${count}/${count}`, revision: revision(file, name), revisionLabel: 'Case file revision', evidence: file, resultEvidence: 'README.md' };
+  return { name, what, result: `${count}/${count}`, revision: hash(file).slice(0, 12), revisionLabel: 'Case file SHA-256 prefix', evidence: file, resultEvidence: 'README.md' };
 };
 const cases = commission.cases;
 const matched = (field) => cases.filter((c) => c[field]).length;
