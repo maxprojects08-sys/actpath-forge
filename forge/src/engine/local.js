@@ -28,7 +28,7 @@ const yieldToEventLoop = () => new Promise((resolve) => setImmediate(resolve));
 async function startPython(root, manifest) {
   const started = performance.now();
   const indexURL = join(root, 'pyodide') + '/';
-  const { loadPyodide } = await import(pathToFileURL(join(indexURL, 'pyodide.mjs')).href);
+  const { loadPyodide } = await import(/* webpackIgnore: true */ pathToFileURL(join(indexURL, 'pyodide.mjs')).href);
   const py = await loadPyodide({ indexURL, packageBaseUrl: indexURL, packageCacheDir: indexURL });
   const quiet = { messageCallback: () => {} };
   await py.loadPackage(manifest.roots, quiet);
@@ -53,7 +53,7 @@ function readPlan(root) {
 // between steps so Python start-up can interleave with it.
 async function loadGraphInThread(root) {
   const started = performance.now();
-  const relate = await import(pathToFileURL(join(root, 'relate/relate.js')).href);
+  const relate = await import(/* webpackIgnore: true */ pathToFileURL(join(root, 'relate/relate.js')).href);
   relate.initSync({ module: readFileSync(join(root, 'relate/relate_bg.wasm')) });
   const plan = readPlan(root);
   const db = new relate.RelateDb(false, 'hybrid-search');
@@ -83,7 +83,7 @@ const { pathToFileURL } = require('node:url');
 (async () => {
   const { root, flag, port } = workerData;
   const signal = new Int32Array(flag);
-  const relate = await import(pathToFileURL(join(root, 'relate/relate.js')).href);
+  const relate = await import(/* webpackIgnore: true */ pathToFileURL(join(root, 'relate/relate.js')).href);
   relate.initSync({ module: readFileSync(join(root, 'relate/relate_bg.wasm')) });
   const started = performance.now();
   const plan = JSON.parse(readFileSync(join(root, 'graph.json'), 'utf8'));
