@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { cp, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
 
 const forge = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -68,6 +68,68 @@ async function checkedWheel(pkg, cdn, target) {
   await writeFile(join(target, pkg.file_name), bytes);
 }
 
+// The batched load plan must build exactly the graph the reference statements
+// (build_graph.py, literals inlined) build: same internal ids and order, labels,
+// properties with their value types, relationships, indexes and constraints.
+async function verifyGraphPlan(relateDir, planFile, referenceFile) {
+  const relateModule = await import(pathToFileURL(join(relateDir, 'relate.js')).href);
+  relateModule.initSync({ module: await readFile(join(relateDir, 'relate_bg.wasm')) });
+  const { dumpGraph } = await import(pathToFileURL(join(forge, 'engine/graph-dump.mjs')).href);
+  const load = (steps) => {
+    const db = new relateModule.RelateDb(false, 'hybrid-search');
+    for (const [query, params] of steps) {
+      const error = JSON.parse(db.execute(query, params ?? null)).error;
+      if (error) throw new Error(`Graph load failed: ${error}`);
+    }
+    const dump = JSON.stringify(dumpGraph(db));
+    db.free();
+    return dump;
+  };
+  const plan = JSON.parse(await readFile(planFile, 'utf8'));
+  const reference = JSON.parse(await readFile(referenceFile, 'utf8')).map((query) => [query, null]);
+  if (load(plan.steps) !== load(reference)) throw new Error('Batched graph plan differs from the reference statements');
+  console.log(`Graph plan verified: ${plan.steps.length} steps build the same graph as ${reference.length} statements`);
+}
+
+// Compile the wheels' Python (installed exactly as at run time) and the staged
+// engine sources to unchecked-hash bytecode with the bundled interpreter. The
+// site-packages bytecode ships as a zip that is unpacked after loadPackage;
+// the engine sources get __pycache__ folders next to them.
+async function compileBytecode(stageDir, wheels) {
+  const indexURL = join(stageDir, 'pyodide') + '/';
+  const { loadPyodide } = await import(pathToFileURL(join(indexURL, 'pyodide.mjs')).href);
+  const py = await loadPyodide({ indexURL, packageBaseUrl: indexURL, packageCacheDir: indexURL });
+  const quiet = { messageCallback: () => {} };
+  await py.loadPackage(roots, quiet);
+  await py.loadPackage(join(indexURL, multipart.file_name), quiet);
+  py.FS.mkdirTree('/engine/py');
+  py.FS.mount(py.FS.filesystems.NODEFS, { root: join(stageDir, 'py') }, '/engine/py');
+  py.runPython(`
+import compileall, io, os, py_compile, sysconfig, zipfile
+site = sysconfig.get_paths()['purelib']
+mode = py_compile.PycInvalidationMode.UNCHECKED_HASH
+for folder in (site, '/engine/py'):
+    if not compileall.compile_dir(folder, quiet=1, invalidation_mode=mode):
+        raise RuntimeError('Bytecode compilation failed: ' + folder)
+names = sorted(os.path.relpath(os.path.join(d, f), site)
+               for d, _, files in os.walk(site) for f in files if f.endswith('.pyc'))
+buffer = io.BytesIO()
+with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+    for name in names:
+        info = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
+        info.compress_type = zipfile.ZIP_DEFLATED
+        with open(os.path.join(site, name), 'rb') as handle:
+            archive.writestr(info, handle.read())
+with open('/tmp/site-packages-pyc.zip', 'wb') as handle:
+    handle.write(buffer.getvalue())
+`);
+  const file = 'site-packages-pyc.zip';
+  const bytes = Buffer.from(py.FS.readFile('/tmp/site-packages-pyc.zip'));
+  await writeFile(join(indexURL, file), bytes);
+  console.log(`Bytecode compiled for ${wheels.length} wheels and the engine sources`);
+  return { file, sha256: digest(bytes) };
+}
+
 await mkdir(stage, { recursive: false });
 try {
   const runtime = join(stage, 'pyodide');
@@ -115,9 +177,13 @@ try {
   // verified native source snapshot (not the bytes of a nonexistent WASM file).
   await writeFile(join(data, 'ai_act.local'), expected + '\n');
   const statements = join(stage, 'graph.json');
-  execFileSync(process.env.PYTHON || 'python', [join(forge, 'engine/spike/export_statements.py'), statements], { cwd: repo, stdio: 'inherit' });
-  const manifest = { version: 1, pyodide: version, relate: '1.5.0', roots, multipart: multipart.file_name,
-    nativeStoreSha256: expected, graphSha256: digest(await readFile(statements)),
+  const reference = join(stage, 'graph-reference.json');
+  execFileSync(process.env.PYTHON || 'python', [join(forge, 'engine/export_graph.py'), statements, reference], { cwd: repo, stdio: 'inherit' });
+  await verifyGraphPlan(relateDir, statements, reference);
+  await rm(reference);
+  const bytecode = await compileBytecode(stage, wheels);
+  const manifest = { version: 2, pyodide: version, relate: '1.5.0', roots, multipart: multipart.file_name,
+    nativeStoreSha256: expected, bytecode, graphSha256: digest(await readFile(statements)),
     sourceSha256: digest(await readFile(join(data, 'ai_act.json'))),
     wheels: Object.fromEntries(wheels.map(pkg => [pkg.file_name, pkg.sha256])) };
   await writeFile(join(stage, 'bundle.json'), JSON.stringify(manifest, null, 2) + '\n');

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { localCall, engineMetrics } from '../src/engine/local.js';
+import { localCall, engineMetrics, warmUp } from '../src/engine/local.js';
 
 const build = new URL('../engine/build/bundle.json', import.meta.url);
 const oracle = JSON.parse(readFileSync(new URL('../engine/native-oracle.json', import.meta.url), 'utf8'));
@@ -28,7 +28,10 @@ test('local engine: complete canonical JSON parity with 20 native responses, off
     const started = performance.now();
     const health = await localCall('/api/health');
     assert.equal(canonical(health), canonical(oracle.health));
-    t.diagnostic(JSON.stringify({ ...await engineMetrics(), firstHealthMs: performance.now() - started }));
+    const metrics = await engineMetrics();
+    t.diagnostic(JSON.stringify({ ...metrics, firstHealthMs: performance.now() - started }));
+    // The graph loads in a worker thread, in parallel with Python start-up.
+    assert.equal(metrics.graphThread, 'worker');
     for (const { id, body, result } of oracle.cases) {
       const start = performance.now();
       const actual = await localCall('/api/forge/classify', { method: 'POST', body });
@@ -38,8 +41,29 @@ test('local engine: complete canonical JSON parity with 20 native responses, off
     await assert.rejects(localCall('/api/forge/classify', { method: 'POST', body: {} }),
       (error) => error.status === 422 && /description/.test(error.message));
     await assert.rejects(localCall('/api/other'), (error) => error.status === 404);
+    await warmUp();
+    await warmUp();
+    assert.equal(canonical(await localCall('/api/health')), canonical(oracle.health));
     t.diagnostic(`RSS: ${Math.round(process.memoryUsage().rss / 1e6)} MB`);
   } finally {
     globalThis.fetch = fetch;
   }
+});
+
+test('local engine bundle: batched graph plan and build-time bytecode', {
+  skip: !existsSync(fileURLToPath(build)) && 'engine/build absent; run scripts/build-engine.mjs first',
+}, () => {
+  const manifest = JSON.parse(readFileSync(build, 'utf8'));
+  const plan = JSON.parse(readFileSync(new URL('../engine/build/graph.json', import.meta.url), 'utf8'));
+  assert.equal(plan.version, 2);
+  assert.ok(plan.steps.length < 1000, 'statements are folded into UNWIND batches');
+  for (const [query, params, rows] of plan.steps) {
+    assert.equal(typeof query, 'string');
+    assert.ok(params === null || typeof params === 'string', 'parameter text is stored verbatim');
+    assert.ok(Number.isInteger(rows) && rows > 0);
+    // Embeddings are built with vector(..., 512, FLOAT32) exactly as build_graph writes them.
+    if (/embedding:/.test(query)) assert.match(query, /embedding: vector\(row\[\d+\], 512, FLOAT32\)/);
+  }
+  assert.match(manifest.bytecode.file, /\.zip$/);
+  assert.match(manifest.bytecode.sha256, /^[0-9a-f]{64}$/);
 });
