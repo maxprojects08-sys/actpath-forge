@@ -114,3 +114,26 @@ Why: the EU AI Act legal graph and rule engine (Python) run on this backend in F
   on `/api/forge/*` with a constant-time compare) is already built and can be switched on without a code change
   (`forge/RUNBOOK.md`); it is off so that anyone can test the endpoint.
 - **"Not Runs on Atlassian."** Correct and disclosed: the legal engine runs in the EU on Vercel.
+
+## For the next twin version — Marketplace edition (ActPath EU AI Act)
+
+**Not the submitted version.** The answers above remain the record of the currently submitted listing version.
+The following replacements are for the next Marketplace twin version only, after the local-engine and export
+changes are reviewed, deployed and verified. Do not copy these answers into the currently submitted version.
+
+| Question / section | Answer for the next twin version |
+| --- | --- |
+| Store End-User Data outside Atlassian products and services (excluding logs)? | **No.** Saved results and Forge storage remain in Atlassian. The user may save their explicitly requested CSV locally. |
+| Process End-User Data outside Atlassian or the end-user's browser (excluding logs)? | **No.** Work item/page text, linked context and answers are processed inside the Forge function by the bundled Python rule engine and Relate WebAssembly legal graph. No remote classifier or external runtime fetch. |
+| Remote hosts / egress domains and data sent | **None at runtime.** The twin manifest overlay removes external fetch. Dependencies are downloaded and verified at build time; these downloads involve no End-User Data. |
+| Remote REST APIs / web trigger | **No.** The twin has no evidence web trigger or remote API for customer data; the user-requested CSV is returned through a Forge resolver directly to the signed-in user's browser, without a download token. |
+| Forge remote / external host communication | **No.** No Forge remote or external runtime host; external-host TLS, domain renewal and remote data-at-rest questions are not applicable to the twin. |
+| Privacy-enhancing technologies | **Yes.** Processing and storage stay in Atlassian, with request minimisation, user permission checks, hashed cache keys and no external customer-data transfer. |
+
+The judged/demo app remains on the existing EU Vercel backend (Frankfurt, `fra1`) with its current manifest
+and answers. See [privacy](../docs/PRIVACY.md), [security](../docs/SECURITY.md) and
+[architecture](../docs/ARCHITECTURE.md) for the separated editions and [design](../docs/RUNS-ON-ATLASSIAN.md)
+for release gates.
+
+The Marketplace edition is **built to qualify for Runs on Atlassian; eligibility is confirmed by `forge eligibility`
+after deploy**. Do not claim a badge until the maintainer has confirmed eligibility for the deployed twin.
