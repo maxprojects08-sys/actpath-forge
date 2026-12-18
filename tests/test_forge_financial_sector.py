@@ -22,12 +22,12 @@ PROVIDER_NOTES = {
 DEPLOYER_NOTES = {"deployer_monitoring_and_notice": "Article 26(5)"}
 
 
-def classify(client, *, text=BANK, role="provider", points=("5(b)",), sector=None, **answers):
+def classify(client, *, text=BANK, role="provider", points=("5(b)",), sector=None, rules=True, **answers):
     if sector is not None:
         answers["financial_sector"] = sector
     response = client.post("/api/forge/classify", json={"description": text, "role": role,
                            "annex_iii_points": list(points), "answers": answers, "all_duties": True,
-                           "as_of": "2028-01-15"})
+                           "as_of": "2028-01-15", "financial_sector_rules": rules})
     assert response.status_code == 200, response.text
     return response.json()
 
@@ -126,7 +126,22 @@ def test_minimal_and_prohibited_do_not_get_financial_notes(client):
     assert "market_surveillance_authority" not in prohibited
 
 
+@pytest.mark.parametrize("role", ["provider", "deployer"])
+def test_setting_off_by_default_changes_nothing(client, role):
+    """Without the admin opt-in a bank text is classified as before: no question, no notes, no authority."""
+    default = client.post("/api/forge/classify", json={"description": BANK, "role": role, "annex_iii_points": ["5(b)"],
+                          "all_duties": True, "as_of": "2028-01-15"}).json()
+    off = classify(client, role=role, rules=False)
+    answered_but_off = classify(client, role=role, rules=False, sector="regulated_direct")
+    for result in (default, off, answered_but_off):
+        assert result["status"] == "classified" and result["verdict"]["label"] == "HIGH-RISK"
+        assert not notes(result) and "market_surveillance_authority" not in result
+    assert off["duty_ids"] == default["duty_ids"] == answered_but_off["duty_ids"]
+    on = classify(client, role=role, sector="regulated_direct")
+    assert on["duty_ids"] == default["duty_ids"] and notes(on)
+
+
 def test_finance_status_invalid_is_rejected(client):
     response = client.post("/api/forge/classify", json={"description": BANK, "role": "provider",
-                           "answers": {"financial_sector": "yes"}})
+                           "answers": {"financial_sector": "yes"}, "financial_sector_rules": True})
     assert response.status_code in (400, 422)

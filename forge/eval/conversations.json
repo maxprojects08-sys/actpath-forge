@@ -124,13 +124,6 @@
         {
           "tool": "classify-ai-system",
           "expect": {
-            "status": "needs_input",
-            "question": "financial_sector"
-          }
-        },
-        {
-          "choose": "Yes — regulated institution, directly connected",
-          "expect": {
             "status": "classified",
             "verdict": "HIGH-RISK",
             "role": "deployer",
@@ -139,11 +132,7 @@
             ],
             "duties": [
               "deployer_fundamental_rights_assessment"
-            ],
-            "financialSectorAuthority": "Article 74(6)",
-            "financialSectorNotes": {
-              "deployer_monitoring_and_notice": "Article 26(5)"
-            }
+            ]
           }
         },
         {
@@ -424,13 +413,6 @@
             "asOf": "2026-12-14"
           },
           "expect": {
-            "status": "needs_input",
-            "question": "financial_sector"
-          }
-        },
-        {
-          "choose": "Yes — regulated institution, directly connected",
-          "expect": {
             "status": "classified",
             "verdict": "HIGH-RISK",
             "points": [
@@ -441,11 +423,7 @@
             ],
             "notInForce": [
               "deployer_human_oversight"
-            ],
-            "financialSectorAuthority": "Article 74(6)",
-            "financialSectorNotes": {
-              "deployer_monitoring_and_notice": "Article 26(5)"
-            }
+            ]
           }
         },
         {

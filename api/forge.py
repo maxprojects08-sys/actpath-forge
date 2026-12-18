@@ -275,6 +275,9 @@ class ForgeClassifyRequest(BaseModel):
     as_of: date | None = None
     # The compliance plan needs every duty; panels and the agent get the first MAX_DUTIES.
     all_duties: bool = False
+    # Financial-sector notes (Articles 17(4), 18(3), 19(2), 26(5), 72(4), 74(6)) are an admin opt-in, off by default:
+    # only then does a bank or insurer text get the one confirming question.
+    financial_sector_rules: bool = False
 
     @field_validator("answers")
     @classmethod
@@ -440,6 +443,9 @@ def build_profile(request: ForgeClassifyRequest, facts: dict[str, Any],
     # Financial status is never inferred from text or an optional language model.
     values.pop("financial_sector", None)
     values.update(answers)
+    # With the setting off, an answer from an earlier opt-in (or a what-if) changes nothing.
+    if not request.financial_sector_rules:
+        values.pop("financial_sector", None)
     # Annex III 1(b) and 1(c) are, by definition, biometric categorisation and emotion recognition systems, so the
     # Article 50(3) notice applies to their deployers even when the text never set the transparency fact.
     for code, fact in (("1(b)", "biometric_categorisation"), ("1(c)", "emotion_recognition")):
@@ -771,7 +777,7 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
     result = section_b(compact(screen, payload, facts, point_titles, limit), text)
     # Only regulated financial institutions with a high-risk system need these special notes.
     # Ask once; a negative or unsure answer leaves every ordinary duty unchanged.
-    if (payload.financial_sector is None and (result.get("verdict") or {}).get("label") == "HIGH-RISK"
+    if (request.financial_sector_rules and payload.financial_sector is None and (result.get("verdict") or {}).get("label") == "HIGH-RISK"
             and result.get("duty_count") and financial_signal(text)):
         return {
             "status": "needs_input", "system": result["system"], "question": FINANCIAL_QUESTION,
