@@ -673,7 +673,13 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     if contains(("neighbourhood", "neighborhood", "hotspot", "hot spot", "patrol district", "crime map", "crime heatmap", "crime heat map")) and contains(("crime", "patrol")):
         point_set.discard("6(a)")
         point_set.discard("6(d)")
-    if _stems(uses, ("voter", "election", "electoral", "referendum", "political campaign")) and _affirmed(uses, ("tailor", "personal", "persuad", "target", "change", "influenc", "choice", "message")):
+    # "Microtargeting" (also misspelt, "mcirotargeting") is targeting inside a compound word.
+    compound_targeting = any(
+        not re.search(rf"\b{_NEGATION}\b(?:\W+\w+){{0,2}}\W*$", uses[max(0, m.start() - 40):m.start()])
+        for m in re.finditer(r"\b\w+target", uses)
+    )
+    if _stems(uses, ("voter", "election", "electoral", "referendum", "political campaign")) and (
+            compound_targeting or _affirmed(uses, ("tailor", "personal", "persuad", "target", "change", "influenc", "choice", "message"))):
         point_set.add("8(b)")
     if contains(("insurance", "insurer", "life cover")) and contains(("premium", "pricing", "risk", "underwriting")) and _affirmed(uses, ("person", "individual", "customer", "applicant", "life", "health")):
         point_set.add("5(c)")
