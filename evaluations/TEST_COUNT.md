@@ -9,12 +9,12 @@ against a loopback server and count once; without that server they are not count
 `tests/test_matrix_legal.py` and `tests/test_metamorphic_forge.py` share count once. Playwright contributes only
 when Chromium is installed.
 
-On 16 Dec 2026, a local run at [`5bb160c`](https://github.com/maxprojects08-sys/actpath-forge/commit/5bb160cd79a1a9f33db3501952022f802478f577) produced
+On 16 Dec 2026, the local recount on main at `5bb160c` produced
 `TOTAL: 3992 passed, 0 failed, 2 skipped (pytest 3439, node 507, live 67, playwright 29)`.
-The 574 Forge passes include 67 against the loopback API. Counting the 50 shared role checks once gives
-3,439 − 50 + 574 + 29 = **3,992**. The total excludes 138 expected failures and two skips.
+The total counts 50 shared role checks once and excludes 138 expected failures. The 574 Forge passes include 67 against
+the loopback API: 3,439 − 50 + 574 + 29 = **3,992**. [Commit 5bb160c](https://github.com/maxprojects08-sys/actpath-forge/commit/5bb160cd79a1a9f33db3501952022f802478f577)
 
-The earlier local recount at `b8caf2b` on the same day produced
+The earlier recount at `b8caf2b` on the same day gave
 `TOTAL: 3909 passed, 0 failed, 2 skipped (pytest 3439, node 428, live 66, playwright 26)`.
 The total counts 50 shared role checks once and excludes 138 expected failures. The Playwright stage
 was retried on the same checkout after its preview port became available. GitHub Actions also completed
