@@ -59,6 +59,7 @@ def run_audit(profile: AuditProfile, database: Path = DEFAULT_DATABASE, *,
         application_versions=graph.get("application_versions", []),
         date_impacts=graph.get("date_impacts", []),
         query_runs=query_runs,
+        market_surveillance_authority=graph.get("market_surveillance_authority"),
     )
     result.assumptions.append(
         "Classification is returned by Cypher paths over the legal graph and facts supplied by the user; it does not independently verify the deployment context."

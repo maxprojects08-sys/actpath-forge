@@ -266,6 +266,11 @@ export function answeredSummary(answers) {
     else if (key === 'annex_iii_points') out.push(value?.length ? `Use: Annex III ${value.join(', ')}` : 'Use: none of the Annex III uses');
     else if (key === 'human_final_decision') out.push(value ? 'A person makes the final decision' : 'No person makes the final decision');
     else if (key === 'provides_gpai_model') out.push(value ? 'You provide the general-purpose model' : 'You do not provide the model');
+    else if (key === 'financial_sector') out.push({
+      regulated_direct: 'Regulated financial institution; directly connected financial service',
+      regulated_other: 'Regulated financial institution; direct connection not confirmed',
+      no: 'Not a regulated financial institution', unsure: 'Financial-sector status not confirmed',
+    }[value] ?? 'Financial-sector status not confirmed');
     else out.push(`${key.replace(/_/g, ' ')}: ${Array.isArray(value) ? value.join(', ') || 'none' : String(value)}`);
   }
   return out;

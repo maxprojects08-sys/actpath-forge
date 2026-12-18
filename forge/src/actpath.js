@@ -242,7 +242,19 @@ async function cacheWrite(key, result, now) {
   try { await cacheStore.set(key, { at: now, result: forCache(result) }); } catch { /* a cache miss next time is fine */ }
 }
 
-export async function classify(request, { now = Date.now(), fresh = false } = {}) {
+// The admin setting for financial-sector notes (Articles 17(4), 18(3), 19(2), 26(5), 72(4), 74(6)); off by default.
+// Same storage key and rule as review.js SETTINGS_KEY / normaliseSettings (not imported: review.js imports this file).
+let financialSectorSetting = async () => {
+  try { return (await kvs.get('actpath-settings'))?.financialSectorEnabled === true; } catch { return false; }
+};
+
+/** Replace how the financial-sector setting is read (tests). */
+export function setFinancialSectorSetting(read) { financialSectorSetting = read; }
+
+export async function classify(input, { now = Date.now(), fresh = false } = {}) {
+  // Only an opted-in site sends the flag, so every other request (and its cache key) stays as before.
+  const request = input && !('financial_sector_rules' in input) && await financialSectorSetting()
+    ? { ...input, financial_sector_rules: true } : input;
   const key = classifyCacheKey(request);
   if (!fresh) {
     const cached = await cacheRead(key, now, request);
@@ -399,7 +411,9 @@ export function forAgent(result, source, request, { text } = {}) {
   if (penalty) out.penalty = penalty;
   out.duties = (result.duties ?? []).map((d) => ({
     id: d.id, title: d.title, summary: d.summary, article: d.article, url: d.eurlex_url, appliesFrom: d.applies_from, inForce: d.in_force,
+    ...(d.financial_sector_note ? { financialSectorNote: d.financial_sector_note } : {}),
   }));
+  if (result.market_surveillance_authority) out.marketSurveillanceAuthority = result.market_surveillance_authority;
   out.dutyCount = result.duty_count;
   if (Array.isArray(result.duty_ids)) out.dutyIds = result.duty_ids;
   out.nextDeadline = result.next_deadline;
