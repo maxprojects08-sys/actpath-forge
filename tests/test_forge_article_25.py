@@ -206,3 +206,17 @@ def test_negated_sequences_do_not_prompt_for_a_role_switch(client, statement):
 ])
 def test_negation_stops_at_a_new_assertion(statement, expected):
     assert article25_signals(statement) == expected
+
+
+@pytest.mark.parametrize(("statement", "expected"), [
+    ("We not only rebrand the system but also retrain it.", ["a", "b"]),
+    ("We do not only rebrand it.", ["a"]),
+    ("Wir nutzen nicht nur die Eigenmarke, sondern auch Feinabstimmung.", ["a", "b"]),
+    ("No solo reentrenamos el modelo sino que lo vendemos bajo nuestra propia marca.", ["a", "b"]),
+    ("Nous ne réentraînons pas seulement le modèle.", ["b"]),
+    ("No només reentrenem el model.", ["b"]),
+    ("No reentrenamos solo por diversión.", []),
+    ("Nous ne réentraînons pas le modèle.", []),
+])
+def test_not_only_affirms_the_cue(statement, expected):
+    assert article25_signals(statement) == expected

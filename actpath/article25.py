@@ -45,10 +45,13 @@ _CUE = re.compile("|".join(f"(?P<{point}>{pattern})" for point, pattern in CUES.
 # deliberately narrow patterns do not infer a trigger from mere model use.
 _NEGATION = re.compile(
     r"\b(?:no|not|never|without|don't|doesn't|didn't|cannot|can't|nicht|kein\w*|ohne|"
-    r"nunca|sin|jamais|sans|pas|ne|n'|mai|sense|neither|nor|ni|weder)\b(?:\W+\w+){0,3}\W*$",
+    r"nunca|sin|jamais|sans|pas|ne|n'|mai|sense|neither|nor|ni|weder)\b"
+    r"(?!\s+(?:only|just|nur|solo|sólo|solamente|només|solament|seulement)\b)(?:\W+\w+){0,3}\W*$",
     re.IGNORECASE,
 )
-_POST_NEGATION = re.compile(r"^\W*(?:nicht|pas|jamais)\b", re.IGNORECASE)
+_POST_NEGATION = re.compile(r"^\W*(?:nicht|pas|jamais)\b(?!\s+(?:nur|seulement)\b)", re.IGNORECASE)
+# "Not only X" affirms X ("nicht nur", "no solo", "ne ... pas seulement").
+_NOT_ONLY_AFTER = re.compile(r"^\W*(?:nicht nur|pas seulement|pas uniquement)\b", re.IGNORECASE)
 # Carry a denial only through a list connector, never a new subject ("we
 # retrain") or a contrast. German "noch" alone can also mean "still".
 _LIST_JOIN = re.compile(
@@ -74,7 +77,7 @@ def article25_signals(description: str) -> list[str]:
         denied = False
         for cue in _CUE.finditer(clause):
             gap = clause[previous_end:cue.start()]
-            denied = bool(
+            denied = not _NOT_ONLY_AFTER.match(clause[cue.end():]) and bool(
                 _NEGATION.search(gap.rsplit(",", 1)[-1])
                 or _POST_NEGATION.match(clause[cue.end():].split(",", 1)[0])
                 or (denied and _LIST_JOIN.fullmatch(gap))
