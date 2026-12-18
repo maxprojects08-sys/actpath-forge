@@ -24,6 +24,14 @@ export function DutyItem({ duty }) {
       <Stack space="space.025">
         <Text><Strong>{duty.title}</Strong></Text>
         {duty.summary ? <Text>{duty.summary}</Text> : null}
+        {duty.financial_sector_note ? (
+          <Stack space="space.025">
+            <Text size="small"><Strong>Financial-sector rules: </Strong>{duty.financial_sector_note.summary}{' '}
+              <Link href={duty.financial_sector_note.eurlex_url} openNewTab>{duty.financial_sector_note.article}</Link>
+            </Text>
+            <Text size="small" color="color.text.subtle">{duty.financial_sector_note.quote}</Text>
+          </Stack>
+        ) : null}
         <Inline space="space.075" alignBlock="center" shouldWrap>
           {duty.eurlex_url
             ? <Link href={duty.eurlex_url} openNewTab>{`${duty.article} (EUR-Lex)`}</Link>

@@ -24,6 +24,8 @@ const states = {
   prohibited: state({ kind: 'result', result: prohibited }),
   'possibly-prohibited': state({ kind: 'result', result: { ...prohibited, verdict: { ...prohibited.verdict, label: 'POSSIBLY PROHIBITED', plain_label: 'Possibly prohibited' } } }),
   'language-unsure': state({ kind: 'language-unsure', result: fixture('classified-minimal'), notices: ['non_english'] }),
+  'financial-question': state({ kind: 'question', result: fixture('needs-input-financial') }, { role: 'provider' }),
+  'financial-sector': state({ kind: 'result', result: fixture('classified-financial-sector') }, { role: 'provider', financial_sector: 'regulated_direct' }),
   error: state({ kind: 'error', message: 'The ActPath API did not answer in time. Try again in a moment.', retryable: true }),
 };
 const out = `${process.cwd()}/preview/out/`;
