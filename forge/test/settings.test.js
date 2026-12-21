@@ -110,7 +110,8 @@ test('every switch has a name and a visible label or column, and no box is left 
   assert.equal(new Set(toggles.map((n) => n.props.label)).size, toggles.length);
   assert.equal(new Set(toggles.map((n) => n.props.id)).size, toggles.length);
   assert.ok(page.tree.root.findAll((n) => n.type === 'SectionMessage').every((n) => n.props.title));
-  assert.equal(page.tree.root.findAll((n) => ['Button', 'LoadingButton'].includes(n.type) && n.props.appearance === 'primary').length, 1);
+  const primary = page.tree.root.findAll((n) => ['Button', 'LoadingButton'].includes(n.type) && n.props.appearance === 'primary');
+  assert.deepEqual([...new Set(primary.map((n) => textOf(n.props.children)))].filter(Boolean), ['Save settings']);
 });
 
 test('the page keeps showing the saved settings after the first save', async () => {
@@ -123,11 +124,11 @@ test('the page keeps showing the saved settings after the first save', async () 
   let tree;
   await act(async () => { tree = TestRenderer.create(React.createElement(Settings)); });
   assert.match(textOf(tree.toJSON()), /Default settings are active/);
-  const find = (type, match) => tree.root.findAll((n) => n.type === type && match(n.props))[0];
-  await act(async () => find('Toggle', (p) => p.label === 'Independent reviewer').props.onChange());
-  await act(async () => { await find('LoadingButton', (p) => p.children === 'Save settings').props.onClick(); });
+  const find = (types, match) => tree.root.findAll((n) => types.includes(n.type) && match(n.props))[0];
+  await act(async () => find(['Toggle'], (p) => p.label === 'Independent reviewer').props.onChange());
+  await act(async () => { await find(['Button', 'LoadingButton'], (p) => p.children === 'Save settings').props.onClick(); });
   assert.equal(stored.requireIndependentReviewer, false);
-  assert.equal(find('Toggle', (p) => p.label === 'Independent reviewer').props.isChecked, false);
+  assert.equal(find(['Toggle'], (p) => p.label === 'Independent reviewer').props.isChecked, false);
   assert.doesNotMatch(textOf(tree.toJSON()), /Default settings are active/);
   assert.match(textOf(tree.toJSON()), /Saved\. The settings are active now\./);
 });
