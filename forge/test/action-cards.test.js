@@ -162,7 +162,9 @@ test('plan: due dates that differ from the law are updated in place, and what Ji
   });
   assert.match(card.text(), /2 due dates no longer match the law\./);
   assert.match(card.text(), /AI-51 is due 2 Aug 2026\. Article 26\(1\) applies from 2 Dec 2027\./);
+  assert.match(card.text(), /Duty a Article 26\(1\) due 2 Aug 2026 planned in AI-51/, 'the row under the date in the law says that Jira has another one');
   await card.press('Update due dates');
+  assert.doesNotMatch(card.text(), /due 2 Aug 2026/);
   assert.match(card.text(), /1 due date updated/);
   assert.match(card.text(), /Jira could not update AI-52\. Check that you can edit it/);
 });

@@ -24,6 +24,7 @@ function PlanRow({ item }) {
           <Text>{item.title ?? item.summary}</Text>
           <Row space="space.150">
             {item.article ? <Text size="small" color="color.text.subtle">{item.url ? <Link href={item.url} openNewTab>{item.article}</Link> : item.article}</Text> : null}
+            {item.wrongDue ? <Lozenge appearance="moved">{`due ${formatDate(item.wrongDue) ?? item.wrongDue}`}</Lozenge> : null}
             {item.key ? <Text size="small"><Link href={`/browse/${item.key}`}>{`${item.isNew ? 'created' : 'planned in'} ${item.key}`}</Link></Text> : null}
           </Row>
         </Inline>
@@ -118,10 +119,15 @@ export function CompliancePlan({ answers, graphSnapshot, variant = 'button', inv
   const failed = Number(shown.failed) || 0;
   // When Jira refused part of the batch, its answer no longer says which key belongs to which duty: list the keys instead.
   const keys = new Map(created && !failed ? created.map((c) => [c.dutyId, c.key]) : []);
-  const items = (shown.items ?? []).map((item) => ({ ...item, key: item.existingKey ?? keys.get(item.dutyId) ?? null, isNew: keys.has(item.dutyId) }));
+  const moved = shown.drift?.moved ?? [];
+  // A sub-task with another date than its duty says so in its row: it is listed under the date in the law.
+  const wrongDue = new Map(moved.map((item) => [item.key, item.oldDue]));
+  const items = (shown.items ?? []).map((item) => {
+    const key = item.existingKey ?? keys.get(item.dutyId) ?? null;
+    return { ...item, key, isNew: keys.has(item.dutyId), wrongDue: wrongDue.get(key) ?? null };
+  });
   const planned = items.filter((item) => item.key).length;
   const missing = items.length - planned;
-  const moved = shown.drift?.moved ?? [];
   const obsolete = shown.drift?.obsolete ?? [];
   const busy = creating.kind === 'busy' || dating.kind === 'busy' || reading.kind === 'busy';
   const canClose = plan && !(variant === 'card' && found) && !hasDrift(found);
@@ -180,7 +186,7 @@ function PlanOutcome({ created, failed }) {
             {created.map((item, i) => <React.Fragment key={item.key}>{i ? ', ' : ''}<Link href={`/browse/${item.key}`}>{item.key}</Link></React.Fragment>)}
             {'. Check the plan again to see what is missing and add it.'}
           </Text>
-        ) : <Text size="small" color="color.text.subtle">Each one is due on the day its duty starts and links to the article on EUR-Lex.</Text>}
+        ) : <Text size="small" color="color.text.subtle">Each one links to its article on EUR-Lex. If this project uses due dates, it is due on the day its duty starts.</Text>}
       </Outcome>
     );
   }
