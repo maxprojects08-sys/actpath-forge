@@ -4,7 +4,7 @@ import { invoke as bridgeInvoke } from '@forge/bridge';
 import { Box, Button, Heading, Inline, Spinner, Stack, Text, xcss } from '@forge/react';
 import { bridgeErrorResponse, requestPayload } from '../components/model.js';
 import { GraphPicture, Marked } from './GraphPicture.jsx';
-import { consequence, headline, reasonOf, shortName, together } from './graphStory.js';
+import { consequence, headline, outcomeName, reasonOf, shortName, together } from './graphStory.js';
 import { verdictLine } from './lines.js';
 
 /** The panel's own first calls go first: the comparison starts this long after the verdict is on screen. */
@@ -83,7 +83,7 @@ function Impact({ impact }) {
       {more ? <Text><Marked parts={more} /></Text> : null}
       <GraphPicture impact={impact} colors={verdictLine(impact.all).colors} leftOut={leftOut} onLeaveOut={setLeftOut} />
       <Text size="small" color="color.text.subtle">
-        {together(`How we know: the same rules ran ${impact.checks === 2 ? 'twice' : `${impact.checks} times`}, with and without ${impact.linked === 1 ? 'this linked item' : 'these linked items'}.`)}
+        {together(`How we know: the same check ran ${impact.checks === 2 ? 'twice' : `${impact.checks} times`}, with and without ${impact.linked === 1 ? 'this linked item' : 'these linked items'}.`)}
       </Text>
     </Stack>
   );
@@ -112,10 +112,11 @@ function Side({ title, result }) {
     <Box xcss={card}>
       <Stack space="space.075">
         <Text size="small" weight="medium">{title}</Text>
-        <Text size="large" weight="bold" color={line ? text : undefined}>{line ? line.short : 'Not enough to decide'}</Text>
+        <Text size="large" weight="bold" color={line ? text : undefined}>{outcomeName(result)}</Text>
         {line ? <Text>{together(line.ship)}</Text> : null}
         {line && reasonOf(result) ? <Text>{reasonOf(result)}</Text> : null}
         {result.question ? <Text>{`It has to ask: ${result.question.question}`}</Text> : null}
+        {result.status === 'no_ai' ? <Text>The check would stop here</Text> : null}
       </Stack>
     </Box>
   );

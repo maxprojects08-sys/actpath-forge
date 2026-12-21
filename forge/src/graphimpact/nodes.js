@@ -51,19 +51,19 @@ const TITLED = { goals: 'goal', pullRequests: 'pullRequest', linkedConfluencePag
 
 /**
  * One linked item for the screen. `words` keeps what a reader needs to follow the verdict: the provisions the rules
- * found through this item, and who builds the AI when that was the open question. An item without an effect has them
- * only when the causes are not the whole story (`complete`, see check.js).
+ * found through this item, and who builds the AI when the work item alone left that open. An item without an effect has
+ * them only when the causes are not the whole story (`complete`, see check.js).
  * @param {any} item from findCauses
- * @param {{ issue: any, types: any, all: any, question?: string | null, complete?: boolean }} about
+ * @param {{ issue: any, types: any, all: any, isRoleOpen?: boolean, complete?: boolean }} about
  */
-export function nodeOf(item, { issue, types, all, question = null, complete = true }) {
+export function nodeOf(item, { issue, types, all, isRoleOpen = false, complete = true }) {
   const { source, ref, effect = undefined } = item;
   const found = item.words ?? [];
   const [title, ...body] = source === 'comments' ? [null, item.text] : item.text.split(' — ');
   const text = body.join(' — ');
   const words = effect || !complete ? [
     ...found.filter(({ provision }) => isBasis(all, provision)),
-    ...found.filter(({ fact }) => question === 'role' && /^You (build|use) /.test(fact ?? '')),
+    ...found.filter(({ fact }) => isRoleOpen && /^You (build|use) /.test(fact ?? '')),
   ] : [];
   const phrasesOf = (list) => list.map(({ phrase }) => phrase);
   const node = {

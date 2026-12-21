@@ -92,7 +92,7 @@ test('an added Annex III point or a change of duties is told apart from a change
   // Where the verdict is the same with and without the linked work, an item is judged by what did change.
   const without = outcomeOf(result('OUT OF SCOPE'));
   assert.equal(effectOf({ alone: outcomeOf(high), all: outcomeOf(both), without, only: outcomeOf(high) }).level, 'uses');
-  assert.equal(tagOf({ effect, without: high }, both), 'Added Annex III 5(b)');
+  assert.equal(tagOf({ effect, without: high }, { all: both }), 'Added Annex III 5(b)');
 });
 
 test('a verdict the engine hedges is not the same as a plain ban', () => {
@@ -242,6 +242,10 @@ test('the quote is the sentence with most of the matched words, marked where the
   const read = (parts) => parts?.map(({ text, match }) => (match ? `[${text}]` : text)).join('');
   assert.equal(read(quoteOf('It starts soon. We build an AI that ranks CVs. We build more.', ['we build', 'cvs'])), '[We build] an AI that ranks [CVs].');
   assert.equal(read(quoteOf('It starts soon. We build an AI that ranks CVs.', ['we build', 'cvs'], ['we build'])), '[We build] an AI that ranks CVs.', 'only the words the screen explains are marked');
+  assert.equal(read(quoteOf('It is in-house work. We build it. An AI ranks CVs for recruiters. It starts in May.', ['we build', 'cvs', 'recruiters'], ['we build'])),
+    '[We build] it. An AI ranks CVs for recruiters.', 'a sentence next to it comes along for a word the screen explains');
+  assert.equal(read(quoteOf(`We build it. ${'We plan with care. '.repeat(12)}An AI ranks CVs for recruiters.`, ['we build', 'cvs', 'recruiters'], ['we build'])),
+    'An AI ranks CVs for recruiters.', 'but not when the quote gets long');
   assert.equal(quoteOf('Nothing here.', ['hiring']), null);
   const long = quoteOf(`${'We plan the work for next year and '.repeat(8)}rank job applicants ${'with care and '.repeat(12)}`, ['job applicants'], undefined, 120);
   assert.equal(long.filter(({ match }) => match).length, 1);
@@ -258,7 +262,9 @@ test('the headline and the second sentence, for every real reply', () => {
   assert.deepEqual(Object.fromEntries(Object.entries(replies).map(([name, reply]) => [name, [joiner(headline(reply)), reply.change ? said(reply) : null]])), {
     sample: ['On its own, this work item never mentions “hiring”. Its epic PLAT-33510 does.',
       'If you answer “We build it, or have it built, under our name”, this work item alone comes out as Minimal risk, with 1 duty instead of 20.'],
+    unseen: ['On its own, this work item does not seem to describe an AI system. Its epic PLAT-33510 does.', 'Without the Teamwork Graph, this check would have said No AI system described.'],
     asked: ['On its own, this work item never mentions “hiring”. Its epic PLAT-33510 does.', 'Without the Teamwork Graph, this check would have said Minimal risk.'],
+    answers: ['On its own, this work item does not say who builds the AI. Its epic HR-1 does.', 'The linked work answers that question, so nobody has to.'],
     epic: ['On its own, this work item never mentions “hiring”. Its epic PLAT-33510 does.',
       'If you answer “We build it, or have it built, under our name”, this work item alone comes out as Minimal risk, with 1 duty instead of 20.'],
     comment: ['On its own, this work item never mentions “emotions”. A comment on it does.', 'Without the Teamwork Graph, this check would have said Minimal risk.'],

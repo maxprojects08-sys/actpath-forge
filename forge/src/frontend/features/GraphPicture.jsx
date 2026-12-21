@@ -68,7 +68,7 @@ export function GraphPicture({ impact, colors, leftOut, onLeaveOut }) {
             <Rail height={row.effect ? '32px' : '19px'} trunk={index <= last ? colors.border : GREY} arm={row.label ? null : lit[index] ? colors.border : GREY}
               below={index === rows.length - 1 ? null : index < last ? colors.border : GREY} />
             <Box xcss={fill}>
-              {row.effect ? <Cause node={row} tag={tagOf(row, impact.all)} colors={colors} isQuoted={quotesIn(row)} isOut={row.id === leftOut} onLeaveOut={onLeaveOut} /> : null}
+              {row.effect ? <Cause node={row} tag={tagOf(row, impact)} colors={colors} isQuoted={quotesIn(row)} isOut={row.id === leftOut} onLeaveOut={onLeaveOut} /> : null}
               {row.label ? <Box xcss={note}><Text size="small" color="color.text.subtle">{row.label}</Text></Box> : null}
               {row.kind && !row.effect ? <Box xcss={quiet}><Name node={row} />{row.words?.length ? <Box xcss={indent}><Words words={row.words} isQuoted={quotesIn(row)} /></Box> : null}</Box> : null}
             </Box>

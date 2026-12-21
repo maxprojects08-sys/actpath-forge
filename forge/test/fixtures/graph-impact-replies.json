@@ -119,6 +119,105 @@
   "rest": null,
   "checks": 3
  },
+ "unseen": {
+  "ok": true,
+  "issueKey": "PLAT-33525",
+  "linked": 1,
+  "alone": {
+   "status": "no_ai",
+   "verdict": null,
+   "duty_count": 0,
+   "system": {
+    "role": null,
+    "annex_iii_points": []
+   },
+   "basis": [],
+   "question": null
+  },
+  "all": {
+   "status": "classified",
+   "verdict": {
+    "label": "HIGH-RISK",
+    "plain_label": "Potential high-risk AI system — Article 6(2) and Annex III"
+   },
+   "duty_count": 20,
+   "system": {
+    "role": "provider",
+    "annex_iii_points": [
+     {
+      "point_code": "4(a)"
+     }
+    ]
+   },
+   "basis": [
+    "Annex III point 4(a)"
+   ],
+   "question": null
+  },
+  "change": "verdict",
+  "answered": null,
+  "story": "one",
+  "complete": true,
+  "items": [
+   {
+    "id": "relatedWorkItems-0",
+    "title": "Hiring assistant",
+    "effect": {
+     "level": "verdict",
+     "needed": true,
+     "enough": true
+    },
+    "without": {
+     "status": "no_ai",
+     "verdict": null,
+     "duty_count": 0,
+     "system": {
+      "role": null,
+      "annex_iii_points": []
+     },
+     "basis": [],
+     "question": null
+    },
+    "words": [
+     {
+      "phrase": "hiring",
+      "provision": "Annex III point 4(a)"
+     },
+     {
+      "phrase": "we build",
+      "fact": "You build the AI, or have it built, under your name"
+     }
+    ],
+    "quote": [
+     {
+      "text": "We build",
+      "match": true
+     },
+     {
+      "text": " an AI that ranks job applicants for our HR team, so recruiters see the strongest CVs first.",
+      "match": false
+     }
+    ],
+    "marks": [
+     {
+      "text": "Hiring",
+      "match": true
+     },
+     {
+      "text": " assistant",
+      "match": false
+     }
+    ],
+    "kind": "workItem",
+    "key": "PLAT-33510",
+    "type": "Epic",
+    "relation": "parent",
+    "url": "/browse/PLAT-33510"
+   }
+  ],
+  "rest": null,
+  "checks": 2
+ },
  "asked": {
   "ok": true,
   "issueKey": "PLAT-33511",
@@ -365,6 +464,137 @@
     }
    ]
   },
+  "checks": 5
+ },
+ "answers": {
+  "ok": true,
+  "issueKey": "HR-30",
+  "linked": 2,
+  "alone": {
+   "status": "needs_input",
+   "verdict": null,
+   "duty_count": 0,
+   "system": {
+    "role": null,
+    "annex_iii_points": [
+     {
+      "point_code": "4(a)"
+     }
+    ]
+   },
+   "basis": [],
+   "question": {
+    "id": "role",
+    "question": "Did you build or provide the AI, or do you use an AI built by someone else?"
+   }
+  },
+  "all": {
+   "status": "classified",
+   "verdict": {
+    "label": "HIGH-RISK",
+    "plain_label": "Potential high-risk AI system — Article 6(2) and Annex III"
+   },
+   "duty_count": 20,
+   "system": {
+    "role": "provider",
+    "annex_iii_points": [
+     {
+      "point_code": "4(a)"
+     }
+    ]
+   },
+   "basis": [
+    "Annex III point 4(a)"
+   ],
+   "question": null
+  },
+  "change": "verdict",
+  "answered": {
+   "status": "classified",
+   "verdict": {
+    "label": "HIGH-RISK",
+    "plain_label": "Potential high-risk AI system — Article 6(2) and Annex III"
+   },
+   "duty_count": 20,
+   "system": {
+    "role": "provider",
+    "annex_iii_points": [
+     {
+      "point_code": "4(a)"
+     }
+    ]
+   },
+   "basis": [
+    "Annex III point 4(a)"
+   ],
+   "question": null,
+   "same": true,
+   "option": "We build it, or have it built, under our name"
+  },
+  "story": "one",
+  "complete": true,
+  "items": [
+   {
+    "id": "relatedWorkItems-0",
+    "title": "Recruiting suite",
+    "effect": {
+     "level": "verdict",
+     "needed": true,
+     "enough": true
+    },
+    "without": {
+     "status": "needs_input",
+     "verdict": null,
+     "duty_count": 0,
+     "system": {
+      "role": null,
+      "annex_iii_points": [
+       {
+        "point_code": "4(a)"
+       }
+      ]
+     },
+     "basis": [],
+     "question": {
+      "id": "role",
+      "question": "Did you build or provide the AI, or do you use an AI built by someone else?"
+     }
+    },
+    "words": [
+     {
+      "phrase": "we build",
+      "fact": "You build the AI, or have it built, under your name"
+     }
+    ],
+    "quote": [
+     {
+      "text": "We build",
+      "match": true
+     },
+     {
+      "text": " the ranking model in our own data team.",
+      "match": false
+     }
+    ],
+    "marks": null,
+    "kind": "workItem",
+    "key": "HR-1",
+    "type": "Epic",
+    "relation": "parent",
+    "url": "/browse/HR-1"
+   },
+   {
+    "id": "comments-0",
+    "title": "The first training run finished last night…",
+    "effect": null,
+    "words": [],
+    "quote": null,
+    "marks": null,
+    "kind": "comment",
+    "url": "/browse/HR-30?focusedCommentId=10231"
+   }
+  ],
+  "rest": null,
   "checks": 5
  },
  "comment": {

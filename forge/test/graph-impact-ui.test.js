@@ -41,7 +41,7 @@ test('it starts after the verdict is on screen, with the same answers and the te
   assert.match(seen, /With its linked workHigh-riskCan ship once 20 duties are metAnnex III 4\(a\)/);
   assert.match(seen, /Changed the verdict“We build an AI that ranks job applicants for our HR team/);
   assert.match(seen, /No effect on the verdictComment “The first training run finished last night…”Goal Launch the ranking serviceConfluence page Ranking service runbook/);
-  assert.match(seen, /How we know: the same rules ran 5 times, with and without these linked items\.$/);
+  assert.match(seen, /How we know: the same check ran 5 times, with and without these linked items\.$/);
 });
 
 test('the sample a judge opens first: one epic, one sentence, one line on how it was found', async (t) => {
@@ -49,7 +49,15 @@ test('the sample a judge opens first: one epic, one sentence, one line on how it
   const seen = text(panel.root);
   assert.match(seen, /this work item alone comes out as Minimal risk, with 1 duty instead of 20\./);
   assert.doesNotMatch(seen, /No effect|Not checked|Not decisive/);
-  assert.match(seen, /How we know: the same rules ran 3 times, with and without this linked item\.$/);
+  assert.match(seen, /How we know: the same check ran 3 times, with and without this linked item\.$/);
+});
+
+test('a story that does not mention AI: alone the panel would have stopped, with its epic it is high-risk', async (t) => {
+  const { panel } = await show(t, replies.unseen);
+  const seen = text(panel.root);
+  assert.match(seen, /On its own, this work item does not seem to describe an AI system\. Its epic PLAT-33510 does\./);
+  assert.match(seen, /This work item aloneNo AI system describedThe check would stop hereWith its linked workHigh-risk/);
+  assert.match(seen, /“hiring” → Annex III 4\(a\).*“we build” → you build the AI/);
 });
 
 test('once the panel has asked who builds the AI, both sides are verdicts', async (t) => {
@@ -57,7 +65,15 @@ test('once the panel has asked who builds the AI, both sides are verdicts', asyn
   const seen = text(panel.root);
   assert.match(seen, /This work item aloneMinimal riskCan ship, only general duties applyWith its linked workHigh-riskCan ship once 20 duties are met/);
   assert.match(seen, /Without the Teamwork Graph, this check would have said Minimal risk\./);
-  assert.match(seen, /How we know: the same rules ran twice, with and without this linked item\.$/);
+  assert.match(seen, /How we know: the same check ran twice, with and without this linked item\.$/);
+});
+
+test('linked work that only answers the open question is said to do that, not to change the verdict', async (t) => {
+  const { panel } = await show(t, replies.answers);
+  const seen = text(panel.root);
+  assert.match(seen, /The linked work answers that question, so nobody has to\./);
+  assert.match(seen, /Epic HR-1 Recruiting suiteAnswered the question“We build the ranking model in our own data team\.”/);
+  assert.doesNotMatch(seen, /Changed the verdict/);
 });
 
 test('every linked item opens where it lives, and the law opens on EUR-Lex', async (t) => {

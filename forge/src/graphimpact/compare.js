@@ -1,17 +1,21 @@
-// What the linked work changed, found by asking the same rules again: with all of it, without each linked item and
+// What the linked work changed, found by running the same check again: with all of it, without each linked item and
 // with only that item. Nothing here guesses from wording. Pure functions: no Forge, no React, no network.
 import { displayLabel } from '../frontend/components/model.js';
 
 // From what a person names first to what they only see when they read on. Two answers are compared level by level.
 const LEVELS = ['verdict', 'uses', 'duties'];
 
+/** The answer for a text that does not describe an AI system: like the panel, the comparison stops there. */
+export const NO_AI = { status: 'no_ai' };
+
 /**
- * What a person would call the outcome of a check: the verdict (or that a question is still open), then the Annex III
- * points, then the role and the duties. Each level includes the one before it. Null when the check did not finish.
- * @param {any} result a result of POST /api/forge/classify
+ * What a person would call the outcome of a check: the verdict (or that a question is still open, or that there is
+ * nothing to check), then the Annex III points, then the role and the duties. Each level includes the one before it.
+ * Null when the check did not finish.
+ * @param {any} result a result of POST /api/forge/classify, or NO_AI
  */
 export function outcomeOf(result) {
-  if (result?.status === 'needs_input') return { verdict: 'open question', uses: 'open question', duties: 'open question' };
+  if (['needs_input', NO_AI.status].includes(result?.status)) return { verdict: result.status, uses: result.status, duties: result.status };
   if (result?.status !== 'classified') return null;
   const verdict = String(displayLabel(result.verdict?.label, result.verdict?.plain_label));
   const points = (result.system?.annex_iii_points ?? []).map((point) => point.point_code).sort();

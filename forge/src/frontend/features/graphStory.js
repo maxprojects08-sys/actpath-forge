@@ -11,9 +11,11 @@ const cap = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 const joined = (parts) => (parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts.join(''));
 // A word joiner after the hyphen keeps a work item key on one line.
 const whole = (key) => key.replace('-', '-\u2060');
-const verdictName = (result) => verdictLine(result)?.short ?? 'not enough to decide';
 const useIn = (item) => item.words?.find(({ provision }) => provision)?.phrase;
 const roleIn = (item) => item.words?.find(({ fact }) => fact)?.phrase;
+
+/** What a check comes out as, in a few words: the verdict, or why there is none. */
+export const outcomeName = (result) => verdictLine(result)?.short ?? (result.question ? 'Not enough to decide' : 'No AI system described');
 
 function short(text, max = 60) {
   if (text.length <= max) return text;
@@ -69,7 +71,7 @@ export function headline(impact) {
   if (story === 'same') {
     // Words in the work item led to a verdict with duties of its own; a verdict without them needs no such words.
     const why = verdictLine(alone)?.rank < 3 ? 'This work item says enough on its own.' : 'Nothing in its linked work changes it.';
-    return `The verdict is ${verdictName(all)} with or without ${linked === 1 ? 'its linked item' : `its ${linked} linked items`}. ${why}`;
+    return `The verdict is ${outcomeName(all)} with or without ${linked === 1 ? 'its linked item' : `its ${linked} linked items`}. ${why}`;
   }
   if (story === 'none') {
     // No item is needed every time and none is enough. That can only be said when every item was tested.
@@ -80,7 +82,7 @@ export function headline(impact) {
   if (story === 'one') return oneCause(impact, causes[0]);
   if (change !== 'verdict') {
     const how = { any: 'each ', together: 'together ' }[story] ?? '';
-    return `The verdict is ${verdictName(all)} either way, but ${namesOf(causes)} ${how}change ${WHAT[change]}.`;
+    return `The verdict is ${outcomeName(all)} either way, but ${namesOf(causes)} ${how}change ${WHAT[change]}.`;
   }
   if (story === 'any') return `${cap(namesOf(causes))} each lead to this verdict on their own.`;
   if (story === 'several') return `${cap(namesOf(causes))} made the difference.`;
@@ -97,12 +99,13 @@ const WHAT = { uses: 'the use it rests on', duties: 'the duties' };
 
 function oneCause({ alone, all, change }, item) {
   const name = nameOf(item);
+  if (alone.status === 'no_ai' && item.effect.enough) return `On its own, this work item does not seem to describe an AI system. ${cap(name)} does.`;
   if (useIn(item)) return `On its own, this work item never mentions “${useIn(item)}”. ${cap(name)} does.`;
-  if (roleIn(item)) return `On its own, this work item does not say who builds the AI. ${cap(name)} does.`;
-  if (change !== 'verdict') return `The verdict is ${verdictName(all)} either way, but ${name} changes ${WHAT[change]}.`;
-  if (!item.effect.enough) return `Without ${name}, this check would not have said ${verdictName(all)}.`;
+  if (roleIn(item) && alone.status === 'needs_input') return `On its own, this work item does not say who builds the AI. ${cap(name)} does.`;
+  if (change !== 'verdict') return `The verdict is ${outcomeName(all)} either way, but ${name} changes ${WHAT[change]}.`;
+  if (!item.effect.enough) return `Without ${name}, this check would not have said ${outcomeName(all)}.`;
   if (alone.status === 'needs_input') return `On its own, this work item is not enough to decide. With ${name}, it is.`;
-  return `On its own, this work item comes out as ${verdictName(alone)}. With ${name}, it comes out as ${verdictName(all)}.`;
+  return `On its own, this work item comes out as ${outcomeName(alone)}. With ${name}, it comes out as ${outcomeName(all)}.`;
 }
 
 /**
@@ -118,10 +121,10 @@ export function consequence({ alone, all, answered, change }) {
     const instead = answered.duty_count === all.duty_count ? '' : ` instead of ${all.duty_count}`;
     return withBold(
       `${answered.option ? `If you answer “${answered.option}”` : 'With that question answered'}, this work item alone comes out as `,
-      `${verdictName(answered)}, with ${plural(answered.duty_count, 'duty', 'duties')}${instead}`,
+      `${outcomeName(answered)}, with ${plural(answered.duty_count, 'duty', 'duties')}${instead}`,
     );
   }
-  if (change === 'verdict') return withBold('Without the Teamwork Graph, this check would have said ', verdictName(alone));
+  if (change === 'verdict') return withBold('Without the Teamwork Graph, this check would have said ', outcomeName(alone));
   if (change === 'uses') {
     const { added, removed } = usesBetween(alone, all);
     return plain(added.length ? `The linked work adds ${joined(added)}.` : `The linked work takes away ${joined(removed)}.`);
@@ -148,9 +151,10 @@ export function quietLabel(complete, count) {
   return count === 1 ? 'Not decisive on its own' : 'Not decisive on their own';
 }
 
-/** What a linked item did, in the words shown on it. @param {any} item @param {any} all the outcome with all linked work */
-export function tagOf(item, all) {
-  if (item.effect.level === 'verdict') return 'Changed the verdict';
+/** What a linked item did, in the words shown on it. */
+export function tagOf(item, { all, answered }) {
+  // With its question answered the work item alone reaches the same verdict, so the answer is all this item gave.
+  if (item.effect.level === 'verdict') return answered?.same ? 'Answered the question' : 'Changed the verdict';
   if (item.effect.level === 'duties') return 'Changed the duties';
   const added = item.without?.status === 'classified' ? usesBetween(item.without, all).added : [];
   return added.length ? `Added ${joined(added)}` : 'Changed the Annex III use';
