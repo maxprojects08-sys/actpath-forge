@@ -139,8 +139,27 @@ const SIGNS = [...NAMED, ...BY_NATURE, ...THINKING, ...LISTED_USES, ...AUTOMATED
 /** Lower case, straight apostrophes, no accents. */
 const plain = (text) => String(text ?? '').toLowerCase().replace(/[’‘]/g, "'").normalize('NFD').replace(/\p{M}/gu, '');
 
-/** True when the text sounds like it describes an AI system, or a use the AI Act regulates. */
+// A bug report or a change to a program: pasted code, a stack trace, class and file names. Words mean something else
+// there (worker threads, a release candidate, a data model). Letter case matters, so these read the original text.
+const CODE = [
+  /\{code|\{noformat|\{\{|```/, /^[ \t]*at [\w$.<>/]+\(/m, /\w\(\)/, /\wException\b/,
+  /\b(?:[a-z]+|[A-Z][a-z]+)(?:[A-Z][a-z]+)+(?:\((?=\S)|\.(?!(?:com|org|net|io|ai|eu)\b)[a-z]\w*)/, /\b(?:[A-Z][a-z]+)+(?:Impl|Test|Factory|Handler|Service|Controller)\b/,
+  /(?<!\b(?:node|vue|next|nuxt|react|express|three|d3))\.(?:js|ts)\b/i, /\w\.(?:java|py|cpp|cc|scala|go|rs|xml|ya?ml|rb|cs|gradle|proto)\b/i,
+];
+const CODE_WORDS = /\b(?:refactor\w*|stack ?trace|unit tests?|null pointer|segfault|deadlock|mutex|jvm|gradle|maven|backport\w*|jdbc|cve-\d+|javadoc|changelog|compil(?:e|er|ation)|classloader|serializ\w+)\b/gi;
+const aboutCode = (text) => CODE.some((sign) => sign.test(text)) || new Set((text.match(CODE_WORDS) ?? []).map((w) => w.toLowerCase())).size > 1;
+
+// "Detects" and "predicts" are everyday words in such a ticket; these are not.
+const PLAIN_SIGNS = [...NAMED, ...BY_NATURE, ...LISTED_USES];
+
+/**
+ * True when the text sounds like it describes an AI system, or a use the AI Act regulates. One sign is enough, except
+ * in a ticket about code: there the title must say so, or the first two sentences plainly, or three different signs.
+ */
 export function mentionsAiSystem(text) {
-  const t = plain(text);
-  return SIGNS.some((sign) => sign.test(t));
+  const all = String(text ?? '');
+  const isIn = (part) => { const t = plain(part); return (sign) => sign.test(t); };
+  if (!aboutCode(all)) return SIGNS.some(isIn(all));
+  const [title = '', ...sentences] = all.split(/(?<=[.!?])\s+|\n+/).filter((line) => line.trim());
+  return SIGNS.some(isIn(title)) || PLAIN_SIGNS.some(isIn(sentences.slice(0, 2).join('\n'))) || SIGNS.filter(isIn(all)).length > 2;
 }

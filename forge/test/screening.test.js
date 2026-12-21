@@ -86,6 +86,22 @@ test('descriptions in other languages count, accents or not', () => {
   ordinary(['El botón de pagar no funciona en Firefox', 'Die Rechnung vom Mai fehlt im Archiv', "Changer l'adresse sur la facture"]);
 });
 
+test('a ticket about code is about AI only when its head says so, or the whole text shows three signs', () => {
+  const trace = 'java.util.concurrent.TimeoutException: null\n    at org.shop.OrderService.load(OrderService.java:88)';
+  ordinary([
+    `Worker threads stop after a timeout\n\nThe monitor detects a stuck worker and restarts it. Happens once a day on staging.\n${trace}`,
+    `Order export is slow\n\nSeen in production since May. Two customers wrote to us. The planner predicts the wrong join order in OrderDao.java.`,
+    'Resume a paused session\n\nThe client drops the token. Call session.resume() twice to see it. The cache classifies both calls as new.',
+  ]);
+  recognised([
+    `Recon chatbot: keep the conversation after a restart\n\nThe state is lost.\n${trace}`,
+    'Candidate ranking service\n\nThe score is wrong when a field is empty, see CandidateRanker.java.',
+    'Project Falcon\n\nOwner: the hiring team. Status: in progress. It uses machine learning to rank applicants for each store, predicts who will accept, and the code lives in ranker.py.',
+  ]);
+  // Product and site names in camel case are not code.
+  recognised(['Project Falcon\n\nOwner: sales. Status: live. It runs on Node.js and GitHub. A bot answers visitors who come from LinkedIn.com.']);
+});
+
 test('looksEnglish flags long non-English text only', () => {
   assert.equal(looksEnglish('Our HR team will use an AI model that ranks job applicants against each job description and shortlists the top ones.'), true);
   assert.equal(looksEnglish('Volem una IA que reconeix les emocions dels treballadors per la càmera durant la feina, per detectar estrès i avisar els caps'), false);
