@@ -1,3 +1,4 @@
+import { actionStates } from './action-states.js';
 import { featureStates } from './feature-states.js';
 import { panelStates } from './panel-states.js';
 
@@ -7,19 +8,10 @@ export const interactiveStates = {
   ...panelStates,
   'verdict-trace': { ready: 'How we got this verdict' },
   'guided-tour': { ready: 'Guided tour · 1 of 5' },
-  'graph-partial': { action: 'Check again for context', ready: 'Used 1 related work item and 1 linked Confluence page from Teamwork Graph.' },
-  stale: { ready: 'Review out of date' },
-  reviewed: { ready: 'Reviewed by a person' },
-  'review-blocked': { ready: 'Someone else must review this result.' },
-  'plan-preview': { action: 'Plan the duties as sub-tasks', ready: 'Add 1 sub-task to this work item?' },
-  dossier: { action: 'Create system dossier', ready: 'System dossier created' },
-  fria: { action: 'Create FRIA draft', ready: 'FRIA draft created' },
-  'decision-log-verified': { action: 'Verify decision log', ready: 'Decision log verified' },
-  'decision-log-broken': { action: 'Verify decision log', ready: 'The decision log has been altered' },
   settings: { ready: 'Save settings' },
   'setup-check': { action: 'Check my setup', ready: '1 thing to fix' },
-  'incident-clock': { action: 'Report a serious incident', ready: 'Practice run, the duty applies from 2 Dec 2027.' },
   'jira-coverage': { action: 'Find unchecked work items', ready: 'About 12 more matches in Jira' },
+  ...actionStates,
 };
 
 export function previewDocument(name, body, { interactive = false, wide = false } = {}) {
