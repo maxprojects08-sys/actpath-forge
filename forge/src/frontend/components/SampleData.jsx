@@ -115,7 +115,7 @@ function NextStep({ next, isFirst }) {
             <Heading as="h3" size="xsmall">{`Next: ${next.title}`}</Heading>
             <Text>{next.shows}</Text>
             <Text size="small" color="color.text.subtle">
-              {`On the work item, choose Apps next to the title, then EU AI Act check.${isFirst ? ' A short guided tour starts there.' : ''}`}
+              {`On the work item, choose the Apps icon by the title, then EU AI Act check.${isFirst ? ' A short guided tour starts there.' : ''}`}
             </Text>
           </Stack>
           <LinkButton appearance="primary" href={issueUrl(next.key) ?? ''}>{`Open ${next.key}`}</LinkButton>
@@ -123,7 +123,7 @@ function NextStep({ next, isFirst }) {
       ) : (
         <Stack space="space.050">
           <Heading as="h3" size="xsmall">You have checked every sample that waited for you</Heading>
-          <Text>Now try it on a work item of your own: describe what the AI does, who uses it and on whom, then choose Apps and EU AI Act check.</Text>
+          <Text>Now try it on a work item of your own: describe what the AI does, who uses it and on whom. Then choose the Apps icon by the title and EU AI Act check.</Text>
         </Stack>
       )}
     </Box>

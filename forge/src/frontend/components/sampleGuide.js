@@ -84,7 +84,7 @@ export const TOUR_STEPS = [
   {
     role: 'story',
     title: 'See what linked work adds',
-    todo: 'This story never says what the scoring model is for. With Teamwork Graph, ActPath can also read the epic above it, which is about hiring. Linked work shows what it used.',
+    todo: 'This story never says what the scoring model is for. With Teamwork Graph, ActPath also reads the epic above it, which is about hiring. Open the Linked work tab to see what it used.',
     why: 'One ticket rarely holds all the facts. ActPath names the linked work behind a verdict, and says so when it could not read it.',
   },
   {
