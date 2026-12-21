@@ -1,0 +1,836 @@
+{
+ "about": "Built from Atlassian sample work items and the ActPath engine: answers of xrayStart and xrayCheck.",
+ "start": {
+  "ok": true,
+  "total": 48234,
+  "candidates": [
+   {
+    "key": "HR-214",
+    "summary": "Webcam engagement analytics",
+    "updated": "2026-12-18"
+   },
+   {
+    "key": "HR-209",
+    "summary": "CV ranking for recruiters",
+    "updated": "2026-12-16"
+   },
+   {
+    "key": "SHOP-431",
+    "summary": "Customer support chatbot",
+    "updated": "2026-12-11"
+   },
+   {
+    "key": "MC-53",
+    "summary": "Host Webinars on AI and Automation Innovations",
+    "updated": "2026-12-11"
+   },
+   {
+    "key": "MC-52",
+    "summary": "Organize Workshops on AI and Automation",
+    "updated": "2026-12-11"
+   },
+   {
+    "key": "MC-51",
+    "summary": "Develop Social Media Campaign for AI and Automation",
+    "updated": "2026-12-11"
+   },
+   {
+    "key": "MC-50",
+    "summary": "Design Email Campaign for AI and Automation Awareness",
+    "updated": "2026-12-11"
+   },
+   {
+    "key": "MC-49",
+    "summary": "Create AI and Automation Content Strategy",
+    "updated": "2026-12-11"
+   },
+   {
+    "key": "MC-48",
+    "summary": "Design AI Integration Framework",
+    "updated": "2026-12-11"
+   },
+   {
+    "key": "SALES-26",
+    "summary": "Implement Personalized Communication System",
+    "updated": "2026-12-11"
+   },
+   {
+    "key": "SALES-10",
+    "summary": "Sales Team Training on AI Integration",
+    "updated": "2026-12-11"
+   },
+   {
+    "key": "MC-45",
+    "summary": "Research Advanced AI Technologies",
+    "updated": "2026-12-11"
+   },
+   {
+    "key": "SALES-9",
+    "summary": "Develop AI Automation Framework",
+    "updated": "2026-12-11"
+   },
+   {
+    "key": "SALES-8",
+    "summary": "Client Interaction Improvement via Technology",
+    "updated": "2026-12-11"
+   },
+   {
+    "key": "SALES-2",
+    "summary": "AI-Driven Sales Transformation Project",
+    "updated": "2026-12-11"
+   },
+   {
+    "key": "MC-43",
+    "summary": "Automation Revolution: Efficiency Unleashed",
+    "updated": "2026-12-11"
+   },
+   {
+    "key": "SALES-13",
+    "summary": "Error Reduction Strategy Development",
+    "updated": "2026-12-11"
+   },
+   {
+    "key": "SALES-28",
+    "summary": "Develop AI Chatbot for Client Interaction",
+    "updated": "2026-12-11"
+   },
+   {
+    "key": "SALES-12",
+    "summary": "Decision-Making Enhancement Plan",
+    "updated": "2026-12-11"
+   },
+   {
+    "key": "SALES-27",
+    "summary": "AI-Driven Customer Insights Analysis",
+    "updated": "2026-12-11"
+   },
+   {
+    "key": "SALES-11",
+    "summary": "Implement AI Tools for Sales Efficiency",
+    "updated": "2026-12-11"
+   },
+   {
+    "key": "SHOP-402",
+    "summary": "AI-generated product images",
+    "updated": "2026-12-02"
+   },
+   {
+    "key": "HR-187",
+    "summary": "Performance risk flags",
+    "updated": "2026-11-27"
+   },
+   {
+    "key": "MPLAT-4",
+    "summary": "Chatbots & AI agents",
+    "updated": "2026-07-09"
+   },
+   {
+    "key": "MPLAT-29",
+    "summary": "AI-prioritized alerts",
+    "updated": "2026-07-09"
+   },
+   {
+    "key": "CX-10",
+    "summary": "Implement Biometric Authentication for Enhanced Security",
+    "updated": "2026-07-09"
+   },
+   {
+    "key": "MPLAT-17",
+    "summary": "Biometric authentication",
+    "updated": "2026-07-09"
+   },
+   {
+    "key": "MPLAT-23",
+    "summary": "Sentiment analysis dashboard",
+    "updated": "2026-07-09"
+   },
+   {
+    "key": "LEO-55",
+    "summary": "Monitor Compliance with Data Privacy Regulations",
+    "updated": "2025-03-10"
+   },
+   {
+    "key": "LEO-54",
+    "summary": "Conduct Staff Training on Data Privacy",
+    "updated": "2025-03-10"
+   },
+   {
+    "key": "LEO-53",
+    "summary": "Review and Update Privacy Policies",
+    "updated": "2025-03-10"
+   },
+   {
+    "key": "LEO-52",
+    "summary": "Create Data Breach Response Plan",
+    "updated": "2025-03-10"
+   },
+   {
+    "key": "LEO-51",
+    "summary": "Develop Data Anonymization Protocols",
+    "updated": "2025-03-10"
+   },
+   {
+    "key": "LEO-50",
+    "summary": "Conduct Data Privacy Risk Assessment",
+    "updated": "2025-03-10"
+   },
+   {
+    "key": "LEO-49",
+    "summary": "Implement Access Control Measures",
+    "updated": "2025-03-10"
+   },
+   {
+    "key": "LEO-48",
+    "summary": "Establish Data Encryption Standards",
+    "updated": "2025-03-10"
+   },
+   {
+    "key": "LEO-47",
+    "summary": "AI Data Privacy and Security Project",
+    "updated": "2025-03-10"
+   },
+   {
+    "key": "LEO-46",
+    "summary": "Develop Liability Management Strategies",
+    "updated": "2025-02-27"
+   },
+   {
+    "key": "LEO-45",
+    "summary": "Establish Procedures for Legal Challenges",
+    "updated": "2025-02-27"
+   },
+   {
+    "key": "LEO-44",
+    "summary": "Ensure Compliance with Legal Regulations",
+    "updated": "2025-02-27"
+   },
+   {
+    "key": "LEO-43",
+    "summary": "Identify Intellectual Property Risks",
+    "updated": "2025-02-27"
+   },
+   {
+    "key": "LEO-41",
+    "summary": "Conduct Risk Assessment",
+    "updated": "2025-02-27"
+   },
+   {
+    "key": "LEO-40",
+    "summary": "Create Compliance Checklist",
+    "updated": "2025-02-27"
+   },
+   {
+    "key": "LEO-39",
+    "summary": "Outline Data Processing Best Practices",
+    "updated": "2025-02-27"
+   },
+   {
+    "key": "LEO-37",
+    "summary": "Research Data Protection Laws",
+    "updated": "2025-02-27"
+   },
+   {
+    "key": "LEO-36",
+    "summary": "Identify Sensitive Data Types",
+    "updated": "2025-02-27"
+   },
+   {
+    "key": "LEO-34",
+    "summary": "Data Privacy Compliance Assessment",
+    "updated": "2025-02-27"
+   },
+   {
+    "key": "LEO-32",
+    "summary": "Security Compliance Evaluation",
+    "updated": "2025-02-27"
+   },
+   {
+    "key": "LEO-31",
+    "summary": "Industry-Specific Regulatory Compliance Review",
+    "updated": "2025-02-27"
+   },
+   {
+    "key": "LEO-30",
+    "summary": "Final Legal Approval for Development Transition",
+    "updated": "2025-02-26"
+   },
+   {
+    "key": "LEO-29",
+    "summary": "Documentation Review for Legal Compliance",
+    "updated": "2025-02-26"
+   },
+   {
+    "key": "LEO-26",
+    "summary": "Compliance Verification for AI Infrastructure Design",
+    "updated": "2025-02-26"
+   },
+   {
+    "key": "LEO-25",
+    "summary": "Legal Risk Assessment for AI Infrastructure",
+    "updated": "2025-02-26"
+   },
+   {
+    "key": "LEO-23",
+    "summary": "Data Privacy and Security Guidelines",
+    "updated": "2025-02-26"
+   },
+   {
+    "key": "LEO-24",
+    "summary": "Legal Risk Mitigation Plan",
+    "updated": "2025-02-26"
+   },
+   {
+    "key": "LEO-22",
+    "summary": "Compliance Assessment Report",
+    "updated": "2025-02-26"
+   },
+   {
+    "key": "LEO-21",
+    "summary": "Legal Review Requirement for Development Transition",
+    "updated": "2025-02-26"
+   },
+   {
+    "key": "MP-2",
+    "summary": "Operationalize AI",
+    "updated": "2025-02-26"
+   },
+   {
+    "key": "MP-4",
+    "summary": "AI for Improved Call Center Interactions",
+    "updated": "2025-02-26"
+   }
+  ],
+  "read": 120,
+  "checked": 0,
+  "nextPageToken": null
+ },
+ "results": [
+  {
+   "key": "HR-214",
+   "outcome": "finding",
+   "label": "PROHIBITED",
+   "plainLabel": "Potentially prohibited practice — Article 5",
+   "dutyCount": 2,
+   "role": "deployer",
+   "saysAi": false,
+   "quote": {
+    "before": "We buy a tool that watches employees through their webcam in calls and scores how engaged, ",
+    "phrase": "bored",
+    "after": " or stressed they look, so managers can see who is motivated",
+    "provision": "Article 5(1)(f)"
+   }
+  },
+  {
+   "key": "HR-209",
+   "outcome": "finding",
+   "label": "HIGH-RISK",
+   "plainLabel": "Potential high-risk AI system — Article 6(2) and Annex III",
+   "dutyCount": 8,
+   "role": "deployer",
+   "saysAi": false,
+   "quote": {
+    "before": "We buy a tool from a vendor that reads CVs and ranks ",
+    "phrase": "job applicants",
+    "after": " so recruiters see the best candidates first",
+    "provision": "Annex III point 4(a)"
+   }
+  },
+  {
+   "key": "SHOP-431",
+   "outcome": "finding",
+   "label": "TRANSPARENCY",
+   "plainLabel": "Transparency duties selected — Article 50",
+   "dutyCount": 2,
+   "role": "provider",
+   "saysAi": false,
+   "quote": {
+    "before": "We will build our own ",
+    "phrase": "chatbot",
+    "after": " for our website that talks with customers and answers questions about orders and delivery times",
+    "provision": "Article 50(1)"
+   }
+  },
+  {
+   "key": "MC-53",
+   "outcome": "general"
+  },
+  {
+   "key": "MC-52",
+   "outcome": "general"
+  },
+  {
+   "key": "MC-51",
+   "outcome": "general"
+  },
+  {
+   "key": "MC-50",
+   "outcome": "general"
+  },
+  {
+   "key": "MC-49",
+   "outcome": "general"
+  },
+  {
+   "key": "MC-48",
+   "outcome": "general"
+  },
+  {
+   "key": "SALES-26",
+   "outcome": "general"
+  },
+  {
+   "key": "SALES-10",
+   "outcome": "general"
+  },
+  {
+   "key": "MC-45",
+   "outcome": "general"
+  },
+  {
+   "key": "SALES-9",
+   "outcome": "general"
+  },
+  {
+   "key": "SALES-8",
+   "outcome": "finding",
+   "label": "TRANSPARENCY",
+   "plainLabel": "Transparency duties selected — Article 50",
+   "dutyCount": 2,
+   "role": null,
+   "saysAi": true,
+   "quote": {
+    "before": "This could include ",
+    "phrase": "chatbots",
+    "after": ", personalized communication, and AI-driven customer insights",
+    "provision": "Article 50(1)"
+   },
+   "answers": [
+    {
+     "answer": "We build it, or have it built, under our name",
+     "facts": {
+      "role": "provider"
+     },
+     "label": "TRANSPARENCY",
+     "plainLabel": "Transparency duties selected — Article 50",
+     "dutyCount": 2
+    },
+    {
+     "answer": "We use an AI built by someone else",
+     "facts": {
+      "role": "deployer"
+     },
+     "label": "MINIMAL",
+     "plainLabel": "Minimum-risk screening baseline — no higher-risk trigger selected",
+     "dutyCount": 1
+    }
+   ]
+  },
+  {
+   "key": "SALES-2",
+   "outcome": "general"
+  },
+  {
+   "key": "MC-43",
+   "outcome": "general"
+  },
+  {
+   "key": "SALES-13",
+   "outcome": "general"
+  },
+  {
+   "key": "SALES-28",
+   "outcome": "finding",
+   "label": "TRANSPARENCY",
+   "plainLabel": "Transparency duties selected — Article 50",
+   "dutyCount": 2,
+   "role": null,
+   "saysAi": true,
+   "quote": {
+    "before": "Create an AI-powered ",
+    "phrase": "chatbot",
+    "after": " to handle common client inquiries and provide instant responses",
+    "provision": "Article 50(1)"
+   },
+   "answers": [
+    {
+     "answer": "We build it, or have it built, under our name",
+     "facts": {
+      "role": "provider"
+     },
+     "label": "TRANSPARENCY",
+     "plainLabel": "Transparency duties selected — Article 50",
+     "dutyCount": 2
+    },
+    {
+     "answer": "We use an AI built by someone else",
+     "facts": {
+      "role": "deployer"
+     },
+     "label": "MINIMAL",
+     "plainLabel": "Minimum-risk screening baseline — no higher-risk trigger selected",
+     "dutyCount": 1
+    }
+   ]
+  },
+  {
+   "key": "SALES-12",
+   "outcome": "general"
+  },
+  {
+   "key": "SALES-27",
+   "outcome": "general"
+  },
+  {
+   "key": "SALES-11",
+   "outcome": "general"
+  },
+  {
+   "key": "SHOP-402",
+   "outcome": "finding",
+   "label": "TRANSPARENCY",
+   "plainLabel": "Transparency duties selected — Article 50",
+   "dutyCount": 2,
+   "role": "provider",
+   "saysAi": true,
+   "quote": {
+    "before": "We are building a feature that ",
+    "phrase": "generates realistic product photos",
+    "after": " and short videos with AI for our online shop, which we develop ourselves",
+    "provision": "Article 50(2)"
+   }
+  },
+  {
+   "key": "HR-187",
+   "outcome": "finding",
+   "label": "HIGH-RISK",
+   "plainLabel": "Potential high-risk AI system — Article 6(2) and Annex III",
+   "dutyCount": 9,
+   "role": "deployer",
+   "saysAi": true,
+   "quote": {
+    "before": "… to use an AI tool bought from a vendor that analyses ticket throughput and chat activity to flag ",
+    "phrase": "employees",
+    "after": " with low performance for possible dismissal review by their managers",
+    "provision": "Annex III point 4(b)"
+   }
+  },
+  {
+   "key": "MPLAT-4",
+   "outcome": "finding",
+   "label": "TRANSPARENCY",
+   "plainLabel": "Transparency duties selected — Article 50",
+   "dutyCount": 2,
+   "role": null,
+   "saysAi": true,
+   "quote": {
+    "before": "… current mobile help flows.This leads to higher drop-off and unnecessary escalations.By embedding ",
+    "phrase": "chatbots",
+    "after": " and AI agents, we can improve self-service and reduce time-to-resolution",
+    "provision": "Article 50(1)"
+   },
+   "answers": [
+    {
+     "answer": "We build it, or have it built, under our name",
+     "facts": {
+      "role": "provider"
+     },
+     "label": "TRANSPARENCY",
+     "plainLabel": "Transparency duties selected — Article 50",
+     "dutyCount": 2
+    },
+    {
+     "answer": "We use an AI built by someone else",
+     "facts": {
+      "role": "deployer"
+     },
+     "label": "MINIMAL",
+     "plainLabel": "Minimum-risk screening baseline — no higher-risk trigger selected",
+     "dutyCount": 1
+    }
+   ]
+  },
+  {
+   "key": "MPLAT-29",
+   "outcome": "general"
+  },
+  {
+   "key": "CX-10",
+   "outcome": "question",
+   "label": "HIGH-RISK",
+   "plainLabel": "Potential high-risk AI system — Article 6(2) and Annex III",
+   "dutyCount": 20,
+   "role": null,
+   "saysAi": false,
+   "quote": {
+    "before": "Enable fingerprint and ",
+    "phrase": "facial recognition",
+    "after": " authentication where supported",
+    "provision": "Annex III point 1(a)"
+   },
+   "questionId": "biometric_verification",
+   "law": {
+    "text": "remote biometric identification systems. This shall not include AI systems intended to be used for biometric verification the sole purpose of which is to confirm that a specific natural person is the person he or she claims to be;",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#anx_III"
+   },
+   "question": "Does it only confirm that people are who they claim to be, for example when they log in?",
+   "answers": [
+    {
+     "answer": "Yes, only that",
+     "facts": {
+      "annex_iii_points": []
+     }
+    },
+    {
+     "answer": "No, it also finds out who someone is",
+     "facts": {
+      "annex_iii_points": [
+       "1(a)"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "key": "MPLAT-17",
+   "outcome": "general"
+  },
+  {
+   "key": "MPLAT-23",
+   "outcome": "general"
+  },
+  {
+   "key": "LEO-55",
+   "outcome": "general"
+  },
+  {
+   "key": "LEO-54",
+   "outcome": "general"
+  },
+  {
+   "key": "LEO-53",
+   "outcome": "general"
+  },
+  {
+   "key": "LEO-52",
+   "outcome": "general"
+  },
+  {
+   "key": "LEO-51",
+   "outcome": "general"
+  },
+  {
+   "key": "LEO-50",
+   "outcome": "general"
+  },
+  {
+   "key": "LEO-49",
+   "outcome": "general"
+  },
+  {
+   "key": "LEO-48",
+   "outcome": "general"
+  },
+  {
+   "key": "LEO-47",
+   "outcome": "general"
+  },
+  {
+   "key": "LEO-46",
+   "outcome": "general"
+  },
+  {
+   "key": "LEO-45",
+   "outcome": "general"
+  },
+  {
+   "key": "LEO-44",
+   "outcome": "general"
+  },
+  {
+   "key": "LEO-43",
+   "outcome": "general"
+  },
+  {
+   "key": "LEO-41",
+   "outcome": "general"
+  },
+  {
+   "key": "LEO-40",
+   "outcome": "general"
+  },
+  {
+   "key": "LEO-39",
+   "outcome": "general"
+  },
+  {
+   "key": "LEO-37",
+   "outcome": "general"
+  },
+  {
+   "key": "LEO-36",
+   "outcome": "general"
+  },
+  {
+   "key": "LEO-34",
+   "outcome": "general"
+  },
+  {
+   "key": "LEO-32",
+   "outcome": "general"
+  },
+  {
+   "key": "LEO-31",
+   "outcome": "general"
+  },
+  {
+   "key": "LEO-30",
+   "outcome": "general"
+  },
+  {
+   "key": "LEO-29",
+   "outcome": "general"
+  },
+  {
+   "key": "LEO-26",
+   "outcome": "general"
+  },
+  {
+   "key": "LEO-25",
+   "outcome": "general"
+  },
+  {
+   "key": "LEO-23",
+   "outcome": "general"
+  },
+  {
+   "key": "LEO-24",
+   "outcome": "general"
+  },
+  {
+   "key": "LEO-22",
+   "outcome": "general"
+  },
+  {
+   "key": "LEO-21",
+   "outcome": "general"
+  },
+  {
+   "key": "MP-2",
+   "outcome": "general"
+  },
+  {
+   "key": "MP-4",
+   "outcome": "general"
+  }
+ ],
+ "followUps": {
+  "SALES-8 {\"role\":\"provider\"}": {
+   "key": "SALES-8",
+   "outcome": "finding",
+   "label": "TRANSPARENCY",
+   "plainLabel": "Transparency duties selected — Article 50",
+   "dutyCount": 2,
+   "role": "provider",
+   "saysAi": true,
+   "quote": {
+    "before": "This could include ",
+    "phrase": "chatbots",
+    "after": ", personalized communication, and AI-driven customer insights",
+    "provision": "Article 50(1)"
+   }
+  },
+  "SALES-8 {\"role\":\"deployer\"}": {
+   "key": "SALES-8",
+   "outcome": "general",
+   "label": "MINIMAL",
+   "plainLabel": "Minimum-risk screening baseline — no higher-risk trigger selected",
+   "dutyCount": 1,
+   "role": "deployer"
+  },
+  "SALES-28 {\"role\":\"provider\"}": {
+   "key": "SALES-28",
+   "outcome": "finding",
+   "label": "TRANSPARENCY",
+   "plainLabel": "Transparency duties selected — Article 50",
+   "dutyCount": 2,
+   "role": "provider",
+   "saysAi": true,
+   "quote": {
+    "before": "Create an AI-powered ",
+    "phrase": "chatbot",
+    "after": " to handle common client inquiries and provide instant responses",
+    "provision": "Article 50(1)"
+   }
+  },
+  "SALES-28 {\"role\":\"deployer\"}": {
+   "key": "SALES-28",
+   "outcome": "general",
+   "label": "MINIMAL",
+   "plainLabel": "Minimum-risk screening baseline — no higher-risk trigger selected",
+   "dutyCount": 1,
+   "role": "deployer"
+  },
+  "MPLAT-4 {\"role\":\"provider\"}": {
+   "key": "MPLAT-4",
+   "outcome": "finding",
+   "label": "TRANSPARENCY",
+   "plainLabel": "Transparency duties selected — Article 50",
+   "dutyCount": 2,
+   "role": "provider",
+   "saysAi": true,
+   "quote": {
+    "before": "… current mobile help flows.This leads to higher drop-off and unnecessary escalations.By embedding ",
+    "phrase": "chatbots",
+    "after": " and AI agents, we can improve self-service and reduce time-to-resolution",
+    "provision": "Article 50(1)"
+   }
+  },
+  "MPLAT-4 {\"role\":\"deployer\"}": {
+   "key": "MPLAT-4",
+   "outcome": "general",
+   "label": "MINIMAL",
+   "plainLabel": "Minimum-risk screening baseline — no higher-risk trigger selected",
+   "dutyCount": 1,
+   "role": "deployer"
+  },
+  "CX-10 {\"annex_iii_points\":[]}": {
+   "key": "CX-10",
+   "outcome": "general"
+  },
+  "CX-10 {\"annex_iii_points\":[\"1(a)\"]}": {
+   "key": "CX-10",
+   "outcome": "finding",
+   "label": "HIGH-RISK",
+   "plainLabel": "Potential high-risk AI system — Article 6(2) and Annex III",
+   "dutyCount": 20,
+   "role": null,
+   "saysAi": false,
+   "quote": {
+    "before": "Enable fingerprint and ",
+    "phrase": "facial recognition",
+    "after": " authentication where supported",
+    "provision": "Annex III point 1(a)"
+   },
+   "answers": [
+    {
+     "answer": "We build it, or have it built, under our name",
+     "facts": {
+      "role": "provider"
+     },
+     "label": "HIGH-RISK",
+     "plainLabel": "Potential high-risk AI system — Article 6(2) and Annex III",
+     "dutyCount": 20
+    },
+    {
+     "answer": "We use an AI built by someone else",
+     "facts": {
+      "role": "deployer"
+     },
+     "label": "HIGH-RISK",
+     "plainLabel": "Potential high-risk AI system — Article 6(2) and Annex III",
+     "dutyCount": 8
+    }
+   ]
+  }
+ }
+}

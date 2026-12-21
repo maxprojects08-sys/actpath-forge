@@ -23,8 +23,9 @@ const MAX_QUOTE = 180;
 // in a text about logging in, so such a text gets the Act's own question instead of a high-risk verdict.
 const CONFIRMS_IDENTITY = /\b(?:authenticat\w*|log[- ]?ins?|logging in|sign[- ]?ins?|signing in|unlock\w*|verif(?:y|ies|ication)|passwords?|passcodes?|face id)\b/i;
 const FINDS_PEOPLE = /\b(?:identif(?:y|ies|ying|ication)|watch ?lists?|crowds?|cctv|passers?-?by|visitors?|shoplifters?|suspects?|surveillance|streets?|stadiums?)\b/i;
+const IDENTIFICATION = '1(a)';
 const VERIFICATION = {
-  id: 'biometric_verification', provision: 'Annex III point 1(a)', law: ANNEX_III['1(a)'],
+  questionId: 'biometric_verification', law: ANNEX_III[IDENTIFICATION],
   question: 'Does it only confirm that people are who they claim to be, for example when they log in?',
 };
 
@@ -71,6 +72,15 @@ function isPeopleWork({ provision, phrase }, text) {
 /** The part of a result the list needs. The full result stays here and is made again before anything is saved. */
 const brief = (result) => ({ label: result.verdict.label, plainLabel: result.verdict.plain_label ?? null, dutyCount: result.duty_count ?? 0 });
 
+/** Annex III points as the two answers to the verification question: without point 1(a), or confirmed with it. */
+function verificationAnswers(result) {
+  const others = (result.system?.annex_iii_points ?? []).map(({ point_code: code }) => code).filter((code) => code !== IDENTIFICATION);
+  return [
+    { answer: 'Yes, only that', facts: { annex_iii_points: others } },
+    { answer: 'No, it also finds out who someone is', facts: { annex_iii_points: [IDENTIFICATION, ...others] } },
+  ];
+}
+
 /** Answer an open question every way it offers, so the X-ray knows whether any of the answers matters. */
 async function tryAnswers(question, request, classify) {
   // Whoever provides a general-purpose model says so; as an answer for every other text it would only raise alarm.
@@ -114,13 +124,14 @@ async function wordsFor(trigger, item, { request, label }, classify) {
  * - unrelated: nothing in the text points to an AI system.
  * @param {{ summary: string, body: string, text: string }} item `text` is what the panel classifies
  * @param {{ classify: Function, buildRequest: Function }} helpers
+ * @param {Record<string, any>} [facts] what the person answered already, as in the panel (role, annex_iii_points, ...)
  */
-export async function checkWorkItem(item, { classify, buildRequest }) {
+export async function checkWorkItem(item, { classify, buildRequest }, facts = {}) {
   const signal = aiSignal(item.text);
   if (!signal) return { outcome: 'unrelated' };
   const { saysAi } = signal;
   if (saysNoAi(item.text)) return { outcome: 'no-ai' };
-  const request = buildRequest({ description: item.text });
+  const request = buildRequest({ description: item.text, answers: facts });
   const first = await classify(request);
   const question = first.question ?? null;
   if (first.status !== 'classified' && NO_SYSTEM_QUESTIONS.has(question?.id)) return { outcome: 'no-ai' };
@@ -136,13 +147,14 @@ export async function checkWorkItem(item, { classify, buildRequest }) {
   const top = cases.map((option) => ({ ...option, trigger: decisive(option.result, item.text) }))
     .filter(({ trigger }) => trigger && (roleKnown || !isPeopleWork(trigger, item.text)))
     .sort((a, b) => seriousness(a.result.verdict.label) - seriousness(b.result.verdict.label))[0];
-  if (!top) return { outcome: 'general' };
+  if (!top) return { outcome: 'general', ...(first.verdict ? { ...brief(first), role: first.system?.role ?? null } : {}) };
 
   const { label } = top.result.verdict;
   const quote = await wordsFor(top.trigger, item, { request: top.request, label }, classify);
   const found = { ...brief(top.result), role: first.system?.role ?? null, saysAi, quote };
-  if (quote.provision === VERIFICATION.provision && CONFIRMS_IDENTITY.test(item.text) && !FINDS_PEOPLE.test(item.text)) {
-    return { outcome: 'question', ...found, questionId: VERIFICATION.id, question: VERIFICATION.question, law: VERIFICATION.law };
+  if (quote.provision === `Annex III point ${IDENTIFICATION}` && !facts.annex_iii_points
+    && CONFIRMS_IDENTITY.test(item.text) && !FINDS_PEOPLE.test(item.text)) {
+    return { outcome: 'question', ...found, ...VERIFICATION, answers: verificationAnswers(top.result) };
   }
   if (first.status === 'classified') return { outcome: 'finding', ...found };
   const answers = cases.map(({ answer, facts, result }) => ({ answer, facts, ...brief(result) }));
