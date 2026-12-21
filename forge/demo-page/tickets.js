@@ -71,5 +71,8 @@ export const TICKETS = [
   },
 ].map((ticket, index) => ({ ...ticket, key: `DEMO-${index + 1}` }));
 
-/** The empty ticket behind "Write your own ticket". */
-export const OWN = { id: 'own', key: `DEMO-${TICKETS.length + 1}`, summary: '', description: '' };
+/**
+ * The ticket behind "Write your own ticket". It has a title from the start, so that a visitor can write "watch exam
+ * videos and flag students who cheat" without having to say that this is about an AI, which the panel looks for.
+ */
+export const OWN = { id: 'own', key: `DEMO-${TICKETS.length + 1}`, summary: 'New AI feature', description: '' };

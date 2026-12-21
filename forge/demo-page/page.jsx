@@ -62,7 +62,7 @@ export function Page() {
     check({ ...textOf(ticket), ...textOf({ summary: ticket.summary, ...ticket.change }) }, 'changed');
   };
 
-  const blank = !shown.text.summary.trim() && !shown.text.description.trim();
+  const blank = !shown.text.description;
   return (
     <div className="page">
       <header className="rail">
@@ -70,7 +70,7 @@ export function Page() {
       </header>
       <main className="work" ref={workspace}>
         <section className="ticket-column" aria-label="The ticket">
-          <Ticket key={`${ticket.id}`} ticketKey={ticket.key} text={shown.text} triggers={answer?.words} blank={blank}
+          <Ticket key={ticket.id} ticketKey={ticket.key} text={shown.text} triggers={answer?.words} blank={blank}
             onCheck={(text) => { setBefore(null); check(text, 'edited'); }} />
           {ticket.change ? (
             <WhatIf ticket={ticket} variant={shown.variant} onChange={change} before={before} after={shown.variant === 'changed' ? answer?.verdict : null} />

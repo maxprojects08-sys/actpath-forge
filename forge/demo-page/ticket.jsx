@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { markedGroups } from './marks.js';
+import { OWN } from './tickets.js';
 
 /** The ticket on screen: read it with the deciding words marked, or edit it and check it again. */
 export function Ticket({ ticketKey, text, triggers, blank, onCheck }) {
@@ -34,29 +35,30 @@ export function Ticket({ ticketKey, text, triggers, blank, onCheck }) {
   );
 }
 
-/** Jira needs a title, and the app reads the description: a ticket with only a title is checked by its title. */
+/** What the form holds as a ticket, or null while there is nothing to check. A visitor may only write a title. */
 function asTicket({ summary, description }) {
   const [title, body] = [summary.trim(), description.trim()];
-  return { summary: title || body.split('\n')[0].slice(0, 80), description: body || title };
+  if (body) return { summary: title || OWN.summary, description: body };
+  return title && title !== OWN.summary ? { summary: title, description: title } : null;
 }
 
 function Editor({ draft, setDraft, onCheck, onCancel }) {
   const first = useRef(null);
   useEffect(() => { first.current?.focus({ preventScroll: true }); }, []);
   const set = (field) => (event) => setDraft((all) => ({ ...all, [field]: event.target.value }));
-  const empty = !draft.summary.trim() && !draft.description.trim();
-  const submit = (event) => { event.preventDefault(); if (!empty) onCheck(); };
+  const ready = Boolean(asTicket(draft));
+  const submit = (event) => { event.preventDefault(); if (ready) onCheck(); };
   const keys = (event) => {
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) submit(event);
-    if (event.key === 'Escape' && onCancel) onCancel();
+    if (event.key === 'Escape') onCancel?.();
   };
   return (
     <form onSubmit={submit} onKeyDown={keys}>
-      <label>Title<input value={draft.summary} onChange={set('summary')} maxLength={255} placeholder="Score incoming sales leads" /></label>
+      <label>Title<input value={draft.summary} onChange={set('summary')} maxLength={255} /></label>
       <label>Description<textarea ref={first} value={draft.description} onChange={set('description')} rows={6} maxLength={9000}
-        placeholder="What should the AI do? Who uses it, and who is it about? Are you building it or buying it?" /></label>
+        placeholder="What should the AI do? Who will use it, and who is it about? Are you building it or buying it?" /></label>
       <div className="actions">
-        <button type="submit" className="primary" disabled={empty}>Check this ticket</button>
+        <button type="submit" className="primary" disabled={!ready}>Check this ticket</button>
         {onCancel ? <button type="button" className="quiet" onClick={onCancel}>Cancel</button> : null}
       </div>
     </form>

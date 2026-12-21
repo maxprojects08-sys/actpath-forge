@@ -10,6 +10,7 @@ const PATIENCE_MS = 6000;
 
 const listeners = new Set();
 let status = { kind: 'asking' };
+const set = (next) => { status = next; for (const listener of listeners) listener(); };
 /**
  * What is known about the answer on screen, for useSyncExternalStore: asking, live (after `ms`), saved (the service did
  * not reply, so this is the answer saved on `on`) or failed.
@@ -17,16 +18,16 @@ let status = { kind: 'asking' };
 export const answerStatus = {
   subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
   current: () => status,
+  reset: () => set({ kind: 'asking' }),
 };
 
 /** Stands in for fetch() in the app's API client (src/actpath.js). */
 export async function askService(url, init = {}) {
   const request = JSON.parse(init.body ?? '{}');
   // The panel's features ask "what if" questions of their own; the frame only speaks about the ticket's check.
-  const report = (next) => { if (asksAboutOpenTicket(request)) { status = next; for (const listener of listeners) listener(); } };
+  const report = (next) => { if (asksAboutOpenTicket(request)) set(next); };
   const known = saved.answerTo(request);
   const started = performance.now();
-  report({ kind: 'asking' });
   try {
     const reply = send(String(url).replace(API_ORIGIN, ''), init);
     const { ok, code, text } = await (known ? within(reply, PATIENCE_MS) : reply);

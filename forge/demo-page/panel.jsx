@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useClassification } from '../src/frontend/components/useClassification.js';
 import { IssueClassification } from '../src/frontend/components/VerdictTrace.jsx';
 import { DateWhatIf } from '../src/frontend/components/DateWhatIf.jsx';
@@ -13,40 +13,48 @@ import { openTicket } from './ticket-store.js';
  * answer to show while that check runs.
  */
 export function Panel({ ticketKey, text, blank, saved, onAnswer }) {
+  const heading = useRef(null);
   return (
     <div className="panel">
       <header>
         <img src="/forge/static/icons/actpath.svg" alt="" width="20" height="20" />
-        <h2>EU AI Act check</h2>
+        <h2 ref={heading} tabIndex="-1">EU AI Act check</h2>
         {blank ? null : <Status />}
       </header>
       <div className="panel-body">
         {blank
-          ? <p className="waiting">Write what the AI should do, who uses it and who it is about. The answer appears here.</p>
-          : <Answer ticketKey={ticketKey} text={text} saved={saved} onAnswer={onAnswer} />}
+          ? <p className="waiting">The answer appears here when you check your ticket.</p>
+          : <Answer ticketKey={ticketKey} text={text} saved={saved} onAnswer={onAnswer} heading={heading} />}
       </div>
     </div>
   );
 }
 
-function Answer({ ticketKey, text, saved, onAnswer }) {
+function Answer({ ticketKey, text, saved, onAnswer, heading }) {
   // The panel reads its work item by key, so the ticket on screen is opened just before.
-  const invoke = useCallback((key, payload) => { openTicket({ key: ticketKey, ...text }); return runResolver(key, payload); }, [ticketKey, text]);
+  const invoke = useCallback((key, payload) => {
+    openTicket({ key: ticketKey, ...text });
+    if (!payload.asOf) answerStatus.reset();
+    return runResolver(key, payload);
+  }, [ticketKey, text]);
   const live = useClassification('classifyIssue', { invoke, warmUp: false });
   const [waiting, setWaiting] = useState(Boolean(saved));
   if (waiting && !live.loading) setWaiting(false);
   const state = waiting && live.loading ? { ...live, view: viewState(saved), response: saved, loading: false } : live;
   const { view, response, answers } = state;
   useEffect(() => { if (view.kind !== 'loading' && view.kind !== 'idle') onAnswer(view); }, [view.kind, response]);
+  // Answering a question takes its buttons away. Keep the keyboard in the panel instead of at the top of the page.
+  const inside = useRef(false);
+  useEffect(() => { if (inside.current && document.activeElement === document.body) heading.current?.focus({ preventScroll: true }); }, [view.kind]);
   const graphSnapshot = response?.graph?.snapshot;
   return (
-    <>
+    <div className="answer" onFocus={() => { inside.current = true; }} onBlur={(event) => { if (event.relatedTarget) inside.current = false; }}>
       <IssueClassification state={state} extraActions={null} features={({ result, evidence }) => (
         <IssueFeatures state={state} result={result} evidence={evidence} saved={null} answers={answers} graphSnapshot={graphSnapshot} />
       )} />
       {view.kind === 'result' ? <DateWhatIf answers={answers} graphSnapshot={graphSnapshot} invoke={invoke} /> : null}
       <p className="hidden" role="status">{spoken(view)}</p>
-    </>
+    </div>
   );
 }
 
