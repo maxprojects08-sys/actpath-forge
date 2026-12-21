@@ -27,9 +27,10 @@ const air = (height) => xcss({ height: `${height}px` });
 const bar = (height, isAhead) => xcss({
   height: `${height}px`,
   backgroundColor: isAhead ? 'color.background.accent.blue.subtler' : 'color.background.accent.blue.subtle',
-  borderBlockStartWidth: 'border.width.selected',
+  // A solid line for what applies already, a dashed one for what is still ahead.
+  borderTopWidth: 'border.width.selected',
   borderTopStyle: isAhead ? 'dashed' : 'solid',
-  borderBlockStartColor: isAhead ? 'color.border.accent.blue' : 'color.background.accent.blue.subtle',
+  borderTopColor: 'color.border.accent.blue',
 });
 
 const sentence = (text) => `${text[0].toUpperCase()}${text.slice(1)}`;

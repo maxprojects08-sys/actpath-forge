@@ -4,11 +4,11 @@ import { Line } from './Line.jsx';
 import { daysAway, formatDate, riskRank, riskStyle } from './model.js';
 
 const HEAD = { cells: [
-  { key: 'item', content: 'AI system', isSortable: true, width: 34 },
-  { key: 'risk', content: 'Risk', isSortable: true, width: 23 },
+  { key: 'item', content: 'AI system', isSortable: true, width: 33 },
+  { key: 'risk', content: 'Risk', isSortable: true, width: 22 },
   { key: 'role', content: 'Your role', isSortable: true, width: 18 },
-  { key: 'next', content: 'Next duties', isSortable: true, width: 13 },
-  { key: 'checked', content: 'Checked', isSortable: true, width: 12 },
+  { key: 'next', content: 'Next date', isSortable: true, width: 14 },
+  { key: 'checked', content: 'Checked', isSortable: true, width: 13 },
 ] };
 
 const ROLES = {

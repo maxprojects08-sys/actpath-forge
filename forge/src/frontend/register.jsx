@@ -10,7 +10,7 @@ import { ConfluenceCoverage } from './components/ConfluenceCoverage.jsx';
 import { JiraCoverage } from './components/JiraCoverage.jsx';
 import { Line } from './components/Line.jsx';
 import { MeasuredBox } from './components/MeasuredBox.jsx';
-import { RegisterFigures } from './components/RegisterFigures.jsx';
+import { figureWidth, RegisterFigures } from './components/RegisterFigures.jsx';
 import { RegisterPolicy } from './components/RegisterPolicy.jsx';
 import { RegisterRiskChart } from './components/RegisterRiskChart.jsx';
 import { RegisterTable } from './components/RegisterTable.jsx';
@@ -30,7 +30,7 @@ const panel = xcss({ width: '100%', paddingBlockStart: 'space.200' });
 const rest = xcss({ width: '100%' });
 // Puts a small icon in the middle of the first line of the text next to it.
 const firstLine = xcss({ paddingBlockStart: 'space.050' });
-const ghostTile = xcss({ backgroundColor: 'color.skeleton', borderRadius: 'radius.large', width: '172px', height: '96px', flexGrow: 1 });
+const ghostTile = xcss({ backgroundColor: 'color.skeleton', borderRadius: 'radius.large', width: figureWidth(5), height: '96px', flexGrow: 1 });
 const ghostRow = xcss({ backgroundColor: 'color.skeleton', borderRadius: 'radius.small', height: '32px' });
 
 /** Loads the register, and one risk level again when a list was too long to hold all of it. */
