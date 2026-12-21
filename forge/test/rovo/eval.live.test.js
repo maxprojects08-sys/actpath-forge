@@ -100,6 +100,12 @@ test('the evaluation set has at least 30 conversations with unique ids', () => {
   assert.equal(new Set(conversations.map((c) => c.id)).size, conversations.length);
 });
 
+test('no conversation is handed the Annex III point it is checked for, unless the user confirmed it', () => {
+  const handed = conversations.filter(({ theme, turns }) => !/confirmed by the user/.test(theme)
+    && turns.some(({ input, expect }) => input?.annexIiiPoints && expect.points)).map(({ id }) => id);
+  assert.deepEqual(handed, [], 'the point must come from the words of the user, or the verdict check proves nothing');
+});
+
 test('live calls are redirected from the real API origin', () => {
   const source = readFileSync(join(root, 'src/actpath.js'), 'utf8');
   assert.ok(source.includes(`API_ORIGIN = '${API_ORIGIN}'`));

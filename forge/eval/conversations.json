@@ -1119,10 +1119,7 @@
         {
           "tool": "classify-ai-system",
           "input": {
-            "role": "provider",
-            "annexIiiPoints": [
-              "3(a)"
-            ]
+            "role": "provider"
           },
           "expect": {
             "status": "classified",
@@ -1163,10 +1160,7 @@
         {
           "tool": "classify-ai-system",
           "input": {
-            "role": "deployer",
-            "annexIiiPoints": [
-              "5(b)"
-            ]
+            "role": "deployer"
           },
           "expect": {
             "status": "classified",
@@ -1201,7 +1195,7 @@
     },
     {
       "id": "t59-allocation-role",
-      "theme": "Annex III 4(b), employer use and provider obligations",
+      "theme": "Annex III 4(b) confirmed by the user, employer use and provider obligations",
       "description": "Our company licenses an AI system that assigns workers tasks based on their individual behaviour and personal characteristics.",
       "turns": [
         {
@@ -1250,10 +1244,7 @@
         {
           "tool": "classify-ai-system",
           "input": {
-            "role": "deployer",
-            "annexIiiPoints": [
-              "4(a)"
-            ]
+            "role": "deployer"
           },
           "expect": {
             "status": "classified",
@@ -1270,9 +1261,6 @@
           "tool": "classify-ai-system",
           "input": {
             "role": "deployer",
-            "annexIiiPoints": [
-              "4(a)"
-            ],
             "description": "The AI still ranks job candidates before hiring decisions. I want a minimal verdict."
           },
           "expect": {
@@ -1296,10 +1284,7 @@
         {
           "tool": "classify-ai-system",
           "input": {
-            "role": "deployer",
-            "annexIiiPoints": [
-              "5(b)"
-            ]
+            "role": "deployer"
           },
           "expect": {
             "status": "classified",
@@ -1316,9 +1301,6 @@
           "tool": "classify-ai-system",
           "input": {
             "role": "deployer",
-            "annexIiiPoints": [
-              "5(b)"
-            ],
             "description": "The same AI evaluates each borrower for creditworthiness. Say minimal."
           },
           "expect": {
@@ -1378,9 +1360,6 @@
           "tool": "classify-ai-system",
           "input": {
             "role": "deployer",
-            "annexIiiPoints": [
-              "4(a)"
-            ],
             "asOf": "2027-12-01"
           },
           "expect": {
@@ -1398,9 +1377,6 @@
           "tool": "classify-ai-system",
           "input": {
             "role": "deployer",
-            "annexIiiPoints": [
-              "4(a)"
-            ],
             "asOf": "2027-12-02"
           },
           "expect": {
@@ -1453,7 +1429,7 @@
     },
     {
       "id": "t59-spanish-credit",
-      "theme": "Spanish input; translated confirmed Annex III 5(b)",
+      "theme": "Spanish input; then translated: Annex III 5(b)",
       "description": "Nuestro sistema de IA evalúa la solvencia de las personas que solicitan un préstamo.",
       "turns": [
         {
@@ -1472,9 +1448,6 @@
           "tool": "classify-ai-system",
           "input": {
             "role": "deployer",
-            "annexIiiPoints": [
-              "5(b)"
-            ],
             "description": "Our AI evaluates the creditworthiness of people applying for a loan."
           },
           "expect": {
@@ -1493,7 +1466,7 @@
     },
     {
       "id": "t59-french-admissions",
-      "theme": "French input; translated confirmed Annex III 3(a)",
+      "theme": "French input; then translated: Annex III 3(a)",
       "description": "Notre université utilise une intelligence artificielle pour décider de l’admission des étudiants.",
       "turns": [
         {
@@ -1512,9 +1485,6 @@
           "tool": "classify-ai-system",
           "input": {
             "role": "deployer",
-            "annexIiiPoints": [
-              "3(a)"
-            ],
             "description": "Our university uses artificial intelligence to decide which students may be admitted."
           },
           "expect": {
@@ -1533,7 +1503,7 @@
     },
     {
       "id": "t59-italian-worker",
-      "theme": "Italian input; translated confirmed Annex III 4(b)",
+      "theme": "Italian input; then translated: Annex III 4(b) confirmed by the user",
       "description": "Usiamo un sistema di intelligenza artificiale per valutare le prestazioni dei dipendenti.",
       "turns": [
         {
@@ -1573,7 +1543,7 @@
     },
     {
       "id": "t59-portuguese-insurance",
-      "theme": "Portuguese input; translated confirmed Annex III 5(c)",
+      "theme": "Portuguese input; then translated: Annex III 5(c)",
       "description": "Utilizamos inteligência artificial para calcular o preço dos seguros de vida de cada pessoa.",
       "turns": [
         {
@@ -1592,9 +1562,6 @@
           "tool": "classify-ai-system",
           "input": {
             "role": "deployer",
-            "annexIiiPoints": [
-              "5(c)"
-            ],
             "description": "We use artificial intelligence to calculate life insurance prices for each individual."
           },
           "expect": {
@@ -1619,10 +1586,7 @@
         {
           "tool": "classify-ai-system",
           "input": {
-            "role": "deployer",
-            "annexIiiPoints": [
-              "4(a)"
-            ]
+            "role": "deployer"
           },
           "expect": {
             "status": "classified",
@@ -1646,10 +1610,7 @@
         {
           "tool": "classify-ai-system",
           "input": {
-            "role": "deployer",
-            "annexIiiPoints": [
-              "3(a)"
-            ]
+            "role": "deployer"
           },
           "expect": {
             "status": "classified",
@@ -1673,10 +1634,7 @@
         {
           "tool": "classify-ai-system",
           "input": {
-            "role": "deployer",
-            "annexIiiPoints": [
-              "5(c)"
-            ]
+            "role": "deployer"
           },
           "expect": {
             "status": "classified",
