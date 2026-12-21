@@ -1,7 +1,7 @@
 // The guided tour: a card on the sample work items that says what to do now, why it matters and where to go next. On
 // every other work item it shows nothing, so a real verdict always comes first.
 import React, { useEffect, useState } from 'react';
-import { Box, Button, Heading, Inline, LinkButton, ProgressBar, Stack, Text, xcss } from '@forge/react';
+import { Box, Button, Heading, Inline, Link, LinkButton, ProgressBar, Stack, Text, xcss } from '@forge/react';
 import { invoke as bridgeInvoke } from '@forge/bridge';
 import { SAMPLE_GUIDE, TOUR_STEPS, issueUrl, tourStepFor } from './sampleGuide.js';
 
@@ -17,7 +17,7 @@ const LAST = TOUR_STEPS.length - 1;
 
 /** Where a step happens: its work item, or the register for the last one. `null` when ActPath does not know the address. */
 const urlOf = (step, state) => (step.role === 'register' ? state.registerUrl : issueUrl(state.sample.keys?.[step.role]));
-const nameOf = (step) => (step.role === 'register' ? 'the AI Act register' : SAMPLE_GUIDE.find(({ role }) => role === step.role).title);
+const guideOf = (step) => SAMPLE_GUIDE.find(({ role }) => role === step.role);
 
 /** @param {{ step: any, index: number, state: any, busy: boolean, onNext: () => void, onEnd: () => void }} props */
 function TourStep({ step, index, state, busy, onNext, onEnd }) {
@@ -45,8 +45,8 @@ function TourStep({ step, index, state, busy, onNext, onEnd }) {
           {registerUrl ? <LinkButton href={registerUrl}>Open the AI Act register</LinkButton> : null}
           {index === LAST && !registerUrl ? <Text size="small">Open it from Apps in the Jira navigation.</Text> : null}
           {next?.role === 'register' ? <Button isDisabled={busy} onClick={onNext}>Next: the AI Act register</Button> : null}
-          {next && next.role !== 'register' && nextUrl ? <LinkButton href={nextUrl}>{`Next: ${nameOf(next)}`}</LinkButton> : null}
-          {next && next.role !== 'register' && !nextUrl ? <Text size="small">{`Next: open the sample work item "${nameOf(next)}".`}</Text> : null}
+          {next && next.role !== 'register' && nextUrl ? <LinkButton href={nextUrl}>{`Next: ${guideOf(next).short ?? guideOf(next).title}`}</LinkButton> : null}
+          {next && next.role !== 'register' && !nextUrl ? <Text size="small">{`Next: open the sample work item "${guideOf(next).title}".`}</Text> : null}
         </Inline>
       </Stack>
     </Box>
@@ -64,7 +64,7 @@ function OtherSample({ sample }) {
       <Stack space="space.075">
         <Text size="small" weight="medium" color="color.text.subtle">Sample work item</Text>
         <Text>{guide.shows}</Text>
-        {start ? <Inline><LinkButton href={start} spacing="compact" appearance="subtle">Start the guided tour</LinkButton></Inline> : null}
+        {start ? <Text><Link href={start}>Start the guided tour</Link></Text> : null}
       </Stack>
     </Box>
   );

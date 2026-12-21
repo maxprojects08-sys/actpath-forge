@@ -121,7 +121,7 @@ async function render(invoke) {
   await act(async () => { tree = TestRenderer.create(React.createElement(GuidedTour, { invoke })); });
   const button = (label) => tree.root.findAll((n) => n.type === 'Button' && textOf(n.children) === label)[0];
   const click = async (label) => { await act(async () => { await button(label).props.onClick(); }); };
-  const links = () => tree.root.findAll((n) => n.type === 'LinkButton').map((n) => [textOf(n.children), n.props.href]);
+  const links = () => tree.root.findAll((n) => ['Link', 'LinkButton'].includes(n.type)).map((n) => [textOf(n.children), n.props.href]);
   return { tree, click, links, text: () => textOf(tree.toJSON()) };
 }
 const panel = (role, accountId = 'judge') => render((key, payload) => resolver[key]({ context: contextOf(accountId, role), payload }));
@@ -132,7 +132,7 @@ test('each sample opens its own step, with what to do, why, and a link to the ne
     ['epic', 1, 'Read the verdict', ['Next: Workplace emotion recognition', '/browse/AI-4']],
     ['workplaceEmotion', 2, 'Check a system nobody has checked', ['Next: Customer support chatbot', '/browse/AI-3']],
     ['task', 3, 'Answer one question', ['Next: Loan approval scoring', '/browse/AI-5']],
-    ['loanScoring', 4, 'Turn the duties into work', ['Next: Train the scoring model for the new ranking service', '/browse/AI-2']],
+    ['loanScoring', 4, 'Turn the duties into work', ['Next: Train the scoring model', '/browse/AI-2']],
   ];
   for (const [role, number, title, link] of expected) {
     const view = await panel(role);

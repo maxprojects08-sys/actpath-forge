@@ -3,14 +3,15 @@
 
 /**
  * In the order to open them. `title` is the summary of the work item (src/sample.js) and `shows` what it is there for,
- * in one short line. `waiting` is the state of a sample that ActPath does not check by itself.
+ * in one short line. `waiting` is the state of a sample that ActPath does not check by itself, and `short` a name that
+ * fits on a button in a narrow panel.
  */
 export const SAMPLE_GUIDE = [
   { role: 'epic', title: 'Hiring assistant', shows: 'The full answer: risk level, duties, dates and the law behind it.' },
   { role: 'workplaceEmotion', title: 'Workplace emotion recognition', shows: 'Nobody has checked it yet. Open it to see the verdict arrive.', waiting: 'Waiting for your check' },
   { role: 'task', title: 'Customer support chatbot', shows: 'ActPath asks one question. Your answer decides the verdict.', waiting: 'Needs your answer' },
   { role: 'loanScoring', title: 'Loan approval scoring', shows: 'Turn its duties into sub-tasks, and see who has to review it.' },
-  { role: 'story', title: 'Train the scoring model for the new ranking service', shows: 'Only its epic mentions hiring. Teamwork Graph links them.', waiting: 'Waiting for your check' },
+  { role: 'story', title: 'Train the scoring model for the new ranking service', short: 'Train the scoring model', shows: 'Only its epic mentions hiring. Teamwork Graph links them.', waiting: 'Waiting for your check' },
   { role: 'modelProvider', title: 'General-purpose AI model provider', shows: 'What applies to a company that offers its own AI model.' },
   { role: 'spamFilter', title: 'Internal email spam filter', shows: 'A low-risk result, and what is still left to do.' },
   { role: 'payrollExport', title: 'Rules-only payroll export', shows: 'The text says it uses no AI, so there is nothing to check.', waiting: 'No AI to check' },
