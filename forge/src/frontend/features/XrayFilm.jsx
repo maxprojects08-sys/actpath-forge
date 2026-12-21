@@ -8,12 +8,16 @@ const colorsOf = (label) => verdictLine({ status: 'classified', verdict: { label
 /** The colour of each group, from the shared verdict colours. A question has no verdict yet, so it stays grey. */
 const COLORS = Object.fromEntries(GROUPS.map(({ id, labels }) => [id, colorsOf(labels[0] ?? 'OUT OF SCOPE')]));
 
-const square = (style) => xcss({ width: '12px', height: '12px', borderRadius: 'radius.small', borderWidth: 'border.width', borderStyle: 'solid', ...style });
-const waiting = square({ backgroundColor: 'color.background.neutral', borderColor: 'color.border' });
-const reading = square({ backgroundColor: 'color.background.selected', borderColor: 'color.border.selected' });
-const settled = square({ backgroundColor: 'color.background.success', borderColor: 'color.border.success' });
-const nothing = square({ backgroundColor: 'elevation.surface', borderColor: 'color.border' });
-const shades = Object.fromEntries(Object.entries(COLORS).map(([id, { bold }]) => [id, square({ backgroundColor: bold, borderColor: bold })]));
+// The film is dark, like a real X-ray, so the few squares that matter stand out from the many that do not.
+const film = xcss({ backgroundColor: 'color.background.brand.boldest', borderRadius: 'radius.medium', padding: 'space.150' });
+const square = (color, border = color) => xcss({
+  width: '16px', height: '16px', borderRadius: 'radius.small', borderWidth: 'border.width', borderStyle: 'solid', backgroundColor: color, borderColor: border,
+});
+const waiting = square('color.background.brand.boldest', 'color.background.accent.gray.bolder');
+const reading = square('color.background.accent.blue.subtle');
+const settled = square('color.background.accent.green.bolder');
+const nothing = square('color.background.accent.gray.bolder');
+const shades = Object.fromEntries(Object.entries(COLORS).map(([id, { bold }]) => [id, square(id === 'question' ? 'color.background.accent.gray.subtlest' : bold)]));
 
 /**
  * The backlog as an X-ray film: grey squares light up in the colour of their verdict. It has no text on purpose: the
@@ -22,13 +26,15 @@ const shades = Object.fromEntries(Object.entries(COLORS).map(([id, { bold }]) =>
  */
 export function XrayFilm({ candidates, results, active }) {
   return (
-    <Inline space="space.050" rowSpace="space.050" shouldWrap testId="xray-film">
-      {candidates.map(({ key }) => {
-        const group = groupOf(results[key]);
-        const style = shades[group] ?? (group === 'general' ? settled : results[key] ? nothing : active.includes(key) ? reading : waiting);
-        return <Box key={key} xcss={style} />;
-      })}
-    </Inline>
+    <Box xcss={film} testId="xray-film">
+      <Inline space="space.075" rowSpace="space.075" shouldWrap>
+        {candidates.map(({ key }) => {
+          const group = groupOf(results[key]);
+          const style = shades[group] ?? (group === 'general' ? settled : results[key] ? nothing : active.includes(key) ? reading : waiting);
+          return <Box key={key} xcss={style} />;
+        })}
+      </Inline>
+    </Box>
   );
 }
 
