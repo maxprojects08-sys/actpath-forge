@@ -6,7 +6,7 @@ import { ErrorState } from '../components/States.jsx';
 import { plural, surfaceError } from '../components/model.js';
 import { XrayFilm, XrayTiles } from './XrayFilm.jsx';
 import { XrayList, XrayOthers } from './XrayList.jsx';
-import { canAdd, formatCount, headline, nextRunSize, progressLine, savedSummary, searchedLine, tally } from './xrayModel.js';
+import { canAdd, formatCount, headline, nextRunSize, progressLine, savedSummary, searchedLine, tally, unsaidLine } from './xrayModel.js';
 import { useXray } from './xrayRun.js';
 
 const frame = xcss({
@@ -93,7 +93,7 @@ export function Xray({ onReload, invoke = bridgeInvoke, initial, busyWaitMs }) {
           <Stack space="space.075">
             <Heading as="h3" size="large">{found.length ? headline(counts)
               : `No unchecked AI system found${Number.isInteger(total) ? ` in ${formatCount(total)} work items` : ''}.`}</Heading>
-            <Text color="color.text.subtle">{searchedLine({ total, checkedCount: items.length, counts, seconds: xray.seconds })}</Text>
+            <Text color="color.text.subtle">{[searchedLine({ total, checkedCount: items.length, seconds: xray.seconds }), unsaidLine(counts)].filter(Boolean).join(' ')}</Text>
           </Stack>
         ) : null}
 

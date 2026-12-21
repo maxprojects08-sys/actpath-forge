@@ -32,11 +32,16 @@ const VERIFICATION = {
 const holds = (text, phrase) => Boolean(phrase) && text.toLowerCase().includes(String(phrase).toLowerCase());
 const seriousness = (label) => { const at = SERIOUS.indexOf(label); return at < 0 ? SERIOUS.length : at; };
 
-/** Where the sentence around text[at..end] starts and stops. A line break ends a sentence too. */
+// A sentence ends at a line break or a full stop, also when the space after it is missing ("help flows.This leads").
+const SENTENCE_END = /(?:[.!?]+(?=\s|$)|(?<=\p{Ll})[.!?](?=\p{Lu}))|\n+/gu;
+
+/** Where the sentence around text[at..end] starts and stops, with its closing mark. */
 function sentenceBounds(text, at, end) {
-  const starts = [...text.slice(0, at).matchAll(/[.!?]\s+|\n+/g)].map((edge) => edge.index + edge[0].length);
-  const stop = /[.!?](?=\s|$)|\n/.exec(text.slice(end));
-  return { from: starts.at(-1) ?? 0, to: stop ? end + stop.index : text.length };
+  const ends = [...text.matchAll(SENTENCE_END)].map((edge) => ({ mark: edge.index, next: edge.index + edge[0].length, line: edge[0].startsWith('\n') }));
+  const before = ends.filter(({ next }) => next <= at).at(-1);
+  const after = ends.find(({ mark }) => mark >= end);
+  const from = before?.next ?? 0;
+  return { from: from + text.slice(from, at).search(/\S|$/), to: after ? (after.line ? after.mark : after.next) : text.length };
 }
 
 /**

@@ -1,6 +1,7 @@
 // What the backlog X-ray shows, worked out from the answers of the resolvers in src/xray. No React and no Forge here,
 // so every sentence and every order on screen can be tested.
-import { plural } from '../components/model.js';
+import { ARTICLES } from '../../legal/articles.js';
+import { annexPointOf, annexQuote, plural } from '../components/model.js';
 import { verdictLine } from './lines.js';
 
 /** Work items checked in one go. A short rest is checked too, so nobody has to ask for "the next 3". */
@@ -22,12 +23,14 @@ export const isListed = (item) => item?.outcome === 'finding' || item?.outcome =
  * `one` and `many` finish the sentence "2 ...".
  */
 export const GROUPS = [
-  { id: 'prohibited', labels: ['PROHIBITED', 'POSSIBLY PROHIBITED'], name: 'Possibly prohibited' },
-  { id: 'high', labels: ['HIGH-RISK'], name: 'High-risk' },
-  { id: 'gpai', labels: ['GPAI'], name: 'General-purpose AI' },
-  { id: 'transparency', labels: ['TRANSPARENCY'], name: 'Transparency duties' },
-  { id: 'question', labels: [], name: 'Needs your answer' },
+  { id: 'prohibited', labels: ['PROHIBITED', 'POSSIBLY PROHIBITED'], name: 'Possibly prohibited', says: 'Do not ship as described' },
+  { id: 'high', labels: ['HIGH-RISK'], name: 'High-risk', says: 'Strict duties come first' },
+  { id: 'gpai', labels: ['GPAI'], name: 'General-purpose AI', says: 'Duties of a model provider' },
+  { id: 'transparency', labels: ['TRANSPARENCY'], name: 'Transparency duties', says: 'People must be told' },
+  { id: 'question', labels: [], name: 'Needs your answer', says: 'One fact is missing' },
+  { id: 'general', labels: ['MINIMAL', 'NOT HIGH-RISK', 'OUT OF SCOPE'], name: 'Nothing special', says: 'Only general duties' },
 ];
+const FOUND = GROUPS.filter(({ id }) => id !== 'general');
 
 /** Which group an item belongs to: a verdict group, 'question', 'general', or null when it says nothing about AI. */
 export function groupOf(item) {
@@ -39,17 +42,18 @@ export function groupOf(item) {
 /** Counts per group, and what the run could not say anything about. */
 export function tally(items) {
   const count = (test) => items.filter(test).length;
-  const groups = Object.fromEntries([...GROUPS.map(({ id }) => id), 'general'].map((id) => [id, count((item) => groupOf(item) === id)]));
+  const groups = Object.fromEntries(GROUPS.map(({ id }) => [id, count((item) => groupOf(item) === id)]));
   return {
     ...groups,
     listed: count(isListed),
+    unsaid: count((item) => isListed(item) && item.saysAi === false),
     noAi: count(({ outcome }) => outcome === 'no-ai'),
     failed: count(({ outcome }) => outcome === 'failed'),
     unreadable: count(({ outcome }) => outcome === 'unreadable'),
   };
 }
 
-const groupRank = (item) => { const at = GROUPS.findIndex(({ id }) => id === groupOf(item)); return at < 0 ? GROUPS.length : at; };
+const groupRank = (item) => { const at = FOUND.findIndex(({ id }) => id === groupOf(item)); return at < 0 ? FOUND.length : at; };
 
 /** Most serious first, open questions after the verdicts, then the newest. */
 export function worstFirst(items) {
@@ -73,43 +77,61 @@ export function progressLine({ total, toCheck, done, found }) {
 }
 
 /** What was searched, under the headline. */
-export function searchedLine({ total, checkedCount, counts, seconds }) {
+export function searchedLine({ total, checkedCount, seconds }) {
   const where = Number.isInteger(total) ? `${formatCount(total)} work items` : 'your Jira site';
   const time = seconds ? ` in ${plural(seconds, 'second')}` : '';
-  const rest = counts.general ? ` ${counts.general === 1 ? 'The other one brings' : `The other ${counts.general} bring`} only general duties.` : '';
-  return `Searched ${where} and checked ${plural(checkedCount, 'that mentions AI', 'that mention AI')}${time}.${rest}`;
+  return `Searched ${where}${time} and ran the AI Act on ${checkedCount === 1 ? 'the one' : `the ${formatCount(checkedCount)}`} that could involve AI.`;
+}
+
+/** What a keyword search would have missed. Null when every finding says "AI" itself. */
+export function unsaidLine({ unsaid }) {
+  if (!unsaid) return null;
+  return unsaid === 1 ? '1 never says “AI”. ActPath found it by what it does.' : `${unsaid} never say “AI”. ActPath found them by what they do.`;
 }
 
 const lower = (sentence) => sentence.charAt(0).toLowerCase() + sentence.slice(1);
 
-/** What the open role changes, in the words of the shared verdict lines. Null when the role is known. */
-export function roleSentence(item) {
-  const by = (role) => { const found = item?.answers?.find(({ facts }) => facts?.role === role); return found ? lineOf(found)?.ship : null; };
-  const [build, use] = [by('provider'), by('deployer')];
-  return build && use ? `The text does not say who builds it. If you do: ${lower(build)}. If someone else does: ${lower(use)}.` : null;
-}
+// What a verdict asks for, to finish the sentence "If you build it, ...".
+const CONSEQUENCE = {
+  prohibited: () => 'do not ship it as described', high: (duties) => `it is high-risk, with ${duties}`, gpai: (duties) => `${duties} apply`,
+  transparency: () => 'people must be told', general: () => 'only general duties apply',
+};
+const consequence = (answer) => {
+  const group = groupOf({ outcome: 'finding', ...answer });
+  return CONSEQUENCE[group]?.(plural(answer.dutyCount, 'duty', 'duties')) ?? null;
+};
 
-/** What the verdict means for a finding, in one plain sentence. */
+/** What the verdict means for a finding, in one plain sentence. Says what the role changes when the text leaves it open. */
 export function meaningOf(item) {
   const line = lineOf(item);
-  if (!line) return null;
-  if (item.outcome === 'question') return `Could be ${lower(line.short)}`;
-  return line.ship;
+  if (item.outcome === 'question') return line ? `Could be ${lower(line.short)}` : null;
+  const by = (role) => item.answers?.find(({ facts }) => facts?.role === role);
+  const [build, use] = [by('provider'), by('deployer')];
+  if (!build || !use) return line?.ship ?? 'Only general duties apply';
+  if (build.label !== use.label) return `If you build it, ${consequence(build)}. If someone else does, ${consequence(use)}.`;
+  return groupOf(item) === 'prohibited' ? `${line.ship}, whoever builds it.`
+    : `${line.short} whoever builds it: ${plural(build.dutyCount, 'duty', 'duties')} if you do, ${use.dutyCount} if someone else does.`;
 }
 
-/** The buttons of an open question: { label, facts }. Short words for the role question, the engine's own for others. */
+/** The law's own words for a provision (src/legal), cut between words, with the EUR-Lex link. Null when not on file. */
+export function lawWords(provision, max = 175) {
+  const point = annexPointOf(provision);
+  if (point) return annexQuote(point, max);
+  // The engine names two provisions more loosely: "Article 53 (general-purpose AI model)", "Article 6(1) and Annex I".
+  const article = ARTICLES[provision] ?? ARTICLES[/^Article 53/.test(provision ?? '') ? 'Article 53(1)' : /^Article 6\(1\)/.exec(provision ?? '')?.[0]];
+  if (!article) return null;
+  const full = article.text.replace(/\s+/g, ' ').replace(/^\d+\.\s/, '').trim();
+  return { url: article.url, text: full.length <= max ? full : `${full.slice(0, max).replace(/[\s,;:]+\S*$/, '')}…` };
+}
+
+/** The answers a person can give right in the list: { label, facts }. Short words for the role, the engine's own for the rest. */
 export function answerButtons(item) {
-  const roles = { provider: 'We build it', deployer: 'Someone else builds it' };
+  const roles = { provider: 'We build it', deployer: 'Someone else does' };
   return (item?.answers ?? []).map(({ answer, facts }) => ({ label: roles[facts?.role] ?? answer, facts }));
 }
 
 /** How many of the waiting work items the next run takes. */
 export const nextRunSize = (waiting) => (waiting <= RUN_SIZE + SHORT_REST ? waiting : RUN_SIZE);
-
-/** What is still unchecked after a run: { count, more }. `more` means Jira has further pages, so the count is a minimum. */
-export function remaining({ waiting, nextPageToken }) {
-  return { count: waiting, more: Boolean(nextPageToken) };
-}
 
 /** A finding can go to the register when its verdict is settled and it is not there yet. */
 export const canAdd = (item) => Boolean(item?.label && item.role && item.outcome !== 'question' && item.saved !== true);

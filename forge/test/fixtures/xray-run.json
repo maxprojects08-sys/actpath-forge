@@ -316,7 +316,7 @@
    "quote": {
     "before": "We buy a tool that watches employees through their webcam in calls and scores how engaged, ",
     "phrase": "bored",
-    "after": " or stressed they look, so managers can see who is motivated",
+    "after": " or stressed they look, so managers can see who is motivated.",
     "provision": "Article 5(1)(f)"
    }
   },
@@ -331,7 +331,7 @@
    "quote": {
     "before": "We buy a tool from a vendor that reads CVs and ranks ",
     "phrase": "job applicants",
-    "after": " so recruiters see the best candidates first",
+    "after": " so recruiters see the best candidates first.",
     "provision": "Annex III point 4(a)"
    }
   },
@@ -342,11 +342,11 @@
    "plainLabel": "Transparency duties selected — Article 50",
    "dutyCount": 2,
    "role": "provider",
-   "saysAi": false,
+   "saysAi": true,
    "quote": {
     "before": "We will build our own ",
     "phrase": "chatbot",
-    "after": " for our website that talks with customers and answers questions about orders and delivery times",
+    "after": " for our website that talks with customers and answers questions about orders and delivery times.",
     "provision": "Article 50(1)"
    }
   },
@@ -401,7 +401,7 @@
    "quote": {
     "before": "This could include ",
     "phrase": "chatbots",
-    "after": ", personalized communication, and AI-driven customer insights",
+    "after": ", personalized communication, and AI-driven customer insights.",
     "provision": "Article 50(1)"
    },
    "answers": [
@@ -448,7 +448,7 @@
    "quote": {
     "before": "Create an AI-powered ",
     "phrase": "chatbot",
-    "after": " to handle common client inquiries and provide instant responses",
+    "after": " to handle common client inquiries and provide instant responses.",
     "provision": "Article 50(1)"
    },
    "answers": [
@@ -495,7 +495,7 @@
    "quote": {
     "before": "We are building a feature that ",
     "phrase": "generates realistic product photos",
-    "after": " and short videos with AI for our online shop, which we develop ourselves",
+    "after": " and short videos with AI for our online shop, which we develop ourselves.",
     "provision": "Article 50(2)"
    }
   },
@@ -510,7 +510,7 @@
    "quote": {
     "before": "… to use an AI tool bought from a vendor that analyses ticket throughput and chat activity to flag ",
     "phrase": "employees",
-    "after": " with low performance for possible dismissal review by their managers",
+    "after": " with low performance for possible dismissal review by their managers.",
     "provision": "Annex III point 4(b)"
    }
   },
@@ -523,9 +523,9 @@
    "role": null,
    "saysAi": true,
    "quote": {
-    "before": "… current mobile help flows.This leads to higher drop-off and unnecessary escalations.By embedding ",
+    "before": "By embedding ",
     "phrase": "chatbots",
-    "after": " and AI agents, we can improve self-service and reduce time-to-resolution",
+    "after": " and AI agents, we can improve self-service and reduce time-to-resolution.",
     "provision": "Article 50(1)"
    },
    "answers": [
@@ -564,7 +564,7 @@
    "quote": {
     "before": "Enable fingerprint and ",
     "phrase": "facial recognition",
-    "after": " authentication where supported",
+    "after": " authentication where supported.",
     "provision": "Annex III point 1(a)"
    },
    "questionId": "biometric_verification",
@@ -735,7 +735,7 @@
    "quote": {
     "before": "This could include ",
     "phrase": "chatbots",
-    "after": ", personalized communication, and AI-driven customer insights",
+    "after": ", personalized communication, and AI-driven customer insights.",
     "provision": "Article 50(1)"
    }
   },
@@ -758,7 +758,7 @@
    "quote": {
     "before": "Create an AI-powered ",
     "phrase": "chatbot",
-    "after": " to handle common client inquiries and provide instant responses",
+    "after": " to handle common client inquiries and provide instant responses.",
     "provision": "Article 50(1)"
    }
   },
@@ -779,9 +779,9 @@
    "role": "provider",
    "saysAi": true,
    "quote": {
-    "before": "… current mobile help flows.This leads to higher drop-off and unnecessary escalations.By embedding ",
+    "before": "By embedding ",
     "phrase": "chatbots",
-    "after": " and AI agents, we can improve self-service and reduce time-to-resolution",
+    "after": " and AI agents, we can improve self-service and reduce time-to-resolution.",
     "provision": "Article 50(1)"
    }
   },
@@ -808,7 +808,7 @@
    "quote": {
     "before": "Enable fingerprint and ",
     "phrase": "facial recognition",
-    "after": " authentication where supported",
+    "after": " authentication where supported.",
     "provision": "Annex III point 1(a)"
    },
    "answers": [

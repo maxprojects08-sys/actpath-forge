@@ -7,7 +7,7 @@
 // user profiles, not AI.
 import { looksEnglish } from '../screening.js';
 
-/** @typedef {{ jql: string[], words: RegExp, name?: boolean }} Term */
+/** @typedef {{ jql: string[], words: RegExp, hidden?: boolean }} Term */
 
 // \b does not know accented letters, so a word edge is "no letter or digit next to it" (needs the u flag).
 const word = (pattern, flags = 'iu') => new RegExp(String.raw`(?<![\p{L}\p{N}])(?:${pattern})(?![\p{L}\p{N}])`, flags);
@@ -31,23 +31,23 @@ const AI_TERMS = [
   { jql: ['inteligencia artificial', 'aprendizaje automático'], words: word('inteligencia artificial|aprendizaje autom[aá]tico') },
 ];
 
-/** Things that are AI, or that the AI Act regulates, whether or not anybody wrote "AI". @type {Term[]} */
+/** Things that are AI. `hidden` marks the uses the AI Act regulates that people describe without thinking of AI. @type {Term[]} */
 const USE_TERMS = [
   { jql: ['chatbot', 'chat bot', 'voicebot'], words: word('chat ?bots?|voice ?bots?') },
   { jql: ['virtual assistant', 'voice assistant', 'digital assistant'], words: word('(?:virtual|voice|digital) assistants?') },
   { jql: ['computer vision', 'image recognition', 'speech recognition'], words: word('computer vision|(?:image|speech) recognition') },
-  { jql: ['facial recognition', 'face recognition', 'face matching'], words: word('(?:facial|face) recognition|face matching') },
-  { jql: ['Gesichtserkennung', 'reconnaissance faciale', 'reconocimiento facial'], words: word('gesichtserkennung|reconnaissance faciale|reconocimiento facial') },
-  { jql: ['biometric', 'biometrisch', 'biométrique', 'biométrico'], words: word('biometrics?|biometrisch\\p{L}*|biométriques?|biométric[oa]s?') },
-  { jql: ['emotion recognition', 'emotion detection', 'sentiment analysis'], words: word('emotion(?:al)? (?:recognition|detection|analysis)|sentiment analysis') },
-  { jql: ['Emotionserkennung', 'reconnaissance des émotions', 'reconocimiento de emociones'], words: word('emotionserkennung|reconnaissance des émotions|reconocimiento de emociones') },
+  { jql: ['facial recognition', 'face recognition', 'face matching'], words: word('(?:facial|face) recognition|face matching'), hidden: true },
+  { jql: ['Gesichtserkennung', 'reconnaissance faciale', 'reconocimiento facial'], words: word('gesichtserkennung|reconnaissance faciale|reconocimiento facial'), hidden: true },
+  { jql: ['biometric', 'biometrisch', 'biométrique', 'biométrico'], words: word('biometrics?|biometrisch\\p{L}*|biométriques?|biométric[oa]s?'), hidden: true },
+  { jql: ['emotion recognition', 'emotion detection', 'sentiment analysis'], words: word('emotion(?:al)? (?:recognition|detection|analysis)|sentiment analysis'), hidden: true },
+  { jql: ['Emotionserkennung', 'reconnaissance des émotions', 'reconocimiento de emociones'], words: word('emotionserkennung|reconnaissance des émotions|reconocimiento de emociones'), hidden: true },
   { jql: ['deepfake', 'synthetic voice', 'voice cloning'], words: word('deep ?fakes?|synthetic voices?|voice cloning') },
   { jql: ['predictive model', 'predictive models', 'predictive analytics'], words: word('predictive (?:models?|analytics|scoring)') },
   { jql: ['recommendation engine', 'recommendation system', 'recommender system'], words: word('recommend(?:ation|er) (?:engine|system)s?') },
   { jql: ['scoring model', 'ranking model', 'matching algorithm', 'ranking algorithm', 'scoring algorithm'], words: word('(?:scoring|ranking|matching) (?:model|algorithm)s?') },
-  { jql: ['credit scoring', 'credit score', 'creditworthiness'], words: word('credit[- ]scor(?:ing|es?)|creditworthiness') },
-  { jql: ['Kreditwürdigkeit', 'solvabilité'], words: word('kreditwürdigkeit\\p{L}*|solvabilité') },
-  { jql: ['social scoring', 'lie detector', 'predictive policing', 'proctoring'], words: word('social scoring|lie detectors?|predictive policing|proctoring') },
+  { jql: ['credit scoring', 'credit score', 'creditworthiness'], words: word('credit[- ]scor(?:ing|es?)|creditworthiness'), hidden: true },
+  { jql: ['Kreditwürdigkeit', 'solvabilité'], words: word('kreditwürdigkeit\\p{L}*|solvabilité'), hidden: true },
+  { jql: ['social scoring', 'lie detector', 'predictive policing', 'proctoring'], words: word('social scoring|lie detectors?|predictive policing|proctoring'), hidden: true },
 ];
 
 // A tool that ranks, scores or watches people is what Annex III points 3 and 4 and Article 5 are about, and nobody
@@ -74,34 +74,26 @@ export function candidateJql(labels = []) {
   ].join(' AND ') + ' ORDER BY updated DESC';
 }
 
-/** The first sentence part in which something judges people ("ranks job applicants"), or null. */
-function judgingPeople(text) {
-  for (const sentence of text.split(/[.!?\n]+/)) {
-    const act = JUDGING.exec(sentence);
-    const person = PERSON.exec(sentence);
-    if (act && person) return sentence.slice(Math.min(act.index, person.index), Math.max(act.index + act[0].length, person.index + person[0].length));
-  }
-  return null;
-}
+/** True when one sentence says that something ranks, scores or flags people ("ranks job applicants"). */
+const judgesPeople = (text) => text.split(/[.!?\n]+/).some((sentence) => JUDGING.test(sentence) && PERSON.test(sentence));
 
-const firstMatch = (terms, text) => terms.map(({ words }) => words.exec(text)?.[0]).find(Boolean) ?? null;
+/** The first term whose words are in the text. */
+const firstTerm = (terms, text) => terms.find(({ words }) => words.test(text)) ?? null;
 
-/** The first words that name AI in the text ("AI", "machine learning", "künstliche Intelligenz"), or null. */
+/** True when the text names AI itself: "AI", "machine learning", "künstliche Intelligenz". */
 export function namesAi(text) {
-  const read = String(text ?? '');
-  return (AI_NAME.exec(read) ?? AI_IN_CONTEXT.exec(read) ?? (looksEnglish(read) ? null : AI_NAME_ABROAD.exec(read)))?.[0]
-    ?? firstMatch(AI_TERMS, read);
+  return AI_NAME.test(text) || AI_IN_CONTEXT.test(text) || Boolean(firstTerm(AI_TERMS, text)) || (!looksEnglish(text) && AI_NAME_ABROAD.test(text));
 }
 
 /**
- * Why a text is worth checking: { words, saysAi }. `words` is what was found; `saysAi` is false when the text describes
- * an AI system or a regulated use without ever naming AI. Null when nothing points to an AI system.
- * @returns {{ words: string, saysAi: boolean } | null}
+ * Whether a text is worth checking: null when nothing points to an AI system, else { saysAi }. `saysAi` is false when the
+ * text describes a use the AI Act regulates without ever saying that AI does it.
+ * @returns {{ saysAi: boolean } | null}
  */
 export function aiSignal(text) {
   const read = String(text ?? '');
-  const ai = namesAi(read);
-  if (ai) return { words: ai, saysAi: true };
-  const use = firstMatch(USE_TERMS, read) ?? (A_SYSTEM.test(read) ? judgingPeople(read) : null);
-  return use ? { words: use, saysAi: false } : null;
+  if (namesAi(read)) return { saysAi: true };
+  const use = firstTerm(USE_TERMS, read);
+  if (use) return { saysAi: !USE_TERMS.some(({ words, hidden }) => hidden && words.test(read)) };
+  return A_SYSTEM.test(read) && judgesPeople(read) ? { saysAi: false } : null;
 }

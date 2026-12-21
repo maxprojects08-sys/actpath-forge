@@ -1,8 +1,8 @@
 // The findings of the backlog X-ray: per work item the verdict, the words that decided it and the article behind it.
 import React, { useState } from 'react';
-import { Box, Button, Inline, Link, Lozenge, Stack, Strong, Text, xcss } from '@forge/react';
+import { Box, Button, Em, Inline, Link, Lozenge, Stack, Strong, Text, xcss } from '@forge/react';
 import { eurlexUrlFor, plural, riskStyle } from '../components/model.js';
-import { answerButtons, canAdd, lineOf, meaningOf, roleSentence } from './xrayModel.js';
+import { answerButtons, canAdd, lawWords, lineOf, meaningOf } from './xrayModel.js';
 
 const SHOWN = 8;
 const OTHERS_SHOWN = 60;
@@ -19,54 +19,57 @@ const stripes = {
 };
 
 const browseUrl = (key) => `/browse/${encodeURIComponent(key)}`;
-/** The part of a provision EUR-Lex can open: "Annex III point 4(a)" and "Article 50(1)" both have an anchor there. */
-const lawUrl = (provision) => eurlexUrlFor(provision);
 
-/** The work item's own words, with the ones that decided in bold. */
-function Quote({ quote }) {
-  return <Text>{'“'}{quote.before}<Strong>{quote.phrase}</Strong>{quote.after}{'”'}</Text>;
+/** What a person can do with a finding: answer the open question here, or add the result to the register. */
+function Actions({ item, busy, adding, onAnswer, onAdd }) {
+  if (item.saved) return <Lozenge appearance="success">In the register</Lozenge>;
+  if (canAdd(item)) return <Button spacing="compact" isDisabled={busy || adding} onClick={onAdd}>{adding ? 'Adding…' : 'Add to the register'}</Button>;
+  const answers = answerButtons(item);
+  if (!answers.length) return item.outcome === 'question' ? <Link href={browseUrl(item.key)} openNewTab>Answer in the work item</Link> : null;
+  return (
+    <Inline space="space.075" rowSpace="space.075" shouldWrap>
+      {answers.map(({ label, facts }) => <Button key={label} spacing="compact" isDisabled={busy} onClick={() => onAnswer(facts)}>{label}</Button>)}
+    </Inline>
+  );
 }
 
 /**
- * One finding. An open question is answered right here; the server then checks the work item again with the answer.
+ * One finding: the verdict, the work item's own words with the ones that decided in bold, and the law's words.
  * @param {{ item: any, busy: boolean, adding: boolean, live: boolean, onAnswer: (facts: any) => void, onAdd: () => void }} props
  */
 function Finding({ item, busy, adding, live, onAnswer, onAdd }) {
   const line = lineOf(item);
   const open = item.outcome === 'question';
-  const style = open ? { appearance: 'default', short: 'Needs your answer' } : riskStyle(line?.key);
-  const url = lawUrl(item.quote?.provision);
-  const asks = item.saved ? [] : answerButtons(item);
-  const question = open ? item.question : roleSentence(item);
+  const style = open ? { appearance: 'default', short: 'Needs your answer' } : riskStyle(line?.key ?? 'MINIMAL');
+  const law = lawWords(item.quote?.provision);
+  const url = law?.url ?? eurlexUrlFor(item.quote?.provision);
+  const actions = live ? null : <Actions item={item} busy={busy} adding={adding} onAnswer={onAnswer} onAdd={onAdd} />;
   return (
     <Box xcss={card} testId="xray-finding">
       <Inline space="space.150" alignBlock="stretch">
         <Box xcss={open ? stripes.open : stripes[line?.key] ?? stripes.low} />
         <Stack space="space.075" grow="fill">
-          <Inline space="space.100" rowSpace="space.050" alignBlock="center" spread="space-between" shouldWrap>
+          <Inline space="space.100" rowSpace="space.075" alignBlock="center" spread="space-between" shouldWrap>
             <Inline space="space.100" rowSpace="space.050" alignBlock="center" shouldWrap>
               <Lozenge appearance={style.appearance} isBold>{style.short}</Lozenge>
               <Link href={browseUrl(item.key)} openNewTab><Strong>{`${item.key} ${item.summary}`}</Strong></Link>
               {item.saysAi === false ? <Lozenge appearance="new">Never says AI</Lozenge> : null}
             </Inline>
-            {item.saved ? <Lozenge appearance="success">In the register</Lozenge> : null}
-            {!live && canAdd(item) ? (
-              <Button spacing="compact" isDisabled={busy || adding} onClick={onAdd}>{adding ? 'Adding…' : 'Add to the register'}</Button>
-            ) : null}
+            {open ? null : actions}
           </Inline>
-          {item.quote ? <Quote quote={item.quote} /> : null}
-          <Text size="small" color="color.text.subtle">
-            {item.quote ? <>{url ? <Link href={url} openNewTab>{item.quote.provision}</Link> : item.quote.provision}{' · '}</> : null}
-            {meaningOf(item)}
-          </Text>
-          {question ? (
-            <Inline space="space.100" rowSpace="space.075" alignBlock="center" shouldWrap>
-              <Text size="small">{question}</Text>
-              {live ? null : asks.map(({ label, facts }) => (
-                <Button key={label} spacing="compact" isDisabled={busy} onClick={() => onAnswer(facts)}>{label}</Button>
-              ))}
-              {!live && !asks.length && open ? <Link href={browseUrl(item.key)} openNewTab>Answer in the work item</Link> : null}
-            </Inline>
+          {item.quote ? <Text>{'“'}{item.quote.before}<Strong>{item.quote.phrase}</Strong>{item.quote.after}{'”'}</Text> : null}
+          {open ? (
+            <Stack space="space.075">
+              <Text weight="semibold">{item.question}</Text>
+              {actions}
+            </Stack>
+          ) : null}
+          <Text size="small">{meaningOf(item)}</Text>
+          {item.quote ? (
+            <Text size="small" color="color.text.subtle">
+              {url ? <Link href={url} openNewTab>{item.quote.provision}</Link> : item.quote.provision}
+              {law ? <>{': '}<Em>{`“${law.text}”`}</Em></> : null}
+            </Text>
           ) : null}
           {item.problem ? <Text size="small" color="color.text.danger">{item.problem}</Text> : null}
         </Stack>
