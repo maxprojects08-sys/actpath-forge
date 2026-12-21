@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { invoke as bridgeInvoke } from '@forge/bridge';
 import { Box, Button, Inline, Link, LoadingButton, Lozenge, Spinner, Stack, Text, xcss } from '@forge/react';
-import { ActionCard, ActionError, IconRow, Outcome } from './ActionCard.jsx';
+import { ActionCard, ActionError, IconRow, Lines, Outcome, Row } from './ActionCard.jsx';
 import { useAction, useStateFor } from './useAction.js';
 import { RiskLozenge } from './RiskBadge.jsx';
 import { plural } from './model.js';
@@ -20,9 +20,8 @@ const PUBLISH_REASONS = {
 
 const names = (list) => list.map((s) => s.label).join(', ');
 
-/** What a source held: work item keys as links, titles as text. A comment only has a number, so it is not named. */
-function Refs({ id, refs }) {
-  if (id === 'comments' || !refs?.length) return null;
+/** What a source held: work item keys as links, titles as text. */
+function Refs({ refs }) {
   const shown = refs.slice(0, MAX_REFS);
   return (
     <Text size="small" color="color.text.subtle">
@@ -37,16 +36,18 @@ function Refs({ id, refs }) {
 /** One source that gave something: what it is, what ActPath used from it, and which items. */
 function SourceRow({ source, used }) {
   const partial = source.status === 'partial';
+  // A comment only has a number, so it is not named.
+  const refs = source.id === 'comments' ? [] : used?.refs ?? [];
   return (
     <Box xcss={row}>
       <IconRow glyph={SOURCE_ICON[source.id] ?? 'link'} label="">
-        <Stack space="space.025">
+        <Lines space="space.025">
           <Inline space="space.100" alignBlock="center" spread="space-between" shouldWrap>
             <Text>{source.label}</Text>
             <Lozenge appearance={partial ? 'inprogress' : 'success'}>{`${used?.count ? `${used.count} used` : 'used'}${partial ? ', partial answer' : ''}`}</Lozenge>
           </Inline>
-          <Refs id={source.id} refs={used?.refs} />
-        </Stack>
+          {refs.length ? <Refs refs={refs} /> : null}
+        </Lines>
       </IconRow>
     </Box>
   );
@@ -90,22 +91,22 @@ export function GraphContext({ answers, canPublish = true, inCheck = false, init
         hint="The fact that decides a verdict is often in linked work, so ActPath reads that too."
         aside={context.status === 'loading' ? null : <GraphBadge context={context} gave={gave.length} incomplete={incomplete} />}>
         {context.status === 'loading' ? (
-          <Inline space="space.100" alignBlock="center"><Spinner size="small" label="Reading linked work" /><Text color="color.text.subtle">Reading linked work, comments, goals and pages…</Text></Inline>
+          <Row alignBlock="center"><Spinner size="small" label="Reading linked work" /><Text color="color.text.subtle">Reading linked work, comments, goals and pages…</Text></Row>
         ) : null}
         {context.status === 'ok' ? (
-          <Stack space="space.050">
+          <Lines>
             <Text weight="medium">{context.summary}</Text>
             {inCheck ? <Text size="small" color="color.text.subtle" testId="actpath-graph-in-check">{canPublish ? 'The verdict above already includes this context.' : 'The check above already includes this context.'}</Text> : null}
-          </Stack>
+          </Lines>
         ) : null}
         {context.status === 'error' ? <Text>{`Context not read: ${context.error ?? 'Teamwork Graph is not available.'} The check uses the work item's own text.`}</Text> : null}
         {gave.length ? <Box>{gave.map((s) => <SourceRow key={s.id} source={s} used={used.find((u) => u.id === s.id)} />)}</Box> : null}
         {quiet.length ? <Text size="small" color="color.text.subtle">{`${names(quiet)}: nothing found or not shared.`}</Text> : null}
         {failed.length || (attempted.length && incomplete) ? (
-          <Stack space="space.050">
+          <Lines>
             {failed.length ? <Text size="small" color="color.text.subtle">{`${names(failed)}: not available.`}</Text> : null}
             <Text size="small" testId="actpath-graph-partial">{`${answered} of ${attempted.length} sources answered fully. This check may have missed context.`}</Text>
-          </Stack>
+          </Lines>
         ) : null}
         {incomplete && onRecheck ? <Inline><Button iconBefore="refresh" onClick={onRecheck}>Check again for context</Button></Inline> : null}
         {!inCheck && context.status === 'ok' && used.length ? <CheckWithContext answers={answers} invoke={invoke} /> : null}
@@ -135,11 +136,11 @@ function CheckWithContext({ answers, invoke }) {
     const reply = checking.reply;
     if (reply.status === 'needs_input') return <Text>{`Even with this context, ActPath needs an answer: ${reply.question ?? 'answer the open question above.'}`}</Text>;
     return (
-      <Inline space="space.100" alignBlock="center" shouldWrap testId="actpath-graph-verdict">
+      <Row alignBlock="center" testId="actpath-graph-verdict">
         <Text>With this context:</Text>
         <RiskLozenge label={reply.label} plainLabel={reply.plainLabel} />
         <Text>{`${reply.plainLabel ?? reply.label}${typeof reply.dutyCount === 'number' ? `, ${plural(reply.dutyCount, 'duty', 'duties')}` : ''}.`}</Text>
-      </Inline>
+      </Row>
     );
   }
   return (

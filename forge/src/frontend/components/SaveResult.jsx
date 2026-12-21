@@ -14,9 +14,10 @@ const HINT = {
 /**
  * "Save to page" / "Save to work item": writes the result back where the team works, then says exactly what was
  * written and how to find it again. The resolver re-runs the check server-side before saving.
- * @param {{ resolverKey: string, answers: any, graphSnapshot?: string, target?: 'page' | 'issue', invoke?: (key: string, payload: any) => Promise<any>, onSaved?: (r: any) => any }} props
+ * `isSaved` says that this same result is already saved: it can be saved again, but that is no longer the main action.
+ * @param {{ resolverKey: string, answers: any, graphSnapshot?: string, target?: 'page' | 'issue', isSaved?: boolean, invoke?: (key: string, payload: any) => Promise<any>, onSaved?: (r: any) => any }} props
  */
-export function SaveResult({ resolverKey, answers, graphSnapshot, target = 'page', invoke = bridgeInvoke, onSaved }) {
+export function SaveResult({ resolverKey, answers, graphSnapshot, target = 'page', isSaved = false, invoke = bridgeInvoke, onSaved }) {
   const saving = useAction([resolverKey, answers, graphSnapshot]);
   const thing = target === 'issue' ? 'work item' : 'page';
 
@@ -55,7 +56,7 @@ export function SaveResult({ resolverKey, answers, graphSnapshot, target = 'page
   }
   return (
     <Tooltip content={HINT[target]}>
-      <LoadingButton appearance="primary" isLoading={saving.kind === 'busy'} onClick={save}>{`Save to ${thing}`}</LoadingButton>
+      <LoadingButton appearance={isSaved ? 'default' : 'primary'} isLoading={saving.kind === 'busy'} onClick={save}>{`Save to ${thing}`}</LoadingButton>
     </Tooltip>
   );
 }

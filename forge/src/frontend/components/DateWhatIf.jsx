@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Box, Button, DatePicker, Inline, Label, Link, LoadingButton, Stack, Text, xcss } from '@forge/react';
 import { invoke as bridgeInvoke } from '@forge/bridge';
-import { ActionCard, ActionError, QuietButton } from './ActionCard.jsx';
+import { ActionCard, ActionError, Lines, QuietButton, Row } from './ActionCard.jsx';
 import { FactRow, FactTile } from './FactTile.jsx';
 import { RiskLozenge } from './RiskBadge.jsx';
 import { compareDates, upcomingDates } from './dateCompare.js';
@@ -24,20 +24,20 @@ function DutyRows({ duties, total }) {
   const long = duties.length > FIRST_DUTIES + 1;
   const hidden = total - duties.length;
   return (
-    <Stack space="space.075">
+    <Lines space="space.075">
       <Box>
         {(long && !all ? duties.slice(0, FIRST_DUTIES) : duties).map((duty) => (
           <Box key={duty.id} xcss={row}>
-            <Inline space="space.150" rowSpace="space.025" spread="space-between" alignBlock="baseline" shouldWrap>
+            <Row space="space.150" spread="space-between">
               <Text>{duty.title}</Text>
               <Text size="small" color="color.text.subtle">{duty.eurlex_url ? <Link href={duty.eurlex_url} openNewTab>{duty.article}</Link> : duty.article}</Text>
-            </Inline>
+            </Row>
           </Box>
         ))}
       </Box>
       {long ? <QuietButton icon={all ? 'chevron-up' : 'chevron-down'} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${duties.length}`}</QuietButton> : null}
       {hidden > 0 && (all || !long) ? <Text size="small" color="color.text.subtle">{`And ${plural(hidden, 'more duty', 'more duties')} that this short list leaves out.`}</Text> : null}
-    </Stack>
+    </Lines>
   );
 }
 
@@ -54,11 +54,11 @@ function Comparison({ before, after }) {
     : <FactTile label={label} value={count(facts)}>{note(result)}</FactTile>);
   const list = added.length ? added : removed;
   return (
-    <Stack space="space.150" testId="actpath-date-comparison">
-      <Stack space="space.025">
+    <Lines space="space.150" testId="actpath-date-comparison">
+      <Lines space="space.025">
         <Text weight="medium">{sentence}</Text>
         <Text>{verdictLine}</Text>
-      </Stack>
+      </Lines>
       <FactRow>
         {tile(`Today${today ? `, ${formatDate(today) ?? today}` : ''}`, was, before)}
         {tile(formatDate(day) ?? day, will, after)}
@@ -70,7 +70,7 @@ function Comparison({ before, after }) {
         </Stack>
       ) : null}
       <Text size="small" color="color.text.subtle">{`Rules as of ${formatDate(day) ?? day}.`}</Text>
-    </Stack>
+    </Lines>
   );
 }
 

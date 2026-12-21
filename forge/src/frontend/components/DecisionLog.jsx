@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { invoke as bridgeInvoke } from '@forge/bridge';
 import { Box, Code, Inline, LoadingButton, Lozenge, Stack, Text, xcss } from '@forge/react';
-import { ActionCard, ActionError, LineIcon, Outcome, QuietButton } from './ActionCard.jsx';
+import { ActionCard, ActionError, LineIcon, Outcome, QuietButton, Row } from './ActionCard.jsx';
 import { useRecordChanges } from './recordChanges.js';
 import { useAction } from './useAction.js';
 import { displayLabel, formatDate, riskStyle } from './model.js';
@@ -70,10 +70,10 @@ function Entry({ entry, flagged, last }) {
             {verdict ? <Lozenge appearance={verdict.appearance}>{verdict.short}</Lozenge> : null}
             {flagged ? <Lozenge appearance="removed">Altered</Lozenge> : null}
           </Inline>
-          <Inline space="space.075" alignBlock="center" shouldWrap>
+          <Row space="space.075" alignBlock="center">
             <Text size="small" color="color.text.subtle">{`Entry ${entry.seq} · ${formatMoment(entry.at)}`}</Text>
             {entry.hash ? <Text size="small" color="color.text.subtle">{'Hash '}<Code>{entry.hash}</Code></Text> : null}
-          </Inline>
+          </Row>
         </Stack>
       </Box>
     </Inline>

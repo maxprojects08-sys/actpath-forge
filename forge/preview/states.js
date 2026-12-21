@@ -1,15 +1,15 @@
-import { featureStates } from './feature-states.js';
 import { actionStates } from './action-states.js';
+import { featureStates } from './feature-states.js';
 
 // The browser runner uses these visible names to reach and verify interactive preview states.
 export const interactiveStates = {
   ...featureStates,
-  ...actionStates,
   'verdict-trace': { action: 'How we got this verdict', ready: 'Hide details' },
   'guided-tour': { ready: 'Guided tour · 1 of 5' },
   settings: { ready: 'Save settings' },
   'setup-check': { action: 'Check my setup', ready: '1 thing to fix' },
   'jira-coverage': { action: 'Find unchecked work items', ready: 'About 12 more matches in Jira' },
+  ...actionStates,
 };
 
 export function previewDocument(name, body, { interactive = false, wide = false } = {}) {

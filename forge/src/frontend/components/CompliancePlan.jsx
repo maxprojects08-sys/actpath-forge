@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { invoke as bridgeInvoke } from '@forge/bridge';
 import { Box, Button, Heading, Inline, Link, LoadingButton, Lozenge, Stack, Text, xcss } from '@forge/react';
-import { ActionCard, ActionError, IconRow, Outcome, QuietButton } from './ActionCard.jsx';
+import { ActionCard, ActionError, IconRow, Lines, Outcome, QuietButton, Row } from './ActionCard.jsx';
 import { firstRows, planGroups } from './planView.js';
 import { useAction, useStateFor } from './useAction.js';
 import { formatDate, plural, requestPayload } from './model.js';
@@ -22,10 +22,10 @@ function PlanRow({ item }) {
       <IconRow glyph={item.key ? 'status-success' : 'checkbox-unchecked'} color={item.key ? 'color.icon.success' : 'color.icon.subtle'} label={item.key ? 'Planned' : 'Not planned yet'}>
         <Inline space="space.150" rowSpace="space.025" spread="space-between" alignBlock="baseline" shouldWrap>
           <Text>{item.title ?? item.summary}</Text>
-          <Inline space="space.150" alignBlock="baseline" shouldWrap>
+          <Row space="space.150">
             {item.article ? <Text size="small" color="color.text.subtle">{item.url ? <Link href={item.url} openNewTab>{item.article}</Link> : item.article}</Text> : null}
             {item.key ? <Text size="small"><Link href={`/browse/${item.key}`}>{`${item.isNew ? 'created' : 'planned in'} ${item.key}`}</Link></Text> : null}
-          </Inline>
+          </Row>
         </Inline>
       </IconRow>
     </Box>
@@ -42,10 +42,10 @@ function PlanList({ items }) {
     <Stack space="space.150">
       {(short ? firstRows(groups, FIRST_ROWS) : groups).map((group) => (
         <Stack key={group.id} space="space.075">
-          <Inline space="space.100" alignBlock="baseline" shouldWrap>
+          <Row>
             <Heading as="h4" size="xxsmall">{group.title}</Heading>
             {group.note ? <Text size="small" color="color.text.subtle">{group.note}</Text> : null}
-          </Inline>
+          </Row>
           <Box>{group.items.map((item) => <PlanRow key={item.dutyId} item={item} />)}</Box>
         </Stack>
       ))}
@@ -131,7 +131,7 @@ export function CompliancePlan({ answers, graphSnapshot, variant = 'button', inv
       aside={<Lozenge appearance={missing ? 'default' : 'success'}>{planned ? `${planned} of ${items.length} planned` : `${items.length} to create`}</Lozenge>}>
       {moved.length ? (
         <Box xcss={notice} testId="actpath-plan-moved">
-          <Stack space="space.100">
+          <Lines space="space.100">
             <Text weight="medium">{moved.length === 1 ? 'One due date no longer matches the law.' : `${moved.length} due dates no longer match the law.`}</Text>
             {moved.map((item) => (
               <Text key={item.key} size="small">
@@ -140,7 +140,7 @@ export function CompliancePlan({ answers, graphSnapshot, variant = 'button', inv
               </Text>
             ))}
             <Inline><LoadingButton isLoading={dating.kind === 'busy'} isDisabled={busy && dating.kind !== 'busy'} onClick={updateDates}>Update due dates</LoadingButton></Inline>
-          </Stack>
+          </Lines>
         </Box>
       ) : null}
       {dating.kind === 'done' ? <UpdatedDates update={dating.reply.update} /> : null}
@@ -152,7 +152,7 @@ export function CompliancePlan({ answers, graphSnapshot, variant = 'button', inv
       {obsolete.length ? (
         <Text size="small" color="color.text.subtle">{`No current duty for ${obsolete.map((item) => item.key).join(', ')}. ActPath leaves ${obsolete.length === 1 ? 'this sub-task' : 'these sub-tasks'} in Jira: close ${obsolete.length === 1 ? 'it' : 'them'} if the work is no longer needed.`}</Text>
       ) : null}
-      <PlanOutcome created={created} failed={failed} missing={missing} />
+      {created?.length || !missing ? <PlanOutcome created={created} failed={failed} /> : null}
       {creating.kind === 'error' ? <ActionError title="Sub-tasks not created" message={creating.message} retryLabel="Check the plan again" onRetry={creating.retryable ? preview : null} testId="actpath-plan-error" /> : null}
       {reading.kind === 'error' ? <ActionError title="Plan not read" message={reading.message} onRetry={reading.retryable ? preview : null} testId="actpath-plan-error" /> : null}
       {missing && !created ? (
@@ -171,7 +171,7 @@ export function CompliancePlan({ answers, graphSnapshot, variant = 'button', inv
 }
 
 /** What creating did, where the button was. */
-function PlanOutcome({ created, failed, missing }) {
+function PlanOutcome({ created, failed }) {
   if (created?.length) {
     return (
       <Outcome tone={failed ? 'warning' : 'success'} title={`${plural(created.length, 'sub-task')} created${failed ? `, ${failed} refused by Jira` : ''}`}>
@@ -184,7 +184,6 @@ function PlanOutcome({ created, failed, missing }) {
       </Outcome>
     );
   }
-  if (missing) return null;
   return <Outcome title="Every duty has a sub-task">{created ? <Text size="small" color="color.text.subtle">Nothing new was created.</Text> : null}</Outcome>;
 }
 

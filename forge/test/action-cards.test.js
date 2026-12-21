@@ -64,6 +64,15 @@ test('save: a verdict that hedges stays hedged, and a refusal says whom to ask w
   assert.match(technical.text(), /Try again in a moment/);
 });
 
+test('save: a result that is already saved can be saved again, but no longer asks for attention', async () => {
+  const card = await show(SaveResult, { resolverKey: 'saveIssue', target: 'issue', answers: {} }, { saveIssue: SAVED });
+  assert.equal(card.find('Save to work item', 'LoadingButton').props.appearance, 'primary');
+  await card.update({ isSaved: true });
+  assert.equal(card.find('Save to work item', 'LoadingButton').props.appearance, 'default');
+  await card.press('Save to work item');
+  assert.match(card.text(), /Saved on this work item/);
+});
+
 test('plan rows are grouped by the day the duty starts, and a short view keeps the real counts', () => {
   const items = [duty('a', '2025-02-02'), duty('b', '2027-12-02'), duty('c', '2027-12-02'), duty('d', '2028-08-02'), duty('e', null)];
   const groups = planGroups(items, '2026-12-21');
@@ -225,4 +234,16 @@ test('decision log: a save or a review elsewhere in the panel reads an open log 
   const saver = await show(SaveResult, { resolverKey: 'saveIssue', target: 'issue', answers: {} }, { saveIssue: SAVED });
   await saver.press('Save to work item');
   assert.equal(open.keys().length, 2, 'an unmounted log no longer listens');
+});
+
+test('a line that appears in a card leaves the parts below it as they were', async () => {
+  const items = Array.from({ length: 8 }, (_, i) => duty(`d${i}`, '2027-12-02', `AI-${i + 1}`));
+  const moved = planOf(items, { drift: { moved: [{ key: 'AI-1', article: 'Article 26(1)', oldDue: '2026-08-02', newDue: '2027-12-02' }], missing: [], obsolete: [] } });
+  const reply = later();
+  const card = await show(CompliancePlan, { answers: {} }, { planPreview: moved, planUpdateDates: () => reply.promise });
+  await card.press('Show all 8');
+  await card.press('Update due dates');
+  await act(async () => { reply.resolve({ ok: false, error: 'Jira did not answer. Try again.' }); });
+  assert.match(card.text(), /Due dates not updated Jira did not answer/);
+  assert.ok(card.find('Show fewer'), 'the open list stays open');
 });

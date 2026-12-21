@@ -1,5 +1,6 @@
 import React from 'react';
-import { SectionMessage, Stack, Text } from '@forge/react';
+import { SectionMessage, Text } from '@forge/react';
+import { Lines } from './ActionCard.jsx';
 import { displayLabel, formatDate, riskStyle } from './model.js';
 
 const shortLabel = (label, plainLabel) => riskStyle(displayLabel(label, plainLabel)).short;
@@ -19,11 +20,11 @@ export function StaleNotice({ freshness, saved, target }) {
   const now = recheck?.status === 'classified' ? shortLabel(recheck.riskLabel, recheck.plainLabel) : null;
   return (
     <SectionMessage appearance="warning" title={`This ${thing} changed after the result was saved`} testId="actpath-stale">
-      <Stack space="space.075">
+      <Lines space="space.075">
         <Text>{`The saved ${shortLabel(saved.riskLabel, saved.plainLabel)} result${savedOn ? ` from ${savedOn}` : ''} was for an earlier version of the text, so it no longer counts as evidence.`}</Text>
         {now ? <Text>{recheck.changed ? `A re-check of the new text says ${now} instead.` : `A re-check of the new text gives the same verdict (${now}).`}</Text> : null}
         <Text weight="medium">Next: read the check below, then save it again.</Text>
-      </Stack>
+      </Lines>
     </SectionMessage>
   );
 }

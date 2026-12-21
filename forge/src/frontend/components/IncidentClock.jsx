@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Box, Button, DatePicker, Em, Heading, Inline, Label, Link, LoadingButton, Lozenge, Select, Stack, Text, xcss } from '@forge/react';
+import { Box, Button, DatePicker, Em, Heading, Inline, Label, Link, LoadingButton, Lozenge, Select, Text, xcss } from '@forge/react';
 import { invoke as bridgeInvoke } from '@forge/bridge';
 import { INCIDENT_TYPES, INCIDENT_DISCLAIMER, countdown, dueDate, incidentEligibility } from '../../legal/incident-clock.js';
 import { INCIDENT_QUOTES } from '../../legal/article-73.js';
-import { ActionCard, ActionError, IconRow, Outcome } from './ActionCard.jsx';
+import { ActionCard, ActionError, IconRow, Lines, Outcome } from './ActionCard.jsx';
 import { useAction } from './useAction.js';
 import { formatDate, plural } from './model.js';
 
@@ -123,10 +123,10 @@ function ProviderClock({ saved, invoke }) {
       aside={data && !data.error ? <ClockBadge reports={reports} today={today} practice={Boolean(applies && applies > today)} /> : null}>
       {data?.error ? <ActionError title="Incident reports unavailable" message={data.error} onRetry={load} /> : null}
       {reports.length ? (
-        <Stack space="space.075">
+        <Lines space="space.075">
           <Box>{reports.map((report) => <ReportRow key={report.key} report={report} today={today} />)}</Box>
           <Text size="small" color="color.text.subtle">Reported means the Jira report is Done; it does not verify delivery to the authority.</Text>
-        </Stack>
+        </Lines>
       ) : null}
       {created ? (
         <Outcome title={`Report ${created.key} created`} testId="actpath-incident-created">
@@ -134,14 +134,14 @@ function ProviderClock({ saved, invoke }) {
         </Outcome>
       ) : null}
       {open ? (
-        <Stack space="space.150" testId="actpath-incident-form">
+        <Lines space="space.150" testId="actpath-incident-form">
           {practice ? (
             <Box xcss={practiceStyle}>
               <IconRow glyph="flask" color="color.icon.discovery" label="Practice">
-                <Stack space="space.025">
+                <Lines space="space.025">
                   <Text weight="semibold">{`Practice run, the duty applies from ${formatDate(applies) ?? applies}.`}</Text>
                   <Text size="small">The report is marked as practice, so the team can rehearse the steps before the duty starts.</Text>
-                </Stack>
+                </Lines>
               </IconRow>
             </Box>
           ) : null}
@@ -156,7 +156,7 @@ function ProviderClock({ saved, invoke }) {
           </Box>
           {due ? (
             <Box xcss={deadlineStyle} testId="actpath-incident-deadline">
-              <Stack space="space.050">
+              <Lines>
                 <Text size="small" weight="medium">Legal maximum date</Text>
                 <Heading as="span" size="large">{formatDate(due) ?? due}</Heading>
                 <Text size="small">
@@ -164,7 +164,7 @@ function ProviderClock({ saved, invoke }) {
                   <Link href={chosen.url} openNewTab>{`Article 73(${chosen.paragraph}) on EUR-Lex`}</Link>
                 </Text>
                 <Text size="small">Report promptly; the due date is the outer legal maximum, not a waiting period.</Text>
-              </Stack>
+              </Lines>
             </Box>
           ) : null}
           <Text size="small" color="color.text.subtle">
@@ -176,7 +176,7 @@ function ProviderClock({ saved, invoke }) {
             <LoadingButton appearance="primary" isLoading={busy} isDisabled={!due || day > today || !applies} onClick={submit}>{locked && !busy ? 'Retry same report' : 'Create linked report'}</LoadingButton>
             <Button appearance="subtle" isDisabled={busy} onClick={() => setOpen(false)}>{locked && !busy ? 'Close (keep this submission)' : 'Cancel'}</Button>
           </Inline>
-        </Stack>
+        </Lines>
       ) : (
         <Inline><Button isDisabled={!data || Boolean(data.error)} onClick={start}>Report a serious incident</Button></Inline>
       )}

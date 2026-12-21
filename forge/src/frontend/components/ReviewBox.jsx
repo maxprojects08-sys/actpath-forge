@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { invoke as bridgeInvoke } from '@forge/bridge';
-import { Box, Em, Inline, LoadingButton, Lozenge, Stack, Text, User, xcss } from '@forge/react';
-import { ActionCard, ActionError, IconRow } from './ActionCard.jsx';
+import { Box, Em, Inline, LoadingButton, Lozenge, Text, User, xcss } from '@forge/react';
+import { ActionCard, ActionError, IconRow, Lines, Row } from './ActionCard.jsx';
 import { recordChanged } from './recordChanges.js';
 import { useAction } from './useAction.js';
 import { formatDate, plural } from './model.js';
@@ -21,11 +21,11 @@ function Gate({ preview }) {
   return (
     <Box xcss={gateStyle} testId="actpath-review-gate">
       <IconRow glyph={blocked ? 'lock-locked' : 'lock-unlocked'} color={blocked ? 'color.icon.warning' : 'color.icon.success'} label={blocked ? 'Blocked' : 'Open'}>
-        <Stack space="space.050">
+        <Lines>
           <Text weight="medium">{blocked ? 'With the ActPath gate, Done stays blocked until this review is in place' : 'With the ActPath gate, this review no longer blocks Done'}</Text>
           {blocked && preview.errorMessage ? <Text size="small">{'Jira would say: '}<Em>{`“${preview.errorMessage}”`}</Em></Text> : null}
           {blocked ? <Text size="small" color="color.text.subtle">A preview of the rule, not a workflow transition: it blocks Done only where a Jira admin added the gate to the workflow.</Text> : null}
-        </Stack>
+        </Lines>
       </IconRow>
     </Box>
   );
@@ -106,13 +106,13 @@ function NextStep({ stale, problem, gated, progress }) {
     : gated ? 'Next: compare the verdict with the cited articles, then mark it reviewed.'
       : 'You can record that a person checked this result against the cited articles.';
   return (
-    <Stack space="space.050">
+    <Lines>
       {stale ? <Text>{stale}</Text> : null}
       <Text weight="medium">{next}</Text>
       {progress ? <Text>{`${progress.reviewers.length} of ${plural(progress.required, 'independent review')} recorded.`}</Text> : null}
       {progress?.reviewers.length ? <Inline space="space.100" shouldWrap>{progress.reviewers.map((reviewer) => <User key={reviewer} accountId={reviewer} />)}</Inline> : null}
       {problem ? <Text size="small" color="color.text.subtle">{problem.message}</Text> : null}
-    </Stack>
+    </Lines>
   );
 }
 
@@ -120,16 +120,16 @@ function ReviewedBy({ record, progress }) {
   const reviewers = progress ? progress.reviewers : [record.reviewer];
   const independent = progress ? true : record.independent;
   return (
-    <Stack space="space.075">
-      <Inline space="space.075" alignBlock="center" shouldWrap>
+    <Lines space="space.075">
+      <Row space="space.075" alignBlock="center">
         {reviewers.map((reviewer) => <User key={reviewer} accountId={reviewer} />)}
         <Text>{record?.reviewedAt ? `reviewed this result on ${formatDate(record.reviewedAt) ?? record.reviewedAt}.` : 'reviewed this result.'}</Text>
-      </Inline>
+      </Row>
       <Text size="small" color="color.text.subtle">
         {independent
           ? 'Independent review: the reviewer neither reported this work item nor saved the result.'
           : 'Self-review: allowed by this site’s ActPath settings, without separation of duties.'}
       </Text>
-    </Stack>
+    </Lines>
   );
 }

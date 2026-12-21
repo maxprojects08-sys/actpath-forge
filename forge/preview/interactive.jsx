@@ -6,8 +6,8 @@ import { SettingsView } from '../src/frontend/settings.jsx';
 import { JiraCoverage } from '../src/frontend/components/JiraCoverage.jsx';
 import { VerdictTrace } from '../src/frontend/components/VerdictTrace.jsx';
 import { GRAPH_CONTEXT_HEADING } from '../src/frontend/components/model.js';
-import { featureScreens } from './features.jsx';
 import { actionScreens } from './actions.jsx';
+import { featureScreens } from './features.jsx';
 import highRisk from '../test/fixtures/classified-high-risk.json';
 import roleCheck from '../test/fixtures/needs-input-role.json';
 
@@ -23,7 +23,6 @@ const readiness = {
 };
 const screens = {
   ...featureScreens,
-  ...actionScreens,
   'verdict-trace': (
     <Stack space="space.150">
       <Text weight="medium">{highRisk.system.title}</Text>
@@ -42,6 +41,7 @@ const screens = {
     issues: [{ key: 'AI-12', summary: 'Review the customer-support chatbot', url: '/browse/AI-12' }],
     hasMore: true, remainingEstimate: 12, searchUrl: '/issues/', terms: ['AI', 'chatbot', 'KI', 'IA'],
   })} />,
+  ...actionScreens,
 };
 
 createRoot(mount).render(
