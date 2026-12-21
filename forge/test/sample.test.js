@@ -92,9 +92,9 @@ test('creates all samples once and leaves the linked story for the user to check
   const classifyAndSave = async (key) => { saved.push(key); return { verdict: key === 'AI-1' ? 'HIGH-RISK' : 'TRANSPARENCY' }; };
   const first = await createSampleData('ai', { classifyAndSave });
   assert.equal(first.projectKey, 'AI');
-  const keys = ['epic', 'story', 'task', 'workplaceEmotion', 'modelProvider', 'spamFilter', 'payrollExport'];
+  const keys = ['epic', 'story', 'task', 'workplaceEmotion', 'modelProvider', 'spamFilter', 'payrollExport', 'bankCredit'];
   assert.deepEqual(first.items.map((i) => [i.role, i.key, i.created]), keys.map((role, i) => [role, `AI-${i + 1}`, true]));
-  assert.deepEqual(created.map((i) => i.fields.issuetype.id), ['1', '2', '3', '3', '3', '3', '3']);
+  assert.deepEqual(created.map((i) => i.fields.issuetype.id), ['1', '2', '3', '3', '3', '3', '3', '3']);
   assert.deepEqual(created[1].fields.parent, { key: 'AI-1' });
   assert.ok(created.every((i) => i.fields.labels.includes(SAMPLE_LABEL)));
   assert.deepEqual(saved, ['AI-1', 'AI-3', 'AI-4', 'AI-5', 'AI-6', 'AI-7']);
@@ -112,6 +112,8 @@ test('sample descriptions cover the planned practice classes with unique summari
   assert.match(SAMPLE.modelProvider.description, /general-purpose AI model.*under our name/);
   assert.match(SAMPLE.spamFilter.description, /filter spam/);
   assert.match(SAMPLE.payrollExport.description, /do not use AI/);
+  assert.match(SAMPLE.bankCredit.description, /creditworthiness/);
+  assert.equal(SAMPLE.bankCredit.save, false, "the user confirms the financial-sector context");
 });
 
 test('slow sample saves complete in parallel under the Forge deadline and report individual failures', async (t) => {

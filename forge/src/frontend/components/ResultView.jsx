@@ -76,6 +76,13 @@ export function ClassifiedResult({ result, answers, evidence, onStartOver, onRec
         {onRecheck ? <Button appearance="subtle" iconBefore="refresh" isDisabled={isBusy} onClick={onRecheck}>Check again</Button> : null}
       </Inline>
       <DutyList duties={result.duties} dutyCount={result.duty_count} webAppUrl={result.web_app_url} role={result.system?.role} />
+      {result.market_surveillance_authority ? (
+        <SectionMessage appearance="information" title="Market surveillance authority">
+          <Text>{result.market_surveillance_authority.summary}{' '}
+            <Link href={result.market_surveillance_authority.eurlex_url} openNewTab>{result.market_surveillance_authority.article}</Link>
+          </Text>
+        </SectionMessage>
+      ) : null}
       <Article63 guide={result.article_6_3} />
       <Citations result={result} />
       <Box xcss={divider}>

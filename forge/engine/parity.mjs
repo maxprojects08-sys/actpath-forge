@@ -111,7 +111,8 @@ async function audit() {
       const options = result.question.options, want = c.points;
       const matching = options.find(o => want?.length && canonical([...(o.facts.annex_iii_points ?? [null])].sort()) === canonical([...want].sort()))
         ?? options.find(o => want?.length === 0 && o.facts.annex_iii_points?.length === 0);
-      const pick = options.find(o => c.pick?.includes(o.value)) ?? matching ?? options[0];
+      const pick = result.question.id === 'financial_sector' ? options.find(o => o.value === 'unsure')
+        : options.find(o => c.pick?.includes(o.value)) ?? matching ?? options[0];
       if (!pick || turn === 5) throw new Error('Audit conversation did not finish: ' + c.id);
       Object.assign(answers, pick.facts);
     }

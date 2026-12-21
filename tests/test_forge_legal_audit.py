@@ -32,7 +32,11 @@ def play(case: dict) -> dict:
         pick = next((o for o in options if want and sorted(o["facts"].get("annex_iii_points", [None])) == sorted(want)), None)
         if pick is None and want == []:
             pick = next((o for o in options if o["facts"].get("annex_iii_points") == []), None)
-        pick = next((o for o in options if o["value"] in case.get("pick", [])), pick) or options[0]
+        if result["question"]["id"] == "financial_sector":
+            # The existing cases do not establish statutory financial regulation; do not assume it.
+            pick = next(o for o in options if o["value"] == "unsure")
+        else:
+            pick = next((o for o in options if o["value"] in case.get("pick", [])), pick) or options[0]
         answers.update(pick["facts"])
     raise AssertionError(f"{case['id']}: still asking after five answers")
 

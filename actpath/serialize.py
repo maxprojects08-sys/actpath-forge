@@ -106,6 +106,7 @@ def _duties(result: AuditResult, as_of: date) -> tuple[list[dict[str, Any]], lis
             "in_force_on_as_of": bool(effective_date and effective_date <= as_of),
             "role_id": item.get("role_id"),
             "verified": bool(item.get("evidence_certain") and duty_id in verified_ids),
+            **({"financial_sector_note": item["financial_sector_note"]} if item.get("financial_sector_note") else {}),
         })
     duties = sorted(unique.values(), key=article_sort_key)
     groups: dict[str, list[dict[str, Any]]] = {}
@@ -177,4 +178,6 @@ def serialize_audit(
                  "relationships": relationship_count, "as_of_date": result.as_of_date,
                  "as_known_on": result.as_known_on, "relate_version": relate_version},
         "cypher_queries": len(result.query_runs),
+        **({"market_surveillance_authority": result.market_surveillance_authority}
+           if result.market_surveillance_authority else {}),
     }
