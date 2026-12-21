@@ -61,9 +61,16 @@ export function quoteAround(text, phrase, max = MAX_QUOTE) {
   return { before: `${cut.left ? '… ' : ''}${text.slice(from, at)}`, phrase: text.slice(at, end), after: `${text.slice(end, to)}${cut.right ? ' …' : ''}` };
 }
 
-/** The trigger that decided a verdict, or null when the engine has no words from the text to show for it. */
-const decisive = (result, text) => (result?.verdict?.triggers ?? []).find(({ phrase, provision }) => (
-  holds(text, phrase) && DECIDED_BY[result.verdict.label]?.test(provision ?? ''))) ?? null;
+/**
+ * The trigger that decided a verdict, or null when the engine has no words from the text to show for it. The engine does
+ * not name the words for every practice of Article 5 (untargeted scraping of faces, for one); then its other words stand.
+ */
+function decisive(result, text) {
+  const { label, triggers = [] } = result?.verdict ?? {};
+  const literal = triggers.filter(({ phrase }) => holds(text, phrase));
+  return literal.find(({ provision }) => DECIDED_BY[label]?.test(provision ?? ''))
+    ?? (label === 'PROHIBITED' && literal.length ? { phrase: literal[0].phrase, provision: 'Article 5' } : null);
+}
 
 /** Making posts and videos about AI is a person's work, not a system that generates content (Article 50(2)). */
 function isPeopleWork({ provision, phrase }, text) {

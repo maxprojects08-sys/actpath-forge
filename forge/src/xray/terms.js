@@ -50,14 +50,40 @@ const USE_TERMS = [
   { jql: ['social scoring', 'lie detector', 'predictive policing', 'proctoring'], words: word('social scoring|lie detectors?|predictive policing|proctoring'), hidden: true },
 ];
 
-// A tool that ranks, scores or watches people is what Annex III points 3 and 4 and Article 5 are about, and nobody
-// has to write "AI" for it. Jira gets the two halves as stemmed words; the exact check wants them in one sentence.
-const JUDGES = ['rank', 'score', 'shortlist', 'screen', 'grade', 'predict', 'flag'];
-const PEOPLE = ['applicant', 'candidate', 'CV', 'resume', 'employee', 'worker', 'student', 'pupil'];
-const JUDGING = word('rank(?:s|ed|ing)?|scor(?:e|es|ed|ing)|shortlist(?:s|ed|ing)?|screen(?:s|ed|ing)?|grad(?:e|es|ed|ing)|predict(?:s|ed|ing)?|flag(?:s|ged|ging)?');
-const PERSON = word('applicants?|candidates?|cvs?|r[eé]sum[eé]s?|employees?|workers?|students?|pupils?');
-// Without a word for AI, the text must at least describe something that runs by itself, not a person doing it by hand.
-const A_SYSTEM = word('tools?|systems?|software|models?|algorithms?|engines?|platforms?|vendors?|automat\\p{L}*|services?|features?|plugins?|integrations?|apps?');
+// Two things Article 5 and Annex III are about, and nobody has to write "AI" for them: a tool that ranks, scores or flags
+// people, and one that reads how people feel from their face or voice. Jira gets each half as stemmed words; the exact
+// check wants both in one sentence.
+const PAIRS = [
+  {
+    jql: [['rank', 'score', 'rating', 'shortlist', 'screen', 'grade', 'predict', 'flag', 'algorithm'],
+      ['applicant', 'candidate', 'CV', 'resume', 'employee', 'worker', 'staff', 'driver', 'student', 'pupil', 'people', 'citizen', 'patient', 'tenant', 'borrower']],
+    words: [word('rank(?:s|ed|ing)?|scor(?:e|es|ed|ing)|rat(?:es|ed|ing|ings)|shortlist(?:s|ed|ing)?|screen(?:s|ed|ing)?(?! ?(?:readers?|shots?|size))|grad(?:e|es|ed|ing)|predict(?:s|ed|ing)?|flag(?:s|ged|ging)|algorithms?'),
+      word('applicants?|candidates?|cvs?|r[eé]sum[eé]s?|employees?|workers?|staff|drivers?|students?|pupils?|people|citizens?|patients?|tenants?|borrowers?')],
+    // Without a word for AI, the text must at least describe something that runs by itself, not a person doing it by hand.
+    system: word('tools?|systems?|software|models?|algorithms?|engines?|platforms?|vendors?|automat\\p{L}*|services?|features?|plugins?|integrations?|apps?'),
+  },
+  {
+    jql: [['emotion', 'mood', 'stressed', 'bored', 'frustrated', 'tired', 'engagement', 'attention'], ['webcam', 'camera', 'voice', 'video', 'face', 'facial']],
+    words: [word('emotions?|emotional|moods?|stress(?:ed)?|bored|boredom|frustrat\\p{L}+|tired|engaged|engagement|attention|motivated|anxious|angry|anger'),
+      word('webcams?|cameras?|voices?|videos?|faces?|facial')],
+  },
+];
+
+// Work about AI is not an AI system: the law and policies on it, the people who work on it, and what is written, taught or
+// organised about it. These words are taken out before a text is searched, so what is left has to stand by itself.
+const ABOUT_AI = [
+  word('(?:EU )?(?:AI|IA|KI)[- ](?:Act|law|regulations?|literacy|polic(?:y|ies)|strateg(?:y|ies)|ethics|governance|guidelines?|principles)', 'giu'),
+  word('(?:AI|ML|machine learning|deep learning|data science|computer vision) (?:engineers?|scientists?|researchers?|developers?|specialists?|experts?|leads?|managers?|officers?|architects?|consultants?|teams?|talent|positions?|jobs?)', 'giu'),
+  word('(?:head|director|vp|chief) (?:of )?(?:AI|machine learning)', 'giu'),
+];
+const TOPIC = word('blog(?: ?posts?)?|white ?papers?|webinars?|workshops?|conferences?|meet-?ups?|podcasts?|newsletters?|surveys?|keynotes?|town halls?|(?:courses?|trainings?|articles?|talks?|quiz(?:zes)?|content strategy|campaigns?) (?:about|on|for)|(?:AI|IA|KI) (?:courses?|trainings?|events?)(?! data)');
+const MADE_BY_AI = word('(?:with|using|by|via) (?:an? )?(?:AI|GPT|ChatGPT|LLMs?)|AI[- ](?:generated|written|powered)|generat\\p{L}+');
+
+/** The text without the parts that only talk about AI. A sentence about a blog post or a workshop goes as a whole. */
+function withoutTalk(text) {
+  const sentences = text.split(/(?<=[.!?])\s+|\n+/).filter((sentence) => !TOPIC.test(sentence) || MADE_BY_AI.test(sentence));
+  return ABOUT_AI.reduce((rest, words) => rest.replace(words, ' '), sentences.join('\n'));
+}
 
 const quoted = (term) => JSON.stringify(/[\s-]/.test(term) ? `"${term}"` : term);
 const anyOf = (terms) => terms.map((term) => `text ~ ${quoted(term)}`).join(' OR ');
@@ -70,19 +96,17 @@ export function candidateJql(labels = []) {
     // No "aiActRisk IS EMPTY" here: next to a text search, Jira drops every work item it indexed before the app was
     // installed (55 of 58 on Atlassian's sample data). Checked work items are left out by reading their property.
     ...(own ? [`(labels IS EMPTY OR labels NOT IN (${own}))`] : []),
-    `(${anyOf(['AI', 'KI', 'IA', ...words])} OR ((${anyOf(JUDGES)}) AND (${anyOf(PEOPLE)})))`,
+    `(${[anyOf(['AI', 'KI', 'IA', ...words]), ...PAIRS.map(({ jql: [one, other] }) => `((${anyOf(one)}) AND (${anyOf(other)}))`)].join(' OR ')})`,
   ].join(' AND ') + ' ORDER BY updated DESC';
 }
 
-/** True when one sentence says that something ranks, scores or flags people ("ranks job applicants"). */
-const judgesPeople = (text) => text.split(/[.!?\n]+/).some((sentence) => JUDGING.test(sentence) && PERSON.test(sentence));
-
-/** The first term whose words are in the text. */
-const firstTerm = (terms, text) => terms.find(({ words }) => words.test(text)) ?? null;
+/** True when one sentence holds both halves of a pair ("ranks" and "job applicants"). */
+const holdsPair = (text, { words: [one, other], system }) => (!system || system.test(text))
+  && text.split(/[.!?\n]+/).some((sentence) => one.test(sentence) && other.test(sentence));
 
 /** True when the text names AI itself: "AI", "machine learning", "künstliche Intelligenz". */
-export function namesAi(text) {
-  return AI_NAME.test(text) || AI_IN_CONTEXT.test(text) || Boolean(firstTerm(AI_TERMS, text)) || (!looksEnglish(text) && AI_NAME_ABROAD.test(text));
+function namesAi(text) {
+  return AI_NAME.test(text) || AI_IN_CONTEXT.test(text) || AI_TERMS.some(({ words }) => words.test(text)) || (!looksEnglish(text) && AI_NAME_ABROAD.test(text));
 }
 
 /**
@@ -91,9 +115,9 @@ export function namesAi(text) {
  * @returns {{ saysAi: boolean } | null}
  */
 export function aiSignal(text) {
-  const read = String(text ?? '');
+  const read = withoutTalk(String(text ?? ''));
   if (namesAi(read)) return { saysAi: true };
-  const use = firstTerm(USE_TERMS, read);
-  if (use) return { saysAi: !USE_TERMS.some(({ words, hidden }) => hidden && words.test(read)) };
-  return A_SYSTEM.test(read) && judgesPeople(read) ? { saysAi: false } : null;
+  const uses = USE_TERMS.filter(({ words }) => words.test(read));
+  if (uses.length) return { saysAi: uses.some(({ hidden }) => !hidden) };
+  return PAIRS.some((pair) => holdsPair(read, pair)) ? { saysAi: false } : null;
 }
