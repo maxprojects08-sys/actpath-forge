@@ -32,7 +32,7 @@ import { kvs } from '@forge/kvs';
 import { REVIEW_PROPERTY, currentIndependentReviews, gateDecision, readReview, readSettings, readSettingsState, reviewProblem, reviewRecord, reviewStatus, writeReview, writeSettings } from './review.js';
 import { planGateDecision } from './gatePlan.js';
 import { gatePolicyFor } from './gatePolicy.js';
-import { readIndependentReviews, writeIndependentReview } from './independentReviews.js';
+import { confirmedReview, readIndependentReviews, writeIndependentReview } from './independentReviews.js';
 import { fingerprint, textHash } from './integrity.js';
 import { PROPERTY_KEY } from './jira.js';
 import { adfToText, describe } from './text.js';
@@ -263,8 +263,9 @@ const reviewRequest = (asApp = false) => (issueKey, method, value) => (asApp ? a
 );
 
 async function reviewView(key, accountId) {
-  const [issue, saved, review, settings] = await Promise.all([readIssue(key), readSavedResult(key), readReview(key, reviewRequest()), readSettings(kvs)]);
+  const [issue, saved, claimed, settings] = await Promise.all([readIssue(key), readSavedResult(key), readReview(key, reviewRequest()), readSettings(kvs)]);
   refusePlanItem(issue);
+  const review = await confirmedReview(issue.id, claimed);
   // Both fingerprints, so an edit of case, punctuation or spacing alone keeps the review valid.
   const currentHash = fingerprint(issue.text);
   const rule = gatePolicyFor(settings, saved?.riskLabel);
@@ -304,7 +305,8 @@ uiResolver.define('markReviewed', async ({ payload, context }) => {
     const problem = view.problem;
     if (problem) return { ok: false, code: problem.code, error: problem.message, retryable: false };
     const record = reviewRecord({ saved, reviewerId: context.accountId, reporterId: issue.reporterId, hash: currentHash, note: payload?.note });
-    if (needsTwo) await writeIndependentReview(issue.id, record);
+    // The app's own copy is what the gate counts; the issue property shows the review on the work item.
+    await writeIndependentReview(issue.id, record);
     await writeReview(key, record, reviewRequest());
     const done = !needsTwo || currentIndependentReviews(saved, [...records, record], currentHash, issue.reporterId).length >= 2;
     // Searchable review state on the saved result: aiActRisk = "HIGH-RISK" AND aiActReview != "current".
@@ -617,7 +619,7 @@ export async function validateTransition(event) {
     try {
       if (rule.review && issueRead.error) throw issueRead.error;
       if (needsTwo) independentReviews = await readIndependentReviews(issue?.id);
-      else if (rule.review) review = await readReview(key, reviewRequest(true));
+      else if (rule.review) review = await confirmedReview(issue?.id, await readReview(key, reviewRequest(true)));
     } catch (error) {
       if (!needsTwo && !rule.plan) throw error;
       console.error('ActPath workflow gate could not read the required reviews', key, error?.message);

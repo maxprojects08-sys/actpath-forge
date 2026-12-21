@@ -11,6 +11,9 @@ a human review for HIGH-RISK and PROHIBITED results. A HIGH-RISK result also nee
 - The review is stored on the work item (issue property `actpath-review`): reviewer account, time, the verdict
   reviewed, and a SHA-256 hash of the work item's own text (`src/integrity.js`). If the description or the saved
   verdict changes later, the review is **out of date** and must be repeated.
+- Anyone who can edit a work item can also write its properties through Jira's REST API. ActPath therefore keeps its
+  own copy of every review in Forge storage. The gate, the panel, the register and its exports count a review only
+  when the app recorded it, with the verdict and text it was recorded for.
 
 ## Workflow gate (`jira:workflowValidator` "EU AI Act review (ActPath)")
 

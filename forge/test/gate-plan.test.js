@@ -51,7 +51,8 @@ mock.module('@forge/kvs', {
   namedExports: {
     WhereConditions: { beginsWith: (prefix) => ({ prefix }) },
     kvs: {
-      get: async () => settings,
+      // `review` is a genuine review, so the app also has its own copy (test/gate-trust.test.js covers forged ones).
+      get: async (key) => (key === 'actpath-settings' ? settings : key.startsWith('independent-reviews:203:') ? review : undefined),
       query: () => ({
         where: (field, condition) => {
           assert.equal(field, 'key');

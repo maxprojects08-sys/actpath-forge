@@ -5,6 +5,7 @@ import { ActPathError, commentAdf, issueProperty, labelFor } from './actpath.js'
 import { textHash, textKey } from './integrity.js';
 import { REVIEW_PROPERTY, reviewIndex, reviewStatus } from './review.js';
 import { recordDecision } from './decisions.js';
+import { confirmedReview } from './independentReviews.js';
 import { refuseIncidentItem } from './incident-guard.js';
 
 export const PROPERTY_KEY = 'actpath-classification';
@@ -138,6 +139,16 @@ export function reviewSummary(saved, review) {
   return { state, reviewedAt: review?.reviewedAt ?? null, independent: typeof review?.independent === 'boolean' ? review.independent : null };
 }
 
+/** The review of a listed work item, under the gate's rule. A storage failure is reported, not shown as unreviewed. */
+async function listedReview(issue, saved) {
+  try {
+    return reviewSummary(saved, await confirmedReview(issue.id, issue.properties?.[REVIEW_PROPERTY]));
+  } catch (error) {
+    console.error('ActPath could not check a recorded review', error?.message);
+    return { state: 'unknown', reviewedAt: null, independent: null };
+  }
+}
+
 const RISK_LABELS = new Set(['PROHIBITED', 'HIGH-RISK', 'TRANSPARENCY', 'GPAI', 'NOT HIGH-RISK', 'MINIMAL', 'OUT OF SCOPE']);
 
 /** Work items that carry a saved ActPath result, found with the property's JQL alias. */
@@ -164,7 +175,7 @@ export async function listClassified({ projectKey, riskLabel, issueKey } = {}, {
     body: JSON.stringify({ jql, maxResults: 50, fields: ['summary', 'status'], properties: [PROPERTY_KEY, REVIEW_PROPERTY], nextPageToken }),
   });
   const data = await json(response, 'Search work items');
-  const issues = (data.issues ?? []).map((issue) => {
+  const issues = await Promise.all((data.issues ?? []).map(async (issue) => {
     const saved = issue.properties?.[PROPERTY_KEY] ?? {};
     return {
       key: issue.key,
@@ -186,14 +197,14 @@ export async function listClassified({ projectKey, riskLabel, issueKey } = {}, {
       textHash: saved.textHash ?? null,
       reviewState: saved.reviewState ?? null,
       // The human review's state for exports (never the reviewer's account id): same rules as the workflow gate.
-      review: reviewSummary(saved, issue.properties?.[REVIEW_PROPERTY] ?? null),
+      review: await listedReview(issue, saved),
       ...(portfolio ? {
         graphVersion: saved.graphVersion ?? null,
         datedDuties: Array.isArray(saved.datedDuties) ? saved.datedDuties : [],
         dateDetailsComplete: saved.dateDetailsComplete === true,
       } : {}),
     };
-  });
+  }));
   const counts = {};
   for (const issue of issues) counts[issue.riskLabel ?? 'unknown'] = (counts[issue.riskLabel ?? 'unknown'] ?? 0) + 1;
   return { jql, total: issues.length, counts, issues, ...(portfolio ? { nextPageToken: data.nextPageToken ?? null } : {}) };
