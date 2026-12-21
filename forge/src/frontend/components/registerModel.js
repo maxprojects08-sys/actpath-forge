@@ -31,8 +31,10 @@ const daysBetween = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Da
 /**
  * Every checked system of both products as one list, most serious first and then by the nearest date. A row says what
  * it is, where it opens and why it needs attention:
- * - `reasons`: 'prohibited' or 'possibly' (Article 5), 'passed' (its saved next date is behind us) and 'edited' (its
- *   text changed after the check);
+ * - `reasons`: 'prohibited' or 'possibly' (Article 5), 'passed' (its saved next date is behind us), and 'edited' (its
+ *   text changed after the check) or 'changed' (it did, and the new text gets another verdict);
+ * - `again`: what the automatic re-check of an edited text said (freshness.js), as { label, changed }. The saved verdict
+ *   stays the record until a person saves again;
  * - `waiting`: the review gate asks for a person's review that is missing or out of date (Jira work items only).
  * @param {any} data the answer of `registerList` @param {string} today yyyy-mm-dd
  */
@@ -44,10 +46,12 @@ export function registerRows(data, today) {
     const dates = [...(Array.isArray(item.dutyDates) ? item.dutyDates.map(({ date }) => date) : []), next].filter((date) => isDate(date) && date >= today);
     const passed = next !== null && next < today;
     const edited = item.stale === true;
+    const again = edited && item.recheck?.status === 'classified' && item.recheck.riskLabel
+      ? { label: displayLabel(String(item.recheck.riskLabel).toUpperCase(), item.recheck.plainLabel), changed: item.recheck.changed === true } : null;
     const gated = settings?.gateEnabled !== false && gatePolicyFor(settings, item.riskLabel).review;
     const review = item.review?.state ?? null;
     return {
-      label, next, passed, edited, review,
+      label, next, passed, edited, again, review,
       role: item.role ?? null,
       days: next ? daysBetween(today, next) : null,
       // The nearest date still ahead, also when the one saved as "next" is behind us.
@@ -60,7 +64,7 @@ export function registerRows(data, today) {
       reasons: [
         isProhibited(label) && (label === 'PROHIBITED' ? 'prohibited' : 'possibly'),
         passed && 'passed',
-        edited && 'edited',
+        edited && (again?.changed ? 'changed' : 'edited'),
       ].filter(Boolean),
     };
   };
@@ -92,6 +96,9 @@ export function nextDuties(rows, today) {
   return date ? { date, days: daysBetween(today, date), count: rows.filter((row) => row.upcoming === date).length } : null;
 }
 
+/** Whether the law may forbid a system as saved, or as its edited text reads now. */
+const mayBeForbidden = (row) => isProhibited(row.label) || Boolean(row.again?.changed && isProhibited(row.again.label));
+
 /** "1 prohibited, 1 edited since": each reason once, with how many systems it holds for. */
 function reasonWords(rows) {
   const count = (reason) => rows.filter((row) => row.reasons.includes(reason)).length;
@@ -99,6 +106,7 @@ function reasonWords(rows) {
     [count('prohibited'), 'prohibited'],
     [count('possibly'), 'possibly prohibited'],
     [count('passed'), 'past a saved date'],
+    [count('changed'), 'with a new verdict after an edit'],
     [count('edited'), 'edited since'],
   ].filter(([n]) => n > 0).map(([n, words]) => `${n} ${words}`).join(', ');
 }
@@ -131,7 +139,7 @@ export function registerFigures(data, rows, today) {
       id: 'action', label: 'Need action now', value: number(urgent.length),
       note: urgent.length ? reasonWords(urgent) : 'Nothing is prohibited or out of date',
       filter: urgent.length ? 'action' : null,
-      tone: !urgent.length ? null : urgent.some((row) => isProhibited(row.label)) ? 'danger' : 'warning',
+      tone: !urgent.length ? null : urgent.some(mayBeForbidden) ? 'danger' : 'warning',
     },
     { id: 'high', label: 'High-risk', value: number(high), note: 'Strict duties apply', filter: high ? 'HIGH-RISK' : null, tone: null },
     next

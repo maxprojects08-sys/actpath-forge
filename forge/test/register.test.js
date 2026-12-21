@@ -256,6 +256,20 @@ test('the Jira register offers sample data, creates it in the chosen project and
   assert.match(textOf(r.toJSON()), /Has subtasks; left untouched/);
 });
 
+test('a system whose edited text gets another verdict stands out, with both verdicts in words', async () => {
+  const j = { ...jira, issues: [
+    { key: 'AI-2', summary: 'Spam filter', riskLabel: 'MINIMAL', stale: true, recheck: { status: 'classified', riskLabel: 'HIGH-RISK', changed: true } },
+    { key: 'AI-5', summary: 'Route finder', riskLabel: 'MINIMAL', stale: true, recheck: { status: 'classified', riskLabel: 'MINIMAL', changed: false } },
+    { key: 'AI-6', summary: 'Invoice sorter', riskLabel: 'MINIMAL' },
+  ] };
+  const { r, text } = await render(() => ({ ok: true, jira: j, confluence: { ok: true, pages: [] } }));
+  assert.match(text(), /Need action now +2 +1 with a new verdict after an edit, 1 edited since/);
+  const risk = Object.fromEntries(tableOf(r)[0].props.rows.map((row) => [row.key, textOf(TestRenderer.create(row.cells[1].content).toJSON()).replace(/\s+/g, ' ')]));
+  assert.equal(risk['jira:AI-2'], 'Minimal risk Edited since Re-check of the new text: High-risk');
+  assert.equal(risk['jira:AI-5'], 'Minimal risk Edited since Re-check of the new text: same verdict');
+  assert.equal(risk['jira:AI-6'], 'Minimal risk');
+});
+
 test('law timeline: every saved date with its systems and duties, and the register as of a chosen day', () => {
   const j = { ok: true, issues: [
     { key: 'AI-1', nextDeadline: '2027-12-02', dutyDates: [{ date: '2025-02-02', count: 2 }, { date: '2027-12-02', count: 9 }] },

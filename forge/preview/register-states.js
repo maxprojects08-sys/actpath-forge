@@ -10,7 +10,8 @@ const CHAT = [{ date: '2025-02-02', count: 1 }, { date: '2026-08-02', count: 2 }
 
 const issues = [
   { key: 'HR-12', summary: 'Rank incoming CVs for recruiters', status: 'In Progress', riskLabel: 'HIGH-RISK', role: 'deployer', nextDeadline: '2027-12-02', classifiedOn: '2026-12-14', dutyDates: HIGH, review: { state: 'unreviewed' } },
-  { key: 'CS-40', summary: 'Customer support chatbot on the help centre', status: 'In Review', riskLabel: 'TRANSPARENCY', role: 'provider', nextDeadline: null, classifiedOn: '2026-12-14', dutyDates: CHAT, stale: true, review: { state: 'unreviewed' } },
+  { key: 'CS-40', summary: 'Customer support chatbot on the help centre', status: 'In Review', riskLabel: 'TRANSPARENCY', role: 'provider', nextDeadline: null, classifiedOn: '2026-12-14', dutyDates: CHAT,
+    stale: true, recheck: { status: 'classified', riskLabel: 'HIGH-RISK', changed: true }, review: { state: 'unreviewed' } },
   { key: 'OPS-7', summary: 'Spam filter for the shared inbox', status: 'Done', riskLabel: 'MINIMAL', role: 'deployer', nextDeadline: null, classifiedOn: '2026-12-13', dutyDates: [{ date: '2025-02-02', count: 1 }], review: { state: 'unreviewed' } },
 ];
 const pages = [
@@ -41,7 +42,7 @@ const many = (count, make) => Array.from({ length: count }, (_, n) => {
     riskLabel, plainLabel: n === 4 ? 'Potentially prohibited practice' : null, role: ['deployer', 'provider', null][n % 3],
     nextDeadline: n === 3 ? '2026-12-02' : high ? '2027-12-02' : null, classifiedOn: `2026-12-${String(1 + (n % 20)).padStart(2, '0')}`,
     dutyDates: n % 5 === 0 ? undefined : high ? HIGH : riskLabel === 'TRANSPARENCY' ? CHAT : [{ date: '2025-02-02', count: 1 }],
-    stale: n % 13 === 6, ...make(n, NAMES[n % NAMES.length]),
+    stale: n % 13 === 6, recheck: n % 13 === 6 ? { status: 'classified', riskLabel, changed: false } : null, ...make(n, NAMES[n % NAMES.length]),
   };
 });
 const manyIssues = (count) => many(count, (n, summary) => ({

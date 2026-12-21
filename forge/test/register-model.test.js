@@ -42,6 +42,21 @@ test('rows: both products in one list, most serious first, each with what it nee
   assert.deepEqual(registerRows({ ok: true, jira: { ok: true, issues: [{ key: 'AI-9' }] } }, TODAY).map(({ label, name, next, role }) => [label, name, next, role]), [[null, 'AI-9', null, null]], 'a bare result does not break the list');
 });
 
+test('an edited text that was checked again says what the new text gives, next to the saved verdict', () => {
+  const edited = (recheck, more = {}) => registerRows({ jira: { ok: true, issues: [{ key: 'A', riskLabel: 'MINIMAL', stale: true, recheck, ...more }] } }, TODAY);
+  const [worse] = edited({ status: 'classified', riskLabel: 'PROHIBITED', plainLabel: 'Potentially prohibited practice', changed: true });
+  assert.deepEqual([worse.label, worse.again, worse.reasons], ['MINIMAL', { label: 'POSSIBLY PROHIBITED', changed: true }, ['changed']], 'the saved verdict stays the record');
+  const [same] = edited({ status: 'classified', riskLabel: 'MINIMAL', changed: false });
+  assert.deepEqual([same.again, same.reasons], [{ label: 'MINIMAL', changed: false }, ['edited']]);
+  assert.deepEqual(edited({ status: 'needs_input', riskLabel: null, changed: null })[0].again, null, 'a re-check without a verdict claims nothing');
+  assert.deepEqual(edited(null)[0].reasons, ['edited']);
+  assert.equal(edited({ status: 'classified', riskLabel: 'HIGH-RISK', changed: true }, { stale: false })[0].again, null, 'an edit that was undone no longer counts');
+
+  const action = (rows) => registerFigures({ jira: { ok: true, issues: [{}] } }, rows, TODAY).find((f) => f.id === 'action');
+  assert.deepEqual([action([worse]).note, action([worse]).tone], ['1 with a new verdict after an edit', 'danger'], 'red when the new text may describe a forbidden practice');
+  assert.deepEqual([action([same]).note, action([same]).tone], ['1 edited since', 'warning']);
+});
+
 test('merging the rows of one risk level keeps each system once and the order', () => {
   const rows = registerRows(both(), TODAY);
   const more = registerRows({ jira: { ok: true, issues: [issues[1], { key: 'AI-7', summary: 'Loan scoring', riskLabel: 'HIGH-RISK' }] } }, TODAY);

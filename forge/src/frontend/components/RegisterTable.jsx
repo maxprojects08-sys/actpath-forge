@@ -33,13 +33,21 @@ const Cell = ({ children, detail, isQuiet = false, isUrgent = false }) => (
 function RiskCell({ row }) {
   const style = riskStyle(row.label);
   const tag = row.waiting || row.review === 'reviewed' || row.review === 'stale' ? REVIEWS[row.review] : null;
+  const { again } = row;
   return (
-    <Inline space="space.050" rowSpace="space.050" shouldWrap>
-      <Lozenge appearance={style.appearance} isBold>{style.short}</Lozenge>
-      {/* Edited after the result was saved: the verdict may be out of date until someone saves it again. */}
-      {row.edited ? <Lozenge appearance="moved">Edited since</Lozenge> : null}
-      {tag ? <Lozenge appearance={tag.appearance}>{tag.text}</Lozenge> : null}
-    </Inline>
+    <Stack space="space.050">
+      <Inline space="space.050" rowSpace="space.050" shouldWrap>
+        <Lozenge appearance={style.appearance} isBold>{style.short}</Lozenge>
+        {/* Edited after the result was saved: the verdict may be out of date until someone saves it again. */}
+        {row.edited ? <Lozenge appearance="moved">Edited since</Lozenge> : null}
+        {tag ? <Lozenge appearance={tag.appearance}>{tag.text}</Lozenge> : null}
+      </Inline>
+      {again ? (
+        <Line size="small" color={again.changed && riskRank(again.label) < riskRank(row.label) ? 'color.text.danger' : 'color.text.subtle'}>
+          {`Re-check of the new text: ${again.changed ? riskStyle(again.label).short : 'same verdict'}`}
+        </Line>
+      ) : null}
+    </Stack>
   );
 }
 
