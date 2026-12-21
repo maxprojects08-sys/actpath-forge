@@ -3,6 +3,7 @@ export const states = {
   'graph-impact-sample': { ready: 'Changed the verdict' },
   'graph-impact-asked': { ready: 'Changed the verdict' },
   'graph-impact-epic': { ready: 'Changed the verdict' },
+  'graph-impact-answers': { ready: 'Answered the question' },
   'graph-impact-comment': { ready: 'Changed the verdict' },
   'graph-impact-left-out': { action: 'Leave out this comment', ready: 'Without this comment' },
   'graph-impact-together': { ready: 'Leave out this comment' },

@@ -60,6 +60,14 @@ test('once the panel has asked who builds the AI, both sides are verdicts', asyn
   assert.match(seen, /How we know: the same rules ran twice, with and without this linked item\.$/);
 });
 
+test('linked work that only answers the open question is said to do that, not to change the verdict', async (t) => {
+  const { panel } = await show(t, replies.answers);
+  const seen = text(panel.root);
+  assert.match(seen, /The linked work answers that question, so nobody has to\./);
+  assert.match(seen, /Epic HR-1 Recruiting suiteAnswered the question“We build the ranking model in our own data team\.”/);
+  assert.doesNotMatch(seen, /Changed the verdict/);
+});
+
 test('every linked item opens where it lives, and the law opens on EUR-Lex', async (t) => {
   const { panel } = await show(t, replies.epic);
   const links = Object.fromEntries(panel.root.findAllByType('Link').map((node) => [text(node), node.props.href]));

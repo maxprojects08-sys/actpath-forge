@@ -148,9 +148,10 @@ export function quietLabel(complete, count) {
   return count === 1 ? 'Not decisive on its own' : 'Not decisive on their own';
 }
 
-/** What a linked item did, in the words shown on it. @param {any} item @param {any} all the outcome with all linked work */
-export function tagOf(item, all) {
-  if (item.effect.level === 'verdict') return 'Changed the verdict';
+/** What a linked item did, in the words shown on it. */
+export function tagOf(item, { all, answered }) {
+  // With its question answered the work item alone reaches the same verdict, so the answer is all this item gave.
+  if (item.effect.level === 'verdict') return answered?.same ? 'Answered the question' : 'Changed the verdict';
   if (item.effect.level === 'duties') return 'Changed the duties';
   const added = item.without?.status === 'classified' ? usesBetween(item.without, all).added : [];
   return added.length ? `Added ${joined(added)}` : 'Changed the Annex III use';

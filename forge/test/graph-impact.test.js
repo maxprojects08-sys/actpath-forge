@@ -92,7 +92,7 @@ test('an added Annex III point or a change of duties is told apart from a change
   // Where the verdict is the same with and without the linked work, an item is judged by what did change.
   const without = outcomeOf(result('OUT OF SCOPE'));
   assert.equal(effectOf({ alone: outcomeOf(high), all: outcomeOf(both), without, only: outcomeOf(high) }).level, 'uses');
-  assert.equal(tagOf({ effect, without: high }, both), 'Added Annex III 5(b)');
+  assert.equal(tagOf({ effect, without: high }, { all: both }), 'Added Annex III 5(b)');
 });
 
 test('a verdict the engine hedges is not the same as a plain ban', () => {
@@ -263,6 +263,7 @@ test('the headline and the second sentence, for every real reply', () => {
     sample: ['On its own, this work item never mentions “hiring”. Its epic PLAT-33510 does.',
       'If you answer “We build it, or have it built, under our name”, this work item alone comes out as Minimal risk, with 1 duty instead of 20.'],
     asked: ['On its own, this work item never mentions “hiring”. Its epic PLAT-33510 does.', 'Without the Teamwork Graph, this check would have said Minimal risk.'],
+    answers: ['On its own, this work item does not say who builds the AI. Its epic HR-1 does.', 'The linked work answers that question, so nobody has to.'],
     epic: ['On its own, this work item never mentions “hiring”. Its epic PLAT-33510 does.',
       'If you answer “We build it, or have it built, under our name”, this work item alone comes out as Minimal risk, with 1 duty instead of 20.'],
     comment: ['On its own, this work item never mentions “emotions”. A comment on it does.', 'Without the Teamwork Graph, this check would have said Minimal risk.'],

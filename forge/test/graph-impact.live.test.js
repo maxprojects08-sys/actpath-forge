@@ -55,6 +55,14 @@ const SCENARIOS = {
       pages: [{ title: 'Ranking service runbook', webUrl: 'https://example.atlassian.net/wiki/spaces/PLAT/pages/3899393' }],
     },
   },
+  // The use is in the work item itself. Only who builds the AI is not, and the epic says it.
+  answers: {
+    issue: { key: 'HR-30', summary: 'Rank job applicants', description: 'An AI ranks job applicants so recruiters see the strongest CVs first.', parent: 'HR-1' },
+    linked: {
+      workItems: [{ key: 'HR-1', type: 'Epic', summary: 'Recruiting suite', description: 'We build the ranking model in our own data team.' }],
+      comments: [comment(10231, 'The first training run finished last night, the numbers look stable.')],
+    },
+  },
   comment: {
     issue: { key: 'SUP-41', summary: 'Call quality dashboard', description: 'We buy a tool that gives every customer call a quality score, so team leads can plan coaching.', parent: 'SUP-40' },
     linked: {
