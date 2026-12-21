@@ -5,8 +5,9 @@
 //   test/quiz.live.test.js and tests/test_quiz_cases.py prove that it reaches `answer` for every case.
 // - `clue` is the part of `text` that decides the answer; it is highlighted after the player has answered.
 // - `law.quote` is copied from legal/articles.js or legal/annex-iii.js, " [...] " joins two excerpts; the test compares it
-//   letter by letter.
-// - `flip` is one changed detail and the answer it leads to, as the guidelines or the law itself say.
+//   letter by letter. A harmless case quotes the rule that it stays clear of.
+// - `flip` is one changed detail and the answer it leads to, as the guidelines or the law itself say. The same tests ask
+//   the engine for the whole changed text (test/fixtures/quiz-flips.json).
 // - `example` is the id of the Commission example in tests/commission_blind_all.json or tests/eval_commission_extra.json.
 //   Pages are the printed page numbers.
 

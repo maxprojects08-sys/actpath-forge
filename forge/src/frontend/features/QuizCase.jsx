@@ -96,7 +96,7 @@ const lawColumn = xcss({ flexGrow: 1, minWidth: '300px', width: '55%' });
 const flipColumn = xcss({ flexGrow: 1, minWidth: '260px', width: '35%' });
 const flipBox = xcss({ backgroundColor: 'color.background.neutral', borderRadius: 'radius.medium', padding: 'space.150' });
 
-/** The law's words, the detail that changes the answer and the source. @param {{ item: any }} props */
+/** The law's words and the detail that changes the answer. @param {{ item: any }} props */
 function Evidence({ item }) {
   return (
     <Inline space="space.250" rowSpace="space.200" shouldWrap>
