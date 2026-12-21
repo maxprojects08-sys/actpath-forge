@@ -1,7 +1,8 @@
 // What the backlog X-ray shows, worked out from the answers of the resolvers in src/xray. No React and no Forge here,
 // so every sentence and every order on screen can be tested.
+import { ANNEX_III } from '../../legal/annex-iii.js';
 import { ARTICLES } from '../../legal/articles.js';
-import { annexPointOf, annexQuote, plural } from '../components/model.js';
+import { annexPointOf, plural } from '../components/model.js';
 import { verdictLine } from './lines.js';
 
 /** Work items checked in one go. A short rest is checked too, so nobody has to ask for "the next 3". */
@@ -28,7 +29,7 @@ export const GROUPS = [
   { id: 'gpai', labels: ['GPAI'], name: 'General-purpose AI', says: 'Duties of a model provider' },
   { id: 'transparency', labels: ['TRANSPARENCY'], name: 'Transparency duties', says: 'People must be told' },
   { id: 'question', labels: [], name: 'Needs your answer', says: 'One fact is missing' },
-  { id: 'general', labels: ['MINIMAL', 'NOT HIGH-RISK', 'OUT OF SCOPE'], name: 'Nothing special', says: 'Only general duties' },
+  { id: 'general', labels: ['MINIMAL', 'NOT HIGH-RISK', 'OUT OF SCOPE'], name: 'General duties only', says: 'Nothing more found' },
 ];
 const FOUND = GROUPS.filter(({ id }) => id !== 'general');
 
@@ -86,7 +87,7 @@ export function searchedLine({ total, checkedCount, seconds }) {
 /** What a keyword search would have missed. Null when every finding says "AI" itself. */
 export function unsaidLine({ unsaid }) {
   if (!unsaid) return null;
-  return unsaid === 1 ? '1 never says “AI”. ActPath found it by what it does.' : `${unsaid} never say “AI”. ActPath found them by what they do.`;
+  return unsaid === 1 ? '1 of them never says “AI”: ActPath found it by what it does.' : `${unsaid} of them never say “AI”: ActPath found them by what they do.`;
 }
 
 const lower = (sentence) => sentence.charAt(0).toLowerCase() + sentence.slice(1);
@@ -104,24 +105,51 @@ const consequence = (answer) => {
 /** What the verdict means for a finding, in one plain sentence. Says what the role changes when the text leaves it open. */
 export function meaningOf(item) {
   const line = lineOf(item);
-  if (item.outcome === 'question') return line ? `Could be ${lower(line.short)}` : null;
+  if (item.outcome === 'question') return line ? `Could be ${lower(line.short)}.` : null;
   const by = (role) => item.answers?.find(({ facts }) => facts?.role === role);
   const [build, use] = [by('provider'), by('deployer')];
-  if (!build || !use) return line?.ship ?? 'Only general duties apply';
+  if (!build || !use) return `${line?.ship ?? 'Only general duties apply'}.`;
   if (build.label !== use.label) return `If you build it, ${consequence(build)}. If someone else does, ${consequence(use)}.`;
   return groupOf(item) === 'prohibited' ? `${line.ship}, whoever builds it.`
     : `${line.short} whoever builds it: ${plural(build.dutyCount, 'duty', 'duties')} if you do, ${use.dutyCount} if someone else does.`;
 }
 
-/** The law's own words for a provision (src/legal), cut between words, with the EUR-Lex link. Null when not on file. */
-export function lawWords(provision, max = 175) {
-  const point = annexPointOf(provision);
-  if (point) return annexQuote(point, max);
+// Where the telling words of a provision start and stop. The words themselves always come from src/legal, verbatim: a
+// test checks that every pair below still stands in the official text.
+export const TELLING_WORDS = {
+  'Article 5(1)(a)': ['an AI system that deploys', 'deceptive techniques'],
+  'Article 5(1)(b)': ['an AI system that exploits', 'economic situation'],
+  'Article 5(1)(c)': ['the evaluation or classification of natural persons', 'personality characteristics'],
+  'Article 5(1)(d)': ['an AI system for making risk assessments', 'a criminal offence'],
+  'Article 5(1)(e)': ['AI systems that create or expand facial recognition databases', 'CCTV footage'],
+  'Article 5(1)(f)': ['AI systems to infer emotions', 'education institutions'],
+  'Article 5(1)(g)': ['biometric categorisation systems', 'sexual orientation'],
+  'Article 5(1)(h)': ['the use of ‘real-time’ remote biometric', 'law enforcement'],
+  'Article 6(1)': ['the AI system is intended to be used as a safety component', 'listed in Annex I'],
+  'Article 50(1)': ['the natural persons concerned are informed', 'with an AI system'],
+  'Article 50(2)': ['the outputs of the AI system are marked', 'generated or manipulated'],
+  'Article 50(3)': ['Deployers of an emotion recognition system', 'operation of the system'],
+  'Article 53(1)': ['Providers of general-purpose AI models shall', 'technical documentation of the model'],
+  // The question about logging in is the Act's own exception to point 1(a).
+  biometric_verification: ['This shall not include', 'claims to be'],
+};
+const MAX_LAW = 190;
+
+/** The official text behind a finding: { text, url }, cut to its telling words with "…" where something is left out. */
+export function lawWords(provision, questionId) {
+  const name = String(provision ?? '');
+  const point = annexPointOf(name);
   // The engine names two provisions more loosely: "Article 53 (general-purpose AI model)", "Article 6(1) and Annex I".
-  const article = ARTICLES[provision] ?? ARTICLES[/^Article 53/.test(provision ?? '') ? 'Article 53(1)' : /^Article 6\(1\)/.exec(provision ?? '')?.[0]];
-  if (!article) return null;
-  const full = article.text.replace(/\s+/g, ' ').replace(/^\d+\.\s/, '').trim();
-  return { url: article.url, text: full.length <= max ? full : `${full.slice(0, max).replace(/[\s,;:]+\S*$/, '')}…` };
+  const code = point ?? (name.startsWith('Article 53') ? 'Article 53(1)' : /^Article \d+(?:\(\w+\))*/.exec(name)?.[0]);
+  const law = point ? ANNEX_III[point] : ARTICLES[code];
+  if (!law) return null;
+  const full = law.text.replace(/\s+/g, ' ').replace(/^\d+\.\s/, '').trim();
+  const [first, last] = TELLING_WORDS[questionId] ?? TELLING_WORDS[code] ?? [];
+  const from = Math.max(first ? full.indexOf(first) : 0, 0);
+  const stop = last ? full.indexOf(last, from) + last.length : from + 60 + full.slice(from + 60).search(/[,;.]|$/);
+  const text = full.slice(from, stop).slice(0, MAX_LAW).trim();
+  const ends = from + text.length >= full.length - 1;
+  return { url: law.url, text: `${from ? '…' : ''}${text}${ends ? '' : '…'}` };
 }
 
 /** The answers a person can give right in the list: { label, facts }. Short words for the role, the engine's own for the rest. */

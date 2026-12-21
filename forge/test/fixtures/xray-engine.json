@@ -512,36 +512,6 @@
    "verdict": null,
    "duty_count": 0
   },
-  "{\"description\":\"Develop AI Chatbot for Client Interaction\\n\\nCreate an AI-powered chatbot to handle common client inquiries and provide instant responses. This will improve client interaction by offering 24/7 support and reducing response times.\",\"role\":\"deployer\"}": {
-   "status": "classified",
-   "system": {
-    "role": "deployer",
-    "annex_iii_points": [],
-    "understood": [
-     {
-      "fact": "direct human interaction",
-      "phrase": "chatbot"
-     },
-     {
-      "fact": "Chatbot or virtual assistant",
-      "phrase": "chatbot"
-     }
-    ]
-   },
-   "question": null,
-   "verdict": {
-    "label": "MINIMAL",
-    "plain_label": "Minimum-risk screening baseline — no higher-risk trigger selected",
-    "triggers": [
-     {
-      "quote": "Develop AI Chatbot for Client",
-      "phrase": "chatbot",
-      "provision": "Article 50(1)"
-     }
-    ]
-   },
-   "duty_count": 1
-  },
   "{\"description\":\"Develop AI Chatbot for Client Interaction\\n\\nCreate an AI-powered chatbot to handle common client inquiries and provide instant responses. This will improve client interaction by offering 24/7 support and reducing response times.\",\"role\":\"provider\"}": {
    "status": "classified",
    "system": {
@@ -571,6 +541,36 @@
     ]
    },
    "duty_count": 2
+  },
+  "{\"description\":\"Develop AI Chatbot for Client Interaction\\n\\nCreate an AI-powered chatbot to handle common client inquiries and provide instant responses. This will improve client interaction by offering 24/7 support and reducing response times.\",\"role\":\"deployer\"}": {
+   "status": "classified",
+   "system": {
+    "role": "deployer",
+    "annex_iii_points": [],
+    "understood": [
+     {
+      "fact": "direct human interaction",
+      "phrase": "chatbot"
+     },
+     {
+      "fact": "Chatbot or virtual assistant",
+      "phrase": "chatbot"
+     }
+    ]
+   },
+   "question": null,
+   "verdict": {
+    "label": "MINIMAL",
+    "plain_label": "Minimum-risk screening baseline — no higher-risk trigger selected",
+    "triggers": [
+     {
+      "quote": "Develop AI Chatbot for Client",
+      "phrase": "chatbot",
+      "provision": "Article 50(1)"
+     }
+    ]
+   },
+   "duty_count": 1
   },
   "{\"description\":\"Implement AI Tools for Sales Efficiency\\n\\nSelect and implement AI tools that can enhance the efficiency of sales processes. This includes tools for lead scoring, customer segmentation, and sales forecasting.\"}": {
    "status": "needs_input",
@@ -915,40 +915,6 @@
    "verdict": null,
    "duty_count": 0
   },
-  "{\"description\":\"Implement Biometric Authentication for Enhanced Security\\n\\nHypothesis\\nWe believe requiring passwords for every login reduces usability and creates friction, especially for users managing sensitive data.Biometric login will improve convenience while boosting security.\\nSolution Definition\\nEnable fingerprint and facial recognition authentication where supported.\\nIntegrate with OS-native biometric APIs\\nMaintain fallback to password or passcode\\nValidation\\nWe’ll validate through biometric adoption rate, faster login times, and improved security metrics (e.g. reduced lockouts).\",\"role\":\"provider\"}": {
-   "status": "classified",
-   "system": {
-    "role": "provider",
-    "annex_iii_points": [
-     {
-      "point_code": "1(a)"
-     }
-    ],
-    "understood": [
-     {
-      "fact": "Annex III 1(a)",
-      "phrase": "facial recognition"
-     },
-     {
-      "fact": "Face recognition",
-      "phrase": "facial recognition"
-     }
-    ]
-   },
-   "question": null,
-   "verdict": {
-    "label": "HIGH-RISK",
-    "plain_label": "Potential high-risk AI system — Article 6(2) and Annex III",
-    "triggers": [
-     {
-      "quote": "fingerprint and facial recognition authentication where",
-      "phrase": "facial recognition",
-      "provision": "Annex III point 1(a)"
-     }
-    ]
-   },
-   "duty_count": 20
-  },
   "{\"description\":\"Implement Biometric Authentication for Enhanced Security\\n\\nHypothesis\\nWe believe requiring passwords for every login reduces usability and creates friction, especially for users managing sensitive data.Biometric login will improve convenience while boosting security.\\nSolution Definition\\nEnable fingerprint and facial recognition authentication where supported.\\nIntegrate with OS-native biometric APIs\\nMaintain fallback to password or passcode\\nValidation\\nWe’ll validate through biometric adoption rate, faster login times, and improved security metrics (e.g. reduced lockouts).\",\"role\":\"deployer\"}": {
    "status": "classified",
    "system": {
@@ -982,6 +948,40 @@
     ]
    },
    "duty_count": 8
+  },
+  "{\"description\":\"Implement Biometric Authentication for Enhanced Security\\n\\nHypothesis\\nWe believe requiring passwords for every login reduces usability and creates friction, especially for users managing sensitive data.Biometric login will improve convenience while boosting security.\\nSolution Definition\\nEnable fingerprint and facial recognition authentication where supported.\\nIntegrate with OS-native biometric APIs\\nMaintain fallback to password or passcode\\nValidation\\nWe’ll validate through biometric adoption rate, faster login times, and improved security metrics (e.g. reduced lockouts).\",\"role\":\"provider\"}": {
+   "status": "classified",
+   "system": {
+    "role": "provider",
+    "annex_iii_points": [
+     {
+      "point_code": "1(a)"
+     }
+    ],
+    "understood": [
+     {
+      "fact": "Annex III 1(a)",
+      "phrase": "facial recognition"
+     },
+     {
+      "fact": "Face recognition",
+      "phrase": "facial recognition"
+     }
+    ]
+   },
+   "question": null,
+   "verdict": {
+    "label": "HIGH-RISK",
+    "plain_label": "Potential high-risk AI system — Article 6(2) and Annex III",
+    "triggers": [
+     {
+      "quote": "fingerprint and facial recognition authentication where",
+      "phrase": "facial recognition",
+      "provision": "Annex III point 1(a)"
+     }
+    ]
+   },
+   "duty_count": 20
   },
   "{\"description\":\"Sentiment analysis dashboard\"}": {
    "status": "needs_input",
@@ -1115,10 +1115,10 @@
    "verdict": null,
    "duty_count": 0
   },
-  "{\"description\":\"Implement Biometric Authentication for Enhanced Security\\n\\nHypothesis\\nWe believe requiring passwords for every login reduces usability and creates friction, especially for users managing sensitive data.Biometric login will improve convenience while boosting security.\\nSolution Definition\\nEnable fingerprint and facial recognition authentication where supported.\\nIntegrate with OS-native biometric APIs\\nMaintain fallback to password or passcode\\nValidation\\nWe’ll validate through biometric adoption rate, faster login times, and improved security metrics (e.g. reduced lockouts).\",\"annex_iii_points\":[],\"role\":\"deployer\"}": {
+  "{\"description\":\"Implement Biometric Authentication for Enhanced Security\\n\\nHypothesis\\nWe believe requiring passwords for every login reduces usability and creates friction, especially for users managing sensitive data.Biometric login will improve convenience while boosting security.\\nSolution Definition\\nEnable fingerprint and facial recognition authentication where supported.\\nIntegrate with OS-native biometric APIs\\nMaintain fallback to password or passcode\\nValidation\\nWe’ll validate through biometric adoption rate, faster login times, and improved security metrics (e.g. reduced lockouts).\",\"annex_iii_points\":[],\"role\":\"provider\"}": {
    "status": "classified",
    "system": {
-    "role": "deployer",
+    "role": "provider",
     "annex_iii_points": [],
     "understood": [
      {
@@ -1139,10 +1139,10 @@
    },
    "duty_count": 1
   },
-  "{\"description\":\"Implement Biometric Authentication for Enhanced Security\\n\\nHypothesis\\nWe believe requiring passwords for every login reduces usability and creates friction, especially for users managing sensitive data.Biometric login will improve convenience while boosting security.\\nSolution Definition\\nEnable fingerprint and facial recognition authentication where supported.\\nIntegrate with OS-native biometric APIs\\nMaintain fallback to password or passcode\\nValidation\\nWe’ll validate through biometric adoption rate, faster login times, and improved security metrics (e.g. reduced lockouts).\",\"annex_iii_points\":[],\"role\":\"provider\"}": {
+  "{\"description\":\"Implement Biometric Authentication for Enhanced Security\\n\\nHypothesis\\nWe believe requiring passwords for every login reduces usability and creates friction, especially for users managing sensitive data.Biometric login will improve convenience while boosting security.\\nSolution Definition\\nEnable fingerprint and facial recognition authentication where supported.\\nIntegrate with OS-native biometric APIs\\nMaintain fallback to password or passcode\\nValidation\\nWe’ll validate through biometric adoption rate, faster login times, and improved security metrics (e.g. reduced lockouts).\",\"annex_iii_points\":[],\"role\":\"deployer\"}": {
    "status": "classified",
    "system": {
-    "role": "provider",
+    "role": "deployer",
     "annex_iii_points": [],
     "understood": [
      {
@@ -1214,40 +1214,6 @@
    "verdict": null,
    "duty_count": 0
   },
-  "{\"description\":\"Implement Biometric Authentication for Enhanced Security\\n\\nHypothesis\\nWe believe requiring passwords for every login reduces usability and creates friction, especially for users managing sensitive data.Biometric login will improve convenience while boosting security.\\nSolution Definition\\nEnable fingerprint and facial recognition authentication where supported.\\nIntegrate with OS-native biometric APIs\\nMaintain fallback to password or passcode\\nValidation\\nWe’ll validate through biometric adoption rate, faster login times, and improved security metrics (e.g. reduced lockouts).\",\"annex_iii_points\":[\"1(a)\"],\"role\":\"provider\"}": {
-   "status": "classified",
-   "system": {
-    "role": "provider",
-    "annex_iii_points": [
-     {
-      "point_code": "1(a)"
-     }
-    ],
-    "understood": [
-     {
-      "fact": "Annex III 1(a)",
-      "phrase": "facial recognition"
-     },
-     {
-      "fact": "Face recognition",
-      "phrase": "facial recognition"
-     }
-    ]
-   },
-   "question": null,
-   "verdict": {
-    "label": "HIGH-RISK",
-    "plain_label": "Potential high-risk AI system — Article 6(2) and Annex III",
-    "triggers": [
-     {
-      "quote": "fingerprint and facial recognition authentication where",
-      "phrase": "facial recognition",
-      "provision": "Annex III point 1(a)"
-     }
-    ]
-   },
-   "duty_count": 20
-  },
   "{\"description\":\"Implement Biometric Authentication for Enhanced Security\\n\\nHypothesis\\nWe believe requiring passwords for every login reduces usability and creates friction, especially for users managing sensitive data.Biometric login will improve convenience while boosting security.\\nSolution Definition\\nEnable fingerprint and facial recognition authentication where supported.\\nIntegrate with OS-native biometric APIs\\nMaintain fallback to password or passcode\\nValidation\\nWe’ll validate through biometric adoption rate, faster login times, and improved security metrics (e.g. reduced lockouts).\",\"annex_iii_points\":[\"1(a)\"],\"role\":\"deployer\"}": {
    "status": "classified",
    "system": {
@@ -1281,6 +1247,40 @@
     ]
    },
    "duty_count": 8
+  },
+  "{\"description\":\"Implement Biometric Authentication for Enhanced Security\\n\\nHypothesis\\nWe believe requiring passwords for every login reduces usability and creates friction, especially for users managing sensitive data.Biometric login will improve convenience while boosting security.\\nSolution Definition\\nEnable fingerprint and facial recognition authentication where supported.\\nIntegrate with OS-native biometric APIs\\nMaintain fallback to password or passcode\\nValidation\\nWe’ll validate through biometric adoption rate, faster login times, and improved security metrics (e.g. reduced lockouts).\",\"annex_iii_points\":[\"1(a)\"],\"role\":\"provider\"}": {
+   "status": "classified",
+   "system": {
+    "role": "provider",
+    "annex_iii_points": [
+     {
+      "point_code": "1(a)"
+     }
+    ],
+    "understood": [
+     {
+      "fact": "Annex III 1(a)",
+      "phrase": "facial recognition"
+     },
+     {
+      "fact": "Face recognition",
+      "phrase": "facial recognition"
+     }
+    ]
+   },
+   "question": null,
+   "verdict": {
+    "label": "HIGH-RISK",
+    "plain_label": "Potential high-risk AI system — Article 6(2) and Annex III",
+    "triggers": [
+     {
+      "quote": "fingerprint and facial recognition authentication where",
+      "phrase": "facial recognition",
+      "provision": "Annex III point 1(a)"
+     }
+    ]
+   },
+   "duty_count": 20
   }
  }
 }

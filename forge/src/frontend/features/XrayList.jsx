@@ -41,7 +41,7 @@ function Finding({ item, busy, adding, live, onAnswer, onAdd }) {
   const line = lineOf(item);
   const open = item.outcome === 'question';
   const style = open ? { appearance: 'default', short: 'Needs your answer' } : riskStyle(line?.key ?? 'MINIMAL');
-  const law = lawWords(item.quote?.provision);
+  const law = lawWords(item.quote?.provision, item.questionId);
   const url = law?.url ?? eurlexUrlFor(item.quote?.provision);
   const actions = live ? null : <Actions item={item} busy={busy} adding={adding} onAnswer={onAnswer} onAdd={onAdd} />;
   return (
@@ -59,18 +59,16 @@ function Finding({ item, busy, adding, live, onAnswer, onAdd }) {
           </Inline>
           {item.quote ? <Text>{'“'}{item.quote.before}<Strong>{item.quote.phrase}</Strong>{item.quote.after}{'”'}</Text> : null}
           {open ? (
-            <Stack space="space.075">
+            <Inline space="space.100" rowSpace="space.075" alignBlock="center" shouldWrap>
               <Text weight="semibold">{item.question}</Text>
               {actions}
-            </Stack>
+            </Inline>
           ) : null}
-          <Text size="small">{meaningOf(item)}</Text>
-          {item.quote ? (
-            <Text size="small" color="color.text.subtle">
-              {url ? <Link href={url} openNewTab>{item.quote.provision}</Link> : item.quote.provision}
-              {law ? <>{': '}<Em>{`“${law.text}”`}</Em></> : null}
-            </Text>
-          ) : null}
+          <Text size="small">
+            <Strong>{meaningOf(item)}</Strong>
+            {item.quote ? <>{' '}{url ? <Link href={url} openNewTab>{item.quote.provision}</Link> : item.quote.provision}</> : null}
+            {law ? <>{': '}<Em>{`“${law.text}”`}</Em></> : null}
+          </Text>
           {item.problem ? <Text size="small" color="color.text.danger">{item.problem}</Text> : null}
         </Stack>
       </Inline>

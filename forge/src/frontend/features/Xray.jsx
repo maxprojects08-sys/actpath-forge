@@ -93,7 +93,8 @@ export function Xray({ onReload, invoke = bridgeInvoke, initial, busyWaitMs }) {
           <Stack space="space.075">
             <Heading as="h3" size="large">{found.length ? headline(counts)
               : `No unchecked AI system found${Number.isInteger(total) ? ` in ${formatCount(total)} work items` : ''}.`}</Heading>
-            <Text color="color.text.subtle">{[searchedLine({ total, checkedCount: items.length, seconds: xray.seconds }), unsaidLine(counts)].filter(Boolean).join(' ')}</Text>
+            {counts.unsaid ? <Text>{unsaidLine(counts)}</Text> : null}
+            <Text color="color.text.subtle">{searchedLine({ total, checkedCount: items.length, seconds: xray.seconds })}</Text>
           </Stack>
         ) : null}
 

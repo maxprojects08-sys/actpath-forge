@@ -1,7 +1,6 @@
 // Runs the law on one work item for the backlog X-ray and decides whether it is a finding: an AI system the AI Act says
 // something about, with the words in the text that show it. Every verdict comes from the ActPath engine; this file only
 // chooses what is worth a person's time. A wrong finding costs trust, so doubt never becomes a verdict: it is asked.
-import { ANNEX_III } from '../legal/annex-iii.js';
 import { saysNoAi } from '../screening.js';
 import { aiSignal } from './terms.js';
 
@@ -25,7 +24,7 @@ const CONFIRMS_IDENTITY = /\b(?:authenticat\w*|log[- ]?ins?|logging in|sign[- ]?
 const FINDS_PEOPLE = /\b(?:identif(?:y|ies|ying|ication)|watch ?lists?|crowds?|cctv|passers?-?by|visitors?|shoplifters?|suspects?|surveillance|streets?|stadiums?)\b/i;
 const IDENTIFICATION = '1(a)';
 const VERIFICATION = {
-  questionId: 'biometric_verification', law: ANNEX_III[IDENTIFICATION],
+  questionId: 'biometric_verification',
   question: 'Does it only confirm that people are who they claim to be, for example when they log in?',
 };
 

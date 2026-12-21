@@ -568,10 +568,6 @@
     "provision": "Annex III point 1(a)"
    },
    "questionId": "biometric_verification",
-   "law": {
-    "text": "remote biometric identification systems. This shall not include AI systems intended to be used for biometric verification the sole purpose of which is to confirm that a specific natural person is the person he or she claims to be;",
-    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#anx_III"
-   },
    "question": "Does it only confirm that people are who they claim to be, for example when they log in?",
    "answers": [
     {
