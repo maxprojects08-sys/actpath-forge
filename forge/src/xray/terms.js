@@ -51,8 +51,8 @@ const USE_TERMS = [
 ];
 
 // Two things Article 5 and Annex III are about, and nobody has to write "AI" for them: a tool that ranks, scores or flags
-// people, and one that reads how people feel from their face or voice. Jira gets each half as stemmed words; the exact
-// check wants both in one sentence.
+// people, and one that reads how people feel from their face or voice. Jira gets two halves as stemmed words; the exact
+// check wants all parts in one sentence.
 const PAIRS = [
   {
     jql: [['rank', 'score', 'rating', 'shortlist', 'screen', 'grade', 'predict', 'flag', 'algorithm'],
@@ -63,9 +63,10 @@ const PAIRS = [
     system: word('tools?|systems?|software|models?|algorithms?|engines?|platforms?|vendors?|automat\\p{L}*|services?|features?|plugins?|integrations?|apps?'),
   },
   {
-    jql: [['emotion', 'mood', 'stressed', 'bored', 'frustrated', 'tired', 'engagement', 'attention'], ['webcam', 'camera', 'voice', 'video', 'face', 'facial']],
-    words: [word('emotions?|emotional|moods?|stress(?:ed)?|bored|boredom|frustrat\\p{L}+|tired|engaged|engagement|attention|motivated|anxious|angry|anger'),
-      word('webcams?|cameras?|voices?|videos?|faces?|facial')],
+    jql: [['emotion', 'mood', 'stressed', 'bored', 'frustrated', 'tired', 'engaged', 'attention'], ['webcam', 'camera', 'voice', 'face', 'facial']],
+    words: [word('emotions?|moods?|stress(?:ed)?|bored|boredom|frustrat\\p{L}+|tired|engaged|engagement|attention|motivated|anxious|angry|anger'),
+      word('webcams?|cameras?|voices?|faces?|facial'),
+      word('(?:detect|measur|scor|track|recogni[sz]|read|monitor|watch|listen|analy[sz]|sens)\\p{L}*')],
   },
 ];
 
@@ -100,9 +101,11 @@ export function candidateJql(labels = []) {
   ].join(' AND ') + ' ORDER BY updated DESC';
 }
 
-/** True when one sentence holds both halves of a pair ("ranks" and "job applicants"). */
-const holdsPair = (text, { words: [one, other], system }) => (!system || system.test(text))
-  && text.split(/[.!?\n]+/).some((sentence) => one.test(sentence) && other.test(sentence));
+const BY_HAND = word('by hand|manually');
+
+/** True when one sentence holds every part of a pair ("ranks" and "job applicants") and no person does it by hand. */
+const holdsPair = (text, { words, system }) => (!system || system.test(text)) && !BY_HAND.test(text)
+  && text.split(/[.!?\n]+/).some((sentence) => words.every((part) => part.test(sentence)));
 
 /** True when the text names AI itself: "AI", "machine learning", "künstliche Intelligenz". */
 function namesAi(text) {
