@@ -90,7 +90,7 @@ export function Xray({ onReload, invoke = bridgeInvoke, initial, busyWaitMs }) {
         {xray.candidates.length && (live || finished) ? <XrayFilm candidates={xray.candidates} results={xray.results} active={xray.active} /> : null}
         {finished && found.length ? <XrayTiles counts={counts} /> : null}
         {finished && restLine(counts) ? <Text size="small">{restLine(counts)}</Text> : null}
-        {finished && !found.length ? <Text>Want to see a verdict? “Start here” below on this page adds sample work items with their results.</Text> : null}
+        {finished && !found.length ? <Text>Want to see a verdict? “Start here” below on this page adds sample work items.</Text> : null}
 
         {finished ? <XrayAdd ready={ready} unanswered={found.filter((item) => !item.saved).length - ready.length} adding={adding} added={xray.added} onAdd={add} /> : null}
         {found.length ? <XrayList items={found} active={xray.active} adding={adding?.keys ?? []} live={live} onAnswer={xray.answer} onAdd={(key) => add([key])} /> : null}

@@ -534,7 +534,8 @@
   },
   {
    "key": "MPLAT-29",
-   "outcome": "general"
+   "outcome": "general",
+   "titleOnly": true
   },
   {
    "key": "CX-10",
@@ -571,11 +572,13 @@
   },
   {
    "key": "MPLAT-17",
-   "outcome": "general"
+   "outcome": "general",
+   "titleOnly": true
   },
   {
    "key": "MPLAT-23",
-   "outcome": "general"
+   "outcome": "general",
+   "titleOnly": true
   },
   {
    "key": "LEO-55",

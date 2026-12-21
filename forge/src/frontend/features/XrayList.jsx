@@ -108,8 +108,8 @@ export function XrayOthers({ items }) {
       </Inline>
       {open ? (
         <Stack space="space.050" testId="xray-others">
-          {items.slice(0, OTHERS_SHOWN).map(({ key, summary }) => (
-            <Text key={key} size="small"><Link href={browseUrl(key)} openNewTab>{`${key} ${summary}`}</Link></Text>
+          {items.slice(0, OTHERS_SHOWN).map(({ key, summary, titleOnly }) => (
+            <Text key={key} size="small"><Link href={browseUrl(key)} openNewTab>{`${key} ${summary}`}</Link>{titleOnly ? ' (only a title to go on)' : null}</Text>
           ))}
           {items.length > OTHERS_SHOWN ? <Text size="small" color="color.text.subtle">{`And ${items.length - OTHERS_SHOWN} more.`}</Text> : null}
         </Stack>

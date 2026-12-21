@@ -282,36 +282,6 @@
    "verdict": null,
    "duty_count": 0
   },
-  "{\"description\":\"Develop Social Media Campaign for AI and Automation\\n\\nPlan and execute a social media campaign to engage with the audience about the organization's AI and automation advancements. This includes creating engaging posts, infographics, and videos to share on various platforms.\",\"role\":\"provider\"}": {
-   "status": "classified",
-   "system": {
-    "role": "provider",
-    "annex_iii_points": [],
-    "understood": [
-     {
-      "fact": "generates synthetic content",
-      "phrase": "creating engaging posts, infographics, and videos"
-     },
-     {
-      "fact": "Image and video generation",
-      "phrase": "creating engaging posts, infographics, and videos"
-     }
-    ]
-   },
-   "question": null,
-   "verdict": {
-    "label": "TRANSPARENCY",
-    "plain_label": "Transparency duties selected — Article 50",
-    "triggers": [
-     {
-      "quote": "This includes creating engaging posts, infographics, and videos to share",
-      "phrase": "creating engaging posts, infographics, and videos",
-      "provision": "Article 50(2)"
-     }
-    ]
-   },
-   "duty_count": 2
-  },
   "{\"description\":\"Develop Social Media Campaign for AI and Automation\\n\\nPlan and execute a social media campaign to engage with the audience about the organization's AI and automation advancements. This includes creating engaging posts, infographics, and videos to share on various platforms.\",\"role\":\"deployer\"}": {
    "status": "classified",
    "system": {
@@ -341,6 +311,36 @@
     ]
    },
    "duty_count": 1
+  },
+  "{\"description\":\"Develop Social Media Campaign for AI and Automation\\n\\nPlan and execute a social media campaign to engage with the audience about the organization's AI and automation advancements. This includes creating engaging posts, infographics, and videos to share on various platforms.\",\"role\":\"provider\"}": {
+   "status": "classified",
+   "system": {
+    "role": "provider",
+    "annex_iii_points": [],
+    "understood": [
+     {
+      "fact": "generates synthetic content",
+      "phrase": "creating engaging posts, infographics, and videos"
+     },
+     {
+      "fact": "Image and video generation",
+      "phrase": "creating engaging posts, infographics, and videos"
+     }
+    ]
+   },
+   "question": null,
+   "verdict": {
+    "label": "TRANSPARENCY",
+    "plain_label": "Transparency duties selected — Article 50",
+    "triggers": [
+     {
+      "quote": "This includes creating engaging posts, infographics, and videos to share",
+      "phrase": "creating engaging posts, infographics, and videos",
+      "provision": "Article 50(2)"
+     }
+    ]
+   },
+   "duty_count": 2
   },
   "{\"description\":\"Client Interaction Improvement via Technology\\n\\nDevelop and implement strategies to improve client interactions using AI technologies. This could include chatbots, personalized communication, and AI-driven customer insights.\"}": {
    "status": "needs_input",
@@ -1099,10 +1099,10 @@
    "verdict": null,
    "duty_count": 0
   },
-  "{\"description\":\"Implement Biometric Authentication for Enhanced Security\\n\\nHypothesis\\nWe believe requiring passwords for every login reduces usability and creates friction, especially for users managing sensitive data.Biometric login will improve convenience while boosting security.\\nSolution Definition\\nEnable fingerprint and facial recognition authentication where supported.\\nIntegrate with OS-native biometric APIs\\nMaintain fallback to password or passcode\\nValidation\\nWe’ll validate through biometric adoption rate, faster login times, and improved security metrics (e.g. reduced lockouts).\",\"role\":\"deployer\",\"annex_iii_points\":[]}": {
+  "{\"description\":\"Implement Biometric Authentication for Enhanced Security\\n\\nHypothesis\\nWe believe requiring passwords for every login reduces usability and creates friction, especially for users managing sensitive data.Biometric login will improve convenience while boosting security.\\nSolution Definition\\nEnable fingerprint and facial recognition authentication where supported.\\nIntegrate with OS-native biometric APIs\\nMaintain fallback to password or passcode\\nValidation\\nWe’ll validate through biometric adoption rate, faster login times, and improved security metrics (e.g. reduced lockouts).\",\"role\":\"provider\",\"annex_iii_points\":[]}": {
    "status": "classified",
    "system": {
-    "role": "deployer",
+    "role": "provider",
     "annex_iii_points": [],
     "understood": [
      {
@@ -1123,10 +1123,10 @@
    },
    "duty_count": 1
   },
-  "{\"description\":\"Implement Biometric Authentication for Enhanced Security\\n\\nHypothesis\\nWe believe requiring passwords for every login reduces usability and creates friction, especially for users managing sensitive data.Biometric login will improve convenience while boosting security.\\nSolution Definition\\nEnable fingerprint and facial recognition authentication where supported.\\nIntegrate with OS-native biometric APIs\\nMaintain fallback to password or passcode\\nValidation\\nWe’ll validate through biometric adoption rate, faster login times, and improved security metrics (e.g. reduced lockouts).\",\"role\":\"provider\",\"annex_iii_points\":[]}": {
+  "{\"description\":\"Implement Biometric Authentication for Enhanced Security\\n\\nHypothesis\\nWe believe requiring passwords for every login reduces usability and creates friction, especially for users managing sensitive data.Biometric login will improve convenience while boosting security.\\nSolution Definition\\nEnable fingerprint and facial recognition authentication where supported.\\nIntegrate with OS-native biometric APIs\\nMaintain fallback to password or passcode\\nValidation\\nWe’ll validate through biometric adoption rate, faster login times, and improved security metrics (e.g. reduced lockouts).\",\"role\":\"deployer\",\"annex_iii_points\":[]}": {
    "status": "classified",
    "system": {
-    "role": "provider",
+    "role": "deployer",
     "annex_iii_points": [],
     "understood": [
      {
@@ -1198,40 +1198,6 @@
    "verdict": null,
    "duty_count": 0
   },
-  "{\"description\":\"Implement Biometric Authentication for Enhanced Security\\n\\nHypothesis\\nWe believe requiring passwords for every login reduces usability and creates friction, especially for users managing sensitive data.Biometric login will improve convenience while boosting security.\\nSolution Definition\\nEnable fingerprint and facial recognition authentication where supported.\\nIntegrate with OS-native biometric APIs\\nMaintain fallback to password or passcode\\nValidation\\nWe’ll validate through biometric adoption rate, faster login times, and improved security metrics (e.g. reduced lockouts).\",\"role\":\"deployer\",\"annex_iii_points\":[\"1(a)\"]}": {
-   "status": "classified",
-   "system": {
-    "role": "deployer",
-    "annex_iii_points": [
-     {
-      "point_code": "1(a)"
-     }
-    ],
-    "understood": [
-     {
-      "fact": "Annex III 1(a)",
-      "phrase": "facial recognition"
-     },
-     {
-      "fact": "Face recognition",
-      "phrase": "facial recognition"
-     }
-    ]
-   },
-   "question": null,
-   "verdict": {
-    "label": "HIGH-RISK",
-    "plain_label": "Potential high-risk AI system — Article 6(2) and Annex III",
-    "triggers": [
-     {
-      "quote": "fingerprint and facial recognition authentication where",
-      "phrase": "facial recognition",
-      "provision": "Annex III point 1(a)"
-     }
-    ]
-   },
-   "duty_count": 8
-  },
   "{\"description\":\"Implement Biometric Authentication for Enhanced Security\\n\\nHypothesis\\nWe believe requiring passwords for every login reduces usability and creates friction, especially for users managing sensitive data.Biometric login will improve convenience while boosting security.\\nSolution Definition\\nEnable fingerprint and facial recognition authentication where supported.\\nIntegrate with OS-native biometric APIs\\nMaintain fallback to password or passcode\\nValidation\\nWe’ll validate through biometric adoption rate, faster login times, and improved security metrics (e.g. reduced lockouts).\",\"role\":\"provider\",\"annex_iii_points\":[\"1(a)\"]}": {
    "status": "classified",
    "system": {
@@ -1265,6 +1231,40 @@
     ]
    },
    "duty_count": 20
+  },
+  "{\"description\":\"Implement Biometric Authentication for Enhanced Security\\n\\nHypothesis\\nWe believe requiring passwords for every login reduces usability and creates friction, especially for users managing sensitive data.Biometric login will improve convenience while boosting security.\\nSolution Definition\\nEnable fingerprint and facial recognition authentication where supported.\\nIntegrate with OS-native biometric APIs\\nMaintain fallback to password or passcode\\nValidation\\nWe’ll validate through biometric adoption rate, faster login times, and improved security metrics (e.g. reduced lockouts).\",\"role\":\"deployer\",\"annex_iii_points\":[\"1(a)\"]}": {
+   "status": "classified",
+   "system": {
+    "role": "deployer",
+    "annex_iii_points": [
+     {
+      "point_code": "1(a)"
+     }
+    ],
+    "understood": [
+     {
+      "fact": "Annex III 1(a)",
+      "phrase": "facial recognition"
+     },
+     {
+      "fact": "Face recognition",
+      "phrase": "facial recognition"
+     }
+    ]
+   },
+   "question": null,
+   "verdict": {
+    "label": "HIGH-RISK",
+    "plain_label": "Potential high-risk AI system — Article 6(2) and Annex III",
+    "triggers": [
+     {
+      "quote": "fingerprint and facial recognition authentication where",
+      "phrase": "facial recognition",
+      "provision": "Annex III point 1(a)"
+     }
+    ]
+   },
+   "duty_count": 8
   }
  }
 }
