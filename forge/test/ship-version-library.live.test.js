@@ -141,6 +141,39 @@ live('the CV ranking of a builder: a person in the loop does not help, other des
   assert.ok(calls <= 15, `${calls} checks`);
 });
 
+const real = [
+  { title: 'Call quality scoring', role: 'deployer', gone: /rates each agent|low score|yearly review/i, stays: 'Calls are recorded in Amazon Connect and deleted after 30 days.',
+    body: `As a team lead I want to know how my support agents perform.
+
+We use a vendor's AI that listens to every support call and rates each agent on tone, empathy and politeness. Agents with a low score get coaching. The score feeds into the yearly review. Calls are recorded in Amazon Connect and deleted after 30 days.` },
+  { title: 'Exam proctoring for the winter term', role: 'deployer', gone: /watches|flags|earlier exams|How the flags work/i, stays: 'Acceptance criteria\n- Works in Chrome and Firefox.',
+    body: `Goal
+Our university wants to run online exams from home.
+
+Scope
+- We buy a proctoring tool from a vendor.
+- It watches students through their webcam during the exam.
+- It flags suspicious eye movement and noise as possible cheating.
+
+How the flags work
+- The model learns from earlier exams.
+
+Acceptance criteria
+- Works in Chrome and Firefox.
+- Data is stored in the EU.` },
+];
+live('in a long description the whole old design goes, also where the engine did not react to its words', async () => {
+  for (const sample of real) {
+    const { result, found, calls } = await search(sample);
+    assert.equal(result.verdict.label, 'HIGH-RISK');
+    const versions = found.versions.filter(({ kind }) => kind === 'redesign');
+    assert.ok(versions.length >= 2, sample.title);
+    for (const version of versions) assert.doesNotMatch(version.text, sample.gone, `${version.id}: ${version.text}`);
+    assert.ok(versions[0].text.includes(sample.stays), versions[0].text);
+    assert.ok(calls <= 15, `${calls} checks`);
+  }
+});
+
 live('the comment about a version does not bring the old verdict back when linked work is read with the next check', async () => {
   const wrong = [];
   await each(Object.values(samples), async (sample) => {
