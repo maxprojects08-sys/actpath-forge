@@ -137,6 +137,16 @@ const clean = (value, max = MAX_ITEM_CHARS) => {
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 };
 
+// What ActPath wrote itself is not evidence. Its result comment repeats the last verdict, and the work items of a
+// compliance plan describe the Act, not the system: read back, they kept a verdict after the text had changed and
+// turned a general-purpose model into a high-risk system.
+const isOwnComment = ({ content }) => /^\s*EU AI Act check \(ActPath\):/.test(plainText(content));
+const isPlanItem = ({ summary, description }) => {
+  if (!/^AI Act: .+\((?:Articles?|Annex) /.test(summary ?? '')) return false;
+  const text = plainText(description);
+  return !text.trim() || text.includes('From the ActPath check of ');
+};
+
 /**
  * The sources ActPath reads. Each runs on its own, so a missing scope, a Preview schema change or an empty
  * result in one source never stops the others or the classification itself.
@@ -149,7 +159,7 @@ export function contextSources(queryKeys = {}) {
       query: WORK_ITEM_HIERARCHY,
       field: 'jiraWorkItemHierarchy',
       variables: (ari) => ({ id: ari, first: PAGE_SIZE }),
-      read: (data) => connectionNodes(data.jiraWorkItemHierarchy, ['JiraWorkItem']).map((n) => ({
+      read: (data) => connectionNodes(data.jiraWorkItemHierarchy, ['JiraWorkItem']).filter((n) => !isPlanItem(n)).map((n) => ({
         ref: n.key ?? n.id,
         url: n.webUrl ?? null,
         text: [n.summary, n.description].map((p) => clean(p)).filter(Boolean).join(' — '),
@@ -161,7 +171,7 @@ export function contextSources(queryKeys = {}) {
       query: WORK_ITEM_COMMENTS,
       field: 'jiraWorkItemComments',
       variables: (ari) => ({ id: ari, since: COMMENT_WINDOW, first: PAGE_SIZE }),
-      read: (data) => connectionNodes(data.jiraWorkItemComments, ['JiraWorkItemComment']).map((n) => ({
+      read: (data) => connectionNodes(data.jiraWorkItemComments, ['JiraWorkItemComment']).filter((n) => !isOwnComment(n)).map((n) => ({
         ref: n.id,
         url: null,
         text: clean(n.content),

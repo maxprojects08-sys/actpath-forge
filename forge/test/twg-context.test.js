@@ -16,6 +16,7 @@ import {
   workItemAri,
 } from '../src/twg/context.js';
 import { PAGE_SIZE, PERSISTED_QUERIES, READ_SCOPES } from '../src/twg/queries.js';
+import { commentAdf } from '../src/actpath.js';
 
 const CLOUD = 'a436116f-02ce-4520-8fbb-7301462a1674';
 const ARI = `ari:cloud:jira:${CLOUD}:issue/10042`;
@@ -140,6 +141,30 @@ test('gatherWorkItemContext reads every source, skips the item itself, and isola
   assert.equal(byId.pullRequests.status, 'error');
   assert.equal(byId.linkedConfluencePages.status, 'ok');
   assert.equal(byId.linkedConfluencePages.items[0].url, 'https://x.atlassian.net/wiki/1');
+});
+
+test('what ActPath wrote itself is not evidence: a verdict must not confirm itself or grow from its own plan', async () => {
+  const item = (key, summary, description) => ({ __typename: 'JiraWorkItem', id: key, key, summary, description });
+  const comment = (id, content) => ({ __typename: 'JiraWorkItemComment', id, content });
+  const result = { verdict: { label: 'HIGH-RISK', plain_label: 'High-risk', why: 'It ranks job applicants.' }, system: { role: 'provider' }, duties: [], citations: [] };
+  const plan = 'Test it. Legal basis: Article 9(6) of Regulation (EU) 2024/1689 (EU AI Act). From the ActPath check of AI-12: HIGH-RISK, role provider.';
+  const request = fakeGraph({
+    jiraWorkItemHierarchy: edges(
+      item('AI-1', 'Hiring assistant', 'We rank job applicants.'),
+      item('AI-20', 'AI Act: Test it before release (Article 9(6))', plan),
+      item('AI-21', 'AI Act: Keep logs (Article 12(1))', { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: plan }] }] }),
+      item('AI-22', 'AI Act: Keep logs (Article 12(1))', null),
+      item('AI-23', 'AI Act: readiness of the CV tool', 'The tool ranks applicants for HR.'),
+    ),
+    jiraWorkItemComments: edges(comment('c1', commentAdf(result)), comment('c2', 'The EU AI Act check (ActPath) missed that HR decides.')),
+    jiraWorkItemGoals: edges(),
+    jiraWorkItemDevelopmentArtifacts: edges(),
+  });
+  const context = await gatherWorkItemContext({ request, ari: ARI });
+  const refs = (id) => context.sources.find((source) => source.id === id).items.map(({ ref }) => ref);
+  assert.deepEqual(refs('relatedWorkItems'), ['AI-1', 'AI-23'], 'work items people wrote stay, also when they mention the Act');
+  assert.deepEqual(refs('comments'), ['c2']);
+  assert.doesNotMatch(describeWithContext('Text', context).description, /From the ActPath check of|HIGH-RISK/);
 });
 
 test('an empty result (what a missing scope looks like) is reported as empty, not ok', async () => {
