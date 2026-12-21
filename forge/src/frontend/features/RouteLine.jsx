@@ -20,8 +20,8 @@ export const END_WIDTH = '100px';
 
 const column = xcss({ flexGrow: 1, width: '0px', minWidth: '0px' });
 const endColumn = xcss({ width: END_WIDTH, minWidth: END_WIDTH });
-// A strut gives the row its height, so stops of every size sit on the same axis as the bar.
-const strut = (isSmall) => xcss({ width: '0px', height: isSmall ? '36px' : '40px' });
+// A strut gives every row the height of a verdict on two lines, so stops of every size sit on the same axis as the bar.
+const strut = xcss({ width: '0px', height: '40px' });
 const bar = (backgroundColor) => xcss({ flexGrow: 1, height: '4px', ...(backgroundColor ? { backgroundColor } : {}) });
 
 // A disc has a size of its own; a ring only adds padding around it, so both measure the same whatever the box model.
@@ -55,7 +55,7 @@ export function StopRow({ route, id, lit = Infinity, isSmall = false }) {
   const index = route.stations.findIndex((station) => station.id === id);
   const passedBefore = route.stations.filter((station) => ORDER.indexOf(station.id) < ORDER.indexOf(id)).length;
   const before = passedBefore ? trackColor(route, passedBefore - 1) : null;
-  const height = <Box xcss={strut(isSmall)} />;
+  const height = <Box xcss={strut} />;
   if (index < 0) return <Inline alignBlock="center" grow="fill">{height}<Box xcss={bar(lit > passedBefore ? before : FAINT)} /></Inline>;
   // A stop takes the colour it gives to the rest of the route.
   const colors = route.track[index] === 'high-risk' ? HIGH_RISK : route.line?.colors ?? GREY;
@@ -81,7 +81,7 @@ export function EndStop({ route, lit = Infinity, isSmall = false }) {
   });
   return (
     <Inline alignBlock="center" grow="fill">
-      <Box xcss={strut(isSmall)} />
+      <Box xcss={strut} />
       <Box xcss={xcss({ width: '8px', minWidth: '8px', height: '4px', backgroundColor: reached ? trackColor(route, route.stations.length - 1) : FAINT })} />
       <Box xcss={plate}>
         <Text size="small" weight="bold" align="center" color={/** @type {any} */ ((isSmall ? colors?.text : colors?.onBold) ?? 'color.text')}>{`${route.end.name} `}</Text>
@@ -91,7 +91,8 @@ export function EndStop({ route, lit = Infinity, isSmall = false }) {
 }
 
 /**
- * The line on its own, for a row in a list: stops and verdict, no labels and no card.
+ * The line on its own, for a row in a list: stops and verdict, no labels and no card. Every line has a column for every
+ * station, also for one it does not have, so the lines of a list can be compared stop by stop.
  * @param {{ result: any }} props
  */
 export function RouteLine({ result }) {
@@ -99,7 +100,7 @@ export function RouteLine({ result }) {
   if (!route) return null;
   return (
     <Inline alignBlock="center" grow="fill" testId="actpath-route-line">
-      {route.stations.map(({ id }) => <Box key={id} xcss={column}><StopRow route={route} id={id} isSmall /></Box>)}
+      {ORDER.map((id) => <Box key={id} xcss={column}><StopRow route={route} id={id} isSmall /></Box>)}
       <Box xcss={endColumn}><EndStop route={route} isSmall /></Box>
     </Inline>
   );
