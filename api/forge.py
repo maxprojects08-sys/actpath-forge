@@ -253,7 +253,8 @@ def section_b(result: dict[str, Any], text: str) -> dict[str, Any]:
     verdict = result.get("verdict") or {}
     lowered = text.lower()
     # "Annex I" must not match inside "Annex III" (an Annex III verdict is never a Section B product).
-    if not re.search(r"\bAnnex I\b", str(verdict.get("plain_label", ""))) or not _SECTION_B.search(lowered) or re.search(r"\btoys?\b", lowered):
+    if (not re.search(r"\bAnnex I\b", str(verdict.get("plain_label", ""))) or annex_i_route.section_a_product(lowered)
+            or not _SECTION_B.search(annex_i_route.mask_everyday_words(lowered))):
         return result
     return _as_section_b(result)
 

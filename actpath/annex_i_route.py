@@ -39,17 +39,58 @@ _PRODUCT_WORDS: dict[int, tuple[str, ...]] = {
     15: (r"tractors?", r"agricultural vehicles?", r"forestry vehicles?"),
     16: (r"marine equipment", r"ships?", r"vessels?"),
     17: (r"rail(?:way)? systems?", r"railways?", r"(?:passenger|freight|high-speed) trains?", r"locomotives?", r"rolling stock"),
-    18: (r"cars?", r"motor vehicles?", r"trucks?", r"lorr(?:y|ies)", r"buses", r"trailers?"),
+    18: (r"cars?", r"motor vehicles?", r"trucks?", r"lorr(?:y|ies)", r"buses", r"motor coach(?:es)?", r"(?:semi-)?trailers?"),
     19: (r"emergency braking", r"lane[- ]keeping", r"driver assistance", r"\badas\b"),
     20: (r"drones?", r"unmanned aircraft", r"aircraft", r"aeroplanes?", r"airplanes?", r"helicopters?"),
     21: (r"machinery", r"machines?", r"industrial robots?", r"robot arms?", r"press brakes?", r"conveyors?"),
 }
 _PATTERNS = {entry: re.compile(r"\b(?:" + "|".join(words) + r")\b", re.IGNORECASE) for entry, words in _PRODUCT_WORDS.items()}
-# A pressure vessel or a medical device "vessel" must not become a ship; in vitro devices are not entry 11.
-_EXCLUSIONS = {
-    16: re.compile(r"\b(?:pressure|blood) vessels?\b", re.IGNORECASE),
-    11: re.compile(r"\bin vitro diagnostic medical devices?\b", re.IGNORECASE),
-}
+# In vitro diagnostic devices have their own act (entry 12), so they do not also count as entry 11.
+_IN_VITRO = re.compile(r"\bin vitro diagnostic medical devices?\b", re.IGNORECASE)
+# Everyday words that look like a Section B product: "machine learning", "the team ships it", "blood vessels", a sports
+# coach, a film trailer, a message bus, the car of a lift. They are masked before the Section B words are read.
+_AT_SEA = ("cargo container cruise merchant passenger fishing naval marine maritime autonomous unmanned crewless commercial "
+           "ocean seagoing sea-going offshore inland surface").split()
+_NOT_SECTION_B = re.compile("|".join((
+    r"\b(?:virtual|state|vector|time|coffee) machines?\b",
+    r"\bmachines?[- ](?:learning|learned|translat\w+|readable|generated|made|vision|intelligence|code|images?|ids?)\b",
+    r"(?<!motor )(?<!tour )(?<!passenger )\bcoach(?:es)?\b",
+    r"\b(?:film|movie|video|game|book|show) trailers?\b",
+    r"\b(?:message|event|data|service|field|memory|serial|system|can) bus(?:es)?\b",
+    r"\b(?:lift|elevator|cable) cars?\b",
+)), re.IGNORECASE)
+_SHIP = re.compile(r"(?:([\w-]+) )?\bships?\b(?!['\u2019])(?: ([\w-]+))?", re.IGNORECASE)
+_VESSEL = re.compile(r"(?:([\w-]+) )?\bvessels?\b", re.IGNORECASE)
+# "ship" is a product only as a noun: "a ship", "on ships", "ship navigation", not "we ship it" or "the team ships updates".
+_SHIP_NOUN_BEFORE = {*_AT_SEA, "a", "the", "each", "every", "any", "of", "on", "for", "aboard", "board", "between", "in", "our", "large", "small"}
+_SHIP_NOUN_AFTER = {"navigation", "collision", "engine", "engines", "steering", "crew", "crews", "operators", "captains", "traffic", "safety", "and", "or"}
+_SHIP_OBJECT = {"the", "a", "an", "it", "its", "them", "this", "these", "update", "updates", "code", "feature", "features", "every", "with", "to"}
+_NOT_AT_SEA = re.compile(r"blood|vascular|arter(?:y|ies|ial)|vein|retina|stroke|lymph|tissue|tumou?r|patient|scan|pressure", re.IGNORECASE)
+
+
+def mask_everyday_words(text: str) -> str:
+    """The text without everyday phrases that only look like a Section B product."""
+    def ship(match: re.Match[str]) -> str:
+        before, after = (match.group(1) or "").lower(), (match.group(2) or "").lower()
+        noun = after in _SHIP_NOUN_AFTER or (before in _SHIP_NOUN_BEFORE and after not in _SHIP_OBJECT)
+        return match.group(0) if noun else " "
+
+    def vessel(match: re.Match[str]) -> str:
+        return match.group(0) if (match.group(1) or "").lower() in _AT_SEA or not _NOT_AT_SEA.search(text) else " "
+
+    return _VESSEL.sub(vessel, _SHIP.sub(ship, _NOT_SECTION_B.sub(" ", text)))
+
+
+# The act of these Section A products decides the route even when a vehicle, ship or aircraft is where the product is used.
+_DECISIVE_SECTION_A = (2, 3, 4, 8, 9, 11, 12)
+_VEHICLE_FUNCTION = re.compile(r"\b(?:type[- ]approv\w+|self-driving|autonomous driving|driver assistance|lane[- ]keeping|emergency braking|autopilots?)\b", re.IGNORECASE)
+
+
+def section_a_product(text: str) -> bool:
+    """True when the text names a Section A product, such as a medical device used in an ambulance."""
+    return not _VEHICLE_FUNCTION.search(text) and any(_PATTERNS[entry].search(text) for entry in _DECISIVE_SECTION_A)
+
+
 # Annex I entries are numbered 1-12 in Section A and 13-21 in Section B.
 SECTION_A_MAX = 12
 
@@ -70,14 +111,12 @@ def annex_i_entries(annex_text: str) -> dict[int, str]:
 
 def candidates(text: str, entries: dict[int, str]) -> list[int]:
     """Annex I entries whose product type the text names; only entries present in the legal text."""
+    everyday_masked = mask_everyday_words(text)
     found = []
     for entry, pattern in _PATTERNS.items():
-        if entry not in entries or not pattern.search(text):
-            continue
-        exclusion = _EXCLUSIONS.get(entry)
-        if exclusion and not pattern.search(exclusion.sub(" ", text)):
-            continue
-        found.append(entry)
+        read = everyday_masked if section_of(entry) == "B" else _IN_VITRO.sub(" ", text) if entry == 11 else text
+        if entry in entries and pattern.search(read):
+            found.append(entry)
     # The general-safety Regulation (EU) 2019/2144 (19) covers systems for the vehicles of entry 18; a car's
     # emergency braking names both, and both are Section B, so neither is dropped.
     return found

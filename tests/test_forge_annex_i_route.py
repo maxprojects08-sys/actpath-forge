@@ -55,6 +55,58 @@ def test_candidates_only_when_the_text_names_the_product(text, expected):
     assert candidates(text, ENTRIES) == expected
 
 
+@pytest.mark.parametrize("text", [
+    "a machine learning model in a regulated product", "it runs on a virtual machine", "a state machine drives the workflow",
+    "output in a machine-readable format", "our team ships the module every week", "we ship it with the device",
+    "the vendor ships updates to customers", "it finds narrowed blood vessels", "segmentation of retinal vessels",
+    "an app for sports coaches", "clips from film trailers", "events on two message buses", "sensors in the lift car",
+])
+def test_everyday_words_do_not_name_a_product(text):
+    assert not [entry for entry in candidates(text, ENTRIES) if section_of(entry) == "B"]
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("steering advice for the ship's crew", [16]), ("fire detection on ships", [16]), ("a fishing vessel autopilot", [16]),
+    ("machines that press metal parts", [21]), ("a packaging machine with a guard", [21]), ("motor coaches and buses", [18]),
+    ("semi-trailers", [18]), ("a passenger car", [18]),
+])
+def test_products_are_still_named(text, expected):
+    assert candidates(text, ENTRIES) == expected
+
+
+MEDICAL_VESSELS = ("We build AI software that detects narrowed blood vessels on CT scans. It is a class IIb medical device "
+                   "and needs a notified body.")
+
+
+@pytest.mark.parametrize("text", [
+    MEDICAL_VESSELS,
+    "Our AI reads ECG signals as a safety component of a class II medical device. The team ships a new version every month; a notified body assesses it.",
+    "Our AI plans doses in a class IIb medical device used by nurses and coaches; it needs a notified body.",
+    "Our AI is part of a class IIb medical device that paramedics use in emergency vehicles; it needs a notified body.",
+    "Our AI is the safety component that controls the doors of the lift car; the lift needs a notified body.",
+])
+@pytest.mark.parametrize("route", [False, True])
+def test_a_section_a_product_keeps_its_duties(client, text, route):
+    result = classify(client, text, route=route)
+    assert result["status"] == "classified" and result["verdict"]["label"] == "HIGH-RISK", result
+    assert result["duty_count"] > 5 and "Section B" not in result["verdict"]["plain_label"]
+
+
+def test_machine_learning_does_not_move_a_safety_component_to_section_b(client):
+    asked = classify(client, "We build a machine learning safety component for a CE-marked product that needs a notified body. We ship it every quarter.")
+    assert asked["status"] == "needs_input" and asked["question"]["id"] == "annex_i_act"
+
+
+@pytest.mark.parametrize("text", [
+    "Our AI collision avoidance system is a safety component of cargo ships and needs a notified body.",
+    "Our AI autopilot is a safety component of a fishing vessel and needs a notified body.",
+    "Our AI lane keeping system is a safety component of motor coaches and needs type approval.",
+])
+def test_ships_vessels_and_coaches_stay_section_b(client, text):
+    result = classify(client, text, route=False)
+    assert result["duty_count"] == 0 and "Section B" in result["verdict"]["plain_label"], result["verdict"]
+
+
 def test_section_a_route_quotes_the_law_and_keeps_every_duty(client):
     plain = classify(client, MEDICAL, route=False)
     routed = classify(client, MEDICAL)
