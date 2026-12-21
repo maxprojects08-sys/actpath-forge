@@ -26,12 +26,12 @@ test('there are 24 different cases, and every answer is right for at least four 
 for (const item of CASES) {
   test(`${item.id}: the engine gives the same answer to the same text, and to the text with one detail changed`, () => {
     const { case: asked, flip } = engine.get(item.id);
-    assert.deepEqual([asked.role, asked.text], [item.role, item.text], 'run python scripts/build_quiz.py');
+    assert.deepEqual([asked.role, asked.text], [item.role, item.text], 'run python -m scripts.build_quiz');
     assert.ok(verdictsOf(item.answer).includes(asked.label), `${item.answer}, but the engine says ${asked.label}`);
     // The provision on screen is the one that decides for the engine too. A harmless case quotes the one it stays clear of.
     if (item.answer !== 'no-special-rules') assert.ok(asked.provisions.includes(item.law.provision), asked.provisions.join());
 
-    assert.deepEqual({ role: flip.role, text: flip.text }, flips[item.id], 'run python scripts/build_quiz.py');
+    assert.deepEqual({ role: flip.role, text: flip.text }, flips[item.id], 'run python -m scripts.build_quiz');
     assert.notEqual(item.flip.answer, item.answer);
     assert.ok(verdictsOf(item.flip.answer).includes(flip.label), `${item.flip.answer}, but the engine says ${flip.label}`);
   });
