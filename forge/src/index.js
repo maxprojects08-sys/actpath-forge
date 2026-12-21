@@ -38,6 +38,7 @@ import { PROPERTY_KEY } from './jira.js';
 import { adfToText, describe } from './text.js';
 import { readDecisions, recordDecision, verifyDecisions } from './decisions.js';
 import { evidenceRows, exportFilename, prepareExport, serveExport } from './evidence.js';
+import { defineFeatureResolvers } from './features/resolvers.js';
 
 
 function failure(error) {
@@ -581,6 +582,10 @@ uiResolver.define('verifyDecisions', async ({ context }) => {
     }
     throw new ActPathError('Open a work item or page to verify its decision log.', 400);
   } catch (error) { return panelFailure(error); }
+});
+
+defineFeatureResolvers(uiResolver, {
+  classify, buildRequest, userInputs, readIssue, readPage: readRegistrationSafePage, panelIssueText, refusePlanItem, loadRegister, panelFailure,
 });
 
 export const resolver = uiResolver.getDefinitions();

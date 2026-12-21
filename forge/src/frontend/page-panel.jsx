@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import ForgeReconciler, { Heading, Inline, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { ClassificationView, DossierButton, SaveResult, RiskLozenge, StaleNotice, DecisionLog, formatDate, useClassification } from './components/index.js';
+import { PageFeatures } from './features/PageFeatures.jsx';
 import { FriaButton } from './components/FriaButton.jsx';
 import { RegistrationButton } from './components/RegistrationButton.jsx';
 
@@ -63,7 +64,9 @@ export function PagePanel() {
       <StaleNotice freshness={freshness} saved={saved} target="page" />
       {showActionsWithVerdict ? null : fria}
       {!showActionsWithVerdict && savedRegistration ? <RegistrationButton /> : null}
-      <ClassificationView state={state} kind="page" extraActions={actions} />
+      <ClassificationView state={state} kind="page" extraActions={actions} features={({ result, evidence }) => (
+        <PageFeatures state={state} result={result} evidence={evidence} saved={saved} answers={state.answers} />
+      )} />
       {saved?.riskLabel ? <DecisionLog /> : null}
     </Stack>
   );
