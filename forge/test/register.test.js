@@ -217,6 +217,7 @@ test('the register shows the law timeline and recounts when another day is chose
   assert.match(text(), /Law timeline/);
   assert.match(text(), /1 of 1/);
   assert.match(text(), /in 30 days/);
+  assert.match(text(), /: 7 duties for AI-1/);
   const select = r.root.findAll((n) => n.type === 'Select' && n.props.inputId === 'actpath-register-asof')[0];
   assert.ok(select.props.options.some((o) => o.value === ahead));
   await act(async () => { select.props.onChange({ value: ahead }); });
