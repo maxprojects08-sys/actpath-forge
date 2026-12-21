@@ -2,6 +2,7 @@
  "sample": {
   "ok": true,
   "issueKey": "PLAT-33511",
+  "linked": 1,
   "alone": {
    "status": "needs_input",
    "verdict": null,
@@ -136,6 +137,7 @@
  "epic": {
   "ok": true,
   "issueKey": "PLAT-33511",
+  "linked": 4,
   "alone": {
    "status": "needs_input",
    "verdict": null,
@@ -300,6 +302,7 @@
  "comment": {
   "ok": true,
   "issueKey": "SUP-41",
+  "linked": 3,
   "alone": {
    "status": "classified",
    "verdict": {
@@ -425,6 +428,7 @@
  "together": {
   "ok": true,
   "issueKey": "PLAT-33511",
+  "linked": 3,
   "alone": {
    "status": "needs_input",
    "verdict": null,
@@ -599,6 +603,7 @@
  "any": {
   "ok": true,
   "issueKey": "PLAT-33511",
+  "linked": 3,
   "alone": {
    "status": "classified",
    "verdict": {
@@ -774,6 +779,7 @@
  "same": {
   "ok": true,
   "issueKey": "HR-13",
+  "linked": 2,
   "alone": {
    "status": "classified",
    "verdict": {
@@ -822,6 +828,7 @@
  "many": {
   "ok": true,
   "issueKey": "PLAT-33511",
+  "linked": 9,
   "alone": {
    "status": "needs_input",
    "verdict": null,

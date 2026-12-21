@@ -44,9 +44,11 @@ export function newWords(item, base, results) {
   const add = (phrase, about) => {
     const words = String(phrase ?? '').trim().toLowerCase();
     // A match by similarity quotes a rule, not the text ("similar to: ..."), so it is never found here.
-    if (!words || own.includes(words) || !wholeWords(words).test(item.text)) return;
+    const written = words && !own.includes(words) ? item.text.match(wholeWords(words))?.[0] : null;
     const [kind, value] = Object.entries(about)[0];
-    if (value && !found.has(`${kind}:${value}`)) found.set(`${kind}:${value}`, { phrase: words, ...about });
+    if (!written || !value || found.has(`${kind}:${value}`)) return;
+    // "Hiring" at the start of a title reads better as "hiring" in a sentence; "CVs" and "HR" stay as written.
+    found.set(`${kind}:${value}`, { phrase: /\p{Lu}/u.test(written.slice(1)) ? written : words, ...about });
   };
   for (const result of results) for (const trigger of result?.verdict?.triggers ?? []) add(trigger.phrase, { provision: trigger.provision });
   for (const result of results) for (const known of result?.system?.understood ?? []) add(known.phrase, { fact: known.fact });

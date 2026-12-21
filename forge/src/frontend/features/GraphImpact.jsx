@@ -4,7 +4,7 @@ import { invoke as bridgeInvoke } from '@forge/bridge';
 import { Box, Button, Heading, Inline, Spinner, Stack, Text, xcss } from '@forge/react';
 import { bridgeErrorResponse, requestPayload } from '../components/model.js';
 import { GraphPicture, Marked } from './GraphPicture.jsx';
-import { consequence, exceptOf, headline, reasonOf } from './graphStory.js';
+import { consequence, headline, reasonOf, shortName } from './graphStory.js';
 import { verdictLine } from './lines.js';
 
 /** The panel's own first calls go first: the comparison starts this long after the verdict is on screen. */
@@ -41,14 +41,26 @@ function Comparison({ result, answers, graphSnapshot, invoke }) {
     <Stack space="space.150" testId="actpath-graph-impact">
       <Heading as="h3" size="small">What the Teamwork Graph changed</Heading>
       {impact?.ok ? <Impact impact={impact} /> : null}
-      {impact && !impact.ok ? (
-        <Inline space="space.100" alignBlock="center" shouldWrap>
-          <Text color="color.text.subtle">The comparison did not finish. The verdict above is not affected.</Text>
-          <Button appearance="subtle" spacing="compact" onClick={run}>Try again</Button>
+      {impact && !impact.ok ? <Failed code={impact.code} onRetry={run} /> : null}
+      {impact ? null : (
+        <Inline space="space.100" alignBlock="center">
+          <Spinner size="small" label="Comparing" />
+          <Text color="color.text.subtle">Checking this work item without its linked work…</Text>
         </Inline>
-      ) : null}
-      {impact ? null : <Sides alone={null} all={result} />}
+      )}
     </Stack>
+  );
+}
+
+/** One quiet line: the verdict above does not depend on this block. */
+function Failed({ code, onRetry }) {
+  // The kept text is gone or the work item was edited: only a new check of the panel can bring it back.
+  if (code === 'context_expired') return <Text color="color.text.subtle">This comparison needs a new check. Choose “Check again” below.</Text>;
+  return (
+    <Inline space="space.100" alignBlock="center" shouldWrap>
+      <Text color="color.text.subtle">The comparison did not finish. The verdict still stands.</Text>
+      <Button spacing="compact" onClick={onRetry}>Try again</Button>
+    </Inline>
   );
 }
 
@@ -61,22 +73,22 @@ function Impact({ impact }) {
   return (
     <Stack space="space.200">
       <Heading as="h4" size="medium">{headline(impact)}</Heading>
-      <Sides alone={impact.alone} all={out ? out.without : impact.all} except={out ? exceptOf(out) : null} />
+      <Sides alone={impact.alone} all={out ? out.without : impact.all} title={out ? `Without ${shortName(out)}` : undefined} />
       {more ? <Text><Marked parts={more} /></Text> : null}
-      <GraphPicture issueKey={impact.issueKey} items={impact.items} rest={impact.rest} colors={verdictLine(impact.all).colors} leftOut={leftOut} onLeaveOut={setLeftOut} />
-      <Text size="small" color="color.text.subtle">{`How we know: the same rules ran ${impact.checks} times, with and without each linked item.`}</Text>
+      <GraphPicture impact={impact} colors={verdictLine(impact.all).colors} leftOut={leftOut} onLeaveOut={setLeftOut} />
+      <Text size="small" color="color.text.subtle">{`How we know: the same rules ran ${impact.checks} times, with and without these linked items.`}</Text>
     </Stack>
   );
 }
 
 const GREY = { soft: 'color.background.neutral', border: 'color.border', text: 'color.text' };
 
-/** @param {{ alone: any, all: any, except?: string | null }} props */
-function Sides({ alone, all, except = null }) {
+/** @param {{ alone: any, all: any, title?: string }} props */
+function Sides({ alone, all, title = 'With its linked work' }) {
   return (
     <Inline space="space.150" rowSpace="space.150" alignBlock="stretch" shouldWrap>
       <Side title="This work item alone" result={alone} />
-      <Side title={`With its linked work${except ? `, except ${except}` : ''}`} result={all} />
+      <Side title={title} result={all} />
     </Inline>
   );
 }
@@ -92,11 +104,10 @@ function Side({ title, result }) {
     <Box xcss={card}>
       <Stack space="space.075">
         <Text size="small" weight="medium">{title}</Text>
-        {result ? null : <Inline space="space.100" alignBlock="center"><Spinner size="small" label="Checking" /><Text>Checking it without its linked work…</Text></Inline>}
-        {result ? <Text size="large" weight="bold" color={line ? text : undefined}>{line ? line.short : 'Not enough to decide'}</Text> : null}
+        <Text size="large" weight="bold" color={line ? text : undefined}>{line ? line.short : 'Not enough to decide'}</Text>
         {line ? <Text>{line.ship}</Text> : null}
         {line && reasonOf(result) ? <Text>{reasonOf(result)}</Text> : null}
-        {result?.question ? <Text>{`It has to ask: ${result.question.question}`}</Text> : null}
+        {result.question ? <Text>{`It has to ask: ${result.question.question}`}</Text> : null}
       </Stack>
     </Box>
   );

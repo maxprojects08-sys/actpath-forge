@@ -66,13 +66,14 @@ export function nodeOf(item, { issue, types, all, question = null }) {
       ...words.filter(({ provision }) => isBasis(all, provision)),
       ...words.filter(({ fact }) => question === 'role' && /^You (build|use) /.test(fact ?? '')),
     ] : [],
-    // The title is on screen already, so the quote comes from the description when the words are there too.
-    quote: effect ? quoteOf(text, phrases) : null,
+    // The title is on screen already, so the quote comes from the description. Without a matched phrase in it (the rules
+    // can also match by meaning), its first words are quoted with nothing marked.
+    quote: effect && text ? quoteOf(text, phrases) ?? [{ text: firstWords(text, 140), match: false }] : null,
     marks: effect && title ? quoteOf(title, phrases, 200) : null,
   };
   if (source === 'comments') {
     const comment = /(\d+)$/.exec(ref)?.[1];
-    return { ...node, kind: 'comment', title: firstWords(item.text), url: comment ? `/browse/${issue.key}?focusedCommentId=${comment}` : null };
+    return { ...node, kind: 'comment', title: firstWords(item.text), marks: null, url: comment ? `/browse/${issue.key}?focusedCommentId=${comment}` : null };
   }
   if (TITLED[source]) return { ...node, kind: TITLED[source], url: web(item.url) };
   const known = types[ref];
@@ -80,7 +81,7 @@ export function nodeOf(item, { issue, types, all, question = null }) {
   return { ...node, kind: 'workItem', key: ref, type: known?.type ?? null, relation, url: KEY.test(ref) ? `/browse/${ref}` : web(item.url) };
 }
 
-/** The first words of a comment, which has no title of its own. */
+/** The first words of a text, up to `max` characters. A comment has no title of its own and is named by them. */
 function firstWords(text, max = 44) {
   if (text.length <= max) return text;
   const cut = text.slice(0, max);

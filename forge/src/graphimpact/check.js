@@ -8,7 +8,7 @@ import { newWords, textWith } from './items.js';
 export const MAX_ONE_BY_ONE = 6;
 /** Checks running at the same time. */
 export const AT_ONCE = 6;
-/** No new check starts after this long: the items that were not reached are reported as not checked. */
+/** The item tests get this long. What has no answer by then is reported as not checked; the two sides always show. */
 export const TIME_LIMIT_MS = 8000;
 
 /**
@@ -35,9 +35,9 @@ export function splitItems(items, base, all, max = MAX_ONE_BY_ONE) {
 /**
  * Which linked items made the difference between `alone` and `all`. Texts that several tests share are checked once.
  * @param {{ base: string, items: any[], alone: any, all: any, change: string, check: (text: string, extra?: { role: string }) => Promise<any>,
- *   now?: () => number, timeLimitMs?: number }} input
+ *   timeLimitMs?: number }} input
  */
-export async function findCauses({ base, items, alone, all, change, check, now = Date.now, timeLimitMs = TIME_LIMIT_MS }) {
+export async function findCauses({ base, items, alone, all, change, check, timeLimitMs = TIME_LIMIT_MS }) {
   const { single, rest } = splitItems(items, base, all);
   const groups = [...single.map((item) => [item]), ...(rest.length ? [rest] : [])];
   const only = (group) => textWith(base, group);
@@ -52,15 +52,18 @@ export async function findCauses({ base, items, alone, all, change, check, now =
     .map((text) => async () => { answers.set(text, await check(text)); });
   if (role) jobs.unshift(async () => { answered = await check(base, { role }); });
 
-  const end = now() + timeLimitMs;
   let done = 2;
+  let timer;
+  let isLate = false;
+  const late = new Promise((resolve) => { timer = setTimeout(() => { isLate = true; resolve(); }, timeLimitMs); });
   const worker = async () => {
-    while (jobs.length && now() < end) {
+    while (jobs.length && !isLate) {
       // One failed check leaves one item "not checked"; the comparison itself stands.
       try { await jobs.shift()(); done += 1; } catch { /* reported as not checked */ }
     }
   };
-  await Promise.all(Array.from({ length: Math.min(AT_ONCE, jobs.length) }, worker));
+  await Promise.race([Promise.all(Array.from({ length: Math.min(AT_ONCE, jobs.length) }, worker)), late]);
+  clearTimeout(timer);
 
   const known = (text) => outcomeOf(answers.get(text));
   const effects = groups.map((group) => effectOf({ alone: known(base), all: outcomeOf(all), without: known(without(group)), only: known(only(group)) }));

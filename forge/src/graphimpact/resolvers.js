@@ -1,9 +1,12 @@
 // UI resolver of "What the Teamwork Graph changed". Helpers are described in ../features/resolvers.js.
 import { ActPathError } from '../actpath.js';
-import { compareSides, findCauses } from './check.js';
+import { compareSides, findCauses, TIME_LIMIT_MS } from './check.js';
 import { firstDifference, outcomeOf } from './compare.js';
 import { linkedItems } from './items.js';
 import { forScreen, nodeOf, workItemTypes } from './nodes.js';
+
+/** Forge stops a resolver after 25 seconds. The item tests share what the two sides leave of this. */
+const TOTAL_MS = 18000;
 
 /**
  * @param {{ define: (key: string, handler: (request: any) => Promise<any>) => any }} resolver
@@ -11,6 +14,7 @@ import { forScreen, nodeOf, workItemTypes } from './nodes.js';
  */
 export function defineGraphImpactResolvers(resolver, { classify, buildRequest, userInputs, readIssue, panelIssueText, refusePlanItem, panelFailure }) {
   resolver.define('graphImpact', async ({ payload, context }) => {
+    const started = Date.now();
     try {
       const key = context?.extension?.issue?.key;
       if (!key) throw new ActPathError('Open a work item to compare it with its linked work.', 400);
@@ -26,11 +30,12 @@ export function defineGraphImpactResolvers(resolver, { classify, buildRequest, u
       const inputs = userInputs(payload);
       const check = (text, extra) => classify(buildRequest({ ...inputs, ...extra, description: text }));
       const sides = await compareSides({ ...linked, check });
-      const reply = { ok: true, issueKey: key, alone: forScreen(sides.alone), all: forScreen(sides.all), change: sides.change };
+      const reply = { ok: true, issueKey: key, linked: linked.items.length, alone: forScreen(sides.alone), all: forScreen(sides.all), change: sides.change };
       if (!sides.change) return { ...reply, story: 'same', items: [], checks: 2 };
 
       const keys = linked.items.filter(({ source }) => source === 'relatedWorkItems').map(({ ref }) => ref);
-      const [causes, types] = await Promise.all([findCauses({ ...linked, ...sides, check }), workItemTypes(keys)]);
+      const timeLimitMs = Math.max(0, Math.min(TIME_LIMIT_MS, started + TOTAL_MS - Date.now()));
+      const [causes, types] = await Promise.all([findCauses({ ...linked, ...sides, check, timeLimitMs }), workItemTypes(keys)]);
       const about = { issue, types, all: sides.all, question: sides.alone.question?.id ?? null };
       const role = sides.all.system?.role;
       return {

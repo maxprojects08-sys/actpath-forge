@@ -5,8 +5,8 @@ export const states = {
   'graph-impact-comment': { ready: 'Changed the verdict' },
   'graph-impact-together': { ready: 'It takes two linked items together' },
   'graph-impact-any': { ready: 'Two linked items lead to this verdict' },
-  'graph-impact-same': { ready: 'The verdict is the same' },
+  'graph-impact-same': { ready: 'says enough on its own' },
   'graph-impact-many': { ready: 'Changed the verdict' },
-  'graph-impact-loading': { ready: 'Checking it without its linked work' },
+  'graph-impact-loading': { ready: 'Checking this work item without its linked work' },
   'graph-impact-failed': { ready: 'The comparison did not finish' },
 };

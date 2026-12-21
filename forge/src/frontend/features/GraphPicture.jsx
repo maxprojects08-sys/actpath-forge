@@ -2,7 +2,7 @@
 // items that changed the outcome takes the colour of the verdict; the words on each node say the same without colour.
 import React from 'react';
 import { Box, Button, Icon, Inline, Link, Stack, Strong, Text, xcss } from '@forge/react';
-import { lawOf, meaningOf, tagOf, typeOf } from './graphStory.js';
+import { lawOf, meaningOf, shortName, tagOf, typeOf } from './graphStory.js';
 
 const GREY = 'color.border';
 const GLYPHS = { workItem: 'issue', comment: 'comment', goal: 'flag-filled', page: 'page', pullRequest: 'bitbucket-pullrequests', rest: 'more' };
@@ -39,23 +39,25 @@ function nodesOf(items, rest) {
 }
 
 /**
- * @param {{ issueKey: string, items: any[], rest?: any, colors: any, leftOut: string | null, onLeaveOut: (id: string | null) => any }} props
+ * @param {{ impact: any, colors: any, leftOut: string | null, onLeaveOut: (id: string | null) => any }} props
  *   `leftOut` is the id of the item the reader took out to see the verdict without it.
  */
-export function GraphPicture({ issueKey, items, rest, colors, leftOut, onLeaveOut }) {
-  const nodes = nodesOf(items, rest);
+export function GraphPicture({ impact, colors, leftOut, onLeaveOut }) {
+  const nodes = nodesOf(impact.items, impact.rest);
   const lit = nodes.map((node) => Boolean(node.effect) && node.id !== leftOut);
   const last = lit.lastIndexOf(true);
   return (
     <Stack testId="actpath-graph-picture">
-      <Box><Box xcss={root}><Text weight="medium">{`This work item, ${issueKey}`}</Text></Box></Box>
+      <Box><Box xcss={root}><Text weight="medium">{`This work item, ${impact.issueKey}`}</Text></Box></Box>
       <Box xcss={tree}>
         {nodes.map((node, index) => (
           <Inline key={node.id} alignBlock="stretch">
             <Rail height={node.effect ? '32px' : '19px'} trunk={index <= last ? colors.border : GREY} arm={lit[index] ? colors.border : GREY}
               below={index === nodes.length - 1 ? null : index < last ? colors.border : GREY} />
             <Box xcss={fill}>
-              {node.effect ? <Cause node={node} colors={colors} isOut={node.id === leftOut} onLeaveOut={onLeaveOut} /> : <Quiet node={node} />}
+              {node.effect
+                ? <Cause node={node} tag={tagOf(node, impact.all)} colors={colors} isOut={node.id === leftOut} onLeaveOut={onLeaveOut} />
+                : <Quiet node={node} />}
             </Box>
           </Inline>
         ))}
@@ -72,31 +74,31 @@ function Quiet({ node }) {
   return (
     <Box xcss={quiet}>
       <Name node={node} />
-      <Box xcss={indent}><Text size="small" color="color.text.subtle">{tagOf(node)}</Text></Box>
+      <Box xcss={indent}><Text size="small" color="color.text.subtle">{tagOf(node, null)}</Text></Box>
     </Box>
   );
 }
 
 /** A linked item that changed the outcome: what it says, the words the rules matched, and the law they led to. */
-function Cause({ node, colors, isOut, onLeaveOut }) {
+function Cause({ node, tag, colors, isOut, onLeaveOut }) {
   const card = xcss({
     marginTop: 'space.100', padding: 'space.150', borderRadius: 'radius.large', borderWidth: 'border.width',
     ...(isOut ? { borderStyle: 'dashed', borderColor: 'color.border.bold', backgroundColor: 'elevation.surface' }
       : { borderStyle: 'solid', borderColor: colors.border, backgroundColor: colors.soft }),
   });
-  const tag = xcss({ backgroundColor: isOut ? 'color.background.neutral' : colors.bold, borderRadius: 'radius.small', paddingInline: 'space.075', paddingBlock: 'space.025' });
+  const label = xcss({ backgroundColor: isOut ? 'color.background.neutral' : colors.bold, borderRadius: 'radius.small', paddingInline: 'space.075', paddingBlock: 'space.025' });
   return (
     <Box xcss={card}>
       <Stack space="space.100">
         <Inline space="space.100" rowSpace="space.050" alignBlock="center" spread="space-between" shouldWrap>
           <Name node={node} color={isOut ? undefined : colors.text} />
-          <Box xcss={tag}><Text size="small" weight="semibold" color={isOut ? 'color.text' : colors.onBold}>{isOut ? 'Left out' : tagOf(node)}</Text></Box>
+          <Box xcss={label}><Text size="small" weight="semibold" color={isOut ? 'color.text' : colors.onBold}>{isOut ? 'Left out' : tag}</Text></Box>
         </Inline>
         {node.quote ? <Text>{'“'}<Marked parts={node.quote} />{'”'}</Text> : null}
         {node.words?.length ? <Stack space="space.050">{node.words.map((word) => <Word key={word.phrase} word={word} />)}</Stack> : null}
         {node.without ? (
           <Box>
-            <Button spacing="compact" onClick={() => onLeaveOut(isOut ? null : node.id)}>{isOut ? 'Put it back' : 'Leave it out'}</Button>
+            <Button spacing="compact" onClick={() => onLeaveOut(isOut ? null : node.id)}>{isOut ? `Put ${shortName(node)} back` : `Leave out ${shortName(node)}`}</Button>
           </Box>
         ) : null}
       </Stack>
@@ -118,17 +120,16 @@ function Word({ word }) {
 /** @param {{ node: any, color?: any }} props */
 function Name({ node, color = 'color.icon.subtle' }) {
   const title = node.marks ? <Marked parts={node.marks} /> : node.title;
-  // The words of a comment that changed the outcome are quoted in full below its name.
-  const comment = node.effect ? 'Open the comment' : `“${node.title}”`;
   return (
     <Inline space="space.075" alignBlock="center">
       <Icon glyph={GLYPHS[node.kind]} label="" size="small" color={color} />
-      {node.kind === 'rest' ? <Text>{`${node.count} more linked items`}</Text> : (
-        <Text>
-          {typeOf(node)}{' '}
-          {node.key ? <><Opens url={node.url}>{node.key}</Opens>{' '}{title}</> : <Opens url={node.url}>{node.kind === 'comment' ? comment : title}</Opens>}
-        </Text>
-      )}
+      <Text>
+        {node.kind === 'rest' ? `${node.count} more linked items` : null}
+        {node.kind === 'workItem' ? <>{typeOf(node)} <Opens url={node.url}>{node.key}</Opens> {title}</> : null}
+        {/* The words of a comment that changed the outcome are quoted right below, so its name is enough here. */}
+        {node.kind === 'comment' ? node.effect ? <Opens url={node.url}>Comment</Opens> : <>Comment <Opens url={node.url}>{`“${node.title}”`}</Opens></> : null}
+        {['goal', 'page', 'pullRequest'].includes(node.kind) ? <>{typeOf(node)} <Opens url={node.url}>{title}</Opens></> : null}
+      </Text>
     </Inline>
   );
 }
