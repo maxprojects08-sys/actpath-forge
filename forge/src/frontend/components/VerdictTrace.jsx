@@ -1,7 +1,7 @@
 import React from 'react';
 import { Badge, Box, Em, Inline, Link, Stack, Text, xcss } from '@forge/react';
 import { Section } from './Section.jsx';
-import { annexPointOf, annexQuote, formatDate, GRAPH_CONTEXT_HEADING } from './model.js';
+import { formatDate, GRAPH_CONTEXT_HEADING, lawQuote, leadTrigger } from './model.js';
 
 const step = xcss({ width: '100%' });
 
@@ -41,12 +41,14 @@ function graphLinks(label, description, triggers) {
  * @param {{ result: any, history?: any[], graph?: any, description?: string }} props
  */
 export function VerdictTrace({ result, history = [], graph, description }) {
-  const triggers = (result.verdict?.triggers ?? []).filter((t) => t?.quote && t.provision);
+  // The words behind the verdict itself come first, also when the answer lists another duty before them.
+  const lead = leadTrigger(result.verdict);
+  const triggers = (result.verdict?.triggers ?? []).filter((t) => t?.quote && t.provision)
+    .sort((a, b) => Number(b === lead) - Number(a === lead));
   const basis = result.verdict?.legal_basis ?? [];
   const rows = [];
   for (const { quote, provision } of triggers) {
-    const code = annexPointOf(provision);
-    rows.push({ text: `The text says “…${quote}…”`, links: [provision], law: code ? annexQuote(code, 200) : null, testId: 'actpath-trigger' });
+    rows.push({ text: `The text says “…${quote}…”`, links: [provision], law: lawQuote(provision), testId: 'actpath-trigger' });
   }
   for (const { question, option } of history) {
     rows.push({ text: `${question} Your answer: ${option.label}`, links: answerLinks(option.facts, result) });

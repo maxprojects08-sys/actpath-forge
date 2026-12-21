@@ -65,6 +65,10 @@ its header instead of a banner, and its sentence is as hedged as the verdict ("m
 
 - Each duty shows its exact article as a link to the official consolidated text on EUR-Lex, opening in a new tab.
 - "Legal sources" in the Why tab lists every article behind the verdict and the duties, deduplicated.
+- "How we got this verdict" starts with the words behind the verdict and puts the official text under them, word for
+  word, for the Annex III points, the Article 5 practices and the Article 50 duties. The texts come from
+  `data/ai_act.json` (`scripts/export-article-quotes.mjs` writes `src/legal/article-quotes.js`; a test compares them).
+  Other provisions get a link and no quote.
 - Only articles and annexes of Regulation (EU) 2024/1689 are linked. Citations of other acts (for example the
   Digital Omnibus, Regulation (EU) 2026/1744) are shown as text, so a link never points at the wrong law.
 

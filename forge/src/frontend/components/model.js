@@ -1,6 +1,7 @@
 // Pure helpers behind the ActPath panels (Jira and Confluence). No React and no Forge imports, so they are unit-tested
 // with `node --test` and shared by every panel: the same verdict looks and reads the same everywhere.
 import { ANNEX_III } from '../../legal/annex-iii.js';
+import { ARTICLE_QUOTES } from '../../legal/article-quotes.js';
 import { penaltyFor } from '../../legal/penalties.js';
 
 /** EUR-Lex consolidated text of Regulation (EU) 2024/1689, the version the legal graph cites. */
@@ -326,16 +327,33 @@ export const ANNEX_III_AREAS = {
 };
 
 /**
+ * Official text cut at a word boundary to `max` characters, with its EUR-Lex link. Null without a text. The semicolon
+ * that ends an item of a list in the Act is left out.
+ */
+function officialQuote(source, max) {
+  if (!source) return null;
+  const full = source.text.replace(/\s+/g, ' ').trim().replace(/;$/, '');
+  if (full.length <= max) return { text: full, url: source.url, cut: false };
+  const cut = full.slice(0, max).replace(/[\s,;:]+\S*$/, '');
+  return { text: `${cut}…`, url: source.url, cut: true };
+}
+
+/**
  * The official wording of an Annex III point, cut at a word boundary to `max` characters, with its EUR-Lex link.
  * Null for a code the Annex does not have.
  */
 export function annexQuote(code, max = 260) {
-  const point = ANNEX_III[String(code ?? '')];
-  if (!point) return null;
-  const full = point.text.replace(/\s+/g, ' ').trim();
-  if (full.length <= max) return { text: full, url: point.url, cut: false };
-  const cut = full.slice(0, max).replace(/[\s,;:]+\S*$/, '');
-  return { text: `${cut}…`, url: point.url, cut: true };
+  return officialQuote(ANNEX_III[String(code ?? '')], max);
+}
+
+/**
+ * The official wording of the provision a trigger names: an Annex III point, an Article 5(1) practice or an Article 50
+ * duty. Articles get more room, because their exceptions ("except where", "unless") come later in the sentence.
+ * Null for any other provision.
+ */
+export function lawQuote(provision) {
+  const point = annexPointOf(provision);
+  return point ? annexQuote(point, 200) : officialQuote(ARTICLE_QUOTES[String(provision ?? '')], 330);
 }
 
 /** The Annex III point a trigger provision names ("Annex III point 4(a)" → "4(a)"), or null. */

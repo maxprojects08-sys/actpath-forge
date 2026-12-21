@@ -101,6 +101,7 @@ export const panelScreens = {
   'jira-panel-prohibited': <Screen panel={IssuePanel} {...recorded('spike-5')} saved={property(recorded('spike-5').result)} />,
   'jira-panel-offline': <Screen panel={IssuePanel} {...ranking} saved={saved} checking={{ ok: false, code: 'api_server', retryable: true, error: 'The ActPath API did not answer in time.' }} />,
   'jira-panel-question': <Screen panel={IssuePanel} text={ranking.text} result={roleCheck} graph />,
+  'jira-panel-prohibited-why': <Screen panel={IssuePanel} tab="Why" {...recorded('spike-5')} />,
   'jira-panel-why': <Screen panel={IssuePanel} tab="Why" {...ranking} graph />,
   'jira-panel-review': <Screen panel={IssuePanel} tab="Review" {...ranking} saved={saved} />,
   'jira-panel-linked': <Screen panel={IssuePanel} tab="Linked work" {...ranking} graph saved={saved} />,

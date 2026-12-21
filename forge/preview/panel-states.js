@@ -12,6 +12,7 @@ export const panelStates = {
   'jira-panel-prohibited': { ready: 'Stop before anyone uses this in the EU' },
   'jira-panel-offline': { ready: 'Try again' },
   'jira-panel-question': { ready: 'Did you build or provide the AI, or do you use an AI built by someone else?' },
+  'jira-panel-prohibited-why': { ready: 'How we got this verdict' },
   'jira-panel-why': { ready: 'How we got this verdict' },
   'jira-panel-review': { ready: 'Mark reviewed' },
   'jira-panel-linked': { ready: 'Publish to Teamwork Graph' },
