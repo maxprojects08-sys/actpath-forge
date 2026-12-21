@@ -1,4 +1,4 @@
-import { ActPathError, buildRequest, classify } from '../actpath.js';
+import { ActPathError, buildRequest, classifySaved } from '../actpath.js';
 import { readSavedPageResult } from '../confluenceSave.js';
 import { publishChildPage } from '../dossier/publish.js';
 import { fingerprint, isStale } from '../integrity.js';
@@ -29,7 +29,7 @@ export async function publishRegistration(page, inputs) {
     };
   }
   const request = buildRequest({ ...inputs, description: page.text });
-  const result = await classify({ ...request, all_duties: true });
+  const result = await classifySaved({ ...request, all_duties: true });
   if (!registrationDuties(result).length) {
     throw new ActPathError('The current check has no applicable Article 49 registration duty.', 400);
   }

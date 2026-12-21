@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from actpath.financial_sector import FinancialSector
+
 
 @dataclass(frozen=True)
 class AuditProfile:
@@ -39,6 +41,7 @@ class AuditProfile:
     role: str = "provider"
     as_of_date: str | None = None
     as_known_on: str | None = None
+    financial_sector: FinancialSector | None = None
 
     @property
     def category_codes(self) -> tuple[str, ...]:
@@ -90,4 +93,5 @@ class AuditResult:
     query_runs: list[dict] = field(default_factory=list)
     conclusions: list[dict] = field(default_factory=list)
     assumptions: list[str] = field(default_factory=list)
+    market_surveillance_authority: dict[str, str] | None = None
     legal_notice: str = "This tool provides legal information for screening purposes, not legal advice."

@@ -293,7 +293,7 @@ the total. A new measurement never replaces the sealed reports.
 
 | Claim on the page | Status | Evidence or check |
 | --- | --- | --- |
-| The register seeds seven named items, reuses earlier matching samples and leaves the linked story for manual checking. | Match | [sample.test.js](../forge/test/sample.test.js) · [sample.js](../forge/src/sample.js) |
+| The register seeds seven named items, plus the bank example while the financial-sector setting is on. It reuses earlier matching samples and leaves the linked story for manual checking. | Match | [sample.test.js](../forge/test/sample.test.js) · [sample.js](../forge/src/sample.js) |
 | Hiring assistant → HIGH-RISK, Article 6(2) and Annex III 4(a). | Historical | [sample.js](../forge/src/sample.js) · [test_forge_api.py](../tests/test_forge_api.py) |
 | Standalone ranking story → role question; a linked epic can add the hiring purpose. | Historical | [sample.js](../forge/src/sample.js) · [twg-handlers.test.js](../forge/test/twg-handlers.test.js) |
 | Customer support chatbot → TRANSPARENCY, Article 50(1). | Historical | [sample.js](../forge/src/sample.js) · [test_forge_api.py](../tests/test_forge_api.py) |

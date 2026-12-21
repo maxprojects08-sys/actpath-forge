@@ -63,7 +63,7 @@ mock.module('@forge/api', {
   defaultExport: { asUser: client, asApp: client },
   namedExports: { route, fetch: async (_url, init) => {
     requests.push(JSON.parse(init.body));
-    return reply(200, classified);
+    return reply(200, typeof classified === 'function' ? classified(requests.at(-1)) : classified);
   } },
 });
 mock.module('@forge/kvs', { namedExports: { kvs: {
@@ -186,6 +186,16 @@ test('an enabled provider check creates one child and a saved public deployer ca
     answers: saved.request.answers, as_of: saved.evaluatedAsOf, all_duties: true,
   });
   assert.deepEqual(calls.filter(({ method }) => method !== 'GET').map(({ method }) => method), ['POST', 'PUT']);
+});
+
+test('a result saved before the financial-sector rules were turned on still creates its draft', async () => {
+  const unanswered = JSON.parse(readFileSync(new URL('./fixtures/needs-input-financial.json', import.meta.url), 'utf8'));
+  currentSaved = saved;
+  classified = ({ answers }) => (answers.financial_sector ? deployer : unanswered);
+  const output = await resolver.createRegistrationDraft(contextFor('42', { fromSaved: true }));
+  assert.equal(output.ok, true, output.error);
+  assert.deepEqual(requests.map(({ answers }) => answers),
+    [saved.request.answers, { ...saved.request.answers, financial_sector: 'unsure' }]);
 });
 
 test('a stale saved result, an absent duty and a same-title page under another parent are refused', async () => {
