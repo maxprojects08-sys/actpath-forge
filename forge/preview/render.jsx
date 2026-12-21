@@ -42,8 +42,8 @@ for (const [name, s] of Object.entries(states)) {
   );
   writeFileSync(`${out}${name}.html`, previewDocument(name, body));
 }
-for (const name of Object.keys(interactiveStates)) {
-  writeFileSync(`${out}${name}.html`, previewDocument(name, '', { interactive: true }));
+for (const [name, { wide }] of Object.entries(interactiveStates)) {
+  writeFileSync(`${out}${name}.html`, previewDocument(name, '', { interactive: true, wide }));
 }
 
 // The Jira "AI Act register" global page, filled with the five Confluence demo pages and three work items.
