@@ -1,0 +1,330 @@
+// "Route through the AI Act", the model behind the map: which questions of the Act a classified text passes, where the
+// verdict is decided, and the words on both sides. Pure: no React, no Forge, no clock. Everything comes from the
+// engine's answer; nothing is classified here.
+//
+// The order of the stations is the order of the Act, and it is also true to the engine:
+// - "not an AI system" and an Article 2 exclusion end the check before anything else is read (api/forge.py, forge_classify);
+// - a banned practice stops the product and high-risk checks (actpath/graph_audit.py: `not selected_practices`);
+// - Annex I and Annex III each make a system high-risk, and Article 6(3) can only lift Annex III (actpath/audit.py);
+// - Article 50 and the model duties are checked in every case and come on top (actpath/graph_audit.py). Only the badge of
+//   a model provider goes before high-risk (actpath/presentation.py, verdict_for_result).
+import { ANNEX_III_AREAS, annexPointOf, displayLabel, factSource, plural } from '../components/model.js';
+import { verdictLine } from './lines.js';
+import { emphasise, lawQuote, provisionLabel } from './routeLaw.js';
+
+/** `name` and `ref` stand on the map; `asks` is the station's question in plain words. */
+export const STATIONS = {
+  ai: { name: 'AI system?', ref: 'Art. 3(1)', law: 'Article 3(1)', asks: 'Is this an AI system, as the Act defines it?' },
+  scope: { name: 'In scope?', ref: 'Art. 2', law: 'Article 2(1)', asks: 'Does the Act cover this use, or is it excluded?' },
+  banned: { name: 'Banned practice?', ref: 'Art. 5', law: 'Article 5(1)', asks: 'Is it one of the practices the Act bans?' },
+  // Lifts and toys are in Annex I (Directives 2014/33/EU and 2009/48/EC).
+  product: { name: 'Regulated product?', ref: 'Art. 6(1)', law: 'Article 6(1)', asks: 'Is it a safety part of a product that EU law already regulates, such as a lift or a toy?' },
+  use: { name: 'High-risk use?', ref: 'Annex III', law: 'Article 6(2)', asks: 'Is the use on the Act’s list of high-risk uses, such as hiring, education or credit?' },
+  exception: { name: 'Exception?', ref: 'Art. 6(3)', law: 'Article 6(3)', asks: 'Does the narrow exception take it out of high-risk?' },
+  notice: { name: 'Must people be told?', ref: 'Art. 50', law: 'Article 50(1)', asks: 'Must people be told that AI is involved?' },
+  model: { name: 'General-purpose model?', ref: 'Art. 53', law: 'Article 53(1)', asks: 'Do you provide a general-purpose AI model to others?' },
+};
+
+// The Article 50 duties of the legal graph (data/ai_act.json) by their id in `duty_ids`, with the facts that lead to them.
+const NOTICES = {
+  ai_interaction_notice: { provision: 'Article 50(1)', facts: ['direct human interaction'] },
+  synthetic_content_marking: { provision: 'Article 50(2)', facts: ['generates synthetic content'] },
+  // Annex III 1(b) and 1(c) are biometric categorisation and emotion recognition by definition (api/forge.py, build_profile).
+  emotion_biometric_notice: { provision: 'Article 50(3)', facts: ['emotion recognition', 'biometric categorisation', 'Annex III 1(c)', 'Annex III 1(b)'] },
+  deepfake_disclosure: { provision: 'Article 50(4)', facts: ['public interest text', 'generates synthetic content'] },
+};
+const MODEL_DUTIES = ['gpai_documentation', 'gpai_systemic_risk'];
+
+// The provision behind each fact the engine understood (api/forge.py, _PRACTICE_ARTICLE and _FLAG_PROVISION), for a
+// match whose words are in the title: the engine quotes the description only.
+const PRACTICES = {
+  'manipulation or deception': 'Article 5(1)(a)', 'exploitation of vulnerability': 'Article 5(1)(b)', 'social scoring': 'Article 5(1)(c)',
+  'predictive crime risk': 'Article 5(1)(d)', 'untargeted facial scraping': 'Article 5(1)(e)', 'emotion workplace or school': 'Article 5(1)(f)',
+  'sensitive biometric inference': 'Article 5(1)(g)', 'real time remote biometric': 'Article 5(1)(h)',
+};
+
+// The station each open question belongs to (api/forge.py and actpath/intake.py). Who builds and who uses the AI is
+// what Article 2(1) asks first.
+const QUESTIONS = {
+  ai_system: 'ai', real_system: 'scope', scope_exclusion: 'scope', role: 'scope', annex_i_product: 'product',
+  annex_iii_area: 'use', human_final_decision: 'exception',
+};
+
+// What a given answer says, in the words of its option (api/forge.py).
+const EXCLUSIONS = {
+  '2(3)': 'Only for military, defence or national security purposes',
+  '2(6)': 'Only for scientific research and development',
+  '2(10)': 'Only as a private person, in a personal activity',
+};
+
+/** What the user answered at a station, or null: the answers of the panel are facts such as { scope_exclusion: '2(3)' }. */
+function answerAt(id, answers) {
+  const a = answers ?? {};
+  if (id === 'ai' && a.ai_system) return ['no', false].includes(a.ai_system) ? 'It only runs rules that people wrote' : 'It learns or infers';
+  if (id === 'scope' && a.real_system && ['no', false].includes(a.real_system)) return 'Nothing is used or planned';
+  if (id === 'scope' && a.scope_exclusion) return EXCLUSIONS[a.scope_exclusion] ?? 'It also has other purposes';
+  if (id === 'product' && typeof a.annex_i_product === 'boolean') return a.annex_i_product ? 'A notified body assesses the product' : 'No notified body assesses it';
+  if (id === 'use' && Array.isArray(a.annex_iii_points)) return a.annex_iii_points.length ? 'You chose this use' : 'None of the high-risk uses';
+  if (id === 'exception' && typeof a.human_final_decision === 'boolean') return a.human_final_decision ? 'A person makes the final decision' : 'No person makes the final decision';
+  if (id === 'model' && typeof a.provides_gpai_model === 'boolean') return a.provides_gpai_model ? 'You provide the general-purpose model' : 'You do not provide the model';
+  return null;
+}
+
+/** Where quoted words were read: 'text', 'graph' (linked work) or null when they are in both or we cannot tell. */
+function placeOf({ fact, phrase, quote }, evidence) {
+  const text = evidence?.text;
+  const linked = evidence?.linkedText;
+  if (quote && typeof text === 'string' && typeof linked === 'string' && text.includes(quote) !== linked.includes(quote)) {
+    return text.includes(quote) ? 'text' : 'graph';
+  }
+  const place = factSource({ fact, phrase }, evidence ?? {});
+  return place === 'text' || place === 'graph' ? place : null;
+}
+
+/** The kind of linked work a quote stands in ("Comments"): describeWithContext writes one "- Label: text" line per item. */
+function linkedLabel(quote, linkedText) {
+  const line = String(linkedText ?? '').split('\n').find((row) => row.includes(quote));
+  return /^- ([^:]{3,40}): /.exec(line ?? '')?.[1] ?? null;
+}
+
+/** Reads the engine's answer once, so every station below asks the same facts. */
+function reader(result, evidence) {
+  const triggers = (result.verdict?.triggers ?? []).filter((t) => t?.provision && t.quote);
+  const understood = (result.system?.understood ?? []).filter((u) => u?.fact && u.phrase);
+  const words = (quote, phrase, fact) => {
+    const place = placeOf({ fact, phrase, quote }, evidence);
+    return { parts: emphasise(quote, [phrase]), place, linked: place === 'graph' ? linkedLabel(quote, evidence?.linkedText) : null };
+  };
+  // The engine's quote first, then the phrase it understood. A phrase matched by similarity is not in the text: no quote.
+  const wordsFor = (provisions, facts = []) => {
+    const trigger = triggers.find((t) => provisions.includes(provisionLabel(t.provision)));
+    if (trigger) return words(trigger.quote, trigger.phrase, facts[0]);
+    for (const fact of facts) {
+      const item = understood.find((u) => u.fact.toLowerCase() === fact.toLowerCase() && !/^similar to/i.test(u.phrase));
+      if (item) return words(item.phrase, item.phrase, item.fact);
+    }
+    return null;
+  };
+  /** One match: a provision, the words that led to it (or null) and the words of the law. */
+  const match = (provision, facts) => {
+    const label = provisionLabel(provision);
+    return { provision: label ?? provision, words: wordsFor([label], facts), law: lawQuote(provision) };
+  };
+  return { triggers, understood, wordsFor, match, understands: (fact) => understood.some((u) => u.fact.toLowerCase() === fact) };
+}
+
+/** A station that was checked and passed: its card shows the law it was checked against, with no words of the text. */
+const passed = (id, says) => ({ state: 'passed', tag: null, says, quote: lawQuote(STATIONS[id].law) });
+
+/** Is this a verdict of high-risk through a product (Article 6(1), Annex I)? The engine says so in one of three places. */
+const isProduct = (verdict, guide) => /\bAnnex I\b/.test(String(verdict?.plain_label ?? '')) || /covered by Annex I\b/.test(String(verdict?.why ?? ''))
+  || guide?.blocked_by === 'annex_i' || (verdict?.triggers ?? []).some((t) => /^Article 6\(1\)/.test(String(t?.provision ?? '')));
+
+/**
+ * The route of one classified result (or of one open question) through the stations.
+ *
+ * Station states: 'passed' (checked, nothing found), 'decides' (the verdict is decided here), 'also' (its duties come on
+ * top of the verdict), 'noted' (words matched, but no duty follows for this verdict or role), 'skipped' (never reached),
+ * 'asked' (an open question is here).
+ * @param {any} result a result of POST /api/forge/classify
+ * @param {{ evidence?: any, answers?: any }} [read] the text it was read from and the user's answers, when we have them
+ */
+export function routeOf(result, { evidence, answers } = {}) {
+  const question = result?.status === 'needs_input' ? result.question : null;
+  const line = verdictLine(result);
+  if (!line && !question) return null;
+  const verdict = result.verdict ?? {};
+  const label = String(displayLabel(verdict.label, verdict.plain_label) ?? '').toUpperCase();
+  const guide = result.article_6_3;
+  const dutyIds = result.duty_ids ?? (result.duties ?? []).map((duty) => duty.id);
+  const role = result.system?.role ?? null;
+  const read = reader(result, evidence);
+  const points = (result.system?.annex_iii_points ?? []).map((point) => point.point_code).filter(Boolean);
+  const basis = verdict.legal_basis ?? [];
+
+  const banned = label.endsWith('PROHIBITED');
+  const outside = label === 'OUT OF SCOPE';
+  const lifted = label === 'NOT HIGH-RISK' || dutyIds.includes('article_6_4_assessment_record');
+  const product = !question && !banned && !outside && isProduct(verdict, guide);
+  const modelFacts = label === 'GPAI' || MODEL_DUTIES.some((id) => dutyIds.includes(id)) || read.understands('provides gpai model') || read.understands('uses gpai model');
+
+  const ids = Object.keys(STATIONS).filter((id) => {
+    if (id === 'exception') return Boolean(guide) || lifted || question?.id === 'human_final_decision';
+    return id !== 'model' || modelFacts;
+  });
+  let decider = null;
+  if (outside) decider = basis.some((b) => /^Article 3\(1\)/.test(b)) ? 'ai' : 'scope';
+  else if (banned) decider = 'banned';
+  else if (label === 'HIGH-RISK') decider = product ? 'product' : 'use';
+  else if (label === 'NOT HIGH-RISK') decider = 'exception';
+  else if (label === 'TRANSPARENCY') decider = 'notice';
+  else if (label === 'GPAI') decider = 'model';
+  else if (question) decider = QUESTIONS[question.id] ?? 'scope';
+  const decidedAt = ids.indexOf(decider);
+
+  const stations = ids.map((id, index) => {
+    const station = { id, ...STATIONS[id], answer: answerAt(id, answers) };
+    const after = decidedAt >= 0 && index > decidedAt;
+    if (question) {
+      if (id === decider) return { ...station, state: 'asked', tag: 'Question', says: question.question, matches: [], quote: lawQuote(question.article ?? station.law) };
+      if (after) return { ...station, state: 'skipped', tag: 'Not reached', says: 'Not reached yet. The question before it comes first.', matches: [], quote: null };
+    }
+    if (outside && after) return { ...station, state: 'skipped', tag: 'Not reached', says: `Not reached. The route ends at “${STATIONS[decider].name}”.`, matches: [], quote: null };
+    return { quote: null, matches: [], ...station, ...at(id) };
+  });
+
+  /** What happened at one station: its state, the tag on the map, one plain sentence and the words on both sides. */
+  function at(id) {
+    const decides = id === decider;
+    if (id === 'ai') {
+      if (decides) return { state: 'decides', tag: 'Decides', says: 'On your answer it only runs rules that people wrote. The Act does not count that as AI, so the route ends here.', matches: [read.match('Article 3(1)')] };
+      return passed(id, answers?.ai_system ? 'On your answer it is an AI system, so the route goes on.' : 'ActPath found nothing in the text that says this is not AI, so the route goes on.');
+    }
+    if (id === 'scope') {
+      const exclusion = basis.find((b) => /^Article 2\(\d+\)/.test(b));
+      if (decides && exclusion === 'Article 2(1)') return { state: 'decides', tag: 'Decides', says: 'On your answer no AI system is used, built or planned here, so there is nothing to check.', matches: [read.match(exclusion)] };
+      if (decides) return { state: 'decides', tag: 'Decides', says: 'On your answer this use is excluded from the Act, so the route ends here. If the system is also used for something else, check it again.', matches: [read.match(exclusion ?? 'Article 2(1)')] };
+      return passed(id, answers?.scope_exclusion ? 'On your answer it also has other purposes, so the route goes on.' : 'ActPath found nothing in the text that points to an exclusion, such as only military, research or private use.');
+    }
+    if (id === 'banned') {
+      if (!decides) return { ...passed(id, 'ActPath found nothing in the text that points to a banned practice.') };
+      const hedged = label === 'POSSIBLY PROHIBITED';
+      return { state: 'decides', tag: 'Decides', matches: practices(),
+        says: `The words match a practice that the Act ${hedged ? 'may ban' : 'bans'}. A ban comes before every other question, so the verdict is decided here.` };
+    }
+    if (id === 'product') {
+      const matched = read.triggers.some((t) => /^Article 6\(1\)/.test(t.provision));
+      const matches = [read.match('Article 6(1)', ['annex i product'])];
+      if (banned) return matched ? { state: 'noted', tag: 'Also matched', says: 'The words match here too, but a ban comes first.', matches } : notReached();
+      if (!product) return passed(id, answers?.annex_i_product === false ? 'On your answer no notified body assesses the product, so the route goes on.' : 'ActPath found nothing in the text that points to a regulated product.');
+      // Article 2(2) and Annex I, Section B: cars, aircraft, trains, ships (api/forge.py, SECTION_B_WHY).
+      if (basis.some((b) => /^Article 2\(2\)/.test(b))) {
+        return { state: 'decides', tag: 'Decides', matches: [read.match('Article 6(1)', ['annex i product']), { ...read.match('Article 2(2)'), words: null }],
+          says: 'The words point to a safety part of a product such as a vehicle, aircraft or train. These products follow the approval rules of their own sector, so the duties of the Act are not listed here.' };
+      }
+      return { state: decides ? 'decides' : 'also', tag: decides ? 'Decides' : 'Also applies', matches,
+        says: 'The words point to a safety part of a product that an outside body has to assess. That makes the AI in it high-risk.' };
+    }
+    if (id === 'use') {
+      const matches = points.map((code) => read.match(`Annex III point ${code}`, [`Annex III ${code}`]));
+      if (banned) return points.length ? { state: 'noted', tag: 'Also matched', matches, says: 'The words also match uses on the high-risk list. A ban comes first, so the high-risk duties are not counted.' } : notReached();
+      if (!points.length) return passed(id, Array.isArray(answers?.annex_iii_points) ? 'On your answer it is none of the high-risk uses, so the route goes on.' : 'ActPath found nothing in the text that points to a use on the high-risk list.');
+      if (lifted) return { state: 'noted', tag: 'Matched', matches, says: 'The words match a use on the high-risk list, so the next question is whether the exception applies.' };
+      return { state: decides ? 'decides' : 'also', tag: decides ? 'Decides' : 'Also applies', matches,
+        says: `The words match ${points.length > 1 ? 'uses' : 'a use'} on the Act’s high-risk list.${decides ? ' That decides the verdict.' : ''}` };
+    }
+    if (id === 'exception') return exception(decides);
+    if (id === 'notice') return notice(decides);
+    return model(decides);
+  }
+
+  function notReached() {
+    return { state: 'skipped', tag: 'Not reached', says: `Not reached. The verdict is decided at “${STATIONS[decider].name}”, which comes first.` };
+  }
+
+  /** The Article 5 practices: the triggers, or what the engine understood and cites when the words are in the title. */
+  function practices() {
+    const named = [...new Set([
+      ...read.triggers.map((t) => t.provision).filter((p) => /^Article 5\(1\)/.test(p)),
+      ...read.understood.map((u) => PRACTICES[u.fact.replace(/^Article 5: /i, '').toLowerCase()]).filter(Boolean),
+      ...basis.map((b) => /^Article 5\(1\)\([a-z]+\)/.exec(b)?.[0]).filter(Boolean),
+    ])];
+    return named.map((provision) => {
+      const fact = Object.keys(PRACTICES).find((key) => PRACTICES[key] === provision);
+      return read.match(provision, fact ? [`Article 5: ${fact}`] : []);
+    });
+  }
+
+  function exception(decides) {
+    if (decides) {
+      return { state: 'decides', tag: 'Decides', matches: [read.match('Article 6(3)')],
+        says: 'On the facts given the exception applies: a narrow task, no significant risk, and a person decides. The provider has to document and register this.' };
+    }
+    if (lifted) return { state: 'also', tag: 'Also applies', matches: [read.match('Article 6(3)')], says: 'On the facts given the exception lifts the high-risk use. The provider has to document and register this.' };
+    if (guide?.blocked_by === 'profiling') {
+      // why_closed quotes the words that evaluate people: ... evaluates people ("and ranks job applicants").
+      const said = /\("([^"]+)"\)/.exec(String(guide.why_closed ?? ''))?.[1];
+      const profiling = { ...read.match('Article 6(3), profiling'), words: said ? { parts: [{ text: said, strong: true }], place: placeOf({ phrase: said, quote: said }, evidence), linked: null } : null };
+      return { state: 'passed', tag: 'Closed', matches: said ? [profiling] : [], quote: said ? null : profiling.law,
+        says: 'No. The words say that the system evaluates people, and that is profiling. The exception cannot apply while it does that.' };
+    }
+    if (guide?.blocked_by) return { ...passed('exception', 'No. The exception only covers the high-risk list, and this system is also high-risk as a regulated product.'), tag: 'Closed' };
+    return { ...passed('exception', 'Perhaps. It needs a narrow task without significant risk to people. Only the provider can use it, and has to document and register it.'), tag: 'Not claimed' };
+  }
+
+  function notice(decides) {
+    const owed = Object.entries(NOTICES).filter(([dutyId]) => dutyIds.includes(dutyId));
+    if (owed.length || decides) {
+      const matches = owed.map(([, { provision, facts }]) => {
+        const match = read.match(provision, facts);
+        // Synthetic content is quoted under 50(2) for every role; the deployer's duty for the same words is 50(4).
+        const words = match.words ?? (provision === 'Article 50(4)' ? read.wordsFor(['Article 50(2)']) : null)
+          ?? (provision === 'Article 50(3)' ? read.wordsFor(['Annex III, point 1(c)', 'Annex III, point 1(b)']) : null);
+        return { ...match, words };
+      });
+      return { state: decides ? 'decides' : 'also', tag: decides ? 'Decides' : 'Also applies', matches,
+        says: decides ? 'The words match a duty to tell people that AI is involved. No earlier station stopped the route, so this decides the verdict.' : 'Yes. This duty comes on top of the verdict: people must be told.' };
+    }
+    const other = read.triggers.find((t) => /^Article 50\(/.test(t.provision));
+    if (!other) return passed('notice', 'ActPath found nothing in the text that points to a duty to tell people.');
+    // Paragraphs 1 and 2 of Article 50 bind the provider, 3 and 4 the deployer: the text of each starts with its name.
+    const whose = role === 'provider' ? 'deployer' : 'provider';
+    return { state: 'noted', tag: `${whose === 'provider' ? 'Provider' : 'Deployer'}’s duty`, matches: [read.match(other.provision)],
+      says: whose === 'provider' ? 'The words match, but this duty falls on the provider who builds the system. You use it, so ask them how people are told.'
+        : 'The words match, but this duty falls on the deployer who uses the system. You build it, so tell them about it.' };
+  }
+
+  function model(decides) {
+    const provides = decides || MODEL_DUTIES.some((id) => dutyIds.includes(id));
+    const matches = [read.match('Article 53', provides ? ['provides gpai model'] : ['uses gpai model'])];
+    if (provides) {
+      return { state: decides ? 'decides' : 'also', tag: decides ? 'Decides' : 'Also applies', matches,
+        says: `You provide a general-purpose AI model yourself, so the duties for models may apply.${decides ? ' That decides the verdict.' : ''}` };
+    }
+    return { state: 'noted', tag: 'Provider’s duty', matches, says: 'The words name a general-purpose model that you use. These duties fall on the company that provides the model.' };
+  }
+
+  return {
+    key: line?.key ?? 'QUESTION',
+    line,
+    role,
+    question: question ? question.question : null,
+    stations,
+    decidedAt,
+    // The station whose card is open at first: where the verdict is decided, else the end of the line.
+    start: decidedAt >= 0 ? decider : 'end',
+    end: endOf(result, line, stations, read),
+  };
+}
+
+/** The end of the line: the verdict, how many duties it brings for this role, and what they are. */
+function endOf(result, line, stations, read) {
+  if (!line) return { id: 'end', name: 'Needs an answer', duties: null, says: 'The verdict depends on the open question.', matches: [], list: [], more: 0, quote: null };
+  const count = result.duty_count ?? 0;
+  const role = result.system?.role;
+  const decided = stations.find((station) => station.state === 'decides');
+  const list = (result.duties ?? []).slice(0, 3).map(({ title, article, eurlex_url: url }) => ({ title, article, url }));
+  const ship = `${line.ship}.`;
+  const says = {
+    MINIMAL: `No station stopped the route. ${ship}`,
+    'OUT OF SCOPE': `The route ends at “${decided?.name}”. ${ship}`,
+    // Section B products are high-risk with no duty listed here, so "once 0 duties are met" would be nonsense.
+    'HIGH-RISK': count ? ship : 'High-risk, under the approval rules of its own sector.',
+  }[line.key] ?? ship;
+  return {
+    id: 'end', name: line.short, says, list, more: Math.max(0, count - list.length),
+    duties: `${count ? plural(count, 'duty', 'duties') : 'No duties'}${count && role ? ` as ${role}` : ''}`,
+    // With nothing decided on the way, the card shows what was read instead: the facts and the user's own phrases.
+    facts: decided ? [] : read.understood.filter((u) => !/^similar to/i.test(u.phrase)).slice(0, 3),
+    matches: [], quote: null,
+  };
+}
+
+/** Annex III by area, for the card of a passed "High-risk use?": what was looked for. */
+export const HIGH_RISK_AREAS = Object.values(ANNEX_III_AREAS);
+
+/** The Annex III area of a match ("Employment, workers management ..."), or null. */
+export function areaOf(provision) {
+  const code = annexPointOf(provision);
+  return code ? (ANNEX_III_AREAS[parseInt(code, 10)] ?? null) : null;
+}
