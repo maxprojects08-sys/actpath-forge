@@ -8,10 +8,12 @@ import { COVERS, EXCEPTION_TEST, decidingProvisions, provisionText } from './law
 import { REDESIGNS } from './redesigns.js';
 import { rewrite, sentences, sentencesWith } from './rewrite.js';
 
-/** Redesigns tried per search. With the role, the beliefs and the extra rounds a search stays under 15 checks. */
+/** Redesigns tried per search, next to the role change and the changes people believe in. */
 export const MAX_REDESIGNS = 6;
-/** How often a leftover sentence may still trigger the old provision before the search moves on. */
-const MAX_ROUNDS = 3;
+/** Checks of one redesign: the first cut, then at most three more when something that stayed still describes the old design. */
+const MAX_ROUNDS = 4;
+/** After this many checks no redesign gets another round, so a search stays quick. */
+const MAX_CALLS = 15;
 const AT_ONCE = 6;
 
 /** The Annex III use a banned practice usually comes with: the same function, so the same redesigns answer both. */
@@ -28,6 +30,8 @@ const exceptionFacts = (task) => ({
   exception_task_codes: [task], exception_no_significant_risk: true, exception_no_material_influence: true,
   human_final_decision: true, profiles_natural_persons: false,
 });
+
+const pointCode = (provision) => String(provision).replace('Annex III point ', '');
 
 const ROLE_CHANGES = {
   provider: { id: 'buy-it', kind: 'role', role: 'deployer', title: 'Buy it instead of building it', givesUp: 'The vendor owns the model, not you' },
@@ -186,54 +190,63 @@ export async function findVersions({ title = '', description, result, request, o
 
   const role = result.system?.role ?? request?.role ?? null;
   const kept = Object.fromEntries(Object.entries(request?.answers ?? {}).filter(([key]) => ORGANISATION_FACTS.includes(key)));
-  const base = { ...(role ? { role } : {}) };
   const withAnswers = (answers) => (Object.keys(answers).length ? { answers } : {});
-  let leftover = [];
+  // Annex III uses that sentences outside the change still describe. An exception is never checked without them.
+  let otherUses = [];
 
-  const redesigned = (change) => {
-    const point = change.task ? change.provision.replace('Annex III point ', '') : null;
-    const written = rewrite(pieces, drop, { wording: wordingFor(change, role), name: change.name, hasTitle });
-    return {
-      ...written,
-      request: {
-        description: written.text, ...base,
-        // The exception is checked inside the Annex III use it belongs to, never by leaving that use out.
-        ...(point ? { annex_iii_points: [...new Set([point, ...leftover])] } : {}),
-        ...withAnswers({ ...kept, ...(point ? exceptionFacts(change.task) : {}) }),
-      },
-    };
-  };
-  const attempt = async (change) => {
-    let made;
-    if (change.kind === 'redesign') made = redesigned(change);
-    else if (change.kind === 'role') {
-      const written = change.role === 'deployer' ? boughtInstead(pieces, result) : { text, parts: [] };
-      const { role: _old, ...rest } = request ?? {};
-      made = { ...written, request: { ...rest, description: written.text, role: change.role } };
-    } else {
-      const longer = `${text}${/[.!?]$/.test(text) ? '' : '.'} ${change.adds}`;
-      made = { text: longer, parts: [{ kind: 'kept', text }, { kind: 'added', text: change.adds }],
-        request: { ...request, ...base, description: longer, ...withAnswers({ ...(request?.answers ?? {}), ...(change.answers ?? {}) }) } };
-    }
+  let calls = 0;
+  const ask = async (change, made) => {
     if (now() >= ends) return { change, error: new Error('out of time') };
+    calls += 1;
     try { return { change, ...made, result: await run(made.request) }; } catch (error) { return { change, error }; }
   };
+  const redesign = (change, dropped) => {
+    const point = change.task ? pointCode(change.provision) : null;
+    const written = rewrite(pieces, dropped, { wording: wordingFor(change, role), name: change.name, hasTitle });
+    return ask(change, {
+      ...written,
+      request: {
+        description: written.text, ...(role ? { role } : {}),
+        // The exception is checked inside the Annex III use it belongs to, never by leaving that use out.
+        ...(point ? { annex_iii_points: [...new Set([point, ...otherUses])] } : {}),
+        ...withAnswers({ ...kept, ...(point ? exceptionFacts(change.task) : {}) }),
+      },
+    });
+  };
+  /**
+   * Run one redesign. While something that stayed still describes the old design (a sentence with its words, then the
+   * old title, then the rest), that goes as well and the whole law runs again. The diff shows everything that went.
+   */
+  const settle = async (change, from) => {
+    const dropped = new Set(from);
+    let outcome = await redesign(change, dropped);
+    for (let round = 1; round < MAX_ROUNDS && calls < MAX_CALLS && outcome.result && !change.task && !((verdictLine(outcome.result)?.rank ?? 0) > 1); round += 1) {
+      const wording = wordingFor(change, role).toLowerCase();
+      const still = evidenceOf(outcome.result).map(({ phrase }) => String(phrase).toLowerCase()).filter((phrase) => !wording.includes(phrase));
+      const stayed = pieces.map((_, index) => index).filter((index) => !dropped.has(index));
+      if (!stayed.length) break;
+      const guilty = stayed.filter((index) => still.some((phrase) => pieces[index].text.toLowerCase().includes(phrase)));
+      (guilty.length ? guilty : hasTitle && stayed[0] === 0 ? [0] : stayed).forEach((index) => dropped.add(index));
+      outcome = await redesign(change, dropped);
+    }
+    return { outcome, dropped };
+  };
+  const attempt = async (change) => {
+    if (change.kind === 'redesign') return (await settle(change, base)).outcome;
+    if (change.kind === 'role') {
+      const written = change.role === 'deployer' ? boughtInstead(pieces, result) : { text, parts: [] };
+      const { role: _old, ...rest } = request ?? {};
+      return ask(change, { ...written, request: { ...rest, description: written.text, role: change.role } });
+    }
+    const longer = `${text}${/[.!?]$/.test(text) ? '' : '.'} ${change.adds}`;
+    return ask(change, { text: longer, parts: [{ kind: 'kept', text }, { kind: 'added', text: change.adds }],
+      request: { ...request, ...(role ? { role } : {}), description: longer, ...withAnswers({ ...(request?.answers ?? {}), ...(change.answers ?? {}) }) } });
+  };
 
-  // One redesign first: when a sentence that stayed still triggers a provision, that sentence belongs to the old
-  // function too. It goes, and the same cut then serves every other redesign.
+  // One redesign goes first and finds every sentence that has to go; the others then start from the same cut.
   const probe = plan.redesigns.find((change) => !change.task) ?? plan.redesigns[0];
-  let first = await attempt(probe);
-  for (let round = 1; round < MAX_ROUNDS && first.result; round += 1) {
-    const wording = wordingFor(probe, role);
-    const still = evidenceOf(first.result).filter(({ phrase }) => !wording.toLowerCase().includes(String(phrase).toLowerCase()));
-    const rest = pieces.map((piece, index) => ({ piece, index })).filter(({ index }) => !drop.has(index));
-    const more = rest.filter(({ piece }) => still.some(({ phrase }) => piece.text.toLowerCase().includes(String(phrase).toLowerCase())));
-    if (!more.length) { leftover = []; break; }
-    more.forEach(({ index }) => drop.add(index));
-    leftover = (first.result.system?.annex_iii_points ?? []).map(({ point_code: code }) => code);
-    first = await attempt(probe);
-    if (!evidenceOf(first.result).length) leftover = [];
-  }
+  const { outcome: first, dropped: base } = await settle(probe, drop);
+  otherUses = (first.result?.system?.annex_iii_points ?? []).map(({ point_code: code }) => code);
 
   const others = [...plan.redesigns.filter(({ id }) => id !== probe.id), ...(plan.role ? [plan.role] : []), ...plan.beliefs]
     .filter(({ id }) => !only || id === only);
