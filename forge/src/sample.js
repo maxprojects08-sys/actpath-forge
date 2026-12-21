@@ -105,7 +105,7 @@ export const SAMPLE = {
 
 const adf = (text) => ({ type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] });
 
-async function body(response, what) {
+async function body(response, what, advice = '') {
   if (response.status === 401 || response.status === 403) throw new ActPathError(`You do not have permission to ${what}.`, 403);
   if (!response.ok) {
     const text = await response.text().catch(() => '');
@@ -114,6 +114,9 @@ async function body(response, what) {
       const data = JSON.parse(text);
       detail = Object.values(data?.errors ?? {}).concat(data?.errorMessages ?? []).join(' ');
     } catch { /* not JSON */ }
+    // Jira's reason for a 400 is the only thing the user can act on. Leave the status code out of it: the panels replace
+    // a message that carries one with a general "try again", which cannot help here.
+    if (response.status === 400) throw new ActPathError(`Jira could not ${what}${detail ? `: ${detail}` : '.'}${advice}`, 400);
     throw new ActPathError(`Jira could not ${what} (HTTP ${response.status}).${detail ? ` ${detail}` : ''}`, response.status);
   }
   const text = await response.text();
@@ -208,7 +211,7 @@ async function createInProject(project, classifyAndSave) {
     // The existing story-without-parent fallback may run only after this cleanup.
     if ([400, 401, 403].includes(response.status)) {
       try { await kvs.delete(ledger); } catch { throw uncertainCreate(); }
-      await body(response, `create "${item.summary}"`);
+      await body(response, `create "${item.summary}"`, ' Choose another project, or ask an admin of this one to change its create screen.');
     }
     let made;
     try { made = await body(response, `create "${item.summary}"`); } catch { throw uncertainCreate(); }

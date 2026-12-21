@@ -74,6 +74,7 @@ mock.module('@forge/kvs', { namedExports: { kvs: {
   delete: async (key) => { storage.delete(key); },
 } } });
 const { createSampleData, resetSampleData, pickTypes, sampleProjects, SAMPLE, SAMPLE_LABEL } = await import('../src/sample.js');
+const { surfaceError } = await import('../src/frontend/components/model.js');
 
 test('work types: epic, story and task, never a sub-task', () => {
   const t = pickTypes([{ id: '4', name: 'Sub-task', hierarchyLevel: 0, subtask: true }, { id: '1', name: 'Epic', hierarchyLevel: 1 }, { id: '3', name: 'Task', hierarchyLevel: 0 }]);
@@ -265,4 +266,18 @@ test('a pending-write failure means no creation; a definite parent validation re
   assert.equal(creationCalls(), Object.keys(SAMPLE).length + 1);
   assert.equal(created.length, Object.keys(SAMPLE).length);
   assert.equal(created.find((i) => i.fields.summary === SAMPLE.story.summary).fields.parent, undefined);
+});
+
+test('a project whose create screen refuses a field: the user reads why and what to do, not "try again"', async () => {
+  clearSamples();
+  const refusal = "Field 'labels' cannot be set. It is not on the appropriate screen, or unknown.";
+  jiraOverride = (path, init) => init?.method === 'POST' ? reply(400, { errorMessages: [], errors: { labels: refusal } }) : undefined;
+  try {
+    const error = await createSampleData('AI', { classifyAndSave }).then(() => assert.fail('Unexpected success'), (e) => e);
+    // The words the register shows: surfaceError replaces anything that looks like a protocol error.
+    const shown = surfaceError({ error: error.message, code: error.code }).message;
+    assert.ok(shown.includes(refusal), shown);
+    assert.match(shown, /Choose another project/);
+    assert.equal(storage.size, 0, 'a refused creation leaves no ledger entry or lock behind');
+  } finally { jiraOverride = undefined; clearSamples(); }
 });
