@@ -33,14 +33,17 @@ const REVIEW = {
  * The answer, readable in five seconds: the risk level in big words on a surface in its colour, what it means in one
  * sentence, why, and the key facts as tiles. `saved` is the result stored on the work item or page, `review` the state
  * of its human review ('needed', 'stale' or 'current').
- * @param {{ result: any, saved?: any, review?: string | null, thing?: string, today?: string, children?: any }} props
+ * `evidence` is the text that was read, so that a verdict that comes from linked work says so.
+ * @param {{ result: any, evidence?: any, saved?: any, review?: string | null, thing?: string, today?: string, children?: any }} props
  */
-export function VerdictHeader({ result, saved, review, thing = 'work item', today, children }) {
+export function VerdictHeader({ result, evidence, saved, review, thing = 'work item', today, children }) {
   const { verdict } = result;
   const label = displayLabel(verdict?.label, verdict?.plain_label);
   const style = riskStyle(label);
   const stop = isProhibited(verdict?.label);
   const trigger = leadTrigger(verdict);
+  // Only when the words are in the linked work and nowhere in the item itself.
+  const linked = trigger && evidence?.linkedText?.includes(trigger.quote) && !evidence.text?.includes(trigger.quote);
   const facts = verdictFacts(result, today);
   const stored = savedSummary(saved, verdict, thing);
   const reviewed = stored ? REVIEW[review ?? ''] : null;
@@ -57,7 +60,7 @@ export function VerdictHeader({ result, saved, review, thing = 'work item', toda
           <Stack space="space.050">
             <Text as="span">{stop ? prohibitionNotice(label, style.meaning) : style.meaning}</Text>
             {trigger
-              ? <Text as="span" size="small" color="color.text.subtle" testId="actpath-because">{`Because the text says “…${trigger.quote}…” (${trigger.provision})`}</Text>
+              ? <Text as="span" size="small" color="color.text.subtle" testId="actpath-because">{`Because ${linked ? 'linked work' : 'the text'} says “…${trigger.quote}…” (${trigger.provision.replace(/\s+\([a-z][^)]*\)$/, '')})`}</Text>
               : verdict?.why ? <Text as="span" size="small" color="color.text.subtle" testId="actpath-because">{verdict.why}</Text> : null}
           </Stack>
           {facts.length ? <FactRow>{facts.map(({ id, ...fact }) => <FactTile key={id} testId={`actpath-fact-${id}`} {...fact} />)}</FactRow> : null}

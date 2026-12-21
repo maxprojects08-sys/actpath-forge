@@ -6,6 +6,7 @@ export { ReviewBox } from './ReviewBox.jsx';
 export { DutyList, DutyItem } from './DutyList.jsx';
 export { Citations } from './Citations.jsx';
 export { UnderstoodList } from './UnderstoodList.jsx';
+export { useSavedAnswers, useShownView } from './useShownView.js';
 export { QuestionCard } from './QuestionCard.jsx';
 export { ProvenanceFooter } from './ProvenanceFooter.jsx';
 export { LoadingState, ErrorState, EmptyPageState, NoVerdictState, NotAiState, Notices, LanguageUnsureState } from './States.jsx';

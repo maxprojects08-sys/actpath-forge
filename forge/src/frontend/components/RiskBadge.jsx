@@ -15,11 +15,11 @@ export function RiskBadge({ verdict, headingLevel = 'h2' }) {
         <Icon glyph={style.icon} label="" color={style.onSolid} />
       </Tile>
       <Stack space="space.025" grow="fill">
-        <Inline space="space.100" rowSpace="space.050" alignBlock="center" spread="space-between" shouldWrap>
-          <Heading as={headingLevel} size="xlarge" testId="actpath-risk-badge">{style.short}</Heading>
+        <Heading as={headingLevel} size="xlarge" testId="actpath-risk-badge">{style.short}</Heading>
+        <Inline space="space.100" rowSpace="space.050" alignBlock="center" shouldWrap>
+          {label && label !== style.short ? <Text as="span" weight="medium">{label}</Text> : null}
           {verdict?.verified ? <Lozenge>Graph-checked</Lozenge> : null}
         </Inline>
-        {label && label !== style.short ? <Text as="span" weight="medium">{label}</Text> : null}
       </Stack>
     </Inline>
   );

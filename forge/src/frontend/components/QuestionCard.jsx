@@ -27,6 +27,15 @@ const active = xcss({
 const disabled = xcss({ ...choice, backgroundColor: 'color.background.disabled' });
 const wide = xcss({ width: '100%' });
 
+/** Some questions come with an explanation around them. The question itself is the heading, the rest plain text. */
+function splitQuestion(text) {
+  const whole = String(text ?? '').trim();
+  const end = whole.indexOf('?') + 1;
+  if (!end || whole.length <= 120) return { before: '', question: whole, after: '' };
+  const start = whole.lastIndexOf('. ', end) + 1;
+  return { before: whole.slice(0, start).trim(), question: whole.slice(start, end).trim(), after: whole.slice(end).trim() };
+}
+
 /**
  * The one decisive question ActPath could not answer from the text. Each option is a real button (keyboard and
  * screen-reader friendly), all of them alike, so that none is suggested; choosing one resends its facts as answers.
@@ -35,14 +44,17 @@ const wide = xcss({ width: '100%' });
 /** @param {{ question: any, onAnswer?: (option: any) => any, isBusy?: boolean }} props */
 export function QuestionCard({ question, onAnswer, isBusy = false }) {
   if (!question) return null;
+  const words = splitQuestion(question.question);
   return (
     <Box xcss={card} testId="actpath-question">
       <Stack space="space.200">
         <Inline space="space.150" alignBlock="start">
           <Tile size="large" label="" backgroundColor="color.background.information.bold"><Icon glyph="question-circle" label="" color="color.icon.inverse" /></Tile>
-          <Stack space="space.025" grow="fill">
+          <Stack space="space.050" grow="fill">
             <Text as="span" weight="medium">One question before the verdict</Text>
-            <Heading as="h2" size="medium">{question.question}</Heading>
+            {words.before ? <Text as="span">{words.before}</Text> : null}
+            <Heading as="h2" size={words.question.length > 120 ? 'small' : 'medium'}>{words.question}</Heading>
+            {words.after ? <Text as="span">{words.after}</Text> : null}
           </Stack>
         </Inline>
         <Stack space="space.100">

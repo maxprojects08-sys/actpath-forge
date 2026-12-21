@@ -139,16 +139,17 @@ export function fineFigures(penalty) {
 const ROLE_FACT = { provider: { value: 'Provider', note: 'You build it' }, deployer: { value: 'Deployer', note: 'You use it' } };
 
 /**
- * How many duties apply on `today` (or on the day the check was made). The API cuts a long list by article number, so
- * for a cut list the count comes from its dates, which cover every duty.
+ * How many duties apply on `today` (or on the day the check was made), or null when the result does not say. The API
+ * cuts a long list by article number, so for a cut list the count comes from its dates, which cover every duty.
  */
 function dutiesInForce(result, today) {
   const duties = result?.duties ?? [];
   const listed = duties.filter((duty) => (today && duty.applies_from ? duty.applies_from <= today : duty.in_force)).length;
   const count = result?.duty_count ?? duties.length;
+  if (duties.length >= count) return listed;
   const day = today ?? result?.provenance?.as_of;
-  if (duties.length >= count || !day) return listed;
-  const dated = (result.deadlines ?? []).filter((group) => group?.date <= day).reduce((sum, group) => sum + (Number(group.duty_count) || 0), 0);
+  if (!day || !result.deadlines?.length) return listed || null;
+  const dated = result.deadlines.filter((group) => group?.date <= day).reduce((sum, group) => sum + (Number(group.duty_count) || 0), 0);
   return Math.max(listed, Math.min(dated, count));
 }
 
@@ -172,7 +173,7 @@ export function verdictFacts(result, today) {
   const count = result?.duty_count ?? duties.length;
   if (count && !banned) {
     const now = dutiesInForce(result, today);
-    const note = now === 0 ? 'none in force yet' : now < count ? `${now} in force now` : count === 1 ? 'in force now' : 'all in force now';
+    const note = now === null ? undefined : now === 0 ? 'none in force yet' : now < count ? `${now} in force now` : count === 1 ? 'in force now' : 'all in force now';
     facts.push({ id: 'duties', label: 'Duties', value: String(count), note });
   }
 
@@ -198,6 +199,21 @@ export function daysLeft(days) {
   if (typeof days !== 'number' || Number.isNaN(days)) return null;
   if (days > 1) return `${days} days left`;
   return days === 1 ? 'tomorrow' : relativeDays(days);
+}
+
+/**
+ * The saved record as a result the verdict's header can show, for the moments without a fresh check: while the text is
+ * read again, or when that fails. It holds only what was saved, so nothing is claimed that the record does not say.
+ */
+export function savedResult(saved) {
+  if (!saved?.riskLabel) return null;
+  return {
+    verdict: { label: saved.riskLabel, plain_label: saved.plainLabel ?? null },
+    system: { role: saved.role ?? null },
+    duty_count: Number(saved.dutyCount) || 0,
+    deadlines: (saved.dutyDates ?? []).map(({ date, count }) => ({ date, duty_count: count })),
+    next_deadline: saved.nextDeadline ? { date: saved.nextDeadline } : null,
+  };
 }
 
 /**

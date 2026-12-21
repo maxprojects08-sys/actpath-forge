@@ -1,0 +1,235 @@
+// How the Jira and Confluence panels behave around the verdict: what a closed tab does, what stays on screen during a
+// new check, what a saved result gives back, and how the duties open.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import React from 'react';
+import TestRenderer, { act } from 'react-test-renderer';
+import { importBundled } from './support/bundle.js';
+import { openPanel, openTab, tabLabels } from './support/tabs.js';
+import { GRAPH_CONTEXT_HEADING, savedResult, verdictFacts } from '../src/frontend/components/model.js';
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url)));
+const { cases } = JSON.parse(readFileSync(new URL('../engine/native-oracle.json', import.meta.url)));
+const recorded = (id) => { const { result } = cases.find((c) => c.id === id); return result.body ?? result; };
+const { IssuePanel } = await importBundled('src/frontend/issue-panel.jsx');
+const { PagePanel } = await importBundled('src/frontend/page-panel.jsx');
+const { DutyList } = await importBundled('src/frontend/components/DutyList.jsx');
+const { QuestionCard } = await importBundled('src/frontend/components/QuestionCard.jsx');
+
+const highRisk = fixture('classified-high-risk');
+const question = fixture('needs-input-role');
+const saved = {
+  riskLabel: 'HIGH-RISK', plainLabel: highRisk.verdict.plain_label, role: 'deployer', dutyCount: 8, nextDeadline: '2027-12-02',
+  dutyDates: [{ date: '2025-02-02', count: 1 }, { date: '2027-12-02', count: 7 }], classifiedOn: '2026-12-14', reviewState: 'needed',
+  request: { role: 'deployer', annex_iii_points: null, answers: null },
+};
+const textOf = (n) => (n == null ? '' : typeof n === 'string' ? n : Array.isArray(n) ? n.map(textOf).join(' ') : textOf(n.children));
+
+/** Mounts a panel. `replies` maps a resolver key to its answer, or to a function of the payload. */
+async function mount(t, component, replies) {
+  const calls = [];
+  globalThis.__invoke = async (key, payload) => {
+    calls.push({ key, payload });
+    const reply = replies[key];
+    return (typeof reply === 'function' ? reply(payload) : reply) ?? { ok: true };
+  };
+  let view;
+  await act(async () => { view = TestRenderer.create(React.createElement(component)); });
+  t.after(async () => { await act(async () => view.unmount()); delete globalThis.__invoke; });
+  const host = (testId) => view.root.findAll((n) => typeof n.type === 'string' && n.props.testId === testId);
+  const button = (label) => view.root.findAll((n) => ['Button', 'LoadingButton', 'Pressable'].includes(n.type)).find((n) => textOf(n.children).trim().startsWith(label));
+  return { root: view.root, calls, host, button, keys: () => calls.map((c) => c.key), text: () => textOf(view.toJSON()),
+    click: async (label) => { const item = button(label); assert.ok(item, `no button "${label}"`); await act(async () => { await item.props.onClick(); }); } };
+}
+/** A reply that waits until the test lets it go. */
+function held() {
+  let release;
+  const promise = new Promise((resolve) => { release = resolve; });
+  return { reply: () => promise, release: (value) => act(async () => { release(value); }) };
+}
+
+test('a closed tab calls no resolver on load, also when the app builds every tab at once', async (t) => {
+  const eager = { '@forge/react': fileURLToPath(new URL('./support/forge-react-eager-tabs.js', import.meta.url)) };
+  const { IssuePanel: Panel } = await importBundled('src/frontend/issue-panel.jsx', eager);
+  const { PagePanel: Page } = await importBundled('src/frontend/page-panel.jsx', eager);
+  const { root, calls, keys } = await mount(t, Panel, {
+    issueState: { ok: true, saved }, classifyIssue: { ok: true, result: highRisk }, planPreview: { ok: true, plan: null },
+    reviewState: { ok: true, gated: true, status: { state: 'unreviewed' } }, graphContext: { status: 'ok', used: [], sources: [] },
+  });
+  assert.deepEqual(keys().sort(), ['classifyIssue', 'issueState', 'planPreview', 'tourState', 'warmUp']);
+  assert.deepEqual(tabLabels(root), ['To do', 'Why', 'Review 1', 'Linked work']);
+  const tabs = root.findAll((n) => n.type === 'Tabs')[0];
+  const open = async (index) => { calls.length = 0; await act(async () => { tabs.props.onChange(index); }); return keys(); };
+  assert.deepEqual(await open(1), [], 'the Why tab explains the answer that is there');
+  assert.deepEqual(await open(2), ['reviewState'], 'only the tab that is opened asks for its data');
+  assert.deepEqual(await open(3), ['graphContext']);
+  assert.deepEqual(await open(2), [], 'and only once');
+
+  const page = await mount(t, Page, { pageState: { ok: true, saved }, classifyPage: { ok: true, title: 'CV ranking', result: highRisk } });
+  assert.deepEqual(page.keys().sort(), ['classifyPage', 'pageState', 'warmUp']);
+});
+
+test('a saved verdict is on screen at once, while the text is still being checked', async (t) => {
+  const check = held();
+  const { host, root, text } = await mount(t, IssuePanel, { issueState: { ok: true, saved }, classifyIssue: check.reply });
+  assert.match(text(), /High-risk/);
+  assert.match(textOf(host('actpath-saved-line')[0]), /Saved on this work item on 14 Dec 2026 +Needs human review/);
+  assert.equal(host('actpath-loading').length, 1);
+  assert.match(text(), /Checking the work item as it is now/);
+  for (const [id, words] of [['role', /Deployer/], ['duties', /8 1 in force now/], ['date', /2 Dec 2027 \d+ days left/], ['fine', /€15 million/]]) {
+    assert.match(textOf(host(`actpath-fact-${id}`)[0]), words);
+  }
+  // Nothing that only a fresh check can say, and nothing to act on yet.
+  assert.doesNotMatch(text(), /Graph-checked|Because the text says/);
+  assert.deepEqual(tabLabels(root), []);
+  await check.release({ ok: true, result: highRisk });
+  assert.equal(host('actpath-loading').length, 0);
+  assert.match(text(), /Graph-checked/);
+  assert.match(text(), /Because the text says/);
+});
+
+test('the saved record is shown for what it is: no count, date or fine it does not hold', () => {
+  assert.equal(savedResult(null), null);
+  assert.equal(savedResult({ riskLabel: null }), null);
+  assert.deepEqual(verdictFacts(savedResult({ riskLabel: 'MINIMAL' }), '2026-12-22'), []);
+  // A record from before the dates were saved knows how many duties there are, not how many apply.
+  assert.deepEqual(verdictFacts(savedResult({ riskLabel: 'HIGH-RISK', dutyCount: 20 }), '2026-12-22').find((f) => f.id === 'duties'),
+    { id: 'duties', label: 'Duties', value: '20', note: undefined });
+});
+
+test('when the check fails, the saved verdict stays with the error under it', async (t) => {
+  const { host, text } = await mount(t, PagePanel, {
+    pageState: { ok: true, saved }, classifyPage: { ok: false, code: 'api_server', retryable: true, error: 'HTTP 503' },
+  });
+  assert.equal(host('actpath-verdict').length, 1);
+  assert.match(text(), /Saved on this page on 14 Dec 2026/);
+  assert.equal(host('actpath-error').length, 1);
+});
+
+test('an edited text makes the saved verdict history: it is not shown as the answer and its answers are not reused', async (t) => {
+  const check = held();
+  const { calls, host, text } = await mount(t, IssuePanel, { issueState: { ok: true, saved, freshness: { stale: true } }, classifyIssue: check.reply });
+  assert.equal(host('actpath-verdict').length, 0);
+  assert.equal(host('actpath-stale').length, 1);
+  await check.release({ ok: true, result: question });
+  assert.match(text(), /One question before the verdict/);
+  assert.equal(calls.filter((c) => c.key === 'classifyIssue').length, 1);
+});
+
+test('the answers of a saved result are used again, once, and can be changed', async (t) => {
+  const { calls, click, text } = await mount(t, IssuePanel, {
+    issueState: { ok: true, saved }, classifyIssue: ({ role }) => ({ ok: true, result: role ? highRisk : question }),
+  });
+  const checks = () => calls.filter((c) => c.key === 'classifyIssue').map((c) => c.payload);
+  assert.deepEqual(checks(), [{}, { role: 'deployer' }]);
+  assert.match(text(), /High-risk/);
+  assert.match(text(), /You told us: Deployer \(you use it\)/);
+  await click('Change answers');
+  assert.match(text(), /One question before the verdict/);
+  assert.deepEqual(checks(), [{}, { role: 'deployer' }, {}], 'asked again, not answered again');
+});
+
+test('"Check again" keeps the result and the open tab on screen until the new answer is there', async (t) => {
+  const again = held();
+  let checks = 0;
+  const { button, click, host, root, text } = await mount(t, IssuePanel, {
+    issueState: { ok: true, saved: null }, classifyIssue: () => (checks++ ? again.reply() : { ok: true, result: highRisk }),
+  });
+  await openTab(root, 'Why');
+  await act(async () => { void button('Check again').props.onClick(); });
+  assert.equal(button('Checking again').props.isDisabled, true);
+  assert.match(textOf(host('actpath-risk-badge')[0]), /High-risk/);
+  assert.match(openPanel(root), /How we got this verdict/);
+  await again.release({ ok: true, result: fixture('classified-minimal') });
+  assert.match(textOf(host('actpath-risk-badge')[0]), /Minimal risk/);
+  assert.ok(button('Check again'));
+  assert.match(openPanel(root), /How we got this verdict/);
+  assert.doesNotMatch(text(), /that ranks job applicants/);
+  await click('Check again');
+});
+
+test('a review waiting for a person is visible outside its tab, and gone once it is done', async (t) => {
+  let done = false;
+  const { host, click, root } = await mount(t, IssuePanel, {
+    issueState: { ok: true, saved }, classifyIssue: { ok: true, result: highRisk },
+    reviewState: () => ({ ok: true, gated: true, status: { state: done ? 'reviewed' : 'unreviewed' }, review: done ? { reviewer: 'u2', reviewedAt: '2026-12-22', independent: true } : null }),
+    markReviewed: () => { done = true; return { ok: true }; },
+  });
+  assert.match(textOf(host('actpath-saved-line')[0]), /Needs human review/);
+  assert.ok(tabLabels(root).includes('Review 1'));
+  await openTab(root, 'Review');
+  await click('Mark reviewed');
+  assert.match(textOf(host('actpath-saved-line')[0]), /Reviewed by a person/);
+  assert.ok(tabLabels(root).includes('Review'));
+});
+
+test('a verdict that comes from linked work says so in the header', async (t) => {
+  const { quote } = highRisk.verdict.triggers[0];
+  const because = async (description, graph) => {
+    const { host, root } = await mount(t, IssuePanel, { classifyIssue: { ok: true, result: highRisk, request: { description }, graph } });
+    return { line: textOf(host('actpath-because')[0]), tabs: tabLabels(root) };
+  };
+  const context = { status: 'ok', used: [{ id: 'comments', label: 'Comments', count: 1 }], sources: [] };
+  const linked = await because(`Train the model\n\n${GRAPH_CONTEXT_HEADING}\n- Comments: An AI ${quote} CVs`, { used: 1, context });
+  assert.ok(linked.line.startsWith(`Because linked work says “…${quote}…” (Annex III point 4(a))`), linked.line);
+  assert.deepEqual(linked.tabs, ['To do', 'Why', 'Review', 'Linked work 1']);
+  const both = await because(`An AI ${quote} CVs\n\n${GRAPH_CONTEXT_HEADING}\n- Comments: ${quote}`, { used: 1, context });
+  assert.match(both.line, /^Because the text says/);
+  const own = await because(`An AI ${quote} CVs`);
+  assert.match(own.line, /^Because the text says/);
+  assert.deepEqual(own.tabs, ['To do', 'Why', 'Review', 'Linked work']);
+});
+
+test('a long group of duties starts with five; every duty, article and detail is one click away', async () => {
+  const { duties, duty_count: count } = recorded('spike-1');
+  let view;
+  await act(async () => { view = TestRenderer.create(React.createElement(DutyList, { duties, dutyCount: count, role: 'provider', rest: `The plan lists all ${count}.` })); });
+  const rows = () => view.root.findAll((n) => n.type === 'Box' && n.props.testId === 'actpath-duty');
+  const text = () => textOf(view.toJSON());
+  const upcoming = duties.filter((d) => !d.in_force);
+  assert.match(text(), new RegExp(`Provider duties \\(${count}\\)`));
+  assert.equal(rows().length, duties.length - upcoming.length + 5);
+  const all = view.root.findAll((n) => n.type === 'Button').find((n) => textOf(n.children) === `Show all ${upcoming.length}`);
+  await act(async () => { all.props.onClick(); });
+  assert.equal(rows().length, duties.length);
+  // What applies today is open at once, the rest on demand.
+  assert.ok(text().includes(duties[0].summary));
+  assert.ok(!text().includes(upcoming[0].summary));
+  for (const opener of view.root.findAll((n) => n.type === 'Pressable').slice(1)) await act(async () => { opener.props.onClick(); });
+  for (const duty of duties) {
+    assert.ok(text().includes(duty.title) && text().includes(duty.article) && text().includes(duty.summary), duty.id);
+    assert.ok(view.root.findAll((n) => n.type === 'Link' && n.props.href === duty.eurlex_url).length, `${duty.article} links to EUR-Lex`);
+  }
+  // The control says what it does, because UI Kit has no aria-expanded.
+  assert.equal(view.root.findAll((n) => n.type === 'Icon' && n.props.label === 'Hide details:').length, duties.length);
+  // The API cuts a long list, and the panel says so instead of passing 12 duties off as 20.
+  assert.match(text(), new RegExp(`${count - duties.length} more duties not listed here\\. The plan lists all ${count}\\.`));
+});
+
+test('a duty that rests on two articles links to both', async () => {
+  const { duties } = recorded('gpai-provider');
+  let view;
+  await act(async () => { view = TestRenderer.create(React.createElement(DutyList, { duties, role: 'provider' })); });
+  const links = view.root.findAll((n) => n.type === 'Link').map((n) => [textOf(n.children), n.props.href]);
+  assert.match(links.find(([name]) => name === 'Article 53(1)')[1], /^https:\/\/eur-lex\.europa\.eu\/.+art_53/);
+  assert.match(links.find(([name]) => name === 'Article 111(3)')[1], /^https:\/\/eur-lex\.europa\.eu\/.+art_111/);
+});
+
+test('a question is one heading and equal choices, and a long one keeps every word', async () => {
+  for (const { question: asked } of [question, recorded('cv-sorter-no-ai')]) {
+    let view;
+    await act(async () => { view = TestRenderer.create(React.createElement(QuestionCard, { question: asked })); });
+    const text = textOf(view.toJSON());
+    for (const word of asked.question.split(/\s+/)) assert.ok(text.includes(word), word);
+    const headings = view.root.findAll((n) => n.type === 'Heading');
+    assert.equal(headings.length, 1);
+    assert.match(textOf(headings[0].children), /\?$/);
+    const choices = view.root.findAll((n) => n.type === 'Pressable');
+    assert.equal(choices.length, asked.options.length);
+    assert.equal(new Set(choices.map((n) => JSON.stringify(n.props.xcss))).size, 1, 'no choice looks like the right one');
+    assert.equal(view.root.findAll((n) => n.type === 'Button').length, 0);
+  }
+});

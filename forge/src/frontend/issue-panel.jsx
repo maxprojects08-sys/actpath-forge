@@ -6,12 +6,11 @@ import { invoke } from '@forge/bridge';
 import { GuidedTour } from './components/GuidedTour.jsx';
 import { DateWhatIf } from './components/DateWhatIf.jsx';
 import { IncidentClock } from './components/IncidentClock.jsx';
-import { SavedLine } from './components/SavedLine.jsx';
 import { IssueFeatures } from './features/IssueFeatures.jsx';
-import { ClassificationView, CompliancePlan, DecisionLog, GraphContext, ReviewBox, SaveResult, StaleNotice, isProhibited, useClassification } from './components/index.js';
+import { ClassificationView, CompliancePlan, DecisionLog, GraphContext, ReviewBox, SaveResult, StaleNotice, isProhibited, useClassification, useSavedAnswers, useShownView } from './components/index.js';
 
 export function IssuePanel() {
-  const state = useClassification('classifyIssue');
+  const state = useShownView(useClassification('classifyIssue'));
   const [saved, setSaved] = useState(/** @type {any} */ (null));
   const [freshness, setFreshness] = useState(/** @type {any} */ (null));
   const [review, setReview] = useState(/** @type {string | null} */ (null));
@@ -36,6 +35,10 @@ export function IssuePanel() {
     }
     return reply;
   }, []);
+
+  // An edited text makes the saved result history: its verdict is not shown and its answers are not used again.
+  const current = freshness?.stale ? null : saved;
+  const answering = useSavedAnswers(state, current);
 
   const graphSnapshot = state.response?.graph?.snapshot;
   const checked = JSON.stringify([state.answers, graphSnapshot]);
@@ -66,20 +69,19 @@ export function IssuePanel() {
   );
   const waiting = review === 'needed' || review === 'stale';
   const tabs = [
-    { id: 'review', label: 'Review', count: saved && waiting ? 1 : 0, lazy: true, content: saved ? (
+    { id: 'review', label: 'Review', count: saved && waiting ? 1 : 0, waiting: true, lazy: true, content: saved ? (
       <Stack space="space.300">
         <ReviewBox invoke={reviewInvoke} refreshKey={JSON.stringify(saved)} />
         {saved.riskLabel ? <Box><DecisionLog /></Box> : null}
         <IncidentClock saved={saved} />
       </Stack>
     ) : <Text color="color.text.subtle">Save the result to this work item first. Then a second person can review it, and every decision is kept in a log anyone can verify.</Text> },
-    { id: 'linked', label: 'Linked work', lazy: true, content: graph(true) },
+    { id: 'linked', label: 'Linked work', count: Number(state.response?.graph?.used) || 0, lazy: true, content: graph(true) },
   ];
   return (
     <Stack space="space.200">
       {/* Jira already titles the panel "EU AI Act check", so no heading of our own. */}
       <GuidedTour />
-      {result ? null : <SavedLine saved={saved} thing="work item" />}
       <StaleNotice freshness={freshness} saved={saved} target="issue" />
       {!state.loading && state.response?.textTruncated ? (
         <SectionMessage appearance="warning" title="Part of the description was left out">
@@ -87,9 +89,9 @@ export function IssuePanel() {
         </SectionMessage>
       ) : null}
       <ClassificationView
-        state={state}
+        state={answering ? { ...state, view: { kind: 'loading' } } : state}
         kind="issue"
-        saved={freshness?.stale ? null : saved}
+        saved={current}
         review={review}
         extraActions={actions}
         features={(shown) => (

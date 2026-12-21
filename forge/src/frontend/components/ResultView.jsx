@@ -1,15 +1,16 @@
 import React, { useState } from 'react';
-import { Box, Button, Inline, Stack, Text } from '@forge/react';
+import { Box, Button, Inline, Spinner, Stack, Text } from '@forge/react';
 import { VerdictHeader } from './VerdictHeader.jsx';
 import { PanelTabs } from './PanelTabs.jsx';
 import { DutyList } from './DutyList.jsx';
 import { WhyTab } from './WhyTab.jsx';
 import { UnderstoodList } from './UnderstoodList.jsx';
 import { QuestionCard } from './QuestionCard.jsx';
+import { SavedLine } from './SavedLine.jsx';
 import { ProvenanceFooter } from './ProvenanceFooter.jsx';
 import { Fold } from './Toggle.jsx';
 import { EmptyPageState, ErrorState, LanguageUnsureState, LoadingState, NoVerdictState, NotAiState, Notices } from './States.jsx';
-import { answeredSummary, GRAPH_CONTEXT_HEADING, isProhibited } from './model.js';
+import { answeredSummary, GRAPH_CONTEXT_HEADING, isProhibited, savedResult } from './model.js';
 
 /** The answers the user gave, with a way to undo them. */
 /** @param {{ answers: any, onStartOver?: () => any, isBusy?: boolean }} props */
@@ -21,6 +22,25 @@ function AnsweredBar({ answers, onStartOver, isBusy }) {
       <Text as="span" size="small" color="color.text.subtle">{`You told us: ${lines.join(' · ')}`}</Text>
       <Button appearance="subtle" spacing="compact" isDisabled={isBusy} onClick={onStartOver}>Change answers</Button>
     </Inline>
+  );
+}
+
+/**
+ * The saved verdict, shown at once: while the text as it is now is being read, or when that fails (`children`). Only
+ * the record is shown, with the date it was saved.
+ * @param {{ saved: any, review?: string | null, thing: string, children?: any }} props
+ */
+function SavedVerdict({ saved, review, thing, children }) {
+  return (
+    <Stack space="space.300">
+      <VerdictHeader result={savedResult(saved)} saved={saved} review={review} thing={thing} today={new Date().toISOString().slice(0, 10)} />
+      {children ?? (
+        <Inline space="space.100" alignBlock="center" testId="actpath-loading">
+          <Spinner size="small" label="Checking" />
+          <Text as="span" color="color.text.subtle">{`Checking the ${thing} as it is now. This can take a few seconds.`}</Text>
+        </Inline>
+      )}
+    </Stack>
   );
 }
 
@@ -43,7 +63,7 @@ function dutyWords(result, kind) {
  * @param {{ result: any, answers?: any, evidence?: any, history?: any[], graph?: any, description?: string, saved?: any, review?: string | null,
  *   kind?: 'page' | 'issue', onStartOver?: () => any, onRecheck?: () => any, extraActions?: any,
  *   features?: (shown: { result: any, evidence: any }) => any, todo?: any,
- *   tabs?: { id: string, label: string, content: any, count?: number, lazy?: boolean }[], tab?: number, onTab?: (index: number) => void, isBusy?: boolean }} props
+ *   tabs?: { id: string, label: string, content: any, count?: number, waiting?: boolean, lazy?: boolean }[], tab?: number, onTab?: (index: number) => void, isBusy?: boolean }} props
  */
 export function ClassifiedResult({ result, answers, evidence, history, graph, description, saved, review, kind = 'page', onStartOver, onRecheck, extraActions, features, todo, tabs = [], tab, onTab, isBusy }) {
   const thing = kind === 'issue' ? 'work item' : 'page';
@@ -59,13 +79,13 @@ export function ClassifiedResult({ result, answers, evidence, history, graph, de
   ];
   return (
     <Stack space="space.300">
-      <VerdictHeader result={result} saved={saved} review={review} thing={thing}>
+      <VerdictHeader result={result} evidence={evidence} saved={saved} review={review} thing={thing}>
         <AnsweredBar answers={answers} onStartOver={onStartOver} isBusy={isBusy} />
       </VerdictHeader>
       {features?.({ result, evidence })}
       <Inline space="space.100" rowSpace="space.100" alignBlock="center" shouldWrap testId="actpath-actions">
         {extraActions}
-        {onRecheck ? <Button appearance="subtle" iconBefore="refresh" isDisabled={isBusy} onClick={onRecheck}>Check again</Button> : null}
+        {onRecheck ? <Button appearance="subtle" iconBefore="refresh" isDisabled={isBusy} onClick={onRecheck}>{isBusy ? 'Checking again…' : 'Check again'}</Button> : null}
       </Inline>
       <PanelTabs tabs={all} selected={tab} onSelect={onTab} />
       <ProvenanceFooter provenance={result.provenance} disclaimer={result.disclaimer} webAppUrl={result.web_app_url} />
@@ -89,6 +109,7 @@ export function ClassificationView({ state, kind = 'page', extraActions, feature
   const evidence = split >= 0
     ? { text: description.slice(0, split), linkedText: description.slice(split + delimiter.length), hasLinkedWork }
     : { text: hasLinkedWork ? undefined : description, hasLinkedWork };
+  const thing = kind === 'issue' ? 'work item' : 'page';
   const [showLowAnyway, setShowLowAnyway] = useState(false);
   // The open tab, so that "Check again" comes back to it.
   const [tab, setTab] = useState(0);
@@ -105,20 +126,25 @@ export function ClassificationView({ state, kind = 'page', extraActions, feature
 
   const body = renderView();
   const notices = view.notices?.length ? <Notices notices={view.notices} /> : null;
-  return notices ? <Stack space="space.200">{notices}{body}</Stack> : body;
+  // These show the saved result themselves; next to anything else (a question, an empty text) one line says it.
+  const line = ['idle', 'loading', 'result', 'error', 'permission'].includes(view.kind) || !saved?.riskLabel ? null : <SavedLine saved={saved} thing={thing} />;
+  return notices || line ? <Stack space="space.200">{line}{notices}{body}</Stack> : body;
 
   function renderView() {
   switch (view.kind) {
     case 'idle':
     case 'loading':
-      return <LoadingState detail={loadingDetail ?? `Reading this ${kind === 'issue' ? 'work item' : 'page'} and checking it against the legal graph. The first check can take a few seconds.`} />;
+      if (saved?.riskLabel) return <SavedVerdict saved={saved} review={review} thing={thing} />;
+      return <LoadingState detail={loadingDetail ?? `Reading this ${thing} and checking it against the legal graph. The first check can take a few seconds.`} />;
     case 'empty':
       return <EmptyPageState kind={kind} onRetry={retry} />;
     case 'not-ai':
       return <NotAiState kind={kind} message={view.message} onCheckAnyway={checkAnyway} />;
     case 'error':
-    case 'permission':
-      return <ErrorState title={view.title} message={view.message} retryable={view.retryable} onRetry={retry} kind={view.kind} />;
+    case 'permission': {
+      const problem = <ErrorState title={view.title} message={view.message} retryable={view.retryable} onRetry={retry} kind={view.kind} />;
+      return saved?.riskLabel ? <SavedVerdict saved={saved} review={review} thing={thing}>{problem}</SavedVerdict> : problem;
+    }
     case 'question':
       return (
         <Stack space="space.250">

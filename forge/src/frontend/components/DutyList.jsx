@@ -18,7 +18,7 @@ const headInForce = xcss({ backgroundColor: 'color.background.warning', paddingI
 const row = xcss({ borderTopWidth: 'border.width', borderTopStyle: 'solid', borderTopColor: 'color.border', paddingInline: 'space.050', paddingBlock: 'space.050' });
 const opener = xcss({ width: '100%', padding: 'space.050', borderRadius: 'radius.small', backgroundColor: 'color.background.neutral.subtle', ':hover': { backgroundColor: 'color.background.neutral.subtle.hovered' } });
 const wide = xcss({ width: '100%' });
-const article = xcss({ minWidth: '96px', textAlign: 'end', paddingBlock: 'space.050', paddingInlineEnd: 'space.100' });
+const article = xcss({ minWidth: '96px', textAlign: 'end', paddingBlock: 'space.075', paddingInlineEnd: 'space.100' });
 const details = xcss({ paddingInlineStart: 'space.300', paddingInlineEnd: 'space.100', paddingBlockEnd: 'space.100' });
 const more = xcss({ borderTopWidth: 'border.width', borderTopStyle: 'solid', borderTopColor: 'color.border', paddingInline: 'space.200', paddingBlock: 'space.050' });
 
@@ -39,8 +39,9 @@ export function DutyItem({ duty, isOpen = false }) {
       <Inline space="space.050" alignBlock="start">
         <Box xcss={wide}>
           <Pressable xcss={opener} onClick={() => setOpen(!open)}>
-            <Inline space="space.100" alignBlock="center">
-              <Icon glyph={open ? 'chevron-down' : 'chevron-right'} size="small" label={open ? 'Hide details:' : 'Show details:'} color="color.icon.subtle" />
+            <Inline space="space.100" alignBlock="start">
+              {/* In a box, so that it stays on the first line of a title that wraps. */}
+              <Box><Icon glyph={open ? 'chevron-down' : 'chevron-right'} size="small" label={open ? 'Hide details:' : 'Show details:'} color="color.icon.subtle" /></Box>
               <Text as="span" weight="medium">{duty.title}</Text>
             </Inline>
           </Pressable>
