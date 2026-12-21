@@ -197,7 +197,7 @@ def read_saved_audit(path: Path) -> dict[str, Any]:
             "ORDER BY query_order, started_at"
         ).fetchall()
     profile_values = json.loads(row["profile_json"])
-    for key in ("annex_iii_areas", "annex_iii_points", "possible_prohibited_practices", "exception_task_codes"):
+    for key in ("annex_iii_areas", "annex_iii_points", "possible_prohibited_practices", "exception_task_codes", "article_50_facts"):
         profile_values[key] = tuple(profile_values.get(key, ()))
     query_runs = [
         {

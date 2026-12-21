@@ -35,7 +35,7 @@ ANSWERABLE_FACTS = (
     "annex_i_product", "annex_i_non_safety_only_use", "annex_i_failure_endangers_safety",
     "annex_i_conformity_assessment_only_non_safety_risks", "possible_prohibited_practices",
     "direct_human_interaction", "generates_synthetic_content", "emotion_recognition", "biometric_categorisation",
-    "public_interest_text", "uses_gpai_model", "provides_gpai_model", "uses_third_party_gpai_model",
+    "public_interest_text", "article_50_facts", "uses_gpai_model", "provides_gpai_model", "uses_third_party_gpai_model",
     "gpai_systemic_risk", "exception_no_significant_risk", "exception_no_material_influence", "exception_task_codes",
     "profiles_natural_persons", "deployer_is_public_body", "deployer_is_employer", "used_at_workplace",
     "deployer_provides_public_services", "affected_person_explanation_trigger", "human_final_decision",
@@ -448,7 +448,7 @@ def build_profile(request: ForgeClassifyRequest, facts: dict[str, Any],
         values["affected_person_explanation_trigger"] = True
     # Same rule as the intake (actpath/extraction.py): a narrow Article 6(3) task with a person making the final
     # decision meets both exception conditions, unless the caller answered them separately.
-    if values.get("exception_task_codes") and values.get("human_final_decision") is True:
+    if "narrow_procedural" in (values.get("exception_task_codes") or ()) and values.get("human_final_decision") is True:
         for key in ("exception_no_significant_risk", "exception_no_material_influence"):
             if key not in answers:
                 values[key] = True
@@ -468,6 +468,9 @@ def build_profile(request: ForgeClassifyRequest, facts: dict[str, Any],
         "role_unclear": payload.role is None,
         "annex_iii_points": payload.annex_iii_points,
         "exception_task_codes": payload.exception_task_codes,
+        "exception_no_significant_risk": payload.exception_no_significant_risk,
+        "exception_no_material_influence": payload.exception_no_material_influence,
+        "profiles_natural_persons": payload.profiles_natural_persons,
         "human_final_decision": payload.human_final_decision,
         "human_decision_unclear": bool(payload.exception_task_codes and payload.human_final_decision is None),
         "area_unclear": payload.area_unclear,

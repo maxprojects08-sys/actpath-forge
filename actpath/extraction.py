@@ -8,8 +8,9 @@ import re
 from contextvars import ContextVar
 from typing import Any
 
+from actpath.article50 import affirmed as article50_affirmed, article50_facts
 from actpath.typos import repair_typos
-from actpath.use_rules import rule_points
+from actpath.use_rules import affirmative_uses, rule_points
 
 # Repaired spelling -> the word as typed, for the description being read (so reasons still quote the person's words).
 _TYPED_AS: ContextVar[dict[str, str]] = ContextVar("_TYPED_AS", default={})
@@ -40,7 +41,13 @@ POINT_KEYWORDS = {
     "7(c)": ("asylum application", "visa application assessment", "residence permit", "applications for refugee status", "permission to remain", "refugee application", "decide if a person can stay"),
     "7(d)": ("border biometric identification", "identify migrants biometrically", "biometric data to establish the identity of people arriving", "border fingerprint identification"),
     "8(a)": ("judicial research", "legal research for a court", "assist a judge", "helps judges research case law"),
-    "8(b)": ("referendum", "voting behaviour", "electoral microtargeting", "microtargeting voters", "influence election choices", "target voters", "sway their ballot choices", "tailor political messages to individual voters", "political campaign messages", "campaign persuades voters", "tailored messages to voters", "change voters' choices", "change each voter's choice", "personalised messages to voters", "personalized messages to voters"),
+    "8(b)": ("influence a referendum", "voting behaviour", "electoral microtargeting", "microtargeting voters", "influence election choices", "target voters", "sway their ballot choices", "tailor political messages to individual voters", "political campaign messages", "campaign persuades voters", "tailored messages to voters", "change voters' choices", "change each voter's choice", "personalised messages to voters", "personalized messages to voters"),
+}
+
+# Require the beginning of a word so that "determination" cannot match "termination".
+POINT_PATTERNS = {
+    code: re.compile(r"\b(?:" + "|".join(map(re.escape, terms)) + ")")
+    for code, terms in POINT_KEYWORDS.items()
 }
 
 
@@ -74,7 +81,7 @@ PROHIBITION_KEYWORDS = {
 }
 
 
-_NEGATION = r"(?:no|not|never|without|nobody|nothing|doesn't|does not|don't|do not|isn't|is not|won't|cannot|can't)"
+_NEGATION = r"(?:no|not|never|without|nobody|nothing|doesn't|does not|don't|do not|isn't|is not|won't|cannot|can't|neither|nor)"
 
 
 def _stems(text: str, stems: tuple[str, ...]) -> bool:
@@ -580,10 +587,11 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     def stems(terms: tuple[str, ...]) -> bool:
         return _stems(text, terms)
 
-    points = [point for point, terms in POINT_KEYWORDS.items() if contains(terms)]
+    uses = affirmative_uses(text)
+    points = [point for point, pattern in POINT_PATTERNS.items() if pattern.search(uses)]
     point_set = set(points)
     # Whole words: "hr" must not match "through" or "three".
-    employment = stems(WORKPLACE_STEMS) or _words(text, ("hr",))
+    employment = _affirmed(uses, WORKPLACE_STEMS) or _words(uses, ("hr",))
     recruiting = contains(("cv", "cvs", "resume", "resumes", "résumé", "résumés", "applicant", "applicants", "candidate", "candidates", "job seeker", "job seekers"))
     job_context = contains(("job", "cv", "cvs", "resume", "résumé", "hire", "hiring", "recruit", "vacanc", "interview", "employer"))
     other_applicant_context = contains(("credit", "loan", "lender", "mortgage", "insurance", "insurer", "admission", "admit", "universit", "visa", "asylum", "benefit",
@@ -595,19 +603,19 @@ def suggest_from_description(description: str) -> dict[str, Any]:
         point_set.discard("4(a)")
     if contains(("consumer loan", "approve loans", "approve a loan", "loan application", "loan applications", "credit applicants", "credit data", "credit scoring", "credit history", "lenders")) and contains(("person", "people", "applicant", "customer", "borrower", "consumer", "individual")):
         point_set.add("5(b)")
-    if contains(("admission", "admit")) and contains(("student", "students", "pupil", "pupils", "school", "universit", "college", "programme", "course")):
+    if _affirmed(uses, ("admission", "admit")) and contains(("student", "students", "pupil", "pupils", "school", "universit", "college", "programme", "course")):
         point_set.add("3(a)")
     # Ranking job applicants in HR is recruitment (4(a)); 4(b) needs people already at work (staff, tasks, promotion, dismissal).
     about_workers = contains(("employee", "worker", "staff", "workforce", "promot", "dismiss", "fire ", "fired", "firing", "terminat", "lay off", "layoff",
                               "monitor", "shift", "assign tasks", "allocate tasks", "performance"))
-    if employment and contains(("rate", "rates", "score", "scores", "rank", "ranking", "monitor", "dismiss", "fire", "terminate", "lay off", "layoff", "promotion", "promote", "assign tasks", "allocate tasks", "assign shifts")) and (
+    if employment and _affirmed(uses, ("rate", "rates", "score", "scores", "rank", "ranking", "monitor", "dismiss", "fire", "terminate", "lay off", "layoff", "promotion", "promote", "assign tasks", "allocate tasks", "assign shifts")) and (
             about_workers or not recruiting):
         point_set.add("4(b)")
     if contains(("mortgage", "home loan", "home-loan")) and contains(("approve", "reject", "decide", "decision", "qualif", "eligibility", "underwriting", "repayment score", "gets a mortgage")):
         point_set.add("5(b)")
     if contains(("patient", "patients")) and (contains(("emergency", "emergency room", "emergency department", "triage", "medical urgency")) or _words(text, ("er",))) and contains(("sort", "priorit", "seen first", "queue", "triage", "decide", "order")):
         point_set.add("5(d)")
-    if contains(("emergency call", "emergency calls", "ambulance", "first responder")) and contains(("dispatch", "priorit", "first", "urgent", "respond")):
+    if _affirmed(uses, ("emergency call", "emergency calls", "ambulance", "first responder")) and contains(("dispatch", "priorit", "first", "urgent", "respond")):
         point_set.add("5(d)")
     if contains(("face", "faces", "facial", "biometric")) and contains(("recogn", "match", "identify", "watchlist")) and contains(("store", "shop", "retail", "mall", "supermarket", "shoplift", "theft", "suspect")):
         point_set.add("1(a)")
@@ -615,13 +623,13 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     emotion_signal = stems(EMOTION_STEMS) and (stems(BIOMETRIC_CHANNEL_STEMS) or _affirmed(text, INFERENCE_STEMS))
     # The customer exclusion covers emotion read from customers; it does not apply when the text says whose emotions are read and they are workers.
     worker_emotion = bool(re.search(WORKER_EMOTION_RE, text))
-    emotion_at_work = emotion_signal and (employment or worker_emotion) and (worker_emotion or not contains(("customer", "customers", "caller", "callers", "patient", "patients", "medical reason", "safety reason")))
+    emotion_at_work = emotion_signal and (_affirmed(text, WORKPLACE_STEMS + ("hr",)) or worker_emotion) and (worker_emotion or not contains(("customer", "customers", "caller", "callers", "patient", "patients", "medical reason", "safety reason")))
     if emotion_at_work:
         point_set.add("1(c)")
     # Article 5(1)(f) does not prohibit emotion recognition put in place for medical or safety reasons; it stays Annex III 1(c).
     medical_or_safety = bool(MEDICAL_OR_SAFETY_PURPOSE.search(text))
     workplace_emotion = emotion_at_work and not medical_or_safety
-    education_signal = stems(EDUCATION_STEMS)
+    education_signal = _affirmed(text, EDUCATION_STEMS)
     if emotion_signal and education_signal:
         point_set.add("1(c)")
     if contains(("benefit", "benefits", "welfare", "social assistance", "public aid", "public support")) and contains(("eligib", "qualif", "grant", "receive", "revoke", "suspend", "reclaim", "entitlement")):
@@ -634,14 +642,29 @@ def suggest_from_description(description: str) -> dict[str, Any]:
         point_set.add("7(a)")
         if not stems(("police", "law enforcement", "criminal", "suspect", "detective")):
             point_set.discard("6(b)")
-    individual_crime_risk = contains(("person", "people", "individual", "named person", "suspect", "offender")) and contains(("offend", "reoffend", "re-offend", "criminal", "crime")) and contains(("risk", "chance", "probability", "predict", "assess"))
+    # Annex III 6(d) concerns the risk of offending or re-offending, distinct from victim risk and investigative profiling.
+    offence_indicators = ("reoffend", "re-offend", "offending again", "risk of offending", "likelihood of offending", "committing an offence",
+                          "committing a crime", "commit a crime", "commit an offence", "commit a future offence", "commit another offence")
+    offending_assessment = any(
+        _affirmed(clause, offence_indicators)
+        and not re.search(rf"\b{_NEGATION}\b\W+(?:predict\w*|assess\w*|calculat\w*|estimat\w*)\b", clause)
+        for clause in re.split(r"[.;!?]", text)
+    )
+    individual_crime_risk = (contains(("person", "people", "individual", "named person", "suspect", "offender"))
+                             and contains(("risk", "chance", "probability", "predict", "assess")) and offending_assessment)
     if individual_crime_risk:
         point_set.add("6(d)")
     # Everyday-English use rules (actpath/use_rules.py): the uses people describe without the legal words.
-    rule_hits = rule_points(text)
+    rule_hits = rule_points(uses)
     point_set.update(rule_hits)
-    if "3(a)" in rule_hits and not job_context:
+    if {"3(a)", "3(c)"}.intersection(rule_hits) and not job_context:
         point_set.discard("4(a)")
+    # Reclaiming public assistance (5(a)) is not lending (5(b)).
+    if "5(a)" in point_set and "repay" in uses and not _stems(uses, ("loan", "borrow", "credit", "lend", "mortgage")):
+        point_set.discard("5(b)")
+    # A migration polygraph (7(a)) alone does not establish application review (7(c)).
+    if "7(a)" in point_set and not _stems(uses, ("application", "appeal", "eligib", "evidence", "claim")):
+        point_set.discard("7(c)")
     # Annex III 5(c) covers life and health insurance only.
     if "5(c)" not in rule_hits and re.search(r"\b(car|motor|vehicle|home|house|travel|pet|phone|contents|liability)[- ]insurance\b", text) and not re.search(r"\b(life|health|medical)\b", text):
         point_set.discard("5(c)")
@@ -650,11 +673,17 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     if contains(("neighbourhood", "neighborhood", "hotspot", "hot spot", "patrol district", "crime map", "crime heatmap", "crime heat map")) and contains(("crime", "patrol")):
         point_set.discard("6(a)")
         point_set.discard("6(d)")
-    if contains(("voter", "voters", "election", "electoral", "political campaign")) and contains(("tailor", "personal", "persuad", "target", "change", "influence", "choice", "message")):
+    # "Microtargeting" (also misspelt, "mcirotargeting") is targeting inside a compound word.
+    compound_targeting = any(
+        not re.search(rf"\b{_NEGATION}\b(?:\W+\w+){{0,2}}\W*$", uses[max(0, m.start() - 40):m.start()])
+        for m in re.finditer(r"\b\w+target", uses)
+    )
+    if _stems(uses, ("voter", "election", "electoral", "referendum", "political campaign")) and (
+            compound_targeting or _affirmed(uses, ("tailor", "personal", "persuad", "target", "change", "influenc", "choice", "message"))):
         point_set.add("8(b)")
-    if contains(("insurance", "insurer", "life cover")) and contains(("premium", "pricing", "risk", "underwriting")) and contains(("person", "individual", "customer", "applicant", "life", "health")):
+    if contains(("insurance", "insurer", "life cover")) and contains(("premium", "pricing", "risk", "underwriting")) and _affirmed(uses, ("person", "individual", "customer", "applicant", "life", "health")):
         point_set.add("5(c)")
-    if contains(("judge", "judicial", "court")) and contains(("case law", "precedent", "ruling", "legal facts", "apply law")):
+    if contains(("judge", "judicial", "court")) and _affirmed(uses, ("case law", "precedent", "ruling", "legal facts", "apply law")):
         point_set.add("8(a)")
     # German, French, Spanish and Catalan descriptions: the most common Annex III uses in those words.
     point_set.update(code for code, pattern in FOREIGN_POINT_RES.items() if re.search(pattern, text))
@@ -694,7 +723,7 @@ def suggest_from_description(description: str) -> dict[str, Any]:
         and contains(("predict", "forecast", "risk", "likely", "guess"))
         and contains(("personality", "profiling", "profile", "traits"))
         # Solely on profiling or personality: said outright, or no objective fact (a record, evidence) is named next to it.
-        and (contains(("only", "solely", "purely", "just"))
+        and (_affirmed(text, ("only", "solely", "purely", "just"))
              or not stems(("record", "evidence", "conviction", "convicted", "history", "previous offen", "past offen", "arrest", "behaviour", "behavior", "facts"))),
         "real_time_remote_biometric": contains_word(face_terms + ("biometric",))
         and contains(("live", "real time", "real-time", "realtime", "the moment", "instantly", "as they pass", "as they walk"))
@@ -776,13 +805,31 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     ai_writing = contains(("written by ai", "written entirely by ai", "written by an ai", "generated by ai", "ai-generated", "ai generated", "ai-written", "ai writes", "ai writing")) or bool(
         re.search(AI_WRITTEN_RE, text) or re.search(AI_WRITES_RE, text)
     )
-    # Article 50(4): text that a person reviews and takes editorial responsibility for is outside the disclosure duty.
-    editorial_review = _affirmed(text, ("editor", "editorial review", "reviewed by", "signs off", "sign off", "fact-check", "proofread")) and not re.search(
-        rf"\b{_NEGATION}\b(?:\W+\w+){{0,2}}\W+(editor|editorial|review|reviews|check|checks|checking)\b", text)
-    # A deepfake: real people shown saying or doing what they never did. The intake's own "public_deepfake" option maps this to
-    # public_interest_text, so the Article 50(4) deployer disclosure is reached for deepfakes too.
-    deepfake = stems(("deepfake", "deep fake", "deep-fake", "face swap", "faceswap", "swap faces", "never said", "never did", "impersonat")) or bool(
-        re.search(CLONE_LIKENESS_RE, text) or re.search(PUT_FACE_ON_RE, text) or re.search(SYNTHETIC_PEOPLE_RE, text))
+    # Article 50(4) requires both review/control and an editorially responsible person for the text exemption.
+    editorial_review = article50_affirmed(
+        text, r"\b(?:human review|editorial (?:review|control)|reviewed by|fact-check\w*|proofread\w*|"
+        r"(?:checks?|reviews?) (?:the |their |every |each )?(?:draft|text|content|article|story))\b",
+    )
+    editorial_responsibility = article50_affirmed(
+        text, r"\b(?:holds?|retains?|takes?|accepts?|assumes?) (?:and accepts? )?editorial responsibility\b",
+    ) and not re.search(r"\bno (?:natural or legal )?person\b.{0,30}\beditorial responsibility\b", text)
+    # Keep newsroom context as a weak signal for unreviewed output. An explicit
+    # public-interest purpose still requires both review and responsibility.
+    public_interest = contains(("public interest", "public-interest", "public news", "inform the public"))
+    inferred_news_publication = news_context and ai_writing and not editorial_review
+    explicit_publication = article50_affirmed(text, r"\bpublish\w*\b(?:\W+\w+){0,7}\W+the public\b")
+    private_text = bool(re.search(r"\b(?:never published|unpublished|not published|not intended to inform the public|only for internal use)\b", text))
+    # Article 3(60) and Article 50(4): fabricated likeness must appear authentic and be image, audio or video.
+    deceptive_likeness = bool(
+        re.search(r"\b(?:existing|real|specific|named) (?:person|speaker|actor)\b", text)
+        and article50_affirmed(text, r"\b(?:wrongly (?:think|believe)|falsely appear\w* authentic|mistaken for (?:an )?authentic)\b")
+        and re.search(r"\b(?:videos?|audio|images?|photorealistic depiction|recordings?|footage)\b", text)
+    )
+    deepfake = _affirmed(text, ("deepfake", "deep fake", "deep-fake", "face swap", "faceswap", "swap faces", "never said", "never did", "impersonat")) or bool(
+        re.search(CLONE_LIKENESS_RE, text) or re.search(PUT_FACE_ON_RE, text) or re.search(SYNTHETIC_PEOPLE_RE, text) or deceptive_likeness)
+    transparency_facts = article50_facts(text, deepfake=deepfake)
+    if private_text and not explicit_publication and not deepfake:
+        transparency_facts.append("nonpublic_text")
     multimodal = sum(_words(text, (word,)) for word in ("text", "images", "image", "code", "audio", "video", "speech")) >= 2
     general_model_named = contains(("large language model", "foundation model", "language model", "llm", "general-purpose model", "general purpose model",
                                     "general-purpose ai model", "general purpose ai model", "gpai model", "multimodal model", "gpt-style model", "frontier model", "gpt-like", "llm-like", "chatgpt-like")) or bool(
@@ -829,18 +876,35 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     scheduling_only = stems(("books interview", "book interview", "booking interview", "schedules interview", "schedule interview", "scheduling interview",
                              "interview slot", "free slots", "scheduling assistant", "calendar")) and bool(re.search(
         r"\b(?:does not|doesn't|do not|don't|never|without)\s+(?:look at|read|rate|rank|score|assess|evaluate|judge|screen)\b", text))
-    narrow_procedural = scheduling_only or contains(("only checks whether", "only checks if", "checks whether the application file is complete", "checks application files for completeness", "checks that a form is complete", "only verifies that a file is complete"))
+    narrow_procedural = scheduling_only or _affirmed(text, ("only checks whether", "only checks if", "checks whether the application file is complete", "checks application files for completeness", "checks that a form is complete", "only verifies that a file is complete", "narrow procedural task", "narrow procedural part"))
+    preparatory_task = _affirmed(text, ("preparatory task", "described as preparatory"))
+    exception_codes = [
+        code for code, stated in (("narrow_procedural", narrow_procedural), ("preparatory", preparatory_task)) if stated
+    ]
+    # Article 6(3) does not follow from a preparatory label or the presence of a human reviewer alone.
+    clauses = re.split(r"[,.;!?]", text)
+    no_significant_risk = any(
+        _affirmed(clause, ("poses no significant risk", "does not pose a significant risk", "does not pose significant risk"))
+        for clause in clauses
+    )
+    no_material_influence = any(
+        _affirmed(clause, ("cannot materially influence", "never materially influence", "does not materially influence", "no material influence"))
+        for clause in clauses
+    )
+    profiling_terms = ("profiles natural persons", "profiles people", "profiles applicants", "profiling people", "profiles each applicant", "profiles every applicant", "profiles each person", "profiles each candidate")
     facts: dict[str, Any] = {
         "annex_iii_points": points,
         "role": role,
         "role_unclear": role is None,
         "human_final_decision": human_final_decision,
-        "exception_task_codes": ["narrow_procedural"] if narrow_procedural else [],
-        "exception_no_significant_risk": narrow_procedural and human_final_decision is True,
-        "exception_no_material_influence": narrow_procedural and human_final_decision is True,
-        "profiles_natural_persons": contains(("profiles natural persons", "profiles people", "profiles applicants", "profiling people")),
+        "exception_task_codes": exception_codes,
+        "exception_no_significant_risk": bool(exception_codes) and (no_significant_risk or narrow_procedural and human_final_decision is True),
+        "exception_no_material_influence": bool(exception_codes) and (no_material_influence or narrow_procedural and human_final_decision is True),
+        "profiles_natural_persons": _affirmed(text, profiling_terms),
         "deployer_is_public_body": False,
-        "annex_i_product": contains(("safety component", "medical device", "toy safety", "vehicle type approval", "ce-marked", "ce marked", "ce marking", "notified body", "safety function"))
+        # A safety component for Annex III 2 infrastructure does not imply a regulated Annex I product.
+        "annex_i_product": _affirmed(text, ("medical device", "toy safety", "vehicle type approval", "ce-marked", "ce marked", "ce marking", "notified body"))
+        or ("2" not in points and _affirmed(text, ("safety component", "safety function")))
         or (contains(("x-ray", "x-rays", "mri", "ct scan", "radiolog", "medical imaging")) and contains(("software", "device", "tool", "system")))
         or (contains(("machinery", "industrial robot", "robot arm", "robots")) and contains(("safety", "stops the", "stop the")))
         or medical_device or machine_safety or vehicle_safety
@@ -855,8 +919,14 @@ def suggest_from_description(description: str) -> dict[str, Any]:
         or deepfake
         or bool(re.search(GENERATE_MEDIA_RE, text)),
         "emotion_recognition": contains(("emotion recognition", "emotion detection", "detect students' emotions", "detects students' emotions", "student mood", "students' mood", "webcam mood scores", "pupil mood", "webcam detects emotions", "camera estimates feelings", "facial movements to infer feelings", "infers whether pupils feel", "estimates children's feelings")) or (emotion_signal and education_signal) or workplace_emotion,
-        "biometric_categorisation": contains(("biometric categorisation", "biometric categorization")),
-        "public_interest_text": ((contains(("public interest", "public news", "inform the public")) or (news_context and ai_writing)) and not editorial_review) or deepfake,
+        "biometric_categorisation": _affirmed(text, ("biometric categorisation", "biometric categorization")) or (
+            _affirmed(text, ("biometric",)) and _affirmed(text, ("categoris", "categoriz", "classif", "group"))
+            and stems(("age band", "age group", "age bracket", "personal attribute", "physical characteristic"))
+        ),
+        "public_interest_text": deepfake or (
+            (public_interest or inferred_news_publication)
+            and (not private_text or explicit_publication) and not (editorial_review and editorial_responsibility)
+        ),
         "uses_gpai_model": contains(("gpt", "llama", "foundation model", "general-purpose model", "general purpose model", "general purpose ai model", "chatgpt", "copilot", "midjourney"))
         or _words(text, ("claude", "gemini", "mistral")),
         "provides_gpai_model": contains(("we provide a general-purpose model", "we provide a general-purpose ai model", "we provide a gpai model", "our model is a general-purpose model", "we develop and sell a general purpose foundation model", "we develop a foundation model")),
@@ -876,6 +946,8 @@ def suggest_from_description(description: str) -> dict[str, Any]:
         "uses_third_party_gpai_model": 0.9 if facts["uses_third_party_gpai_model"] else 0.0,
         "human_final_decision": 0.9 if human_final_decision is not None else 0.0,
     }
+    if transparency_facts:
+        facts["article_50_facts"] = transparency_facts
     if emotion_signal and education_signal and not medical_or_safety:
         if "emotion_workplace_or_school" not in facts["possible_prohibited_practices"]:
             facts["possible_prohibited_practices"].append("emotion_workplace_or_school")
@@ -947,7 +1019,7 @@ def suggest_from_description(description: str) -> dict[str, Any]:
         "public_interest_text": (deepfake_patterns if deepfake else []) + _sub(("public interest", "public news", "inform the public")) + ai_writing_patterns,
         "deployer_is_public_body": _sub(("town hall", "municipality", "municipal", "council", "public authority", "benefits office", "social services department",
                                          "government", "ministry", "police") + PUBLIC_BODY_TERMS),
-        "profiles_natural_persons": _sub(("profiles natural persons", "profiles people", "profiles applicants", "profiling people")),
+        "profiles_natural_persons": _sub(profiling_terms),
         "human_final_decision": _sub(("no human makes the final decision", "no human decision", "without human review", "fully automated decision",
                                       "human makes the final decision", "hr makes the final decision", "hr staff make the final decision",
                                       "a person makes the final decision", "human decision")),
