@@ -1,6 +1,8 @@
-// Preview screens of a judge's first ten minutes: "Start here" in the register and the guided tour in the panel.
+// Preview screens of a judge's first ten minutes: "Start here" in the register, the guided tour in the panel and the
+// settings page.
 // states.js says how the browser runner reaches each one.
 import React, { useEffect } from 'react';
+import { SettingsView } from '../src/frontend/settings.jsx';
 import { GuidedTour } from '../src/frontend/components/GuidedTour.jsx';
 import { SampleData } from '../src/frontend/components/SampleData.jsx';
 import { SAMPLE_GUIDE } from '../src/frontend/components/sampleGuide.js';
@@ -9,12 +11,13 @@ const keys = Object.fromEntries(['epic', 'story', 'task', 'workplaceEmotion', 'l
 const tour = (role, fields = {}) => (
   <GuidedTour invoke={async () => ({ ok: true, dismissed: false, registerUrl: '#register', sample: { role, projectKey: 'AI', keys }, ...fields })} />
 );
-/** Presses the buttons with these labels, one after the other, to reach a state that takes more than one click. */
+/** Presses the buttons with these labels (or the switches with these #ids), one after the other, to reach a state that takes more than one click. */
 function Press({ labels, children }) {
   useEffect(() => {
     let left = [...labels];
     const timer = setInterval(() => {
-      const button = [...document.querySelectorAll('button')].find((node) => node.textContent.trim() === left[0] && !node.disabled);
+      const button = left[0].startsWith('#') ? document.querySelector(left[0])
+        : [...document.querySelectorAll('button')].find((node) => node.textContent.trim() === left[0] && !node.disabled);
       if (button) { button.click(); left = left.slice(1); }
       if (!left.length) clearInterval(timer);
     }, 20);
@@ -80,4 +83,35 @@ export const sampleScreens = {
       })}
     </Press>
   ),
+};
+
+// The words of src/setupCheck.js, for a site that is ready and for a fresh one with a single account.
+const passed = [
+  { id: 'backend', status: 'ok', title: 'ActPath service', message: 'The service answered in 184 ms.', href: '#runbook', link: 'If the service is down' },
+  { id: 'classification', status: 'ok', title: 'AI Act check', message: 'A test description got a verdict. Nothing was saved. Legal information, not legal advice.', href: '#readme', link: 'How ActPath works' },
+  { id: 'graph', status: 'info', title: 'Teamwork Graph', message: 'Optional: published results can also appear in Atlassian search and Rovo. An org admin connects ActPath findings in Atlassian Administration.', href: '#admin', link: 'Open Atlassian Administration' },
+  { id: 'jira', status: 'ok', title: 'Jira', message: 'ActPath can read a recent work item you can see.', href: '#issues', link: 'Open Jira search' },
+  { id: 'confluence', status: 'ok', title: 'Confluence', message: 'ActPath can read a page you can see.', href: '#wiki', link: 'Open Confluence' },
+  { id: 'review', status: 'info', title: 'Review gate', message: 'Independent review is on: the person who reported the work item or saved the result cannot review it. On a site with one account, turn off Independent reviewer below.', href: '#gate', link: 'How the review gate works' },
+  { id: 'rovo', status: 'info', title: 'Rovo agent', message: 'This app includes the ActPath EU AI Act agent. Find it in Ask Rovo under Agents.', href: '#agent', link: 'What the agent can do' },
+];
+const problems = {
+  jira: { status: 'warning', message: 'There is no work item you can see yet. Open the AI Act register and choose Create sample work items.', href: '#register', link: 'Open the AI Act register' },
+  review: { status: 'warning', message: 'You reported the latest work item, so you cannot review its result yourself. Ask a second person, or turn off Independent reviewer below if this is a site with one account.' },
+};
+const ready = async () => ({ ok: true, rows: passed, fixCount: 0, registerUrl: '#register' });
+const settings = (props = {}) => (
+  <SettingsView settings={{ gateEnabled: true, requireIndependentReviewer: true, requireCompliancePlan: true }}
+    onSave={async (next) => ({ ok: true, settings: next })} checkSetup={ready} {...props} />
+);
+
+export const settingsScreens = {
+  settings: settings(),
+  'settings-defaults': settings({ configured: false, checkSetup: never }),
+  'settings-unsaved': <Press labels={['#actpath-independent']}>{settings()}</Press>,
+  'settings-saved': <Press labels={['#actpath-independent', 'Save settings']}>{settings()}</Press>,
+  'settings-save-failed': <Press labels={['#actpath-gate', 'Save settings']}>{settings({ onSave: async () => ({ ok: false, code: 'site_error', retryable: true }) })}</Press>,
+  'setup-check': settings({ checkSetup: async () => ({ ok: true, rows: passed.map((row) => ({ ...row, ...problems[row.id] })), fixCount: 2 }) }),
+  'setup-check-all': settings(),
+  'setup-check-failed': settings({ checkSetup: async () => { throw new Error('No answer in time'); } }),
 };

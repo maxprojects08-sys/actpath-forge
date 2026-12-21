@@ -1,54 +1,52 @@
 import React from 'react';
-import { Heading, Inline, Label, SectionMessage, Select, Stack, Text, Toggle, User } from '@forge/react';
+import { DynamicTable, Inline, Lozenge, SectionMessage, Stack, Text, Toggle, User } from '@forge/react';
 import { gatePolicyFor, normaliseGatePolicy, POLICY_LEVELS } from '../../gatePolicy.js';
-import { formatDate } from './model.js';
+import { formatDate, riskStyle } from './model.js';
 
-const LABELS = {
-  PROHIBITED: 'Prohibited',
-  'HIGH-RISK': 'High-risk',
-  TRANSPARENCY: 'Transparency',
-  MINIMAL: 'Minimal',
-};
-const OPTIONS = [{ label: '1 reviewer', value: '1' }, { label: '2 reviewers', value: '2' }];
+const HEAD = { cells: [
+  { key: 'level', content: 'Risk level', width: 28 },
+  { key: 'review', content: 'Human review', width: 24 },
+  { key: 'second', content: 'Second reviewer', width: 24 },
+  { key: 'plan', content: 'Compliance plan', width: 24 },
+] };
 
-/** @param {{settings: any, onChange: (policy: any) => void}} props */
-export function GatePolicyFields({ settings, onChange }) {
+/**
+ * What the gate asks for at each risk level, as one table of switches: a row per level, a column per requirement.
+ * @param {{settings: any, isDisabled?: boolean, onChange: (policy: any) => void}} props
+ */
+export function GatePolicyFields({ settings, isDisabled = false, onChange }) {
   const policy = normaliseGatePolicy(settings.policy, settings);
   const update = (level, values) => onChange({ ...policy, [level]: { ...policy[level], ...values } });
+  const rows = POLICY_LEVELS.map((level) => {
+    const rule = policy[level];
+    const { appearance, short } = riskStyle(level);
+    const id = `gate-policy-${level.toLowerCase()}`;
+    return { key: level, cells: [
+      { key: `${level}-name`, content: <Inline><Lozenge appearance={appearance}>{short}</Lozenge></Inline> },
+      { key: `${level}-review`, content: (
+        <Toggle id={`${id}-review`} label={`Require human review for ${short}`} isChecked={rule.review} isDisabled={isDisabled}
+          onChange={() => update(level, rule.review ? { review: false, reviewers: 1 } : { review: true })} />
+      ) },
+      { key: `${level}-second`, content: (
+        <Toggle id={`${id}-second`} label={`Require a second reviewer for ${short}`} isChecked={rule.review && rule.reviewers === 2} isDisabled={isDisabled || !rule.review}
+          onChange={() => update(level, { reviewers: rule.reviewers === 2 ? 1 : 2 })} />
+      ) },
+      { key: `${level}-plan`, content: (
+        <Toggle id={`${id}-plan`} label={`Require a compliance plan for ${short}`} isChecked={rule.plan} isDisabled={isDisabled}
+          onChange={() => update(level, { plan: !rule.plan })} />
+      ) },
+    ] };
+  });
   return (
-    <Stack space="space.200">
-      <Heading as="h2" size="small">Requirements by risk level</Heading>
-      {POLICY_LEVELS.map((level) => {
-        const label = LABELS[level];
-        const id = `gate-policy-${level.toLowerCase()}`;
-        const rule = policy[level];
-        return (
-          <Stack key={level} space="space.075">
-            <Heading as="h3" size="small">{label}</Heading>
-            <Inline space="space.100" alignBlock="center">
-              <Toggle id={`${id}-review`} label={`Require human review for ${label}`} isChecked={rule.review}
-                onChange={() => update(level, { review: !rule.review })} />
-              <Text>Require human review</Text>
-            </Inline>
-            {rule.review ? (
-              <Stack space="space.050">
-                <Label labelFor={`${id}-count`}>{`Reviewers for ${label}`}</Label>
-                <Select inputId={`${id}-count`} options={OPTIONS} value={OPTIONS[rule.reviewers - 1]}
-                  onChange={(option) => update(level, { reviewers: option?.value === '2' ? 2 : 1 })} />
-              </Stack>
-            ) : null}
-            <Inline space="space.100" alignBlock="center">
-              <Toggle id={`${id}-plan`} label={`Require a compliance plan for ${label}`} isChecked={rule.plan}
-                onChange={() => update(level, { plan: !rule.plan })} />
-              <Text>Require the compliance plan before Done</Text>
-            </Inline>
-          </Stack>
-        );
-      })}
-      <Text>Two-reviewer policies require two independent people. For plan duties due by the as-of date plus 90 days, close the duty or add the actpath-waived label and a comment starting with “Waiver reason:”.</Text>
+    <Stack space="space.100">
+      <DynamicTable head={HEAD} rows={rows} label="What the gate asks for at each risk level" />
+      <Text size="small" color="color.text.subtle">Second reviewer: both people must be independent, also when Independent reviewer is off.</Text>
+      <Text size="small" color="color.text.subtle">Compliance plan: the work item needs its plan of sub-tasks, and every duty that is overdue or due in the next 90 days must be closed. To waive one, give it the label actpath-waived and a comment that starts with “Waiver reason:”.</Text>
     </Stack>
   );
 }
+
+const LABELS = { PROHIBITED: 'Prohibited', 'HIGH-RISK': 'High-risk', TRANSPARENCY: 'Transparency', MINIMAL: 'Minimal' };
 
 /** @param {{settings: any}} props */
 export function GatePolicySummary({ settings }) {

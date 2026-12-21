@@ -14,8 +14,6 @@ export const interactiveStates = {
   fria: { action: 'Create FRIA draft', ready: 'FRIA draft created' },
   'decision-log-verified': { action: 'Verify decision log', ready: 'Decision log verified' },
   'decision-log-broken': { action: 'Verify decision log', ready: 'The decision log has been altered' },
-  settings: { ready: 'Save settings' },
-  'setup-check': { action: 'Check my setup', ready: '1 thing to fix' },
   'incident-clock': { action: 'Report a serious incident', ready: 'Practice run, the duty applies from 2 Dec 2027.' },
   'jira-coverage': { action: 'Find unchecked work items', ready: 'About 12 more matches in Jira' },
   // Guided tour: one state per step, then the tour closed and a sample the tour does not stop at.
@@ -25,6 +23,15 @@ export const interactiveStates = {
   'guided-tour-5': { ready: 'See every system in one place' },
   'guided-tour-closed': { ready: 'Show the guided tour' },
   'guided-tour-other': { ready: 'Sample work item' },
+  // Settings: the setup check runs by itself, and Save waits for a change.
+  settings: { ready: 'Ready' },
+  'settings-defaults': { ready: 'Checking your setup…' },
+  'settings-unsaved': { ready: 'Unsaved changes' },
+  'settings-saved': { ready: 'Saved. The settings are active now.' },
+  'settings-save-failed': { ready: 'The settings were not saved' },
+  'setup-check': { ready: '2 things to fix' },
+  'setup-check-all': { action: 'Show all checks', ready: 'Hide the details' },
+  'setup-check-failed': { ready: 'The setup check did not finish' },
   // "Start here" in the register.
   'register-start': { ready: 'Start here: see ActPath on sample work items' },
   'register-start-loading': { ready: 'Start here: see ActPath on sample work items' },

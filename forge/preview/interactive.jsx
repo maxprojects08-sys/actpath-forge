@@ -7,13 +7,12 @@ import { CompliancePlan } from '../src/frontend/components/CompliancePlan.jsx';
 import { DossierButton } from '../src/frontend/components/DossierButton.jsx';
 import { FriaButton } from '../src/frontend/components/FriaButton.jsx';
 import { DecisionLog } from '../src/frontend/components/DecisionLog.jsx';
-import { SettingsView } from '../src/frontend/settings.jsx';
 import { GraphContext } from '../src/frontend/components/GraphContext.jsx';
 import { JiraCoverage } from '../src/frontend/components/JiraCoverage.jsx';
 import { VerdictTrace } from '../src/frontend/components/VerdictTrace.jsx';
 import { GRAPH_CONTEXT_HEADING } from '../src/frontend/components/model.js';
 import { featureScreens } from './features.jsx';
-import { sampleScreens, tourScreens } from './first-run.jsx';
+import { sampleScreens, settingsScreens, tourScreens } from './first-run.jsx';
 import highRisk from '../test/fixtures/classified-high-risk.json';
 import roleCheck from '../test/fixtures/needs-input-role.json';
 
@@ -24,13 +23,6 @@ const review = (status, fields = {}) => (
   <ReviewBox invoke={ok({ status, gated: true, ...fields })} />
 );
 const incidentSaved = { riskLabel: 'HIGH-RISK', role: 'provider' };
-const readiness = {
-  fixCount: 1,
-  rows: [
-    { id: 'classification', status: 'ok', title: 'Sample classification', message: 'The engine returned a verdict for the sample. Legal information, not legal advice.', href: '#sample' },
-    { id: 'graph', status: 'warning', title: 'Teamwork Graph', message: 'An org admin connects ActPath findings in Atlassian Administration.', href: 'https://admin.atlassian.com/' },
-  ],
-};
 function GraphPartialPreview() {
   const [complete, setComplete] = useState(false);
   return <GraphContext canPublish={false} inCheck initial={{
@@ -58,6 +50,7 @@ const screens = {
   ),
   ...tourScreens,
   ...sampleScreens,
+  ...settingsScreens,
   'graph-partial': <GraphPartialPreview />,
   stale: review({ state: 'stale', reason: 'The work item changed after the review.' }),
   reviewed: review({ state: 'reviewed' }, { review: { reviewer: 'demo', reviewedAt: '2026-12-14', independent: true } }),
@@ -67,8 +60,6 @@ const screens = {
   fria: <FriaButton saved={{ riskLabel: 'HIGH-RISK', role: 'deployer', annexIiiPoints: '5(b)', friaEligible: true }} invoke={ok({ created: true, url: '#fria', title: 'AI Act FRIA: Credit assessment' })} />,
   'decision-log-verified': <DecisionLog invoke={ok({ status: 'intact', findings: ['The saved result matches the decision log.'] })} />,
   'decision-log-broken': <DecisionLog invoke={ok({ status: 'broken', findings: ['An entry differs from its stored hash.'] })} />,
-  settings: <SettingsView settings={{ gateEnabled: true, requireIndependentReviewer: true, requireCompliancePlan: true }} onSave={ok({})} />,
-  'setup-check': <SettingsView settings={{ gateEnabled: true, requireIndependentReviewer: true, requireCompliancePlan: true }} onSave={ok({})} checkSetup={ok(readiness)} />,
   'incident-clock': <IncidentClock saved={incidentSaved} invoke={ok({ today: '2026-12-16', appliesFrom: '2027-12-02', reports: [
     { key: 'PLAT-33550', dueDate: '2026-12-25', practice: true, done: false },
     { key: 'PLAT-33551', dueDate: '2026-12-15', practice: true, done: false },
@@ -82,7 +73,7 @@ const screens = {
 
 createRoot(mount).render(
   <Stack space="space.200">
-    <Heading as="h1" size="medium">{state === 'settings' ? 'ActPath settings' : 'EU AI Act check'}</Heading>
+    <Heading as="h1" size="medium">{/^(settings|setup)/.test(state) ? 'ActPath settings' : /^register/.test(state) ? 'AI Act register' : 'EU AI Act check'}</Heading>
     {screens[state]}
   </Stack>,
 );

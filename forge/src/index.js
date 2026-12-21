@@ -323,7 +323,7 @@ uiResolver.define('getSettings', async ({ context }) => {
 });
 
 uiResolver.define('setupCheck', async ({ context }) => ({
-  ok: true, ...await setupCheck({ accountId: context?.accountId }),
+  ok: true, ...await setupCheck({ accountId: context?.accountId, registerUrl: registerLinks(context?.localId).jira }),
 }));
 
 uiResolver.define('saveSettings', async ({ payload, context }) => {
