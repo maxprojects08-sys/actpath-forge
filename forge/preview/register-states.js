@@ -7,6 +7,8 @@ const JQL = 'aiActRisk IS NOT EMPTY ORDER BY aiActNextDeadline ASC, updated DESC
 const CQL = 'type = page AND label IN ("aiact-prohibited", "aiact-high-risk", "aiact-transparency", "aiact-minimal") ORDER BY lastmodified DESC';
 const HIGH = [{ date: '2025-02-02', count: 1 }, { date: '2027-12-02', count: 8 }];
 const CHAT = [{ date: '2025-02-02', count: 1 }, { date: '2026-08-02', count: 2 }];
+const MODEL = [{ date: '2025-02-02', count: 1 }, { date: '2025-08-02', count: 6 }];
+const PRODUCT = [{ date: '2025-02-02', count: 1 }, { date: '2028-08-02', count: 12 }];
 
 const issues = [
   { key: 'HR-12', summary: 'Rank incoming CVs for recruiters', status: 'In Progress', riskLabel: 'HIGH-RISK', role: 'deployer', nextDeadline: '2027-12-02', classifiedOn: '2026-12-14', dutyDates: HIGH, review: { state: 'unreviewed' } },
@@ -28,7 +30,7 @@ const register = (jira, confluence, more = {}) => ({
   ...more,
 });
 
-// Many systems: most risk levels, long names, an edited text, a date that has passed, results from before the timeline.
+// Many systems: most risk levels, long names, an edited text, a date that has passed, results from before the timeline, every kind of date.
 const LEVELS = ['HIGH-RISK', 'TRANSPARENCY', 'MINIMAL', 'HIGH-RISK', 'NOT HIGH-RISK', 'MINIMAL', 'GPAI', 'MINIMAL'];
 const NAMES = [
   'Rank incoming applications for warehouse shifts and flag the ones a recruiter should read first, with a short reason for every score that the candidate can ask for',
@@ -40,8 +42,8 @@ const many = (count, make) => Array.from({ length: count }, (_, n) => {
   const high = riskLabel === 'HIGH-RISK';
   return {
     riskLabel, plainLabel: n === 4 ? 'Potentially prohibited practice' : null, role: ['deployer', 'provider', null][n % 3],
-    nextDeadline: n === 3 ? '2026-12-02' : high ? '2027-12-02' : null, classifiedOn: `2026-12-${String(1 + (n % 20)).padStart(2, '0')}`,
-    dutyDates: n % 5 === 0 ? undefined : high ? HIGH : riskLabel === 'TRANSPARENCY' ? CHAT : [{ date: '2025-02-02', count: 1 }],
+    nextDeadline: n === 3 ? '2026-12-02' : n === 8 ? '2028-08-02' : high ? '2027-12-02' : null, classifiedOn: `2026-12-${String(1 + (n % 20)).padStart(2, '0')}`,
+    dutyDates: n % 5 === 0 ? undefined : n === 8 ? PRODUCT : high ? HIGH : riskLabel === 'TRANSPARENCY' ? CHAT : riskLabel === 'GPAI' ? MODEL : [{ date: '2025-02-02', count: 1 }],
     stale: n % 13 === 6, recheck: n % 13 === 6 ? { status: 'classified', riskLabel, changed: false } : null, ...make(n, NAMES[n % NAMES.length]),
   };
 });

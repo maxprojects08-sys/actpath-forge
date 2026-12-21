@@ -11,18 +11,21 @@ import { Section } from './Section.jsx';
 
 const TALLEST = 96; // px, the bar of the day on which most duties apply
 const frame = xcss({ borderWidth: 'border.width', borderStyle: 'solid', borderColor: 'color.border', borderRadius: 'radius.large', overflow: 'hidden' });
-const column = {
-  width: '176px',
+// Every date gets the same share of the frame, in one row as long as a date still fits on its line.
+const column = (count, isChosen) => xcss({
+  width: `${100 / count}%`,
+  minWidth: '96px',
   flexGrow: 1,
-  textAlign: /** @type {const} */ ('start'),
+  textAlign: 'start',
   paddingBlock: 'space.150',
   paddingInline: 'space.0',
-};
-const quiet = xcss({ ...column, backgroundColor: 'elevation.surface', ':hover': { backgroundColor: 'elevation.surface.hovered' } });
-const chosen = xcss({ ...column, backgroundColor: 'color.background.selected', ':hover': { backgroundColor: 'color.background.selected.hovered' } });
+  backgroundColor: isChosen ? 'color.background.selected' : 'elevation.surface',
+  ':hover': { backgroundColor: isChosen ? 'color.background.selected.hovered' : 'elevation.surface.hovered' },
+});
 // A button centres its content: a full-height box keeps all bars on one ground line.
 const fill = xcss({ height: '100%' });
-const words = xcss({ paddingInline: 'space.150' });
+const wide = xcss({ paddingInline: 'space.150' });
+const narrow = xcss({ paddingInline: 'space.100' });
 const air = (height) => xcss({ height: `${height}px` });
 const bar = (height, isAhead) => xcss({
   height: `${height}px`,
@@ -42,14 +45,15 @@ const startOf = (next) => `${formatDate(next.date)}: ${next.duties === null ? 'd
 
 /**
  * One date: how many duties apply by then, as a bar and in words, and what starts that day.
- * @param {{ step: any, tallest: number, isChosen: boolean, onChoose: () => void }} props
+ * @param {{ step: any, count: number, tallest: number, isChosen: boolean, onChoose: () => void }} props
  */
-function Step({ step, tallest, isChosen, onChoose }) {
+function Step({ step, count, tallest, isChosen, onChoose }) {
   const { applies, starting } = step;
   const law = lawStartsOn(step.date);
+  const words = count > 5 ? narrow : wide;
   const height = tallest ? Math.max(4, Math.round((TALLEST * applies.duties) / tallest)) : 4;
   return (
-    <Pressable xcss={isChosen ? chosen : quiet} onClick={onChoose} testId={`actpath-timeline-${step.date}`}>
+    <Pressable xcss={column(count, isChosen)} onClick={onChoose} testId={`actpath-timeline-${step.date}`}>
       <Box xcss={fill}>
         <Box xcss={air(TALLEST - height)} />
         <Stack space="space.050">
@@ -120,7 +124,7 @@ export function LawTimeline({ rows, today = new Date().toISOString().slice(0, 10
       <Stack space="space.200">
         <Box xcss={frame}>
           <Inline alignBlock="stretch" shouldWrap>
-            {steps.map((step) => <Step key={step.date} step={step} tallest={tallest} isChosen={step === day} onChoose={() => setAsOf(step.date)} />)}
+            {steps.map((step) => <Step key={step.date} step={step} count={steps.length} tallest={tallest} isChosen={step === day} onChoose={() => setAsOf(step.date)} />)}
           </Inline>
         </Box>
         <Section title={day.isToday ? `As of today, ${formatDate(day.date)}` : `As of ${formatDate(day.date)}`} testId="actpath-register-asof">

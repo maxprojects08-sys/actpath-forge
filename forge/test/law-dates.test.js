@@ -25,9 +25,10 @@ test('no date of the law in force is missing', () => {
 });
 
 test('the words name what the legal graph says', () => {
-  assert.equal(lawStartsOn('2027-12-02'), 'High-risk uses (Annex III)');
+  const words = (date) => lawStartsOn(date).replaceAll('\u00a0', ' ');
+  assert.equal(words('2027-12-02'), 'High-risk uses (Annex III)');
   assert.match(dates.find((node) => node.id === 'date_annex_iii').title, /Annex III high-risk obligations/);
-  assert.equal(lawStartsOn('2028-08-02'), 'High-risk products (Annex I)');
+  assert.equal(words('2028-08-02'), 'High-risk products (Annex I)');
   assert.match(dates.find((node) => node.id === 'date_annex_i').title, /Annex I product high-risk rules/);
   assert.equal(lawStartsOn('2026-12-21'), null, 'an ordinary day says nothing');
 });
