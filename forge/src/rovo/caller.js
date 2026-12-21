@@ -15,7 +15,7 @@ export function callerCloudId(payload, context) {
 }
 
 /** Atlassian account ID of the person using the agent or MCP client, or null. */
-export const callerAccountId = (context) => context?.principal?.accountId ?? null;
+export const callerAccountId = (context) => context?.principal?.accountId ?? context?.accountId ?? null;
 
 /**
  * The person has not allowed ActPath to act for them yet. Rovo shows its "Allow access" prompt only when this error

@@ -15,6 +15,7 @@ import { ActPathError, buildRequest, classify } from '../actpath.js';
 import { forRovo } from '../rovo/answer.js';
 import { callerCloudId, needsConsent } from '../rovo/caller.js';
 import { readIssue } from '../jira.js';
+import { refusePlanItem } from '../plan.js';
 import { describeWithContext, gatherWorkItemContext, summariseUsed, workItemAri } from './context.js';
 import { publishFinding, recordConnectionChange, withdrawFinding } from './findings.js';
 import { PERSISTED_QUERIES } from './queries.js';
@@ -79,6 +80,7 @@ const issueKeyFrom = (payload) => payload?.issueKey || payload?.context?.jira?.i
  */
 export async function classifyIssueWithGraph(issueKey, cloudId, inputs = {}, siteUrl) {
   const issue = await readIssue(issueKey);
+  refusePlanItem(issue);
   const { description, graphContext, identity } = await issueTextWithGraph(issue, cloudId, siteUrl);
   const request = buildRequest({ ...inputs, description });
   const result = await classify(request);

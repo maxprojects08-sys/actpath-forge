@@ -216,6 +216,31 @@ test('saveClassificationToIssue returns the label and JQL after saving', async (
   assert.equal(out.searchWithJql, 'aiActRisk = "HIGH-RISK"');
 });
 
+test('an agent save records who asked for it, so that person cannot also be the independent reviewer', async () => {
+  jiraRoutes['PUT /rest/api/3/issue/AI-7/properties/actpath-classification'] = () => reply(200, {});
+  jiraRoutes['PUT /rest/api/3/issue/AI-7'] = () => reply(204);
+  jiraRoutes['POST /rest/api/3/issue/AI-7/comment'] = () => reply(201, { id: '5' });
+  await handlers.saveClassificationToIssue({ issueKey: 'AI-7', savedBy: 'someone-else' }, { principal: { accountId: 'rovo-user' } });
+  const property = () => calls.filter((c) => c.method === 'PUT' && /actpath-classification$/.test(c.path));
+  assert.equal(property().at(-1).body.savedBy, 'rovo-user', 'from the platform, never from the model');
+  const dated = await handlers.saveClassificationToIssue({ issueKey: 'AI-7', asOf: '2030-01-01' });
+  assert.match(dated.error, /what-if date check cannot be saved/);
+  assert.equal(property().length, 1);
+});
+
+test('no agent action treats a sub-task of the compliance plan as an AI system', async () => {
+  jiraRoutes['GET /rest/api/3/issue/AI-8'] = () => reply(200, { key: 'AI-8', id: '10008', fields: { summary: 'Keep logs of the AI system', description: adf('Article 26(6).'), labels: ['actpath-plan'], parent: { key: 'AI-7' }, issuetype: { subtask: true } } });
+  jiraRoutes['GET /rest/api/3/mypermissions'] = () => reply(200, { permissions: { ADMINISTER_PROJECTS: { havePermission: true } } });
+  const issueKey = 'AI-8';
+  for (const [name, payload] of [['classifyJiraIssue', {}], ['classifyJiraIssueWithContext', {}], ['saveClassificationToIssue', {}], ['publishFindingToGraph', {}],
+    ['createCompliancePlan', {}], ['exportObligationsChecklist', {}], ['compareWhatIf', { change: '{"role":"provider"}' }]]) {
+    const out = await handlers[name]({ issueKey, ...payload });
+    assert.equal(out.status, 'error', name);
+    assert.match(out.error, /part of the ActPath compliance plan for AI-7/, name);
+  }
+  assert.equal(calls.filter((c) => c.method !== 'GET').length, 0, 'nothing was classified or written');
+});
+
 test('saveClassificationToIssue asks the open question instead of saving', async () => {
   fetchReply = () => reply(200, { status: 'needs_input', system: {}, question: { id: 'role', question: 'Who built it?', options: [] }, candidate_uses: [], disclaimer: 'd' });
   const out = await handlers.saveClassificationToIssue({ issueKey: 'AI-7' });

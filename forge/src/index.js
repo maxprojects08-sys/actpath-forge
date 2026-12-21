@@ -82,11 +82,16 @@ function screenForPanel(thing, body, text, payload) {
 }
 
 const issueKeyFrom = (payload) => payload?.issueKey || payload?.context?.jira?.issueKey || payload?.context?.jira?.issue?.key;
-/** The person behind a Rovo or MCP action, from Forge's own context argument. Never from the inputs, which a model writes. */
-const actionAccount = (context) => context?.principal?.accountId ?? context?.accountId ?? null;
 const pageIdFrom = (payload) => payload?.pageId || payload?.context?.confluence?.contentId || payload?.context?.confluence?.content?.id;
 
 // ---- Rovo agent and MCP actions --------------------------------------------------------------------------
+
+/** A work item that describes a system. The plan's own sub-tasks ("Keep logs") are refused: they are duties, not systems. */
+async function readSystemIssue(key) {
+  const issue = await readIssue(key);
+  refusePlanItem(issue);
+  return issue;
+}
 
 export async function classifyAiSystem(payload) {
   try {
@@ -99,8 +104,7 @@ export async function classifyJiraIssue(payload) {
   try {
     const key = issueKeyFrom(payload);
     if (!key) throw new ActPathError('Which work item? Give a key such as AI-12, or open the work item first.', 400);
-    const issue = await readIssue(key);
-    refusePlanItem(issue);
+    const issue = await readSystemIssue(key);
     const request = buildRequest({ ...userInputs(payload), description: issue.text });
     return forRovo(await classify(request), { kind: 'jira', issueKey: issue.key, summary: issue.summary }, request);
   } catch (error) { return failure(error); }
@@ -118,15 +122,15 @@ export async function classifyConfluencePage(payload) {
 
 export async function saveClassificationToIssue(payload, context) {
   try {
-    if (payload?.asOf) throw new ActPathError('A what-if date check cannot be saved to the work item.', 400);
     const key = issueKeyFrom(payload);
+    if (payload?.asOf) throw new ActPathError('A what-if date check cannot be saved to the work item.', 400);
     if (!key) throw new ActPathError('Which work item should I save the result on?', 400);
-    const issue = await readIssue(key);
-    refusePlanItem(issue);
+    const issue = await readSystemIssue(key);
     const request = buildRequest({ ...userInputs(payload), description: issue.text });
     const result = await classifyForPlan(classify, request);
     if (result.status !== 'classified') return forRovo(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, request);
-    const saved = await saveResult(issue, result, request, { savedBy: actionAccount(context) });
+    // Who asked the agent to save counts as the saver: the human review must come from someone else.
+    const saved = await saveResult(issue, result, request, { savedBy: callerAccountId(context) });
     const citations = verdictCitations(result);
     return {
       status: 'saved',
@@ -147,7 +151,7 @@ export async function listClassifiedIssues(payload) {
   } catch (error) { return failure(error); }
 }
 
-const runWhatIf = makeCompareWhatIf({ classify, readIssue, readPage: (id) => readRegistrationSafePage(id, readFriaSourcePage) });
+const runWhatIf = makeCompareWhatIf({ classify, readIssue: readSystemIssue, readPage: (id) => readRegistrationSafePage(id, readFriaSourcePage) });
 
 export async function compareWhatIf(payload) {
   try {
@@ -155,7 +159,7 @@ export async function compareWhatIf(payload) {
   } catch (error) { return failure(error); }
 }
 
-const runExportChecklist = makeExportChecklist({ classify, readIssue, readPage: (id) => readRegistrationSafePage(id, readFriaSourcePage) });
+const runExportChecklist = makeExportChecklist({ classify, readIssue: readSystemIssue, readPage: (id) => readRegistrationSafePage(id, readFriaSourcePage) });
 
 export async function exportObligationsChecklist(payload) {
   try {
@@ -168,8 +172,7 @@ export async function createCompliancePlan(payload) {
   try {
     const key = issueKeyFrom(payload);
     if (!key) throw new ActPathError('Which work item should the plan go on? Give a key such as AI-12.', 400);
-    const issue = await readIssue(key);
-    refusePlanItem(issue);
+    const issue = await readSystemIssue(key);
     const request = buildRequest({ ...userInputs(payload), description: issue.text });
     const result = await classifyForPlan(classify, request);
     if (result.status !== 'classified') return forRovo(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, request);
