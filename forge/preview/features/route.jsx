@@ -39,6 +39,8 @@ export const screens = {
   'route-model': map(gpai),
   'route-out-of-scope': map(outside),
   'route-linked-work': map(linkedWork, { evidence: { text: linkedWork.text, linkedText: linkedWork.linkedText, hasLinkedWork: true } }),
+  // Matched by meaning: the engine has no phrase to quote, only its closest example.
+  'route-closest-example': map(cases['closest-example']),
   'route-version': version(webcam, 'speaking-time', 'Show speaking time per team', webcamVersion),
   'route-version-question': version(cvProvider, 'one-format', 'Convert CVs into one common format', cases['exception-question']),
   'route-drawing': map(cv, { animate: true }),

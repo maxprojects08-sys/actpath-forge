@@ -78,6 +78,15 @@ test('your own answers are shown as answers, not as words of the work item', asy
   assert.match(toy.card(), /Words in this work item“a talking toy that listens”Your answerAn outside body assesses the product/);
 });
 
+test('where no phrase can be quoted, the card says so and the work item itself travels', async (t) => {
+  const closest = await show(t, issue('closest-example'));
+  assert.match(closest.whole(), /one question at a time\.This work item/);
+  assert.match(closest.card(), /No single phrase\. By its meaning, the text is closest to this example:flags teenagers as future offenders/);
+  const nothing = await show(t, { ...issue('no-phrase'), kind: 'page' });
+  assert.match(nothing.whole(), /one question at a time\.This page/);
+  assert.match(nothing.card(), /No single phrase to quote\. ActPath read it from the text as a whole\./);
+});
+
 test('words from linked work carry the Teamwork Graph and the kind of work', async (t) => {
   const { text: own, linkedText, result } = read('route-linked-work');
   const { whole, card, root } = await show(t, { result, evidence: { text: own, linkedText, hasLinkedWork: true } });

@@ -11,6 +11,7 @@ export const states = {
   'route-model': { ready: 'Do you provide a general-purpose AI model to others?' },
   'route-out-of-scope': { ready: 'Does the AI Act cover this use, or is it excluded?' },
   'route-linked-work': { ready: 'Teamwork Graph: Comments' },
+  'route-closest-example': { ready: 'No single phrase. By its meaning, the text is closest to this example:' },
   'route-version': { ready: 'Back to the real route' },
   'route-version-question': { ready: 'Does a person make the final decision after reviewing the AI output?' },
   'route-drawing': { ready: 'Is the use on the AI Act’s high-risk list, such as hiring, education or credit?' },

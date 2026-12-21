@@ -97,16 +97,19 @@ const ticket = (colors) => xcss({
   borderStyle: 'solid', borderWidth: 'border.width', borderColor: colors?.border ?? 'color.border', backgroundColor: colors?.soft ?? 'color.background.neutral',
 });
 
-/** The words on their way: above the stop the line has reached, and in the verdict's colour where the law catches them. */
-function Words({ route, ids, lit }) {
-  if (!route.words) return null;
+/**
+ * The words on their way: above the stop the line has reached, and in the verdict's colour where the law catches them.
+ * Where no phrase can be quoted, the work item or the page itself is on its way.
+ */
+function Words({ route, ids, lit, thing }) {
+  const words = route.words ?? `This ${thing}`;
   const goal = route.decidedAt >= 0 ? route.decidedAt : route.stations.length;
   const here = route.stations[Math.min(goal, Math.max(0, lit - 1))]?.id ?? 'end';
   const colors = lit > goal ? route.line?.colors : null;
   // Centred over its stop, unless that would leave the narrow panel (480 px of content) on either side.
   const align = (id, index) => {
     const center = id === 'end' ? 434 : (380 / ids.length) * (index + 0.5);
-    const half = route.words.length * 3.5 + 8;
+    const half = words.length * 3.5 + 8;
     return half > center ? 'start' : half > 480 - center ? 'end' : 'center';
   };
   return (
@@ -115,7 +118,7 @@ function Words({ route, ids, lit }) {
         <Box key={id} xcss={id === 'end' ? endSlot : xcss(column(ids.length))}>
           {id === here ? (
             <Stack alignInline={align(id, index)}>
-              <Box xcss={ticket(colors)}><Text size="small" weight="bold" color={/** @type {any} */ (colors?.text ?? 'color.text')}>{route.words}</Text></Box>
+              <Box xcss={ticket(colors)}><Text size="small" weight="bold" color={/** @type {any} */ (colors?.text ?? 'color.text')}>{words}</Text></Box>
             </Stack>
           ) : null}
         </Box>
@@ -128,14 +131,14 @@ function Words({ route, ids, lit }) {
  * The big line: every station can be pressed, and the pressed one is joined to its card. With `other` (the route of the
  * text as written) a second, smaller line runs above it through the same stations.
  */
-function Line({ route, other, selected, onSelect, lit }) {
+function Line({ route, other, selected, onSelect, lit, thing }) {
   const colors = route.line?.colors;
   const { ids, label } = columnsOf([route, other]);
   // While the line draws itself, a stop gets its tag and its stem when the line reaches it.
   const stemColor = (item) => (item.id === selected && isReached(route, item, lit) ? cardColor(item, colors) : null);
   return (
     <Stack space="space.025">
-      {other ? null : <Words route={route} ids={ids} lit={lit} />}
+      {other ? null : <Words route={route} ids={ids} lit={lit} thing={thing} />}
       <Inline alignBlock="end" grow="fill" shouldWrap>
         {ids.map((id) => {
           const station = route.stations.find((item) => item.id === id);
@@ -206,7 +209,7 @@ export function RouteMap({ kind, result, evidence, answers, version, onClearVers
         </Inline>
       ) : null}
       <Stack space="space.0">
-        <Line route={route} other={written} selected={station.id} onSelect={select} lit={lit} />
+        <Line route={route} other={written} selected={station.id} onSelect={select} lit={lit} thing={thing} />
         {/* The card keeps its room while the line is on its way, so nothing below it jumps. */}
         <Box xcss={isReached(route, station, lit) ? shownCard : comingCard}>
           <RouteCard station={station} color={cardColor(station, route.line?.colors)} thing={version ? 'version' : thing} />

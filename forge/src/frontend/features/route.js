@@ -142,16 +142,21 @@ function reader(result, evidence) {
     }
     return null;
   };
+  // Where the text matched by meaning only, the engine names the closest example of its own (actpath/intake.py).
+  const exampleFor = (facts) => {
+    const item = understood.find((u) => facts.some((fact) => u.fact.toLowerCase() === fact.toLowerCase()) && /^similar to: ./i.test(u.phrase));
+    return item ? item.phrase.replace(/^similar to:\s*/i, '') : null;
+  };
   const wordsFor = (provisions, facts = []) => {
     const trigger = triggers.find((t) => provisions.includes(provisionLabel(t.provision)));
     return trigger ? words(trigger.quote, trigger.phrase, facts[0]) : phraseFor(facts);
   };
   /** One match: a provision, the words that led to it (none when we cannot tell) and the words of the law. */
-  const match = (provision, facts, also = []) => {
+  const match = (provision, facts = [], also = []) => {
     const label = provisionLabel(provision);
     const found = [wordsFor([label], facts), phraseFor(also)].filter(Boolean);
     const same = found.length > 1 && textOf(found[0].parts) === textOf(found[1].parts);
-    return { provision: label ?? provision, words: same ? found.slice(0, 1) : found, law: lawQuote(provision) };
+    return { provision: label ?? provision, words: same ? found.slice(0, 1) : found, example: found.length ? null : exampleFor(facts), law: lawQuote(provision) };
   };
   return { triggers, understood, wordsFor, match, understands: (fact) => understood.some((u) => u.fact.toLowerCase() === fact) };
 }
@@ -311,7 +316,7 @@ export function routeOf(result, { evidence, answers } = {}) {
         if (match.words.length) return match;
         // Synthetic content is quoted under 50(2) for every role; the deployer's duty for the same words is 50(4).
         const words = read.wordsFor(provision === 'Article 50(4)' ? ['Article 50(2)'] : ['Annex III, point 1(c)', 'Annex III, point 1(b)']);
-        return { ...match, words: words && provision !== 'Article 50(1)' ? [words] : [] };
+        return words && provision !== 'Article 50(1)' ? { ...match, words: [words], example: null } : match;
       });
       return { state: decides ? 'decides' : 'also', tag: decides ? 'Decides' : 'Also applies', matches,
         says: decides ? 'The words match a duty to tell people that AI is involved. No earlier station stopped the route, so this decides the verdict.' : 'Yes. This duty comes on top of the verdict: people must be told.' };
@@ -326,7 +331,7 @@ export function routeOf(result, { evidence, answers } = {}) {
   }
 
   function model(decides) {
-    const matches = [read.match('Article 53', providesModel ? ['provides gpai model'] : ['uses gpai model'])];
+    const matches = [read.match('Article 53', providesModel ? ['provides gpai model', 'uses gpai model'] : ['uses gpai model'])];
     if (providesModel) {
       return { state: decides ? 'decides' : 'also', tag: decides ? 'Decides' : 'Also applies', matches,
         says: `You provide a general-purpose AI model yourself, so the duties for models may apply.${decides ? ' That decides the verdict.' : ''}` };
