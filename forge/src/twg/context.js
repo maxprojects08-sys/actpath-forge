@@ -221,9 +221,10 @@ const compareItems = (a, b) => {
  * `status: 'empty'` is also what a missing or ungranted scope looks like, so the panel says "nothing found or not
  * shared with ActPath" rather than "nothing exists".
  */
-export async function gatherWorkItemContext({ request, ari, queryKeys = {}, skipRefs = [], deadlineMs = CONTEXT_DEADLINE_MS, timeoutMs = QUERY_TIMEOUT_MS, now = Date.now }) {
+export async function gatherWorkItemContext({ request, ari, queryKeys = {}, skipRefs = [], firstRefs = [], deadlineMs = CONTEXT_DEADLINE_MS, timeoutMs = QUERY_TIMEOUT_MS, now = Date.now }) {
   if (typeof request !== 'function') throw new TeamworkGraphError('No Teamwork Graph request function was given.');
   const skip = new Set(skipRefs.filter(Boolean));
+  const first = new Set(firstRefs.filter(Boolean));
   const end = now() + deadlineMs;
   const query = async (source) => {
     try {
@@ -238,8 +239,10 @@ export async function gatherWorkItemContext({ request, ari, queryKeys = {}, skip
     try {
       const { data, errors } = await query(source);
       if (data[source.field] == null) throw new TeamworkGraphError(`Teamwork Graph did not return ${source.label}.`);
-      // GraphQL edge order is not a classification input; sort before applying the per-source text cap.
-      const items = source.read(data).filter((item) => item.text && !skip.has(item.ref)).sort(compareItems);
+      // GraphQL edge order is not a classification input; sort before applying the per-source text cap. The parent
+      // goes first: it usually says what the system is for, and six linked chores must not push it past the cap.
+      const items = source.read(data).filter((item) => item.text && !skip.has(item.ref))
+        .sort((a, b) => first.has(b.ref) - first.has(a.ref) || compareItems(a, b));
       const status = errors.length ? 'partial' : items.length ? 'ok' : 'empty';
       return { id: source.id, label: source.label, status, items, ...(errors.length ? { error: errors.map((e) => e.message).join('; ') } : {}) };
     } catch (error) {
@@ -278,9 +281,15 @@ export function describeWithContext(baseText, context, { maxChars = MAX_CONTEXT_
   return { description: base ? `${base}\n\n${block}` : block, used };
 }
 
-/** One-line human summary, e.g. "Used 3 comments, 1 related work item and 1 linked Confluence page from Teamwork Graph." */
-export function summariseUsed(used) {
-  if (!used?.length) return 'No extra context was found in Teamwork Graph for this work item.';
+/**
+ * One-line human summary, e.g. "Used 3 comments, 1 related work item and 1 linked Confluence page from Teamwork Graph."
+ * With the sources, a failed read is said too: "nothing found" and "could not be read" are different answers.
+ */
+export function summariseUsed(used, sources = []) {
+  const failed = sources.filter((source) => source.status === 'error').map((source) => source.label.toLowerCase());
+  if (failed.length && failed.length === sources.length) return 'Teamwork Graph could not be read, so only the work item itself was screened.';
+  const missing = failed.length ? ` Could not be read: ${failed.join(', ')}.` : '';
+  if (!used?.length) return `No extra context was found in Teamwork Graph for this work item.${missing}`;
   const nouns = {
     relatedWorkItems: ['related work item', 'related work items'],
     comments: ['comment', 'comments'],
@@ -293,5 +302,5 @@ export function summariseUsed(used) {
     return `${u.count} ${u.count === 1 ? one : many}`;
   });
   const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0];
-  return `Used ${list} from Teamwork Graph.`;
+  return `Used ${list} from Teamwork Graph.${missing}`;
 }

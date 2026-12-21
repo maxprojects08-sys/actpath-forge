@@ -101,11 +101,11 @@ export async function issueTextWithGraph(issue, cloudId, siteUrl, { panelOnly = 
     // a separate, authoritative check of the issue's URL and security level.
     if (!panelOnly || !/^\d+$/.test(issue.id)) identity = await issueIdentity(issue.key, siteUrl);
     const ari = workItemAri(cloudId, identity ? identity.id : issue.id);
-    const context = await gatherWorkItemContext({ request: twgRequest, ari, queryKeys: queryKeys(), skipRefs: [issue.key] });
+    const context = await gatherWorkItemContext({ request: twgRequest, ari, queryKeys: queryKeys(), skipRefs: [issue.key], firstRefs: [issue.parentKey] });
     const enriched = describeWithContext(issue.text, context);
     description = enriched.description;
     graphContext = {
-      summary: summariseUsed(enriched.used),
+      summary: summariseUsed(enriched.used, context.sources),
       used: enriched.used,
       sources: context.sources.map(({ id, label, status, error }) => ({ id, label, status, error })),
     };
@@ -178,7 +178,7 @@ export async function panelGraphContext({ context, issueKey }) {
     const ari = workItemAri(context?.cloudId, identity.id);
     const graphContext = await gatherWorkItemContext({ request: twgRequest, ari, queryKeys: queryKeys(), skipRefs: [identity.key] });
     const { used } = describeWithContext('', graphContext);
-    return { status: 'ok', summary: summariseUsed(used), used, sources: graphContext.sources.map(({ id, label, status }) => ({ id, label, status })) };
+    return { status: 'ok', summary: summariseUsed(used, graphContext.sources), used, sources: graphContext.sources.map(({ id, label, status }) => ({ id, label, status })) };
   } catch (error) { return failure(error); }
 }
 

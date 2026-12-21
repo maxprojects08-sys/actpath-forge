@@ -192,6 +192,13 @@ test('summariseUsed writes a readable sentence', () => {
   assert.equal(summariseUsed([{ id: 'goals', label: 'Goals', count: 2 }]), 'Used 2 goals from Teamwork Graph.');
 });
 
+test('summariseUsed keeps "nothing found" and "could not be read" apart', () => {
+  const source = (label, status) => ({ id: label.toLowerCase(), label, status });
+  assert.equal(summariseUsed([], [source('Comments', 'empty'), source('Goals', 'empty')]), 'No extra context was found in Teamwork Graph for this work item.');
+  assert.equal(summariseUsed([], [source('Comments', 'error'), source('Goals', 'error')]), 'Teamwork Graph could not be read, so only the work item itself was screened.');
+  assert.equal(summariseUsed([], [source('Comments', 'error'), source('Goals', 'empty')]), 'No extra context was found in Teamwork Graph for this work item. Could not be read: comments.');
+});
+
 test('runQuery gives up after the time limit so graph context never stalls the classification', async () => {
   const never = () => new Promise(() => {});
   await assert.rejects(runQuery(never, 'q', {}, { timeoutMs: 20 }), (e) => e.code === 'TIMEOUT');
@@ -213,6 +220,16 @@ test('one busy source cannot crowd out the others', () => {
   ] };
   const { used } = describeWithContext('Base', ctx);
   assert.deepEqual(used.map((u) => [u.id, u.count]), [['relatedWorkItems', MAX_ITEMS_PER_SOURCE], ['comments', 1]]);
+});
+
+test('the parent goes in first: linked chores with smaller keys cannot push it past the per-source cap', async () => {
+  const chores = Array.from({ length: 8 }, (_, i) => ({ __typename: 'JiraWorkItem', key: `AI-1${i}`, summary: `Rotate credentials ${i}` }));
+  const parent = { __typename: 'JiraWorkItem', key: 'AI-90', summary: 'Hiring assistant epic', description: 'We build an AI that ranks job applicants.' };
+  const request = fakeGraph({ jiraWorkItemHierarchy: edges(...chores, parent), jiraWorkItemComments: edges(), jiraWorkItemGoals: edges(), jiraWorkItemDevelopmentArtifacts: edges() });
+  const { description, used } = describeWithContext('Train the model', await gatherWorkItemContext({ request, ari: ARI, firstRefs: ['AI-90'] }));
+  assert.equal(used[0].refs[0], 'AI-90');
+  assert.equal(used[0].count, 6);
+  assert.match(description, /ranks job applicants/);
 });
 
 test('context never claims text ActPath would cut off', () => {

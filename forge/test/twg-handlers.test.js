@@ -137,7 +137,7 @@ test('fallback: Teamwork Graph answers 401 everywhere, the work item is still cl
   const out = await twg.classifyJiraIssueWithContext(payload);
   assert.equal(out.status, 'needs_input', 'no context, so ActPath asks its question instead of guessing');
   assert.doesNotMatch(state.classifyBodies[0].description, /Context from Teamwork Graph/);
-  assert.match(out.teamworkGraph.summary, /No extra context/);
+  assert.equal(out.teamworkGraph.summary, 'Teamwork Graph could not be read, so only the work item itself was screened.');
   assert.ok(out.teamworkGraph.sources.every((s) => s.status === 'error' && /HTTP 401/.test(s.error)));
 });
 
@@ -159,6 +159,7 @@ test('fallback: one GraphQL error and one thrown error do not stop the other sou
   assert.match(byId.goals.error, /changed in Preview/);
   assert.equal(byId.pullRequests.status, 'error');
   assert.equal(byId.comments.status, 'ok');
+  assert.equal(out.teamworkGraph.summary, 'Used 1 related work item and 1 comment from Teamwork Graph. Could not be read: goals, linked pull requests.');
 });
 
 test('fallback: a hanging Teamwork Graph query is cut off and the classification still answers', { timeout: 15000 }, async () => {
