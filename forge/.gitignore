@@ -1,3 +1,4 @@
-node_modules/
+# No trailing slash: a node_modules symlink (used by git worktrees) must be ignored too, not only a directory.
+node_modules
 .forge/
 preview/out/
