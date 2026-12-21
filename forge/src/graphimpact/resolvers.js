@@ -1,6 +1,7 @@
 // UI resolver of "What the Teamwork Graph changed". Helpers are described in ../features/resolvers.js.
 import { ActPathError } from '../actpath.js';
 import { compareSides, findCauses } from './check.js';
+import { firstDifference, outcomeOf } from './compare.js';
 import { linkedItems } from './items.js';
 import { nodeOf, workItemTypes } from './nodes.js';
 
@@ -30,10 +31,16 @@ export function defineGraphImpactResolvers(resolver, { classify, buildRequest, u
 
       const keys = linked.items.filter(({ source }) => source === 'relatedWorkItems').map(({ ref }) => ref);
       const [causes, types] = await Promise.all([findCauses({ ...linked, ...sides, check }), workItemTypes(keys)]);
-      const about = { issue, types, question: sides.alone.question?.id ?? null };
+      const about = { issue, types, all: sides.all, question: sides.alone.question?.id ?? null };
+      const role = sides.all.system?.role;
       return {
         ...reply,
-        answered: causes.answered ? forScreen(causes.answered) : null,
+        // The work item alone, once its role question is answered as the linked work answers it, with that option's words.
+        answered: causes.answered ? {
+          ...forScreen(causes.answered),
+          same: !firstDifference(outcomeOf(causes.answered), outcomeOf(sides.all)),
+          option: sides.alone.question.options?.find(({ facts }) => facts?.role === role && Object.keys(facts).length === 1)?.label ?? null,
+        } : null,
         story: causes.story,
         items: causes.items.map((item) => nodeOf(item, about)),
         rest: causes.rest,

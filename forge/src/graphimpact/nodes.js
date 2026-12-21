@@ -28,15 +28,18 @@ export async function workItemTypes(keys, { request = asUserJira, timeoutMs = TY
   try { return await Promise.race([read(), late]); } catch { return {}; } finally { clearTimeout(timer); }
 }
 
+// Which provisions a verdict rests on. Words that led to other provisions (a notice duty next to a ban) are left out.
+const BASIS = { PROHIBITED: /^Article 5\(/, 'HIGH-RISK': /^(Annex III|Article 6\()/, TRANSPARENCY: /^Article 50\(/, GPAI: /^Article 53/ };
+
 const web = (url) => (/^https?:\/\//i.test(String(url ?? '')) ? url : null);
 const TITLED = { goals: 'goal', pullRequests: 'pullRequest', linkedConfluencePages: 'page' };
 
 /**
  * One linked item for the screen. `words` keeps what a reader needs to follow the verdict: the provisions the rules
  * found through this item, and who builds the AI when that was the open question.
- * @param {any} item from findCauses @param {{ issue: any, types: any, question?: string | null }} about
+ * @param {any} item from findCauses @param {{ issue: any, types: any, all: any, question?: string | null }} about
  */
-export function nodeOf(item, { issue, types, question = null }) {
+export function nodeOf(item, { issue, types, all, question = null }) {
   const { source, ref, effect = undefined } = item;
   const words = item.words ?? [];
   const [title, ...body] = source === 'comments' ? [null, item.text] : item.text.split(' — ');
@@ -44,7 +47,10 @@ export function nodeOf(item, { issue, types, question = null }) {
   const phrases = words.map(({ phrase }) => phrase);
   const node = {
     id: item.id, title, effect,
-    words: effect ? [...words.filter(({ provision }) => provision), ...words.filter(({ fact }) => question === 'role' && /^You (build|use) /.test(fact ?? ''))] : [],
+    words: effect ? [
+      ...words.filter(({ provision }) => provision && BASIS[all.verdict.label]?.test(provision)),
+      ...words.filter(({ fact }) => question === 'role' && /^You (build|use) /.test(fact ?? '')),
+    ] : [],
     // The title is on screen already, so the quote comes from the description when the words are there too.
     quote: effect ? quoteOf(text, phrases) : null,
     marks: effect && title ? quoteOf(title, phrases, 200) : null,
