@@ -2,9 +2,9 @@
 // a line map. The stations are the questions of the Act; the line changes colour where the law catches the text.
 import React, { useEffect, useState } from 'react';
 import { Box, Button, Heading, Inline, Pressable, Stack, Text, xcss } from '@forge/react';
-import { routeOf } from './route.js';
+import { compareRoutes, ORDER, routeOf, STATIONS } from './route.js';
 import { RouteCard } from './RouteCard.jsx';
-import { CALM, END_WIDTH, EndStop, RouteLine, StopRow } from './RouteLine.jsx';
+import { CALM, END_WIDTH, EndStop, StopRow } from './RouteLine.jsx';
 
 const DRAW_MS = 1500;
 // Results whose line has been drawn once. Weak, so a closed panel leaves nothing behind.
@@ -31,15 +31,14 @@ function useDrawing(result, stops, animate) {
   return done ? Infinity : current.lit;
 }
 
-const stationColumn = xcss({
-  flexGrow: 1, width: '0px', minWidth: '0px', padding: 'space.0', borderRadius: 'radius.medium', backgroundColor: 'color.background.neutral.subtle',
-  ':hover': { backgroundColor: 'color.background.neutral.subtle.hovered' },
-});
-const endColumn = xcss({
-  width: END_WIDTH, minWidth: END_WIDTH, padding: 'space.0', borderRadius: 'radius.medium', backgroundColor: 'color.background.neutral.subtle',
-  ':hover': { backgroundColor: 'color.background.neutral.subtle.hovered' },
-});
-const name = xcss({ paddingInline: 'space.025', paddingTop: 'space.050' });
+// UI Kit's Text is an inline span, so the centring comes from the column.
+const base = /** @type {const} */ ({ padding: 'space.0', borderRadius: 'radius.medium', textAlign: 'center', backgroundColor: 'color.background.neutral.subtle' });
+const hover = /** @type {const} */ ({ ':hover': { backgroundColor: 'color.background.neutral.subtle.hovered' } });
+const wide = /** @type {const} */ ({ flexGrow: 1, width: '0px', minWidth: '0px' });
+const stationColumn = xcss({ ...base, ...wide, ...hover });
+const passedColumn = xcss({ ...base, ...wide });
+const endColumn = xcss({ ...base, ...hover, width: END_WIDTH, minWidth: END_WIDTH });
+const name = xcss({ paddingTop: 'space.050', textAlign: 'center' });
 // Room for the article and a tag of two lines, the same under every stop, so all stops stay on one axis.
 const underHeight = xcss({ width: '0px', height: '60px' });
 const stem = (backgroundColor) => xcss({ flexGrow: 1, width: '2px', marginTop: 'space.050', backgroundColor });
@@ -65,30 +64,57 @@ function Under({ children, stemColor }) {
   );
 }
 
-/** The big line: every station can be pressed, and the pressed one is joined to its card. */
-function Line({ route, selected, onSelect, lit }) {
+/** A station's name on two rows, so neighbours never run into one sentence: "AI / system?", "Must people / be told?". */
+function Name({ children, ...text }) {
+  const words = children.split(' ');
+  const half = Math.ceil(words.length / 2);
+  const rows = [words.slice(0, half), words.slice(half)].filter((row) => row.length);
+  return (
+    <Box xcss={name}>
+      <Stack alignInline="center">
+        {rows.map((row, index) => <Text key={index} size="small" align="center" {...text}>{`${row.join(' ')} `}</Text>)}
+      </Stack>
+    </Box>
+  );
+}
+
+/**
+ * The big line: every station can be pressed, and the pressed one is joined to its card. With `other` (the route of the
+ * text as written) a second, smaller line runs above it through the same stations.
+ */
+function Line({ route, other, selected, onSelect, lit }) {
   const colors = route.line?.colors;
-  const crowded = route.stations.length > 6;
+  const ids = ORDER.filter((id) => [route, other].some((line) => line?.stations.some((station) => station.id === id)));
+  // Below 55 px a column cannot hold the long names, and UI Kit would break them inside a word.
+  const label = (id) => (ids.length > 6 && STATIONS[id].short) || STATIONS[id].name;
   const stemColor = (item) => (item.id === selected ? cardColor(item, colors) : null);
   return (
     <Inline alignBlock="end" grow="fill">
-      {route.stations.map((station, index) => (
-        <Pressable key={station.id} xcss={stationColumn} onClick={() => onSelect(station.id)}>
-          <Box xcss={name}>
-            <Text size="small" align="center" weight={station.id === selected || station.state === 'decides' ? 'bold' : 'medium'}
-              color={station.state === 'skipped' ? 'color.text.subtlest' : 'color.text'}>{(crowded && station.short) || station.name}</Text>
-          </Box>
-          <StopRow route={route} index={index} lit={lit} />
-          <Under stemColor={stemColor(station)}>
-            <Text size="small" align="center" color="color.text.subtle">{station.ref}</Text>
-            {station.tag ? <Text size="small" align="center" weight="medium" color={/** @type {any} */ (tagColor(station, colors))}>{station.tag}</Text> : null}
-          </Under>
-        </Pressable>
-      ))}
+      {ids.map((id) => {
+        const station = route.stations.find((item) => item.id === id);
+        const inside = (
+          <>
+            <Name weight={station && (id === selected || station.state === 'decides') ? 'bold' : 'medium'}
+              color={!station || station.state === 'skipped' ? 'color.text.subtlest' : 'color.text'}>{label(id)}</Name>
+            {other ? <StopRow route={other} id={id} isSmall /> : null}
+            <StopRow route={route} id={id} lit={lit} />
+            <Under stemColor={station ? stemColor(station) : null}>
+              <Text size="small" align="center" color="color.text.subtle">{STATIONS[id].ref}</Text>
+              {station?.tag ? <Text size="small" align="center" weight="medium" color={/** @type {any} */ (tagColor(station, colors))}>{station.tag}</Text> : null}
+            </Under>
+          </>
+        );
+        return station
+          ? <Pressable key={id} xcss={stationColumn} onClick={() => onSelect(id)}>{inside}</Pressable>
+          : <Box key={id} xcss={passedColumn}>{inside}</Box>;
+      })}
       <Pressable xcss={endColumn} onClick={() => onSelect('end')}>
+        {other ? <Text size="small" align="center" color="color.text.subtle">As written</Text> : null}
+        {other ? <EndStop route={other} isSmall /> : null}
         <EndStop route={route} lit={lit} />
         <Under stemColor={stemColor(route.end)}>
-          {route.end.duties ? <Text size="small" align="center" color="color.text.subtle">{route.end.duties}</Text> : null}
+          {other ? <Text size="small" align="center" weight="medium">This version</Text> : null}
+          {route.end.duties.slice(0, other ? 1 : 2).map((row) => <Text key={row} size="small" align="center" color="color.text.subtle">{row}</Text>)}
         </Under>
       </Pressable>
     </Inline>
@@ -116,23 +142,17 @@ export function RouteMap({ kind, result, evidence, answers, version, onClearVers
       <Stack space="space.025">
         <Heading as="h3" size="small">Route through the AI Act</Heading>
         <Text size="small" color="color.text.subtle">
-          {version ? 'The same questions for two designs. See where each line goes.' : `The words of this ${thing}, taken through the Act one question at a time.`}
+          {written ? compareRoutes(written, route) : `The words of this ${thing}, taken through the Act one question at a time.`}
         </Text>
       </Stack>
-      {written ? (
-        <Stack space="space.100">
-          <Stack space="space.025">
-            <Text size="small" color="color.text.subtle">As written</Text>
-            <RouteLine result={result} ids={route.stations.map((item) => item.id)} />
-          </Stack>
-          <Inline spread="space-between" alignBlock="center" space="space.100" shouldWrap>
-            <Text weight="bold">{`This version: ${version.title}`}</Text>
-            <Button spacing="compact" onClick={onClearVersion}>Back to the real route</Button>
-          </Inline>
-        </Stack>
+      {version ? (
+        <Inline spread="space-between" alignBlock="center" space="space.100" shouldWrap>
+          <Text weight="bold">{`This version: ${version.title}`}</Text>
+          <Button spacing="compact" onClick={onClearVersion}>Back to the real route</Button>
+        </Inline>
       ) : null}
       <Stack space="space.0">
-        <Line route={route} selected={station.id} onSelect={(id) => setChoice({ result: shown, id })} lit={lit} />
+        <Line route={route} other={written} selected={station.id} onSelect={(id) => setChoice({ result: shown, id })} lit={lit} />
         <RouteCard station={station} color={cardColor(station, route.line?.colors)} thing={version ? 'version' : thing} />
       </Stack>
     </Stack>

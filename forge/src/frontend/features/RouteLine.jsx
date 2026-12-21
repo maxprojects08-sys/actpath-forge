@@ -4,7 +4,7 @@
 import React from 'react';
 import { Box, Inline, Text, xcss } from '@forge/react';
 import { verdictLine } from './lines.js';
-import { routeOf } from './route.js';
+import { ORDER, routeOf } from './route.js';
 
 const SURFACE = 'elevation.surface';
 // The part of the line that is only passing by: one grey for bars and rings, visible in light and dark.
@@ -13,12 +13,12 @@ const FAINT = 'color.background.accent.gray.subtlest';
 const HIGH_RISK = verdictLine({ status: 'classified', verdict: { label: 'HIGH-RISK' } })?.colors;
 const GREY = { bold: CALM, soft: FAINT };
 /** The width kept for the verdict at the end of a line, the same for every line. */
-export const END_WIDTH = '104px';
+export const END_WIDTH = '100px';
 
 const column = xcss({ flexGrow: 1, width: '0px', minWidth: '0px' });
 const endColumn = xcss({ width: END_WIDTH, minWidth: END_WIDTH });
 // A strut gives the row its height, so stops of every size sit on the same axis as the bar.
-const strut = (height) => xcss({ width: '0px', height });
+const strut = (isSmall) => xcss({ width: '0px', height: isSmall ? '36px' : '40px' });
 const bar = (backgroundColor) => xcss({ flexGrow: 1, height: '4px', ...(backgroundColor ? { backgroundColor } : {}) });
 
 // A disc has a size of its own; a ring only adds padding around it, so both measure the same whatever the box model.
@@ -43,17 +43,24 @@ function Stop({ state, colors, track, lit, isSmall }) {
 
 const trackColor = (route, index) => ({ calm: CALM, open: FAINT, 'high-risk': HIGH_RISK?.bold, verdict: route.line?.colors.bold })[route.track[index]] ?? CALM;
 
-/** One stop with its half bars: the shared piece of the big map and the small line. */
-export function StopRow({ route, index, lit = Infinity, isSmall = false }) {
-  const after = trackColor(route, index);
-  const before = index ? trackColor(route, index - 1) : after;
-  // A stop belongs to the line that leaves it, so a match takes the colour it gives to the rest of the route.
+/**
+ * One station's piece of a line: half a bar, the stop, half a bar. A station this route does not have (another line above
+ * or below it does) is only passed: the bar runs through.
+ */
+export function StopRow({ route, id, lit = Infinity, isSmall = false }) {
+  const index = route.stations.findIndex((station) => station.id === id);
+  const passedBefore = route.stations.filter((station) => ORDER.indexOf(station.id) < ORDER.indexOf(id)).length;
+  const before = passedBefore ? trackColor(route, passedBefore - 1) : null;
+  const height = <Box xcss={strut(isSmall)} />;
+  if (index < 0) return <Inline alignBlock="center" grow="fill">{height}<Box xcss={bar(lit > passedBefore ? before : FAINT)} /></Inline>;
+  // A stop takes the colour it gives to the rest of the route.
   const colors = route.track[index] === 'high-risk' ? HIGH_RISK : route.line?.colors ?? GREY;
+  const after = trackColor(route, index);
   return (
     <Inline alignBlock="center" grow="fill">
-      <Box xcss={strut(isSmall ? '24px' : '40px')} />
-      <Box xcss={bar(index === 0 ? null : lit > index ? before : FAINT)} />
-      <Stop state={route.stations[index].state} colors={colors} track={before} lit={lit > index} isSmall={isSmall} />
+      {height}
+      <Box xcss={bar(before && (lit > index ? before : FAINT))} />
+      <Stop state={route.stations[index].state} colors={colors} track={before ?? after} lit={lit > index} isSmall={isSmall} />
       <Box xcss={bar(lit > index + 1 ? after : FAINT)} />
     </Inline>
   );
@@ -69,7 +76,7 @@ export function EndStop({ route, lit = Infinity, isSmall = false }) {
   });
   return (
     <Inline alignBlock="center" grow="fill">
-      <Box xcss={strut(isSmall ? '24px' : '40px')} />
+      <Box xcss={strut(isSmall)} />
       <Box xcss={xcss({ width: '8px', minWidth: '8px', height: '4px', backgroundColor: reached ? trackColor(route, route.stations.length - 1) : FAINT })} />
       <Box xcss={plate}>
         <Text size="small" weight="bold" align="center" color={/** @type {any} */ ((isSmall ? colors?.text : colors?.onBold) ?? 'color.text')}>{route.end.name}</Text>
@@ -79,20 +86,15 @@ export function EndStop({ route, lit = Infinity, isSmall = false }) {
 }
 
 /**
- * The line on its own, for a row or a comparison: stops and verdict, no labels and no card.
- * `ids` keeps the columns of another line, so two routes can be read one above the other.
- * @param {{ result: any, ids?: string[] }} props
+ * The line on its own, for a row in a list: stops and verdict, no labels and no card.
+ * @param {{ result: any }} props
  */
-export function RouteLine({ result, ids }) {
+export function RouteLine({ result }) {
   const route = routeOf(result);
   if (!route) return null;
-  const columns = ids ?? route.stations.map((station) => station.id);
   return (
     <Inline alignBlock="center" grow="fill" testId="actpath-route-line">
-      {columns.map((id) => {
-        const index = route.stations.findIndex((station) => station.id === id);
-        return <Box key={id} xcss={column}>{index >= 0 ? <StopRow route={route} index={index} isSmall /> : null}</Box>;
-      })}
+      {route.stations.map(({ id }) => <Box key={id} xcss={column}><StopRow route={route} id={id} isSmall /></Box>)}
       <Box xcss={endColumn}><EndStop route={route} isSmall /></Box>
     </Inline>
   );

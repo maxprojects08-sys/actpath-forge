@@ -25,6 +25,9 @@ export const STATIONS = {
   model: { name: 'General-purpose model?', short: 'AI model?', ref: 'Art. 53', law: 'Article 53(1)', asks: 'Do you provide a general-purpose AI model to others?' },
 };
 
+/** The ids of the stations in the order of the line. */
+export const ORDER = Object.keys(STATIONS);
+
 // The Article 50 duties of the legal graph (data/ai_act.json) by their id in `duty_ids`, with the facts that lead to them.
 const NOTICES = {
   ai_interaction_notice: { provision: 'Article 50(1)', facts: ['direct human interaction'] },
@@ -80,7 +83,11 @@ function answersAt(id, answers) {
   return said.filter(Boolean);
 }
 
-/** Where quoted words were read: 'text', 'graph' (linked work) or null when they are in both or we cannot tell. */
+/**
+ * Where quoted words were read: 'text', 'graph' (linked work) or null when they are in both or we cannot tell.
+ * @param {{ fact?: string, phrase: string, quote: string }} words
+ * @param {any} evidence
+ */
 function placeOf({ fact, phrase, quote }, evidence) {
   const text = evidence?.text;
   const linked = evidence?.linkedText;
@@ -179,12 +186,11 @@ export function routeOf(result, { evidence, answers } = {}) {
   const outside = label === 'OUT OF SCOPE';
   const lifted = label === 'NOT HIGH-RISK' || dutyIds.includes('article_6_4_assessment_record');
   const product = !question && !banned && !outside && isProduct(verdict, guide);
-  const modelFacts = label === 'GPAI' || MODEL_DUTIES.some((id) => dutyIds.includes(id)) || read.understands('provides gpai model') || read.understands('uses gpai model');
-
-  const ids = Object.keys(STATIONS).filter((id) => {
-    if (id === 'exception') return Boolean(guide) || lifted || question?.id === 'human_final_decision';
-    return id !== 'model' || modelFacts;
-  });
+  const hasException = Boolean(guide) || lifted || question?.id === 'human_final_decision';
+  const providesModel = label === 'GPAI' || MODEL_DUTIES.some((id) => dutyIds.includes(id));
+  // Using someone else's model brings no duty here, so it only gets a station where the exception does not need the room.
+  const hasModel = providesModel || (!hasException && read.understands('uses gpai model'));
+  const ids = ORDER.filter((id) => (id === 'exception' ? hasException : id !== 'model' || hasModel));
   let decider = null;
   if (outside) decider = basis.some((b) => /^Article 3\(1\)/.test(b)) ? 'ai' : 'scope';
   else if (banned) decider = 'banned';
@@ -303,19 +309,18 @@ export function routeOf(result, { evidence, answers } = {}) {
     if (!other) return passed('notice', 'ActPath found nothing in the text that points to a duty to tell people.');
     // Paragraphs 1 and 2 of Article 50 bind the provider, 3 and 4 the deployer: the text of each starts with its name.
     const whose = role === 'provider' ? 'deployer' : 'provider';
-    return { state: 'noted', tag: `${whose === 'provider' ? 'Provider' : 'Deployer'}’s duty`, matches: [read.match(other.provision)],
+    return { state: 'noted', tag: `On the ${whose}`, matches: [read.match(other.provision)],
       says: whose === 'provider' ? 'The words match, but this duty falls on the provider who builds the system. You use it, so ask them how people are told.'
         : 'The words match, but this duty falls on the deployer who uses the system. You build it, so tell them about it.' };
   }
 
   function model(decides) {
-    const provides = decides || MODEL_DUTIES.some((id) => dutyIds.includes(id));
-    const matches = [read.match('Article 53', provides ? ['provides gpai model'] : ['uses gpai model'])];
-    if (provides) {
+    const matches = [read.match('Article 53', providesModel ? ['provides gpai model'] : ['uses gpai model'])];
+    if (providesModel) {
       return { state: decides ? 'decides' : 'also', tag: decides ? 'Decides' : 'Also applies', matches,
         says: `You provide a general-purpose AI model yourself, so the duties for models may apply.${decides ? ' That decides the verdict.' : ''}` };
     }
-    return { state: 'noted', tag: 'Provider’s duty', matches, says: 'The words name a general-purpose model that you use. These duties fall on the company that provides the model.' };
+    return { state: 'noted', tag: 'On the provider', matches, says: 'The words name a general-purpose model that you use. These duties fall on the company that provides the model.' };
   }
 
   const heading = label === 'NOT HIGH-RISK' ? ids.indexOf('use') : -1;
@@ -340,7 +345,7 @@ export function routeOf(result, { evidence, answers } = {}) {
 
 /** The end of the line: the verdict, how many duties it brings for this role, and what they are. */
 function endOf(result, line, stations, read) {
-  if (!line) return { id: 'end', name: 'Needs an answer', state: 'open', duties: null, asks: 'Needs an answer', says: 'The verdict depends on the open question.', matches: [], facts: [], list: [], more: 0, quote: null };
+  if (!line) return { id: 'end', name: 'Needs an answer', state: 'open', duties: [], asks: 'Needs an answer', says: 'The verdict depends on the open question.', matches: [], facts: [], list: [], more: 0, quote: null };
   const count = result.duty_count ?? 0;
   const role = result.system?.role;
   const decided = stations.find((station) => station.state === 'decides');
@@ -357,10 +362,24 @@ function endOf(result, line, stations, read) {
   return {
     id: 'end', name: line.short, state: 'decides', asks: line.short, says, matches: [], list,
     more: literacy ? 0 : Math.max(0, count - list.length),
-    duties: `${count ? plural(count, 'duty', 'duties') : 'No duties'}${count && role ? ` as ${role}` : ''}`,
+    duties: [count ? plural(count, 'duty', 'duties') : 'No duties', ...(count && role ? [`as ${role}`] : [])],
     facts: decided ? [] : read.understood.filter((u) => !/^similar to/i.test(u.phrase)).slice(0, 3),
     quote: literacy ? lawQuote('Article 4(1)') : null,
   };
+}
+
+/**
+ * What changes between the text as written and a chosen version, in one or two sentences.
+ * @param {any} written the route of the text as written
+ * @param {any} version the route of the version
+ */
+export function compareRoutes(written, version) {
+  const at = (route) => route.stations[route.decidedAt]?.name;
+  const [from, to] = [at(written), at(version)];
+  if (version.question) return `As written, ${from ? `“${from}” decides` : 'no station stops the route'}. This version has an open question at “${to}”.`;
+  if (from && from === to) return `Both are decided at “${from}”, so the route does not change.`;
+  if (!from && !to) return 'No station stops either route.';
+  return `As written, ${from ? `“${from}” decides` : 'no station stops the route'}. In this version ${to ? `“${to}” decides` : 'no station stops it'}.`;
 }
 
 /** Annex III by area, for the card of a passed "High-risk use?": what was looked for. */
