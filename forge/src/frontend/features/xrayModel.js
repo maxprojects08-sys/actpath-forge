@@ -2,7 +2,7 @@
 // so every sentence and every order on screen can be tested.
 import { ANNEX_III } from '../../legal/annex-iii.js';
 import { ARTICLES } from '../../legal/articles.js';
-import { annexPointOf, plural } from '../components/model.js';
+import { annexPointOf, eurlexUrlFor, plural } from '../components/model.js';
 import { verdictLine } from './lines.js';
 
 /** Work items checked in one go. A short rest is checked too, so nobody has to ask for "the next 3". */
@@ -67,10 +67,10 @@ export function worstFirst(items) {
 
 /**
  * The sentence a manager repeats. Says the worst that is true, and nothing more.
- * @param {Record<string, number>} counts from tally() @param {{ total: number | null, complete: boolean }} run `complete`: nothing is left to check
+ * @param {Record<string, number>} counts from tally() @param {boolean} complete nothing is left to check
  */
-export function headline(counts, { total, complete }) {
-  if (!counts.listed) return complete ? `No unchecked AI system found in ${placeSearched(total)}.` : 'Nothing found so far.';
+export function headline(counts, complete) {
+  if (!counts.listed) return !complete ? 'Nothing found so far.' : counts.checked ? 'Clear X-ray: nothing beyond the general duties.' : 'Clear X-ray: no unchecked AI system found.';
   if (counts.saved === counts.listed) return counts.saved === 1 ? 'The AI system found is now in the register.' : `All ${counts.saved} AI systems found are now in the register.`;
   if (counts.saved) return `${counts.saved} of ${counts.listed} AI systems found are now in the register.`;
   const systems = `${plural(counts.listed, 'AI system')} nobody has checked.`;
@@ -116,7 +116,7 @@ export function nextRun({ waiting, failed, more, unread }) {
   const count = more && unread === null ? 'More work items' : `${more ? 'About ' : ''}${formatCount(left)} more work item${left === 1 ? '' : 's'}`;
   const size = waiting + failed + (more ? unread ?? RUN_SIZE : 0);
   // The estimate counts words, not systems, so a last small run gets no number it may not reach.
-  const button = more && nextRunSize(size) === size ? 'Check the rest' : `Check the next ${nextRunSize(size)}`;
+  const button = more && nextRunSize(size) === size ? 'Check the rest' : size === 1 ? 'Check the last one' : `Check the next ${nextRunSize(size)}`;
   return { line: `${count} could involve AI and ${left === 1 && !more ? 'is' : 'are'} not checked yet.`, button };
 }
 
@@ -172,21 +172,34 @@ export const TELLING_WORDS = {
 };
 const MAX_LAW = 190;
 
-/** The official text behind a finding: { text, url }, cut to its telling words with "…" where something is left out. */
-export function lawWords(provision, questionId) {
-  const name = String(provision ?? '');
-  const point = annexPointOf(name);
+/** Cut at a word when it is too long. */
+const shorten = (text) => (text.length <= MAX_LAW ? text : text.slice(0, MAX_LAW).replace(/\s+\S*$/, ''));
+
+/** The telling words of a provision in its official text, with "…" where something is left out: { text, url }, or null. */
+function lawWords(provision, questionId) {
+  const point = annexPointOf(provision);
   // The engine names two provisions more loosely: "Article 53 (general-purpose AI model)", "Article 6(1) and Annex I".
-  const code = point ?? (name.startsWith('Article 53') ? 'Article 53(1)' : /^Article \d+(?:\(\w+\))*/.exec(name)?.[0]);
+  const code = point ?? (provision.startsWith('Article 53') ? 'Article 53(1)' : /^Article \d+(?:\(\w+\))*/.exec(provision)?.[0]);
   const law = point ? ANNEX_III[point] : ARTICLES[code];
   if (!law) return null;
   const full = law.text.replace(/\s+/g, ' ').replace(/^\d+\.\s/, '').trim();
   const [first, last] = TELLING_WORDS[questionId] ?? TELLING_WORDS[code] ?? [];
   const from = Math.max(first ? full.indexOf(first) : 0, 0);
   const stop = last ? full.indexOf(last, from) + last.length : from + 60 + full.slice(from + 60).search(/[,;.]|$/);
-  const text = full.slice(from, stop).slice(0, MAX_LAW).trim();
+  const text = shorten(full.slice(from, stop).trim());
   const ends = from + text.length >= full.length - 1;
   return { url: law.url, text: `${from ? '…' : ''}${text}${ends ? '' : '…'}` };
+}
+
+/**
+ * The law behind a finding: { provision, url, text }. Null when there is none to show: next to "only general duties apply"
+ * an article would mislead, unless it says why, like the exception for logging in.
+ */
+export function lawOf(item) {
+  const provision = item?.quote?.provision;
+  if (!provision || (item.outcome === 'general' && !TELLING_WORDS[item.questionId])) return null;
+  const words = lawWords(provision, item.questionId);
+  return { provision, url: words?.url ?? eurlexUrlFor(provision), text: words?.text ?? null };
 }
 
 /** The answers a person can give right in the list: { label, facts }. Short words for the role, the engine's own for the rest. */

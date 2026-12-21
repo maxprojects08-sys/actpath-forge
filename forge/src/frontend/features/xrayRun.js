@@ -123,8 +123,9 @@ export function useXray({ invoke, initial, busyWaitMs = BUSY_WAIT_MS }) {
       const old = now.results[key];
       // The person started a new run meanwhile.
       if (!old) return now;
+      // Without new deciding words the old ones stay, with the question they led to.
       const settled = result && result.outcome !== 'busy' && result.outcome !== 'failed'
-        ? { saysAi: old.saysAi, ...result, quote: result.quote ?? old.quote, facts: known, answered: true }
+        ? { saysAi: old.saysAi, ...(result.quote ? {} : { quote: old.quote, questionId: old.questionId }), ...result, facts: known, answered: true }
         : { ...old, problem: 'The answer could not be checked. Try again in a moment.' };
       return { ...now, active: now.active.filter((item) => item !== key), results: { ...now.results, [key]: settled } };
     });

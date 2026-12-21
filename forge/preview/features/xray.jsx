@@ -14,9 +14,9 @@ const info = Object.fromEntries(start.candidates.map((candidate) => [candidate.k
 const ordered = (list) => worstFirst(list.map((item) => ({ ...info[item.key], ...item }))).map(({ key }) => key);
 const base = { total: start.total, candidates: start.candidates, nextPageToken: null };
 
-/** Answers like the app does, at the speed of the live site, so the run can be watched and filmed. */
+/** Answers like the app does, a little faster than a real site, so a run can be watched and filmed. */
 const live = async (key, payload) => {
-  await new Promise((resolve) => { setTimeout(resolve, key === 'xrayStart' ? 700 : 260 + Math.random() * 320); });
+  await new Promise((resolve) => { setTimeout(resolve, key === 'xrayStart' ? 600 : 180 + Math.random() * 180); });
   if (key === 'xrayStart') return start;
   if (key === 'xraySave') return { ok: true, results: payload.items.map((item) => ({ key: item.key, outcome: 'saved' })) };
   if (payload.facts) return { ok: true, results: [followUps[`${payload.keys[0]} ${JSON.stringify(payload.facts)}`]] };

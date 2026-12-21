@@ -1,8 +1,8 @@
 // The findings of the backlog X-ray: per work item the verdict, the words that decided it and the article behind it.
 import React, { useState } from 'react';
 import { Box, Button, Em, Inline, Link, Lozenge, Stack, Strong, Text, xcss } from '@forge/react';
-import { eurlexUrlFor, plural, riskStyle } from '../components/model.js';
-import { answerButtons, canAdd, lawWords, lineOf, meaningOf } from './xrayModel.js';
+import { plural, riskStyle } from '../components/model.js';
+import { answerButtons, canAdd, lawOf, lineOf, meaningOf } from './xrayModel.js';
 
 const SHOWN = 8;
 const OTHERS_SHOWN = 60;
@@ -41,8 +41,7 @@ function Finding({ item, busy, adding, live, onAnswer, onAdd }) {
   const line = lineOf(item);
   const open = item.outcome === 'question';
   const style = open ? { appearance: 'default', short: 'Needs your answer' } : riskStyle(line?.key ?? 'MINIMAL');
-  const law = lawWords(item.quote?.provision, item.questionId);
-  const url = law?.url ?? eurlexUrlFor(item.quote?.provision);
+  const law = lawOf(item);
   const actions = live ? null : <Actions item={item} busy={busy} adding={adding} onAnswer={onAnswer} onAdd={onAdd} />;
   return (
     <Box xcss={card} testId="xray-finding">
@@ -66,8 +65,8 @@ function Finding({ item, busy, adding, live, onAnswer, onAdd }) {
           ) : null}
           <Text size="small">
             <Strong>{meaningOf(item)}</Strong>
-            {item.quote ? <>{' '}{url ? <Link href={url} openNewTab>{item.quote.provision}</Link> : item.quote.provision}</> : null}
-            {law ? <>{': '}<Em>{`“${law.text}”`}</Em></> : null}
+            {law ? <>{' '}{law.url ? <Link href={law.url} openNewTab>{law.provision}</Link> : law.provision}</> : null}
+            {law?.text ? <>{': '}<Em>{`“${law.text}”`}</Em></> : null}
           </Text>
           {item.problem ? <Text size="small" color="color.text.danger">{item.problem}</Text> : null}
         </Stack>
@@ -90,7 +89,7 @@ export function XrayList({ items, active, adding, live, onAnswer, onAdd }) {
           onAnswer={(facts) => onAnswer(item.key, facts)} onAdd={() => onAdd(item.key)} />
       ))}
       {items.length > SHOWN ? (
-        <Inline><Button appearance="subtle" onClick={() => setAll(!all)}>{all ? `Show the first ${SHOWN}` : `Show all ${items.length}`}</Button></Inline>
+        <Inline><Button appearance="subtle" spacing="compact" onClick={() => setAll(!all)}>{all ? `Show the first ${SHOWN}` : `Show all ${items.length}`}</Button></Inline>
       ) : null}
     </Stack>
   );

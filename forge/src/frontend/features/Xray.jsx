@@ -43,7 +43,7 @@ function Progress({ xray: { phase, total, target, items, found } }) {
 function Outcome({ xray, counts, complete }) {
   return (
     <Stack space="space.075">
-      <Heading as="h3" size="large">{headline(counts, { total: xray.total, complete })}</Heading>
+      <Heading as="h3" size="large">{headline(counts, complete)}</Heading>
       {counts.unsaid ? <Text>{unsaidLine(counts)}</Text> : null}
       <Text color="color.text.subtle">{searchedLine({
         total: xray.total, checked: counts.checked, candidates: xray.candidates.length, more: xray.more, unread: xray.unread, seconds: xray.seconds,
@@ -74,7 +74,8 @@ export function Xray({ onReload, invoke = bridgeInvoke, initial, busyWaitMs }) {
       <Stack space="space.200">
         <Inline spread="space-between" alignBlock="center" space="space.100" shouldWrap>
           <Heading as="h2" size="medium">X-ray my backlog</Heading>
-          {live ? <Button onClick={xray.stop}>Stop</Button> : <Button appearance="subtle" isDisabled={Boolean(adding)} onClick={xray.start}>X-ray again</Button>}
+          {live ? <Button onClick={xray.stop}>Stop</Button> : null}
+          {finished ? <Button appearance="subtle" isDisabled={Boolean(adding)} onClick={xray.start}>X-ray again</Button> : null}
         </Inline>
 
         {live ? <Progress xray={xray} /> : null}
@@ -87,12 +88,12 @@ export function Xray({ onReload, invoke = bridgeInvoke, initial, busyWaitMs }) {
         {finished ? <Outcome xray={xray} counts={counts} complete={phase === 'done' && !next} /> : null}
 
         {xray.candidates.length && (live || finished) ? <XrayFilm candidates={xray.candidates} results={xray.results} active={xray.active} /> : null}
-        {finished && counts.checked ? <XrayTiles counts={counts} /> : null}
+        {finished && found.length ? <XrayTiles counts={counts} /> : null}
         {finished && restLine(counts) ? <Text size="small">{restLine(counts)}</Text> : null}
         {finished && !found.length ? <Text>Want to see a verdict? “Start here” below on this page adds sample work items with their results.</Text> : null}
 
         {finished ? <XrayAdd ready={ready} unanswered={found.filter((item) => !item.saved).length - ready.length} adding={adding} added={xray.added} onAdd={add} /> : null}
-        <XrayList items={found} active={xray.active} adding={adding?.keys ?? []} live={live} onAnswer={xray.answer} onAdd={(key) => add([key])} />
+        {found.length ? <XrayList items={found} active={xray.active} adding={adding?.keys ?? []} live={live} onAnswer={xray.answer} onAdd={(key) => add([key])} /> : null}
         {finished ? <XrayOthers items={items.filter((item) => item.outcome === 'general' && !item.answered)} /> : null}
         {next ? (
           <Inline space="space.150" rowSpace="space.075" alignBlock="center" shouldWrap>
