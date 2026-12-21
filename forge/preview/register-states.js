@@ -27,8 +27,8 @@ const register = (jira, confluence, more = {}) => ({
   ...more,
 });
 
-// Many systems: every risk level, long names, an edited text, a date that has passed, results from before the timeline.
-const LEVELS = ['HIGH-RISK', 'TRANSPARENCY', 'MINIMAL', 'HIGH-RISK', 'NOT HIGH-RISK', 'MINIMAL', 'GPAI', 'OUT OF SCOPE'];
+// Many systems: most risk levels, long names, an edited text, a date that has passed, results from before the timeline.
+const LEVELS = ['HIGH-RISK', 'TRANSPARENCY', 'MINIMAL', 'HIGH-RISK', 'NOT HIGH-RISK', 'MINIMAL', 'GPAI', 'MINIMAL'];
 const NAMES = [
   'Rank incoming applications for warehouse shifts and flag the ones a recruiter should read first, with a short reason for every score that the candidate can ask for',
   'Answer returns questions in the shop', 'Route support tickets', 'Predict which tenants may fall behind with rent',

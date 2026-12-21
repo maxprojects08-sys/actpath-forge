@@ -144,9 +144,10 @@ function SavedSearches({ data, filter }) {
   return (
     <Stack space="space.050" testId="actpath-register-searches">
       {searches.map((search) => (
-        <Text key={search.id} size="small" color="color.text.subtle">
-          {`${search.label}: `}<Code>{search.query}</Code>{' '}<Link href={search.href} openNewTab>{search.text}</Link>
-        </Text>
+        <Inline key={search.id} space="space.075" rowSpace="space.025" shouldWrap>
+          <Text size="small" color="color.text.subtle">{`${search.label}: `}<Code>{search.query}</Code></Text>
+          <Text size="small"><Link href={search.href} openNewTab>{search.text}</Link></Text>
+        </Inline>
       ))}
     </Stack>
   );

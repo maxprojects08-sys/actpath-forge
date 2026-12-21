@@ -134,10 +134,15 @@ export function LawTimeline({ rows, today = new Date().toISOString().slice(0, 10
               rows={systemRows(day.starting)} rowsPerPage={5} label={`Systems on ${formatDate(day.date)}`} />
           ) : <Text>No duty of a saved system applies yet on this day.</Text>}
         </Section>
-        <Text size="small" color="color.text.subtle">
-          The dates of application are set in <Link href={eurlexUrlFor('Article 111')} openNewTab>Article 111</Link> and <Link href={eurlexUrlFor('Article 113')} openNewTab>Article 113</Link> of the AI Act.
-          {` Which ones count for a system comes from its saved check.${partial ? ' Some results were saved before this view existed and show only their next date: check them again for their full timeline.' : ''}`}
-        </Text>
+        <Stack space="space.025">
+          <Inline space="space.075" rowSpace="space.025" shouldWrap>
+            <Text size="small" color="color.text.subtle">Each system's dates come from its saved check. The AI Act sets them in:</Text>
+            {['Article 111', 'Article 113'].map((article) => <Text key={article} size="small"><Link href={eurlexUrlFor(article)} openNewTab>{article}</Link></Text>)}
+          </Inline>
+          {partial ? (
+            <Text size="small" color="color.text.subtle">Some results were saved before this view existed and show only their next date: check them again for their full timeline.</Text>
+          ) : null}
+        </Stack>
       </Stack>
     </Section>
   );
