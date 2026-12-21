@@ -15,6 +15,7 @@ export const screens = {
   'graph-impact-sample': screen(replies.sample),
   'graph-impact-epic': screen(replies.epic),
   'graph-impact-comment': screen(replies.comment),
+  'graph-impact-left-out': screen(replies.comment),
   'graph-impact-together': screen(replies.together),
   'graph-impact-any': screen(replies.any),
   'graph-impact-same': screen(replies.same),
