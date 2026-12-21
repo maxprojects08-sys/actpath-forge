@@ -19,5 +19,5 @@ export const panelStates = {
   'confluence-panel': { ready: 'Page: Candidate ranking service' },
   'confluence-panel-saved': { ready: 'Saved on this page on 14 Dec 2026' },
   'confluence-panel-documents': { ready: 'Create system dossier' },
-  'confluence-panel-log': { ready: 'Verify decision log' },
+  'confluence-panel-log': { ready: 'Decision log verified' },
 };

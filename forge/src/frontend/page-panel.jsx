@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, { Box, Heading, Inline, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { ClassificationView, DossierButton, SaveResult, StaleNotice, DecisionLog, useClassification, useSavedAnswers, useShownView } from './components/index.js';
+import { ClassificationView, DossierButton, SaveResult, StaleNotice, DecisionLog, savedSummary, useClassification, useSavedAnswers, useShownView } from './components/index.js';
 import { PageFeatures } from './features/PageFeatures.jsx';
 import { FriaButton } from './components/FriaButton.jsx';
 import { RegistrationButton } from './components/RegistrationButton.jsx';
@@ -38,6 +38,7 @@ export function PagePanel() {
       resolverKey="savePage"
       answers={state.answers}
       target="page"
+      isSaved={savedSummary(current, state.view.result)?.differs === false}
       onSaved={(r) => {
         setSaved(r.saved?.property ?? null);
         setFreshness(null);
@@ -53,7 +54,7 @@ export function PagePanel() {
         <Box>{fria}</Box>
       </Stack>
     ) },
-    { id: 'log', label: 'Log', lazy: true, content: saved?.riskLabel ? <DecisionLog />
+    { id: 'log', label: 'Log', lazy: true, content: saved?.riskLabel ? <DecisionLog autoLoad />
       : <Text color="color.text.subtle">Save the result to this page first. From then on, every decision is kept in a log anyone can verify.</Text> },
   ];
   return (

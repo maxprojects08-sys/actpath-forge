@@ -64,7 +64,7 @@ test('a closed tab calls no resolver on load, also when the app builds every tab
   const tabs = root.findAll((n) => n.type === 'Tabs')[0];
   const open = async (index) => { calls.length = 0; await act(async () => { tabs.props.onChange(index); }); return keys(); };
   assert.deepEqual(await open(1), [], 'the Why tab explains the answer that is there');
-  assert.deepEqual(await open(2), ['reviewState'], 'only the tab that is opened asks for its data');
+  assert.deepEqual((await open(2)).sort(), ['reviewState', 'verifyDecisions'], 'only the tab that is opened asks for its data');
   assert.deepEqual(await open(3), ['graphContext']);
   assert.deepEqual(await open(2), [], 'and only once');
 

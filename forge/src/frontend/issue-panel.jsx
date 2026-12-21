@@ -7,7 +7,7 @@ import { GuidedTour } from './components/GuidedTour.jsx';
 import { DateWhatIf } from './components/DateWhatIf.jsx';
 import { IncidentClock } from './components/IncidentClock.jsx';
 import { IssueFeatures } from './features/IssueFeatures.jsx';
-import { ClassificationView, CompliancePlan, DecisionLog, GraphContext, ReviewBox, SaveResult, StaleNotice, isProhibited, useClassification, useSavedAnswers, useShownView } from './components/index.js';
+import { ClassificationView, CompliancePlan, DecisionLog, GraphContext, ReviewBox, SaveResult, StaleNotice, isProhibited, savedSummary, useClassification, useSavedAnswers, useShownView } from './components/index.js';
 
 export function IssuePanel() {
   const state = useShownView(useClassification('classifyIssue'));
@@ -51,6 +51,7 @@ export function IssuePanel() {
         resolverKey="saveIssue"
         answers={state.answers}
         target="issue"
+        isSaved={savedSummary(current, result)?.differs === false}
         onSaved={(reply) => store(reply.saved?.property ?? null, null)}
       />
       {/* Outside the tabs: it opens by itself when the dates of an existing plan have moved. */}
@@ -72,7 +73,7 @@ export function IssuePanel() {
     { id: 'review', label: 'Review', count: saved && waiting ? 1 : 0, waiting: true, lazy: true, content: saved ? (
       <Stack space="space.200">
         <ReviewBox invoke={reviewInvoke} refreshKey={JSON.stringify(saved)} />
-        {saved.riskLabel ? <Box><DecisionLog /></Box> : null}
+        {saved.riskLabel ? <Box><DecisionLog autoLoad /></Box> : null}
         <IncidentClock saved={saved} />
       </Stack>
     ) : <Text color="color.text.subtle">Save the result to this work item first. Then a second person can review it, and every decision is kept in a log anyone can verify.</Text> },
@@ -97,7 +98,7 @@ export function IssuePanel() {
         features={(shown) => (
           <IssueFeatures state={state} result={shown.result} evidence={shown.evidence} saved={saved} answers={state.answers} graphSnapshot={graphSnapshot} />
         )}
-        todo={result ? <DateWhatIf key={checked} answers={state.answers} graphSnapshot={graphSnapshot} /> : null}
+        todo={result ? <DateWhatIf key={checked} answers={state.answers} graphSnapshot={graphSnapshot} current={result} /> : null}
         tabs={tabs}
         questionExtra={graph(false)}
       />
