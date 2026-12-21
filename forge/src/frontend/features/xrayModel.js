@@ -116,7 +116,7 @@ export function nextRun({ waiting, failed, more, unread }) {
   const count = more && unread === null ? 'More work items' : `${more ? 'About ' : ''}${formatCount(left)} more work item${left === 1 ? '' : 's'}`;
   const size = waiting + failed + (more ? unread ?? RUN_SIZE : 0);
   // The estimate counts words, not systems, so a last small run gets no number it may not reach.
-  const button = more && nextRunSize(size) === size ? 'Check the rest' : `Check the next ${nextRunSize(size)}`;
+  const button = more && nextRunSize(size) === size ? 'Check the rest' : size === 1 ? 'Check the last one' : `Check the next ${nextRunSize(size)}`;
   return { line: `${count} could involve AI and ${left === 1 && !more ? 'is' : 'are'} not checked yet.`, button };
 }
 
