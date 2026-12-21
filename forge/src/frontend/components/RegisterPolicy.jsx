@@ -23,7 +23,7 @@ export function RegisterPolicy({ settings }) {
   if (!settings) return <Text>The review rules could not be read. Load the register again.</Text>;
   if (settings.gateEnabled === false) {
     return (
-      <Section title="What a Jira work item needs before it moves on" level="h2">
+      <Section title="What a Jira work item needs before it moves on" level="h2" size="small">
         <Text>The review gate is off, so ActPath holds nothing back. A Jira admin can turn it on in ActPath settings.</Text>
       </Section>
     );
@@ -38,7 +38,7 @@ export function RegisterPolicy({ settings }) {
     ] };
   });
   return (
-    <Section title="What a Jira work item needs before it moves on" level="h2" testId="actpath-register-policy"
+    <Section title="What a Jira work item needs before it moves on" level="h2" size="small" testId="actpath-register-policy"
       hint="ActPath checks this at the workflow steps a Jira admin adds it to, for example the step to Done. Other risk levels need nothing.">
       <DynamicTable head={HEAD} rows={rows} label="Review rules by risk level" />
       {settings.policyUpdatedBy ? (

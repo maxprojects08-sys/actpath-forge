@@ -30,7 +30,9 @@ const bar = (height, isAhead) => xcss({
   borderBlockStartColor: isAhead ? 'color.border.accent.blue' : 'color.background.accent.blue.subtle',
 });
 
-const names = (list, max = 2) => `${list.slice(0, max).join(', ')}${list.length > max ? ` and ${list.length - max} more` : ''}`;
+const sentence = (text) => `${text[0].toUpperCase()}${text.slice(1)}`;
+/** One system by its name, several by their number: the table under the chart names them. */
+const who = (starting) => (starting.length === 1 ? starting[0].row.short : plural(starting.length, 'system'));
 /** Duties in words: "2 duties", "8+ duties" when some saved results do not count them, "Duties" when none does. */
 const duties = (n, known) => (known ? plural(n, 'duty', 'duties') : n ? `${n}+ duties` : 'Duties');
 const startOf = (next) => `${formatDate(next.date)}: ${next.duties === null ? 'duties' : plural(next.duties, 'duty', 'duties')} start for ${plural(next.systems.length, 'system')}`;
@@ -57,10 +59,10 @@ function Step({ step, tallest, isChosen, onChoose }) {
                 {isChosen ? <Icon glyph="check-mark" size="small" label="Chosen day:" color="color.icon.selected" /> : null}
                 <Text weight="bold">{step.isToday ? 'Today' : formatDate(step.date)}</Text>
               </Inline>
-              <Text size="small" color="color.text.subtle">{step.isToday ? formatDate(step.date) : step.isAhead ? daysAway(step.days) : 'Applies now'}</Text>
+              <Text size="small" color="color.text.subtle">{step.isToday ? formatDate(step.date) : step.isAhead ? sentence(daysAway(step.days)) : 'Applies now'}</Text>
               {step.systems ? (
                 <Text size="small" color="color.text.subtle">
-                  {`${duties(step.duties, step.dutiesKnown)} ${step.isAhead ? 'start' : 'started'} for ${names(starting.map(({ row }) => row.short))}`}
+                  {`${duties(step.duties, step.dutiesKnown)} ${step.isAhead ? 'start' : 'started'} for ${who(starting)}`}
                 </Text>
               ) : null}
             </Stack>
@@ -105,7 +107,7 @@ export function LawTimeline({ rows, today = new Date().toISOString().slice(0, 10
   const { applies } = day;
   const moreSystems = applies.systems - now.applies.systems;
   const moreDuties = applies.duties - now.applies.duties;
-  const compared = (n) => (day.isToday ? 'Today' : n > 0 ? `${n}${applies.dutiesKnown ? '' : '+'} more than today` : n < 0 ? `${-n} fewer than today` : 'The same as today');
+  const compared = (n) => (day.isToday ? null : n > 0 ? `${n}${applies.dutiesKnown ? '' : '+'} more than today` : n < 0 ? `${-n} fewer than today` : 'The same as today');
 
   return (
     <Section title="Law timeline" level="h2" size="small" testId="actpath-register-timeline"
@@ -120,7 +122,7 @@ export function LawTimeline({ rows, today = new Date().toISOString().slice(0, 10
           <Inline space="space.100" rowSpace="space.100" alignBlock="stretch" shouldWrap>
             <FactTile label="Systems with duties that apply" value={`${applies.systems} of ${systems}`} note={compared(moreSystems)} />
             <FactTile label="Duties that apply" value={applies.dutiesKnown ? String(applies.duties) : `${applies.duties}+`} note={compared(moreDuties)} />
-            <FactTile label="Next change" value={applies.next ? daysAway(applies.next.days) : 'None saved'}
+            <FactTile label="Next change" value={applies.next ? sentence(daysAway(applies.next.days)) : 'None saved'}
               note={applies.next ? startOf(applies.next)
                 : `No later date in the saved results ${day.isToday ? 'from today' : `after ${formatDate(day.date)}`}`} />
           </Inline>

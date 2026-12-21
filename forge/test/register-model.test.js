@@ -93,9 +93,12 @@ test('a list cut at its limit never looks like the whole register', () => {
   assert.equal(registerIsCut(null), false);
   assert.deepEqual([figure(cut, 'all').value, figure(cut, 'all').note, figure(cut, 'high').value], ['52+', '50+ in Jira, 2 in Confluence', '50+']);
   const [note, ...rest] = sourceNotes(cut);
-  assert.deepEqual([note.id, note.kind, note.retry, rest.length], ['jira', 'cut', false, 0]);
-  assert.match(note.text, /^Only the first 50 Jira work items were read, so there may be more\./);
-  assert.match(note.link.href, /^\/issues\/\?jql=/);
+  assert.deepEqual([note.id, note.kind, note.retry, rest.length], ['cut', 'cut', false, 0]);
+  assert.equal(note.text, 'Only the first 50 Jira work items were read, so there may be more. Choose a risk level to read its own list.');
+  assert.deepEqual(note.links.map(({ href, text }) => [href.split('?')[0], text]), [['/issues/', 'See all in Jira search']]);
+  const [twice, ...none] = sourceNotes({ ...cut, confluence: { ok: true, cql: CQL, pages: Array.from({ length: READ_LIMIT.confluence }, (_, n) => ({ id: String(n) })) } });
+  assert.match(twice.text, /^Only the first 50 Jira work items and 25 Confluence pages were read/);
+  assert.deepEqual([twice.links.length, none.length], [2, 0], 'both products share one line');
   assert.equal(filterWords({ shown: 52, total: 52, cut: true }), 'Showing the 52 systems that were read.');
   assert.equal(filterWords({ filter: 'action', shown: 2, total: 52, cut: true }), 'Showing 2 of the 52 systems that were read: need action now.');
 });
@@ -128,11 +131,13 @@ test('a product that is missing is one line with its way out', () => {
   const [elsewhere] = sourceNotes(both({ jira: { ok: false, code: 'other_product', link: '/jira/apps/register', error: 'Open it in Jira.' } }));
   assert.deepEqual(elsewhere, {
     id: 'jira', kind: 'elsewhere', text: 'Jira work items are listed in the Jira version of this register.',
-    link: { href: '/jira/apps/register', text: 'Open the register in Jira' }, retry: false,
+    links: [{ href: '/jira/apps/register', text: 'Open the register in Jira' }], retry: false,
   });
   const [failed] = sourceNotes(both({ confluence: { ok: false, code: 'site_error', error: 'HTTP 503 upstream' } }));
-  assert.equal(failed.text, 'Confluence pages could not be loaded, so they are missing here. Atlassian could not complete the request. Try again in a moment.');
+  assert.equal(failed.text, 'Confluence pages could not be loaded, so they are missing here.');
   assert.equal(failed.retry, true);
+  const [absent] = sourceNotes(both({ confluence: { ok: false, error: 'Confluence is not installed on this site.' } }));
+  assert.equal(absent.text, 'Confluence pages could not be loaded, so they are missing here. Confluence is not installed on this site.');
   const [denied] = sourceNotes(both({ confluence: { ok: false, code: 'forbidden', error: 'HTTP 403' } }));
   assert.equal(denied.retry, false, 'trying again does not give access');
   assert.match(denied.text, /Ask your Jira or Confluence admin for access/);
@@ -157,13 +162,16 @@ test('the first-run text knows which lists were read and are empty', () => {
 
 test('the searches for Jira and Confluence follow the risk level, not the other filters', () => {
   const all = savedSearches(both());
-  assert.deepEqual(all.map(({ product, query }) => [product, query]), [['Jira', JQL], ['Confluence', CQL]]);
-  assert.deepEqual(savedSearches(both(), 'action').map(({ query }) => query), [JQL, CQL]);
+  assert.deepEqual(all.map(({ label, query }) => [label, query]), [['All checked systems in Jira', JQL], ['All checked systems in Confluence', CQL]]);
+  assert.deepEqual(savedSearches(both(), 'action'), all, 'a filter the search cannot express is not claimed');
+  assert.deepEqual(savedSearches(both(), 'UNKNOWN'), all);
+  assert.equal(savedSearches(both(), 'HIGH-RISK')[0].label, 'High-risk systems in Jira');
   const [jql, cql] = savedSearches(both(), 'POSSIBLY PROHIBITED');
+  assert.equal(jql.label, 'Prohibited and possibly prohibited systems in Jira', 'the saved level does not tell them apart');
   assert.equal(jql.query, 'aiActRisk = "PROHIBITED" ORDER BY aiActNextDeadline ASC, updated DESC');
   assert.equal(cql.query, 'actpathRisk = "PROHIBITED"');
   assert.match(decodeURIComponent(jql.href), /^\/issues\/\?jql=aiActRisk = "PROHIBITED"/);
-  assert.deepEqual(savedSearches(both({ jira: { ok: false } })).map(({ product }) => product), ['Confluence']);
+  assert.deepEqual(savedSearches(both({ jira: { ok: false } })).map(({ id }) => id), ['confluence']);
 });
 
 test('the law timeline has a step for today and every date, and says how the register stands on each', () => {

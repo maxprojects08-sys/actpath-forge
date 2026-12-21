@@ -26,6 +26,9 @@ const TODAY = new Date().toISOString().slice(0, 10);
 
 const searchBox = xcss({ width: '320px', maxWidth: '100%' });
 const panel = xcss({ width: '100%', paddingBlockStart: 'space.200' });
+const rest = xcss({ width: '100%' });
+// Puts a small icon in the middle of the first line of the text next to it.
+const firstLine = xcss({ paddingBlockStart: 'space.050' });
 const ghostTile = xcss({ backgroundColor: 'color.skeleton', borderRadius: 'radius.large', width: '172px', height: '96px', flexGrow: 1 });
 const ghostRow = xcss({ backgroundColor: 'color.skeleton', borderRadius: 'radius.small', height: '32px' });
 
@@ -79,24 +82,30 @@ function RegisterLoading() {
 
 /**
  * One quiet line about something that is missing, with its way out.
- * @param {{ isWarning?: boolean, text: string, link?: { href: string, text: string } | null, isExternal?: boolean, onRetry?: () => void, testId?: string }} props
+ * @param {{ isWarning?: boolean, text: string, links?: { href: string, text: string }[], isExternal?: boolean, onRetry?: () => void, testId?: string }} props
  */
-function Note({ isWarning = false, text, link = null, isExternal = false, onRetry, testId }) {
+function Note({ isWarning = false, text, links = [], isExternal = false, onRetry, testId }) {
   return (
-    <Inline space="space.100" rowSpace="space.050" alignBlock="center" shouldWrap testId={testId}>
-      <Icon glyph={isWarning ? 'status-warning' : 'status-information'} size="small" label={isWarning ? 'Warning' : 'Note'}
-        color={isWarning ? 'color.icon.warning' : 'color.icon.information'} />
-      <Text>{text}</Text>
-      {link ? <Link href={link.href} openNewTab={isExternal}>{link.text}</Link> : null}
-      {onRetry ? <Button appearance="subtle" spacing="compact" onClick={onRetry}>Try again</Button> : null}
+    <Inline space="space.100" alignBlock="start" testId={testId}>
+      <Box xcss={firstLine}>
+        <Icon glyph={isWarning ? 'status-warning' : 'status-information'} size="small" label={isWarning ? 'Warning' : 'Note'}
+          color={isWarning ? 'color.icon.warning' : 'color.icon.information'} />
+      </Box>
+      <Box xcss={rest}>
+        <Inline space="space.100" rowSpace="space.050" alignBlock="center" shouldWrap>
+          <Text>{text}</Text>
+          {links.map((link) => <Text key={link.href}><Link href={link.href} openNewTab={isExternal}>{link.text}</Link></Text>)}
+          {onRetry ? <Button appearance="subtle" spacing="compact" onClick={onRetry}>Try again</Button> : null}
+        </Inline>
+      </Box>
     </Inline>
   );
 }
 
-/** What the register could not read, one line per product. */
+/** What the register could not read. */
 function SourceNotes({ data, onRetry }) {
   return sourceNotes(data).map((note) => (
-    <Note key={note.id} isWarning={note.kind === 'failed'} text={note.text} link={note.link} isExternal={note.kind === 'cut'}
+    <Note key={note.id} isWarning={note.kind === 'failed'} text={note.text} links={note.links} isExternal={note.kind === 'cut'}
       onRetry={note.retry ? onRetry : undefined} testId={`actpath-register-note-${note.id}`} />
   ));
 }
@@ -128,7 +137,7 @@ function EmptyRegister({ which, isConfluence }) {
   );
 }
 
-/** The searches that find the same systems in Jira and Confluence, in one quiet place. */
+/** The searches that find the saved results in Jira and Confluence themselves, in one quiet place. */
 function SavedSearches({ data, filter }) {
   const searches = savedSearches(data, filter);
   if (!searches.length) return null;
@@ -136,7 +145,7 @@ function SavedSearches({ data, filter }) {
     <Stack space="space.050" testId="actpath-register-searches">
       {searches.map((search) => (
         <Text key={search.id} size="small" color="color.text.subtle">
-          {`Find them again in ${search.product}: `}<Code>{search.query}</Code>{' '}<Link href={search.href} openNewTab>{search.text}</Link>
+          {`${search.label}: `}<Code>{search.query}</Code>{' '}<Link href={search.href} openNewTab>{search.text}</Link>
         </Text>
       ))}
     </Stack>
@@ -198,7 +207,7 @@ export function RegisterView({ data, loading, openOn = 'all', problem = null, le
         <ErrorState {...loadProblem(data)} title="ActPath could not load the register" onRetry={onRetry} />
       ) : null}
       {ready && problem && !loading ? (
-        <Note isWarning text={`The register could not be loaded again, so this is how it was before. ${loadProblem(problem).message}`}
+        <Note isWarning text={['The register could not be loaded again, so this is how it was before.', loadProblem(problem).retryable ? null : loadProblem(problem).message].filter(Boolean).join(' ')}
           onRetry={onRetry} testId="actpath-register-not-refreshed" />
       ) : null}
 

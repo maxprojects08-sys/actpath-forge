@@ -3,11 +3,11 @@ import { DynamicTable, Icon, Inline, Link, Lozenge, Stack, Text } from '@forge/r
 import { daysAway, formatDate, riskRank, riskStyle } from './model.js';
 
 const HEAD = { cells: [
-  { key: 'item', content: 'AI system', isSortable: true, width: 36 },
+  { key: 'item', content: 'AI system', isSortable: true, width: 34 },
   { key: 'risk', content: 'Risk', isSortable: true, width: 23 },
-  { key: 'role', content: 'Your role', isSortable: true, width: 16 },
-  { key: 'next', content: 'Next duties start', isSortable: true, width: 13 },
-  { key: 'checked', content: 'Last checked', isSortable: true, width: 12 },
+  { key: 'role', content: 'Your role', isSortable: true, width: 18 },
+  { key: 'next', content: 'Next duties', isSortable: true, width: 13 },
+  { key: 'checked', content: 'Checked', isSortable: true, width: 12 },
 ] };
 
 const ROLES = {
@@ -68,7 +68,7 @@ function cells(row) {
       key: next,
       content: row.next
         ? <Cell detail={row.passed ? 'Passed, check again' : daysAway(row.days)} isUrgent={row.passed}>{formatDate(row.next)}</Cell>
-        : <Cell isQuiet>None upcoming</Cell>,
+        : <Cell isQuiet>No later date</Cell>,
     },
     {
       key: row.checkedOn ?? '0000-00-00',

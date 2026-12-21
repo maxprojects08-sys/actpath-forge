@@ -12,6 +12,7 @@ const PRODUCTS = [
   { id: 'jira', name: 'Jira', list: 'issues', title: 'Jira work items', one: 'work item', kind: 'issue' },
   { id: 'confluence', name: 'Confluence', list: 'pages', title: 'Confluence pages', one: 'page', kind: 'page' },
 ];
+const queryOf = (data, product) => (product.id === 'jira' ? data?.jira?.jql : data?.confluence?.cql);
 const itemsOf = (data, product) => (data?.[product.id]?.ok ? data[product.id][product.list] ?? [] : []);
 
 /** The resolver reads one page of results per product: a full page means there may be more behind it. */
@@ -148,7 +149,7 @@ export function registerFigures(data, rows, today) {
       note: gateOff ? 'The review gate is off in ActPath settings'
         : !waiting.length ? 'No work item waits for a person'
           : outOfDate === waiting.length ? 'Reviewed, then changed'
-            : outOfDate ? `${waiting.length - outOfDate} not reviewed, ${outOfDate} changed after review` : 'No person has signed off yet',
+            : outOfDate ? `${waiting.length - outOfDate} not reviewed, ${outOfDate} changed after review` : 'Not signed off yet',
       filter: waiting.length ? 'review' : null, tone: null,
     });
   }
@@ -186,34 +187,39 @@ export function filterWords({ filter = 'all', search = '', shown, total, next = 
 }
 
 /**
- * One short line for every product whose list is missing or cut: it lives in the other product, it could not be read,
- * or only the first results were read. The rows of the other product stay on screen.
- * @returns {{ id: string, kind: string, text: string, link: { href: string, text: string } | null, retry: boolean }[]} `kind`: elsewhere, failed or cut
+ * One short line for every gap in the register: a product that lives in the other product's register, a product that
+ * could not be read, and lists of which only the first results were read. The rows that were read stay on screen.
+ * @returns {{ id: string, kind: string, text: string, links: { href: string, text: string }[], retry: boolean }[]} `kind`: elsewhere, failed or cut
  */
 export function sourceNotes(data) {
   const notes = [];
   for (const product of PRODUCTS) {
     const source = data?.[product.id];
-    if (!source) continue;
-    if (!source.ok && source.code === 'other_product') {
+    if (!source || source.ok) continue;
+    if (source.code === 'other_product') {
       notes.push({
         id: product.id, kind: 'elsewhere', text: `${product.title} are listed in the ${product.name} version of this register.`,
-        link: source.link ? { href: source.link, text: `Open the register in ${product.name}` } : null, retry: false,
+        links: source.link ? [{ href: source.link, text: `Open the register in ${product.name}` }] : [], retry: false,
       });
-    } else if (!source.ok) {
-      const problem = surfaceError(source, 'Try again in a moment.');
-      notes.push({
-        id: product.id, kind: 'failed', text: `${product.title} could not be loaded, so they are missing here. ${problem.message}`,
-        link: null, retry: problem.retryable !== false,
-      });
-    } else if (isCut(data, product)) {
-      const href = productSearchUrl(product.kind, product.id === 'jira' ? source.jql : source.cql);
-      notes.push({
-        id: product.id, kind: 'cut',
-        text: `Only the first ${itemsOf(data, product).length} ${product.title} were read, so there may be more. Choose a risk level to read its own list.`,
-        link: href ? { href, text: `See them all in ${product.name} search` } : null, retry: false,
-      });
+      continue;
     }
+    const problem = surfaceError(source, '');
+    const retry = problem.retryable !== false;
+    // The button next to the line already says "Try again": only a reason that says more than that is worth a sentence.
+    const reason = retry && problem.code === 'site_error' ? '' : problem.message;
+    notes.push({
+      id: product.id, kind: 'failed', text: [`${product.title} could not be loaded, so they are missing here.`, reason].filter(Boolean).join(' '),
+      links: [], retry,
+    });
+  }
+  const cut = PRODUCTS.filter((product) => isCut(data, product));
+  if (cut.length) {
+    notes.push({
+      id: 'cut', kind: 'cut',
+      text: `Only the first ${cut.map((product) => `${itemsOf(data, product).length} ${product.title}`).join(' and ')} were read, so there may be more. Choose a risk level to read its own list.`,
+      links: cut.map((product) => ({ href: productSearchUrl(product.kind, queryOf(data, product)), text: `See all in ${product.name} search` })).filter(({ href }) => href),
+      retry: false,
+    });
   }
   return notes;
 }
@@ -232,17 +238,20 @@ export function emptyRegister(data) {
   return read.length === PRODUCTS.length ? 'both' : read[0].id;
 }
 
-/** The searches that list the same systems in Jira and Confluence, narrowed to the chosen risk level. */
+/**
+ * The searches that list the saved results in Jira and Confluence. They follow the chosen risk level; the other filters
+ * and the search box have no counterpart there, so `label` always says which systems a search finds.
+ */
 export function savedSearches(data, filter = 'all') {
-  const level = levelOf(filter);
+  const level = levelOf(filter) === 'UNKNOWN' ? null : levelOf(filter);
+  const what = !level ? 'All checked systems' : storedLevel(level) === 'PROHIBITED' ? 'Prohibited and possibly prohibited systems' : `${riskStyle(level).short} systems`;
   return PRODUCTS.flatMap((product) => {
-    const source = data?.[product.id];
-    const query = product.id === 'jira' ? source?.jql : source?.cql;
-    if (!source?.ok || !query || !itemsOf(data, product).length) return [];
-    const narrowed = !level || level === 'UNKNOWN' ? query
+    const query = queryOf(data, product);
+    if (!query || !itemsOf(data, product).length) return [];
+    const narrowed = !level ? query
       : product.id === 'jira' ? query.replace('aiActRisk IS NOT EMPTY', `aiActRisk = "${storedLevel(level)}"`)
         : `actpathRisk = "${storedLevel(level)}"`;
-    return [{ id: product.id, product: product.name, query: narrowed, href: productSearchUrl(product.kind, narrowed), text: `Open in ${product.name} search` }];
+    return [{ id: product.id, label: `${what} in ${product.name}`, query: narrowed, href: productSearchUrl(product.kind, narrowed), text: `Open in ${product.name} search` }];
   });
 }
 
