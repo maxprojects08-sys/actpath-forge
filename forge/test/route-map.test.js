@@ -78,6 +78,15 @@ test('your own answers are shown as answers, not as words of the work item', asy
   assert.match(toy.card(), /Words in this work item“a talking toy that listens”Your answerAn outside body assesses the product/);
 });
 
+test('where no phrase can be quoted, the card says so and the work item itself travels', async (t) => {
+  const closest = await show(t, issue('closest-example'));
+  assert.match(closest.whole(), /one question at a time\.This work item/);
+  assert.match(closest.card(), /No single phrase\. By its meaning, the text is closest to this example:flags teenagers as future offenders/);
+  const nothing = await show(t, { ...issue('no-phrase'), kind: 'page' });
+  assert.match(nothing.whole(), /one question at a time\.This page/);
+  assert.match(nothing.card(), /No single phrase to quote\. ActPath read it from the text as a whole\./);
+});
+
 test('words from linked work carry the Teamwork Graph and the kind of work', async (t) => {
   const { text: own, linkedText, result } = read('route-linked-work');
   const { whole, card, root } = await show(t, { result, evidence: { text: own, linkedText, hasLinkedWork: true } });
@@ -109,12 +118,18 @@ test('a version is drawn under the route as written, and one button leads back',
   assert.equal(root().findAll((node) => node.type === 'Button').length, 0);
 });
 
+test('a version that cannot be drawn leaves the real route on screen', async (t) => {
+  const { whole, card } = await show(t, { ...issue('cv'), version: { id: 'x', title: 'Something else', result: null } });
+  assert.doesNotMatch(whole(), /This version|Back to the real route/);
+  assert.match(card(), /^Is the use on the AI Act’s high-risk list/);
+});
+
 test('a version that still has an open question shows the question at its station', async (t) => {
   const { result } = load('open-question');
   const { whole, card, names } = await show(t, { ...issue('product'), version: { id: 'toy', title: 'A reading toy', result } });
   assert.match(whole(), /This version has an open question at “Regulated product\?”/);
   assert.ok(card().includes(result.question.question));
-  assert.ok(names().some((name) => /^Regulated product\? Art\. 6\(1\) Question$/.test(name)), names().join(' | '));
+  assert.ok(names().some((name) => /^Regulated product\? Art\. 6\(1\) Open question$/.test(name)), names().join(' | '));
   assert.match(names().at(-1), /Needs an answer/);
 });
 
@@ -192,6 +207,26 @@ test('the words travel with the line and stop where the law catches them', async
       seen.push(place());
     }
     assert.deepEqual(seen, [0, 0, 1, 2, 2, 2, 2, 2, 2]);
+  });
+});
+
+test('a version draws its own line, also when the panel re-renders on the way', async (t) => {
+  await inBrowser(quiet, async (tick) => {
+    const written = issue('webcam');
+    const map = await show(t, written);
+    for (let step = 0; step < 8; step += 1) await tick(215);
+    const version = { id: 'speaking-time', title: 'Show speaking time per team', result: load('webcam-version').result };
+    const isGreen = () => map.colors().includes('color.background.success.bold');
+    await map.update({ ...written, version });
+    await map.update({ ...written, version, answers: {} });
+    await tick(215);
+    assert.equal(isGreen(), true, 'the first stop of the version is lit');
+    assert.equal(cardIsThere(map), false, 'the verdict of the version is still to come');
+    for (let step = 0; step < 8; step += 1) await tick(215);
+    assert.equal(cardIsThere(map), true);
+    // Back to the route as written: seen before, so it is simply there.
+    await map.update(written);
+    assert.equal(cardIsThere(map), true);
   });
 });
 

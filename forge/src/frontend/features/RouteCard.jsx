@@ -33,14 +33,22 @@ function Answers({ answers }) {
   return (
     <Stack space="space.050">
       <Text size="small" color="color.text.subtle">{answers.length > 1 ? 'Your answers' : 'Your answer'}</Text>
-      {answers.map((answer) => <Text key={answer} size="large">{answer}</Text>)}
+      {answers.map((answer) => <Text key={answer} size={answers.length > 1 ? 'medium' : 'large'}>{answer}</Text>)}
     </Stack>
   );
 }
 
 /** What stands on the left: the quoted words and what the user answered. */
 function Words({ match, answers, thing }) {
-  if (!match.words.length) return answers.length ? <Answers answers={answers} /> : <Text color="color.text.subtle">ActPath has no single phrase to quote here.</Text>;
+  if (!match.words.length && answers.length) return <Answers answers={answers} />;
+  if (!match.words.length) {
+    return (
+      <Stack space="space.050">
+        <Text size="small" color="color.text.subtle">{match.example ? 'No single phrase. By its meaning, the text is closest to this example:' : 'No single phrase to quote. ActPath read it from the text as a whole.'}</Text>
+        {match.example ? <Text size="large">{match.example}</Text> : null}
+      </Stack>
+    );
+  }
   const [{ place, linked }] = match.words;
   return (
     <Stack space="space.150">

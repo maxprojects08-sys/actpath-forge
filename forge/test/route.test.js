@@ -23,6 +23,8 @@ const EXPECTED = {
     ['Article 5(1)(f): how engaged, bored or stressed [bored]', 'Article 5(1)(f): that watches employees through their [employees]']],
   // No trigger: the words come from what the engine says it understood.
   'social-score': ['POSSIBLY PROHIBITED', 'ai scope BANNED (product) (use) notice', '1 duty as deployer', ['Article 5(1)(c): Citizen score [Citizen score]']],
+  'closest-example': ['POSSIBLY PROHIBITED', 'ai scope BANNED (product) (use) notice', '1 duty as deployer', []],
+  'no-phrase': ['POSSIBLY PROHIBITED', 'ai scope BANNED (product) (use) notice', '1 duty as provider', []],
   'intimate-images': ['POSSIBLY PROHIBITED', 'ai scope BANNED (product) (use) notice:Also applies', '2 duties as provider', ['Article 5(1)(ba): Fake nudes [nudes]']],
   cv: ['HIGH-RISK', 'ai scope banned product USE exception:Ruled out notice', '8 duties as deployer', ['Annex III, point 4(a): and ranks job applicants so recruiters [job applicants]']],
   'cv-provider': ['HIGH-RISK', 'ai scope banned product USE exception:Ruled out notice', '20 duties as provider', ['Annex III, point 4(a): and ranks job applicants so recruiters [job applicants]']],
@@ -126,6 +128,20 @@ test('where nothing can be quoted, no quote is shown', () => {
   assert.deepEqual(at(routeOf(result), 'use').matches[0].words, []);
 });
 
+test('a text matched by its meaning shows the engine’s closest example, and never as a quote', () => {
+  const closest = at(route('closest-example'), 'banned').matches;
+  assert.deepEqual(closest.map(({ provision, words: found, example }) => [provision, found, example]),
+    [['Article 5(1)(d)', [], 'flags teenagers as future offenders from their family background alone']]);
+  const nothing = at(route('no-phrase'), 'banned').matches;
+  assert.deepEqual(nothing.map(({ provision, words: found, example }) => [provision, found, example]), [['Article 5(1)(b)', [], null]]);
+  for (const name of ['closest-example', 'no-phrase']) {
+    assert.equal(route(name).words, null, 'no words travel');
+    assert.ok(at(route(name), 'banned').matches[0].law.text, 'the law is there all the same');
+  }
+  // Words that were found need no example.
+  for (const { matches } of route('cv').stations) for (const match of matches) assert.equal(match.example, null);
+});
+
 test('a ban without a named practice still shows the law, and never a high-risk exception', () => {
   const { result } = structuredClone(cases.cv);
   Object.assign(result.verdict, { label: 'PROHIBITED', plain_label: 'Potentially prohibited practice', legal_basis: ['Article 5(1)'], triggers: [] });
@@ -165,7 +181,7 @@ test('an open question stops the line at its station, with the question in full'
   assert.deepEqual(toy.stations.slice(4).map(({ state }) => state), ['skipped', 'skipped']);
   assert.equal(toy.end.name, 'Needs an answer');
   const exception = route('exception-question');
-  assert.equal(drawn(exception), 'ai scope banned product use:Matched exception:Question (notice)');
+  assert.equal(drawn(exception), 'ai scope banned product use:Matched exception:Open question (notice)');
   assert.deepEqual(at(exception, 'exception').answers, ['It only prepares the assessment', 'No significant risk to people', 'No real influence on the decision']);
   // Every question the engine can ask has a station; one we do not know goes where the Act asks who and what.
   const { result } = structuredClone(cases['open-question']);
