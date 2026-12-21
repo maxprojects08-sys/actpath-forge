@@ -12,10 +12,11 @@ import { looksEnglish } from '../screening.js';
 // \b does not know accented letters, so a word edge is "no letter or digit next to it" (needs the u flag).
 const word = (pattern, flags = 'iu') => new RegExp(String.raw`(?<![\p{L}\p{N}])(?:${pattern})(?![\p{L}\p{N}])`, flags);
 
-// Short names of AI. In lower case they are ordinary words elsewhere ("j'ai", Italian "ai", English "IA" for
-// information architecture), so aiWords() reads them with care.
-const AI_NAME = word(String.raw`ai|a\.i\.`);
-const AI_NAME_UPPER = word(String.raw`AI|A\.I\.|KI|IA`, 'u');
+// Short names of AI are ordinary words elsewhere: French "j'ai", Italian "ai clienti", English "IA" for information
+// architecture. So "ai" in lower case needs a neighbour that settles it, and KI and IA only count outside English.
+const AI_NAME = word(String.raw`AI|A\.I\.`, 'u');
+const AI_IN_CONTEXT = word(String.raw`ai[- ](?:powered|based|driven|generated|tools?|models?|systems?|agents?|assistants?|features?|service)|(?:uses?|using|with|an|our|the) ai`);
+const AI_NAME_ABROAD = word('KI|IA', 'u');
 
 /** Words that name AI itself. @type {Term[]} */
 const AI_TERMS = [
@@ -53,11 +54,8 @@ const USE_TERMS = [
 // has to write "AI" for it. Jira gets the two halves as stemmed words; the exact check wants them in one sentence.
 const JUDGES = ['rank', 'score', 'shortlist', 'screen', 'grade', 'predict', 'flag'];
 const PEOPLE = ['applicant', 'candidate', 'CV', 'resume', 'employee', 'worker', 'student', 'pupil'];
-const JUDGING_PEOPLE = new RegExp(
-  String.raw`(?<![\p{L}\p{N}])(?:rank|scor|shortlist|screen|grad|predict|flag)(?:s|es|ed|ing|e|ning|ged|ging)?(?![\p{L}\p{N}])[^.!?\n]{0,80}?`
-  + String.raw`(?<![\p{L}\p{N}])(?:applicants?|candidates?|cvs?|r[eé]sum[eé]s?|employees?|workers?|students?|pupils?)(?![\p{L}\p{N}])`
-  + String.raw`|(?<![\p{L}\p{N}])(?:applicants?|candidates?|cvs?|r[eé]sum[eé]s?|employees?|workers?|students?|pupils?)(?![\p{L}\p{N}])[^.!?\n]{0,80}?`
-  + String.raw`(?<![\p{L}\p{N}])(?:rank|scor|shortlist|screen|grad|predict|flag)(?:s|es|ed|ing|e|ning|ged|ging)?(?![\p{L}\p{N}])`, 'iu');
+const JUDGING = word('rank(?:s|ed|ing)?|scor(?:e|es|ed|ing)|shortlist(?:s|ed|ing)?|screen(?:s|ed|ing)?|grad(?:e|es|ed|ing)|predict(?:s|ed|ing)?|flag(?:s|ged|ging)?');
+const PERSON = word('applicants?|candidates?|cvs?|r[eé]sum[eé]s?|employees?|workers?|students?|pupils?');
 // Without a word for AI, the text must at least describe something that runs by itself, not a person doing it by hand.
 const A_SYSTEM = word('tools?|systems?|software|models?|algorithms?|engines?|platforms?|vendors?|automat\\p{L}*|services?|features?|plugins?|integrations?|apps?');
 
@@ -76,12 +74,23 @@ export function candidateJql(labels = []) {
   ].join(' AND ') + ' ORDER BY updated DESC';
 }
 
+/** The first sentence part in which something judges people ("ranks job applicants"), or null. */
+function judgingPeople(text) {
+  for (const sentence of text.split(/[.!?\n]+/)) {
+    const act = JUDGING.exec(sentence);
+    const person = PERSON.exec(sentence);
+    if (act && person) return sentence.slice(Math.min(act.index, person.index), Math.max(act.index + act[0].length, person.index + person[0].length));
+  }
+  return null;
+}
+
 const firstMatch = (terms, text) => terms.map(({ words }) => words.exec(text)?.[0]).find(Boolean) ?? null;
 
 /** The first words that name AI in the text ("AI", "machine learning", "künstliche Intelligenz"), or null. */
 export function namesAi(text) {
   const read = String(text ?? '');
-  return (looksEnglish(read) ? AI_NAME : AI_NAME_UPPER).exec(read)?.[0] ?? firstMatch(AI_TERMS, read);
+  return (AI_NAME.exec(read) ?? AI_IN_CONTEXT.exec(read) ?? (looksEnglish(read) ? null : AI_NAME_ABROAD.exec(read)))?.[0]
+    ?? firstMatch(AI_TERMS, read);
 }
 
 /**
@@ -93,6 +102,6 @@ export function aiSignal(text) {
   const read = String(text ?? '');
   const ai = namesAi(read);
   if (ai) return { words: ai, saysAi: true };
-  const use = firstMatch(USE_TERMS, read) ?? (A_SYSTEM.test(read) ? JUDGING_PEOPLE.exec(read)?.[0] : null);
+  const use = firstMatch(USE_TERMS, read) ?? (A_SYSTEM.test(read) ? judgingPeople(read) : null);
   return use ? { words: use, saysAi: false } : null;
 }
