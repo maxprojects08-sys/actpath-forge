@@ -3,8 +3,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { invoke as bridgeInvoke } from '@forge/bridge';
 import { Box, Button, Heading, Inline, Spinner, Stack, Text, xcss } from '@forge/react';
 import { bridgeErrorResponse, requestPayload } from '../components/model.js';
-import { GraphPicture } from './GraphPicture.jsx';
-import { consequence, factsOf, headline } from './graphStory.js';
+import { GraphPicture, Marked } from './GraphPicture.jsx';
+import { consequence, exceptOf, headline, reasonOf } from './graphStory.js';
 import { verdictLine } from './lines.js';
 
 /** The panel's own first calls go first: the comparison starts this long after the verdict is on screen. */
@@ -53,27 +53,30 @@ function Comparison({ result, answers, graphSnapshot, invoke }) {
 }
 
 function Impact({ impact }) {
+  // The reader can leave out one linked item that mattered: the verdict without it was measured, so it shows at once.
+  const [leftOut, setLeftOut] = useState(/** @type {string | null} */ (null));
   if (!impact.change) return <Text>{headline(impact)}</Text>;
-  const line = verdictLine(impact.all);
+  const out = impact.items.find(({ id }) => id === leftOut);
   const more = consequence(impact);
   return (
     <Stack space="space.200">
-      <Text size="large" weight="medium">{headline(impact)}</Text>
-      <Sides alone={impact.alone} all={impact.all} />
-      {more ? <Text>{more}</Text> : null}
-      <GraphPicture issueKey={impact.issueKey} items={impact.items} rest={impact.rest} colors={line.colors} />
-      <Text size="small" color="color.text.subtle">{`Measured, not guessed: the same rules ran ${impact.checks} times on this work item, with and without each linked item.`}</Text>
+      <Heading as="h4" size="medium">{headline(impact)}</Heading>
+      <Sides alone={impact.alone} all={out ? out.without : impact.all} except={out ? exceptOf(out) : null} />
+      {more ? <Text><Marked parts={more} /></Text> : null}
+      <GraphPicture issueKey={impact.issueKey} items={impact.items} rest={impact.rest} colors={verdictLine(impact.all).colors} leftOut={leftOut} onLeaveOut={setLeftOut} />
+      <Text size="small" color="color.text.subtle">{`How we know: the same rules ran ${impact.checks} times, with and without each linked item.`}</Text>
     </Stack>
   );
 }
 
 const GREY = { soft: 'color.background.neutral', border: 'color.border', text: 'color.text' };
 
-function Sides({ alone, all }) {
+/** @param {{ alone: any, all: any, except?: string | null }} props */
+function Sides({ alone, all, except = null }) {
   return (
     <Inline space="space.150" rowSpace="space.150" alignBlock="stretch" shouldWrap>
       <Side title="This work item alone" result={alone} />
-      <Side title="With its linked work" result={all} />
+      <Side title={`With its linked work${except ? `, except ${except}` : ''}`} result={all} />
     </Inline>
   );
 }
@@ -82,7 +85,7 @@ function Side({ title, result }) {
   const line = verdictLine(result);
   const { soft, border, text } = line?.colors ?? GREY;
   const card = xcss({
-    flexGrow: 1, width: '220px', padding: 'space.200', borderRadius: 'radius.large', backgroundColor: soft,
+    flexGrow: 1, width: '180px', padding: 'space.200', borderRadius: 'radius.large', backgroundColor: soft,
     borderWidth: 'border.width', borderStyle: 'solid', borderColor: border,
   });
   return (
@@ -91,7 +94,8 @@ function Side({ title, result }) {
         <Text size="small" weight="medium">{title}</Text>
         {result ? null : <Inline space="space.100" alignBlock="center"><Spinner size="small" label="Checking" /><Text>Checking it without its linked work…</Text></Inline>}
         {result ? <Text size="large" weight="bold" color={line ? text : undefined}>{line ? line.short : 'Not enough to decide'}</Text> : null}
-        {line ? <Text>{factsOf(result)}</Text> : null}
+        {line ? <Text>{line.ship}</Text> : null}
+        {line && reasonOf(result) ? <Text>{reasonOf(result)}</Text> : null}
         {result?.question ? <Text>{`It has to ask: ${result.question.question}`}</Text> : null}
       </Stack>
     </Box>

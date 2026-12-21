@@ -3,7 +3,7 @@ import { ActPathError } from '../actpath.js';
 import { compareSides, findCauses } from './check.js';
 import { firstDifference, outcomeOf } from './compare.js';
 import { linkedItems } from './items.js';
-import { nodeOf, workItemTypes } from './nodes.js';
+import { forScreen, nodeOf, workItemTypes } from './nodes.js';
 
 /**
  * @param {{ define: (key: string, handler: (request: any) => Promise<any>) => any }} resolver
@@ -48,15 +48,4 @@ export function defineGraphImpactResolvers(resolver, { classify, buildRequest, u
       };
     } catch (error) { return panelFailure(error); }
   });
-}
-
-/** The part of a result this screen needs, in the shape of a result, so verdictLine and displayLabel can read it. */
-function forScreen({ status, verdict, duty_count, system, question }) {
-  return {
-    status,
-    verdict: verdict ? { label: verdict.label, plain_label: verdict.plain_label } : null,
-    duty_count: duty_count ?? 0,
-    system: { role: system?.role ?? null, annex_iii_points: (system?.annex_iii_points ?? []).map(({ point_code, area }) => ({ point_code, area })) },
-    question: question ? { id: question.id, question: question.question } : null,
-  };
 }

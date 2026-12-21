@@ -10,6 +10,7 @@
     "role": null,
     "annex_iii_points": []
    },
+   "basis": [],
    "question": {
     "id": "role",
     "question": "Did you build or provide the AI, or do you use an AI built by someone else?"
@@ -26,11 +27,13 @@
     "role": "provider",
     "annex_iii_points": [
      {
-      "point_code": "4(a)",
-      "area": "Employment, workers management and access to self-employment"
+      "point_code": "4(a)"
      }
     ]
    },
+   "basis": [
+    "Annex III point 4(a)"
+   ],
    "question": null
   },
   "change": "verdict",
@@ -45,6 +48,7 @@
     "role": "provider",
     "annex_iii_points": []
    },
+   "basis": [],
    "question": null,
    "same": false,
    "option": "We build it, or have it built, under our name"
@@ -58,6 +62,20 @@
      "level": "verdict",
      "needed": true,
      "enough": true
+    },
+    "without": {
+     "status": "needs_input",
+     "verdict": null,
+     "duty_count": 0,
+     "system": {
+      "role": null,
+      "annex_iii_points": []
+     },
+     "basis": [],
+     "question": {
+      "id": "role",
+      "question": "Did you build or provide the AI, or do you use an AI built by someone else?"
+     }
     },
     "words": [
      {
@@ -105,7 +123,6 @@
       "match": false
      }
     ],
-    "excerpt": "We build an AI that ranks job applicants for our HR team, so recruiters see the strongest CVs first. HR makes…",
     "kind": "workItem",
     "key": "PLAT-33510",
     "type": "Epic",
@@ -127,6 +144,7 @@
     "role": null,
     "annex_iii_points": []
    },
+   "basis": [],
    "question": {
     "id": "role",
     "question": "Did you build or provide the AI, or do you use an AI built by someone else?"
@@ -143,11 +161,13 @@
     "role": "provider",
     "annex_iii_points": [
      {
-      "point_code": "4(a)",
-      "area": "Employment, workers management and access to self-employment"
+      "point_code": "4(a)"
      }
     ]
    },
+   "basis": [
+    "Annex III point 4(a)"
+   ],
    "question": null
   },
   "change": "verdict",
@@ -162,6 +182,7 @@
     "role": "provider",
     "annex_iii_points": []
    },
+   "basis": [],
    "question": null,
    "same": false,
    "option": "We build it, or have it built, under our name"
@@ -175,6 +196,20 @@
      "level": "verdict",
      "needed": true,
      "enough": true
+    },
+    "without": {
+     "status": "needs_input",
+     "verdict": null,
+     "duty_count": 0,
+     "system": {
+      "role": null,
+      "annex_iii_points": []
+     },
+     "basis": [],
+     "question": {
+      "id": "role",
+      "question": "Did you build or provide the AI, or do you use an AI built by someone else?"
+     }
     },
     "words": [
      {
@@ -222,7 +257,6 @@
       "match": false
      }
     ],
-    "excerpt": "We build an AI that ranks job applicants for our HR team, so recruiters see the strongest CVs first. HR makes…",
     "kind": "workItem",
     "key": "PLAT-33510",
     "type": "Epic",
@@ -231,12 +265,11 @@
    },
    {
     "id": "comments-0",
-    "title": null,
+    "title": "The first training run finished last night…",
     "effect": null,
     "words": [],
     "quote": null,
     "marks": null,
-    "excerpt": "The first training run finished last night, the numbers look stable.",
     "kind": "comment",
     "url": "/browse/PLAT-33511?focusedCommentId=10231"
    },
@@ -247,7 +280,6 @@
     "words": [],
     "quote": null,
     "marks": null,
-    "excerpt": "Live for all teams before the summer.",
     "kind": "goal",
     "url": "https://home.atlassian.com/goal/PLAT-4"
    },
@@ -258,7 +290,6 @@
     "words": [],
     "quote": null,
     "marks": null,
-    "excerpt": null,
     "kind": "page",
     "url": "https://example.atlassian.net/wiki/spaces/PLAT/pages/3899393"
    }
@@ -280,6 +311,7 @@
     "role": "deployer",
     "annex_iii_points": []
    },
+   "basis": [],
    "question": null
   },
   "all": {
@@ -293,15 +325,16 @@
     "role": "deployer",
     "annex_iii_points": [
      {
-      "point_code": "1(c)",
-      "area": "Biometrics"
+      "point_code": "1(c)"
      },
      {
-      "point_code": "4(b)",
-      "area": "Employment, workers management and access to self-employment"
+      "point_code": "4(b)"
      }
     ]
    },
+   "basis": [
+    "Article 5(1)(f)"
+   ],
    "question": null
   },
   "change": "verdict",
@@ -315,7 +348,6 @@
     "words": [],
     "quote": null,
     "marks": null,
-    "excerpt": "Move the contact centre to a new phone provider this year.",
     "kind": "workItem",
     "key": "SUP-40",
     "type": "Epic",
@@ -324,11 +356,25 @@
    },
    {
     "id": "comments-0",
-    "title": null,
+    "title": "The vendor confirmed it also detects the…",
     "effect": {
      "level": "verdict",
      "needed": true,
      "enough": true
+    },
+    "without": {
+     "status": "classified",
+     "verdict": {
+      "label": "MINIMAL",
+      "plain_label": "Minimum-risk screening baseline — no higher-risk trigger selected"
+     },
+     "duty_count": 1,
+     "system": {
+      "role": "deployer",
+      "annex_iii_points": []
+     },
+     "basis": [],
+     "question": null
     },
     "words": [
      {
@@ -359,18 +405,16 @@
      }
     ],
     "marks": null,
-    "excerpt": "The vendor confirmed it also detects the emotions of our agents from their voice, to show who is stressed.",
     "kind": "comment",
     "url": "/browse/SUP-41?focusedCommentId=10231"
    },
    {
     "id": "comments-1",
-    "title": null,
+    "title": "Procurement needs the quote by Friday.",
     "effect": null,
     "words": [],
     "quote": null,
     "marks": null,
-    "excerpt": "Procurement needs the quote by Friday.",
     "kind": "comment",
     "url": "/browse/SUP-41?focusedCommentId=10240"
    }
@@ -389,6 +433,7 @@
     "role": null,
     "annex_iii_points": []
    },
+   "basis": [],
    "question": {
     "id": "role",
     "question": "Did you build or provide the AI, or do you use an AI built by someone else?"
@@ -405,11 +450,13 @@
     "role": "deployer",
     "annex_iii_points": [
      {
-      "point_code": "4(a)",
-      "area": "Employment, workers management and access to self-employment"
+      "point_code": "4(a)"
      }
     ]
    },
+   "basis": [
+    "Annex III point 4(a)"
+   ],
    "question": null
   },
   "change": "verdict",
@@ -424,6 +471,7 @@
     "role": "deployer",
     "annex_iii_points": []
    },
+   "basis": [],
    "question": null,
    "same": false,
    "option": "We use an AI built by someone else"
@@ -437,6 +485,20 @@
      "level": "verdict",
      "needed": true,
      "enough": false
+    },
+    "without": {
+     "status": "classified",
+     "verdict": {
+      "label": "MINIMAL",
+      "plain_label": "Minimum-risk screening baseline — no higher-risk trigger selected"
+     },
+     "duty_count": 1,
+     "system": {
+      "role": "deployer",
+      "annex_iii_points": []
+     },
+     "basis": [],
+     "question": null
     },
     "words": [
      {
@@ -468,7 +530,6 @@
       "match": false
      }
     ],
-    "excerpt": "An AI ranks job applicants so recruiters see the strongest CVs first.",
     "kind": "workItem",
     "key": "PLAT-33510",
     "type": "Epic",
@@ -477,11 +538,29 @@
    },
    {
     "id": "comments-0",
-    "title": null,
+    "title": "We buy the ranking model from a vendor.",
     "effect": {
      "level": "verdict",
      "needed": true,
      "enough": false
+    },
+    "without": {
+     "status": "needs_input",
+     "verdict": null,
+     "duty_count": 0,
+     "system": {
+      "role": null,
+      "annex_iii_points": [
+       {
+        "point_code": "4(a)"
+       }
+      ]
+     },
+     "basis": [],
+     "question": {
+      "id": "role",
+      "question": "Did you build or provide the AI, or do you use an AI built by someone else?"
+     }
     },
     "words": [
      {
@@ -500,7 +579,6 @@
      }
     ],
     "marks": null,
-    "excerpt": "We buy the ranking model from a vendor.",
     "kind": "comment",
     "url": "/browse/PLAT-33511?focusedCommentId=10231"
    },
@@ -511,7 +589,6 @@
     "words": [],
     "quote": null,
     "marks": null,
-    "excerpt": "Live for all teams before the summer.",
     "kind": "goal",
     "url": "https://home.atlassian.com/goal/PLAT-4"
    }
@@ -533,6 +610,7 @@
     "role": "provider",
     "annex_iii_points": []
    },
+   "basis": [],
    "question": null
   },
   "all": {
@@ -546,11 +624,13 @@
     "role": "provider",
     "annex_iii_points": [
      {
-      "point_code": "4(a)",
-      "area": "Employment, workers management and access to self-employment"
+      "point_code": "4(a)"
      }
     ]
    },
+   "basis": [
+    "Annex III point 4(a)"
+   ],
    "question": null
   },
   "change": "verdict",
@@ -564,6 +644,26 @@
      "level": "verdict",
      "needed": false,
      "enough": true
+    },
+    "without": {
+     "status": "classified",
+     "verdict": {
+      "label": "HIGH-RISK",
+      "plain_label": "Potential high-risk AI system — Article 6(2) and Annex III"
+     },
+     "duty_count": 20,
+     "system": {
+      "role": "provider",
+      "annex_iii_points": [
+       {
+        "point_code": "4(a)"
+       }
+      ]
+     },
+     "basis": [
+      "Annex III point 4(a)"
+     ],
+     "question": null
     },
     "words": [
      {
@@ -595,7 +695,6 @@
       "match": false
      }
     ],
-    "excerpt": "An AI ranks job applicants so recruiters see the strongest CVs first.",
     "kind": "workItem",
     "key": "PLAT-33510",
     "type": "Epic",
@@ -604,12 +703,11 @@
    },
    {
     "id": "comments-0",
-    "title": null,
+    "title": "The first training run finished last night…",
     "effect": null,
     "words": [],
     "quote": null,
     "marks": null,
-    "excerpt": "The first training run finished last night, the numbers look stable.",
     "kind": "comment",
     "url": "/browse/PLAT-33511?focusedCommentId=10231"
    },
@@ -620,6 +718,26 @@
      "level": "verdict",
      "needed": false,
      "enough": true
+    },
+    "without": {
+     "status": "classified",
+     "verdict": {
+      "label": "HIGH-RISK",
+      "plain_label": "Potential high-risk AI system — Article 6(2) and Annex III"
+     },
+     "duty_count": 20,
+     "system": {
+      "role": "provider",
+      "annex_iii_points": [
+       {
+        "point_code": "4(a)"
+       }
+      ]
+     },
+     "basis": [
+      "Annex III point 4(a)"
+     ],
+     "question": null
     },
     "words": [
      {
@@ -646,7 +764,6 @@
      }
     ],
     "marks": null,
-    "excerpt": "Recruiters see the best job applicants on the first day.",
     "kind": "goal",
     "url": "https://home.atlassian.com/goal/HR-2"
    }
@@ -668,11 +785,13 @@
     "role": "deployer",
     "annex_iii_points": [
      {
-      "point_code": "4(a)",
-      "area": "Employment, workers management and access to self-employment"
+      "point_code": "4(a)"
      }
     ]
    },
+   "basis": [
+    "Annex III point 4(a)"
+   ],
    "question": null
   },
   "all": {
@@ -686,11 +805,13 @@
     "role": "deployer",
     "annex_iii_points": [
      {
-      "point_code": "4(a)",
-      "area": "Employment, workers management and access to self-employment"
+      "point_code": "4(a)"
      }
     ]
    },
+   "basis": [
+    "Annex III point 4(a)"
+   ],
    "question": null
   },
   "change": null,
@@ -709,6 +830,7 @@
     "role": null,
     "annex_iii_points": []
    },
+   "basis": [],
    "question": {
     "id": "role",
     "question": "Did you build or provide the AI, or do you use an AI built by someone else?"
@@ -725,11 +847,13 @@
     "role": "provider",
     "annex_iii_points": [
      {
-      "point_code": "4(a)",
-      "area": "Employment, workers management and access to self-employment"
+      "point_code": "4(a)"
      }
     ]
    },
+   "basis": [
+    "Annex III point 4(a)"
+   ],
    "question": null
   },
   "change": "verdict",
@@ -744,6 +868,7 @@
     "role": "provider",
     "annex_iii_points": []
    },
+   "basis": [],
    "question": null,
    "same": false,
    "option": "We build it, or have it built, under our name"
@@ -757,7 +882,6 @@
     "words": [],
     "quote": null,
     "marks": null,
-    "excerpt": "One place for the inputs of all models.",
     "kind": "workItem",
     "key": "PLAT-33498",
     "type": "Story",
@@ -771,7 +895,6 @@
     "words": [],
     "quote": null,
     "marks": null,
-    "excerpt": "Every ninety days.",
     "kind": "workItem",
     "key": "PLAT-33502",
     "type": "Task",
@@ -785,6 +908,20 @@
      "level": "verdict",
      "needed": true,
      "enough": true
+    },
+    "without": {
+     "status": "needs_input",
+     "verdict": null,
+     "duty_count": 0,
+     "system": {
+      "role": null,
+      "annex_iii_points": []
+     },
+     "basis": [],
+     "question": {
+      "id": "role",
+      "question": "Did you build or provide the AI, or do you use an AI built by someone else?"
+     }
     },
     "words": [
      {
@@ -832,7 +969,6 @@
       "match": false
      }
     ],
-    "excerpt": "We build an AI that ranks job applicants for our HR team, so recruiters see the strongest CVs first. HR makes…",
     "kind": "workItem",
     "key": "PLAT-33510",
     "type": "Epic",
@@ -846,7 +982,6 @@
     "words": [],
     "quote": null,
     "marks": null,
-    "excerpt": "Requests over two seconds are dropped.",
     "kind": "workItem",
     "key": "PLAT-33520",
     "type": "Bug",
@@ -855,12 +990,11 @@
    },
    {
     "id": "comments-0",
-    "title": null,
+    "title": "The first training run finished last night…",
     "effect": null,
     "words": [],
     "quote": null,
     "marks": null,
-    "excerpt": "The first training run finished last night, the numbers look stable.",
     "kind": "comment",
     "url": "/browse/PLAT-33511?focusedCommentId=10231"
    }

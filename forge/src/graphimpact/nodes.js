@@ -30,6 +30,21 @@ export async function workItemTypes(keys, { request = asUserJira, timeoutMs = TY
 
 // Which provisions a verdict rests on. Words that led to other provisions (a notice duty next to a ban) are left out.
 const BASIS = { PROHIBITED: /^Article 5\(/, 'HIGH-RISK': /^(Annex III|Article 6\()/, TRANSPARENCY: /^Article 50\(/, GPAI: /^Article 53/ };
+const isBasis = (result, provision) => Boolean(BASIS[result.verdict?.label]?.test(String(provision ?? '')));
+
+/** The part of a result this screen needs, in the shape of a result, so verdictLine and displayLabel can read it. */
+export function forScreen(result) {
+  if (!result) return null;
+  const { status, verdict, duty_count, system, question } = result;
+  return {
+    status,
+    verdict: verdict ? { label: verdict.label, plain_label: verdict.plain_label } : null,
+    duty_count: duty_count ?? 0,
+    system: { role: system?.role ?? null, annex_iii_points: (system?.annex_iii_points ?? []).map(({ point_code }) => ({ point_code })) },
+    basis: (verdict?.triggers ?? []).map(({ provision }) => provision).filter((provision) => isBasis(result, provision)),
+    question: question ? { id: question.id, question: question.question } : null,
+  };
+}
 
 const web = (url) => (/^https?:\/\//i.test(String(url ?? '')) ? url : null);
 const TITLED = { goals: 'goal', pullRequests: 'pullRequest', linkedConfluencePages: 'page' };
@@ -46,19 +61,18 @@ export function nodeOf(item, { issue, types, all, question = null }) {
   const text = body.join(' — ');
   const phrases = words.map(({ phrase }) => phrase);
   const node = {
-    id: item.id, title, effect,
+    id: item.id, title, effect, ...(effect ? { without: forScreen(item.without) } : {}),
     words: effect ? [
-      ...words.filter(({ provision }) => provision && BASIS[all.verdict.label]?.test(provision)),
+      ...words.filter(({ provision }) => isBasis(all, provision)),
       ...words.filter(({ fact }) => question === 'role' && /^You (build|use) /.test(fact ?? '')),
     ] : [],
     // The title is on screen already, so the quote comes from the description when the words are there too.
     quote: effect ? quoteOf(text, phrases) : null,
     marks: effect && title ? quoteOf(title, phrases, 200) : null,
-    excerpt: excerpt(text),
   };
   if (source === 'comments') {
     const comment = /(\d+)$/.exec(ref)?.[1];
-    return { ...node, kind: 'comment', url: comment ? `/browse/${issue.key}?focusedCommentId=${comment}` : null };
+    return { ...node, kind: 'comment', title: firstWords(item.text), url: comment ? `/browse/${issue.key}?focusedCommentId=${comment}` : null };
   }
   if (TITLED[source]) return { ...node, kind: TITLED[source], url: web(item.url) };
   const known = types[ref];
@@ -66,8 +80,9 @@ export function nodeOf(item, { issue, types, all, question = null }) {
   return { ...node, kind: 'workItem', key: ref, type: known?.type ?? null, relation, url: KEY.test(ref) ? `/browse/${ref}` : web(item.url) };
 }
 
-function excerpt(text, max = 110) {
-  if (text.length <= max) return text || null;
+/** The first words of a comment, which has no title of its own. */
+function firstWords(text, max = 44) {
+  if (text.length <= max) return text;
   const cut = text.slice(0, max);
-  return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), 40)).replace(/[\s,;:.]+$/, '')}…`;
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), max / 2)).replace(/[\s,;:.]+$/, '')}…`;
 }

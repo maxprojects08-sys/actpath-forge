@@ -67,7 +67,9 @@ export async function findCauses({ base, items, alone, all, change, check, now =
   return {
     answered: answered?.status === 'classified' ? answered : null,
     story: storyOf(change, effects),
-    items: single.map((item, index) => ({ ...item, effect: effects[index], words: newWords(item, base, [all, answers.get(only([item]))]) })),
+    items: single.map((item, index) => ({
+      ...item, effect: effects[index], without: answers.get(without([item])) ?? null, words: newWords(item, base, [all, answers.get(only([item]))]),
+    })),
     rest: rest.length ? { count: rest.length, effect: effects.at(-1) } : null,
     checks: done,
   };
