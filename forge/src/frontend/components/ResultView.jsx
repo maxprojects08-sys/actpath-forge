@@ -47,9 +47,10 @@ function AnsweredBar({ answers, onStartOver, isBusy }) {
 
 /**
  * A classified result: verdict, next date, duties by date, sources, what was read, and provenance.
- * @param {{ result: any, answers?: any, evidence?: any, onStartOver?: () => any, onRecheck?: () => any, extraActions?: any, isBusy?: boolean }} props
+ * `guide` is help for first-time users: it goes under the verdict and its actions, never above them.
+ * @param {{ result: any, answers?: any, evidence?: any, onStartOver?: () => any, onRecheck?: () => any, extraActions?: any, guide?: any, isBusy?: boolean }} props
  */
-export function ClassifiedResult({ result, answers, evidence, onStartOver, onRecheck, extraActions, isBusy }) {
+export function ClassifiedResult({ result, answers, evidence, onStartOver, onRecheck, extraActions, guide, isBusy }) {
   const deadline = deadlineSentence(result.next_deadline);
   const penalty = result.penalty ?? penaltyFor(result.verdict);
   return (
@@ -71,6 +72,7 @@ export function ClassifiedResult({ result, answers, evidence, onStartOver, onRec
         {extraActions}
         {onRecheck ? <Button appearance="subtle" iconBefore="refresh" isDisabled={isBusy} onClick={onRecheck}>Check again</Button> : null}
       </Inline>
+      {guide}
       <DutyList duties={result.duties} dutyCount={result.duty_count} webAppUrl={result.web_app_url} role={result.system?.role} />
       <Article63 guide={result.article_6_3} />
       <Citations result={result} />
@@ -87,9 +89,9 @@ export function ClassifiedResult({ result, answers, evidence, onStartOver, onRec
 /**
  * Renders whichever state the classification is in. Both panels use this, so Jira and Confluence look identical.
  * `kind` is 'page' or 'issue' and only changes wording.
- * @param {{ state: any, kind?: 'page' | 'issue', extraActions?: any, loadingDetail?: string }} props
+ * @param {{ state: any, kind?: 'page' | 'issue', extraActions?: any, guide?: any, loadingDetail?: string }} props
  */
-export function ClassificationView({ state, kind = 'page', extraActions, loadingDetail }) {
+export function ClassificationView({ state, kind = 'page', extraActions, guide, loadingDetail }) {
   const { view, answers, answer, retry, startOver, checkAnyway, loading } = state;
   const description = state.response?.request?.description;
   const hasLinkedWork = Number(state.response?.graph?.used) > 0;
@@ -101,7 +103,10 @@ export function ClassificationView({ state, kind = 'page', extraActions, loading
   const [showLowAnyway, setShowLowAnyway] = useState(false);
   const body = renderView();
   const notices = view.notices?.length ? <Notices notices={view.notices} /> : null;
-  return notices ? <Stack space="space.200">{notices}{body}</Stack> : body;
+  // A result places the guide itself; a question or a problem comes before it, and nothing distracts from a running check.
+  const showsResult = view.kind === 'result' || (view.kind === 'language-unsure' && showLowAnyway);
+  const below = showsResult || view.kind === 'loading' || view.kind === 'idle' ? null : guide;
+  return notices || below ? <Stack space="space.200">{notices}{body}{below}</Stack> : body;
 
   function renderView() {
   switch (view.kind) {
@@ -138,6 +143,7 @@ export function ClassificationView({ state, kind = 'page', extraActions, loading
           onStartOver={startOver}
           onRecheck={retry}
           extraActions={extraActions}
+          guide={guide}
           isBusy={loading}
         />
       );

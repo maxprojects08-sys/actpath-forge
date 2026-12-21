@@ -198,6 +198,11 @@ test('the first-visit tour never hides the real classification or its actions', 
   await act(async () => { r = TestRenderer.create(React.createElement(IssuePanel)); });
   const text = () => textOf(r.toJSON());
   assert.match(text(), /Guided tour · 1 of 5/);
+  // The verdict and its actions come first, then the tour, then the duties it points at.
+  const page = JSON.stringify(r.toJSON());
+  const order = ['actpath-risk-badge', 'Save to work item', 'Guided tour · 1 of 5', 'In force now'].map((part) => page.indexOf(part));
+  assert.ok(order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1])), String(order));
+  assert.doesNotMatch(text(), /Panel menu/, 'the menu only reopens the tour, so it waits until the tour is closed');
   assert.match(text(), /High-risk/);
   const buttons = () => r.root.findAll((n) => n.type === 'Button').map((n) => textOf(n.children));
   assert.ok(buttons().includes('Save to work item'));
@@ -207,5 +212,29 @@ test('the first-visit tour never hides the real classification or its actions', 
   assert.doesNotMatch(text(), /Guided tour ·/);
   assert.match(text(), /High-risk/);
   assert.ok(buttons().includes('Save to work item'));
+  assert.ok(buttons().indexOf('Panel menu') > buttons().indexOf('Save to work item'));
+  await act(async () => r.unmount());
+});
+
+test('the tour waits for the check, keeps its step through a question and comes after the question', async () => {
+  let finish;
+  globalThis.__invoke = async (key, payload) => {
+    if (key === 'tourState') return { ok: true, dismissed: false, step: 1 };
+    if (key === 'classifyIssue' && !payload.role) return new Promise((resolve) => { finish = () => resolve({ ok: true, result: fixture('needs-input-role') }); });
+    if (key === 'classifyIssue') return { ok: true, result: fixture('classified-high-risk') };
+    return { ok: key === 'saveTourStep' };
+  };
+  let r;
+  await act(async () => { r = TestRenderer.create(React.createElement(IssuePanel, { key: 'tour-question' })); });
+  const text = () => textOf(r.toJSON());
+  const button = (label) => r.root.findAll((n) => n.type === 'Button' && textOf(n.children) === label)[0];
+  assert.doesNotMatch(JSON.stringify(r.toJSON()), /Guided tour/);
+  await act(async () => { finish(); });
+  const page = JSON.stringify(r.toJSON());
+  assert.ok(page.indexOf('One question before the verdict') >= 0 && page.indexOf('One question before the verdict') < page.indexOf('Guided tour · 2 of 5'));
+  await act(async () => { await button('Next').props.onClick(); });
+  await act(async () => { await button('We use an AI built by someone else').props.onClick(); });
+  assert.match(text(), /High-risk/);
+  assert.match(JSON.stringify(r.toJSON()), /Guided tour · 3 of 5/);
   await act(async () => r.unmount());
 });

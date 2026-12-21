@@ -79,8 +79,8 @@ export function VerdictTrace({ result, history = [], graph, description }) {
 }
 
 // Preserve the question and option exactly as shown. Only the original answer facts go to Forge.
-/** @param {{ state: any, extraActions: any }} props */
-export function IssueClassification({ state, extraActions }) {
+/** @param {{ state: any, extraActions: any, guide?: any }} props */
+export function IssueClassification({ state, extraActions, guide }) {
   const [history, setHistory] = useState([]);
   const answer = (option) => {
     const { id, question } = state.view.result.question;
@@ -92,7 +92,7 @@ export function IssueClassification({ state, extraActions }) {
     JSON.stringify(state.answers[key]) === JSON.stringify(value)));
   return (
     <>
-      <ClassificationView state={{ ...state, answer, startOver }} kind="issue" extraActions={extraActions} />
+      <ClassificationView state={{ ...state, answer, startOver }} kind="issue" extraActions={extraActions} guide={guide} />
       {state.view.kind === 'result' ? (
         <VerdictTrace result={state.view.result} history={current} graph={state.response?.graph}
           description={state.response?.request?.description} />
