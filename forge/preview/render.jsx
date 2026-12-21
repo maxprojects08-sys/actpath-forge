@@ -5,6 +5,7 @@ import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { ClassificationView } from '../src/frontend/components';
 import { Heading, Stack, Text } from '@forge/react';
 import { RegisterView } from '../src/frontend/register.jsx';
+import { PageFeatures } from '../src/frontend/features/PageFeatures.jsx';
 import { interactiveStates, previewDocument } from './states.js';
 
 const fixture = (n) => JSON.parse(readFileSync(`${process.cwd()}/test/fixtures/${n}.json`));
@@ -40,7 +41,8 @@ for (const [name, s] of Object.entries(states)) {
         <Heading as="h1" size="medium">EU AI Act check</Heading>
         <Text color="color.text.subtle">Page: CV ranking for recruiters</Text>
       </Stack>
-      <ClassificationView state={s} kind="page" />
+      <ClassificationView state={s} kind="page"
+        features={({ result, evidence }) => <PageFeatures state={s} result={result} evidence={evidence} saved={null} answers={s.answers} />} />
     </Stack>,
   );
   writeFileSync(`${out}${name}.html`, previewDocument(name, body));

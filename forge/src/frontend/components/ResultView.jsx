@@ -48,9 +48,12 @@ function AnsweredBar({ answers, onStartOver, isBusy }) {
 
 /**
  * A classified result: verdict, next date, duties by date, sources, what was read, and provenance.
- * @param {{ result: any, answers?: any, evidence?: any, onStartOver?: () => any, onRecheck?: () => any, extraActions?: any, isBusy?: boolean }} props
+ * `features` draws the panel's extra features (features/) right under the verdict; it gets the result and the text
+ * that was read.
+ * @param {{ result: any, answers?: any, evidence?: any, onStartOver?: () => any, onRecheck?: () => any, extraActions?: any,
+ *   features?: (shown: { result: any, evidence: any }) => any, isBusy?: boolean }} props
  */
-export function ClassifiedResult({ result, answers, evidence, onStartOver, onRecheck, extraActions, isBusy }) {
+export function ClassifiedResult({ result, answers, evidence, onStartOver, onRecheck, extraActions, features, isBusy }) {
   const deadline = deadlineSentence(result.next_deadline);
   const penalty = result.penalty ?? penaltyFor(result.verdict);
   return (
@@ -62,6 +65,7 @@ export function ClassifiedResult({ result, answers, evidence, onStartOver, onRec
           <Text>{prohibitionNotice(result.verdict)}</Text>
         </SectionMessage>
       ) : null}
+      {features?.({ result, evidence })}
       {deadline ? (
         <Box xcss={deadlineStyle}>
           <Text>{`Next date: ${deadline}`}</Text>
@@ -104,9 +108,10 @@ export function ClassifiedResult({ result, answers, evidence, onStartOver, onRec
 /**
  * Renders whichever state the classification is in. Both panels use this, so Jira and Confluence look identical.
  * `kind` is 'page' or 'issue' and only changes wording.
- * @param {{ state: any, kind?: 'page' | 'issue', extraActions?: any, loadingDetail?: string }} props
+ * @param {{ state: any, kind?: 'page' | 'issue', extraActions?: any, features?: (shown: { result: any, evidence: any }) => any,
+ *   loadingDetail?: string }} props
  */
-export function ClassificationView({ state, kind = 'page', extraActions, loadingDetail }) {
+export function ClassificationView({ state, kind = 'page', extraActions, features, loadingDetail }) {
   const { view, answers, answer, retry, startOver, checkAnyway, loading } = state;
   const description = state.response?.request?.description;
   const hasLinkedWork = Number(state.response?.graph?.used) > 0;
@@ -155,6 +160,7 @@ export function ClassificationView({ state, kind = 'page', extraActions, loading
           onStartOver={startOver}
           onRecheck={retry}
           extraActions={extraActions}
+          features={features}
           isBusy={loading}
         />
       );

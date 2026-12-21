@@ -12,6 +12,7 @@ import { SetupCheckLink } from './components/SetupCheck.jsx';
 import { JiraCoverage } from './components/JiraCoverage.jsx';
 import { AuditBinder } from './components/AuditBinder.jsx';
 import { GatePolicySummary } from './components/GatePolicy.jsx';
+import { RegisterFeatures } from './features/RegisterFeatures.jsx';
 import { gatePolicyFor } from '../gatePolicy.js';
 import { bridgeErrorResponse, surfaceError } from './components/model.js';
 import {
@@ -193,6 +194,8 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
         {data?.home === 'confluence' ? <Heading as="h1" size="large">AI Act register</Heading> : null}
         <Text>Every AI system your teams have checked with ActPath, across Jira work items and Confluence design pages. Most serious first.</Text>
       </Stack>
+
+      {data?.ok ? <RegisterFeatures data={data} risk={risk} onReload={onRetry} /> : null}
 
       {data?.ok && data.home !== 'confluence' && !risk ? <SampleData onCreated={onRetry} /> : null}
 
