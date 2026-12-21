@@ -46,15 +46,18 @@ export function QuizCard({ round, stats, onPlay, onChoose, onNext, onClose }) {
             <Heading as="h2" size="small">Beat the law</Heading>
             <CaseTiles given={rights} at={round.at} total={ROUND_SIZE} />
           </Inline>
-          {ended ? null : (
-            <Inline space="space.150" alignBlock="center">
-              <Text color="color.text.subtle">{`Case ${round.at + 1} of ${ROUND_SIZE}`}</Text>
-              <Scoreboard you={you} law={rights.length - you} />
-            </Inline>
-          )}
+          <Inline space="space.150" alignBlock="center">
+            {ended ? null : (
+              <>
+                <Text color="color.text.subtle">{`Case ${round.at + 1} of ${ROUND_SIZE}`}</Text>
+                <Scoreboard you={you} law={rights.length - you} />
+              </>
+            )}
+            <Button appearance="subtle" spacing="compact" onClick={onClose}>Close</Button>
+          </Inline>
         </Inline>
         {ended ? (
-          <QuizScore score={scoreRound(round.given)} stats={stats} counted={round.counted} onAgain={onPlay} onClose={onClose} />
+          <QuizScore score={scoreRound(round.given)} stats={stats} counted={round.counted} onAgain={onPlay} />
         ) : (
           <QuizCase key={round.at} item={round.cases[round.at]} chosen={round.given[round.at]?.answer ?? null}
             nextLabel={round.at === ROUND_SIZE - 1 ? 'See the score' : 'Next case'} onChoose={onChoose} onNext={onNext} />

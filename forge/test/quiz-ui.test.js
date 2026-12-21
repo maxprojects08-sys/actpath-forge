@@ -93,12 +93,12 @@ test('the score: one line per case, what Article 4 asks, and that nobody is coun
   const { calls, playRound, press, shown, sent } = await game(t);
   await press('Play');
   await playRound(['banned', 'banned', 'no-special-rules', 'tell-people', 'high-risk']);
-  assert.match(shown(), /You beat the law 3 to 2 A close one\. Two cases got past you\./);
+  assert.match(shown(), /You beat the law 3 to 2 A close one\. Two cases got past you\. ActPath gets all five right from the same words, by rules and without a language model\./);
   assert.ok(shown().includes('Call centre staff You said Banned so does the law'));
   assert.ok(shown().includes('Angry callers You said Banned the law says High-risk'));
   assert.ok(shown().includes('The shoplifter You said High-risk the law says Banned'));
   assert.ok(shown().includes(lawText('Article 4(1)').replace(/^1\. /, '')));
-  assert.match(shown(), /Article 4 has applied since 2 February 2025 to every organisation that provides or uses AI\. Every round helps train your team\./);
+  assert.match(shown(), /Article 4 has applied since 2 February 2025 to every organisation that provides or uses AI in the EU\. Every round helps train your team\./);
   assert.match(shown(), /ActPath counts rounds, never who played\. The totals of your site appear after five rounds\./);
   assert.doesNotMatch(shown(), /could not be added|undefined|NaN/);
   assert.deepEqual(sent().map(({ payload }) => payload), [{ answers: OPENING.map(({ id }, index) => (
@@ -141,6 +141,36 @@ test('Play again deals five other cases', async (t) => {
     if (at < 4) await press('Next case');
   }
   assert.ok(texts.every((shown) => !OPENING.some((item) => item.text === shown)), texts.join(' | '));
+});
+
+test('Close is on every open screen and ends the round; the next one has other cases', async (t) => {
+  const { press, choose, shown, button, sent, playRound } = await game(t);
+  assert.ok(!button('Close'), 'nothing to close yet');
+  await press('Play');
+  await choose('banned');
+  await press('Close');
+  assert.match(shown(), /Can you spot a banned AI\?.* You 0 The law 0 Play$/);
+  assert.equal(sent().length, 0, 'a round that was not finished is not counted');
+  await press('Play');
+  assert.match(shown(), /Case 1 of 5 You 0 The law 0/);
+  assert.ok(!OPENING.some((item) => shown().includes(item.text)));
+  await playRound(['banned', 'banned', 'banned', 'banned', 'banned']);
+  await press('Close');
+  assert.match(shown(), /Can you spot a banned AI\?/);
+  assert.equal(sent().length, 1);
+});
+
+test('the first round of a site is the opening one, also for a player who is faster than the totals', async (t) => {
+  const first = async (stats) => {
+    const { press, shown } = await game(t, { stats });
+    await press('Play');
+    return shown().includes(OPENING[0].text);
+  };
+  assert.ok(await first(async () => ({ ok: true, stats: { rounds: 0 } })));
+  assert.ok(await first(() => new Promise(() => {})), 'the totals are still on their way');
+  const later = [];
+  for (let i = 0; i < 12; i += 1) later.push(await first(async () => ({ ok: true, stats: { rounds: 3 } })));
+  assert.ok(later.includes(false), 'after that the cases are drawn at random');
 });
 
 test('a double click counts once: the first answer stays, and the round is sent once', async (t) => {
