@@ -93,12 +93,13 @@ const quoteBox = (border) => xcss({
 
 /**
  * The law's own words with the link to EUR-Lex.
- * @param {{ quote: string, provision: string, url: string, border?: string, note?: string }} props
+ * @param {{ title?: string, quote: string, provision: string, url: string, border?: string, note?: string }} props
  */
-export function LawQuote({ quote, provision, url, border = 'color.border', note }) {
+export function LawQuote({ title, quote, provision, url, border = 'color.border', note }) {
   return (
     <Box xcss={quoteBox(border)}>
       <Stack space="space.050">
+        {title ? <Text weight="semibold">{title}</Text> : null}
         <Text>{`“${quote.replaceAll(' [...] ', ' … ')}”`}</Text>
         <Text size="small" color="color.text.subtle">
           <Link href={url} openNewTab>{`${provision} on EUR-Lex`}</Link>{note ? `, ${note}` : ''}

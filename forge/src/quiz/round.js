@@ -4,7 +4,7 @@ import { CASES } from './cases.js';
 
 export const ROUND_SIZE = 5;
 
-/** The four answers, in the order of the buttons. `tone` is a token group of features/lines.js. */
+/** The four answers, in the order of the buttons, with the engine's verdicts that mean the same. */
 export const ANSWERS = [
   { id: 'banned', label: 'Banned', verdicts: ['PROHIBITED'] },
   { id: 'high-risk', label: 'High-risk', verdicts: ['HIGH-RISK'] },
@@ -19,9 +19,6 @@ const byId = new Map(CASES.map((item) => [item.id, item]));
 
 /** @param {string} id */
 export const caseById = (id) => byId.get(id) ?? null;
-
-/** @param {string} id */
-export const answerLabel = (id) => ANSWERS.find((answer) => answer.id === id)?.label ?? id;
 
 /** Fisher-Yates on a copy. @template T @param {T[]} list @param {() => number} random @returns {T[]} */
 function shuffled(list, random) {

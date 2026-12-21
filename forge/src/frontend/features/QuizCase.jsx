@@ -101,7 +101,9 @@ function Evidence({ item }) {
   return (
     <Inline space="space.250" rowSpace="space.200" shouldWrap>
       <Box xcss={lawColumn}>
-        <LawQuote quote={item.law.quote} provision={item.law.provision} url={lawUrl(item.law.provision)} border={optionFor(item.answer).colors.border} />
+        {/* A harmless case shows the rule it comes close to, or the answer would seem to contradict the quote. */}
+        <LawQuote title={item.answer === 'no-special-rules' ? 'The rule it stays clear of' : 'What the law says'}
+          quote={item.law.quote} provision={item.law.provision} url={lawUrl(item.law.provision)} border={optionFor(item.answer).colors.border} />
       </Box>
       <Box xcss={flipColumn}>
         <Box xcss={flipBox}>
