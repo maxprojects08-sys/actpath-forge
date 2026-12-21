@@ -34,8 +34,8 @@ export const CASES = [
   // Banned (Article 5)
   {
     id: 'staff-emotions', name: 'Call centre staff', role: 'deployer', answer: 'banned',
-    text: 'A call centre uses webcams and voice recognition to track its employees\' emotions, such as anger.',
-    clue: 'employees\' emotions',
+    text: 'A call centre uses webcams and voice recognition to track its employees’ emotions, such as anger.',
+    clue: 'employees’ emotions',
     why: 'Reading the emotions of people at work is banned, except for medical or safety reasons.',
     law: { provision: 'Article 5(1)(f)', quote: EMOTION_BAN },
     flip: { text: 'Listen to the customers instead of the staff.', answer: 'high-risk' },
@@ -128,7 +128,7 @@ export const CASES = [
   },
   {
     id: 'applicant-ranking', name: 'Online assessment', role: 'deployer', answer: 'high-risk',
-    text: 'An employer uses AI to score job applicants\' answers in an online assessment and to rank who gets invited to an interview.',
+    text: 'An employer uses AI to score job applicants’ answers in an online assessment and to rank who gets invited to an interview.',
     clue: 'rank who gets invited to an interview',
     why: 'Evaluating candidates decides who gets a chance at a job, so it is on the high-risk list.',
     law: { provision: 'Annex III point 4(a)', quote: RECRUITMENT },
@@ -138,7 +138,7 @@ export const CASES = [
   },
   {
     id: 'credit-score', name: 'Mortgage score', role: 'deployer', answer: 'high-risk',
-    text: 'A bank uses AI to turn a person\'s payment behaviour and income into a credit score that supports the decision on a mortgage.',
+    text: 'A bank uses AI to turn a person’s payment behaviour and income into a credit score that supports the decision on a mortgage.',
     clue: 'credit score',
     why: 'Credit scoring is on the high-risk list, even when the score only supports the decision.',
     law: { provision: 'Annex III point 5(b)', quote: CREDIT },
@@ -161,8 +161,8 @@ export const CASES = [
   },
   {
     id: 'stadium-faces', name: 'Faces in the stadium', role: 'deployer', answer: 'high-risk',
-    text: 'Stadium cameras film the crowd. After an incident, an AI system compares visitors\' faces with a biometric database to identify the offenders.',
-    clue: 'compares visitors\' faces with a biometric database',
+    text: 'Stadium cameras film the crowd. After an incident, an AI system compares visitors’ faces with a biometric database to identify the offenders.',
+    clue: 'compares visitors’ faces with a biometric database',
     why: 'Finding out who people are from their faces, without them taking part, is on the high-risk list.',
     law: { provision: 'Annex III point 1(a)', quote: REMOTE_IDENTIFICATION },
     flip: { text: 'Do it live, for the police, to find a thief.', answer: 'banned' },
@@ -170,8 +170,8 @@ export const CASES = [
     sources: [{ doc: 'draft', at: 'page 24' }, { doc: 'prohibited', at: 'paragraph 328' }],
   },
   {
-    id: 'party-chatbot', name: 'The party\'s chatbot', role: 'deployer', answer: 'high-risk',
-    text: 'A political party\'s chatbot simulates political dialogue with voters to persuade them to support its candidate.',
+    id: 'party-chatbot', name: 'The party’s chatbot', role: 'deployer', answer: 'high-risk',
+    text: 'A political party’s chatbot simulates political dialogue with voters to persuade them to support its candidate.',
     clue: 'persuade them to support its candidate',
     why: 'AI that is meant to influence how people vote is on the high-risk list.',
     law: {
@@ -184,8 +184,8 @@ export const CASES = [
   },
   {
     id: 'mood-watch', name: 'Smart watch', role: 'provider', answer: 'high-risk',
-    text: 'A smart watch measures voice and heart rate to monitor the wearer\'s emotions, such as happy, sad or bored, and suggests ways to feel better.',
-    clue: 'monitor the wearer\'s emotions',
+    text: 'A smart watch measures voice and heart rate to monitor the wearer’s emotions, such as happy, sad or bored, and suggests ways to feel better.',
+    clue: 'monitor the wearer’s emotions',
     why: 'Reading emotions from the body is on the high-risk list, even when only the wearer sees the result.',
     law: { provision: 'Annex III point 1(c)', quote: 'AI systems intended to be used for emotion recognition' },
     flip: { text: 'Measure only how tired the wearer is. Tiredness is a physical state, not an emotion.', answer: 'no-special-rules' },
@@ -238,7 +238,7 @@ export const CASES = [
   // No special rules (outside Article 5, Annex III and Article 50)
   {
     id: 'passport-gate', name: 'Passport gate', role: 'deployer', answer: 'no-special-rules',
-    text: 'At an automated border gate, an AI system compares a traveller\'s face with the photo stored in their passport\'s chip to confirm that the passport is theirs.',
+    text: 'At an automated border gate, an AI system compares a traveller’s face with the photo stored in their passport’s chip to confirm that the passport is theirs.',
     clue: 'confirm that the passport is theirs',
     why: 'It only checks that you are who you say you are. It does not look for you among other people.',
     law: { provision: 'Annex III point 1(a)', quote: REMOTE_IDENTIFICATION },

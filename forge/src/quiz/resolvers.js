@@ -1,7 +1,8 @@
 // UI resolvers of "Beat the law". Helpers are described in ../features/resolvers.js.
 import { ActPathError } from '../actpath.js';
 import { scoreRound } from './round.js';
-import { addRound, readTotals, siteStats } from './stats.js';
+import { addRound, readTotals } from './store.js';
+import { siteStats } from './totals.js';
 
 /** @param {{ define: (key: string, handler: (request: any) => Promise<any>) => any }} resolver @param {any} helpers */
 export function defineQuizResolvers(resolver, { panelFailure }) {

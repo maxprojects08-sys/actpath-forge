@@ -3,16 +3,17 @@
 import { ANSWERS } from '../../quiz/round.js';
 import { verdictLine } from './lines.js';
 
-const HINTS = {
-  banned: 'Not allowed in the EU',
-  'high-risk': 'Allowed, with strict duties',
-  'tell-people': 'Allowed, if people know it is AI',
-  'no-special-rules': 'Only the general duties',
+/** `hint` explains the answer on its button, `says` states it once the player has chosen. */
+const WORDS = {
+  banned: { hint: 'Not allowed in the EU', says: 'This is banned.' },
+  'high-risk': { hint: 'Allowed, with strict duties', says: 'This is high-risk.' },
+  'tell-people': { hint: 'Allowed, if people know it is AI', says: 'People must be told.' },
+  'no-special-rules': { hint: 'Only the general duties', says: 'No special rules apply.' },
 };
 
-/** The four answers with their short explanation and colours, in the order of the buttons. */
+/** The four answers with their words and colours, in the order of the buttons. */
 export const OPTIONS = ANSWERS.map(({ id, label, verdicts }) => ({
-  id, label, hint: HINTS[id], colors: verdictLine({ status: 'classified', verdict: { label: verdicts[0] } }).colors,
+  id, label, ...WORDS[id], colors: verdictLine({ status: 'classified', verdict: { label: verdicts[0] } }).colors,
 }));
 
 /** @param {string} id */
@@ -20,6 +21,6 @@ export const optionFor = (id) => OPTIONS.find((option) => option.id === id);
 
 /** The two sides of the match: a right answer is a point for you, a wrong one a point for the law. */
 export const SIDES = {
-  you: { label: 'You', glyph: 'check-mark', background: 'color.background.discovery.bold' },
-  law: { label: 'The law', glyph: 'cross', background: 'color.background.neutral.bold' },
+  you: { label: 'You', point: 'Point for you', glyph: 'check-mark', background: 'color.background.discovery.bold' },
+  law: { label: 'The law', point: 'Point for the law', glyph: 'cross', background: 'color.background.neutral.bold' },
 };

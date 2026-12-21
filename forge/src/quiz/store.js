@@ -1,10 +1,8 @@
-// Site-wide totals of "Beat the law" in Forge app storage: how many rounds were played, how many answers were right, how
-// often each case was missed, and the first and the last day. No account id, no name, no time of day and no record of a
-// single round, so nobody can read from them who played: ActPath counts rounds, never people.
+// The totals of "Beat the law" (totals.js) in Forge app storage, safe for rounds that finish at the same moment.
 import { randomUUID } from 'node:crypto';
 import { kvs } from '@forge/kvs';
 import { ActPathError } from '../actpath.js';
-import { ROUND_SIZE, caseById } from './round.js';
+import { withRound } from './totals.js';
 
 const TOTALS = 'quiz:v1:totals';
 const LOCK = 'quiz:v1:lock';
@@ -12,42 +10,6 @@ const LOCK = 'quiz:v1:lock';
 const DEAD_AFTER_MS = 30_000;
 const GIVE_UP_AFTER_MS = 10_000;
 const ONLY_ONCE = { keyPolicy: 'FAIL_IF_EXISTS' };
-
-/** Totals are shown from this many rounds on: with fewer, a number could still be pinned on one colleague. */
-export const MIN_ROUNDS = 5;
-/** A case is called the hardest one only when it was played this often and most of those answers were wrong. */
-const MIN_PLAYS = 3;
-
-/** The totals after one more round (pure). `score` comes from scoreRound, never from the browser. */
-export function withRound(totals, score, day) {
-  const cases = { ...(totals?.cases ?? {}) };
-  for (const { id, right } of score.cases) {
-    const { played = 0, wrong = 0 } = cases[id] ?? {};
-    cases[id] = { played: played + 1, wrong: wrong + (right ? 0 : 1) };
-  }
-  return {
-    rounds: (totals?.rounds ?? 0) + 1,
-    right: (totals?.right ?? 0) + score.right,
-    first: totals?.first ?? day,
-    last: day,
-    cases,
-  };
-}
-
-/**
- * What a screen may show of the totals (pure): the number of rounds, and from MIN_ROUNDS on also the share of right
- * answers, the first day and the case that most people get wrong.
- * @returns {{ rounds: number, share?: number, since?: string, hardest?: { name: string, wrong: number, played: number } | null }}
- */
-export function siteStats(totals) {
-  const rounds = totals?.rounds ?? 0;
-  if (rounds < MIN_ROUNDS) return { rounds };
-  const [hardest] = Object.entries(totals.cases)
-    .map(([id, { played, wrong }]) => ({ name: caseById(id)?.name, played, wrong }))
-    .filter(({ name, played, wrong }) => name && played >= MIN_PLAYS && wrong * 2 > played)
-    .sort((a, b) => b.wrong / b.played - a.wrong / a.played || b.played - a.played);
-  return { rounds, share: Math.round((100 * totals.right) / (rounds * ROUND_SIZE)), since: totals.first, hardest: hardest ?? null };
-}
 
 /** One attempt to take the lock: true when this round holds it now. */
 async function takeLock(store, token, at) {

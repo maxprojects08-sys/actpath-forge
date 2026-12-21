@@ -31,26 +31,28 @@ export function statsSentence(stats) {
 }
 
 const row = xcss({ borderBottomWidth: '1px', borderBottomStyle: 'solid', borderBottomColor: 'color.border', paddingBlock: 'space.100' });
+const caseName = xcss({ flexGrow: 1, minWidth: '150px' });
+// As wide as the longest answer, so that the answers of all five cases stand in two columns.
+const yours = xcss({ width: '200px' });
+const theirs = xcss({ width: '215px' });
 
 /** @param {{ entry: { id: string, answer: string, correct: string, right: boolean } }} props */
 function CaseRow({ entry }) {
+  const said = (words, answer) => (
+    <Inline space="space.100" alignBlock="center">
+      <Text color="color.text.subtle">{words}</Text>
+      {answer ? <AnswerChip answer={answer} /> : null}
+    </Inline>
+  );
   return (
     <Box xcss={row}>
-      <Inline space="space.150" alignBlock="center">
+      <Inline space="space.150">
         <PointTile right={entry.right} />
         <Box xcss={xcss({ flexGrow: 1 })}>
-          <Inline space="space.200" rowSpace="space.050" spread="space-between" alignBlock="center" shouldWrap>
-            <Text weight="semibold">{caseById(entry.id).name}</Text>
-            <Inline space="space.100" rowSpace="space.050" alignBlock="center" shouldWrap>
-              <Text color="color.text.subtle">You said</Text>
-              <AnswerChip answer={entry.answer} />
-              {entry.right ? null : (
-                <>
-                  <Text color="color.text.subtle">the law says</Text>
-                  <AnswerChip answer={entry.correct} />
-                </>
-              )}
-            </Inline>
+          <Inline rowSpace="space.050" alignBlock="center" shouldWrap>
+            <Box xcss={caseName}><Text weight="semibold">{caseById(entry.id).name}</Text></Box>
+            <Box xcss={yours}>{said('You said', entry.answer)}</Box>
+            <Box xcss={theirs}>{entry.right ? said('so does the law') : said('the law says', entry.correct)}</Box>
           </Inline>
         </Box>
       </Inline>

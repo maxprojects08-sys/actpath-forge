@@ -3,14 +3,20 @@ import React from 'react';
 import { Box, Heading, Icon, Inline, Link, Stack, Text, xcss } from '@forge/react';
 import { optionFor, SIDES } from './quizLook.js';
 
-const chip = (colors) => xcss({
-  backgroundColor: colors.bold, borderRadius: 'radius.small', paddingInline: 'space.075', paddingBlock: 'space.025', display: 'inline-block',
+const chip = (background) => xcss({
+  backgroundColor: background, borderRadius: 'radius.small', paddingInline: 'space.075', paddingBlock: 'space.025', display: 'inline-block',
 });
 
 /** An answer as a solid label in its colour. @param {{ answer: string }} props */
 export function AnswerChip({ answer }) {
   const { label, colors } = optionFor(answer);
-  return <Box xcss={chip(colors)}><Text weight="semibold" color={colors.onBold}>{label}</Text></Box>;
+  return <Box xcss={chip(colors.bold)}><Text weight="semibold" color={colors.onBold}>{label}</Text></Box>;
+}
+
+/** Who gets the point, in the colour of that side of the scoreboard. @param {{ right: boolean }} props */
+export function PointChip({ right }) {
+  const { point, background } = SIDES[right ? 'you' : 'law'];
+  return <Box xcss={chip(background)}><Text weight="semibold" color="color.text.inverse">{point}</Text></Box>;
 }
 
 const side = ({ background }, size, edge) => xcss({
@@ -44,22 +50,23 @@ export function Scoreboard({ you, law, size = 'small' }) {
   );
 }
 
-const tile = (background) => xcss({
-  backgroundColor: background, borderRadius: 'radius.small', width: '24px', height: '24px', paddingBlock: 'space.025', textAlign: 'center',
+// A number is 20px high and a small icon 12px: with their padding both make a tile of 24px.
+const tile = (background, paddingBlock) => xcss({
+  backgroundColor: background, borderRadius: 'radius.small', width: '24px', minWidth: '24px', paddingBlock,
 });
 
 /**
  * One small tile per case: who got the point, which case is on now, which ones are still to come.
- * @param {{ given: boolean[], at?: number, total: number }} props `given`: right or wrong for every answered case
+ * @param {{ given: boolean[], at: number, total: number }} props `given`: right or wrong for every answered case
  */
-export function CaseTiles({ given, at = -1, total }) {
+export function CaseTiles({ given, at, total }) {
   return (
     <Inline space="space.050">
       {Array.from({ length: total }, (_, index) => {
         if (index < given.length) return <PointTile key={index} right={given[index]} />;
         const now = index === at;
         return (
-          <Box key={index} xcss={tile(now ? 'color.background.discovery' : 'color.background.neutral')}>
+          <Box key={index} xcss={tile(now ? 'color.background.discovery' : 'color.background.neutral', 'space.025')}>
             <Text weight={now ? 'bold' : 'regular'} color={now ? 'color.text.discovery' : 'color.text.subtle'} align="center">{String(index + 1)}</Text>
           </Box>
         );
@@ -72,8 +79,10 @@ export function CaseTiles({ given, at = -1, total }) {
 export function PointTile({ right }) {
   const { glyph, background } = SIDES[right ? 'you' : 'law'];
   return (
-    <Box xcss={tile(background)}>
-      <Icon glyph={/** @type {any} */ (glyph)} size="small" color="color.icon.inverse" label={right ? 'Right' : 'Wrong'} />
+    <Box xcss={tile(background, 'space.075')}>
+      <Inline alignInline="center">
+        <Icon glyph={/** @type {any} */ (glyph)} size="small" color="color.icon.inverse" label={right ? 'Right' : 'Wrong'} />
+      </Inline>
     </Box>
   );
 }
