@@ -1,0 +1,58 @@
+// What the linked work changed, found by asking the same rules again: with all of it, without each linked item and
+// with only that item. Nothing here guesses from wording. Pure functions: no Forge, no React, no network.
+import { displayLabel } from '../frontend/components/model.js';
+
+// From what a person names first to what they only see when they read on. Two answers are compared level by level.
+const LEVELS = ['verdict', 'uses', 'duties'];
+
+/**
+ * What a person would call the outcome of a check: the verdict (or that a question is still open), then the Annex III
+ * points, then the role and the duties. Each level includes the one before it. Null when the check did not finish.
+ * @param {any} result a result of POST /api/forge/classify
+ */
+export function outcomeOf(result) {
+  if (result?.status === 'needs_input') return { verdict: 'open question', uses: 'open question', duties: 'open question' };
+  if (result?.status !== 'classified') return null;
+  const verdict = String(displayLabel(result.verdict?.label, result.verdict?.plain_label));
+  const points = (result.system?.annex_iii_points ?? []).map((point) => point.point_code).sort();
+  const uses = JSON.stringify([verdict, points]);
+  return { verdict, uses, duties: JSON.stringify([uses, result.system?.role ?? null, [...(result.duty_ids ?? [])].sort()]) };
+}
+
+/** The first level at which two outcomes differ, or null when a person would call them the same. */
+export function firstDifference(before, after) {
+  return LEVELS.find((level) => before[level] !== after[level]) ?? null;
+}
+
+/**
+ * What one linked item (or one group of them) did, from four outcomes: the work item alone, with all its linked work,
+ * with all of it but this item, and with only this item. The item is a cause when the answer falls back without it
+ * (`needed`) or when it is enough to reach the answer by itself (`enough`). Null: no effect. Undefined: not checked.
+ * @returns {{ level: string, needed: boolean, enough: boolean } | null | undefined}
+ */
+export function effectOf({ alone, all, without, only }) {
+  if (!alone || !all || !without || !only) return undefined;
+  for (const level of LEVELS) {
+    const needed = without[level] !== all[level];
+    const enough = alone[level] !== all[level] && only[level] === all[level];
+    if (needed || enough) return { level, needed, enough };
+  }
+  return null;
+}
+
+/**
+ * How the causes work together at the level where the outcome changed:
+ * `one` item did it, `any` of several is enough, several only `together`, `several` in another way, or `none` of them
+ * by itself (the change needs a combination that no single item is part of every time).
+ * @param {string | null} change from firstDifference(alone, all)
+ * @param {({ level: string, needed: boolean, enough: boolean } | null | undefined)[]} effects
+ */
+export function storyOf(change, effects) {
+  if (!change) return 'same';
+  const causes = effects.filter((effect) => effect?.level === change);
+  if (!causes.length) return 'none';
+  if (causes.length === 1) return 'one';
+  if (causes.every((effect) => effect.enough)) return 'any';
+  if (causes.every((effect) => effect.needed)) return 'together';
+  return 'several';
+}
