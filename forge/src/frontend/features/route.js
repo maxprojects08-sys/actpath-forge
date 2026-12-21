@@ -249,7 +249,7 @@ export function routeOf(result, { evidence, answers } = {}) {
       const matches = points.map((code) => read.match(`Annex III point ${code}`, [`Annex III ${code}`]));
       if (banned) return points.length ? { state: 'noted', tag: 'Also matched', matches, says: 'The words also match uses on the high-risk list. A ban comes first, so the high-risk duties are not counted.' } : notReached();
       if (!points.length) return passed(id, Array.isArray(answers?.annex_iii_points) ? 'On your answer it is none of the high-risk uses, so the route goes on.' : 'ActPath found nothing in the text that points to a use on the high-risk list.');
-      if (lifted) return { state: 'noted', tag: 'Matched', matches, says: 'The words match a use on the high-risk list, so the next question is whether the exception applies.' };
+      if (lifted || question) return { state: 'noted', tag: 'Matched', matches, says: 'The words match a use on the high-risk list, so the next question is whether the exception applies.' };
       return { state: decides ? 'decides' : 'also', tag: decides ? 'Decides' : 'Also applies', matches,
         says: `The words match ${points.length > 1 ? 'uses' : 'a use'} on the high-risk list.${decides ? ' That decides the verdict.' : ''}` };
     }

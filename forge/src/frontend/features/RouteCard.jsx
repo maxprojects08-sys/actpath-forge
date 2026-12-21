@@ -28,24 +28,30 @@ function Law({ law }) {
   );
 }
 
-/** What stands on the left: the quoted words, else what the user answered. */
-function Words({ match, answers, thing }) {
-  if (match.words.length) {
-    return (
-      <Stack space="space.050">
-        <Inline space="space.075" alignBlock="center" shouldWrap>
-          <Text size="small" color="color.text.subtle">{placeText(match.words[0], thing)}</Text>
-          {match.words[0].place === 'graph' ? <Lozenge appearance="new">{`Teamwork Graph${match.words[0].linked ? `: ${match.words[0].linked}` : ''}`}</Lozenge> : null}
-        </Inline>
-        {match.words.map((word, index) => <Text key={index} size="large">“<Quote parts={word.parts} />”</Text>)}
-      </Stack>
-    );
-  }
-  if (!answers.length) return <Text color="color.text.subtle">ActPath has no single phrase to quote here.</Text>;
+/** What the user answered at this station. */
+function Answers({ answers }) {
   return (
     <Stack space="space.050">
       <Text size="small" color="color.text.subtle">{answers.length > 1 ? 'Your answers' : 'Your answer'}</Text>
       {answers.map((answer) => <Text key={answer} size="large">{answer}</Text>)}
+    </Stack>
+  );
+}
+
+/** What stands on the left: the quoted words and what the user answered. */
+function Words({ match, answers, thing }) {
+  if (!match.words.length) return answers.length ? <Answers answers={answers} /> : <Text color="color.text.subtle">ActPath has no single phrase to quote here.</Text>;
+  const [{ place, linked }] = match.words;
+  return (
+    <Stack space="space.150">
+      <Stack space="space.050">
+        <Inline space="space.075" rowSpace="space.050" alignBlock="center" shouldWrap>
+          <Text size="small" color="color.text.subtle">{placeText(match.words[0], thing)}</Text>
+          {place === 'graph' ? <Lozenge appearance="new">{`Teamwork Graph${linked ? `: ${linked}` : ''}`}</Lozenge> : null}
+        </Inline>
+        {match.words.map((word, index) => <Text key={index} size="large">“<Quote parts={word.parts} />”</Text>)}
+      </Stack>
+      {answers.length ? <Answers answers={answers} /> : null}
     </Stack>
   );
 }
