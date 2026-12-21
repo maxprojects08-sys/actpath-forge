@@ -98,9 +98,12 @@ async function renderBox(reply) {
 test('the review box asks for a review on a gated result and says why the author cannot give it', async () => {
   const { tree } = await renderBox({ ok: true, gated: true, gatePreview: { result: false, errorMessage: 'EU AI Act: AI-1 is HIGH-RISK.' }, status: { state: 'unreviewed' }, problem: { code: 'self_review', message: 'You saved this result, so someone else must review it.' } });
   const text = textOf(tree);
-  assert.match(text, /Human review needed/);
-  assert.match(text, /Review gate preview: Done would be blocked/);
-  assert.match(text, /not a workflow transition/);
+  assert.match(text, /Human review/);
+  assert.match(text, /Needs review/);
+  assert.match(text, /Next: ask a colleague to open this work item and press Mark reviewed\./);
+  assert.match(text, /With the ActPath gate, Done stays blocked until this review is in place/);
+  assert.match(text, /EU AI Act: AI-1 is HIGH-RISK\./, 'the words Jira would show');
+  assert.match(text, /A preview of the rule, not a workflow transition: it blocks Done only where a Jira admin added the gate/);
   assert.match(text, /someone else must review it/);
   const button = tree.root.find((n) => n.type === 'Button');
   assert.equal(button.props.isDisabled, true);
@@ -108,8 +111,9 @@ test('the review box asks for a review on a gated result and says why the author
 
 test('the review box shows who reviewed and whether it was independent, and hides when nothing is saved', async () => {
   const { tree } = await renderBox({ ok: true, gated: true, status: { state: 'reviewed' }, review: { reviewer: 'acc-1', reviewedAt: '2026-12-14T14:00:00Z', independent: true } });
-  assert.match(textOf(tree), /Reviewed by a person/);
-  assert.match(textOf(tree), /14 Dec 2026/);
+  assert.equal(tree.root.find((n) => n.type === 'Lozenge').children[0], 'Reviewed');
+  assert.match(textOf(tree), /reviewed this result on 14 Dec 2026\./);
+  assert.match(textOf(tree), /Independent review: the reviewer neither reported this work item nor saved the result/);
   assert.equal(tree.root.find((n) => n.type === 'User').props.accountId, 'acc-1');
   const none = await renderBox({ ok: true, status: { state: 'none' } });
   assert.equal(none.tree.toJSON(), null);

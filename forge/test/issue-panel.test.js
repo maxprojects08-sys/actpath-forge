@@ -99,7 +99,8 @@ test('the Jira panel previews the compliance plan and creates only the missing s
   assert.ok(!calls.some((c) => c.key === 'planCreate'), 'the preview creates nothing');
   await act(async () => { await button('Create 1 sub-task').props.onClick(); });
   assert.match(text(), /1 sub-task created/);
-  assert.match(text(), /AI-51\. Each one is due on the date its duty starts/);
+  assert.match(text(), /created AI-51/);
+  assert.ok(r.root.findAll((n) => n.type === 'Link' && n.props.href === '/browse/AI-51').length, 'the new sub-task is one click away');
 });
 
 test('the first-visit tour never hides the real classification or its actions', async () => {
