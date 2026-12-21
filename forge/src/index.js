@@ -305,9 +305,10 @@ uiResolver.define('markReviewed', async ({ payload, context }) => {
     const problem = view.problem;
     if (problem) return { ok: false, code: problem.code, error: problem.message, retryable: false };
     const record = reviewRecord({ saved, reviewerId: context.accountId, reporterId: issue.reporterId, hash: currentHash, note: payload?.note });
-    // The app's own copy is what the gate counts; the issue property shows the review on the work item.
-    await writeIndependentReview(issue.id, record);
+    // The issue property first: Jira refuses it to people who may not edit the work item, and then nothing may count.
     await writeReview(key, record, reviewRequest());
+    // The app's own copy, which is the one the gate counts.
+    await writeIndependentReview(issue.id, record);
     const done = !needsTwo || currentIndependentReviews(saved, [...records, record], currentHash, issue.reporterId).length >= 2;
     // Searchable review state on the saved result: aiActRisk = "HIGH-RISK" AND aiActReview != "current".
     if (done) {

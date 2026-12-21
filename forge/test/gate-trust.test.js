@@ -163,3 +163,14 @@ test('the register reports a review as such only when the app recorded it', asyn
   assert.deepEqual([review.state, review.independent], ['reviewed', true]);
   assert.doesNotMatch(JSON.stringify(review), /colleague/);
 });
+
+test('someone who may not edit the work item gets an error, and their review does not count', async () => {
+  storage.set(SETTINGS, { policy: { 'HIGH-RISK': { review: true, reviewers: 2, plan: false } } });
+  readOnlyUsers.add('viewer');
+  assert.equal((await as('viewer', 'markReviewed')).ok, false);
+  assert.match((await transition()).errorMessage, /0\/2 complete/);
+  assert.equal((await as('colleague', 'markReviewed')).ok, true);
+  assert.match((await transition()).errorMessage, /1\/2 complete/);
+  assert.equal((await as('second', 'markReviewed')).ok, true);
+  assert.deepEqual(await transition(), { result: true });
+});
