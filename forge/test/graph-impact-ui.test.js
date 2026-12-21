@@ -52,6 +52,14 @@ test('the sample a judge opens first: one epic, one sentence, one line on how it
   assert.match(seen, /How we know: the same rules ran 3 times, with and without this linked item\.$/);
 });
 
+test('once the panel has asked who builds the AI, both sides are verdicts', async (t) => {
+  const { panel } = await show(t, replies.asked);
+  const seen = text(panel.root);
+  assert.match(seen, /This work item aloneMinimal riskCan ship, only general duties applyWith its linked workHigh-riskCan ship once 20 duties are met/);
+  assert.match(seen, /Without the Teamwork Graph, this check would have said Minimal risk\./);
+  assert.match(seen, /How we know: the same rules ran twice, with and without this linked item\.$/);
+});
+
 test('every linked item opens where it lives, and the law opens on EUR-Lex', async (t) => {
   const { panel } = await show(t, replies.epic);
   const links = Object.fromEntries(panel.root.findAllByType('Link').map((node) => [text(node), node.props.href]));

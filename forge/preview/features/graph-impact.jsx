@@ -13,6 +13,7 @@ const screen = (reply, invoke = async () => reply) => (
 
 export const screens = {
   'graph-impact-sample': screen(replies.sample),
+  'graph-impact-asked': screen(replies.asked),
   'graph-impact-epic': screen(replies.epic),
   'graph-impact-comment': screen(replies.comment),
   'graph-impact-left-out': screen(replies.comment),

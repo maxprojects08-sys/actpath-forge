@@ -44,6 +44,8 @@ const comment = (id, content) => ({ id: `ari:cloud:jira:174ba076-a05a-4bf3-bb75-
 const SCENARIOS = {
   // What a judge gets from "Start here": the sample story and its epic, nothing else.
   sample: { issue: story, linked: { workItems: [epic] } },
+  // The epic does not say who builds the AI, so the panel asks first. This is the comparison after the answer.
+  asked: { issue: story, answers: { role: 'provider' }, linked: { workItems: [{ ...epic, description: 'An AI ranks job applicants so recruiters see the strongest CVs first.' }] } },
   epic: {
     issue: story,
     linked: {
@@ -150,12 +152,12 @@ async function runScenario(name, t) {
   store.clear();
   seen = { jira: [], graph: 0, engine: [], running: 0, peak: 0 };
   const context = { cloudId: '174ba076-a05a-4bf3-bb75-e06f0ad07dde', accountId: 'graph-impact', siteUrl: 'https://example.atlassian.net', extension: { issue: { key: scenario.issue.key } } };
-  const checked = await resolver.classifyIssue({ payload: {}, context });
+  const checked = await resolver.classifyIssue({ payload: { ...scenario.answers }, context });
   assert.equal(checked.ok, true, JSON.stringify(checked).slice(0, 300));
   const graphReads = seen.graph;
   const started = Date.now();
   seen.engine = [];
-  const reply = await resolver.graphImpact({ payload: { graphSnapshot: checked.graph.snapshot }, context });
+  const reply = await resolver.graphImpact({ payload: { ...scenario.answers, graphSnapshot: checked.graph.snapshot }, context });
   t.diagnostic(`${name}: ${reply.checks} checks, ${seen.engine.length} engine calls, ${seen.peak} at once, ${Date.now() - started} ms`);
   assert.equal(reply.ok, true, JSON.stringify(reply).slice(0, 300));
   assert.equal(seen.graph, graphReads, 'the comparison reads no graph again');
