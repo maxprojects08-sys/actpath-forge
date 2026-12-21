@@ -10,8 +10,8 @@ const TOTALS = 'quiz:v1:totals';
 const LOCK = 'quiz:v1:lock';
 /** Forge stops a resolver after 25 seconds, so a lock older than this was left behind by one that was stopped. */
 const DEAD_AFTER_MS = 30_000;
-const LOCK_OPTIONS = { keyPolicy: 'FAIL_IF_EXISTS', ttl: { value: 1, unit: 'MINUTES' } };
 const GIVE_UP_AFTER_MS = 10_000;
+const ONLY_ONCE = { keyPolicy: 'FAIL_IF_EXISTS' };
 
 /** Totals are shown from this many rounds on: with fewer, a number could still be pinned on one colleague. */
 export const MIN_ROUNDS = 5;
@@ -52,15 +52,15 @@ export function siteStats(totals) {
 /** One attempt to take the lock: true when this round holds it now. */
 async function takeLock(store, token, at) {
   try {
-    await store.set(LOCK, { token, at }, LOCK_OPTIONS);
+    await store.set(LOCK, { token, at }, ONLY_ONCE);
     return true;
   } catch { /* another round holds it, or storage did not answer: look below, then try again */ }
   const held = await store.get(LOCK);
   if (!held || at - held.at < DEAD_AFTER_MS) return held?.token === token;
-  // Expired keys can stay readable for a while, so a dead lock is taken over here. Only one of the waiting rounds can
-  // create this key, so only one goes on.
-  try { await store.set(`${LOCK}:after:${held.token}`, true, LOCK_OPTIONS); } catch { return false; }
-  await store.set(LOCK, { token, at }, { ...LOCK_OPTIONS, keyPolicy: 'OVERRIDE' });
+  // The round that held the lock was stopped half way. Of the rounds that wait, only one can create this key, so only
+  // one takes the lock over.
+  try { await store.set(`${LOCK}:after:${held.token}`, true, { ...ONLY_ONCE, ttl: { value: 1, unit: 'HOURS' } }); } catch { return false; }
+  await store.set(LOCK, { token, at });
   return true;
 }
 
