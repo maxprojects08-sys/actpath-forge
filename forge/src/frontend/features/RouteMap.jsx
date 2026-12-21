@@ -79,7 +79,7 @@ function TwoRows({ children, ...text }) {
   const words = children.split(' ');
   const half = Math.ceil(words.length / 2);
   const rows = [words.slice(0, half), words.slice(half)].filter((row) => row.length);
-  // The space at the end of a row keeps the words apart in the accessible name of the button.
+  // The space at the end of every row keeps the words apart in the accessible name of the button.
   return <Stack alignInline="center">{rows.map((row, index) => <Text key={index} size="small" align="center" {...text}>{`${row.join(' ')} `}</Text>)}</Stack>;
 }
 
@@ -117,12 +117,12 @@ function Line({ route, other, selected, onSelect, lit }) {
           : <Box key={id} xcss={passedColumn}>{inside}</Box>;
       })}
       <Pressable xcss={endColumn} onClick={() => onSelect('end')}>
-        {other ? <Text size="small" align="center" color="color.text.subtle">As written</Text> : null}
+        {other ? <Text size="small" align="center" color="color.text.subtle">{'As written '}</Text> : null}
         {other ? <EndStop route={other} isSmall /> : null}
         <EndStop route={route} lit={lit} />
         <Under stemColor={stemColor(route.end)}>
-          {other ? <Text size="small" align="center" weight="medium">This version</Text> : null}
-          {route.end.duties.slice(0, other ? 1 : 2).map((row) => <Text key={row} size="small" align="center" color="color.text.subtle">{row}</Text>)}
+          {other ? <Text size="small" align="center" weight="medium">{'This version '}</Text> : null}
+          {route.end.duties.slice(0, other ? 1 : 2).map((row) => <Text key={row} size="small" align="center" color="color.text.subtle">{`${row} `}</Text>)}
         </Under>
       </Pressable>
     </Inline>

@@ -84,7 +84,7 @@ export function EndStop({ route, lit = Infinity, isSmall = false }) {
       <Box xcss={strut(isSmall)} />
       <Box xcss={xcss({ width: '8px', minWidth: '8px', height: '4px', backgroundColor: reached ? trackColor(route, route.stations.length - 1) : FAINT })} />
       <Box xcss={plate}>
-        <Text size="small" weight="bold" align="center" color={/** @type {any} */ ((isSmall ? colors?.text : colors?.onBold) ?? 'color.text')}>{route.end.name}</Text>
+        <Text size="small" weight="bold" align="center" color={/** @type {any} */ ((isSmall ? colors?.text : colors?.onBold) ?? 'color.text')}>{`${route.end.name} `}</Text>
       </Box>
     </Inline>
   );
