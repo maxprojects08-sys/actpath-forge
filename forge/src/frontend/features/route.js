@@ -331,17 +331,44 @@ export function routeOf(result, { evidence, answers } = {}) {
     return index >= decidedAt ? 'verdict' : 'calm';
   });
 
+  const end = endOf(result, line, stations, read);
   return {
     key: line?.key ?? 'QUESTION',
     line,
     question: question ? question.question : null,
+    words: question ? null : travelling(stations[decidedAt], end),
     stations,
     track,
     decidedAt,
     // The station whose card is open at first: where the verdict is decided, else the end of the line.
     start: decidedAt >= 0 ? decider : 'end',
-    end: endOf(result, line, stations, read),
+    end,
   };
+}
+
+/** A phrase short enough to stand on the map, cut at a word. */
+const short = (phrase, max = 32) => (phrase.length <= max ? phrase : `${phrase.slice(0, max + 1).replace(/[\s,;:]+\S*$/, '')}…`);
+
+/**
+ * What travels along the line, in quotes: the words that decide the verdict or, where nothing stops the route, what the
+ * text is about. Your answers travel when they decide it. Null when there is nothing to show.
+ */
+function travelling(decided, end) {
+  const phrases = decided ? (decided.matches[0]?.words ?? []).flatMap(({ parts }) => parts.filter((part) => part.strong).map((part) => part.text))
+    : end.facts.filter(({ isRole }) => !isRole).slice(0, 1).map(({ phrase }) => phrase);
+  const [first, second] = [...new Set(phrases)].map((phrase) => `“${short(phrase)}”`);
+  if (first) return second && first.length + second.length <= 36 ? `${first} + ${second}` : first;
+  return decided?.answers.length ? (decided.answers.length > 1 ? 'Your answers' : 'Your answer') : null;
+}
+
+// The engine names a few facts in its own short form (api/forge.py, build_profile).
+const FACT_NAMES = { 'uses gpai model': 'You use a general-purpose AI model', 'direct human interaction': 'People talk to an AI system' };
+
+/** What the engine understood, up to three phrases as they stand in the text. */
+function factsOf(understood) {
+  // A phrase matched by similarity, or across two lines, is not one quote.
+  return understood.filter(({ phrase }) => !/^similar to|\n/i.test(phrase)).slice(0, 3)
+    .map(({ fact, phrase }) => ({ phrase, fact: FACT_NAMES[fact] ?? fact, isRole: /^You (?:use|build) (?:an|the) AI\b/.test(fact) }));
 }
 
 /** The end of the line: the verdict, how many duties it brings for this role, and what they are. */
@@ -364,7 +391,7 @@ function endOf(result, line, stations, read) {
     id: 'end', name: line.short, state: 'decides', asks: line.short, says, matches: [], list,
     more: literacy ? 0 : Math.max(0, count - list.length),
     duties: [count ? plural(count, 'duty', 'duties') : 'No duties', ...(count && role ? [`as ${role}`] : [])],
-    facts: decided ? [] : read.understood.filter((u) => !/^similar to/i.test(u.phrase)).slice(0, 3),
+    facts: decided ? [] : factsOf(read.understood),
     quote: literacy ? lawQuote('Article 4(1)') : null,
   };
 }

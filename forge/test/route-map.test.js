@@ -37,7 +37,7 @@ const issue = (name) => { const item = load(name); return { result: item.result,
 
 test('the map opens on the deciding station, with the words of the work item beside the words of the law', async (t) => {
   const { whole, card, names, root } = await show(t, issue('webcam'));
-  assert.match(whole(), /^Route through the AI ActThe words of this work item, taken through the AI Act one question at a time\./);
+  assert.match(whole(), /^Route through the AI ActThe words of this work item, taken through the AI Act one question at a time\.“bored” \+ “employees”/);
   assert.deepEqual(names(), ['AI system? Art. 3(1)', 'In scope? Art. 2', 'Banned practice? Art. 5 Decides', 'Regulated product? Art. 6(1) Not reached',
     'High-risk use? Annex III Also matched', 'Must people be told? Art. 50 Also applies', 'Possibly prohibited 2 duties as deployer']);
   assert.match(card(), /^Is it one of the practices the AI Act bans\?The words match a practice that the AI Act may ban\./);
@@ -174,6 +174,34 @@ test('the line draws itself in a second and a half, station by station, and only
     await map.update({ ...props, answers: {} });
     assert.equal(isLit(map), true);
     assert.equal(isLit(await show(t, props)), true);
+  });
+});
+
+test('the words travel with the line and stop where the law catches them', async (t) => {
+  await inBrowser(quiet, async (tick) => {
+    const map = await show(t, issue('webcam'));
+    // The row above the line has one box per station; the words stand in one of them.
+    const place = () => {
+      const row = map.root().findAll((node) => node.type === 'Inline').find((node) => node.children.every((child) => child.type?.displayName === 'Box' || child.type === 'Box'));
+      const boxes = row.children.map((child) => text(child));
+      return boxes.findIndex((words) => words.includes('“bored”'));
+    };
+    const seen = [place()];
+    for (let step = 0; step < 8; step += 1) {
+      await tick(215);
+      seen.push(place());
+    }
+    assert.deepEqual(seen, [0, 0, 1, 2, 2, 2, 2, 2, 2]);
+  });
+});
+
+test('a slow timer skips stops, so the line is never late', async (t) => {
+  await inBrowser(quiet, async (tick) => {
+    const map = await show(t, issue('cv'));
+    const later = Date.now() + 5000;
+    t.mock.method(Date, 'now', () => later);
+    await tick(188);
+    assert.equal(isLit(map), true);
   });
 });
 
