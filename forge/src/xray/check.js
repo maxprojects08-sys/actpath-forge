@@ -18,6 +18,7 @@ const MAX_ANSWERS = 3;
 // The engine can recognise a listed use by its meaning, without a word it could quote, and then asks which one it is
 // (api/forge.py, annex_iii_area). Only the uses it finds more likely than not are offered.
 const AREA_QUESTION = 'annex_iii_area';
+const SCOPE_QUESTION = 'scope_exclusion';
 const LIKELY = 0.5;
 const MAX_QUOTE = 180;
 
@@ -33,7 +34,8 @@ const VERIFICATION = {
 };
 
 const holds = (text, phrase) => Boolean(phrase) && text.toLowerCase().includes(String(phrase).toLowerCase());
-const seriousness = (label) => { const at = SERIOUS.indexOf(label); return at < 0 ? SERIOUS.length : at; };
+const seriousness = ({ result }) => { const at = SERIOUS.indexOf(result.verdict.label); return at < 0 ? SERIOUS.length : at; };
+const bySeriousness = (cases) => [...cases].sort((a, b) => seriousness(a) - seriousness(b));
 
 // A sentence ends at a line break or a full stop, also when the space after it is missing ("help flows.This leads").
 const SENTENCE_END = /(?:[.!?]+(?=\s|$)|(?<=\p{Ll})[.!?](?=\p{Lu}))|\n+/gu;
@@ -66,19 +68,25 @@ export function quoteAround(text, phrase, max = MAX_QUOTE) {
 }
 
 /**
- * The trigger that decided a verdict, or null when the engine has no words from the text to show for it. The engine does
- * not name the words for every practice of Article 5 (untargeted scraping of faces, for one); then its other words stand.
+ * The trigger that decided a verdict beyond the general duties: { phrase, provision }. Null for any other verdict.
+ * The engine does not name the words for every practice of Article 5 (untargeted scraping of faces, for one); then its
+ * other words stand. A verdict without words from the text has an empty phrase, for example when the person confirmed the
+ * listed use: it still is a verdict.
  */
-function decisive(result, text) {
-  const { label, triggers = [] } = result?.verdict ?? {};
+function decisive({ verdict }, text, { annex_iii_points: confirmed = [] } = {}) {
+  const carries = DECIDED_BY[verdict.label];
+  if (!carries) return null;
+  const { triggers = [] } = verdict;
   const literal = triggers.filter(({ phrase }) => holds(text, phrase));
-  return literal.find(({ provision }) => DECIDED_BY[label]?.test(provision ?? ''))
-    ?? (label === 'PROHIBITED' && literal.length ? { phrase: literal[0].phrase, provision: 'Article 5' } : null);
+  const fitting = triggers.filter(({ provision }) => carries.test(provision ?? ''));
+  return literal.find((trigger) => fitting.includes(trigger))
+    ?? (verdict.label === 'PROHIBITED' && literal.length ? { phrase: literal[0].phrase, provision: 'Article 5' } : null)
+    ?? { phrase: '', provision: fitting[0]?.provision ?? (confirmed[0] ? `Annex III point ${confirmed[0]}` : null) };
 }
 
 /** Making posts and videos about AI is a person's work, not a system that generates content (Article 50(2)). */
 function isPeopleWork({ provision, phrase }, text) {
-  if (provision !== 'Article 50(2)') return false;
+  if (provision !== 'Article 50(2)' || !phrase) return false;
   const at = text.toLowerCase().indexOf(phrase.toLowerCase());
   const { from, to } = sentenceBounds(text, at, at + phrase.length);
   return !aiSignal(text.slice(from, to));
@@ -115,35 +123,36 @@ function verificationAnswers(result) {
   ];
 }
 
-/** Answer an open question every way it offers, so the X-ray knows whether any of the answers matters. */
-async function tryAnswers(question, request, classify) {
+/**
+ * Answer an open question every way it offers, so the X-ray knows whether any of the answers matters. An answer can lead
+ * to one more question ("Only for research?", then who builds it); those answers are tried too and marked `deeper`.
+ */
+async function tryAnswers(question, facts, ask, followOn = true) {
   // Whoever provides a general-purpose model says so; as an answer for every other text it would only raise alarm.
-  const options = (question?.options ?? []).filter(({ facts }) => facts && !facts.provides_gpai_model).slice(0, MAX_ANSWERS);
-  const tried = await Promise.all(options.map(async ({ label, facts }) => {
-    const { role, ...answers } = facts;
-    const answered = {
-      ...request, ...(role ? { role } : {}),
-      ...(Object.keys(answers).length ? { answers: { ...request.answers, ...answers } } : {}),
-    };
-    return { answer: label, facts, request: answered, result: await classify(answered) };
+  const options = (question?.options ?? []).filter((option) => option.facts && !option.facts.provides_gpai_model).slice(0, MAX_ANSWERS);
+  return Promise.all(options.map(async ({ label, facts: answer }) => {
+    const known = { ...facts, ...answer };
+    const result = await ask(known);
+    if (result?.status === 'classified' && result.verdict) return { answer: label, facts: answer, cases: [{ known, result }] };
+    const next = followOn && !NO_SYSTEM_QUESTIONS.has(result?.question?.id) ? await tryAnswers(result?.question, known, ask, false) : [];
+    return { answer: label, facts: answer, cases: next.flatMap(({ cases }) => cases.map((one) => ({ ...one, deeper: true }))) };
   }));
-  return tried.filter(({ result }) => result?.status === 'classified' && result.verdict);
 }
 
 /**
  * The words to show for a verdict. A title alone is a poor witness ("Hiring assistant"), so when the phrase only stands
  * there, the engine reads the description by itself; its words are used if they lead to the same verdict and provision.
  */
-async function wordsFor(trigger, item, { request, label }, classify) {
+async function wordsFor(trigger, item, { known, result }, ask) {
   if (!trigger.phrase) return { before: tellingSentence(item), phrase: '', after: '', provision: trigger.provision };
   const body = item.body ?? '';
   const inBody = quoteAround(body, trigger.phrase);
   if (inBody) return { ...inBody, provision: trigger.provision };
   if (body.trim()) {
     try {
-      const again = await classify({ ...request, description: body });
-      const words = again.verdict?.label === label ? decisive(again, body) : null;
-      if (words?.provision === trigger.provision) return { ...quoteAround(body, words.phrase), provision: trigger.provision };
+      const again = await ask(known, body);
+      const words = again.verdict?.label === result.verdict.label ? decisive(again, body) : null;
+      if (words?.phrase && words.provision === trigger.provision) return { ...quoteAround(body, words.phrase), provision: trigger.provision };
     } catch { /* The words in the title still are the words that decided. */ }
   }
   return { ...quoteAround(item.text, trigger.phrase), provision: trigger.provision };
@@ -166,39 +175,42 @@ export async function checkWorkItem(item, { classify, buildRequest }, facts = {}
   if (!signal) return { outcome: 'unrelated' };
   const { saysAi } = signal;
   if (saysNoAi(item.text)) return { outcome: 'no-ai' };
-  const request = buildRequest({ description: item.text, answers: facts });
-  const first = await classify(request);
-  const question = first.question ?? null;
-  if (first.status !== 'classified' && NO_SYSTEM_QUESTIONS.has(question?.id)) return { outcome: 'no-ai' };
+  const ask = (known, description = item.text) => classify(buildRequest({ description, answers: known }));
+  const first = await ask(facts);
+  const role = first.system?.role ?? null;
 
-  if (question?.id === AREA_QUESTION) return { saysAi, ...(askArea(item, first) ?? { outcome: 'general' }) };
-
-  let cases = [{ request, result: first }];
-  // A use the person confirmed needs no words in the text to stand on.
-  const confirmed = facts.annex_iii_points?.length ? { phrase: '', provision: `Annex III point ${facts.annex_iii_points[0]}` } : null;
+  const question = first.status === 'classified' ? null : first.question;
+  let options = null;
   if (first.status !== 'classified') {
-    // Without a regulated fact in the text no answer can change the outcome, so asking every way would only cost time.
-    const regulated = (first.system?.understood ?? []).some(({ fact, phrase }) => REGULATED_FACT.test(fact) && holds(item.text, phrase));
-    if (!regulated && !confirmed) return { outcome: 'general' };
-    cases = await tryAnswers(question, request, classify);
+    if (NO_SYSTEM_QUESTIONS.has(question?.id)) return { outcome: 'no-ai' };
+    if (question?.id === AREA_QUESTION) return { saysAi, ...(askArea(item, first) ?? { outcome: 'general' }) };
+    // Without a regulated fact, in the text or confirmed by the person, no answer can change the outcome, so asking every
+    // way would only cost time. A question about the scope of the Act comes before the engine names any fact.
+    const regulated = facts.annex_iii_points?.length || question?.id === SCOPE_QUESTION
+      || (first.system?.understood ?? []).some(({ fact, phrase }) => REGULATED_FACT.test(fact) && holds(item.text, phrase));
+    if (!regulated) return { outcome: 'general' };
+    options = await tryAnswers(question, facts, ask);
   }
-  const roleKnown = Boolean(first.system?.role);
-  const top = cases
-    .map((option) => ({ ...option, trigger: decisive(option.result, item.text) ?? (option.result.verdict.label === 'HIGH-RISK' ? confirmed : null) }))
-    .filter(({ trigger }) => trigger && (roleKnown || !isPeopleWork(trigger, item.text)))
-    .sort((a, b) => seriousness(a.result.verdict.label) - seriousness(b.result.verdict.label))[0];
-  if (!top) return { outcome: 'general', ...(first.verdict ? { ...brief(first), role: first.system?.role ?? null } : {}) };
 
-  const { label } = top.result.verdict;
-  const quote = await wordsFor(top.trigger, item, { request: top.request, label }, classify);
-  const found = { ...brief(top.result), role: first.system?.role ?? null, saysAi, quote };
+  const cases = options ? options.flatMap((option) => option.cases) : [{ known: facts, result: first }];
+  const top = bySeriousness(cases.map((one) => ({ ...one, trigger: decisive(one.result, item.text, one.known) }))
+    .filter(({ trigger }) => trigger && (role || !isPeopleWork(trigger, item.text))))[0];
+  const answers = options?.map(({ answer, facts: given, cases: behind }) => ({ answer, facts: given, ...(behind.length ? brief(bySeriousness(behind)[0].result) : {}) }));
+  if (!top) {
+    // An open question stays with the result: a person who wants it in the register has to answer it first.
+    const plain = cases.length > 0 && cases.every((one) => seriousness(one) === SERIOUS.length);
+    return { outcome: 'general', ...(plain ? { ...brief(cases[0].result), role, answers } : {}) };
+  }
+
+  const quote = await wordsFor(top.trigger, item, top, ask);
+  const found = { ...brief(top.result), role, saysAi, quote };
   if (quote.provision === `Annex III point ${IDENTIFICATION}` && !facts.annex_iii_points
     && CONFIRMS_IDENTITY.test(item.text) && !FINDS_PEOPLE.test(item.text)) {
     return { outcome: 'question', ...found, ...VERIFICATION, answers: verificationAnswers(top.result) };
   }
-  if (first.status === 'classified') return { outcome: 'finding', ...found };
-  const answers = cases.map(({ answer, facts, result }) => ({ answer, facts, ...brief(result) }));
-  return question.id === 'role'
-    ? { outcome: 'finding', ...found, answers }
+  if (!options) return { outcome: 'finding', ...found };
+  // Only the role may stay open in a finding, because the screen shows what each role would mean. All else is asked.
+  const settled = question.id === 'role' && options.every(({ cases: behind }) => behind.length === 1 && !behind[0].deeper);
+  return settled ? { outcome: 'finding', ...found, answers }
     : { outcome: 'question', ...found, questionId: question.id, question: question.question, answers };
 }

@@ -2,7 +2,7 @@
 // the demo texts, checked by the real code of src/xray against the real engine (test/fixtures/xray-run.json).
 import React from 'react';
 import { Xray } from '../../src/frontend/features/Xray.jsx';
-import { worstFirst } from '../../src/frontend/features/xrayModel.js';
+import { savedSummary, worstFirst } from '../../src/frontend/features/xrayModel.js';
 import fixture from '../../test/fixtures/xray-run.json';
 
 const { start, results, followUps } = fixture;
@@ -23,22 +23,25 @@ const live = async (key, payload) => {
   return { ok: true, results: payload.keys.map((item) => byKey[item]) };
 };
 
-const firstFindings = ['HR-214', 'HR-209', 'SHOP-431'];
-const running = pick([...firstFindings, ...all.filter((key) => !isFinding(byKey[key])).slice(0, 21)]);
+const quiet = all.filter((key) => !isFinding(byKey[key]));
+const running = pick(['HR-214', 'HR-209', 'SHOP-431', ...quiet.slice(0, 21)]);
 const screen = (initial, invoke = live) => <Xray onReload={() => {}} invoke={invoke} initial={initial} />;
 const done = { ...base, phase: 'done', results: pick(all), order: ordered(results.filter(isFinding)), target: all.length, seconds: 9 };
+
+// "Add all" after one work item could not be written.
+const answers = ['HR-214', 'HR-209', 'HR-187', 'SHOP-431', 'SHOP-402'].map((key) => (key === 'HR-187'
+  ? { key, outcome: 'failed', reason: 'You do not have permission to save the result on HR-187.' } : { key, outcome: 'saved' }));
+const savedNow = Object.fromEntries(answers.filter(({ outcome }) => outcome === 'saved').map(({ key }) => [key, { ...byKey[key], saved: true }]));
 
 export const screens = {
   'xray-closed': screen(),
   'xray-running': screen({ ...base, phase: 'checking', results: running, target: all.length, active: all.filter((key) => !running[key]).slice(0, 8) }),
   'xray-done': screen(done),
-  'xray-nothing': screen({ ...base, phase: 'done', candidates: start.candidates.filter(({ key }) => !isFinding(byKey[key])),
-    results: pick(all.filter((key) => !isFinding(byKey[key]))), target: 50, seconds: 8 }),
-  'xray-added': screen(done, async (key, payload) => (key !== 'xraySave' ? live(key, payload) : {
-    ok: true,
-    results: payload.items.map(({ key: item }) => (item === 'HR-187'
-      ? { key: item, outcome: 'failed', reason: 'You do not have permission to save the result on HR-187.' } : { key: item, outcome: 'saved' })),
-  })),
+  'xray-nothing': screen({ ...base, phase: 'done', candidates: start.candidates.filter(({ key }) => !isFinding(byKey[key])), results: pick(quiet), target: quiet.length, seconds: 8 }),
+  'xray-confirm': screen(done),
+  'xray-added': screen({ ...done, results: { ...done.results, ...savedNow }, added: savedSummary(answers) }),
+  // Stopped by hand on a large site, where Jira has more pages to read.
+  'xray-stopped': screen({ ...base, phase: 'stopped', results: running, order: ordered(Object.values(running).filter(isFinding)), target: all.length, seconds: 4, nextPageToken: 'more', unread: 240 }),
   'xray-error': screen(undefined, async () => ({ ok: false, code: 'site_error', retryable: true, error: 'Jira could not search the work items (HTTP 503).' })),
   'xray-live': screen(),
 };

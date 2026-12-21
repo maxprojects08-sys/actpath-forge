@@ -10,10 +10,14 @@ const issue = (key, summary, body = '', { labels = [], saved } = {}) => ({
   properties: saved ? { 'actpath-classification': { riskLabel: saved } } : {},
 });
 const reply = (body, status = 200) => ({ ok: status < 400, status, json: async () => body });
-/** A Jira that answers the pages in turn and remembers what it was asked. */
-const jira = (pages) => {
+/** A Jira that answers the pages in turn, estimates `matches`, and remembers what the searches asked. */
+const jira = (pages, matches = null) => {
   const asked = [];
-  const request = async (path, init) => { asked.push({ path: String(path?.value ?? path), ...JSON.parse(init.body) }); return reply(pages[Math.min(asked.length, pages.length) - 1]); };
+  const request = async (path, init) => {
+    if (String(path?.value ?? path).endsWith('/approximate-count')) return matches === null ? reply({}, 500) : reply({ count: matches });
+    asked.push(JSON.parse(init.body));
+    return reply(pages[Math.min(asked.length, pages.length) - 1]);
+  };
   return { asked, request };
 };
 
@@ -52,20 +56,21 @@ test('candidates leave out what is checked already, the app\'s own work items an
   ] }]);
   const found = await findCandidates({ request });
   assert.deepEqual(found.candidates, [{ key: 'A-1', summary: 'AI chatbot', updated: '2026-12-01' }]);
-  assert.deepEqual([found.read, found.checked, found.nextPageToken], [5, 1, null]);
+  assert.deepEqual([found.read, found.checked, found.nextPageToken, found.matches], [5, 1, null, null]);
   assert.deepEqual(asked[0].properties, ['actpath-classification']);
   assert.equal(asked.length, 1);
 });
 
 test('the search reads on until one run is full, then hands back the place to go on from', async () => {
   const page = (from, count) => Array.from({ length: count }, (_, i) => issue(`B-${from + i}`, 'AI chatbot'));
-  const { request, asked } = jira([{ issues: page(1, 40), nextPageToken: 'two' }, { issues: page(41, 40), nextPageToken: 'three' }, { issues: page(81, 5) }]);
+  const { request, asked } = jira([{ issues: page(1, 40), nextPageToken: 'two' }, { issues: page(41, 40), nextPageToken: 'three' }, { issues: page(81, 5) }], 85);
   const found = await findCandidates({ request });
   assert.equal(asked.length, 2);
   assert.ok(found.candidates.length >= RUN_SIZE);
-  assert.equal(found.nextPageToken, 'three');
+  assert.deepEqual([found.nextPageToken, found.read, found.matches], ['three', 80, 85]);
   assert.equal(asked[1].nextPageToken, 'two');
-  assert.equal((await findCandidates({ request, nextPageToken: found.nextPageToken })).nextPageToken, null);
+  const rest = await findCandidates({ request, nextPageToken: found.nextPageToken });
+  assert.deepEqual([rest.nextPageToken, rest.matches], [null, null]);
   assert.equal(asked[2].nextPageToken, 'three');
 });
 
@@ -74,7 +79,8 @@ test('a slow Jira stops the paging before Forge stops the call', async () => {
   const { request, asked } = jira([{ issues: [issue('C-1', 'AI chatbot')], nextPageToken: 'more' }]);
   const found = await findCandidates({ request: async (...args) => { clock += 13000; return request(...args); }, now: () => clock });
   assert.equal(asked.length, 1);
-  assert.equal(found.nextPageToken, 'more');
+  // Jira gave no estimate here, which only leaves the number out.
+  assert.deepEqual([found.nextPageToken, found.matches], ['more', null]);
 });
 
 test('search errors carry their status; a failed count only leaves the number out', async () => {

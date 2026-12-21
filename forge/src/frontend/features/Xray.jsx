@@ -1,12 +1,13 @@
 // "X-ray my backlog": finds the AI systems in Jira that nobody has checked and runs the AI Act on them live.
-import React, { useRef, useState } from 'react';
+import React from 'react';
 import { invoke as bridgeInvoke } from '@forge/bridge';
 import { Box, Button, Heading, Inline, ProgressBar, SectionMessage, SectionMessageAction, Stack, Text, xcss } from '@forge/react';
 import { ErrorState } from '../components/States.jsx';
-import { plural, surfaceError } from '../components/model.js';
+import { surfaceError } from '../components/model.js';
+import { XrayAdd } from './XrayAdd.jsx';
 import { XrayFilm, XrayTiles } from './XrayFilm.jsx';
 import { XrayList, XrayOthers } from './XrayList.jsx';
-import { canAdd, formatCount, headline, nextRunSize, progressLine, savedSummary, searchedLine, tally, unsaidLine } from './xrayModel.js';
+import { canAdd, headline, nextRun, progressLine, restLine, searchedLine, tally, unsaidLine } from './xrayModel.js';
 import { useXray } from './xrayRun.js';
 
 const frame = xcss({
@@ -14,13 +15,40 @@ const frame = xcss({
   borderRadius: 'radius.large', padding: 'space.250',
 });
 
-/** What was added to the register, and why the rest was not. @param {{ summary: any }} props */
-function Added({ summary }) {
+/** The card before the first click. @param {{ onStart: () => void }} props */
+const Closed = ({ onStart }) => (
+  <Stack space="space.150">
+    <Heading as="h2" size="medium">X-ray my backlog</Heading>
+    <Text>One click searches every work item you can see, finds the AI systems nobody has checked, and runs the EU AI Act on each one.</Text>
+    <Inline space="space.150" rowSpace="space.100" alignBlock="center" shouldWrap>
+      <Button appearance="primary" onClick={onStart}>X-ray my backlog</Button>
+      <Text size="small" color="color.text.subtle">Takes seconds. Nothing is written until you add a result to the register.</Text>
+    </Inline>
+  </Stack>
+);
+
+/** The live counter. Its words are also what a screen reader gets. @param {{ xray: any }} props */
+function Progress({ xray: { phase, total, target, items, found } }) {
+  const searching = phase === 'searching';
   return (
-    <SectionMessage appearance={summary.problems.length ? 'warning' : 'success'} title={summary.title}>
-      {[...summary.problems, ...summary.notes].map((line) => <Text key={line}>{line}</Text>)}
-      {summary.added ? <Text>The work items now carry the verdict, a label and a comment with the articles.</Text> : null}
-    </SectionMessage>
+    <Stack space="space.150">
+      <Text>{searching ? 'Searching every work item you can see for AI systems nobody has checked.'
+        : progressLine({ total, toCheck: target, done: items.length, found: found.length })}</Text>
+      <ProgressBar value={target ? items.length / target : 0} ariaLabel="Work items checked" isIndeterminate={searching} />
+    </Stack>
+  );
+}
+
+/** What the X-ray found, in one sentence, and what it looked at. @param {{ xray: any, counts: any, complete: boolean }} props */
+function Outcome({ xray, counts, complete }) {
+  return (
+    <Stack space="space.075">
+      <Heading as="h3" size="large">{headline(counts, { total: xray.total, complete })}</Heading>
+      {counts.unsaid ? <Text>{unsaidLine(counts)}</Text> : null}
+      <Text color="color.text.subtle">{searchedLine({
+        total: xray.total, checked: counts.checked, candidates: xray.candidates.length, more: xray.more, unread: xray.unread, seconds: xray.seconds,
+      })}</Text>
+    </Stack>
   );
 }
 
@@ -29,96 +57,50 @@ function Added({ summary }) {
  */
 export function Xray({ onReload, invoke = bridgeInvoke, initial, busyWaitMs }) {
   const xray = useXray({ invoke, initial, busyWaitMs });
-  const [confirming, setConfirming] = useState(false);
-  const [adding, setAdding] = useState(/** @type {string[]} */ ([]));
-  const [added, setAdded] = useState(/** @type {any} */ (null));
-  const saving = useRef(false);
-  const { phase, total, items, found, waiting } = xray;
-  const counts = tally(items);
+  const { phase, items, found, waiting, more, adding } = xray;
+  const add = async (keys) => { if (await xray.save(keys)) onReload(); };
+
+  if (phase === 'closed') return <Box xcss={frame} testId="xray"><Closed onStart={xray.start} /></Box>;
+
   const live = phase === 'searching' || phase === 'checking';
-  const ready = found.filter(canAdd);
-
-  const add = async (keys) => {
-    // A second click must not write a second comment, also before the disabled button is drawn.
-    if (saving.current || !keys.length) return;
-    saving.current = true;
-    setConfirming(false);
-    setAdded(null);
-    setAdding(keys);
-    const summary = savedSummary(await xray.save(keys));
-    saving.current = false;
-    setAdding([]);
-    setAdded(summary);
-    if (summary.added) onReload();
-  };
-  const start = () => { setAdded(null); setConfirming(false); xray.start(); };
-
-  const title = <Heading as="h2" size="medium">X-ray my backlog</Heading>;
-  if (phase === 'closed') {
-    return (
-      <Box xcss={frame} testId="xray">
-        <Stack space="space.150">
-          {title}
-          <Text>One click reads every work item you can see, finds the AI systems nobody has checked, and runs the EU AI Act on each one.</Text>
-          <Inline space="space.150" rowSpace="space.100" alignBlock="center" shouldWrap>
-            <Button appearance="primary" onClick={start}>X-ray my backlog</Button>
-            <Text size="small" color="color.text.subtle">Takes seconds. Nothing is written until you add a result to the register.</Text>
-          </Inline>
-        </Stack>
-      </Box>
-    );
-  }
-
+  const counts = tally(items);
   const failure = phase === 'error' ? surfaceError(xray.error) : null;
-  const next = nextRunSize(waiting);
-  const others = items.filter((item) => item.outcome === 'general' && !item.answered);
+  // Without a single check there is no result to show, only the error.
+  const finished = !live && (!failure || counts.checked > 0);
+  const next = finished ? nextRun({ waiting, failed: counts.failed, more, unread: xray.unread }) : null;
+  const ready = found.filter(canAdd).map(({ key }) => key);
   return (
     <Box xcss={frame} testId="xray">
       <Stack space="space.200">
         <Inline spread="space-between" alignBlock="center" space="space.100" shouldWrap>
-          {title}
-          {live ? <Button onClick={xray.stop}>Stop</Button> : <Button appearance="subtle" onClick={start}>X-ray again</Button>}
+          <Heading as="h2" size="medium">X-ray my backlog</Heading>
+          {live ? <Button onClick={xray.stop}>Stop</Button> : <Button appearance="subtle" isDisabled={Boolean(adding)} onClick={xray.start}>X-ray again</Button>}
         </Inline>
 
-        {live ? (
-          <Stack space="space.150">
-            <Text>{phase === 'searching' ? 'Searching every work item you can see for AI systems nobody has checked.'
-              : progressLine({ total, toCheck: xray.target, done: items.length, found: found.length })}</Text>
-            <ProgressBar value={xray.target ? items.length / xray.target : 0} ariaLabel="Work items checked" isIndeterminate={phase === 'searching'} />
-          </Stack>
-        ) : null}
-
-        {failure && !items.length ? <ErrorState title={failure.title} message={failure.message} kind={failure.kind} retryable={failure.retryable} onRetry={start} /> : null}
-        {!live && items.length ? (
-          <Stack space="space.075">
-            <Heading as="h3" size="large">{found.length ? headline(counts)
-              : `No unchecked AI system found${Number.isInteger(total) ? ` in ${formatCount(total)} work items` : ''}.`}</Heading>
-            {counts.unsaid ? <Text>{unsaidLine(counts)}</Text> : null}
-            <Text color="color.text.subtle">{searchedLine({ total, checkedCount: items.length, seconds: xray.seconds })}</Text>
-          </Stack>
-        ) : null}
-
-        {xray.candidates.length ? <XrayFilm candidates={xray.candidates} results={xray.results} active={xray.active} /> : null}
-        {!live && found.length ? <XrayTiles counts={counts} /> : null}
-
-        {confirming ? (
-          <SectionMessage title={`Add ${plural(ready.length, 'work item')} to the register?`} actions={[
-            <SectionMessageAction key="add" onClick={() => add(ready.map(({ key }) => key))}>{`Add ${ready.length} now`}</SectionMessageAction>,
-            <SectionMessageAction key="cancel" onClick={() => setConfirming(false)}>Cancel</SectionMessageAction>,
-          ]}>
-            <Text>ActPath checks each one again and then writes to it as you: the result, a label such as aiact-high-risk, and a comment with the duties and articles.</Text>
+        {live ? <Progress xray={xray} /> : null}
+        {failure && !finished ? <ErrorState title={failure.title} message={failure.message} kind={failure.kind} retryable={failure.retryable} onRetry={xray.start} /> : null}
+        {failure && finished ? (
+          <SectionMessage appearance="warning" title="The X-ray stopped before the end" actions={[<SectionMessageAction key="go" onClick={xray.resume}>Go on</SectionMessageAction>]}>
+            <Text>{`${failure.message} What was checked so far is below.`}</Text>
           </SectionMessage>
         ) : null}
-        {added ? <Added summary={added} /> : null}
-        {!live && ready.length > 1 && !confirming ? (
-          <Inline><Button appearance="primary" isDisabled={adding.length > 0} onClick={() => setConfirming(true)}>
-            {adding.length > 1 ? `Adding ${adding.length} to the register…` : `Add all ${ready.length} to the register`}
-          </Button></Inline>
-        ) : null}
+        {finished ? <Outcome xray={xray} counts={counts} complete={phase === 'done' && !next} /> : null}
 
-        <XrayList items={found} active={xray.active} adding={adding} live={live} onAnswer={xray.answer} onAdd={(key) => add([key])} />
-        {!live ? <XrayOthers items={others} /> : null}
-        {!live && waiting ? <Inline><Button onClick={xray.resume}>{`Check the next ${next}`}</Button></Inline> : null}
+        {xray.candidates.length && (live || finished) ? <XrayFilm candidates={xray.candidates} results={xray.results} active={xray.active} /> : null}
+        {finished && counts.checked ? <XrayTiles counts={counts} /> : null}
+        {finished && restLine(counts) ? <Text size="small">{restLine(counts)}</Text> : null}
+        {finished && !found.length ? <Text>Want to see a verdict? “Start here” below on this page adds sample work items with their results.</Text> : null}
+
+        {finished ? <XrayAdd ready={ready} unanswered={found.filter((item) => !item.saved).length - ready.length} adding={adding} added={xray.added} onAdd={add} /> : null}
+        <XrayList items={found} active={xray.active} adding={adding?.keys ?? []} live={live} onAnswer={xray.answer} onAdd={(key) => add([key])} />
+        {finished ? <XrayOthers items={items.filter((item) => item.outcome === 'general' && !item.answered)} /> : null}
+        {next ? (
+          <Inline space="space.150" rowSpace="space.075" alignBlock="center" shouldWrap>
+            <Button isDisabled={Boolean(adding)} onClick={xray.resume}>{next.button}</Button>
+            {next.line ? <Text>{next.line}</Text> : null}
+          </Inline>
+        ) : null}
+        {finished ? <Text size="small" color="color.text.subtle">The X-ray reads titles and descriptions. AI that nobody wrote down stays invisible. Legal information, not legal advice.</Text> : null}
       </Stack>
     </Box>
   );
