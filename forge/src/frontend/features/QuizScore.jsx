@@ -31,7 +31,7 @@ export function statsSentence(stats) {
 }
 
 const row = xcss({ borderBottomWidth: '1px', borderBottomStyle: 'solid', borderBottomColor: 'color.border', paddingBlock: 'space.100' });
-const caseName = xcss({ flexGrow: 1, minWidth: '150px' });
+const caseName = xcss({ flexGrow: 1, minWidth: '150px', paddingInlineEnd: 'space.100' });
 // As wide as the longest answer, so that the answers of all five cases stand in two columns.
 const yours = xcss({ width: '200px' });
 const theirs = xcss({ width: '215px' });
@@ -60,17 +60,17 @@ function CaseRow({ entry }) {
   );
 }
 
-const literacy = xcss({ backgroundColor: 'color.background.discovery', borderRadius: 'radius.large', padding: 'space.200' });
+const literacy = xcss({ backgroundColor: 'color.background.discovery', borderRadius: 'radius.medium', padding: 'space.200' });
 
-/** Article 4 applies since 2 February 2025 and has its current wording since 27 July 2026: data/ai_act.json, date_article4 and date_article4_amended. */
+/** Article 4 has applied since 2 February 2025, with its current wording since 27 July 2026: data/ai_act.json, date_article4 and date_article4_amended. */
 function LiteracyBox() {
   return (
     <Box xcss={literacy}>
       <Stack space="space.150">
         <Stack space="space.050">
-          <Heading as="h4" size="small">This is AI literacy, and the AI Act already asks for it</Heading>
+          <Heading as="h4" size="small">This is AI literacy, and the EU AI Act already asks for it</Heading>
           <Text>
-            Article 4 applies since 2 February 2025 to every organisation that provides or uses AI. A round of this helps train your team.
+            Article 4 has applied since 2 February 2025 to every organisation that provides or uses AI. Every round helps train your team.
           </Text>
         </Stack>
         <LawQuote quote={lawText('Article 4(1)').replace(/^1\. /, '')} provision="Article 4(1)" url={lawUrl('Article 4(1)')}

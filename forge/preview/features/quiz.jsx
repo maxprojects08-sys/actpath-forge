@@ -31,4 +31,5 @@ export const screens = {
   'quiz-wrong': card(roundWith(close.slice(0, 2))),
   'quiz-score': card(roundWith(close, true)),
   'quiz-score-totals': card(roundWith(lost, true), siteStats(totals)),
+  'quiz-not-counted': card({ ...roundWith(perfect, true), counted: 'no' }),
 };

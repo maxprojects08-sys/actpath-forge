@@ -1,6 +1,7 @@
 // "Beat the law" on screen: a whole round as a player sees it, and what happens when the site totals fail or come late.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { CASES } from '../src/quiz/cases.js';
@@ -95,9 +96,9 @@ test('the score: one line per case, what Article 4 asks, and that nobody is coun
   assert.match(shown(), /You beat the law 3 to 2 A close one\. Two cases got past you\./);
   assert.ok(shown().includes('Call centre staff You said Banned so does the law'));
   assert.ok(shown().includes('Angry callers You said Banned the law says High-risk'));
-  assert.ok(shown().includes('Looking for a shoplifter You said High-risk the law says Banned'));
+  assert.ok(shown().includes('The shoplifter You said High-risk the law says Banned'));
   assert.ok(shown().includes(lawText('Article 4(1)').replace(/^1\. /, '')));
-  assert.match(shown(), /A round of this helps train your team\./);
+  assert.match(shown(), /Article 4 has applied since 2 February 2025 to every organisation that provides or uses AI\. Every round helps train your team\./);
   assert.match(shown(), /ActPath counts rounds, never who played\. The totals of your site appear after five rounds\./);
   assert.doesNotMatch(shown(), /could not be added|undefined|NaN/);
   assert.deepEqual(sent().map(({ payload }) => payload), [{ answers: OPENING.map(({ id }, index) => (
@@ -106,6 +107,17 @@ test('the score: one line per case, what Article 4 asks, and that nobody is coun
 
   await press('Close');
   assert.match(shown(), /Can you spot a banned AI\?/);
+});
+
+test('the dates of Article 4 are the ones of the legal graph', async (t) => {
+  const { nodes } = JSON.parse(readFileSync(new URL('../../data/ai_act.json', import.meta.url), 'utf8'));
+  const date = (id) => new Date(nodes.find((node) => node.id === id).effective_date)
+    .toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const { press, playRound, shown } = await game(t);
+  await press('Play');
+  await playRound(RIGHT);
+  assert.ok(shown().includes(`Article 4 has applied since ${date('date_article4')} `));
+  assert.ok(shown().includes(`wording in force since ${date('date_article4_amended')}`));
 });
 
 test('every score has its headline', async (t) => {

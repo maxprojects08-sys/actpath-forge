@@ -121,15 +121,13 @@ test('quizFinish scores the round itself and stores totals only', async () => {
   site = new Storage();
   const payload = { answers: answers(2).map((given) => ({ ...given, right: true, note: 'Jane Doe' })), score: { right: 5 }, accountId: '5b10ac8d82e05b22cc7d4ef5', name: 'Jane Doe' };
   const done = await resolvers.quizFinish(request(payload));
-  assert.equal(done.ok, true);
-  assert.equal(done.score.right, 2, 'the score sent by the browser is ignored');
-  assert.deepEqual(done.stats, { rounds: 1 });
+  assert.deepEqual(done, { ok: true, stats: { rounds: 1 } });
   assert.deepEqual([...site.data.keys()], [TOTALS]);
   const { first, last, ...stored } = site.data.get(TOTALS);
   assert.match(first, /^\d{4}-\d{2}-\d{2}$/, 'a day, no time');
   assert.equal(last, first);
   const played = CASES.slice(0, 5).map(({ id }, index) => [id, { played: 1, wrong: index < 2 ? 0 : 1 }]);
-  assert.deepEqual(stored, { rounds: 1, right: 2, cases: Object.fromEntries(played) }, 'nothing else is kept');
+  assert.deepEqual(stored, { rounds: 1, right: 2, cases: Object.fromEntries(played) }, 'its own score, not the one the browser sent, and nothing else');
 
   for (let round = 2; round <= 5; round += 1) await resolvers.quizFinish(request({ answers: answers(4) }));
   const { ok, stats } = await resolvers.quizStats(request());

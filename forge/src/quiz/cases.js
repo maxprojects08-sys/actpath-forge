@@ -5,8 +5,9 @@
 //   test/quiz.live.test.js and tests/test_quiz_cases.py prove that it reaches `answer` for every case.
 // - `clue` is the part of `text` that decides the answer; it is highlighted after the player has answered.
 // - `law.quote` is copied from legal/articles.js or legal/annex-iii.js, " [...] " joins two excerpts; the test compares it
-//   letter by letter.
-// - `flip` is one changed detail and the answer it leads to, as the guidelines or the law itself say.
+//   letter by letter. A harmless case quotes the rule that it stays clear of.
+// - `flip` is one changed detail and the answer it leads to, as the guidelines or the law itself say. The same tests ask
+//   the engine for the whole changed text (test/fixtures/quiz-flips.json).
 // - `example` is the id of the Commission example in tests/commission_blind_all.json or tests/eval_commission_extra.json.
 //   Pages are the printed page numbers.
 
@@ -24,7 +25,7 @@ export const DOCUMENTS = {
 };
 
 const EMOTION_BAN = 'the use of AI systems to infer emotions of a natural person in the areas of workplace and education institutions, except where the use of the AI system is intended to be put in place or into the market for medical or safety reasons';
-const TELL_PEOPLE = 'Providers shall ensure that AI systems intended to interact directly with natural persons are designed and developed in such a way that the natural persons concerned are informed that they are interacting with an AI system';
+const TELL_PEOPLE = 'Providers shall ensure that AI systems intended to interact directly with natural persons are designed and developed in such a way that the natural persons concerned are informed that they are interacting with an AI system, unless this is obvious';
 const MARK_CONTENT = 'Providers of AI systems, including general-purpose AI systems, generating synthetic audio, image, video or text content, shall ensure that the outputs of the AI system are marked in a machine-readable format and detectable as artificially generated or manipulated';
 const RECRUITMENT = 'AI systems intended to be used for the recruitment or selection of natural persons, in particular to place targeted job advertisements, to analyse and filter job applications, and to evaluate candidates';
 const CREDIT = 'AI systems intended to be used to evaluate the creditworthiness of natural persons or establish their credit score, with the exception of AI systems used for the purpose of detecting financial fraud';
@@ -76,7 +77,7 @@ export const CASES = [
     sources: [{ doc: 'prohibited', at: 'paragraph 167' }, { doc: 'draft', at: 'page 88' }],
   },
   {
-    id: 'face-scraper', name: 'Faces from social media', role: 'deployer', answer: 'banned',
+    id: 'face-scraper', name: 'Scraped faces', role: 'deployer', answer: 'banned',
     text: 'A facial recognition company builds its database by scraping pictures of faces from social media with an automated tool.',
     clue: 'scraping pictures of faces from social media',
     why: 'Posting a photo is not permission to be in a face recognition database. Filling one by untargeted scraping is banned.',
@@ -89,7 +90,7 @@ export const CASES = [
     sources: [{ doc: 'prohibited', at: 'paragraphs 232 and 235' }],
   },
   {
-    id: 'crime-by-profile', name: 'Who will commit a crime', role: 'deployer', answer: 'banned',
+    id: 'crime-by-profile', name: 'Future offenders', role: 'deployer', answer: 'banned',
     text: 'The police use AI to predict who will commit a crime, based solely on profiling people by age, nationality, address, type of car and marital status.',
     clue: 'based solely on profiling people',
     why: 'Nobody may be treated as a future criminal only because of who they are.',
@@ -102,7 +103,7 @@ export const CASES = [
     sources: [{ doc: 'prohibited', at: 'paragraphs 202 and 212' }],
   },
   {
-    id: 'live-shoplifter', name: 'Looking for a shoplifter', role: 'deployer', answer: 'banned',
+    id: 'live-shoplifter', name: 'The shoplifter', role: 'deployer', answer: 'banned',
     text: 'The police use live facial recognition in a shopping street to find a shoplifter.',
     clue: 'live facial recognition in a shopping street',
     why: 'The police may use live face recognition in public places only for a few serious aims. A shoplifter is not one of them.',
@@ -225,7 +226,7 @@ export const CASES = [
     sources: [{ doc: 'draft', at: 'page 145' }],
   },
   {
-    id: 'fictitious-faces', name: 'People who do not exist', role: 'provider', answer: 'tell-people',
+    id: 'fictitious-faces', name: 'Invented people', role: 'provider', answer: 'tell-people',
     text: 'A company trains an AI model on large amounts of facial images from the internet. The model generates new images of people who do not exist.',
     clue: 'generates new images of people who do not exist',
     why: 'Nobody real can be recognised with it, so the ban on face databases does not apply. The images must be marked as made by AI.',
@@ -284,7 +285,7 @@ export const CASES = [
     why: 'It rates places, not people. The ban is about predicting what a person will do.',
     law: {
       provision: 'Article 5(1)(d)',
-      quote: 'making risk assessments of natural persons in order to assess or predict the risk of a natural person committing a criminal offence',
+      quote: 'making risk assessments of natural persons in order to assess or predict the risk of a natural person committing a criminal offence, based solely on the profiling of a natural person',
     },
     flip: { text: 'Predict which person will commit a crime, only from a profile that includes where they live.', answer: 'banned' },
     example: 'pp212_place_based_patrol_prediction',

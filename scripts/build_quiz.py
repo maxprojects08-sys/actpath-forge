@@ -1,6 +1,6 @@
 """Ask the ActPath engine every case of the quiz "Beat the law" and store its answers for the offline tests.
 
-    python scripts/build_quiz.py
+    python -m scripts.build_quiz
 
 Run it after a change to forge/src/quiz/cases.js or forge/test/fixtures/quiz-flips.json (the full text of each case with
 its one detail changed). The cases are JavaScript, because the Forge app plays them, so node prints them. The answers go

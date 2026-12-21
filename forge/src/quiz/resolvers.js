@@ -16,7 +16,7 @@ export function defineQuizResolvers(resolver, { panelFailure }) {
     try {
       const score = scoreRound(payload?.answers);
       if (!score) throw new ActPathError('These answers are not a finished round, so they were not counted.', 400);
-      return { ok: true, score, stats: siteStats(await addRound(score)) };
+      return { ok: true, stats: siteStats(await addRound(score)) };
     } catch (error) { return panelFailure(error, 'save'); }
   });
 }

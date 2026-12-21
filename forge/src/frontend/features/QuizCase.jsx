@@ -35,7 +35,7 @@ const half = xcss({ width: '50%' });
 // Two answers side by side. Two pairs share a line only where every answer still fits on its own lines.
 const pair = xcss({ width: '420px', maxWidth: '100%', flexGrow: 1 });
 const optionStyle = (extra) => xcss({
-  width: '100%', height: '100%', padding: 'space.150', borderRadius: 'radius.large', borderWidth: '1px', borderStyle: 'solid', ...extra,
+  width: '100%', height: '100%', padding: 'space.150', borderRadius: 'radius.medium', borderWidth: '1px', borderStyle: 'solid', ...extra,
 });
 // The browser centres the content of a button; a content as high as the button starts at the top, in line with its neighbour.
 const optionContent = xcss({ height: '100%' });
@@ -94,9 +94,9 @@ function Verdict({ item, chosen }) {
 const evidence = xcss({ paddingBlockStart: 'space.200' });
 const lawColumn = xcss({ flexGrow: 1, minWidth: '300px', width: '55%' });
 const flipColumn = xcss({ flexGrow: 1, minWidth: '260px', width: '35%' });
-const flipBox = xcss({ backgroundColor: 'color.background.neutral', borderRadius: 'radius.large', padding: 'space.150' });
+const flipBox = xcss({ backgroundColor: 'color.background.neutral', borderRadius: 'radius.medium', padding: 'space.150' });
 
-/** The law's words, the detail that changes the answer and the source. @param {{ item: any }} props */
+/** The law's words and the detail that changes the answer. @param {{ item: any }} props */
 function Evidence({ item }) {
   return (
     <Inline space="space.250" rowSpace="space.200" shouldWrap>

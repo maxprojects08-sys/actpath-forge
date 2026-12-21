@@ -28,4 +28,4 @@ def client():
 @pytest.mark.parametrize("item", QUIZ, ids=lambda item: item["id"])
 def test_the_engine_still_gives_the_stored_answer(client, item, which):
     stored = item[which]
-    assert ask(client, stored["role"], stored["text"]) == stored, "run python scripts/build_quiz.py and check the quiz"
+    assert ask(client, stored["role"], stored["text"]) == stored, "run python -m scripts.build_quiz and check the quiz"
