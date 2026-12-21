@@ -47,7 +47,8 @@ export function DutyItem({ duty, isOpen = false }) {
           </Pressable>
         </Box>
         <Box xcss={article}>
-          <Stack space="space.050" alignInline="end">
+          {/* 24 px from one link to the next, so that each is easy to hit. */}
+          <Stack space="space.100" alignInline="end">
             {articles.map(({ name, url }) => (
               <Text key={name} as="span" size="small" color="color.text.subtle">{url ? <Link href={url} openNewTab>{name}</Link> : name}</Text>
             ))}
