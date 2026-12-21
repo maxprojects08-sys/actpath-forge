@@ -25,8 +25,8 @@ a human review for HIGH-RISK and PROHIBITED results. A HIGH-RISK result also nee
 - Deleting the saved result or rewriting its risk level outside ActPath does not lift the gate. The decision log in
   Forge storage still holds the last verdict the app saved. If the policy covers that verdict, the transition is
   blocked until someone saves the result again in the panel.
-- Where a plan is required, create it first. Open duties due on or before the evaluation date plus 90 days block
-  the transition unless waived with both the `actpath-waived` label and a comment starting with `Waiver reason:`
+- Where a plan is required, create it first. Open duties due within 90 days of today, or of a later evaluation
+  date, block the transition unless waived with both the `actpath-waived` label and a comment starting with `Waiver reason:`
   followed by a reason. The gate uses the Jira due date, falling back to the date in the duty description.
 - If Jira cannot read the saved result, the validator logs the error and lets the transition through. A failed
   plan check blocks the transition. A review read error also blocks it when two reviews or a plan are required.
