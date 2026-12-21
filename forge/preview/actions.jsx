@@ -79,6 +79,10 @@ function GraphPartial() {
   const [complete, setComplete] = useState(false);
   return <GraphContext canPublish={false} inCheck initial={graphPart(complete)} onRecheck={() => setComplete(true)} />;
 }
+const graphEmpty = {
+  status: 'ok', summary: 'No extra context was found in Teamwork Graph for this work item.', used: [],
+  sources: graphFull.sources.map((item) => ({ ...item, status: 'empty' })),
+};
 const publishReplies = replies({ publishFinding: { status: 'ok', publication: { published: true, objectId: 'actpath-eu-ai-act-HR-12' } }, withdrawFinding: { status: 'ok', withdrawn: true } });
 
 // The same result on the day its remaining duties start: the engine then returns every duty as in force.
@@ -121,6 +125,7 @@ export const actionScreens = {
   'decision-log-mismatch': log('mismatch', ['All 4 entries are unchanged and in order.', 'The result saved on this item (MINIMAL) is not the last recorded decision (HIGH-RISK): it was changed outside ActPath.']),
   'graph-full': <GraphContext answers={answers} inCheck initial={graphFull} onRecheck={() => {}} invoke={publishReplies} />,
   'graph-partial': <GraphPartial />,
+  'graph-empty': <GraphContext answers={answers} initial={graphEmpty} onRecheck={() => {}} invoke={replies({ publishFinding: { status: 'ok', publication: { published: false, reason: 'not_connected' } } })} />,
   'graph-unavailable': <GraphContext answers={answers} inCheck initial={{ status: 'error', error: 'The linked sources could not be read.' }} onRecheck={() => {}} invoke={publishReplies} />,
   'graph-published': <GraphContext answers={answers} inCheck initial={graphFull} invoke={publishReplies} />,
   'date-what-if': <DateWhatIf answers={answers} invoke={onDate} />,

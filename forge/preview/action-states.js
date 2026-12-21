@@ -17,6 +17,7 @@ export const actionStates = {
   'decision-log-mismatch': { action: 'Verify decision log', ready: 'The saved result does not match the decision log' },
   'graph-full': { ready: 'Used 2 related work items, 1 comment, 1 goal and 1 linked Confluence page from Teamwork Graph.' },
   'graph-partial': { action: 'Check again for context', ready: 'Used 1 related work item and 1 linked Confluence page from Teamwork Graph.' },
+  'graph-empty': { action: 'Publish to Teamwork Graph', ready: 'Not published' },
   'graph-unavailable': { ready: "Context not read: The linked sources could not be read. The check uses the work item's own text." },
   'graph-published': { action: 'Publish to Teamwork Graph', ready: 'Published to Teamwork Graph' },
   'date-what-if': { action: 'Check on another date', ready: 'Or another day' },

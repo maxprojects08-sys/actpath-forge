@@ -102,6 +102,7 @@ export function GraphContext({ answers, canPublish = true, inCheck = false, init
         {context.status === 'error' ? <Text>{`Context not read: ${context.error ?? 'Teamwork Graph is not available.'} The check uses the work item's own text.`}</Text> : null}
         {gave.length ? <Box>{gave.map((s) => <SourceRow key={s.id} source={s} used={used.find((u) => u.id === s.id)} />)}</Box> : null}
         {quiet.length ? <Text size="small" color="color.text.subtle">{`${names(quiet)}: nothing found or not shared.`}</Text> : null}
+        {context.status === 'ok' && !gave.length && !incomplete ? <Text>Link a related work item or the page that describes the system, then check again.</Text> : null}
         {failed.length || (attempted.length && incomplete) ? (
           <Lines>
             {failed.length ? <Text size="small" color="color.text.subtle">{`${names(failed)}: not available.`}</Text> : null}
@@ -165,7 +166,7 @@ function PublishFinding({ answers, inCheck, invoke }) {
       if (raw?.code === 'graph_project_admin_required') return { ok: true, optional: 'A project admin can publish the finding once an org admin connects the connector.' };
       if (raw?.status === 'needs_input') return { ok: false, error: 'Answer the open question first, then publish.' };
       if (raw?.status !== 'ok') return { ok: false, error: raw?.error };
-      if (publication.reason === 'not_connected') return { ok: true, optional: 'An org admin has not connected the ActPath findings connector yet. Publishing is optional.' };
+      if (publication.reason === 'not_connected') return { ok: true, optional: 'An org admin has not connected the ActPath findings connector yet.' };
       if (!publication.published) return { ok: false, error: PUBLISH_REASONS[publication.reason] ?? `Teamwork Graph did not accept the finding: ${publication.reason ?? 'unknown reason'}.` };
       return { ok: true };
     }, { failed: 'The finding was not published. Try again.', interrupted: 'Forge did not confirm the publication. Publish again: it replaces the earlier finding.' });
@@ -199,7 +200,7 @@ function PublishFinding({ answers, inCheck, invoke }) {
       ) : null}
       {state === 'withdrawn' ? <Outcome title="The finding was removed from Teamwork Graph" /> : null}
       {optional ? (
-        <Outcome tone="information" title="Publishing is optional">
+        <Outcome tone="information" title="Not published">
           <Text size="small">{`${optional} ${inCheck ? 'The check above already used Teamwork Graph context.' : 'You can still use the check, save the result and plan the duties.'}`}</Text>
         </Outcome>
       ) : null}
