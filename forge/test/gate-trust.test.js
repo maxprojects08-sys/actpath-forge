@@ -15,6 +15,7 @@ let storage;
 let user;
 let readOnlyUsers;
 let storageDown;
+let commentsAllowed;
 
 const reply = (status, body) => ({ ok: status < 300, status, json: async () => body, text: async () => (body === undefined ? '' : JSON.stringify(body)) });
 const adf = (value) => ({ type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: value }] }] });
@@ -27,7 +28,7 @@ const jiraFor = (account) => async (path, init = {}) => {
   if (method !== 'GET' && account && readOnlyUsers.has(account)) return reply(403, {});
   if (property && method === 'GET') return properties.has(property) ? reply(200, { value: structuredClone(properties.get(property)) }) : reply(404, {});
   if (property && method === 'PUT') { properties.set(property, body); return reply(200); }
-  if (path.endsWith('/comment')) return reply(201, { id: '1', author: { accountId: account } });
+  if (path.endsWith('/comment')) return commentsAllowed ? reply(201, { id: '1', author: { accountId: account } }) : reply(403, {});
   if (path === '/rest/api/3/search/jql') {
     // The register reads saved items; the plan gate reads the item's (finished) duties.
     if (body.jql.startsWith('parent')) {
@@ -94,6 +95,7 @@ beforeEach(async () => {
   storage = new Map();
   readOnlyUsers = new Set();
   storageDown = false;
+  commentsAllowed = true;
   const saved = await as('saver', 'saveIssue', { role: 'deployer' });
   assert.equal(saved.ok, true, saved.error);
 });
@@ -172,5 +174,43 @@ test('someone who may not edit the work item gets an error, and their review doe
   assert.equal((await as('colleague', 'markReviewed')).ok, true);
   assert.match((await transition()).errorMessage, /1\/2 complete/);
   assert.equal((await as('second', 'markReviewed')).ok, true);
+  assert.deepEqual(await transition(), { result: true });
+});
+
+test('deleting the saved result or rewriting its risk level over REST does not lift the gate', async () => {
+  const original = properties.get(RESULT);
+  properties.delete(RESULT);
+  assert.match((await transition()).errorMessage, /AI-7 was saved as HIGH-RISK, but .* outside ActPath\. .*save it again/);
+  for (const riskLabel of ['MINIMAL', 'NOT HIGH-RISK', 'high risk', '', { label: 'MINIMAL' }]) {
+    properties.set(RESULT, { ...original, riskLabel });
+    assert.equal((await transition()).result, false, JSON.stringify(riskLabel));
+  }
+  // The panel says the same, and saving through ActPath settles it.
+  assert.match((await as('colleague', 'reviewState')).gatePreview.errorMessage, /outside ActPath/);
+  await as('saver', 'saveIssue', { role: 'deployer' });
+  await as('colleague', 'markReviewed');
+  assert.deepEqual(await transition(), { result: true });
+});
+
+test('a new verdict saved through ActPath replaces the recorded one, even when Jira refuses the comment', async () => {
+  verdict = 'MINIMAL';
+  text = 'We use a vendor AI that sorts our own holiday photos.';
+  commentsAllowed = false;
+  assert.equal((await as('saver', 'saveIssue', { role: 'deployer' })).ok, false);
+  assert.equal(properties.get(RESULT).riskLabel, 'MINIMAL');
+  assert.deepEqual(await transition(), { result: true });
+});
+
+test('work items ActPath never saved a result on pass, as do verdicts the policy does not hold', async () => {
+  storage.clear();
+  properties.clear();
+  assert.deepEqual(await transition(), { result: true });
+  verdict = 'TRANSPARENCY';
+  await as('saver', 'saveIssue', { role: 'deployer' });
+  properties.delete(RESULT);
+  assert.deepEqual(await transition(), { result: true });
+  storage.set(SETTINGS, { policy: { TRANSPARENCY: { review: true, plan: false } } });
+  assert.equal((await transition()).result, false);
+  storage.set(SETTINGS, { gateEnabled: false, policy: { TRANSPARENCY: { review: true, plan: false } } });
   assert.deepEqual(await transition(), { result: true });
 });

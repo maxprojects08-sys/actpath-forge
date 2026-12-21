@@ -19,8 +19,11 @@ a human review for HIGH-RISK and PROHIBITED results. A HIGH-RISK result also nee
 
 - A Jira admin adds it to a transition (for example into Done): Project settings > Workflows > Edit > transition >
   Validate details > EU AI Act review (ActPath).
-- An item without a saved verdict passes. A site admin can set review and plan requirements separately for
+- An item ActPath never saved a result on passes. A site admin can set review and plan requirements separately for
   PROHIBITED, HIGH-RISK, TRANSPARENCY and MINIMAL. A two-reviewer policy always requires independent reviewers.
+- Deleting the saved result or rewriting its risk level outside ActPath does not lift the gate. The decision log in
+  Forge storage still holds the last verdict the app saved. If the policy covers that verdict, the transition is
+  blocked until someone saves the result again in the panel.
 - Where a plan is required, create it first. Open duties due on or before the evaluation date plus 90 days block
   the transition unless waived with both the `actpath-waived` label and a comment starting with `Waiver reason:`
   followed by a reason. The gate uses the Jira due date, falling back to the date in the duty description.

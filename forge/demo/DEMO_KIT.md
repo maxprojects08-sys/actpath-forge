@@ -18,6 +18,9 @@ below, deletes work items made in the Create scene, and checks that the three it
 It prints only keys and labels, never the token. Jira search needs a few seconds to see a new work item, so if you
 created one just before, run it twice. Then warm the backend: open the EU AI Act check on PLAT-33513 once.
 
+The reset cannot clear ActPath's own decision log. A work item whose saved HIGH-RISK or PROHIBITED result was removed
+stays blocked by the workflow gate until the result is saved again.
+
 Starting state (checked 14 Dec): nothing saved except PLAT-33515 and pages 4063233 and 4161537 (all HIGH-RISK), so
 the JQL `aiActRisk = "HIGH-RISK"` returns 1 work item and the CQL `actpathRisk = "HIGH-RISK"` returns 2 pages.
 

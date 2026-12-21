@@ -29,14 +29,14 @@ import { setupCheck } from './setupCheck.js';
 import { jiraCoverage } from './jiraCoverage.js';
 import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
-import { REVIEW_PROPERTY, currentIndependentReviews, gateDecision, readReview, readSettings, readSettingsState, reviewProblem, reviewRecord, reviewStatus, writeReview, writeSettings } from './review.js';
+import { REVIEW_PROPERTY, changedResultDecision, currentIndependentReviews, gateDecision, readReview, readSettings, readSettingsState, reviewProblem, reviewRecord, reviewStatus, writeReview, writeSettings } from './review.js';
 import { planGateDecision } from './gatePlan.js';
 import { gatePolicyFor } from './gatePolicy.js';
 import { confirmedReview, readIndependentReviews, writeIndependentReview } from './independentReviews.js';
 import { fingerprint, textHash } from './integrity.js';
 import { PROPERTY_KEY } from './jira.js';
 import { adfToText, describe } from './text.js';
-import { readDecisions, recordDecision, verifyDecisions } from './decisions.js';
+import { readDecisions, recordDecision, recordedSave, verifyDecisions } from './decisions.js';
 import { evidenceRows, exportFilename, prepareExport, serveExport } from './evidence.js';
 
 
@@ -262,10 +262,18 @@ const reviewRequest = (asApp = false) => (issueKey, method, value) => (asApp ? a
   { method, headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, ...(value ? { body: JSON.stringify(value) } : {}) },
 );
 
+/** What ActPath last saved on a work item, from the decision log. A log that cannot be read changes nothing. */
+async function lastRecordedSave(issueId) {
+  try { return issueId ? recordedSave(await readDecisions('issue', issueId)) : null; } catch (error) {
+    console.error('ActPath decision log not read', error?.message);
+    return null;
+  }
+}
+
 async function reviewView(key, accountId) {
   const [issue, saved, claimed, settings] = await Promise.all([readIssue(key), readSavedResult(key), readReview(key, reviewRequest()), readSettings(kvs)]);
   refusePlanItem(issue);
-  const review = await confirmedReview(issue.id, claimed);
+  const [review, recorded] = await Promise.all([confirmedReview(issue.id, claimed), lastRecordedSave(issue.id)]);
   // Both fingerprints, so an edit of case, punctuation or spacing alone keeps the review valid.
   const currentHash = fingerprint(issue.text);
   const rule = gatePolicyFor(settings, saved?.riskLabel);
@@ -281,7 +289,8 @@ async function reviewView(key, accountId) {
       problem = { code: 'already_reviewed', message: 'Your independent review is recorded. Another person must review this result.' };
     }
   }
-  const gatePreview = gateDecision({ saved, review, currentHash, settings, independentReviews: records, reporterId: issue.reporterId, issueKey: key });
+  const gatePreview = changedResultDecision({ saved, recorded, settings, issueKey: key })
+    ?? gateDecision({ saved, review, currentHash, settings, independentReviews: records, reporterId: issue.reporterId, issueKey: key });
   const progress = needsTwo ? { reviewers: approvals.map(({ reviewer }) => reviewer), required: 2 } : null;
   return {
     issue, saved, settings, currentHash, needsTwo, records,
@@ -611,10 +620,13 @@ export async function validateTransition(event) {
       readSettings(kvs),
     ]);
     const saved = savedProp?.value ?? null;
-    if (!saved?.riskLabel || !settings.gateEnabled) return { result: true };
+    if (!settings.gateEnabled) return { result: true };
+    const issue = issueRead.value;
+    const changed = changedResultDecision({ saved, recorded: await lastRecordedSave(issue?.id), settings, issueKey: key });
+    if (changed) return changed;
+    if (!saved?.riskLabel) return { result: true };
     const rule = gatePolicyFor(settings, saved.riskLabel);
     const needsTwo = rule.review && rule.reviewers === 2;
-    const issue = issueRead.value;
     let independentReviews = [];
     let review = null;
     try {

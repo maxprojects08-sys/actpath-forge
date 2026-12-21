@@ -82,6 +82,11 @@ export async function readDecisions(kind, id) {
   return (await store.get(logKey(kind, id))) ?? null;
 }
 
+/** The last result ActPath saved on an item according to its log, or null when it never recorded one. */
+export function recordedSave(log) {
+  return (log?.entries ?? []).findLast(({ action }) => action === 'saved') ?? null;
+}
+
 /** Problems in the chain itself (pure): edited entries, removed or reordered ones. Empty when intact. */
 export function chainProblems(log) {
   const problems = [];
@@ -110,7 +115,7 @@ export function verifyDecisions(log, saved, currentHash) {
     };
   }
   const problems = chainProblems(log);
-  const lastSave = [...entries].reverse().find((e) => e.action === 'saved');
+  const lastSave = recordedSave(log);
   const findings = [];
   let status = problems.length ? 'broken' : 'intact';
   if (problems.length) findings.push(...problems);
