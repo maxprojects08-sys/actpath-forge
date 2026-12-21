@@ -78,12 +78,12 @@ function Impact({ impact }) {
   const more = consequence(impact);
   return (
     <Stack space="space.200">
-      <Heading as="h4" size="medium">{together(headline(impact))}</Heading>
+      <Text size="large" weight="medium">{together(headline(impact))}</Text>
       <Sides alone={impact.alone} all={out ? out.without : impact.all} title={out ? `Without ${shortName(out)}` : undefined} />
       {more ? <Text><Marked parts={more} /></Text> : null}
       <GraphPicture impact={impact} colors={verdictLine(impact.all).colors} leftOut={leftOut} onLeaveOut={setLeftOut} />
       <Text size="small" color="color.text.subtle">
-        {together(`How we know: the same rules ran ${impact.checks} times, with and without ${impact.linked === 1 ? 'this linked item' : 'these linked items'}.`)}
+        {together(`How we know: the same rules ran ${impact.checks === 2 ? 'twice' : `${impact.checks} times`}, with and without ${impact.linked === 1 ? 'this linked item' : 'these linked items'}.`)}
       </Text>
     </Stack>
   );

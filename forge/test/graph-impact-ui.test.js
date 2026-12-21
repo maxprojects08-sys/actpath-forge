@@ -52,6 +52,14 @@ test('the sample a judge opens first: one epic, one sentence, one line on how it
   assert.match(seen, /How we know: the same rules ran 3 times, with and without this linked item\.$/);
 });
 
+test('once the panel has asked who builds the AI, both sides are verdicts', async (t) => {
+  const { panel } = await show(t, replies.asked);
+  const seen = text(panel.root);
+  assert.match(seen, /This work item aloneMinimal riskCan ship, only general duties applyWith its linked workHigh-riskCan ship once 20 duties are met/);
+  assert.match(seen, /Without the Teamwork Graph, this check would have said Minimal risk\./);
+  assert.match(seen, /How we know: the same rules ran twice, with and without this linked item\.$/);
+});
+
 test('every linked item opens where it lives, and the law opens on EUR-Lex', async (t) => {
   const { panel } = await show(t, replies.epic);
   const links = Object.fromEntries(panel.root.findAllByType('Link').map((node) => [text(node), node.props.href]));
@@ -76,6 +84,8 @@ test('leaving an item out shows the verdict that was measured without it, and pu
 
 test('two items that each lead to the verdict: leaving one out changes nothing', async (t) => {
   const { panel } = await show(t, replies.any);
+  assert.equal(text(panel.root).match(/AI systems intended to be used for the recruitment/g).length, 1, 'the same provision is quoted once');
+  assert.match(text(panel.root), /“job applicants” → Annex III 4\(a\)Leave out this goal/);
   await act(async () => { button(panel, 'Leave out PLAT-33510').props.onClick(); });
   assert.match(text(panel.root), /Without PLAT-33510High-risk/);
   await act(async () => { button(panel, 'Leave out this goal').props.onClick(); });
