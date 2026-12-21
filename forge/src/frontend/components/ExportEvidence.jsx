@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { invoke as bridgeInvoke, router } from '@forge/bridge';
 import { Button, Inline, Link, Modal, ModalBody, ModalFooter, ModalHeader, ModalTitle, ModalTransition, SectionMessage, Stack, Label, Text, TextArea } from '@forge/react';
 
@@ -83,14 +83,27 @@ function LocalCsvModal({ data, close }) {
   </ModalTransition>;
 }
 
+const clock = (time) => `${String(time.getHours()).padStart(2, '0')}:${String(time.getMinutes()).padStart(2, '0')}`;
+
 /**
- * "Export evidence (CSV)": one file with every AI system in the register (the current filter), its verdict,
- * articles, duties, dates, edit state, text fingerprint and decision-log check. The judged app opens its
- * download link; the local twin receives the CSV itself and never needs a web trigger.
- * @param {{ riskLabel?: string | null, invoke?: (key: string, payload?: any) => Promise<any>, open?: (url: string) => any }} props
+ * The register's toolbar: what the page puts on the left (`children`, the search field), and on the right the files for
+ * an auditor. "Export evidence (CSV)" makes one file with every AI system in the register (or in the chosen risk
+ * level), its verdict, articles, duties, dates, edit state, text fingerprint and decision-log check. The judged app
+ * opens its download link and keeps it on screen for as long as it works; the local twin receives the CSV itself and
+ * never needs a web trigger. `binder` is the second file, the audit binder, shown when an admin switched it on.
+ * @param {{ riskLabel?: string | null, scope?: string, binder?: any, children?: any, invoke?: (key: string, payload?: any) => Promise<any>, open?: (url: string) => any }} props
  */
-export function ExportEvidence({ riskLabel = null, invoke = bridgeInvoke, open = (url) => router.open(url) }) {
-  const [state, setState] = useState(/** @type {{ kind: string, data?: any, message?: string }} */ ({ kind: 'idle' }));
+export function ExportEvidence({ riskLabel = null, scope = 'the whole register', binder = null, children, invoke = bridgeInvoke, open = (url) => router.open(url) }) {
+  const [state, setState] = useState(/** @type {{ kind: string, data?: any, until?: string, message?: string }} */ ({ kind: 'idle' }));
+  const [showBinder, setShowBinder] = useState(false);
+  const minutes = state.kind === 'done' ? Number(state.data.minutes) || 0 : 0;
+  // The link stops working after a few minutes: say so then, instead of leaving a dead link on the page.
+  useEffect(() => {
+    if (!minutes) return undefined;
+    const timer = /** @type {any} */ (setTimeout(() => setState({ kind: 'expired' }), minutes * 60_000));
+    timer.unref?.(); // in Node (the tests) a pending timer would keep the process alive
+    return () => clearTimeout(timer);
+  }, [minutes, state]);
   const run = async () => {
     setState({ kind: 'working' });
     try {
@@ -100,30 +113,41 @@ export function ExportEvidence({ riskLabel = null, invoke = bridgeInvoke, open =
         setState({ kind: 'local', data });
         return;
       }
-      setState({ kind: 'done', data });
+      setState({ kind: 'done', data, until: clock(new Date(Date.now() + data.minutes * 60_000)) });
       try { await open(data.url); } catch { /* the link below still works */ }
     } catch {
       setState({ kind: 'error', message: 'Forge did not answer. Try the export again in a moment.' });
     }
   };
   return (
-    <Stack space="space.075">
-      <Inline space="space.100" alignBlock="center" shouldWrap>
-        <Button appearance="primary" isDisabled={state.kind === 'working'} onClick={run}>
-          {state.kind === 'working' ? 'Preparing the CSV…' : 'Export evidence (CSV)'}
-        </Button>
-        {state.kind === 'done' ? (
-          <Text size="small" testId="actpath-export-done">
+    <Stack space="space.100">
+      <Inline space="space.200" rowSpace="space.100" spread="space-between" alignBlock="end" shouldWrap>
+        {children}
+        <Inline space="space.100" rowSpace="space.100" shouldWrap>
+          {binder ? <Button isSelected={showBinder} onClick={() => setShowBinder(!showBinder)}>{showBinder ? 'Hide audit binder' : 'Audit binder (PDF)'}</Button> : null}
+          <Button appearance="primary" iconBefore="download" isDisabled={state.kind === 'working'} onClick={run}>
+            {state.kind === 'working' ? 'Preparing the CSV…' : 'Export evidence (CSV)'}
+          </Button>
+        </Inline>
+      </Inline>
+      <Text size="small" color="color.text.subtle">
+        {`The CSV is evidence for an auditor: one row per system with its verdict, articles, dates, review and decision log check. It covers ${scope}.`}
+      </Text>
+      {state.kind === 'done' ? (
+        <SectionMessage appearance="success" title="Evidence file ready" testId="actpath-export-done">
+          <Text>
             {`${state.data.rows} ${state.data.rows === 1 ? 'AI system' : 'AI systems'} exported. `}
             <Link href={state.data.url} openNewTab>{`Download ${state.data.filename}`}</Link>
-            {` (link works for ${state.data.minutes} minutes)`}
           </Text>
-        ) : null}
-      </Inline>
+          <Text>{`The link works for ${state.data.minutes} minutes, until ${state.until}.`}</Text>
+        </SectionMessage>
+      ) : null}
+      {state.kind === 'expired' ? <Text testId="actpath-export-expired">The download link has expired. Export again for a new one.</Text> : null}
       {state.kind === 'local' ? <LocalCsvModal data={state.data} close={() => setState({ kind: 'idle' })} /> : null}
       {state.kind === 'error' ? (
         <SectionMessage appearance="warning" title="Not exported" testId="actpath-export-error"><Text>{state.message}</Text></SectionMessage>
       ) : null}
+      {binder && showBinder ? binder : null}
     </Stack>
   );
 }

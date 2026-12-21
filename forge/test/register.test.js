@@ -35,32 +35,61 @@ async function render(answer) {
   return { r, calls, text: () => textOf(r.toJSON()) };
 }
 
-test('the register lists work items and pages with links, totals and the queries to find them', async () => {
+const tableOf = (r) => r.root.findAll((n) => n.type === 'DynamicTable' && n.props.head.cells[0].key === 'item');
+const buttons = (r, label) => r.root.findAll((n) => ['Button', 'Pressable'].includes(n.type) && textOf(n.children).replace(/\s+/g, ' ').includes(label));
+
+test('the register lists work items and pages in one table with links, figures and the queries to find them', async () => {
   const { r, text } = await render(() => ({ ok: true, jira, confluence }));
   const page = text();
   // Jira shows the page title itself, so the Jira register has no title of its own.
   assert.doesNotMatch(page, /AI Act register/);
   const links = r.root.findAll((n) => n.type === 'Link').map((l) => l.props.href);
-  assert.deepEqual(links.filter((h) => !h.includes('?')), ['/browse/AI-1', '/browse/AI-2', '/wiki/spaces/CS/pages/11']);
+  assert.deepEqual(links.filter((h) => !h.includes('?')), ['/browse/AI-1', '/wiki/spaces/CS/pages/11', '/browse/AI-2']);
   assert.deepEqual(links.filter((h) => h.includes('?')).map((h) => h.split('?')[0]), ['/issues/', '/wiki/search']);
   assert.match(page, /aiActRisk IS NOT EMPTY/);
   assert.match(page, /High-risk/);
   assert.match(page, /2 Dec 2027/);
-  const tables = r.root.findAll((n) => n.type === 'DynamicTable' && n.props.head.cells[0].key === 'item');
-  assert.equal(tables.length, 2);
+  const tables = tableOf(r);
+  assert.equal(tables.length, 1, 'both products share one table');
+  assert.deepEqual(tables[0].props.rows.map((row) => row.key), ['jira:AI-1', 'page:11', 'jira:AI-2'], 'most serious first');
+  const types = tables[0].props.rows.map((row) => textOf(TestRenderer.create(row.cells[0].content).toJSON()));
+  assert.match(types[0], /Jira work item/);
+  assert.match(types[1], /Confluence page/);
+  assert.match(page, /AI systems checked +3 +2 in Jira, 1 in Confluence/);
 });
 
-test('in Confluence the register has its own title and lists pages first', async () => {
+test('in Confluence the register has its own title', async () => {
   const { text } = await render(() => ({ ok: true, home: 'confluence', jira, confluence }));
   assert.match(text(), /^AI Act register/);
-  assert.ok(text().indexOf('Confluence pages 1 page') < text().indexOf('Jira work items 2 work items'));
 });
 
-test('filtering by risk asks the resolver for that level only', async () => {
-  const { r, calls } = await render(() => ({ ok: true, jira, confluence }));
-  const high = r.root.findAll((n) => n.type === 'Button' && textOf(n.children) === 'High-risk')[0];
-  await act(async () => { high.props.onClick(); });
+test('choosing a risk level narrows the table at once, says so in words and can be undone', async () => {
+  const { r, calls, text } = await render(() => ({ ok: true, jira, confluence }));
+  assert.match(text(), /Showing all 3 systems\./);
+  await act(async () => { buttons(r, 'High-risk 1').at(-1).props.onClick(); });
+  assert.deepEqual(tableOf(r)[0].props.rows.map((row) => row.key), ['jira:AI-1']);
+  assert.match(text(), /Showing 1 of 3 systems: High-risk\./);
+  assert.match(text(), /AI systems checked +3/, 'the figures keep counting the whole register');
+  assert.ok(text().includes('aiActRisk = "HIGH-RISK"'), 'the search for the same systems follows the filter');
+  assert.deepEqual(calls.map(({ key }) => key), ['registerList'], 'a register that was read whole is not asked for again');
+  await act(async () => { buttons(r, 'Show all')[0].props.onClick(); });
+  assert.equal(tableOf(r)[0].props.rows.length, 3);
+});
+
+test('a list cut at its limit is asked for again by risk level, and keeps its rows on screen meanwhile', async () => {
+  const issue = (n, riskLabel) => ({ key: `AI-${n}`, summary: `System ${n}`, riskLabel, nextDeadline: null });
+  const first = Array.from({ length: 50 }, (_, n) => issue(n + 1, n ? 'MINIMAL' : 'HIGH-RISK'));
+  let answerLevel;
+  const { r, calls, text } = await render((payload) => (payload.riskLabel
+    ? new Promise((resolve) => { answerLevel = resolve; })
+    : { ok: true, jira: { ...jira, issues: first }, confluence }));
+  assert.match(text(), /Only the first 50 Jira work items were read, so there may be more/);
+  assert.match(text(), /AI systems checked +51\+ +50\+ in Jira, 1 in Confluence/, 'no total the data does not support');
+  await act(async () => { buttons(r, 'High-risk 1').at(-1).props.onClick(); });
   assert.deepEqual(calls.at(-1), { key: 'registerList', payload: { riskLabel: 'HIGH-RISK' } });
+  assert.deepEqual(tableOf(r)[0].props.rows.map((row) => row.key), ['jira:AI-1'], 'shows what it has');
+  await act(async () => { answerLevel({ ok: true, jira: { ...jira, issues: [first[0], issue(77, 'HIGH-RISK')] }, confluence: { ...confluence, pages: [] } }); });
+  assert.deepEqual(tableOf(r)[0].props.rows.map((row) => row.key), ['jira:AI-1', 'jira:AI-77'], 'each system once');
 });
 
 test('a source that failed shows a warning while the other still lists its items; empty sources explain what to do', async () => {
@@ -71,21 +100,23 @@ test('a source that failed shows a warning while the other still lists its items
   assert.match(text(), /Save to work item/);
 });
 
-test('the register search narrows both tables by name, and each table sorts by its sort values', async () => {
+test('the register search narrows the table by name, and every column sorts by its sort values', async () => {
   const { r, text } = await render(() => ({ ok: true, jira, confluence }));
   const field = r.root.findAll((n) => n.type === 'Textfield')[0];
   assert.equal(r.root.findAll((n) => n.type === 'Label' && n.props.labelFor === field.props.id).length, 1);
   await act(async () => { field.props.onChange({ target: { value: 'cv' } }); });
-  const tables = r.root.findAll((n) => n.type === 'DynamicTable' && n.props.head.cells[0].key === 'item');
-  assert.equal(tables.length, 1);
-  assert.deepEqual(tables[0].props.rows.map((row) => row.key), ['AI-1']);
-  assert.match(text(), /1 of 2/);
-  assert.match(text(), /No pages match “cv”/);
-  assert.ok(tables[0].props.head.cells.every((c) => c.isSortable));
+  const [table] = tableOf(r);
+  assert.deepEqual(table.props.rows.map((row) => row.key), ['jira:AI-1']);
+  assert.match(text(), /Showing 1 of 3 systems: name contains “cv”\./);
+  assert.ok(table.props.head.cells.every((c) => c.isSortable));
   // Risk sorts most serious first; a missing date sorts last.
-  const riskKeys = Object.fromEntries(tables[0].props.rows.map((row) => [row.key, row.cells[1].key]));
-  assert.ok(riskKeys['AI-1'].startsWith('02 '));
+  assert.ok(table.props.rows[0].cells[1].key.startsWith('02 2027-12-02'));
+  await act(async () => { field.props.onChange({ target: { value: 'nothing like this' } }); });
+  assert.equal(tableOf(r).length, 0);
+  assert.match(text(), /No system matches: name contains “nothing like this”\./);
   await act(async () => { field.props.onChange({ target: { value: '' } }); });
+  assert.equal(tableOf(r)[0].props.rows.length, 3);
+  for (const row of tableOf(r)[0].props.rows) assert.ok(row.cells.every((cell) => typeof cell.key === 'string' && cell.key), 'sort values are strings');
   const links = r.root.findAll((n) => n.type === 'Link').map((l) => l.props.href);
   assert.ok(links.includes(`/issues/?jql=${encodeURIComponent(jira.jql)}`));
 });
@@ -141,10 +172,10 @@ test('the register shows when the next duties start and which results to check a
   ] };
   const { text } = await render(() => ({ ok: true, jira: j, confluence }));
   const page = text();
-  assert.match(page, /Next duties start/);
+  assert.match(page, /Next duties start in +10 days/);
   assert.match(page, /in 10 days/);
-  assert.match(page, /Check again/);
-  assert.match(page, /passed, check again/);
+  assert.match(page, /Need action now +1 +1 past a saved date/);
+  assert.match(page, /Passed, check again/);
 });
 
 test('the Jira register offers sample data, creates it in the chosen project and reloads', async () => {
