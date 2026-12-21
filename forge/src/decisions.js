@@ -59,7 +59,9 @@ export function withDecision(log = { v: 1, anchor: GENESIS, entries: [] }, decis
     anchor = dropped[dropped.length - 1].hash;
     entries = entries.slice(-MAX_ENTRIES);
   }
-  return { log: { v: 1, anchor, entries }, entry };
+  // Whoever saved last, for separation of duties. Kept beside the entries, so it is never shown or exported with them.
+  const savedBy = decision.action === 'saved' ? decision.savedBy : log.savedBy;
+  return { log: { v: 1, anchor, entries, ...(savedBy ? { savedBy } : {}) }, entry };
 }
 
 /** Add an entry to the log of a work item or page. Returns the new entry. */
@@ -76,6 +78,14 @@ export async function recordDecision(kind, id, decision) {
     console.error('ActPath decision log not written', error?.message ?? error);
     return null;
   }
+}
+
+/** Fill in who made the last save, when that was only known afterwards. Best effort, like recordDecision. */
+export async function recordSaver(kind, id, savedBy) {
+  try {
+    const log = id ? await readDecisions(kind, id) : null;
+    if (log) await store.set(logKey(kind, id), { ...log, savedBy });
+  } catch (error) { console.error('ActPath decision log not written', error?.message ?? error); }
 }
 
 export async function readDecisions(kind, id) {

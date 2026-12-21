@@ -81,6 +81,8 @@ function screenForPanel(thing, body, text, payload) {
 }
 
 const issueKeyFrom = (payload) => payload?.issueKey || payload?.context?.jira?.issueKey || payload?.context?.jira?.issue?.key;
+/** The person behind a Rovo or MCP action, from Forge's own context argument. Never from the inputs, which a model writes. */
+const actionAccount = (context) => context?.principal?.accountId ?? context?.accountId ?? null;
 const pageIdFrom = (payload) => payload?.pageId || payload?.context?.confluence?.contentId || payload?.context?.confluence?.content?.id;
 
 // ---- Rovo agent and MCP actions --------------------------------------------------------------------------
@@ -113,15 +115,17 @@ export async function classifyConfluencePage(payload) {
   } catch (error) { return failure(error); }
 }
 
-export async function saveClassificationToIssue(payload) {
+export async function saveClassificationToIssue(payload, context) {
   try {
+    if (payload?.asOf) throw new ActPathError('A what-if date check cannot be saved to the work item.', 400);
     const key = issueKeyFrom(payload);
     if (!key) throw new ActPathError('Which work item should I save the result on?', 400);
     const issue = await readIssue(key);
+    refusePlanItem(issue);
     const request = buildRequest({ ...userInputs(payload), description: issue.text });
     const result = await classifyForPlan(classify, request);
     if (result.status !== 'classified') return forRovo(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, request);
-    const saved = await saveResult(issue, result, request);
+    const saved = await saveResult(issue, result, request, { savedBy: actionAccount(context) });
     const citations = verdictCitations(result);
     return {
       status: 'saved',
@@ -262,18 +266,22 @@ const reviewRequest = (asApp = false) => (issueKey, method, value) => (asApp ? a
   { method, headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, ...(value ? { body: JSON.stringify(value) } : {}) },
 );
 
-/** What ActPath last saved on a work item, from the decision log. A log that cannot be read changes nothing. */
-async function lastRecordedSave(issueId) {
-  try { return issueId ? recordedSave(await readDecisions('issue', issueId)) : null; } catch (error) {
+/** The work item's decision log for the gate. A log that cannot be read changes nothing. */
+async function gateLog(issueId) {
+  try { return issueId ? await readDecisions('issue', issueId) : null; } catch (error) {
     console.error('ActPath decision log not read', error?.message);
     return null;
   }
 }
 
+/** The result on a work item can be rewritten over REST, so who saved it comes from the log when it is known there. */
+const withRecordedSaver = (result, log) => (result && log?.savedBy ? { ...result, savedBy: log.savedBy } : result);
+
 async function reviewView(key, accountId) {
-  const [issue, saved, claimed, settings] = await Promise.all([readIssue(key), readSavedResult(key), readReview(key, reviewRequest()), readSettings(kvs)]);
+  const [issue, result, claimed, settings] = await Promise.all([readIssue(key), readSavedResult(key), readReview(key, reviewRequest()), readSettings(kvs)]);
   refusePlanItem(issue);
-  const [review, recorded] = await Promise.all([confirmedReview(issue.id, claimed), lastRecordedSave(issue.id)]);
+  const [review, log] = await Promise.all([confirmedReview(issue.id, claimed), gateLog(issue.id)]);
+  const saved = withRecordedSaver(result, log);
   // Both fingerprints, so an edit of case, punctuation or spacing alone keeps the review valid.
   const currentHash = fingerprint(issue.text);
   const rule = gatePolicyFor(settings, saved?.riskLabel);
@@ -289,7 +297,7 @@ async function reviewView(key, accountId) {
       problem = { code: 'already_reviewed', message: 'Your independent review is recorded. Another person must review this result.' };
     }
   }
-  const gatePreview = changedResultDecision({ saved, recorded, settings, issueKey: key })
+  const gatePreview = changedResultDecision({ saved, recorded: recordedSave(log), settings, issueKey: key })
     ?? gateDecision({ saved, review, currentHash, settings, independentReviews: records, reporterId: issue.reporterId, issueKey: key });
   const progress = needsTwo ? { reviewers: approvals.map(({ reviewer }) => reviewer), required: 2 } : null;
   return {
@@ -543,14 +551,14 @@ uiResolver.define('exportEvidence', async ({ payload, context }) => {
 uiResolver.define('sampleProjects', async () => {
   try { return { ok: true, projects: await sampleProjects() }; } catch (error) { return panelFailure(error); }
 });
-uiResolver.define('createSampleData', async ({ payload }) => {
+uiResolver.define('createSampleData', async ({ payload, context }) => {
   try {
     const classifyAndSave = async (key) => {
       const issue = await readIssue(key);
       const request = buildRequest({ description: issue.text });
       const result = await classifyForPlan(classify, request);
       if (result.status !== 'classified') return { verdict: null, question: result.question?.question ?? null };
-      await saveResult(issue, result, request);
+      await saveResult(issue, result, request, { savedBy: context?.accountId ?? null });
       return { verdict: result.verdict?.label ?? null };
     };
     return { ok: true, ...(await createSampleData(payload?.projectKey, { classifyAndSave })) };
@@ -619,10 +627,11 @@ export async function validateTransition(event) {
       read(route`/rest/api/3/issue/${key}?fields=summary,description,reporter`).then((value) => ({ value }), (error) => ({ error })),
       readSettings(kvs),
     ]);
-    const saved = savedProp?.value ?? null;
     if (!settings.gateEnabled) return { result: true };
     const issue = issueRead.value;
-    const changed = changedResultDecision({ saved, recorded: await lastRecordedSave(issue?.id), settings, issueKey: key });
+    const log = await gateLog(issue?.id);
+    const saved = withRecordedSaver(savedProp?.value ?? null, log);
+    const changed = changedResultDecision({ saved, recorded: recordedSave(log), settings, issueKey: key });
     if (changed) return changed;
     if (!saved?.riskLabel) return { result: true };
     const rule = gatePolicyFor(settings, saved.riskLabel);

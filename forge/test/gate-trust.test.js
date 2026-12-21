@@ -16,6 +16,7 @@ let user;
 let readOnlyUsers;
 let storageDown;
 let commentsAllowed;
+let labels;
 
 const reply = (status, body) => ({ ok: status < 300, status, json: async () => body, text: async () => (body === undefined ? '' : JSON.stringify(body)) });
 const adf = (value) => ({ type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: value }] }] });
@@ -37,7 +38,7 @@ const jiraFor = (account) => async (path, init = {}) => {
     return reply(200, { issues: [{ key: KEY, id: '203', fields: { summary: 'CV ranker' }, properties: Object.fromEntries(properties) }] });
   }
   if (method === 'PUT') return reply(204);
-  return reply(200, { key: KEY, id: '203', fields: { summary: 'CV ranker', description: adf(text), labels: [], reporter: { accountId: 'reporter' } } });
+  return reply(200, { key: KEY, id: '203', fields: { summary: 'CV ranker', description: adf(text), labels, reporter: { accountId: 'reporter' } } });
 };
 
 mock.module('@forge/api', {
@@ -96,6 +97,7 @@ beforeEach(async () => {
   readOnlyUsers = new Set();
   storageDown = false;
   commentsAllowed = true;
+  labels = [];
   const saved = await as('saver', 'saveIssue', { role: 'deployer' });
   assert.equal(saved.ok, true, saved.error);
 });
@@ -213,4 +215,40 @@ test('work items ActPath never saved a result on pass, as do verdicts the policy
   assert.equal((await transition()).result, false);
   storage.set(SETTINGS, { gateEnabled: false, policy: { TRANSPARENCY: { review: true, plan: false } } });
   assert.deepEqual(await transition(), { result: true });
+});
+
+test('a person who saved the result through the agent or an MCP client cannot review it', async () => {
+  text = 'We use a vendor AI that scores loan applicants.';
+  // Forge documents the account of an action in the second argument; Jira's comment names it when Forge does not.
+  for (const context of [{ principal: { accountId: 'agent-user' } }, { accountId: 'agent-user' }, undefined]) {
+    user = 'agent-user';
+    const out = await saveClassificationToIssue({ issueKey: KEY, role: 'deployer', accountId: 'colleague', savedBy: 'colleague' }, context);
+    assert.equal(out.status, 'saved', out.error);
+    assert.equal(properties.get(RESULT).savedBy, 'agent-user');
+    assert.equal((await as('agent-user', 'markReviewed')).code, 'self_review');
+    assert.equal((await transition()).result, false);
+  }
+  assert.equal((await as('colleague', 'markReviewed')).ok, true);
+  assert.deepEqual(await transition(), { result: true });
+});
+
+test('removing yourself as the saver over REST does not let you review your own result', async () => {
+  const { savedBy, ...anonymous } = properties.get(RESULT);
+  assert.equal(savedBy, 'saver');
+  for (const result of [anonymous, { ...anonymous, savedBy: 'colleague' }]) {
+    properties.set(RESULT, result);
+    assert.equal((await as('saver', 'markReviewed')).code, 'self_review');
+  }
+  // The log stays free of account ids: they are never exported or shown with the entries.
+  assert.doesNotMatch(JSON.stringify(await as('saver', 'verifyDecisions')), /saver/);
+});
+
+test('the agent cannot save a what-if date or a result on a compliance plan sub-task', async () => {
+  const before = structuredClone(properties.get(RESULT));
+  user = 'agent-user';
+  const context = { principal: { accountId: 'agent-user' } };
+  assert.match((await saveClassificationToIssue({ issueKey: KEY, role: 'deployer', asOf: '2020-01-01' }, context)).error, /cannot be saved/);
+  labels = ['actpath-plan'];
+  assert.match((await saveClassificationToIssue({ issueKey: KEY, role: 'deployer' }, context)).error, /compliance plan/);
+  assert.deepEqual(properties.get(RESULT), before);
 });

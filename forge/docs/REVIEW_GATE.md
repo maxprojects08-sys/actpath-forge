@@ -7,7 +7,8 @@ a human review for HIGH-RISK and PROHIBITED results. A HIGH-RISK result also nee
 
 - After **Save to work item**, the panel shows **Human review needed** with a **Mark reviewed** button.
 - **Separation of duties (on by default):** the reviewer may be neither the work item's reporter nor the person who
-  saved the result. The panel says so and disables the button for them.
+  saved the result, in the panel, through the Rovo agent or through an MCP client. The panel says so and disables
+  the button for them. Reporter is an ordinary Jira field; the work item's history shows who changed it.
 - The review is stored on the work item (issue property `actpath-review`): reviewer account, time, the verdict
   reviewed, and a SHA-256 hash of the work item's own text (`src/integrity.js`). If the description or the saved
   verdict changes later, the review is **out of date** and must be repeated.

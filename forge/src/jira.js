@@ -4,7 +4,7 @@ import { adfToText, describeWithLimit } from './text.js';
 import { ActPathError, commentAdf, issueProperty, labelFor } from './actpath.js';
 import { textHash, textKey } from './integrity.js';
 import { REVIEW_PROPERTY, reviewIndex, reviewStatus } from './review.js';
-import { recordDecision } from './decisions.js';
+import { recordDecision, recordSaver } from './decisions.js';
 import { confirmedReview } from './independentReviews.js';
 import { refuseIncidentItem } from './incident-guard.js';
 
@@ -107,7 +107,7 @@ export async function saveResult(issue, result, request, { savedBy = null } = {}
     body: JSON.stringify(value),
   }), `Save the result on ${key}`);
   // Logged as soon as it is saved: the gate compares the two, so a refused label or comment must not part them.
-  const decision = await recordDecision('issue', issue.id, { action: 'saved', riskLabel: value.riskLabel, plainLabel: value.plainLabel, textHash: value.textHash });
+  const decision = await recordDecision('issue', issue.id, { action: 'saved', riskLabel: value.riskLabel, plainLabel: value.plainLabel, textHash: value.textHash, savedBy });
 
   const label = labelFor(result.verdict?.label);
   const labelOps = (issue.labels ?? []).filter((l) => l.startsWith('aiact-') && l !== label).map((l) => ({ remove: l }));
@@ -125,6 +125,12 @@ export async function saveResult(issue, result, request, { savedBy = null } = {}
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ body: commentAdf(result) }),
   }), `Comment on ${key}`);
+  // An action may arrive without an account id. Jira then says who saved it: the author of the comment.
+  if (!savedBy && comment?.author?.accountId) {
+    value.savedBy = comment.author.accountId;
+    await writeSavedResult(key, value, asUserJira);
+    await recordSaver('issue', issue.id, value.savedBy);
+  }
 
   return { issueKey: key, label, property: value, commentId: comment?.id ?? null, decision: decision ? { seq: decision.seq, hash: decision.hash } : null };
 }
