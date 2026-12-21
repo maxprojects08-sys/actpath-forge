@@ -16,10 +16,10 @@ import { RegisterTable } from './components/RegisterTable.jsx';
 import { SetupCheckLink } from './components/SetupCheck.jsx';
 import { RegisterFeatures } from './features/RegisterFeatures.jsx';
 import {
-  emptyRegister, filterRows, filterWords, levelOf, mergeRows, registerFigures, registerIsCut, registerRows, savedSearches, sourceNotes, storedLevel,
+  emptyRegister, filterRows, filterWords, levelOf, loadProblem, mergeRows, nextDuties, registerFigures, registerIsCut, registerRows, savedSearches, sourceNotes, storedLevel,
 } from './components/registerModel.js';
 import {
-  bridgeErrorResponse, DATA_NOTICE, ErrorState, ExportEvidence, LawTimeline, plural, registerDeadlines, riskStyle, SampleData, Section, surfaceError,
+  bridgeErrorResponse, DATA_NOTICE, ErrorState, ExportEvidence, FactTile, LawTimeline, riskStyle, SampleData, Section,
 } from './components/index.js';
 
 const TODAY = new Date().toISOString().slice(0, 10);
@@ -77,18 +77,42 @@ function RegisterLoading() {
   );
 }
 
-/** Every line about a list that is missing or cut, quiet and with its way out. */
+/**
+ * One quiet line about something that is missing, with its way out.
+ * @param {{ isWarning?: boolean, text: string, link?: { href: string, text: string } | null, isExternal?: boolean, onRetry?: () => void, testId?: string }} props
+ */
+function Note({ isWarning = false, text, link = null, isExternal = false, onRetry, testId }) {
+  return (
+    <Inline space="space.100" rowSpace="space.050" alignBlock="center" shouldWrap testId={testId}>
+      <Icon glyph={isWarning ? 'status-warning' : 'status-information'} size="small" label={isWarning ? 'Warning' : 'Note'}
+        color={isWarning ? 'color.icon.warning' : 'color.icon.information'} />
+      <Text>{text}</Text>
+      {link ? <Link href={link.href} openNewTab={isExternal}>{link.text}</Link> : null}
+      {onRetry ? <Button appearance="subtle" spacing="compact" onClick={onRetry}>Try again</Button> : null}
+    </Inline>
+  );
+}
+
+/** What the register could not read, one line per product. */
 function SourceNotes({ data, onRetry }) {
   return sourceNotes(data).map((note) => (
-    <Inline key={note.id} space="space.100" rowSpace="space.050" alignBlock="center" shouldWrap testId={`actpath-register-note-${note.id}`}>
-      <Icon glyph={note.kind === 'failed' ? 'status-warning' : 'status-information'} size="small"
-        label={note.kind === 'failed' ? 'Warning' : 'Note'} color={note.kind === 'failed' ? 'color.icon.warning' : 'color.icon.information'} />
-      <Text>{note.text}</Text>
-      {note.link ? <Link href={note.link.href} openNewTab={note.kind === 'cut'}>{note.link.text}</Link> : null}
-      {note.retry && onRetry ? <Button appearance="subtle" spacing="compact" onClick={onRetry}>Try again</Button> : null}
-    </Inline>
+    <Note key={note.id} isWarning={note.kind === 'failed'} text={note.text} link={note.link} isExternal={note.kind === 'cut'}
+      onRetry={note.retry ? onRetry : undefined} testId={`actpath-register-note-${note.id}`} />
   ));
 }
+
+const STEPS = {
+  jira: [
+    ['Open a work item', 'One that describes an AI feature: what it does and on whom.'],
+    ['Run "EU AI Act check"', 'ActPath reads the text and asks when a fact is missing.'],
+    ['Choose "Save to work item"', 'The system then appears in this register.'],
+  ],
+  confluence: [
+    ['Open a design page', 'One that describes an AI feature: what it does and on whom.'],
+    ['Use "EU AI Act check"', 'It is in the line under the page title.'],
+    ['Choose "Save to page"', 'The system then appears in this register.'],
+  ],
+};
 
 /** A register nobody has saved a result to: what will be here and how to get there. */
 function EmptyRegister({ which, isConfluence }) {
@@ -96,11 +120,9 @@ function EmptyRegister({ which, isConfluence }) {
   return (
     <Section title={`No ${what} checked yet`} level="h2" size="small" testId="actpath-register-empty"
       hint="Each AI system your team checks appears here with its risk level, your role, the next date and the review it still needs.">
-      <Text>
-        {isConfluence
-          ? 'Open a design page that describes an AI feature, use "EU AI Act check" in the byline and choose "Save to page".'
-          : 'Open a work item that describes an AI feature, run "EU AI Act check" and choose "Save to work item".'}
-      </Text>
+      <Inline space="space.100" rowSpace="space.100" alignBlock="stretch" shouldWrap>
+        {STEPS[isConfluence ? 'confluence' : 'jira'].map(([title, detail], index) => <FactTile key={title} label={`Step ${index + 1}`} value={title} note={detail} />)}
+      </Inline>
       {isConfluence ? null : <SetupCheckLink />}
     </Section>
   );
@@ -113,10 +135,9 @@ function SavedSearches({ data, filter }) {
   return (
     <Stack space="space.050" testId="actpath-register-searches">
       {searches.map((search) => (
-        <Inline key={search.id} space="space.100" rowSpace="space.025" alignBlock="center" shouldWrap>
-          <Text size="small" color="color.text.subtle">{'Find them again with '}<Code>{search.query}</Code></Text>
-          <Text size="small"><Link href={search.href} openNewTab>{search.text}</Link></Text>
-        </Inline>
+        <Text key={search.id} size="small" color="color.text.subtle">
+          {`Find them again in ${search.product}: `}<Code>{search.query}</Code>{' '}<Link href={search.href} openNewTab>{search.text}</Link>
+        </Text>
       ))}
     </Stack>
   );
@@ -124,11 +145,11 @@ function SavedSearches({ data, filter }) {
 
 /**
  * The register's page for a given load state, without data fetching (used by the page and by the design preview).
- * `level` holds the answer for one risk level when the whole list was too long; `risk` opens the page on a risk level.
- * @param {{ data: any, loading: boolean, risk?: string | null, problem?: any, level?: any, onChoose?: (label: string | null) => void, onRetry?: () => void }} props
+ * `level` holds the answer for one risk level when the whole list was too long; `openOn` is the filter the page opens with.
+ * @param {{ data: any, loading: boolean, openOn?: string, problem?: any, level?: any, onChoose?: (label: string | null) => void, onRetry?: () => void }} props
  */
-export function RegisterView({ data, loading, risk = null, problem = null, level = null, onChoose, onRetry }) {
-  const [filter, setFilter] = useState(risk ?? 'all');
+export function RegisterView({ data, loading, openOn = 'all', problem = null, level = null, onChoose, onRetry }) {
+  const [filter, setFilter] = useState(openOn);
   const [search, setSearch] = useState('');
   const started = useRef(false);
 
@@ -137,7 +158,7 @@ export function RegisterView({ data, loading, risk = null, problem = null, level
   const rows = ready ? registerRows(data, TODAY) : [];
   const empty = ready ? emptyRegister(data) : null;
   const cut = registerIsCut(data);
-  const next = ready ? registerDeadlines(data.jira, data.confluence, TODAY).next?.date ?? null : null;
+  const next = nextDuties(rows, TODAY)?.date ?? null;
   const riskLevel = levelOf(filter);
   const choose = (value) => { setFilter(value); onChoose?.(levelOf(value)); };
 
@@ -154,7 +175,7 @@ export function RegisterView({ data, loading, risk = null, problem = null, level
   // The search for work nobody checked, one place for both products. "X-ray my backlog" replaces JiraCoverage: only this line changes.
   const coverage = isConfluence ? <ConfluenceCoverage /> : <JiraCoverage />;
   const tabs = !rows.length ? [] : [
-    { title: 'What changes and when', content: <LawTimeline jira={data.jira} confluence={data.confluence} today={TODAY} /> },
+    { title: 'What changes and when', content: <LawTimeline rows={rows} today={TODAY} /> },
     { title: 'Not checked yet', content: coverage },
     { title: 'Review rules', content: <RegisterPolicy settings={data.gateSettings} /> },
     { title: 'How accurate is it?', content: <MeasuredBox isOpen /> },
@@ -174,10 +195,11 @@ export function RegisterView({ data, loading, risk = null, problem = null, level
 
       {!ready && loading ? <RegisterLoading /> : null}
       {!loading && data && !ready ? (
-        <ErrorState {...surfaceError(data, 'ActPath could not load the register. Try again.')} title="ActPath could not load the register" onRetry={onRetry} />
+        <ErrorState {...loadProblem(data)} title="ActPath could not load the register" onRetry={onRetry} />
       ) : null}
       {ready && problem && !loading ? (
-        <ErrorState {...surfaceError(problem, 'ActPath could not load the register again. Try again.')} title="Not up to date: this is the register as it was loaded before" onRetry={onRetry} />
+        <Note isWarning text={`The register could not be loaded again, so this is how it was before. ${loadProblem(problem).message}`}
+          onRetry={onRetry} testId="actpath-register-not-refreshed" />
       ) : null}
 
       {rows.length ? (
@@ -186,9 +208,9 @@ export function RegisterView({ data, loading, risk = null, problem = null, level
           <Section title="AI systems" level="h2" size="small" testId="actpath-register-systems"
             aside={loading || level?.loading ? <Inline space="space.050" alignBlock="center"><Spinner size="small" label="Updating the register" /><Text size="small" color="color.text.subtle">Updating…</Text></Inline> : null}>
             <Stack space="space.200">
-              <RegisterRiskChart rows={rows} filter={filter} onFilter={choose} />
+              <RegisterRiskChart rows={rows} filter={filter} onFilter={choose} isCut={cut} />
               <ExportEvidence riskLabel={storedLevel(riskLevel)}
-                scope={riskLevel ? `${riskStyle(storedLevel(riskLevel)).short} systems only` : cut ? 'the systems read here' : `all ${plural(rows.length, 'system')}`}
+                scope={riskLevel ? `${riskStyle(storedLevel(riskLevel)).short} systems only` : cut ? 'the systems read here' : rows.length === 1 ? 'the one system here' : `all ${rows.length} systems`}
                 binder={data.gateSettings?.auditBinderEnabled === true
                   ? <AuditBinder key={riskLevel ?? 'portfolio'} jira={data.jira} confluence={data.confluence} risk={storedLevel(riskLevel)} /> : null}>
                 <Box xcss={searchBox}>
@@ -200,6 +222,9 @@ export function RegisterView({ data, loading, risk = null, problem = null, level
                 </Box>
               </ExportEvidence>
               <SourceNotes data={data} onRetry={onRetry} />
+              {level?.label === filter && level.data && !level.data.ok ? (
+                <Note isWarning text={`The full ${riskStyle(filter).short} list could not be loaded, so this shows the systems read before.`} onRetry={() => choose(filter)} />
+              ) : null}
               <Stack space="space.100">
                 <Inline space="space.100" alignBlock="center" shouldWrap>
                   <Text weight="medium" testId="actpath-register-filter">{filterWords({ filter, search, shown: shown.length, total: all.length, next, cut })}</Text>

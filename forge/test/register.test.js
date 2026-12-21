@@ -248,12 +248,17 @@ test('the register shows the law timeline and recounts when another day is chose
   assert.match(text(), /Law timeline/);
   assert.match(text(), /1 of 1/);
   assert.match(text(), /in 30 days/);
-  const select = r.root.findAll((n) => n.type === 'Select' && n.props.inputId === 'actpath-register-asof')[0];
-  assert.ok(select.props.options.some((o) => o.value === ahead));
-  await act(async () => { select.props.onChange({ value: ahead }); });
-  assert.match(text(), /Duties that apply/);
-  assert.match(text(), /\b8\b/);
-  assert.match(text(), /No later date in the saved results/);
+  const step = (date) => r.root.findAll((n) => n.type === 'Pressable' && n.props.testId === `actpath-timeline-${date}`)[0];
+  const asOf = () => textOf(r.root.findAll((n) => n.props?.testId === 'actpath-register-asof')[0]).replace(/\s+/g, ' ');
+  assert.match(asOf(), /As of today/);
+  assert.match(asOf(), /Duties that apply 1 /, 'one duty applies today');
+  assert.match(textOf(step(ahead)), /8 duties/, 'the step says how many duties apply by then');
+  assert.match(textOf(step(ahead)), /7 duties start for AI-1/);
+  assert.match(textOf(step(today)), /Chosen day:|Today/);
+  await act(async () => { step(ahead).props.onClick(); });
+  assert.match(asOf(), /Duties that apply 8 7 more than today/);
+  assert.match(asOf(), /None saved No later date in the saved results after/);
+  assert.match(asOf(), /AI-1 CV ranking/, 'the systems of the chosen day are listed');
 });
 
 test('register rows show the human review state for gated verdicts', async () => {

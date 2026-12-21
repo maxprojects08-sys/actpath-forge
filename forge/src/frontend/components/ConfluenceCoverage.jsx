@@ -1,8 +1,12 @@
 import React, { useRef, useState } from 'react';
-import { Button, Heading, Inline, Label, Link, List, ListItem, SectionMessage, Stack, Text, Textfield } from '@forge/react';
+import { Box, Button, Inline, Label, Link, List, ListItem, ProgressBar, SectionMessage, Stack, Text, Textfield, xcss } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { formatDate } from './model.js';
+import { Section } from './Section.jsx';
 
+const field = xcss({ width: '320px', maxWidth: '100%' });
+
+/** How many pages of one space have a saved check, and the latest ones without. */
 export function ConfluenceCoverage() {
   const [space, setSpace] = useState('');
   const [answer, setAnswer] = useState(/** @type {any} */ (null));
@@ -21,28 +25,33 @@ export function ConfluenceCoverage() {
     finally { setBusy(false); }
   };
   return (
-    <Stack space="space.100" testId="actpath-space-coverage">
-      <Heading as="h2" size="small">Pages never checked</Heading>
-      <Label labelFor="actpath-coverage-space">Confluence space key</Label>
-      <Inline space="space.100">
-        <Textfield id="actpath-coverage-space" name="space" value={space} onChange={(event) => setSpace(event.target.value)} />
+    <Section title="Pages never checked" level="h2" size="small" testId="actpath-space-coverage"
+      hint="See how many pages of a space have a saved check and which ones do not. Not every page describes an AI system.">
+      <Inline space="space.100" rowSpace="space.100" alignBlock="end" shouldWrap>
+        <Box xcss={field}>
+          <Stack space="space.050">
+            <Label labelFor="actpath-coverage-space">Confluence space key</Label>
+            <Textfield id="actpath-coverage-space" name="space" value={space} onChange={(event) => setSpace(event.target.value)} />
+          </Stack>
+        </Box>
         <Button isDisabled={busy || !space.trim()} onClick={check}>{busy ? 'Loading…' : 'Show coverage'}</Button>
       </Inline>
       {answer?.ok ? (
-        <Stack space="space.075">
-          <Text>{`${answer.space}: ${answer.checked} of ${answer.total} pages checked (${answer.percent}%).`}</Text>
+        <Stack space="space.100">
+          <Text weight="medium">{`${answer.space}: ${answer.checked} of ${answer.total} pages checked (${answer.percent}%).`}</Text>
+          <ProgressBar value={answer.percent / 100} ariaLabel={`Pages checked in ${answer.space}`} />
           {answer.unchecked.length ? (
             <List type="unordered">
               {answer.unchecked.map((page) => (
                 <ListItem key={page.id}>
                   {page.url ? <Link href={page.url}>{page.title}</Link> : <Text>{page.title}</Text>}
-                  {page.modified ? <Text>{`Updated ${formatDate(page.modified) ?? page.modified}`}</Text> : null}
+                  {page.modified ? <Text size="small" color="color.text.subtle">{`Updated ${formatDate(page.modified) ?? page.modified}`}</Text> : null}
                 </ListItem>
               ))}
             </List>
           ) : <Text>No unchecked pages in this space.</Text>}
         </Stack>
       ) : answer ? <SectionMessage appearance="warning"><Text>{answer.error}</Text></SectionMessage> : null}
-    </Stack>
+    </Section>
   );
 }

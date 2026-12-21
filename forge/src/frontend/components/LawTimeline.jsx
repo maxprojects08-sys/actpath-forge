@@ -1,107 +1,138 @@
-// "Law timeline" on the AI Act register: every date on which the saved systems' EU AI Act duties apply, and the
-// register as it stands on a chosen day ("as of"), so a team can see what changes for which system and when.
+// "Law timeline" on the AI Act register: every date on which EU AI Act duties start for the saved systems, drawn as
+// steps that grow with the duties that apply. Choosing a step shows the register as it stands on that day ("as of").
 import React, { useState } from 'react';
-import { Box, DynamicTable, Heading, Inline, Label, Lozenge, Select, Stack, Text, xcss } from '@forge/react';
-import { daysAway, formatDate, plural, registerTimeline, timelineAsOf } from './model.js';
+import { Box, DynamicTable, Icon, Inline, Link, Lozenge, Pressable, Stack, Text, xcss } from '@forge/react';
+import { FactTile } from './FactTile.jsx';
+import { daysAway, formatDate, plural, riskRank, riskStyle } from './model.js';
+import { lawTimeline } from './registerModel.js';
+import { Section } from './Section.jsx';
 
-const tile = xcss({
-  borderWidth: 'border.width',
-  borderStyle: 'solid',
-  borderColor: 'color.border',
-  borderRadius: 'radius.medium',
-  padding: 'space.150',
-  minWidth: '160px',
+const TALLEST = 96; // px, the bar of the day on which most duties apply
+const frame = xcss({ borderWidth: 'border.width', borderStyle: 'solid', borderColor: 'color.border', borderRadius: 'radius.large', overflow: 'hidden' });
+const column = {
+  width: '176px',
+  flexGrow: 1,
+  textAlign: /** @type {const} */ ('start'),
+  paddingBlock: 'space.150',
+  paddingInline: 'space.0',
+};
+const quiet = xcss({ ...column, backgroundColor: 'elevation.surface', ':hover': { backgroundColor: 'elevation.surface.hovered' } });
+const chosen = xcss({ ...column, backgroundColor: 'color.background.selected', ':hover': { backgroundColor: 'color.background.selected.hovered' } });
+// A button centres its content: a full-height box keeps all bars on one ground line.
+const fill = xcss({ height: '100%' });
+const words = xcss({ paddingInline: 'space.150' });
+const air = (height) => xcss({ height: `${height}px` });
+const bar = (height, isAhead) => xcss({
+  height: `${height}px`,
+  backgroundColor: isAhead ? 'color.background.accent.blue.subtler' : 'color.background.accent.blue.subtle',
+  borderBlockStartWidth: 'border.width.selected',
+  borderTopStyle: isAhead ? 'dashed' : 'solid',
+  borderBlockStartColor: isAhead ? 'color.border.accent.blue' : 'color.background.accent.blue.subtle',
 });
 
-const names = (list, max = 4) => `${list.slice(0, max).join(', ')}${list.length > max ? ` and ${list.length - max} more` : ''}`;
+const names = (list, max = 2) => `${list.slice(0, max).join(', ')}${list.length > max ? ` and ${list.length - max} more` : ''}`;
+/** Duties in words: "2 duties", "8+ duties" when some saved results do not count them, "Duties" when none does. */
+const duties = (n, known) => (known ? plural(n, 'duty', 'duties') : n ? `${n}+ duties` : 'Duties');
+const startOf = (next) => `${formatDate(next.date)}: ${next.duties === null ? 'duties' : plural(next.duties, 'duty', 'duties')} start for ${plural(next.systems.length, 'system')}`;
 
-/** @param {{ jira: any, confluence: any, today?: string }} props */
-export function LawTimeline({ jira, confluence, today = new Date().toISOString().slice(0, 10) }) {
-  const timeline = registerTimeline(jira, confluence, today);
+/**
+ * One date: how many duties apply by then, as a bar and in words, and what starts that day.
+ * @param {{ step: any, tallest: number, isChosen: boolean, onChoose: () => void }} props
+ */
+function Step({ step, tallest, isChosen, onChoose }) {
+  const { applies, starting } = step;
+  const height = tallest ? Math.max(4, Math.round((TALLEST * applies.duties) / tallest)) : 4;
+  return (
+    <Pressable xcss={isChosen ? chosen : quiet} onClick={onChoose} testId={`actpath-timeline-${step.date}`}>
+      <Box xcss={fill}>
+        <Box xcss={air(TALLEST - height)} />
+        <Stack space="space.050">
+          <Box xcss={words}>
+            <Text weight="medium">{duties(applies.duties, applies.dutiesKnown)}</Text>
+          </Box>
+          <Box xcss={bar(height, step.isAhead)} />
+          <Box xcss={words}>
+            <Stack space="space.025">
+              <Inline space="space.050" alignBlock="center">
+                {isChosen ? <Icon glyph="check-mark" size="small" label="Chosen day:" color="color.icon.selected" /> : null}
+                <Text weight="bold">{step.isToday ? 'Today' : formatDate(step.date)}</Text>
+              </Inline>
+              <Text size="small" color="color.text.subtle">{step.isToday ? formatDate(step.date) : step.isAhead ? daysAway(step.days) : 'Applies now'}</Text>
+              {step.systems ? (
+                <Text size="small" color="color.text.subtle">
+                  {`${duties(step.duties, step.dutiesKnown)} ${step.isAhead ? 'start' : 'started'} for ${names(starting.map(({ row }) => row.short))}`}
+                </Text>
+              ) : null}
+            </Stack>
+          </Box>
+        </Stack>
+      </Box>
+    </Pressable>
+  );
+}
+
+const HEAD = (title) => ({ cells: [
+  { key: 'system', content: 'AI system', isSortable: true, width: 50 },
+  { key: 'risk', content: 'Risk', isSortable: true, width: 25 },
+  { key: 'duties', content: title, isSortable: true, width: 25 },
+] });
+const systemRows = (starting) => starting.map(({ row, duties: n }) => ({
+  key: row.id,
+  cells: [
+    { key: row.name.toLowerCase(), content: <Text maxLines={2}>{row.href ? <Link href={row.href}>{row.name}</Link> : row.name}</Text> },
+    {
+      key: `${String(riskRank(row.label)).padStart(2, '0')} ${row.name.toLowerCase()}`,
+      content: <Inline><Lozenge appearance={riskStyle(row.label).appearance} isBold>{riskStyle(row.label).short}</Lozenge></Inline>,
+    },
+    { key: `n ${String(n ?? 0).padStart(4, '0')}`, content: <Text color={n === null ? 'color.text.subtle' : undefined}>{n === null ? 'Check again to count' : String(n)}</Text> },
+  ],
+}));
+
+/** @param {{ rows: any[], today?: string }} props `rows` from `registerRows` */
+export function LawTimeline({ rows, today = new Date().toISOString().slice(0, 10) }) {
+  const { steps, systems, partial } = lawTimeline(rows, today);
   const [asOf, setAsOf] = useState(today);
-  if (!timeline.dates.length) return null;
-
-  const options = [
-    { label: `Today (${formatDate(today)})`, value: today },
-    ...timeline.dates.filter((d) => d.date !== today).map((d) => ({
-      label: `${formatDate(d.date)}${d.date < today ? ' (passed)' : ''}`, value: d.date,
-    })),
-  ];
-  const view = timelineAsOf(timeline, asOf);
-  const isToday = asOf === today;
-  const on = isToday ? 'Today' : `On ${formatDate(asOf)}`;
-
-  const rows = timeline.dates.map((d) => ({
-    key: d.date,
-    cells: [
-      { key: d.date, content: <Text weight={d.date === asOf ? 'bold' : undefined}>{formatDate(d.date)}</Text> },
-      {
-        key: `${d.date <= asOf ? 'a' : 'b'} ${d.date}`,
-        content: d.date <= asOf
-          ? <Inline><Lozenge appearance={d.date <= today ? 'inprogress' : 'moved'}>{d.date <= today ? 'Applies now' : `Applies ${on.toLowerCase()}`}</Lozenge></Inline>
-          : <Text>{daysAway(d.days)}</Text>,
-      },
-      { key: `s${String(d.systems.length).padStart(4, '0')} ${d.date}`, content: <Text>{names(d.systems)}</Text> },
-      { key: `n${String(d.duties).padStart(4, '0')} ${d.date}`, content: <Text>{d.dutiesKnown ? String(d.duties) : (d.duties ? `${d.duties}+` : 'Not saved')}</Text> },
-    ],
-  }));
+  if (!steps.length) {
+    return (
+      <Section title="Law timeline" level="h2" size="small" testId="actpath-register-timeline">
+        <Text>No saved check has a date yet. Dates appear here once a system with dated duties is checked and saved.</Text>
+      </Section>
+    );
+  }
+  const now = steps.find((step) => step.isToday) ?? steps[0];
+  const day = steps.find((step) => step.date === asOf) ?? now;
+  const tallest = Math.max(...steps.map((step) => step.applies.duties));
+  const { applies } = day;
+  const moreSystems = applies.systems - now.applies.systems;
+  const moreDuties = applies.duties - now.applies.duties;
+  const compared = (n) => (day.isToday ? 'Today' : n > 0 ? `${n}${applies.dutiesKnown ? '' : '+'} more than today` : n < 0 ? `${-n} fewer than today` : 'The same as today');
 
   return (
-    <Stack space="space.150" testId="actpath-register-timeline">
-      <Inline space="space.100" alignBlock="center">
-        <Heading as="h2" size="small">Law timeline</Heading>
-        <Lozenge>{plural(timeline.dates.length, 'date')}</Lozenge>
-      </Inline>
-      <Text>When each system's EU AI Act duties start. Pick a day to see the register as it will stand then.</Text>
-      <Stack space="space.050">
-        <Label labelFor="actpath-register-asof">Show the register as of</Label>
-        <Select
-          inputId="actpath-register-asof"
-          options={options}
-          value={options.find((o) => o.value === asOf)}
-          onChange={(option) => setAsOf(option?.value ?? today)}
-        />
+    <Section title="Law timeline" level="h2" size="small" testId="actpath-register-timeline"
+      hint="How the duties of your systems grow on each date of the EU AI Act. Choose a date to see the register as of that day.">
+      <Stack space="space.200">
+        <Box xcss={frame}>
+          <Inline alignBlock="stretch" shouldWrap>
+            {steps.map((step) => <Step key={step.date} step={step} tallest={tallest} isChosen={step === day} onChoose={() => setAsOf(step.date)} />)}
+          </Inline>
+        </Box>
+        <Section title={day.isToday ? `As of today, ${formatDate(day.date)}` : `As of ${formatDate(day.date)}`} testId="actpath-register-asof">
+          <Inline space="space.100" rowSpace="space.100" alignBlock="stretch" shouldWrap>
+            <FactTile label="Systems with duties that apply" value={`${applies.systems} of ${systems}`} note={compared(moreSystems)} />
+            <FactTile label="Duties that apply" value={applies.dutiesKnown ? String(applies.duties) : `${applies.duties}+`} note={compared(moreDuties)} />
+            <FactTile label="Next change" value={applies.next ? daysAway(applies.next.days) : 'None saved'}
+              note={applies.next ? startOf(applies.next)
+                : `No later date in the saved results ${day.isToday ? 'from today' : `after ${formatDate(day.date)}`}`} />
+          </Inline>
+          {day.starting.length ? (
+            <DynamicTable head={HEAD(day.isToday ? 'Duties that apply' : day.isAhead ? 'Duties that start' : 'Duties that started')}
+              rows={systemRows(day.starting)} rowsPerPage={5} label={`Systems on ${formatDate(day.date)}`} />
+          ) : <Text>No duty of a saved system applies yet on this day.</Text>}
+        </Section>
+        <Text size="small" color="color.text.subtle">
+          {`Dates come from each saved check, under the law as ActPath knows it.${partial ? ' Some results were saved before this view existed and show only their next date: check them again for their full timeline.' : ''}`}
+        </Text>
       </Stack>
-      <Inline space="space.150" shouldWrap testId="actpath-register-asof-tiles">
-        <Box xcss={tile}>
-          <Stack space="space.075">
-            <Text weight="medium">Systems with duties that apply</Text>
-            <Text size="large" weight="bold">{`${view.systems} of ${timeline.systems}`}</Text>
-            <Text size="small" color="color.text.subtle">{on}</Text>
-          </Stack>
-        </Box>
-        <Box xcss={tile}>
-          <Stack space="space.075">
-            <Text weight="medium">Duties that apply</Text>
-            <Text size="large" weight="bold">{view.dutiesKnown ? String(view.duties) : `${view.duties}+`}</Text>
-            <Text size="small" color="color.text.subtle">{`${on}, across all saved systems`}</Text>
-          </Stack>
-        </Box>
-        <Box xcss={tile}>
-          <Stack space="space.075">
-            <Text weight="medium">Next change</Text>
-            <Text size="large" weight="bold">{view.next ? daysAway(view.next.days) : 'None saved'}</Text>
-            <Text size="small" color="color.text.subtle">
-              {view.next
-                ? `${formatDate(view.next.date)}: ${view.next.duties === null ? 'duties' : plural(view.next.duties, 'duty')} for ${names(view.next.systems, 3)}`
-                : `No later date in the saved results ${isToday ? 'from today' : `after ${formatDate(asOf)}`}`}
-            </Text>
-          </Stack>
-        </Box>
-      </Inline>
-      <DynamicTable
-        head={{ cells: [
-          { key: 'date', content: 'Date', isSortable: true },
-          { key: 'when', content: 'When', isSortable: true },
-          { key: 'systems', content: 'Systems', isSortable: true },
-          { key: 'duties', content: 'Duties starting', isSortable: true },
-        ] }}
-        rows={rows}
-        rowsPerPage={10}
-      />
-      <Text size="small" color="color.text.subtle">
-        {`Dates come from each saved check, under the law as ActPath knows it.${timeline.partial ? ' Some results were saved before this view existed and show only their next date: check them again for their full timeline.' : ''}`}
-      </Text>
-    </Stack>
+    </Section>
   );
 }

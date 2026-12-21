@@ -1,7 +1,9 @@
 // Pure helpers of the AI Act register page: one list for both products, the figures above it, the filters, and what to
 // say about a product that could not be read. No React and no Forge imports, so they are unit-tested directly.
 import { gatePolicyFor } from '../../gatePolicy.js';
-import { displayLabel, formatDate, isProhibited, plural, productSearchUrl, registerDeadlines, riskRank, riskStyle, surfaceError } from './model.js';
+import {
+  displayLabel, formatDate, isProhibited, plural, productSearchUrl, registerTimeline, riskRank, riskStyle, surfaceError, timelineAsOf,
+} from './model.js';
 
 /** How many results the resolver reads per product at once (listClassified in jira.js, listClassifiedPages in confluenceSave.js). */
 export const READ_LIMIT = { jira: 50, confluence: 25 };
@@ -38,6 +40,7 @@ export function registerRows(data, today) {
   const common = (item) => {
     const label = displayLabel(item.riskLabel ? String(item.riskLabel).toUpperCase() : null, item.plainLabel);
     const next = isDate(item.nextDeadline) ? item.nextDeadline : null;
+    const dates = [...(Array.isArray(item.dutyDates) ? item.dutyDates.map(({ date }) => date) : []), next].filter((date) => isDate(date) && date >= today);
     const passed = next !== null && next < today;
     const edited = item.stale === true;
     const gated = settings?.gateEnabled !== false && gatePolicyFor(settings, item.riskLabel).review;
@@ -46,6 +49,9 @@ export function registerRows(data, today) {
       label, next, passed, edited, review,
       role: item.role ?? null,
       days: next ? daysBetween(today, next) : null,
+      // The nearest date still ahead, also when the one saved as "next" is behind us.
+      upcoming: dates.length ? dates.reduce((a, b) => (a < b ? a : b)) : null,
+      dutyDates: Array.isArray(item.dutyDates) ? item.dutyDates : null,
       checkedOn: item.classifiedOn ?? null,
       // Worth a line only when the law was read as of another day than the check itself.
       rulesAsOf: item.evaluatedAsOf && item.evaluatedAsOf !== item.classifiedOn ? item.evaluatedAsOf : null,
@@ -79,14 +85,20 @@ export function mergeRows(rows, more) {
   return bySeriousness([...rows, ...more.filter((row) => !known.has(row.id))]);
 }
 
-/** "1 prohibited, 1 edited since its check": each reason once, with how many systems it holds for. */
+/** The nearest date on which duties start, and how many systems it is for; null when no saved result has one ahead. */
+export function nextDuties(rows, today) {
+  const date = rows.reduce((first, { upcoming }) => (upcoming && (!first || upcoming < first) ? upcoming : first), null);
+  return date ? { date, days: daysBetween(today, date), count: rows.filter((row) => row.upcoming === date).length } : null;
+}
+
+/** "1 prohibited, 1 edited since": each reason once, with how many systems it holds for. */
 function reasonWords(rows) {
   const count = (reason) => rows.filter((row) => row.reasons.includes(reason)).length;
   return [
     [count('prohibited'), 'prohibited'],
     [count('possibly'), 'possibly prohibited'],
     [count('passed'), 'past a saved date'],
-    [count('edited'), 'edited since the check'],
+    [count('edited'), 'edited since'],
   ].filter(([n]) => n > 0).map(([n, words]) => `${n} ${words}`).join(', ');
 }
 
@@ -100,24 +112,27 @@ export function registerFigures(data, rows, today) {
   const plus = registerIsCut(data) ? '+' : '';
   const number = (n) => (n ? `${n}${plus}` : '0');
   const [jira] = PRODUCTS;
-  const places = PRODUCTS.filter((product) => data?.[product.id]).map((product) => (data[product.id].ok
-    ? `${itemsOf(data, product).length}${isCut(data, product) ? '+' : ''} in ${product.name}` : `${product.name} not included`));
+  const read = PRODUCTS.filter((product) => data?.[product.id]?.ok);
+  const places = [
+    ...read.map((product) => `${itemsOf(data, product).length}${isCut(data, product) ? '+' : ''} in ${product.name}`),
+    ...PRODUCTS.filter((product) => data?.[product.id] && !data[product.id].ok).map((product) => `${product.name} not included`),
+  ];
   const urgent = rows.filter((row) => row.reasons.length);
   const high = rows.filter((row) => row.label === 'HIGH-RISK').length;
-  const next = registerDeadlines(data?.jira, data?.confluence, today).next;
+  const next = nextDuties(rows, today);
   const waiting = rows.filter((row) => row.waiting);
   const outOfDate = waiting.filter((row) => row.review === 'stale').length;
   const gateOff = data?.gateSettings?.gateEnabled === false;
   /** @type {{ id: string, label: string, value: string, note: string, filter: string | null, tone: 'danger' | 'warning' | null }[]} */
   const figures = [
-    { id: 'all', label: 'AI systems checked', value: number(rows.length), note: places.join(', '), filter: 'all', tone: null },
+    { id: 'all', label: 'AI systems checked', value: number(rows.length), note: places.join(', '), filter: null, tone: null },
     {
       id: 'action', label: 'Need action now', value: number(urgent.length),
-      note: urgent.length ? reasonWords(urgent) : 'None prohibited, past a saved date or edited',
+      note: urgent.length ? reasonWords(urgent) : 'Nothing is prohibited or out of date',
       filter: urgent.length ? 'action' : null,
       tone: !urgent.length ? null : urgent.some((row) => isProhibited(row.label)) ? 'danger' : 'warning',
     },
-    { id: 'high', label: 'High-risk', value: number(high), note: 'Strict duties before and during use', filter: high ? 'HIGH-RISK' : null, tone: null },
+    { id: 'high', label: 'High-risk', value: number(high), note: 'Strict duties apply', filter: high ? 'HIGH-RISK' : null, tone: null },
     next
       ? {
         id: 'next', label: next.days > 1 ? 'Next duties start in' : 'Next duties start',
@@ -146,14 +161,14 @@ export const storedLevel = (label) => (label === 'POSSIBLY PROHIBITED' ? 'PROHIB
 /** The risk level a filter stands for, or null for the filters that are not a risk level. */
 export const levelOf = (filter) => (filter && !['all', 'action', 'next', 'review'].includes(filter) ? filter : null);
 
-/** The rows a filter and a search leave. `next` is the date of the "next duties" figure. */
+/** The rows a filter and a search leave. `next` is the date from `nextDuties`. */
 export function filterRows(rows, { filter = 'all', search = '', next = null } = {}) {
   const text = search.trim().toLowerCase();
   const keep = {
     all: () => true,
     action: (row) => row.reasons.length > 0,
     review: (row) => row.waiting,
-    next: (row) => next !== null && row.next === next,
+    next: (row) => next !== null && row.upcoming === next,
   }[filter] ?? ((row) => (row.label ?? 'UNKNOWN') === filter);
   return rows.filter((row) => keep(row) && (!text || row.name.toLowerCase().includes(text)));
 }
@@ -166,8 +181,8 @@ export function filterWords({ filter = 'all', search = '', shown, total, next = 
       : { action: 'need action now', review: 'waiting for review', next: `duties start on ${formatDate(next)}` }[filter],
     search.trim() ? `name contains “${search.trim()}”` : null,
   ].filter(Boolean).join(', ');
-  if (!parts) return cut ? `Showing the ${plural(total, 'system')} that were read.` : total === 1 ? 'Showing 1 system.' : `Showing all ${total} systems.`;
-  return shown ? `Showing ${shown} of ${plural(total, 'system')}: ${parts}.` : `No system matches: ${parts}.`;
+  if (!parts) return cut ? `Showing the ${total} systems that were read.` : total === 1 ? 'Showing 1 system.' : `Showing all ${total} systems.`;
+  return shown ? `Showing ${shown} of ${cut ? `the ${total} systems that were read` : plural(total, 'system')}: ${parts}.` : `No system matches: ${parts}.`;
 }
 
 /**
@@ -203,6 +218,13 @@ export function sourceNotes(data) {
   return notes;
 }
 
+/** What to say when the register itself could not be loaded: the words of a check that timed out do not fit here. */
+export function loadProblem(answer) {
+  const problem = surfaceError(answer, 'Try again in a moment.');
+  const own = { forge_timeout: 'Reading the saved checks took too long. Try again.', forge_error: 'Reload the page and try again.' }[problem.code];
+  return own ? { ...problem, message: own } : problem;
+}
+
 /** Which lists were read and turned out empty, for the first-run text: 'both', 'jira', 'confluence' or null. */
 export function emptyRegister(data) {
   const read = PRODUCTS.filter((product) => data?.[product.id]?.ok);
@@ -220,6 +242,38 @@ export function savedSearches(data, filter = 'all') {
     const narrowed = !level || level === 'UNKNOWN' ? query
       : product.id === 'jira' ? query.replace('aiActRisk IS NOT EMPTY', `aiActRisk = "${storedLevel(level)}"`)
         : `actpathRisk = "${storedLevel(level)}"`;
-    return [{ id: product.id, query: narrowed, href: productSearchUrl(product.kind, narrowed), text: `Open in ${product.name} search` }];
+    return [{ id: product.id, product: product.name, query: narrowed, href: productSearchUrl(product.kind, narrowed), text: `Open in ${product.name} search` }];
   });
+}
+
+/** How many duties of one system start on a day (or have started by it); null when its saved result has no count. */
+function dutiesOf(row, test) {
+  if (!row.dutyDates) return null;
+  return row.dutyDates.filter(({ date }) => test(date)).reduce((sum, { count }) => sum + (Number(count) || 0), 0);
+}
+
+/**
+ * The law timeline: one step for every date on which duties of the saved systems start, and one for today, in order.
+ * Each step has how many systems and duties start then, those systems (`starting`; for today, every system with duties
+ * that already apply) and how the whole register stands on that day (`applies`: systems, duties, the next change).
+ * `partial` says that some results were saved without their full list of dates and only know the next one.
+ * @param {any[]} rows from registerRows @param {string} today
+ */
+export function lawTimeline(rows, today) {
+  // The shared helpers name systems; ids keep two pages with the same title apart.
+  const timeline = registerTimeline({ ok: true, issues: rows.map((row) => ({ key: row.id, nextDeadline: row.next, dutyDates: row.dutyDates })) }, null, today);
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const listed = (ids, test) => ids.map((id) => ({ row: byId.get(id), duties: dutiesOf(byId.get(id), test) }));
+  const days = timeline.dates.some(({ date }) => date === today) || !timeline.dates.length ? timeline.dates
+    : [...timeline.dates, { date: today, days: 0, systems: [], duties: 0, dutiesKnown: true }].sort((a, b) => a.date.localeCompare(b.date));
+  const appliedBy = (day) => [...new Set(timeline.dates.filter(({ date }) => date <= day).flatMap(({ systems }) => systems))];
+  return {
+    partial: timeline.partial,
+    systems: timeline.systems,
+    steps: days.map(({ date, days: away, systems, duties, dutiesKnown }) => ({
+      date, days: away, isToday: date === today, isAhead: date > today, duties, dutiesKnown, systems: systems.length,
+      starting: date === today && !systems.length ? listed(appliedBy(date), (day) => day <= date) : listed(systems, (day) => day === date),
+      applies: timelineAsOf(timeline, date),
+    })),
+  };
 }
