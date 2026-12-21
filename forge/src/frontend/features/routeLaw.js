@@ -7,7 +7,7 @@ import { annexPointOf } from '../components/model.js';
 
 const EURLEX = 'https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727';
 
-/** Verbatim from data/ai_act.json (nodes text_art_2, text_art_2_par_2, _6, _10 and text_art_6), consolidated text of 27 July 2026. */
+/** Verbatim from data/ai_act.json (nodes text_art_2, text_art_5_par_1 and text_art_6), consolidated text of 27 July 2026. */
 export const MORE_LAW = {
   'Article 2(2)': {
     text: '2. For AI systems classified as high-risk AI systems in accordance with Article 6(1) related to products covered by the Union harmonisation legislation listed in Section B of Annex I, only Article 6(1), Article 60a and Articles 102 to 112 shall apply.',
@@ -25,6 +25,19 @@ export const MORE_LAW = {
   'Article 2(10)': {
     text: '10. This Regulation does not apply to obligations of deployers who are natural persons using AI systems in the course of a purely personal non-professional activity.',
     url: `${EURLEX}#art_2.par_10`,
+  },
+  // The sentence that opens the list of banned practices, points (a) to (h).
+  'Article 5(1)': { text: '1. The following AI practices shall be prohibited:', url: `${EURLEX}#art_5.par_1` },
+  // The four narrow tasks of the Article 6(3) exception.
+  'Article 6(3)(a)': { text: 'the AI system is intended to perform a narrow procedural task;', url: `${EURLEX}#art_6.par_3` },
+  'Article 6(3)(b)': { text: 'the AI system is intended to improve the result of a previously completed human activity;', url: `${EURLEX}#art_6.par_3` },
+  'Article 6(3)(c)': {
+    text: 'the AI system is intended to detect decision-making patterns or deviations from prior decision-making patterns and is not meant to replace or influence the previously completed human assessment, without proper human review;',
+    url: `${EURLEX}#art_6.par_3`,
+  },
+  'Article 6(3)(d)': {
+    text: 'the AI system is intended to perform a preparatory task to an assessment relevant for the purposes of the use cases listed in Annex III.',
+    url: `${EURLEX}#art_6.par_3`,
   },
   // The last subparagraph of Article 6(3): why ranking or scoring people closes the exception.
   'Article 6(3), profiling': {
@@ -56,6 +69,10 @@ const FOCUS = {
   'Article 6(1)': { from: 'that AI system shall be considered', key: ['safety component of a product'] },
   'Article 6(2)': { key: ['AI systems referred to in Annex III shall be considered to be high-risk'] },
   'Article 6(3)': { key: ['shall not be considered to be high-risk', 'does not pose a significant risk of harm'] },
+  'Article 6(3)(a)': { key: ['narrow procedural task'] },
+  'Article 6(3)(b)': { key: ['improve the result of a previously completed human activity'] },
+  'Article 6(3)(c)': { key: ['detect decision-making patterns'] },
+  'Article 6(3)(d)': { key: ['preparatory task to an assessment'] },
   'Article 6(3), profiling': { key: ['always be considered to be high-risk', 'profiling of natural persons'] },
   'Article 50(1)': { key: ['informed that they are interacting with an AI system'] },
   'Article 50(2)': { key: ['marked in a machine-readable format'] },
@@ -116,8 +133,12 @@ export function emphasise(text, phrases) {
   return parts;
 }
 
+/** The ten banned practices by point, each by the law's own deciding words: what a passed "Banned practice?" was checked against. */
+export const BANNED_WORDS = Object.keys(ARTICLES).map((name) => ({ point: /^Article 5\(1\)\(([a-z]+)\)$/.exec(name)?.[1], words: FOCUS[name]?.key[0] }))
+  .filter(({ point }) => point);
+
 /**
- * The words of the law for one provision: a literal cut of at most `max` characters that keeps the deciding phrase,
+ * The words of the law for one provision: a literal cut of about `max` characters that never drops a deciding phrase,
  * ending at a sentence when there is one, else at a word. Null when the text is not in the app.
  * @param {string} provision for example "Article 5(1)(f)" or "Annex III point 4(a)"
  * @returns {null | { label: string, url: string, text: string, parts: { text: string, strong?: boolean }[] }}
@@ -133,11 +154,13 @@ export function lawQuote(provision, max = 250) {
   const full = source.text.replace(/\s+/g, ' ').trim().replace(/^\d+\.\s/, '');
   const start = focus.from ? Math.max(0, full.indexOf(focus.from)) : 0;
   const rest = full.slice(start);
+  const needed = Math.max(0, ...(focus.key ?? []).map((phrase) => rest.indexOf(phrase) + phrase.length));
+  const room = Math.max(max, needed + 12);
   let end = rest.length;
-  if (rest.length > max) {
-    const window = rest.slice(0, max + 1);
+  if (rest.length > room) {
+    const window = rest.slice(0, room + 1);
     const sentence = window.lastIndexOf('. ') + 1;
-    end = sentence > max / 2 ? sentence : window.replace(/[\s,;:]+\S*$/, '').length;
+    end = sentence > Math.max(needed, room / 2) ? sentence : window.replace(/[\s,;:]+\S*$/, '').length;
   }
   const whole = end === rest.length;
   const body = rest.slice(0, end).replace(/[;,:]$/, '');
