@@ -9,12 +9,12 @@ const MAX_LISTED = 25;
 
 const TRUE_WORDS = new Set(['true', 'yes', 'y', '1', 'on']);
 const FALSE_WORDS = new Set(['false', 'no', 'n', '0', 'off']);
-const LIST_FACTS = new Set(['annex_iii_points', 'possible_prohibited_practices', 'exception_task_codes']);
+const LIST_FACTS = new Set(['possible_prohibited_practices', 'exception_task_codes']);
 
 function coerce(name, value) {
+  if (name === 'annex_iii_points') return parsePoints(value) ?? [];
   if (LIST_FACTS.has(name)) {
-    if (Array.isArray(value)) return value.map(String);
-    return name === 'annex_iii_points' ? parsePoints(value) ?? [] : String(value).split(/[,;|]/).map((s) => s.trim()).filter(Boolean);
+    return Array.isArray(value) ? value.map(String) : String(value).split(/[,;|]/).map((s) => s.trim()).filter(Boolean);
   }
   if (name === 'role') return String(value).trim().toLowerCase();
   if (typeof value === 'boolean' || value === null) return value;

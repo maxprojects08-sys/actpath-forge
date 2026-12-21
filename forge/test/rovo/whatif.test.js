@@ -156,3 +156,10 @@ test('handler explains what is missing without a system', async () => {
   await assert.rejects(run({ change: 'role=provider' }), /Describe the AI system/);
   await assert.rejects(run({ description: 'x' }), /what should change/);
 });
+
+test('a what-if change refuses an unknown Annex III point', () => {
+  assert.deepEqual(parseChange('annex_iii_points=4a'), { annex_iii_points: ['4(a)'] });
+  assert.deepEqual(parseChange('{"annex_iii_points": []}'), { annex_iii_points: [] });
+  assert.throws(() => parseChange('{"annex_iii_points": ["employment"]}'), /is not an Annex III point/);
+  assert.throws(() => parseChange('annex_iii_points=4'), /is not an Annex III point/);
+});
