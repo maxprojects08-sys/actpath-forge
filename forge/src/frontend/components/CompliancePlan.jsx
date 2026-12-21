@@ -27,7 +27,8 @@ export function CompliancePlan({ answers, graphSnapshot, invoke = bridgeInvoke }
   }, [answers, graphSnapshot, invoke]);
 
   const call = async (key, busy, done) => {
-    setState({ kind: busy });
+    // Keep the previewed plan on screen while Jira creates it: without it the box would say that nothing is missing.
+    setState((current) => ({ kind: busy, plan: current.plan }));
     try {
       const response = await invoke(key, requestPayload(answers, graphSnapshot));
       if (response?.ok) setState({ kind: done, plan: response.plan });

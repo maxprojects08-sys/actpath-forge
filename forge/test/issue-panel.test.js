@@ -122,6 +122,30 @@ test('the plan of an epic is announced as child work items, which is what Jira c
   assert.match(text(), /1 child work item created/);
 });
 
+test('while Jira creates the sub-tasks the panel keeps the plan on screen and cannot create it twice', async () => {
+  const items = [{ dutyId: 'deployer_obligations', summary: 'AI Act: Use it as instructed (Article 26(1))', appliesFrom: '2027-12-02', alreadyApplies: false, existingKey: null }];
+  let finish;
+  globalThis.__invoke = async (key) => {
+    if (key === 'planPreview') return { ok: true, plan: { items, toCreate: 1, alreadyPlanned: 0 } };
+    if (key === 'planCreate') return new Promise((resolve) => { finish = () => resolve({ ok: true, plan: { items, toCreate: 1, alreadyPlanned: 0, created: [{ key: 'AI-52', dutyId: 'deployer_obligations' }] } }); });
+    if (key === 'warmUp' || key === 'issueState' || key === 'graphContext') return { ok: true };
+    return { ok: true, result: fixture('classified-high-risk') };
+  };
+  let r;
+  await act(async () => { r = TestRenderer.create(React.createElement(IssuePanel, { key: 'plan-busy' })); });
+  const text = () => textOf(r.toJSON());
+  const button = (label) => r.root.findAll((n) => n.type === 'Button' && textOf(n.children) === label)[0];
+  await act(async () => { await button('Plan the duties as sub-tasks').props.onClick(); });
+  await act(async () => { button('Create 1 sub-task').props.onClick(); });
+  const title = () => r.root.findAll((n) => n.type === 'SectionMessage' && n.props.testId === 'actpath-plan-preview')[0].props.title;
+  assert.equal(title(), 'Add 1 sub-task to this work item?');
+  assert.match(text(), /Use it as instructed/);
+  assert.equal(button('Creating…').props.isDisabled, true);
+  await act(async () => { finish(); });
+  assert.match(text(), /AI-52\. Each one is due/);
+  await act(async () => r.unmount());
+});
+
 test('the first-visit tour never hides the real classification or its actions', async () => {
   globalThis.__invoke = async (key) => {
     if (key === 'tourState') return { ok: true, dismissed: false, step: 0 };
