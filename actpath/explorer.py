@@ -36,14 +36,13 @@ _FORBIDDEN = re.compile(r"\b(CREATE|MERGE|DELETE|DETACH|SET|REMOVE|DROP|ALTER|TR
 _START_READ = re.compile(r"^\s*(MATCH|OPTIONAL\s+MATCH|UNWIND|WITH|RETURN)\b", re.I)
 
 
-def _without_literals_and_comments(query: str) -> str:
-    """Mask strings and comments so guard keywords are checked as Cypher syntax."""
-    def mask(pattern: str, text: str, flags: int = 0) -> str:
-        return re.sub(pattern, lambda match: " " * len(match.group()), text, flags=flags)
+# One pass from left to right, as Cypher reads it: a quote inside a comment or a backtick-quoted name opens no string.
+_OPAQUE = re.compile(r"/\*.*?\*/|//[^\r\n]*|'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"|`(?:``|[^`])*`", re.S)
 
-    query = mask(r"/\*.*?\*/", query, re.S)
-    query = mask(r"//[^\r\n]*", query)
-    return mask(r"'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"", query)
+
+def _without_literals_and_comments(query: str) -> str:
+    """Mask strings, comments and quoted names so guard keywords are checked as Cypher syntax."""
+    return _OPAQUE.sub(lambda match: " " * len(match.group()), query)
 
 
 def prepare_read_only_query(query: str) -> str:

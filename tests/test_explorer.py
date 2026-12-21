@@ -33,6 +33,11 @@ def test_explorer_returns_table_and_native_paths(legal_database):
     "CALL db.labels() YIELD label RETURN label",
     "MATCH (n) RETURN n; CREATE (:Probe)",
     "LOAD CSV FROM 'file:///secret' AS row RETURN row",
+    # A quote inside a backtick-quoted name, or "//" inside a string, must not hide the clause after it.
+    "MATCH (n) WITH n.id AS `'` CALL db.labels() YIELD label WITH label AS `'` RETURN `'`",
+    'MATCH (n) WITH n AS `"` DETACH DELETE `"` WITH 1 AS `"` RETURN 1',
+    "MATCH (n) WHERE n.url = 'https://example.org' DETACH DELETE n RETURN 1",
+    "MATCH (n) WHERE n.title = '/*' DETACH DELETE n WITH 1 AS x WHERE '*/' = '' RETURN x",
 ])
 def test_explorer_blocks_writes_procedures_and_multiple_statements(query):
     with pytest.raises(ValueError):
@@ -42,6 +47,7 @@ def test_explorer_blocks_writes_procedures_and_multiple_statements(query):
 def test_explorer_allows_mutating_words_inside_a_value_and_caps_rows():
     query = prepare_read_only_query("MATCH (n) WHERE n.title = 'CREATE a setting' RETURN n LIMIT 9999")
     assert query.endswith("LIMIT 200")
+    assert prepare_read_only_query("MATCH (n:`SET`) RETURN n.`CREATE` // CALL\n").endswith("LIMIT 200")
     query_without_limit = prepare_read_only_query("MATCH (n) RETURN n")
     assert query_without_limit.endswith("LIMIT 200")
 
