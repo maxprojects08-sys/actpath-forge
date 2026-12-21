@@ -13,7 +13,7 @@ change those first if the app changes. peulapeulapeula@gmail.com is the listing'
 | # | Question | Answer |
 | --- | --- | --- |
 | 1 | Does your app store End-User Data outside Atlassian products and services (excluding logs)? | **No.** Saved results live in the customer's Jira, Confluence and Teamwork Graph; the 6-hour cache lives in Forge storage. |
-| 2 | Does your app process End-User Data outside Atlassian or the end-user's browser (excluding logs)? | **Yes.** Data types: the text being classified (work item summary and description, or page title and body, plus up to 6,000 characters of Teamwork Graph context) and the user's answers to ActPath's questions (role, Annex III points, yes/no facts). User mentions are replaced by a placeholder; no names, account ids, emails, site URL or work item keys are sent. Processed for the duration of one request, not stored. |
+| 2 | Does your app process End-User Data outside Atlassian or the end-user's browser (excluding logs)? | **Yes.** Data types: the text being classified (work item summary and description, or page title and body, plus up to 6,000 characters of Teamwork Graph context) and the user's answers to ActPath's questions (role, Annex III points, yes/no facts). User mentions, e-mail addresses, web links and account ids are replaced by placeholders; ActPath adds no names, site URL or work item keys. Names written in the text itself are sent with it. Processed for the duration of one request, not stored. |
 | 3 | Does your app log End-User Data? | **No.** The app and backend log error messages and counts only, never content. |
 | 4 | Does your app process or store End-User Data in logs outside Atlassian? | **No.** |
 | 5 | Does your app store End-User Data after uninstall? | **No.** Forge storage (the cache) is deleted on uninstall. Results the customer saved stay in their own Jira and Confluence content, which the app does not control. |
@@ -85,7 +85,7 @@ There are no admin, user-management, account or manage:* scopes.
 
 ```text
 One host: https://actpath-forge-api.vercel.app (declared in manifest.yml, permissions.external.fetch.backend, inScopeEUD: true).
-Sent: the text being classified (work item summary and description or page title and body, capped at 10,000 characters, with user mentions replaced) and the user's answers to ActPath's follow-up questions. The same request is sent when an item that already carries a saved result is edited, to re-check its new text. Not sent: names, account ids, emails, site URL, work item keys, tokens.
+Sent: the text being classified (work item summary and description or page title and body, capped at 10,000 characters, with user mentions, e-mail addresses, links and account ids replaced) and the user's answers to ActPath's follow-up questions. The same request is sent when an item that already carries a saved result is edited, to re-check its new text. Not added by ActPath: names, site URL, work item keys, tokens. Names written in the text itself are sent with it.
 Why: the EU AI Act legal graph and rule engine (Python) run on this backend in Frankfurt (Vercel region fra1). It returns the risk class, duties, dates and article citations. It stores nothing, logs no request bodies and calls no third party.
 ```
 

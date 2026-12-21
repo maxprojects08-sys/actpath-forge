@@ -124,7 +124,7 @@ export async function saveResult(issue, result, request, { savedBy = null } = {}
   const comment = await json(await api.asUser().requestJira(route`/rest/api/3/issue/${key}/comment`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ body: commentAdf(result) }),
+    body: JSON.stringify({ body: commentAdf(result, { ownText: issue.text, sentText: request?.description }) }),
   }), `Comment on ${key}`);
   // An action may arrive without an account id. Jira then says who saved it: the author of the comment.
   if (!savedBy && comment?.author?.accountId) {

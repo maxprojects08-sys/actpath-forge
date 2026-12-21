@@ -99,7 +99,7 @@ export function reviewIndex(saved, review, currentHash) {
 
 const ARTICLES = {
   PROHIBITED: 'Article 5 bans this practice unless a narrow exception applies',
-  'HIGH-RISK': 'Articles 14 and 26 require human oversight',
+  'HIGH-RISK': 'Articles 14 and 26 require human oversight while it is in use',
 };
 
 const shownLabel = (label, plainLabel) => (label === 'PROHIBITED' && /potential|possibl|\bmay\b/i.test(String(plainLabel ?? '')) ? 'POSSIBLY PROHIBITED' : label);
