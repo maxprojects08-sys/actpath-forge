@@ -22,6 +22,7 @@ from actpath import annex_i_route
 from actpath.api_models import AuditProfilePayload
 from actpath.financial_sector import FINANCIAL_QUESTION, financial_signal
 from actpath.presentation import official_article_url
+from actpath.profiling import profiling_phrase
 from actpath.intake import apply_intent_matcher, needs_one_more_fact, suggest_analysis_facts
 
 router = APIRouter()
@@ -244,30 +245,73 @@ SECTION_B_WHY = (
     "Article 2(2): for high-risk AI in products covered by the Union harmonisation legislation listed in Section B of "
     "Annex I (such as motor vehicles, agricultural vehicles, civil aviation, rail and marine equipment), only Article "
     "6(1), Article 60a and Articles 102 to 112 of the AI Act apply. The high-risk requirements reach these products "
-    "through the sector's own type-approval rules, which Articles 102 to 110 amend, so the AI Act duties are not listed "
+    "through the sector's own type-approval rules, which Articles 102 to 109 amend, so the AI Act duties are not listed "
     "here. Check the type-approval rules for your product.")
+# Article 1(41) of Regulation (EU) 2026/1744 deleted machinery from Section A of Annex I and listed the Machinery
+# Regulation as point 21 of Section B. Its Article 3 adds the matching requirements to the Machinery Regulation itself.
+MACHINERY_IN_SECTION_B_FROM = date(2026, 7, 27)
+MACHINERY_WHY = (
+    "Article 2(2): machinery under Regulation (EU) 2023/1230 is listed in Section B of Annex I (point 21) since the "
+    "Digital Omnibus on AI, Regulation (EU) 2026/1744, so only Article 6(1), Article 60a and Articles 102 to 112 of the "
+    "AI Act apply. The matching requirements come through delegated acts under the Machinery Regulation, which must "
+    "apply by 2 August 2028, so the AI Act duties are not listed here. Check the Machinery Regulation for your product.")
 
 
-def section_b(result: dict[str, Any], text: str) -> dict[str, Any]:
+def section_b(result: dict[str, Any], text: str, as_of: date | None = None) -> dict[str, Any]:
     """Article 2(2): an Annex I high-risk result for a Section B product carries no direct AI Act duties."""
     verdict = result.get("verdict") or {}
     lowered = text.lower()
     # "Annex I" must not match inside "Annex III" (an Annex III verdict is never a Section B product).
-    if (not re.search(r"\bAnnex I\b", str(verdict.get("plain_label", ""))) or annex_i_route.section_a_product(lowered)
-            or not _SECTION_B.search(annex_i_route.mask_everyday_words(lowered))):
+    if not re.search(r"\bAnnex I\b", str(verdict.get("plain_label", ""))) or annex_i_route.section_a_product(lowered):
+        return result
+    if (as_of or date.today()) >= MACHINERY_IN_SECTION_B_FROM and annex_i_route.machinery(lowered):
+        return _as_section_b(result, machinery=True)
+    if not _SECTION_B.search(annex_i_route.mask_everyday_words(lowered)):
         return result
     return _as_section_b(result)
 
 
-def _as_section_b(result: dict[str, Any]) -> dict[str, Any]:
+def _as_section_b(result: dict[str, Any], machinery: bool = False) -> dict[str, Any]:
     verdict = result.get("verdict") or {}
     article = "Article 2(2)"
+    law = "the Machinery Regulation" if machinery else "sector type-approval law"
     return {
         **{key: value for key, value in result.items() if key != "market_surveillance_authority"},
-        "verdict": {**verdict, "plain_label": "High-risk product AI regulated through sector type-approval law (Article 2(2) and Annex I, Section B)",
-                    "why": SECTION_B_WHY, "legal_basis": [article, "Article 6(1)", "Annex I, Section B", "Articles 102 to 112"]},
-        "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None,
+        "verdict": {**verdict, "plain_label": f"High-risk product AI regulated through {law} (Article 2(2) and Annex I, Section B)",
+                    "why": MACHINERY_WHY if machinery else SECTION_B_WHY,
+                    "legal_basis": [article, "Article 6(1)", "Annex I, Section B", "Articles 102 to 112"]},
+        "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None, "deadlines": [],
         "citations": [{"article": article, "eurlex_url": official_article_url(article)}],
+    }
+
+
+# Both duties of the Article 6(3) route bind "a provider who considers" its system not high-risk, never the deployer.
+PROVIDER_ONLY_EXCEPTION_DUTIES = ("article_6_4_assessment_record", "article_49_2_exception_registration")
+DEPLOYER_EXCEPTION_LABEL = "Not high-risk under Article 6(3), if the provider has documented and registered that (Articles 6(4) and 49(2))"
+DEPLOYER_EXCEPTION_WHY = (
+    "The confirmed facts fit an Article 6(3) exception, but only the provider can rely on it. Ask the provider for its "
+    "documented assessment (Article 6(4)) and for its entry in the EU database (Article 49(2)). Until you have both, "
+    "plan for the high-risk duties of a deployer.")
+
+
+def deployer_exception(result: dict[str, Any], screen: dict[str, Any]) -> dict[str, Any]:
+    """An Article 6(3) result for a deployer: what to ask the provider, without the provider's own two duties."""
+    ids = list(result.get("duty_ids") or [])
+    if (result.get("system") or {}).get("role") != "deployer" or not set(ids) & set(PROVIDER_ONLY_EXCEPTION_DUTIES):
+        return result
+    kept = [i for i in ids if i not in PROVIDER_ONLY_EXCEPTION_DUTIES]
+    groups = [(g, [i for i in g.get("duty_ids") or [] if i not in PROVIDER_ONLY_EXCEPTION_DUTIES])
+              for g in screen.get("duties_by_deadline") or [] if g.get("date")]
+    groups = [(g, own) for g, own in groups if own]
+    upcoming = next(((g, own) for g, own in groups if g.get("status") == "upcoming"), None)
+    return {
+        **result,
+        "verdict": {**(result.get("verdict") or {}), "plain_label": DEPLOYER_EXCEPTION_LABEL, "why": DEPLOYER_EXCEPTION_WHY},
+        "duties": [d for d in result["duties"] if d["id"] not in PROVIDER_ONLY_EXCEPTION_DUTIES],
+        "duty_ids": kept, "duty_count": len(kept),
+        "deadlines": [{"date": g["date"], "duty_count": len(own)} for g, own in groups],
+        "next_deadline": {"date": upcoming[0]["date"], "days": upcoming[0]["countdown_days"],
+                          "duty_count": len(upcoming[1])} if upcoming else None,
     }
 
 
@@ -338,11 +382,14 @@ _FLAG_PROVISION = {
 
 
 def quote(description: str, phrase: str, around: int = 2) -> str | None:
-    """The user's own words around a matched phrase, as written (case kept), a couple of words either side."""
+    """The user's own words around a matched phrase, as written (case kept), a couple of words either side.
+    The extra words come from the same line, so a title never runs into the first words of the description."""
     found = re.search(re.escape(phrase), description, re.IGNORECASE) if phrase else None
     if not found:
         return None
-    words = list(re.finditer(r"\S+", description))
+    line_start = description.rfind("\n", 0, found.start()) + 1
+    line_end = description.find("\n", found.end())
+    words = list(re.compile(r"\S+").finditer(description, line_start, line_end if line_end >= 0 else len(description)))
     first = next((i for i, w in enumerate(words) if w.end() > found.start()), 0)
     last = next((i for i, w in enumerate(words) if w.end() >= found.end()), len(words) - 1)
     lo, hi = max(0, first - around), min(len(words) - 1, last + around)
@@ -369,7 +416,8 @@ def triggers(facts: dict[str, Any], payload: AuditProfilePayload, description: s
     order = ("Article 5", "Annex III", "Article 6(1)", "Article 50", "Article 53")
 
     def rank(t: dict) -> int:
-        return next((i for i, p in enumerate(order) if t["provision"].startswith(p)), 9)
+        # "Article 5" must not match "Article 50(3)".
+        return next((i for i, p in enumerate(order) if re.match(re.escape(p) + r"(?!\d)", t["provision"])), 9)
 
     return sorted(out, key=rank)[:5]
 
@@ -630,18 +678,9 @@ ARTICLE_6_3_CAVEAT = (
 
 # Ranking, scoring or assessing people is profiling (GDPR Article 4(4)): the intake only sets the fact on explicit
 # wording, so the guide also reads it here and treats the route as closed rather than suggest an exception.
-_PROFILING_VERB = (r"\b(?:rank\w*|scor\w*|rate[sd]?|rating|evaluat\w*|assess\w*|predict\w*|profil\w*|shortlist\w*|"
-                   r"filter\w*|select\w*|match\w*|recommend\w*|monitor\w*|track\w*)")
-_PERSON = (r"\b(?:applicants?|candidates?|people|persons?|students?|pupils?|learners?|employees?|workers?|staff|"
-           r"customers?|borrowers?|tenants?|patients?|individuals?|citizens?|claimants?|beneficiaries|drivers?|"
-           r"job seekers?|CVs?|résumés?|resumes?)\b")
-_PROFILING = re.compile(rf"{_PROFILING_VERB}(?:\W+\w+){{0,5}}?\W+{_PERSON}|{_PERSON}(?:\W+\w+){{0,3}}?\W+(?:are|is|get|gets)\W+{_PROFILING_VERB}",
-                        re.IGNORECASE)
-
-
 def profiling_words(description: str) -> str | None:
-    found = _PROFILING.search(description or "")
-    return quote(description, found.group(0), around=0) if found else None
+    found = profiling_phrase(description or "")
+    return quote(description, found, around=0) if found else None
 
 
 def article_6_3_guide(result: dict[str, Any], payload: AuditProfilePayload) -> dict[str, Any] | None:
@@ -754,7 +793,7 @@ def product_route(result: dict[str, Any], text: str, answer: Any, payload: Audit
     if route is None:
         return result
     if in_b and not already_b:
-        result = _as_section_b(result)
+        result = _as_section_b(result, machinery=entry == annex_i_route.MACHINERY_ENTRY)
     if route["section"] == "B" and len(found) > 1:
         route = {**route, "candidates": [{"point": e, "title": entries[e]} for e in found]}
     return {**result, "product_route": route}
@@ -839,7 +878,7 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
             item = dict(row)
             point_titles[str(item["code"])] = {"title": str(item["title"]), "area": str(item["area"] or "")}
     limit = None if request.all_duties else MAX_DUTIES
-    result = section_b(compact(screen, payload, facts, point_titles, limit), text)
+    result = deployer_exception(section_b(compact(screen, payload, facts, point_titles, limit), text, request.as_of), screen)
     if request.annex_i_route:
         routed = product_route(result, text, annex_act, payload, request.as_of, database)
         if routed.get("status") == "needs_input":

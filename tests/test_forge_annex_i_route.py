@@ -155,10 +155,10 @@ def test_section_b_quotes_article_2_2_and_runs_no_conformity_assessment(client):
     assert "does not run an AI Act conformity assessment" in route["note"]
 
 
-def test_machinery_is_section_b_in_the_consolidated_annex_only_with_the_setting_on(client):
+def test_machinery_is_section_b_in_the_consolidated_annex_and_the_setting_adds_the_route(client):
     off = classify(client, ROBOT, route=False)
     on = classify(client, ROBOT)
-    assert off["duty_count"] > 0 and "product_route" not in off, "default behaviour is unchanged"
+    assert off["duty_count"] == 0 and "Section B" in off["verdict"]["plain_label"] and "product_route" not in off
     assert on["product_route"]["section"] == "B" and on["product_route"]["act"]["point"] == 21
     assert on["duty_count"] == 0 and "Section B" in on["verdict"]["plain_label"]
 

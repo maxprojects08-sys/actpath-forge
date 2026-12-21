@@ -42,8 +42,11 @@ _PRODUCT_WORDS: dict[int, tuple[str, ...]] = {
     18: (r"cars?", r"motor vehicles?", r"trucks?", r"lorr(?:y|ies)", r"buses", r"motor coach(?:es)?", r"(?:semi-)?trailers?"),
     19: (r"emergency braking", r"lane[- ]keeping", r"driver assistance", r"\badas\b"),
     20: (r"drones?", r"unmanned aircraft", r"aircraft", r"aeroplanes?", r"airplanes?", r"helicopters?"),
-    21: (r"machinery", r"machines?", r"industrial robots?", r"robot arms?", r"press brakes?", r"conveyors?"),
+    21: (r"machinery", r"machines?", r"industrial robots?", r"robot(?:ic)? (?:arms?|cells?)", r"robots?", r"cobots?", r"press brakes?",
+         r"(?:hydraulic|power) press(?:es)?", r"chainsaws?", r"(?:circular|table|band) ?saws?", r"conveyors?", r"cranes?",
+         r"forklifts?", r"(?:lawn ?)?mowers?", r"escalators?"),
 }
+MACHINERY_ENTRY = 21
 _PATTERNS = {entry: re.compile(r"\b(?:" + "|".join(words) + r")\b", re.IGNORECASE) for entry, words in _PRODUCT_WORDS.items()}
 # In vitro diagnostic devices have their own act (entry 12), so they do not also count as entry 11.
 _IN_VITRO = re.compile(r"\bin vitro diagnostic medical devices?\b", re.IGNORECASE)
@@ -89,6 +92,21 @@ _VEHICLE_FUNCTION = re.compile(r"\b(?:type[- ]approv\w+|self-driving|autonomous 
 def section_a_product(text: str) -> bool:
     """True when the text names a Section A product, such as a medical device used in an ambulance."""
     return not _VEHICLE_FUNCTION.search(text) and any(_PATTERNS[entry].search(text) for entry in _DECISIVE_SECTION_A)
+
+
+# "Machine" alone is too weak to move a product to Section B: an MRI machine is a medical device.
+_MACHINERY = re.compile(r"\b(?:" + "|".join(word for word in _PRODUCT_WORDS[MACHINERY_ENTRY] if word != r"machines?")
+                        + r"|(?:industrial|packaging|cutting|milling|welding|stamping|printing|sewing|woodworking) machines?|machine tools?)\b", re.IGNORECASE)
+# Products that keep their own Section A act although a machinery word is near: a surgical robot, a toy robot, a lift.
+_OWN_SECTION_A_ACT = re.compile(
+    r"\b(?:medical|clinical|surg\w+|patients?|hospitals?|diagnos\w+|implants?|prosthe\w+|rehabilitation|toys?|elevators?|"
+    r"(?:a|an|the|in|for|of|our|each|every|passenger|goods|home|building) lifts?|lift (?:cars?|cabins?|doors?|shafts?|controllers?|safety)|"
+    r"pressure equipment|explosive atmospheres?|atex|protective equipment|gas appliances?|cableways?)\b", re.IGNORECASE)
+
+
+def machinery(text: str) -> bool:
+    """True when the text names machinery (entry 21) and no product with its own Section A act or vehicle rules."""
+    return bool(_MACHINERY.search(text)) and not _OWN_SECTION_A_ACT.search(text) and not _VEHICLE_FUNCTION.search(text)
 
 
 # Annex I entries are numbered 1-12 in Section A and 13-21 in Section B.

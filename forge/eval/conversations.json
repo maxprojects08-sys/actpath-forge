@@ -382,7 +382,11 @@
             "status": "classified",
             "verdict": "NOT HIGH-RISK",
             "duties": [
-              "article_6_4_assessment_record"
+              "ai_literacy"
+            ],
+            "absent": [
+              "article_6_4_assessment_record",
+              "article_49_2_exception_registration"
             ]
           }
         },
