@@ -26,6 +26,9 @@ const states = {
   'language-unsure': state({ kind: 'language-unsure', result: fixture('classified-minimal'), notices: ['non_english'] }),
   'financial-question': state({ kind: 'question', result: fixture('needs-input-financial') }, { role: 'provider' }),
   'financial-sector': state({ kind: 'result', result: fixture('classified-financial-sector') }, { role: 'provider', financial_sector: 'regulated_direct' }),
+  'annex-i-question': state({ kind: 'question', result: fixture('needs-input-annex-i-act') }, { role: 'provider' }),
+  'product-route': state({ kind: 'result', result: fixture('classified-product-route-a') }, { role: 'provider' }),
+  'product-route-section-b': state({ kind: 'result', result: fixture('classified-product-route-b') }, { role: 'provider' }),
   error: state({ kind: 'error', message: 'The ActPath API did not answer in time. Try again in a moment.', retryable: true }),
 };
 const out = `${process.cwd()}/preview/out/`;

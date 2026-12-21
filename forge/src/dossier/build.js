@@ -96,6 +96,18 @@ export function buildDossier({ page, request, result, today = new Date().toISOSt
   row('Law version', esc(`ActPath legal graph ${result.provenance?.graph_version ?? 'unknown'}${result.provenance?.as_of ? `, evaluated as of ${result.provenance.as_of}` : ''}`));
   out.push('</tbody></table>');
 
+  const route = result.product_route;
+  if (route) {
+    // Article 6(1) results: the Annex I product law and its conformity route, quoted from the legal graph.
+    out.push(`<h2>${esc(`Product route (Annex I, Section ${route.section})`)}</h2>`);
+    const quote = (part) => part ? `<p><strong>${esc(part.article)}</strong>${part.summary ? `: ${esc(part.summary)}` : ''}</p><blockquote><p>${esc(part.quote)} ${link(part.eurlex_url, 'EUR-Lex')}</p></blockquote>` : '';
+    if (route.act) out.push(`<p><strong>Product law</strong>: ${link(route.act.eurlex_url, `Annex I, Section ${route.act.section}, point ${route.act.point}`)}: ${esc(route.act.title)}</p>`);
+    for (const candidate of route.candidates ?? []) out.push(`<p>${esc(`May apply: Annex I, point ${candidate.point}: ${candidate.title}`)}</p>`);
+    if (route.note) out.push(`<p><em>${esc(route.note)}</em></p>`);
+    if (route.application_date?.date) out.push(`<p><strong>Applies from</strong>: ${esc(`${route.application_date.date} (${route.application_date.article})`)}</p>`);
+    out.push(route.section === 'B' ? quote(route.scope) : `${quote(route.conformity)}${quote(route.documentation)}`);
+  }
+
   let prefilled = 0;
   let related = 0;
   let toComplete = 0;

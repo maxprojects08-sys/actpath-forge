@@ -16,7 +16,7 @@ function coerce(name, value) {
     if (Array.isArray(value)) return value.map(String);
     return name === 'annex_iii_points' ? parsePoints(value) ?? [] : String(value).split(/[,;|]/).map((s) => s.trim()).filter(Boolean);
   }
-  if (name === 'role' || name === 'financial_sector') return String(value).trim().toLowerCase();
+  if (name === 'role' || name === 'financial_sector' || name === 'annex_i_act') return String(value).trim().toLowerCase();
   if (typeof value === 'boolean' || value === null) return value;
   const text = String(value).trim().toLowerCase();
   if (TRUE_WORDS.has(text)) return true;

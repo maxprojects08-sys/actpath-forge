@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Article63 } from './Article63.jsx';
+import { ProductRoute } from './ProductRoute.jsx';
 import { Box, Button, Inline, Link, SectionMessage, Stack, Text, xcss } from '@forge/react';
 import { RiskBadge } from './RiskBadge.jsx';
 import { DutyList } from './DutyList.jsx';
@@ -87,6 +88,7 @@ export function ClassifiedResult({ result, answers, evidence, onStartOver, onRec
           </Stack>
         </SectionMessage>
       ) : null}
+      <ProductRoute route={result.product_route} />
       <Article63 guide={result.article_6_3} />
       <Citations result={result} />
       <Box xcss={divider}>
