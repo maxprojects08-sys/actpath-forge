@@ -93,6 +93,8 @@ export const panelScreens = {
   'jira-panel': <Screen panel={IssuePanel} {...ranking} graph />,
   'jira-panel-opening': <Screen panel={IssuePanel} {...ranking} saved={saved} checking={new Promise(() => {})} />,
   'jira-panel-saved': <Screen panel={IssuePanel} {...ranking} graph saved={saved} />,
+  'jira-panel-after-save': <Screen panel={IssuePanel} {...ranking} graph />,
+  'jira-panel-plan': <Screen panel={IssuePanel} {...ranking} graph />,
   'jira-panel-changed': <Screen panel={IssuePanel} {...ranking} saved={{ ...saved, riskLabel: 'MINIMAL', plainLabel: null, classifiedOn: '2026-12-01', reviewState: 'not-required' }} />,
   'jira-panel-stale': <Screen panel={IssuePanel} {...ranking} saved={{ ...saved, reviewState: 'stale' }} freshness={{ stale: true, recheck: { status: 'classified', changed: false, riskLabel: 'HIGH-RISK' } }} />,
   'jira-panel-provider': <Screen panel={IssuePanel} {...recorded('spike-1')} />,

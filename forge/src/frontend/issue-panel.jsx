@@ -70,7 +70,7 @@ export function IssuePanel() {
   const waiting = review === 'needed' || review === 'stale';
   const tabs = [
     { id: 'review', label: 'Review', count: saved && waiting ? 1 : 0, waiting: true, lazy: true, content: saved ? (
-      <Stack space="space.300">
+      <Stack space="space.200">
         <ReviewBox invoke={reviewInvoke} refreshKey={JSON.stringify(saved)} />
         {saved.riskLabel ? <Box><DecisionLog /></Box> : null}
         <IncidentClock saved={saved} />

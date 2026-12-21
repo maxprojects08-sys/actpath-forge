@@ -1,9 +1,11 @@
-// Preview states of the whole panels (panels.jsx): the text to wait for, by name. Plain JavaScript, because the
-// Playwright spec imports it too. A name that ends in a tab's name has that tab open.
+// Preview states of the whole panels (panels.jsx), by name: the button to press, if any, and the text to wait for.
+// Plain JavaScript, because the Playwright spec imports it too. A name that ends in a tab's name has that tab open.
 export const panelStates = {
   'jira-panel': { ready: 'Potential high-risk AI system, Article 6(2) and Annex III' },
   'jira-panel-opening': { ready: 'Checking the work item as it is now. This can take a few seconds.' },
   'jira-panel-saved': { ready: 'Needs human review' },
+  'jira-panel-after-save': { action: 'Save to work item', ready: 'Saved on this work item' },
+  'jira-panel-plan': { action: 'Plan the duties as sub-tasks', ready: 'Add 8 sub-tasks to this work item?' },
   'jira-panel-changed': { ready: 'Saved on this work item: Minimal risk, 1 Dec 2026. Save again to update it.' },
   'jira-panel-stale': { ready: 'This work item changed after the result was saved' },
   'jira-panel-provider': { ready: 'Provider duties (20)' },
