@@ -226,7 +226,7 @@ export const REDESIGNS = [
     answers: ['Article 5(1)(e)'],
     title: 'Test with faces that belong to nobody',
     name: 'Invented faces for testing',
-    does: 'generates pictures of people who do not exist to test our camera software',
+    does: 'generates pictures of invented people to test our camera software',
     givesUp: 'No database of real faces',
     because: 'A picture of an invented person cannot recognise anybody.',
   },

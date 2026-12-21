@@ -60,6 +60,65 @@ export function sentencesWith(pieces, text, evidence) {
   return hit;
 }
 
+// What a system does to people or to data, and what comes out of it.
+const DOES = new RegExp(`\\b(?:${['rank', 'scor', 'rat(?:es?|ed|ing|ings)\\b', 'evaluat', 'assess', 'predict', 'profil', 'shortlist', 'flag', 'detect', 'monitor',
+  'track', 'watch', 'analy[sz]', 'analytic', 'recogni[sz]', 'recognition', 'identif', 'classif', 'categori[sz]', 'infer', 'recommend', 'suggest', 'select', 'filter',
+  'screen(?:s|ed|ing)?\\b', 'match', 'grad(?:es?|ed|ing)\\b', 'compar', 'measur', 'listen', 'scan', 'spot(?:s|ted|ting)?\\b', 'estimat', 'calculat', 'learn',
+  'reports?\\b', 'alert', 'warn', 'dashboard', 'results?\\b', 'outputs?\\b', 'surveillance', 'proctor', 'sentiment', 'who\\b'].join('|')})`, 'i');
+// The system itself, by any of its usual names, or a wish of its future user.
+const SYSTEM = /\b(?:AI|artificial intelligence|machine learning|systems?|tools?|models?|algorithms?|software|bots?|chatbots?|assistants?|applications?|apps?|platforms?|solutions?|products?|cameras?|webcams?)\b|^\W*as an? [^.]{1,60}\bI (?:want|need|can|would like)\b/i;
+// "It flags noise" goes on about the old system; "It runs in Frankfurt" is true of the new one as well.
+const GOES_ON = /^\W*(?:it|they|this|these|that)\b(?!\s+(?:runs?|works?|costs?|lives?|starts?|launch(?:es)?|(?:is|are) (?:hosted|stored|paid|due|live))\b)/i;
+
+const isListItem = (text) => /^\s*(?:[-*•–]|\d+[.)])\s/.test(text);
+const isHeading = ({ text, gap }) => text.length <= 60 && /\n/.test(gap) && !/[.!?;,]$/.test(text) && !isListItem(text);
+
+/**
+ * Which pieces describe what the old system is and does, whether or not the engine reacted to their words. The new
+ * sentence takes the place of all of them: "it rates every agent" may not stay in a design that no longer rates
+ * anybody, even if the law would let the rest of the text pass. What is left is about something else, such as hosting,
+ * storage or dates.
+ * @param {{ text: string, gap: string }[]} pieces
+ * @param {Set<number>} drop indexes that go already
+ * @param {boolean} hasTitle whether the first piece is the title; it goes only when it names what the system does
+ * @returns {Set<number>}
+ */
+export function oldDesign(pieces, drop, hasTitle = false) {
+  const gone = new Set(drop);
+  pieces.forEach(({ text }, index) => {
+    if (DOES.test(text) || (!(hasTitle && index === 0) && (SYSTEM.test(text) || GOES_ON.test(text)))) gone.add(index);
+  });
+  return gone;
+}
+
+/** The cut plus every heading that has nothing left under it, unless the new sentence goes there. */
+function withEmptyHeadings(pieces, drop, first, hasTitle) {
+  const gone = new Set(drop);
+  pieces.forEach((piece, index) => {
+    if (gone.has(index) || (hasTitle && index === 0) || !isHeading(piece)) return;
+    let next = index + 1;
+    while (next < pieces.length && !isHeading(pieces[next])) next += 1;
+    if (next > index + 1 && !(first > index && first < next) && pieces.slice(index + 1, next).every((_, offset) => gone.has(index + 1 + offset))) gone.add(index);
+  });
+  return gone;
+}
+
+const COMMON = new Set(`about after again also been before could data does during each every from have into like made make more most need only other over should some start
+  such take team than that their them then there these they this those under used very want were what when where which while will with work would your`.split(/\s+/));
+const topics = (text) => (text.toLowerCase().match(/\p{L}{4,}/gu) ?? []).map((word) => word.replace(/s$/, '')).filter((word) => word.length > 3 && !COMMON.has(word));
+
+/**
+ * Which of the pieces that stayed talk about the same things as the ones that went ("exams from home" next to "watches
+ * students during the exam"). Used when the engine still sees the old use without naming a word.
+ * @param {{ text: string }[]} pieces
+ * @param {Iterable<number>} gone
+ * @param {number[]} stayed
+ */
+export function sameTopic(pieces, gone, stayed) {
+  const old = new Set([...gone].flatMap((index) => topics(pieces[index].text)));
+  return stayed.filter((index) => topics(pieces[index].text).some((word) => old.has(word)));
+}
+
 /**
  * Take sentences out and put the redesign in the place of the first one. When only the first line (the summary or page
  * title) had to go, the redesign follows it as the description.
@@ -76,17 +135,22 @@ export function rewrite(pieces, drop, { wording, name, hasTitle = false }) {
     parts.push({ kind, text: value });
     if (kind !== 'removed') text += value + gap;
   };
+  const lines = (space) => (space.match(/\n/g) ?? []).length;
   const firstBody = [...drop].filter((index) => !(hasTitle && index === 0)).sort((a, b) => a - b)[0];
+  const gone = withEmptyHeadings(pieces, drop, firstBody, hasTitle);
   pieces.forEach((piece, index) => {
     const isTitle = hasTitle && index === 0;
-    if (!drop.has(index)) {
+    if (!gone.has(index)) {
       add('kept', piece.text, piece.gap);
     } else if (isTitle) {
       add('removed', piece.text, '');
       add('added', name, piece.gap || '\n\n');
     } else {
       add('removed', piece.text, '');
-      if (index === firstBody) { add('added', wording, piece.gap || ' '); placed = true; }
+      // In a list the new sentence is an item as well.
+      if (index === firstBody) { add('added', `${/^\s*(?:[-*•–]|\d+[.)])\s+/.exec(piece.text)?.[0] ?? ''}${wording}`, piece.gap || ' '); placed = true; }
+      // The paragraph still ends where its last sentence ended.
+      else if (text && lines(piece.gap) > lines(/\s*$/.exec(text)[0])) text = text.trimEnd() + piece.gap;
     }
     // Only the title was taken out: the new sentence still has to say what the system does now.
     if (isTitle && firstBody === undefined) { if (!/\s$/.test(text)) text += '\n\n'; add('added', wording, ' '); placed = true; }

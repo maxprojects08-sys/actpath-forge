@@ -6,7 +6,7 @@ import { GRAPH_CONTEXT_HEADING, plural } from '../frontend/components/model.js';
 import { BELIEFS } from './beliefs.js';
 import { COVERS, EXCEPTION_TEST, decidingProvisions, provisionText } from './law.js';
 import { REDESIGNS } from './redesigns.js';
-import { rewrite, sentences, sentencesWith } from './rewrite.js';
+import { oldDesign, rewrite, sameTopic, sentences, sentencesWith } from './rewrite.js';
 
 /** Redesigns tried per search, next to the role change and the changes people believe in. */
 export const MAX_REDESIGNS = 6;
@@ -80,16 +80,23 @@ export function splitContext(description) {
   return { own, linked: linked.split('\n').filter((line) => !/^- [^:]+: EU AI Act (?:check|proposal) \(ActPath\)/.test(line)).join('\n') };
 }
 
-/** Where linked work says one of these words: { label, quote } of the first line that holds it, or null. */
+/** Where linked work says one of these words: { label, quote } with the linked item's own words, or null. */
 function linkedSource(linked, evidence) {
-  const lines = linked.split('\n').filter(Boolean);
+  const lines = linked.split('\n').map((line) => /^- ([^:]+): (.*)$/.exec(line)).filter(Boolean);
   for (const { quote, phrase } of evidence) {
     const wanted = String(phrase ?? quote ?? '').toLowerCase();
-    const line = wanted ? lines.find((one) => one.toLowerCase().includes(wanted)) : null;
-    const found = /^- ([^:]+): (.*)$/.exec(line ?? '');
-    if (found) return { label: found[1], quote: quote ?? phrase };
+    const found = wanted ? lines.find(([, , words]) => words.toLowerCase().includes(wanted)) : null;
+    if (found) return { label: found[1], quote: excerpt(found[2], found[2].toLowerCase().indexOf(wanted), wanted.length) };
   }
   return null;
+}
+
+/** The whole line when it is short, otherwise the words around the phrase. */
+function excerpt(line, at, length) {
+  if (line.length <= 90) return line;
+  const from = at > 35 ? line.indexOf(' ', at - 35) + 1 : 0;
+  const to = line.indexOf(' ', at + length + 35);
+  return `${from ? '…' : ''}${line.slice(from, to < 0 ? undefined : to)}${to < 0 ? '' : '…'}`;
 }
 
 /** "We buy an AI tool that ..." for whoever uses the system, "We build ..." for whoever makes it. */
@@ -173,20 +180,19 @@ export async function findVersions({ title = '', description, result, request, o
   const lead = /^\s*/.exec(body)[0];
   const pieces = hasTitle ? [{ start: 0, end: heading.length, text: heading, gap: lead }, ...sentences(body).map((piece) => ({ ...piece, start: piece.start + heading.length, end: piece.end + heading.length }))] : sentences(text);
   const evidence = evidenceOf(result);
-  const drop = sentencesWith(pieces, text, evidence);
-  if (!drop.size) {
+  const deciding = sentencesWith(pieces, text, evidence);
+  if (!deciding.size) {
     const source = linkedSource(linked, evidence);
     // The deciding words are somebody else's: say where they are, never rewrite another item's text.
     if (source) return { status: 'linked', source, tried: 0, versions: [], noHelp: [], failed: 0 };
     // The verdict came from an answer, not from the text: the whole description makes way.
-    pieces.forEach((piece, index) => { if (!(hasTitle && index === 0) || pieces.length === 1) drop.add(index); });
+    pieces.forEach((_, index) => { if (!(hasTitle && index === 0) || pieces.length === 1) deciding.add(index); });
   }
-  if (hasTitle && drop.has(0) && drop.size === 1 && pieces.length > 1) {
-    // Only the title said it. The sentence that says what is built or bought describes the same function.
-    const said = (result.system?.understood ?? []).filter(({ fact }) => /^You (?:build|use)/i.test(String(fact)));
-    const main = [...sentencesWith(pieces.slice(1), text, said)][0] ?? 0;
-    drop.add(main + 1);
-  }
+  // "We build", "we use a vendor's AI": the sentence that brings the system in makes way for the one that brings in the new one.
+  const said = (fact) => sentencesWith(pieces, text, (result.system?.understood ?? []).filter((one) => fact.test(String(one.fact))));
+  const drop = oldDesign(pieces, new Set([...deciding, ...said(/^You (?:build|use)/i)]), hasTitle);
+  // "HR makes the final decision on every candidate": a design that no longer decides about people has no use for it.
+  const decision = said(/^human final decision$/);
 
   const role = result.system?.role ?? request?.role ?? null;
   const kept = Object.fromEntries(Object.entries(request?.answers ?? {}).filter(([key]) => ORGANISATION_FACTS.includes(key)));
@@ -200,8 +206,6 @@ export async function findVersions({ title = '', description, result, request, o
     calls += 1;
     try { return { change, ...made, result: await run(made.request) }; } catch (error) { return { change, error }; }
   };
-  // "HR makes the final decision on every candidate": a design that no longer decides about people has no use for it.
-  const decision = sentencesWith(pieces, text, (result.system?.understood ?? []).filter(({ fact }) => fact === 'human final decision'));
   const redesign = (change, dropped) => {
     const point = change.task ? pointCode(change.provision) : null;
     const written = rewrite(pieces, change.task ? dropped : new Set([...dropped, ...decision]), { wording: wordingFor(change, role), name: change.name, hasTitle });
@@ -216,8 +220,9 @@ export async function findVersions({ title = '', description, result, request, o
     });
   };
   /**
-   * Run one redesign. While something that stayed still describes the old design (a sentence with its words, then the
-   * old title, then the rest), that goes as well and the whole law runs again. The diff shows everything that went.
+   * Run one redesign. While the engine still sees the old use in something that stayed, that goes as well and the whole
+   * law runs again: first the sentences with its words, then the title and what is about the same things, then the rest.
+   * The diff shows everything that went.
    */
   const settle = async (change, from) => {
     const dropped = new Set(from);
@@ -227,8 +232,9 @@ export async function findVersions({ title = '', description, result, request, o
       const still = evidenceOf(outcome.result).map(({ phrase }) => String(phrase).toLowerCase()).filter((phrase) => !wording.includes(phrase));
       const stayed = pieces.map((_, index) => index).filter((index) => !dropped.has(index) && !decision.has(index));
       if (!stayed.length) break;
-      const guilty = stayed.filter((index) => still.some((phrase) => pieces[index].text.toLowerCase().includes(phrase)));
-      (guilty.length ? guilty : hasTitle && stayed[0] === 0 ? [0] : stayed).forEach((index) => dropped.add(index));
+      const worded = stayed.filter((index) => still.some((phrase) => pieces[index].text.toLowerCase().includes(phrase)));
+      const related = [...new Set([...(hasTitle && stayed[0] === 0 ? [0] : []), ...sameTopic(pieces, dropped, stayed)])];
+      [worded, related, stayed].find((some) => some.length).forEach((index) => dropped.add(index));
       outcome = await redesign(change, dropped);
     }
     return { outcome, dropped };

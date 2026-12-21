@@ -11,6 +11,7 @@ const GUIDELINES = {
 };
 const SHORT_REST = 160;
 const MOST_DUTIES = 8;
+const MOST_REMOVED = 4;
 
 /** @param {{ line: any, children?: any }} props a verdict as a coloured label; its words carry the meaning */
 export const ShipVerdict = ({ line, children }) => (
@@ -70,22 +71,31 @@ export function ShipCard({ before, version, startsOpen = false, chosen = false, 
   );
 }
 
-/** The sentences that go under the old verdict, the sentences that come under the new one. What stays is only named. */
+/** The sentences that go under the old verdict, the sentences that come under the new one, and what stays. */
 function Wording({ version, was, now }) {
-  const of = (kind) => version.parts.filter((part) => part.kind === kind && part.text.trim()).map((part) => part.text.trim());
+  const [all, setAll] = useState(false);
+  const of = (kind) => version.parts.filter((part) => part.kind === kind && part.text.trim()).map((part) => part.text.trim().replace(/^(?:[-*•–]|\d+[.)])\s+/, ''));
   const [removed, added, kept] = ['removed', 'added', 'kept'].map(of);
-  const rest = kept.join(' ');
   // The first line of a work item or page is its title. When it goes, the new one takes its place in both boxes.
   const weight = (index) => (index === 0 && version.summary && added[0] === version.summary ? 'medium' : 'regular');
+  const more = removed.length - MOST_REMOVED;
+  const rest = kept.join(' ');
   return (
     <Stack space="space.075">
       <Side {...was} word="Removed" background="color.background.danger" color="color.text.danger">
-        {removed.map((sentence, index) => <Text key={index} weight={weight(index)}><Text as="strike">{sentence}</Text></Text>)}
+        {(more > 1 ? removed.slice(0, MOST_REMOVED) : removed).map((sentence, index) => <Text key={index} weight={weight(index)}><Text as="strike">{sentence}</Text></Text>)}
+        {more > 1 ? <Text size="small">{`and ${more} more lines about the old design`}</Text> : null}
       </Side>
       <Side {...now} word="New" background="color.background.success" color="color.text.success">
         {added.map((sentence, index) => <Text key={index} weight={weight(index)}>{sentence}</Text>)}
       </Side>
-      {rest ? <Text size="small" color="color.text.subtle">{rest.length <= SHORT_REST ? `Stays: ${rest}` : `${plural(kept.length, 'other sentence stays as it is', 'other sentences stay as they are')}.`}</Text> : null}
+      {rest && (all || rest.length <= SHORT_REST) ? <Text size="small" color="color.text.subtle">{`Stays: ${rest}`}</Text> : null}
+      {rest && !all && rest.length > SHORT_REST ? (
+        <Inline space="space.100" alignBlock="center" shouldWrap>
+          <Text size="small" color="color.text.subtle">{`${kept.length} other lines stay as they are.`}</Text>
+          <Button appearance="subtle" spacing="compact" onClick={() => setAll(true)}>Show them</Button>
+        </Inline>
+      ) : null}
     </Stack>
   );
 }
