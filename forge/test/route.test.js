@@ -232,8 +232,9 @@ test('the end of the line says what the verdict asks for', () => {
 test('two routes are compared in plain words', () => {
   const written = route('webcam');
   assert.equal(compareRoutes(written, routeOf(cases['webcam-version'].result)), 'As written, “Banned practice?” decides. In this version no station stops it.');
-  assert.equal(compareRoutes(written, route('cv')), 'As written, “Banned practice?” decides. In this version “High-risk use?” decides.');
-  assert.equal(compareRoutes(route('cv'), route('loan')), 'Both are decided at “High-risk use?”, so the route does not change.');
+  // Seven stations between them: the names are the short ones of the map.
+  assert.equal(compareRoutes(written, route('cv')), 'As written, “Banned?” decides. In this version “High-risk?” decides.');
+  assert.equal(compareRoutes(route('cv'), route('loan')), 'Both are decided at “High-risk?”, so the route does not change.');
   assert.equal(compareRoutes(route('minimal'), route('chatbot-deployer')), 'No station stops either route.');
   assert.equal(compareRoutes(route('product'), route('open-question')), 'As written, “Regulated product?” decides. This version has an open question at “Regulated product?”.');
 });

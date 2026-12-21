@@ -28,6 +28,15 @@ export const STATIONS = {
 /** The ids of the stations in the order of the line. */
 export const ORDER = Object.keys(STATIONS);
 
+// Below 55 px a column cannot hold the long names, and UI Kit would break them inside a word: seven stations at 520 px.
+const labelFor = (count) => (id) => (count > 6 && STATIONS[id].short) || STATIONS[id].name;
+
+/** The columns of a map with one or two lines, and the name each station has on it. */
+export function columnsOf(routes) {
+  const ids = ORDER.filter((id) => routes.some((route) => route?.stations.some((station) => station.id === id)));
+  return { ids, label: labelFor(ids.length) };
+}
+
 // The Article 50 duties of the legal graph (data/ai_act.json) by their id in `duty_ids`, with the facts that lead to them.
 const NOTICES = {
   ai_interaction_notice: { provision: 'Article 50(1)', facts: ['direct human interaction'] },
@@ -200,6 +209,7 @@ export function routeOf(result, { evidence, answers } = {}) {
   else if (label === 'GPAI') decider = 'model';
   else if (question) decider = QUESTIONS[question.id] ?? 'scope';
   const decidedAt = ids.indexOf(decider);
+  const nameOf = labelFor(ids.length);
 
   const stations = ids.map((id, index) => {
     const station = { id, ...STATIONS[id], answers: answersAt(id, answers) };
@@ -208,7 +218,7 @@ export function routeOf(result, { evidence, answers } = {}) {
       if (id === decider) return { ...station, state: 'asked', tag: 'Question', says: question.question, matches: [], quote: lawQuote(question.article ?? station.law) };
       if (after) return { ...station, state: 'skipped', tag: 'Not reached', says: 'Not reached yet. The question before it comes first.', matches: [], quote: null };
     }
-    if (outside && after) return { ...station, state: 'skipped', tag: 'Not reached', says: `Not reached. The route ends at “${STATIONS[decider].name}”.`, matches: [], quote: null };
+    if (outside && after) return { ...station, state: 'skipped', tag: 'Not reached', says: `Not reached. The route ends at “${nameOf(decider)}”.`, matches: [], quote: null };
     return { ...station, quote: null, matches: [], ...at(id) };
   });
 
@@ -259,7 +269,7 @@ export function routeOf(result, { evidence, answers } = {}) {
   }
 
   function notReached() {
-    return { state: 'skipped', tag: 'Not reached', says: `Not reached. The verdict is decided at “${STATIONS[decider].name}”, which comes first.` };
+    return { state: 'skipped', tag: 'Not reached', says: `Not reached. The verdict is decided at “${nameOf(decider)}”, which comes first.` };
   }
 
   /** The Article 5 practices: the triggers, or what the engine understood and cites when the words are in the title. */
@@ -402,8 +412,8 @@ function endOf(result, line, stations, read) {
  * @param {any} version the route of the version
  */
 export function compareRoutes(written, version) {
-  const at = (route) => route.stations[route.decidedAt]?.name;
-  const [from, to] = [at(written), at(version)];
+  const { label } = columnsOf([written, version]);
+  const [from, to] = [written, version].map((route) => (route.decidedAt < 0 ? null : label(route.stations[route.decidedAt].id)));
   if (version.question) return `As written, ${from ? `“${from}” decides` : 'no station stops the route'}. This version has an open question at “${to}”.`;
   if (from && from === to) return `Both are decided at “${from}”, so the route does not change.`;
   if (!from && !to) return 'No station stops either route.';
