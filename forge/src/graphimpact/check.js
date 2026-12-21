@@ -1,33 +1,28 @@
 // Runs the comparison behind "What the Teamwork Graph changed": the same rules on the same work item, alone, with all
-// its linked work, without each linked item, and with only that item. The caller passes `check(text, extra)`.
+// its linked work, without each linked item, and with only that item. The caller passes `check(text, extra)`, which
+// classifies one text with the answers the person gave and throws when it fails.
 import { effectOf, firstDifference, outcomeOf, storyOf } from './compare.js';
-import { newWords, quoteOf, textWith } from './items.js';
+import { newWords, textWith } from './items.js';
 
 /** Linked items tested one by one. Each needs two checks; with more items than this, the rest is tested as one group. */
 export const MAX_ONE_BY_ONE = 6;
 /** Checks running at the same time. */
 export const AT_ONCE = 6;
-/** No new check starts after this long. Items that were not reached are reported as not checked. */
-export const TIME_LIMIT_MS = 9000;
+/** No new check starts after this long: the items that were not reached are reported as not checked. */
+export const TIME_LIMIT_MS = 8000;
 
-/** The part of a result the screen needs, in the shape of a result (so verdictLine and displayLabel read it). */
-export function outcomeForScreen(result) {
-  if (!result) return null;
-  return {
-    status: result.status,
-    verdict: result.verdict ? { label: result.verdict.label, plain_label: result.verdict.plain_label } : null,
-    duty_count: result.duty_count ?? 0,
-    system: {
-      role: result.system?.role ?? null,
-      annex_iii_points: (result.system?.annex_iii_points ?? []).map(({ point_code, area }) => ({ point_code, area })),
-    },
-    question: result.question ? { id: result.question.id, question: result.question.question } : null,
-  };
+/**
+ * The work item alone and with all its linked work. Both answers are needed, so a failure of either one is thrown.
+ * `change` is the first level at which they differ (see compare.js), or null when the linked work changed nothing.
+ */
+export async function compareSides({ base, items, check }) {
+  const [alone, all] = await Promise.all([check(base), check(textWith(base, items))]);
+  return { alone, all, change: firstDifference(outcomeOf(alone), outcomeOf(all)) };
 }
 
 /**
- * Which linked items to test one by one: all of them when they are few, otherwise those that hold words the rules
- * matched and the work item itself lacks, in reading order. The others are tested together, as one group.
+ * Which linked items to test one by one: all of them when they are few, otherwise those with words the rules matched
+ * and the work item itself lacks. The others are tested together, as one group.
  */
 export function splitItems(items, base, all, max = MAX_ONE_BY_ONE) {
   if (items.length <= max) return { single: items, rest: [] };
@@ -38,60 +33,42 @@ export function splitItems(items, base, all, max = MAX_ONE_BY_ONE) {
 }
 
 /**
- * @param {{ base: string, items: any[], check: (text: string, extra?: { role?: string }) => Promise<any>, now?: () => number, timeLimitMs?: number }} input
- *   `check` classifies one text with the answers the person gave; it throws when it fails.
+ * Which linked items made the difference between `alone` and `all`. Texts that several tests share are checked once.
+ * @param {{ base: string, items: any[], alone: any, all: any, change: string, check: (text: string, extra?: { role: string }) => Promise<any>,
+ *   now?: () => number, timeLimitMs?: number }} input
  */
-export async function compareWithLinkedWork({ base, items, check, now = Date.now, timeLimitMs = TIME_LIMIT_MS }) {
-  const end = now() + timeLimitMs;
-  const answers = new Map();
-  const ask = async (text, role) => {
-    const key = JSON.stringify([text, role ?? null]);
-    if (!answers.has(key)) answers.set(key, null);
-    answers.set(key, await check(text, role ? { role } : undefined));
-  };
-  const answer = (text, role) => answers.get(JSON.stringify([text, role ?? null])) ?? null;
-
-  // The two sides of the comparison: without either of them there is nothing to show, so a failure ends it here.
-  const full = textWith(base, items);
-  await Promise.all([ask(base), ask(full)]);
-  const alone = answer(base);
-  const all = answer(full);
-  const change = firstDifference(outcomeOf(alone), outcomeOf(all));
-  const sides = { alone: outcomeForScreen(alone), all: outcomeForScreen(all), change };
-  if (!change) return { ...sides, answered: null, story: 'same', items: [], rest: null, checks: answers.size };
-
+export async function findCauses({ base, items, alone, all, change, check, now = Date.now, timeLimitMs = TIME_LIMIT_MS }) {
   const { single, rest } = splitItems(items, base, all);
   const groups = [...single.map((item) => [item]), ...(rest.length ? [rest] : [])];
+  const only = (group) => textWith(base, group);
   const without = (group) => textWith(base, items.filter((item) => !group.includes(item)));
-  // When the work item alone only raises the role question, also answer it the way the linked work does: that shows
-  // whether the linked work merely answered a question or changed the verdict itself.
-  const role = alone.question?.id === 'role' ? all.system?.role ?? undefined : undefined;
-  const todo = new Map([[JSON.stringify([base, role ?? null]), [base, role]]]);
-  for (const group of groups) for (const text of [textWith(base, group), without(group)]) todo.set(JSON.stringify([text, null]), [text]);
-  const jobs = [...todo].filter(([key]) => !answers.has(key)).map(([, job]) => job);
+  const answers = new Map([[base, alone], [textWith(base, items), all]]);
+
+  // When the work item alone only leaves the role open, it is also checked with the role its linked work gives. That
+  // tells apart linked work that answered a question from linked work that changed the verdict itself.
+  const role = alone.question?.id === 'role' ? all.system?.role : null;
+  let answered = null;
+  const jobs = [...new Set(groups.flatMap((group) => [only(group), without(group)]))].filter((text) => !answers.has(text))
+    .map((text) => async () => { answers.set(text, await check(text)); });
+  if (role) jobs.unshift(async () => { answered = await check(base, { role }); });
+
+  const end = now() + timeLimitMs;
+  let done = 2;
   const worker = async () => {
     while (jobs.length && now() < end) {
-      const [text, asRole] = jobs.shift();
       // One failed check leaves one item "not checked"; the comparison itself stands.
-      try { await ask(text, asRole); } catch { /* reported as not checked */ }
+      try { await jobs.shift()(); done += 1; } catch { /* reported as not checked */ }
     }
   };
   await Promise.all(Array.from({ length: Math.min(AT_ONCE, jobs.length) }, worker));
 
-  const outcomes = { alone: outcomeOf(alone), all: outcomeOf(all) };
-  const effects = groups.map((group) => effectOf({ ...outcomes, without: outcomeOf(answer(without(group))), only: outcomeOf(answer(textWith(base, group))) }));
-  const describe = (item, index) => {
-    const effect = effects[index];
-    const words = effect ? newWords(item, base, [all, answer(textWith(base, [item]))]) : [];
-    return { ...item, effect, words, quote: words.length ? quoteOf(item.text, words.map(({ phrase }) => phrase)) : null };
-  };
-  const answered = role ? answer(base, role) : null;
+  const known = (text) => outcomeOf(answers.get(text));
+  const effects = groups.map((group) => effectOf({ alone: known(base), all: outcomeOf(all), without: known(without(group)), only: known(only(group)) }));
   return {
-    ...sides,
-    answered: answered?.status === 'classified' ? { ...outcomeForScreen(answered), same: !firstDifference(outcomeOf(answered), outcomes.all) } : null,
+    answered: answered?.status === 'classified' ? answered : null,
     story: storyOf(change, effects),
-    items: single.map(describe),
+    items: single.map((item, index) => ({ ...item, effect: effects[index], words: newWords(item, base, [all, answers.get(only([item]))]) })),
     rest: rest.length ? { count: rest.length, effect: effects.at(-1) } : null,
-    checks: [...answers.values()].filter(Boolean).length,
+    checks: done,
   };
 }
