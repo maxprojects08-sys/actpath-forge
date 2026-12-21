@@ -1,0 +1,272 @@
+{
+ "title": "Elevator brake control",
+ "description": "We build an AI safety component for lifts that decides when to apply the emergency brake.",
+ "role": "provider",
+ "result": {
+  "status": "classified",
+  "system": {
+   "title": "Elevator brake control",
+   "role": "provider",
+   "annex_iii_points": [],
+   "understood": [
+    {
+     "fact": "You build the AI, or have it built, under your name",
+     "phrase": "we build"
+    },
+    {
+     "fact": "annex i product",
+     "phrase": "safety component"
+    },
+    {
+     "fact": "Machines, robots and lifts",
+     "phrase": "elevator"
+    }
+   ]
+  },
+  "question": null,
+  "verdict": {
+   "label": "HIGH-RISK",
+   "plain_label": "Potential high-risk product AI — Article 6(1) and Annex I",
+   "why": "You indicated that the AI is, or is a safety component of, a product covered by Annex I that needs a third-party conformity assessment (Article 6(1)).",
+   "legal_basis": [
+    "Article 3(14); Article 6(1)",
+    "Article 6(1)",
+    "Article 6(1), (1a)-(1c); Annex I",
+    "Original Article 113(3)(c): Article 6(1) and corresponding obligations applied from 2 August 2027",
+    "Annex I, point 4",
+    "Article 1(5) and Article 4, Regulation (EU) 2026/1744",
+    "Article 3, point 14",
+    "Article 3(3)"
+   ],
+   "triggers": [
+    {
+     "quote": "an AI safety component for lifts",
+     "phrase": "safety component",
+     "provision": "Article 6(1) and Annex I"
+    }
+   ],
+   "verified": true
+  },
+  "duties": [
+   {
+    "id": "ai_literacy",
+    "title": "Help your staff understand the AI they use",
+    "summary": "Take steps to build AI understanding in staff and anyone using AI for you, suited to their skills and situation.",
+    "article": "Article 4(1)",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4",
+    "applies_from": "2025-02-02",
+    "in_force": true,
+    "verified": true
+   },
+   {
+    "id": "risk_management",
+    "title": "Manage risks across the whole lifecycle",
+    "summary": "Set up, run, document and keep updating a risk management process for the system's entire life.",
+    "article": "Article 9",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_9",
+    "applies_from": "2028-08-02",
+    "in_force": false,
+    "verified": true
+   },
+   {
+    "id": "data_governance",
+    "title": "Control the data used to build and test",
+    "summary": "Apply the required rules for managing data to the datasets used to train, validate and test the system.",
+    "article": "Article 10",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_10",
+    "applies_from": "2028-08-02",
+    "in_force": false,
+    "verified": true
+   },
+   {
+    "id": "technical_documentation",
+    "title": "Write and maintain the technical file",
+    "summary": "Draw up and keep updated the technical documentation required to show how the high-risk system works and complies.",
+    "article": "Article 11",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_11",
+    "applies_from": "2028-08-02",
+    "in_force": false,
+    "verified": true
+   },
+   {
+    "id": "record_keeping",
+    "title": "Build in automatic logging of events",
+    "summary": "Design the system so it records events automatically, and keep the logs you control.",
+    "article": "Article 12",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_12",
+    "applies_from": "2028-08-02",
+    "in_force": false,
+    "verified": true
+   },
+   {
+    "id": "transparency_instructions",
+    "title": "Give users clear instructions and information",
+    "summary": "Supply the companies using your system with the information and instructions they need to understand and use it correctly.",
+    "article": "Article 13",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_13",
+    "applies_from": "2028-08-02",
+    "in_force": false,
+    "verified": true
+   },
+   {
+    "id": "human_oversight",
+    "title": "Design the system so people can intervene",
+    "summary": "Build the system and its controls so that a person can effectively oversee how it works.",
+    "article": "Article 14",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_14",
+    "applies_from": "2028-08-02",
+    "in_force": false,
+    "verified": true
+   },
+   {
+    "id": "accuracy_robustness_cybersecurity",
+    "title": "Keep the system accurate, robust and secure",
+    "summary": "Meet the accuracy, robustness and cybersecurity requirements that apply to your system throughout its whole life.",
+    "article": "Article 15",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_15",
+    "applies_from": "2028-08-02",
+    "in_force": false,
+    "verified": true
+   },
+   {
+    "id": "provider_obligations",
+    "title": "Make sure your high-risk system complies",
+    "summary": "Ensure the high-risk system meets the listed requirements and that you meet every duty placed on the company building it.",
+    "article": "Article 16",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_16",
+    "applies_from": "2028-08-02",
+    "in_force": false,
+    "verified": true
+   },
+   {
+    "id": "provider_quality_management",
+    "title": "Run a documented quality management system",
+    "summary": "Put a documented quality management system in place.",
+    "article": "Article 17",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_17",
+    "applies_from": "2028-08-02",
+    "in_force": false,
+    "verified": true
+   },
+   {
+    "id": "provider_documentation_retention",
+    "title": "Keep your technical and compliance records",
+    "summary": "Keep the technical file, the compliance-check records and the EU declaration available for the required retention period.",
+    "article": "Article 18",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_18",
+    "applies_from": "2028-08-02",
+    "in_force": false,
+    "verified": true
+   },
+   {
+    "id": "provider_logs_retention",
+    "title": "Keep the logs your system generates",
+    "summary": "Keep the automatically generated logs that you control for the period the rules require.",
+    "article": "Article 19",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_19",
+    "applies_from": "2028-08-02",
+    "in_force": false,
+    "verified": true
+   }
+  ],
+  "duty_count": 19,
+  "duty_ids": [
+   "ai_literacy",
+   "risk_management",
+   "data_governance",
+   "technical_documentation",
+   "record_keeping",
+   "transparency_instructions",
+   "human_oversight",
+   "accuracy_robustness_cybersecurity",
+   "provider_obligations",
+   "provider_quality_management",
+   "provider_documentation_retention",
+   "provider_logs_retention",
+   "provider_corrective_action",
+   "provider_authority_cooperation",
+   "provider_conformity_assessment",
+   "provider_eu_declaration",
+   "provider_ce_marking",
+   "provider_post_market_monitoring",
+   "provider_serious_incidents"
+  ],
+  "next_deadline": {
+   "date": "2028-08-02",
+   "days": 590,
+   "duty_count": 18
+  },
+  "deadlines": [
+   {
+    "date": "2025-02-02",
+    "duty_count": 1
+   },
+   {
+    "date": "2028-08-02",
+    "duty_count": 18
+   }
+  ],
+  "omnibus_changes": 1,
+  "candidate_uses": [],
+  "citations": [
+   {
+    "article": "Article 3(14); Article 6(1)",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+   },
+   {
+    "article": "Article 6(1)",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_6"
+   },
+   {
+    "article": "Article 6(1), (1a)-(1c); Annex I",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_6"
+   },
+   {
+    "article": "Original Article 113(3)(c): Article 6(1) and corresponding obligations applied from 2 August 2027",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_113"
+   },
+   {
+    "article": "Annex I, point 4",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#anx_I"
+   },
+   {
+    "article": "Article 3, point 14",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+   },
+   {
+    "article": "Article 3(3)",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+   },
+   {
+    "article": "Article 4(1)",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+   },
+   {
+    "article": "Article 9",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_9"
+   },
+   {
+    "article": "Article 10",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_10"
+   },
+   {
+    "article": "Article 11",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_11"
+   },
+   {
+    "article": "Article 12",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_12"
+   }
+  ],
+  "provenance": {
+   "graph_version": "2026-12-10-official-act-text-v24",
+   "store_sha256": "340e8b810bb9ffc495ce03fa4710493a6f94c88d4380e06cf99ec50d9b9f0429",
+   "as_of": "2026-12-21",
+   "cypher_queries": 14,
+   "verified_claims": 20,
+   "total_claims": 20
+  },
+  "disclaimer": "Legal information, not legal advice. Check the cited articles before relying on this result.",
+  "web_app_url": null
+ }
+}

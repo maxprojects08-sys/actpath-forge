@@ -1,0 +1,173 @@
+{
+ "title": "CV format conversion",
+ "description": "We build a tool that converts CVs into one common format. A recruiter reads every CV.",
+ "role": "provider",
+ "answers": {
+  "exception_task_codes": [
+   "preparatory"
+  ],
+  "exception_no_significant_risk": true,
+  "exception_no_material_influence": true,
+  "human_final_decision": true,
+  "profiles_natural_persons": false
+ },
+ "result": {
+  "status": "classified",
+  "system": {
+   "title": "CV format conversion",
+   "role": "provider",
+   "annex_iii_points": [
+    {
+     "point_code": "4(a)",
+     "title": "Annex III point 4(a)",
+     "area": "Employment, workers management and access to self-employment"
+    }
+   ],
+   "understood": [
+    {
+     "fact": "You build the AI, or have it built, under your name",
+     "phrase": "we build"
+    },
+    {
+     "fact": "Annex III 4(a)",
+     "phrase": "cv"
+    },
+    {
+     "fact": "Hiring and CV screening",
+     "phrase": "cv"
+    }
+   ]
+  },
+  "question": null,
+  "verdict": {
+   "label": "NOT HIGH-RISK",
+   "plain_label": "Not high-risk under Article 6(3) — assessment must be documented (Art. 6(4)) and registered (Art. 49(2))",
+   "why": "The confirmed facts meet the limited Article 6(3) exception conditions for the selected activity.",
+   "legal_basis": [
+    "Article 6",
+    "Article 6(3)",
+    "Article 6(3)(d)",
+    "Article 6(3), first subparagraph",
+    "Article 6(4)",
+    "Annex III",
+    "Annex III, point 4(a)",
+    "Articles 6(2), 113; Annex III"
+   ],
+   "triggers": [
+    {
+     "quote": "that converts CVs into one",
+     "phrase": "cv",
+     "provision": "Annex III point 4(a)"
+    }
+   ],
+   "verified": true
+  },
+  "duties": [
+   {
+    "id": "ai_literacy",
+    "title": "Help your staff understand the AI they use",
+    "summary": "Take steps to build AI understanding in staff and anyone using AI for you, suited to their skills and situation.",
+    "article": "Article 4(1)",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4",
+    "applies_from": "2025-02-02",
+    "in_force": true,
+    "verified": true
+   },
+   {
+    "id": "article_6_4_assessment_record",
+    "title": "Write down why you exempted the system",
+    "summary": "Document your reasoning for treating the system as not high-risk before you sell it or first use it.",
+    "article": "Article 6(4)",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_6",
+    "applies_from": "2027-12-02",
+    "in_force": false,
+    "verified": true
+   },
+   {
+    "id": "article_49_2_exception_registration",
+    "title": "Register a system you decided is not high-risk",
+    "summary": "Before selling or first using the system, register yourself and it, even though you decided it is not high-risk.",
+    "article": "Article 49(2)",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_49",
+    "applies_from": "2027-12-02",
+    "in_force": false,
+    "verified": true
+   }
+  ],
+  "duty_count": 3,
+  "duty_ids": [
+   "ai_literacy",
+   "article_6_4_assessment_record",
+   "article_49_2_exception_registration"
+  ],
+  "next_deadline": {
+   "date": "2027-12-02",
+   "days": 346,
+   "duty_count": 2
+  },
+  "deadlines": [
+   {
+    "date": "2025-02-02",
+    "duty_count": 1
+   },
+   {
+    "date": "2027-12-02",
+    "duty_count": 2
+   }
+  ],
+  "omnibus_changes": 0,
+  "candidate_uses": [],
+  "citations": [
+   {
+    "article": "Article 6",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_6"
+   },
+   {
+    "article": "Article 6(3)",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_6"
+   },
+   {
+    "article": "Article 6(3)(d)",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_6"
+   },
+   {
+    "article": "Article 6(3), first subparagraph",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_6"
+   },
+   {
+    "article": "Article 6(4)",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_6"
+   },
+   {
+    "article": "Annex III",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#anx_III"
+   },
+   {
+    "article": "Annex III, point 4(a)",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#anx_III"
+   },
+   {
+    "article": "Articles 6(2), 113; Annex III",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_6"
+   },
+   {
+    "article": "Article 4(1)",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+   },
+   {
+    "article": "Article 49(2)",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_49"
+   }
+  ],
+  "provenance": {
+   "graph_version": "2026-12-10-official-act-text-v24",
+   "store_sha256": "340e8b810bb9ffc495ce03fa4710493a6f94c88d4380e06cf99ec50d9b9f0429",
+   "as_of": "2026-12-21",
+   "cypher_queries": 14,
+   "verified_claims": 4,
+   "total_claims": 4
+  },
+  "disclaimer": "Legal information, not legal advice. Check the cited articles before relying on this result.",
+  "web_app_url": null
+ }
+}
