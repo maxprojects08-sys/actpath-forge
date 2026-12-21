@@ -147,6 +147,16 @@ test('write actions are explicit verbs and every agent action is also an MCP too
   assert.deepEqual([...agent].sort(), [...tools].sort());
 });
 
+test('every action that classifies for reading can be asked about a date, as the agent prompt promises', () => {
+  // "What do we owe in August 2027?": the prompt says to call the action again with asOf, so the input must exist.
+  for (const [key, action] of actions) {
+    if (action.actionVerb !== 'GET' || !action.inputs.answersJson) continue;
+    assert.equal(action.inputs.asOf?.type, 'string', `${key} takes asOf`);
+  }
+  // A what-if date must never end up on the record.
+  for (const key of ['save-classification-to-issue', 'publish-finding-to-graph']) assert.equal(actions.get(key).inputs.asOf, undefined, key);
+});
+
 test('the reusable Rovo skill follows the rovo:skill and app.rovo rules', () => {
   const { rovo } = parse(readFileSync(join(root, 'manifest.yml'), 'utf8')).app;
   assert.ok(rovo.tag.length <= 8 && rovo.description.length <= 100 && rovo.keywords.join('').length <= 50, 'app.rovo limits');
