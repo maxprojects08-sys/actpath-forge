@@ -17,6 +17,9 @@ import {
 } from '../src/twg/context.js';
 import { PAGE_SIZE, PERSISTED_QUERIES, READ_SCOPES } from '../src/twg/queries.js';
 import { commentAdf } from '../src/actpath.js';
+import { DOSSIER_PREFIX } from '../src/dossier/build.js';
+import { FRIA_PREFIX } from '../src/fria/build.js';
+import { REGISTRATION_PREFIX } from '../src/registration/build.js';
 
 const CLOUD = 'a436116f-02ce-4520-8fbb-7301462a1674';
 const ARI = `ari:cloud:jira:${CLOUD}:issue/10042`;
@@ -155,15 +158,20 @@ test('what ActPath wrote itself is not evidence: a verdict must not confirm itse
       item('AI-21', 'AI Act: Keep logs (Article 12(1))', { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: plan }] }] }),
       item('AI-22', 'AI Act: Keep logs (Article 12(1))', null),
       item('AI-23', 'AI Act: readiness of the CV tool', 'The tool ranks applicants for HR.'),
+      item('AI-24', 'Serious incident report: Hiring assistant', 'Article 73(2): not later than 15 days after becoming aware of the serious incident.'),
+      item('AI-25', 'AI Act: Human oversight for the CV tool (Article 14)', 'The tool ranks applicants and a recruiter confirms each rejection.'),
     ),
     jiraWorkItemComments: edges(comment('c1', commentAdf(result)), comment('c2', 'The EU AI Act check (ActPath) missed that HR decides.')),
     jiraWorkItemGoals: edges(),
     jiraWorkItemDevelopmentArtifacts: edges(),
+    customQuery: edges({ columns: [`${DOSSIER_PREFIX}Hiring`, `${FRIA_PREFIX}Hiring`, `${REGISTRATION_PREFIX}Hiring`, 'AI Act notes for the ranking model'].map((title) => (
+      { value: { __typename: 'CypherQueryResultNode', data: { __typename: 'ConfluencePage', id: title, title } } })) }),
   });
-  const context = await gatherWorkItemContext({ request, ari: ARI });
+  const context = await gatherWorkItemContext({ request, ari: ARI, queryKeys: { linkedConfluencePages: 'k' } });
   const refs = (id) => context.sources.find((source) => source.id === id).items.map(({ ref }) => ref);
-  assert.deepEqual(refs('relatedWorkItems'), ['AI-1', 'AI-23'], 'work items people wrote stay, also when they mention the Act');
+  assert.deepEqual(refs('relatedWorkItems'), ['AI-1', 'AI-23', 'AI-25'], 'work items people wrote stay, also when they mention the Act');
   assert.deepEqual(refs('comments'), ['c2']);
+  assert.deepEqual(refs('linkedConfluencePages'), ['AI Act notes for the ranking model']);
   assert.doesNotMatch(describeWithContext('Text', context).description, /From the ActPath check of|HIGH-RISK/);
 });
 

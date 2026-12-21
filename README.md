@@ -52,7 +52,8 @@ You need a Jira site with Rovo, such as a Forge demo site. The panels and the re
    follow the dismissible **Guided tour** in the issue panel (use **Panel menu > Show tour again** to reopen it),
    save the cited result, and open the chatbot sample to answer its role question. The hiring issue's human-review box
    shows the review-gate preview: Done would be blocked if the ActPath validator is attached to that transition.
-   Leave the compliance plan for the story in step 4: Jira does not support sub-tasks directly under an epic. In Confluence, create a design page with the hiring description in a space
+   **Plan the duties as sub-tasks** works here too: Jira has no sub-tasks directly under an epic, so ActPath adds one child
+   work item per duty. In Confluence, create a design page with the hiring description in a space
    you can edit, check and save it, and choose **Create system dossier**. Finish in the AI Act register with
    **Export evidence (CSV)**. The sample reset is Jira-only and does not remove Confluence documents.
 4. **Try the linked-context bonus**, on the story. A Jira admin can run **ActPath settings > Check my setup** to check the demo prerequisites.
@@ -86,7 +87,7 @@ show an auditor. Each step below is in the app you install.
 | --- | --- | --- |
 | 1. Verdict | Work item or page > **EU AI Act check** | Risk level, Annex III point, every duty with its start date and EUR-Lex link, from the legal graph |
 | 2. Record | **Save to work item** / **Save to page** | JQL- and CQL-searchable result, `aiact-*` label, a comment listing the duties, and an entry in a hash-chained **decision log** (**Verify decision log** shows any later tampering) |
-| 3. Plan | Issue panel > **Plan the duties as sub-tasks** | One Jira sub-task per duty for your role, due on the date it applies, with the article and EUR-Lex link; running it again adds only what is missing. Use a story or task: Jira does not support sub-tasks directly under an epic |
+| 3. Plan | Issue panel > **Plan the duties as sub-tasks** | One Jira sub-task per duty for your role, due on the date it applies, with the article and EUR-Lex link; running it again adds only what is missing. Jira does not support sub-tasks directly under an epic, so an epic gets child work items instead |
 | 4. Document | Confluence page panel > **Create system dossier** | A child page drafting the Annex IV technical documentation (Article 11(1)): every point quoted from the official text, only known facts filled in, the rest marked *To complete*, with a SHA-256 fingerprint |
 | 5. Assess rights impacts | Confluence page panel > **Create FRIA draft** | When a saved high-risk deployer result includes Article 27, creates or updates a child draft of the fundamental rights impact assessment with the six required elements, known facts and fields for human review |
 | 6. Review | Issue panel > **Mark reviewed** | A person other than the reporter and the saver confirms the result (separation of duties). The review records a hash of the text it covered |
@@ -107,8 +108,8 @@ Article 49 and Annex VIII information).
 
 To try steps 6 and 7 on a demo site with a single account: in Jira settings > Apps > **ActPath settings**, switch
 off **Independent reviewer** (the panel then shows "Self-review"), and add the validator to a transition as
-described in [forge/docs/REVIEW_GATE.md](forge/docs/REVIEW_GATE.md). A HIGH-RISK item also needs its plan: create it on a
-story or task, then close the sub-task for the duty already in force (Article 4). To test the review alone, turn off
+described in [forge/docs/REVIEW_GATE.md](forge/docs/REVIEW_GATE.md). A HIGH-RISK item also needs its plan: create it in
+the panel, then close the item for the duty already in force (Article 4). To test the review alone, turn off
 **Require a compliance plan for High-risk** on the same page.
 
 ## Measured, not claimed

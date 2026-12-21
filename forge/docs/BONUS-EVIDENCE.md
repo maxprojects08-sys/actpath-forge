@@ -2,8 +2,8 @@
 
 One page per bonus prize, for judges. Each section gives what the app does, the module that does it, and a
 check you can do on your own Rovo-enabled site in under a minute once the app is installed from the install
-link. Every check below needs one work item with this text. Create it as a story or task in any Jira project, not as an
-epic: two checks create sub-tasks, which Jira does not support directly under an epic.
+link. Every check below needs one work item with this text. Create it as a story or task in any Jira project. On an
+epic the plan adds child work items instead of sub-tasks, because Jira does not support sub-tasks directly under an epic.
 
 > **Summary:** Hiring assistant
 > **Description:** We build an AI that ranks job applicants for our HR team, so recruiters see the strongest CVs

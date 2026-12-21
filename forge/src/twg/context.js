@@ -137,15 +137,18 @@ const clean = (value, max = MAX_ITEM_CHARS) => {
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 };
 
-// What ActPath wrote itself is not evidence. Its result comment repeats the last verdict, and the work items of a
-// compliance plan describe the Act, not the system: read back, they kept a verdict after the text had changed and
-// turned a general-purpose model into a high-risk system.
+// What ActPath wrote itself is not evidence. Its result comment repeats the last verdict, and its plan items, incident
+// reports and draft pages describe the Act, not the system: read back, they kept a verdict after the text had changed
+// and turned a general-purpose model into a high-risk system.
 const isOwnComment = ({ content }) => /^\s*EU AI Act check \(ActPath\):/.test(plainText(content));
-const isPlanItem = ({ summary, description }) => {
-  if (!/^AI Act: .+\((?:Articles?|Annex) /.test(summary ?? '')) return false;
+const isOwnWorkItem = ({ summary, description }) => {
+  const mark = /^AI Act: .+\((?:Articles?|Annex) /.test(summary ?? '') ? /of Regulation \(EU\) 2024\/1689|From the ActPath check of /
+    : /^Serious incident report: /.test(summary ?? '') ? /Article 73/ : null;
+  if (!mark) return false;
   const text = plainText(description);
-  return !text.trim() || text.includes('From the ActPath check of ');
+  return !text.trim() || mark.test(text);
 };
+const isOwnPage = ({ title }) => /^AI Act (?:dossier|FRIA|registration): /.test(title ?? '');
 
 /**
  * The sources ActPath reads. Each runs on its own, so a missing scope, a Preview schema change or an empty
@@ -159,7 +162,7 @@ export function contextSources(queryKeys = {}) {
       query: WORK_ITEM_HIERARCHY,
       field: 'jiraWorkItemHierarchy',
       variables: (ari) => ({ id: ari, first: PAGE_SIZE }),
-      read: (data) => connectionNodes(data.jiraWorkItemHierarchy, ['JiraWorkItem']).filter((n) => !isPlanItem(n)).map((n) => ({
+      read: (data) => connectionNodes(data.jiraWorkItemHierarchy, ['JiraWorkItem']).filter((n) => !isOwnWorkItem(n)).map((n) => ({
         ref: n.key ?? n.id,
         url: n.webUrl ?? null,
         text: [n.summary, n.description].map((p) => clean(p)).filter(Boolean).join(' — '),
@@ -212,7 +215,7 @@ export function contextSources(queryKeys = {}) {
       field: 'customQuery',
       variables: (ari) => ({ queryKey, queryParams: { workItemAri: ari }, first: PAGE_SIZE }),
       read: (data) => customQueryObjects(data.customQuery)
-        .filter((o) => o.__typename === 'ConfluencePage')
+        .filter((o) => o.__typename === 'ConfluencePage' && !isOwnPage(o))
         .map((o) => ({ ref: o.title ?? o.id, url: o.webUrl ?? null, text: clean(o.title) })),
     });
   }
