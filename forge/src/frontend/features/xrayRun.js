@@ -1,17 +1,23 @@
 // Runs the backlog X-ray from the browser: one search, then many small checks, so the list grows while the person watches
 // and no single call comes near Forge's 25 seconds. Late answers after "Stop" or a new run are dropped.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { bridgeErrorResponse } from '../components/model.js';
-import { isListed, nextRunSize, RUN_SIZE, worstFirst } from './xrayModel.js';
+import { bridgeErrorResponse, surfaceError } from '../components/model.js';
+import { isListed, nextRunSize, RUN_SIZE, savedSummary, worstFirst } from './xrayModel.js';
 
 const KEYS_PER_CALL = 4;
 const LANES = 2;
 // The ActPath service allows a burst and then a few checks per second. "Busy" work items go back in the line.
 const BUSY_WAIT_MS = 2500;
 const MAX_TRIES = 4;
+// Whole calls in a row without a single check: the service is down, so the run ends instead of failing on and on.
+const MAX_LOST_CALLS = 2;
 const SAVES_PER_CALL = 6;
 
-const EMPTY = { phase: 'closed', total: null, candidates: [], results: {}, order: [], active: [], target: 0, nextPageToken: null, seconds: null, error: null };
+/** `read` and `unread` count what the search found in Jira: read so far, and still waiting by Jira's own estimate. */
+const EMPTY = {
+  phase: 'closed', total: null, candidates: [], results: {}, order: [], active: [], target: 0,
+  nextPageToken: null, read: 0, unread: null, seconds: null, error: null, adding: null, added: null,
+};
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 /** Every checked work item with what the search knew about it, in the order the checks came in. */
@@ -28,6 +34,7 @@ export function useXray({ invoke, initial, busyWaitMs = BUSY_WAIT_MS }) {
   const [state, setState] = useState({ ...EMPTY, ...initial });
   // The number of the current run. Anything that comes back for an older number is ignored.
   const run = useRef(0);
+  const saving = useRef(false);
   const latest = useRef(state);
   latest.current = state;
   useEffect(() => () => { run.current += 1; }, []);
@@ -41,6 +48,7 @@ export function useXray({ invoke, initial, busyWaitMs = BUSY_WAIT_MS }) {
     const line = [...keys];
     const tries = {};
     let failure = null;
+    let lost = 0;
     const lane = async () => {
       while (line.length && !failure && mine === run.current) {
         const batch = line.splice(0, KEYS_PER_CALL);
@@ -52,7 +60,10 @@ export function useXray({ invoke, initial, busyWaitMs = BUSY_WAIT_MS }) {
         const settled = results.filter(({ key }) => !busy.includes(key))
           .map((item) => (item.outcome === 'busy' ? { ...item, outcome: 'failed', reason: 'The ActPath service is busy.' } : item));
         line.push(...busy);
-        if (!answer?.ok) failure = answer ?? { ok: false };
+        const failed = settled.filter(({ outcome }) => outcome === 'failed');
+        lost = failed.length && failed.length === results.length ? lost + 1 : 0;
+        if (!answer?.ok) failure = answer ?? {};
+        else if (lost >= MAX_LOST_CALLS || (failed.length && failed.length === keys.length)) failure = { error: failed[0].reason, code: failed[0].code };
         setState((now) => (mine === run.current ? {
           ...now,
           active: now.active.filter((key) => !batch.includes(key)),
@@ -73,9 +84,9 @@ export function useXray({ invoke, initial, busyWaitMs = BUSY_WAIT_MS }) {
     // Work items that failed are waiting again, so going on also retries them.
     const kept = Object.fromEntries(Object.entries(latest.current.results).filter(([, { outcome }]) => outcome !== 'failed'));
     const before = fresh ? EMPTY : { ...latest.current, results: kept };
-    let { candidates, nextPageToken, total } = before;
+    let { candidates, nextPageToken, total, read, unread } = before;
     const waitingIn = (list) => list.filter(({ key }) => !before.results[key]);
-    setState({ ...before, phase: 'searching', error: null, active: [] });
+    setState({ ...before, phase: 'searching', error: null, added: null, active: [] });
     if (fresh || (waitingIn(candidates).length < RUN_SIZE && nextPageToken)) {
       const found = await ask('xrayStart', nextPageToken ? { nextPageToken } : undefined);
       if (mine !== run.current) return;
@@ -84,10 +95,12 @@ export function useXray({ invoke, initial, busyWaitMs = BUSY_WAIT_MS }) {
       candidates = [...candidates, ...found.candidates.filter(({ key }) => !known.has(key))];
       nextPageToken = found.nextPageToken ?? null;
       total = found.total ?? total;
+      read += found.read ?? 0;
+      unread = nextPageToken && Number.isInteger(found.matches) ? Math.max(found.matches - read, 0) : null;
     }
     const waiting = waitingIn(candidates);
     const keys = waiting.slice(0, nextRunSize(waiting.length)).map(({ key }) => key);
-    setState((now) => ({ ...now, phase: 'checking', candidates, nextPageToken, total, target: Object.keys(before.results).length + keys.length }));
+    setState((now) => ({ ...now, phase: 'checking', candidates, nextPageToken, total, read, unread, target: Object.keys(before.results).length + keys.length }));
     const failure = await checkAll(mine, keys);
     if (mine !== run.current) return;
     const seconds = (fresh ? 0 : before.seconds ?? 0) + Math.max(1, Math.round((Date.now() - startedAt) / 1000));
@@ -96,7 +109,8 @@ export function useXray({ invoke, initial, busyWaitMs = BUSY_WAIT_MS }) {
 
   const stop = useCallback(() => {
     run.current += 1;
-    setState((now) => settle(now, 'stopped'));
+    // Stopped before the first answer: there is nothing to show, so the card goes back to its start.
+    setState((now) => (Object.keys(now.results).length ? settle(now, 'stopped') : EMPTY));
   }, []);
 
   /** One answer from the person: check that work item again with it. */
@@ -107,36 +121,47 @@ export function useXray({ invoke, initial, busyWaitMs = BUSY_WAIT_MS }) {
     const result = response?.ok ? response.results?.[0] : null;
     setState((now) => {
       const old = now.results[key];
+      // The person started a new run meanwhile.
+      if (!old) return now;
       const settled = result && result.outcome !== 'busy' && result.outcome !== 'failed'
-        ? { ...result, quote: result.quote ?? old.quote, facts: known, answered: true }
+        ? { saysAi: old.saysAi, ...result, quote: result.quote ?? old.quote, facts: known, answered: true }
         : { ...old, problem: 'The answer could not be checked. Try again in a moment.' };
       return { ...now, active: now.active.filter((item) => item !== key), results: { ...now.results, [key]: settled } };
     });
   }, [ask]);
 
-  /** Add findings to the register. Returns the result of each one, also when a whole call fails. */
-  const save = useCallback(async (keys, onProgress) => {
+  /** Add findings to the register, a few per call. Resolves to true when at least one is in it now. */
+  const save = useCallback(async (keys) => {
+    // A second click must not write a second comment, also before the disabled button is drawn.
+    if (saving.current || !keys.length) return false;
+    saving.current = true;
     const done = [];
+    setState((now) => ({ ...now, added: null, adding: { keys, done: 0 } }));
     for (let at = 0; at < keys.length; at += SAVES_PER_CALL) {
       const items = keys.slice(at, at + SAVES_PER_CALL).map((key) => {
         const { facts, label, role } = latest.current.results[key];
         return { key, facts: { role, ...facts }, expected: label };
       });
       const response = await ask('xraySave', { items });
-      const results = response?.ok ? response.results : items.map(({ key }) => ({ key, outcome: 'failed', reason: response?.error ?? null }));
+      const results = response?.ok ? response.results : items.map(({ key }) => ({ key, outcome: 'failed', reason: surfaceError(response).message }));
       done.push(...results);
       const saved = results.filter(({ outcome }) => outcome === 'saved' || outcome === 'already').map(({ key }) => key);
-      setState((now) => ({ ...now, results: { ...now.results, ...Object.fromEntries(saved.map((key) => [key, { ...now.results[key], saved: true }])) } }));
-      onProgress?.(done.length);
+      setState((now) => ({
+        ...now, adding: { keys, done: done.length },
+        results: { ...now.results, ...Object.fromEntries(saved.map((key) => [key, { ...now.results[key], saved: true }])) },
+      }));
     }
-    return done;
+    saving.current = false;
+    const added = savedSummary(done);
+    setState((now) => ({ ...now, adding: null, added }));
+    return added.added > 0;
   }, [ask]);
 
   const items = checkedItems(state);
   const found = items.filter(isListed);
   const place = (item) => { const at = state.order.indexOf(item.key); return at < 0 ? state.order.length : at; };
   return {
-    ...state, items, found: [...found].sort((a, b) => place(a) - place(b)), waiting: state.candidates.length - items.length,
+    ...state, items, found: [...found].sort((a, b) => place(a) - place(b)), waiting: state.candidates.length - items.length, more: Boolean(state.nextPageToken),
     start: () => go(true), resume: () => go(false), stop, answer, save,
   };
 }

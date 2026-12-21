@@ -292,7 +292,8 @@
   ],
   "read": 120,
   "checked": 0,
-  "nextPageToken": null
+  "nextPageToken": null,
+  "matches": null
  },
  "results": [
   {
@@ -773,7 +774,31 @@
   },
   "CX-10 {\"annex_iii_points\":[]}": {
    "key": "CX-10",
-   "outcome": "general"
+   "outcome": "general",
+   "label": "MINIMAL",
+   "plainLabel": "Minimum-risk screening baseline — no higher-risk trigger selected",
+   "dutyCount": 1,
+   "role": null,
+   "answers": [
+    {
+     "answer": "We build it, or have it built, under our name",
+     "facts": {
+      "role": "provider"
+     },
+     "label": "MINIMAL",
+     "plainLabel": "Minimum-risk screening baseline — no higher-risk trigger selected",
+     "dutyCount": 1
+    },
+    {
+     "answer": "We use an AI built by someone else",
+     "facts": {
+      "role": "deployer"
+     },
+     "label": "MINIMAL",
+     "plainLabel": "Minimum-risk screening baseline — no higher-risk trigger selected",
+     "dutyCount": 1
+    }
+   ]
   },
   "CX-10 {\"annex_iii_points\":[\"1(a)\"]}": {
    "key": "CX-10",

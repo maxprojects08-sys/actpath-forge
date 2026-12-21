@@ -54,8 +54,9 @@ export async function countWorkItems(request = asUserJira, jql = 'project IS NOT
 }
 
 /**
- * Candidates for the X-ray, newest first: { candidates: [{ key, summary, updated, says }], read, checked, nextPageToken }.
- * Reads pages until one run is full. `read` counts what Jira returned, `checked` what already has a saved result.
+ * Candidates for the X-ray, newest first: { candidates: [{ key, summary, updated }], read, checked, nextPageToken, matches }.
+ * Reads pages until one run is full. `read` counts what Jira returned, `checked` what already has a saved result, and
+ * `matches` is Jira's estimate for the whole search, asked for only when there is more to read.
  * @param {{ request?: Function, nextPageToken?: string, now?: () => number }} [options]
  */
 export async function findCandidates({ request = asUserJira, nextPageToken, now = Date.now } = {}) {
@@ -77,7 +78,7 @@ export async function findCandidates({ request = asUserJira, nextPageToken, now 
     token = found?.nextPageToken || undefined;
     if (!token || candidates.length >= RUN_SIZE || now() >= stopAt) break;
   }
-  return { candidates, read, checked, nextPageToken: token ?? null };
+  return { candidates, read, checked, nextPageToken: token ?? null, matches: token ? await countWorkItems(request, jql) : null };
 }
 
 /** The keys a browser may ask for: real work item keys, each once, at most `max`. */

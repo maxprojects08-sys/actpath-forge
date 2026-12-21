@@ -47,10 +47,13 @@ export function tally(items) {
   return {
     ...groups,
     listed: count(isListed),
+    saved: count(({ saved }) => saved === true),
     unsaid: count((item) => isListed(item) && item.saysAi === false),
     noAi: count(({ outcome }) => outcome === 'no-ai'),
     failed: count(({ outcome }) => outcome === 'failed'),
     unreadable: count(({ outcome }) => outcome === 'unreadable'),
+    skipped: count(({ outcome }) => outcome === 'skipped'),
+    checked: count(({ outcome }) => !['failed', 'unreadable', 'skipped'].includes(outcome)),
   };
 }
 
@@ -62,8 +65,14 @@ export function worstFirst(items) {
     || String(b.updated ?? '').localeCompare(String(a.updated ?? '')) || a.key.localeCompare(b.key, 'en', { numeric: true }));
 }
 
-/** The sentence a manager repeats. Says the worst that is true, and nothing more. */
-export function headline(counts) {
+/**
+ * The sentence a manager repeats. Says the worst that is true, and nothing more.
+ * @param {Record<string, number>} counts from tally() @param {{ total: number | null, complete: boolean }} run `complete`: nothing is left to check
+ */
+export function headline(counts, { total, complete }) {
+  if (!counts.listed) return complete ? `No unchecked AI system found in ${placeSearched(total)}.` : 'Nothing found so far.';
+  if (counts.saved === counts.listed) return counts.saved === 1 ? 'The AI system found is now in the register.' : `All ${counts.saved} AI systems found are now in the register.`;
+  if (counts.saved) return `${counts.saved} of ${counts.listed} AI systems found are now in the register.`;
   const systems = `${plural(counts.listed, 'AI system')} nobody has checked.`;
   if (counts.prohibited) return `${systems} ${counts.prohibited} should not ship as described.`;
   if (counts.high) return `${systems} ${counts.high === 1 ? '1 looks' : `${counts.high} look`} high-risk.`;
@@ -71,17 +80,44 @@ export function headline(counts) {
   return `${systems} ${counts.listed === 1 ? 'It needs' : 'Each needs'} one answer from you.`;
 }
 
+/** Where the search looked. Jira does not always say how many work items there are. */
+const placeSearched = (total) => (Number.isInteger(total) ? `${formatCount(total)} work items` : 'your Jira site');
+
 /** The live line while a run is going: also what a screen reader hears. */
-export function progressLine({ total, toCheck, done, found }) {
-  const searched = Number.isInteger(total) ? `Searched ${formatCount(total)} work items.` : 'Searched your Jira site.';
-  return `${searched} Checking ${toCheck} that describe AI: ${done} done, ${found} found.`;
+export const progressLine = ({ total, toCheck, done, found }) => `Searched ${placeSearched(total)}. Checking ${toCheck} that could involve AI: ${done} done, ${found} found.`;
+
+/**
+ * What was searched and checked, under the headline. `candidates` could involve AI and were read; `unread` more wait in
+ * Jira by its own estimate (null when it did not say), if there is a next page (`more`).
+ */
+export function searchedLine({ total, checked, candidates, more, unread, seconds }) {
+  if (!candidates) return `Searched ${placeSearched(total)}. None that you can see describes AI without a result.`;
+  const all = more ? `about ${formatCount(candidates + (unread ?? 0))}` : `the ${formatCount(candidates)}`;
+  const which = more && unread === null ? `the first ${formatCount(checked)}`
+    : checked < candidates || more ? `${formatCount(checked)} of ${all}` : candidates === 1 ? 'the one' : all;
+  return `Searched ${placeSearched(total)}${seconds ? ` in ${plural(seconds, 'second')}` : ''} and ran the AI Act on ${which} that could involve AI.`;
 }
 
-/** What was searched, under the headline. */
-export function searchedLine({ total, checkedCount, seconds }) {
-  const where = Number.isInteger(total) ? `${formatCount(total)} work items` : 'your Jira site';
-  const time = seconds ? ` in ${plural(seconds, 'second')}` : '';
-  return `Searched ${where}${time} and ran the AI Act on ${checkedCount === 1 ? 'the one' : `the ${formatCount(checkedCount)}`} that could involve AI.`;
+/** What the tiles leave out, so the numbers on screen add up. Null when there is nothing to say. */
+export function restLine(counts) {
+  const parts = [
+    [counts.noAi, 'say that no AI is in use', 'says that no AI is in use'],
+    [counts.skipped, 'got a result in the meantime', 'got a result in the meantime'],
+    [counts.unreadable, 'could not be read, because they are gone or not visible to you', 'could not be read, because it is gone or not visible to you'],
+    [counts.failed, 'could not be checked', 'could not be checked'],
+  ].filter(([count]) => count).map(([count, many, one]) => `${count} ${count === 1 ? one : many}`);
+  return parts.length ? `Not counted above: ${parts.join('; ')}.` : null;
+}
+
+/** What a next run would do: { line, button }, or null when everything has been checked. */
+export function nextRun({ waiting, failed, more, unread }) {
+  if (!waiting && !more) return failed ? { line: null, button: `Check ${failed} again` } : null;
+  const left = waiting + (unread ?? 0);
+  const count = more && unread === null ? 'More work items' : `${more ? 'About ' : ''}${formatCount(left)} more work item${left === 1 ? '' : 's'}`;
+  const size = waiting + failed + (more ? unread ?? RUN_SIZE : 0);
+  // The estimate counts words, not systems, so a last small run gets no number it may not reach.
+  const button = more && nextRunSize(size) === size ? 'Check the rest' : `Check the next ${nextRunSize(size)}`;
+  return { line: `${count} could involve AI and ${left === 1 && !more ? 'is' : 'are'} not checked yet.`, button };
 }
 
 /** What a keyword search would have missed. Null when every finding says "AI" itself. */
@@ -109,6 +145,7 @@ export function meaningOf(item) {
   const by = (role) => item.answers?.find(({ facts }) => facts?.role === role);
   const [build, use] = [by('provider'), by('deployer')];
   if (!build || !use) return `${line?.ship ?? 'Only general duties apply'}.`;
+  if (build.label === use.label && groupOf(item) === 'general') return 'Only general duties apply, whoever builds it.';
   if (build.label !== use.label) return `If you build it, ${consequence(build)}. If someone else does, ${consequence(use)}.`;
   return groupOf(item) === 'prohibited' ? `${line.ship}, whoever builds it.`
     : `${line.short} whoever builds it: ${plural(build.dutyCount, 'duty', 'duties')} if you do, ${use.dutyCount} if someone else does.`;
@@ -161,8 +198,8 @@ export function answerButtons(item) {
 /** How many of the waiting work items the next run takes. */
 export const nextRunSize = (waiting) => (waiting <= RUN_SIZE + SHORT_REST ? waiting : RUN_SIZE);
 
-/** A finding can go to the register when its verdict is settled and it is not there yet. */
-export const canAdd = (item) => Boolean(item?.label && item.role && item.outcome !== 'question' && item.saved !== true);
+/** A finding can go to the register when no answer is open and it is not there yet. */
+export const canAdd = (item) => Boolean(item?.label && !item.answers?.length && item.outcome !== 'question' && item.saved !== true);
 
 /** "Added 5 of 6 ...", with the reason for each one that was not. */
 export function savedSummary(results) {

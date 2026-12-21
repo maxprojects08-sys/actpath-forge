@@ -58,7 +58,8 @@ export function defineXrayResolvers(resolver, { classify, buildRequest, readIssu
         } catch (error) {
           // Too many checks in a short time: the browser waits a moment and asks for this one again.
           if (error?.status === 429) return { key, outcome: 'busy' };
-          return { key, outcome: 'failed', reason: panelFailure(error).error };
+          const { error: reason, code } = panelFailure(error);
+          return { key, outcome: 'failed', reason, code };
         }
       });
       return { ok: true, results };
