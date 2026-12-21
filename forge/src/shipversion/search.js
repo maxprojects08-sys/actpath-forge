@@ -102,6 +102,7 @@ function excerpt(line, at, length) {
 /** "We buy an AI tool that ..." for whoever uses the system, "We build ..." for whoever makes it. */
 export const wordingFor = (change, role) => `${role === 'provider' ? 'We build' : 'We buy'} an AI tool that ${change.does}.${change.also ? ` ${change.also}` : ''}`;
 
+/** @type {[RegExp, string][]} */
 const VERBS = [[/\bbuilding\b/i, 'buying'], [/\bbuilds\b/i, 'buys'], [/\bbuilt\b/i, 'bought'], [/\bbuild\b/i, 'buy'],
   [/\bdeveloping\b/i, 'buying'], [/\bdevelops\b/i, 'buys'], [/\bdeveloped\b/i, 'bought'], [/\bdevelop\b/i, 'buy'],
   [/\bcreate\b/i, 'buy'], [/\bcreated\b/i, 'bought'], [/\btrain\b/i, 'buy'], [/\btrained\b/i, 'bought']];
