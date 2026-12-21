@@ -5,6 +5,9 @@ let ticket = { key: 'DEMO-1', summary: '', description: '' };
 export const openTicket = (next) => { ticket = next; };
 export const openTicketKey = () => ticket.key;
 
+/** Whether the app's request is about the ticket on screen, and not a "what if" of one of the panel's features. */
+export const asksAboutOpenTicket = ({ description, as_of: asOf }) => !asOf && description === `${ticket.summary}\n\n${ticket.description}`.trim();
+
 const paragraph = (text) => ({ type: 'paragraph', content: text ? [{ type: 'text', text }] : [] });
 
 /** Jira's answer for GET /rest/api/3/issue/<key>, or null for any other key. */

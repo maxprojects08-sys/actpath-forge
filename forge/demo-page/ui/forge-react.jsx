@@ -37,6 +37,7 @@ import { Bleed as AkBleed } from '@atlaskit/primitives/compiled/bleed';
 import { Inline as AkInline } from '@atlaskit/primitives/compiled/inline';
 import { Stack as AkStack } from '@atlaskit/primitives/stack';
 import { Text as AkText } from '@atlaskit/primitives/compiled/text';
+import { DATA_NOTICE } from '../../src/frontend/components/model.js';
 import icons from 'demo:icons';
 
 /* ---- xcss ------------------------------------------------------------------------------------------------------- */
@@ -93,9 +94,11 @@ export const Inline = ({ children, alignBlock, alignInline, grow, space, rowSpac
 export const Bleed = ({ children, ...props }) => <AkBleed {...props}>{children}</AkBleed>;
 
 /* ---- text ------------------------------------------------------------------------------------------------------- */
+/** The one sentence of the panel that is about Atlassian's site, said for this page. */
+const PAGE_NOTICE = 'What leaves this page: the text being checked and your answers, sent to the ActPath API in the EU (Frankfurt). They are not stored there, and the API calls no AI model.';
 export const Text = ({ children, as, align, color, maxLines, size, weight, testId }) => (as === 'strike'
   ? <s>{children}</s>
-  : <AkText {...{ as, align, color, maxLines, size, weight, testId }}>{children}</AkText>);
+  : <AkText {...{ as, align, color, maxLines, size, weight, testId }}>{children === DATA_NOTICE ? PAGE_NOTICE : children}</AkText>);
 export const Heading = ({ children, as, size = 'medium', color, id, testId }) => <AkHeading {...{ as, size, color, id, testId }}>{children}</AkHeading>;
 export const Strong = ({ children }) => <strong className="uikit-strong">{children}</strong>;
 export const Em = ({ children }) => <em>{children}</em>;

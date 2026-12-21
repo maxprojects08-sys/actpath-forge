@@ -1,0 +1,62 @@
+import React, { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { useClassification } from '../src/frontend/components/useClassification.js';
+import { IssueClassification } from '../src/frontend/components/VerdictTrace.jsx';
+import { DateWhatIf } from '../src/frontend/components/DateWhatIf.jsx';
+import { IssueFeatures } from '../src/frontend/features/IssueFeatures.jsx';
+import { invoke as runResolver } from './stand-ins/forge-bridge.js';
+import { answerStatus } from './service.js';
+import { openTicket } from './ticket-store.js';
+
+/** The app's Jira panel in a frame like the one Jira draws around it. A new `key` starts a new check. */
+export function Panel({ ticketKey, text, blank, onAnswer }) {
+  return (
+    <div className="panel">
+      <header>
+        <img src="/forge/static/icons/actpath.svg" alt="" width="20" height="20" />
+        <h2>EU AI Act check</h2>
+        {blank ? null : <Status />}
+      </header>
+      <div className="panel-body">
+        {blank
+          ? <p className="waiting">Write what the AI should do, who uses it and who it is about. The answer appears here.</p>
+          : <Answer ticketKey={ticketKey} text={text} onAnswer={onAnswer} />}
+      </div>
+    </div>
+  );
+}
+
+function Answer({ ticketKey, text, onAnswer }) {
+  // The panel reads its work item by key, so the ticket on screen is opened just before.
+  const invoke = useCallback((key, payload) => { openTicket({ key: ticketKey, ...text }); return runResolver(key, payload); }, [ticketKey, text]);
+  const state = useClassification('classifyIssue', { invoke, warmUp: false });
+  const { view, response, answers } = state;
+  useEffect(() => { if (view.kind !== 'loading' && view.kind !== 'idle') onAnswer(view); }, [view.kind, response]);
+  const graphSnapshot = response?.graph?.snapshot;
+  return (
+    <>
+      <IssueClassification state={state} extraActions={null} features={({ result, evidence }) => (
+        <IssueFeatures state={state} result={result} evidence={evidence} saved={null} answers={answers} graphSnapshot={graphSnapshot} />
+      )} />
+      {view.kind === 'result' ? <DateWhatIf answers={answers} graphSnapshot={graphSnapshot} invoke={invoke} /> : null}
+      <p className="hidden" role="status">{spoken(view)}</p>
+    </>
+  );
+}
+
+/** What a screen reader says when the answer changes; the panel itself is too long to read out. */
+function spoken(view) {
+  if (view.kind === 'question') return `One question first: ${view.result.question.question}`;
+  if (view.kind !== 'result') return '';
+  const { plain_label: label, triggers } = view.result.verdict;
+  return [label, triggers?.[0]?.provision].filter(Boolean).join('. ');
+}
+
+function Status() {
+  const { kind, ms, on } = useSyncExternalStore(answerStatus.subscribe, answerStatus.current);
+  const text = {
+    live: () => `Answered live in ${Math.max(ms / 1000, 0.1).toFixed(1)} s`,
+    confirmed: () => 'Checked live just now',
+    saved: () => `Saved answer from ${new Date(on).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}: the service did not reply`,
+  }[kind];
+  return <p className="status" data-kind={kind}>{text?.() ?? ''}</p>;
+}
