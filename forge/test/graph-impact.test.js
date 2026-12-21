@@ -242,6 +242,10 @@ test('the quote is the sentence with most of the matched words, marked where the
   const read = (parts) => parts?.map(({ text, match }) => (match ? `[${text}]` : text)).join('');
   assert.equal(read(quoteOf('It starts soon. We build an AI that ranks CVs. We build more.', ['we build', 'cvs'])), '[We build] an AI that ranks [CVs].');
   assert.equal(read(quoteOf('It starts soon. We build an AI that ranks CVs.', ['we build', 'cvs'], ['we build'])), '[We build] an AI that ranks CVs.', 'only the words the screen explains are marked');
+  assert.equal(read(quoteOf('It is in-house work. We build it. An AI ranks CVs for recruiters. It starts in May.', ['we build', 'cvs', 'recruiters'], ['we build'])),
+    '[We build] it. An AI ranks CVs for recruiters.', 'a sentence next to it comes along for a word the screen explains');
+  assert.equal(read(quoteOf(`We build it. ${'We plan with care. '.repeat(12)}An AI ranks CVs for recruiters.`, ['we build', 'cvs', 'recruiters'], ['we build'])),
+    'An AI ranks CVs for recruiters.', 'but not when the quote gets long');
   assert.equal(quoteOf('Nothing here.', ['hiring']), null);
   const long = quoteOf(`${'We plan the work for next year and '.repeat(8)}rank job applicants ${'with care and '.repeat(12)}`, ['job applicants'], undefined, 120);
   assert.equal(long.filter(({ match }) => match).length, 1);

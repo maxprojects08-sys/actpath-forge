@@ -56,29 +56,40 @@ export function newWords(item, base, results) {
 }
 
 /**
- * The sentence of a linked item that holds most of the matched words, cut to `max` characters, as parts so the screen
- * can mark words in it: [{ text, match }]. Only the words in `marked` are, the ones the screen explains. Null when none
- * of the phrases is in the text.
+ * What to quote from a linked item: the sentence with most of the matched words (`phrases`). The ones around it come
+ * along when they hold another word to mark and the quote stays within `max` characters. In parts, so the screen can
+ * mark the words it explains (`marked`): [{ text, match }]. Null when none of the phrases is in the text.
  * @param {string} text @param {string[]} phrases @param {string[]} [marked]
  */
 export function quoteOf(text, phrases, marked = phrases, max = 180) {
-  const places = (sentence, words) => words.flatMap((phrase) => [...sentence.matchAll(wholeWords(phrase))].map((m) => [m.index, m.index + m[0].length]))
-    .sort((a, b) => a[0] - b[0] || b[1] - a[1])
-    .filter(([start], index, all) => !all.slice(0, index).some(([, end]) => start < end));
-  const best = text.split(/(?<=[.!?])\s+|\s+—\s+/).map((sentence) => sentence.trim())
-    .map((sentence) => ({ sentence, count: places(sentence, phrases).length }))
-    .reduce((top, next) => (next.count > top.count ? next : top), { sentence: '', count: 0 });
-  if (!best.count) return null;
-  const sentence = shorten(best.sentence, (places(best.sentence, marked)[0] ?? places(best.sentence, phrases)[0]), max);
+  const cuts = [...text.matchAll(/(?<=[.!?])\s+|\s+—\s+/g)];
+  const starts = [0, ...cuts.map((cut) => cut.index + cut[0].length)];
+  const ends = [...cuts.map((cut) => cut.index), text.length];
+  const counts = starts.map((start, index) => places(text.slice(start, ends[index]), phrases).length);
+  const best = counts.indexOf(Math.max(...counts));
+  if (!counts[best]) return null;
+  const wanted = marked.filter((phrase) => places(text, [phrase]).length);
+  const whole = starts.slice(0, best + 1).flatMap((start) => ends.slice(best).map((end) => text.slice(start, end)))
+    .filter((run) => run.length <= max && wanted.every((phrase) => places(run, [phrase]).length))
+    .sort((one, other) => one.length - other.length)[0];
+  const sentence = text.slice(starts[best], ends[best]);
+  const quote = whole ?? shorten(sentence, places(sentence, marked)[0] ?? places(sentence, phrases)[0], max);
   const parts = [];
   let at = 0;
-  for (const [start, end] of places(sentence, marked)) {
-    if (start > at) parts.push({ text: sentence.slice(at, start), match: false });
-    parts.push({ text: sentence.slice(start, end), match: true });
+  for (const [start, end] of places(quote, marked)) {
+    if (start > at) parts.push({ text: quote.slice(at, start), match: false });
+    parts.push({ text: quote.slice(start, end), match: true });
     at = end;
   }
-  if (at < sentence.length) parts.push({ text: sentence.slice(at), match: false });
+  if (at < quote.length) parts.push({ text: quote.slice(at), match: false });
   return parts;
+}
+
+/** Where these phrases are in a text, in order and without overlaps: [[start, end]]. */
+function places(text, phrases) {
+  return phrases.flatMap((phrase) => [...text.matchAll(wholeWords(phrase))].map((found) => [found.index, found.index + found[0].length]))
+    .sort((a, b) => a[0] - b[0] || b[1] - a[1])
+    .filter(([start], index, all) => !all.slice(0, index).some(([, end]) => start < end));
 }
 
 /** Cut a long sentence at word boundaries, keeping the first matched words in view. */
