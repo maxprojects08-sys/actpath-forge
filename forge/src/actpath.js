@@ -273,6 +273,16 @@ export async function classify(input, { now = Date.now(), fresh = false } = {}) 
   return withDisplayEvidence(result, request);
 }
 
+/**
+ * Run a saved check again when nobody can answer a question. A result saved before the financial-sector rules were
+ * turned on has no answer to their question; it only adds notes, so "not sure" keeps the verdict and every duty.
+ */
+export async function classifySaved(request, run = classify) {
+  const result = await run(request);
+  return result?.question?.id === 'financial_sector'
+    ? run({ ...request, answers: { ...request.answers, financial_sector: 'unsure' } }) : result;
+}
+
 function withDisplayEvidence(result, request) {
   if (!result) return result;
   const penalty = penaltyFor(result.verdict);

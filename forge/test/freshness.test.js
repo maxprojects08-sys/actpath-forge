@@ -1,6 +1,7 @@
 // Auto re-check on edit: fingerprints on save, the stale mark written by the edit triggers, and the panel notice.
 import { test, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 const calls = [];
 let jiraRoutes = {};
@@ -115,6 +116,23 @@ test('a failed re-check still marks the result stale', async () => {
   assert.equal(next.stale, true);
   assert.equal(next.recheck.status, 'error');
   assert.equal(next.recheck.changed, null);
+});
+
+test('a result saved before the financial-sector rules were turned on still gets its re-check', async () => {
+  // Nobody is there to answer in a trigger. The question only adds notes, so "not sure" keeps verdict and duties.
+  const { question } = JSON.parse(readFileSync(new URL('./fixtures/needs-input-financial.json', import.meta.url), 'utf8'));
+  const asked = [];
+  const backend = (request) => {
+    asked.push(request.answers);
+    return request.answers?.financial_sector ? classified('HIGH-RISK') : { status: 'needs_input', question };
+  };
+  const saved = { riskLabel: 'HIGH-RISK', textHash: textHash(OLD), request: { role: 'deployer', answers: { human_final_decision: true } } };
+  const next = await nextSavedValue(saved, 'Our bank uses a vendor AI to score loan applicants.', { classifyFn: async (request) => backend(request) });
+  assert.deepEqual([next.recheck.status, next.recheck.riskLabel, next.recheck.changed], ['classified', 'HIGH-RISK', false]);
+  assert.deepEqual(asked, [{ human_final_decision: true }, { human_final_decision: true, financial_sector: 'unsure' }]);
+  // Every other open question can change the verdict, so it still needs a person.
+  const open = await nextSavedValue(saved, 'Our bank uses AI.', { classifyFn: async () => ({ status: 'needs_input', question: { id: 'role' } }) });
+  assert.deepEqual([open.recheck.status, open.recheck.riskLabel], ['needs_input', null]);
 });
 
 test('Jira trigger: a description edit writes the stale mark as the app', async () => {

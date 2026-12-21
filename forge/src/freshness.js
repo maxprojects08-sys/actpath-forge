@@ -2,7 +2,7 @@
 // is marked stale (it was for an earlier text) and the new text is checked again with the facts already confirmed.
 // The saved verdict, its label and any review stay as they were until a person saves again: the app never
 // changes a recorded decision on its own, it only says that the decision may be out of date.
-import { buildRequest, classify } from './actpath.js';
+import { buildRequest, classify, classifySaved } from './actpath.js';
 import { fingerprint, isStale, textHash } from './integrity.js';
 import { asAppJira, readIssue, readReviewRecord, readSavedResult, writeSavedResult } from './jira.js';
 import { reviewIndex } from './review.js';
@@ -31,7 +31,7 @@ export async function recheck(text, saved, hash, { classifyFn = classify, today 
   try {
     const facts = saved?.request ?? {};
     const request = buildRequest({ description: text, role: facts.role, annexIiiPoints: facts.annex_iii_points, answers: facts.answers });
-    const result = await classifyFn(request);
+    const result = await classifySaved(request, classifyFn);
     if (result?.status !== 'classified') return { textHash: hash, at, status: result?.status ?? 'unknown', riskLabel: null, plainLabel: null, changed: null };
     const riskLabel = result.verdict?.label ?? null;
     return { textHash: hash, at, status: 'classified', riskLabel, plainLabel: result.verdict?.plain_label ?? null, changed: riskLabel !== saved?.riskLabel };
