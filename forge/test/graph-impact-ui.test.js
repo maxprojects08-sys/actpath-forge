@@ -40,8 +40,16 @@ test('it starts after the verdict is on screen, with the same answers and the te
   assert.match(seen, /This work item aloneNot enough to decideIt has to ask: Did you build or provide the AI/);
   assert.match(seen, /With its linked workHigh-riskCan ship once 20 duties are metAnnex III 4\(a\)/);
   assert.match(seen, /Changed the verdict“We build an AI that ranks job applicants for our HR team/);
-  assert.equal(seen.match(/No effect on the verdict/g).length, 3);
-  assert.match(seen, /How we know: the same rules ran 11 times/);
+  assert.match(seen, /No effect on the verdictComment “The first training run finished last night…”Goal Launch the ranking serviceConfluence page Ranking service runbook/);
+  assert.match(seen, /How we know: the same rules ran 5 times, with and without these linked items\.$/);
+});
+
+test('the sample a judge opens first: one epic, one sentence, one line on how it was found', async (t) => {
+  const { panel } = await show(t, replies.sample);
+  const seen = text(panel.root);
+  assert.match(seen, /this work item alone comes out as Minimal risk, with 1 duty instead of 20\./);
+  assert.doesNotMatch(seen, /No effect|Not checked|Not decisive/);
+  assert.match(seen, /How we know: the same rules ran 3 times, with and without this linked item\.$/);
 });
 
 test('every linked item opens where it lives, and the law opens on EUR-Lex', async (t) => {
@@ -79,21 +87,38 @@ test('the same outcome stays one line, without cards or a picture', async (t) =>
   assert.equal(text(panel.root), 'What the Teamwork Graph changedThe verdict is High-risk with or without its 2 linked items. This work item says enough on its own.');
 });
 
-test('many linked items: the one that matters first, and quiet ones folded into one line', async (t) => {
+test('many linked items: the one that matters first, then one label over the quiet ones, the last ones folded', async (t) => {
   const { panel } = await show(t, replies.many);
   const seen = text(panel.root.findByProps({ testId: 'actpath-graph-picture' }));
   assert.match(seen, /^This work item, PLAT-33511Epic PLAT-33510 Hiring assistant/);
   // Nine linked items: the epic, three quiet ones by name and five in one node.
-  assert.match(seen, /5 more linked items/);
-  assert.equal(seen.match(/No effect on the verdict/g).length, 4);
+  assert.match(seen, /No effect on the verdictStory PLAT-33498 .*Task PLAT-33502 .*Bug PLAT-33520 .*5 more linked items$/);
+  assert.equal(seen.match(/No effect on the verdict/g).length, 1);
 });
 
-test('an item the check did not reach says so, and offers no verdict without it', async (t) => {
-  const [first, second, ...others] = replies.epic.items;
-  const { effect, ...unreached } = second;
-  const { panel } = await show(t, replies.epic, async () => ({ ...replies.epic, items: [{ ...first, without: null }, unreached, ...others] }));
-  assert.match(text(panel.root), /Not checked/);
+test('items that say the same thing twice are not called without effect, and show what they say', async (t) => {
+  const { panel } = await show(t, replies.shared);
+  const seen = text(panel.root.findByProps({ testId: 'actpath-graph-picture' }));
+  assert.match(seen, /Not decisive on their ownComment “We build the model in our own team\.”“we build” → you build the AIComment “Can we move the demo to Thursday\?”Goal Launch the ranking service“we build” → you build the AI$/);
+  assert.doesNotMatch(seen, /No effect/);
+});
+
+test('items the check did not reach say so, and offer no verdict without them', async (t) => {
+  const [epic] = replies.epic.items;
+  const { panel } = await show(t, replies.epic, async () => ({ ...replies.epic, items: [{ ...epic, without: null }], rest: { items: replies.epic.rest.items } }));
+  assert.match(text(panel.root), /Not checkedComment “The first/);
+  assert.doesNotMatch(text(panel.root), /No effect/);
   assert.equal(panel.root.findAllByType('Button').length, 0);
+});
+
+test('a group that was tested as one is drawn as one, with the names of its items', async (t) => {
+  const effect = { level: 'verdict', needed: true, enough: false };
+  const [epic] = replies.epic.items;
+  const { panel } = await show(t, replies.epic, async () => ({ ...replies.epic, story: 'together', items: [{ ...epic, effect }], rest: { ...replies.epic.rest, effect } }));
+  const seen = text(panel.root);
+  assert.match(seen, /It takes its epic PLAT-33510 and 3 other linked items together to reach this verdict\./);
+  assert.match(seen, /3 other linked itemsChanged the verdictTested together, not one by one\.Comment “The first training run finished last night…”Goal Launch/);
+  assert.equal(panel.root.findAllByType('Button').length, 1, 'only an item that was tested by itself can be left out');
 });
 
 test('a failure is one quiet line with a retry that works', async (t) => {

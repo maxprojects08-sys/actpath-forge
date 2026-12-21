@@ -57,21 +57,22 @@ export function newWords(item, base, results) {
 
 /**
  * The sentence of a linked item that holds most of the matched words, cut to `max` characters, as parts so the screen
- * can mark the words: [{ text, match }]. Null when none of the words is in it.
- * @param {string} text @param {string[]} phrases
+ * can mark words in it: [{ text, match }]. Only the words in `marked` are, the ones the screen explains. Null when none
+ * of the phrases is in the text.
+ * @param {string} text @param {string[]} phrases @param {string[]} [marked]
  */
-export function quoteOf(text, phrases, max = 180) {
-  const marks = (sentence) => phrases.flatMap((phrase) => [...sentence.matchAll(wholeWords(phrase))].map((m) => [m.index, m.index + m[0].length]))
+export function quoteOf(text, phrases, marked = phrases, max = 180) {
+  const places = (sentence, words) => words.flatMap((phrase) => [...sentence.matchAll(wholeWords(phrase))].map((m) => [m.index, m.index + m[0].length]))
     .sort((a, b) => a[0] - b[0] || b[1] - a[1])
     .filter(([start], index, all) => !all.slice(0, index).some(([, end]) => start < end));
   const best = text.split(/(?<=[.!?])\s+|\s+—\s+/).map((sentence) => sentence.trim())
-    .map((sentence) => ({ sentence, count: marks(sentence).length }))
+    .map((sentence) => ({ sentence, count: places(sentence, phrases).length }))
     .reduce((top, next) => (next.count > top.count ? next : top), { sentence: '', count: 0 });
   if (!best.count) return null;
-  const sentence = shorten(best.sentence, marks(best.sentence)[0], max);
+  const sentence = shorten(best.sentence, (places(best.sentence, marked)[0] ?? places(best.sentence, phrases)[0]), max);
   const parts = [];
   let at = 0;
-  for (const [start, end] of marks(sentence)) {
+  for (const [start, end] of places(sentence, marked)) {
     if (start > at) parts.push({ text: sentence.slice(at, start), match: false });
     parts.push({ text: sentence.slice(start, end), match: true });
     at = end;

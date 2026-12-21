@@ -36,7 +36,7 @@ export function defineGraphImpactResolvers(resolver, { classify, buildRequest, u
       const keys = linked.items.filter(({ source }) => source === 'relatedWorkItems').map(({ ref }) => ref);
       const timeLimitMs = Math.max(0, Math.min(TIME_LIMIT_MS, started + TOTAL_MS - Date.now()));
       const [causes, types] = await Promise.all([findCauses({ ...linked, ...sides, check, timeLimitMs }), workItemTypes(keys)]);
-      const about = { issue, types, all: sides.all, question: sides.alone.question?.id ?? null };
+      const about = { issue, types, all: sides.all, question: sides.alone.question?.id ?? null, complete: causes.complete };
       const role = sides.all.system?.role;
       return {
         ...reply,
@@ -47,8 +47,10 @@ export function defineGraphImpactResolvers(resolver, { classify, buildRequest, u
           option: sides.alone.question.options?.find(({ facts }) => facts?.role === role && Object.keys(facts).length === 1)?.label ?? null,
         } : null,
         story: causes.story,
+        complete: causes.complete,
         items: causes.items.map((item) => nodeOf(item, about)),
-        rest: causes.rest,
+        // The items tested as one group share one effect.
+        rest: causes.rest && { effect: causes.rest.effect, items: causes.rest.items.map((item) => nodeOf(item, about)) },
         checks: causes.checks,
       };
     } catch (error) { return panelFailure(error); }

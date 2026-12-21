@@ -51,25 +51,28 @@ const TITLED = { goals: 'goal', pullRequests: 'pullRequest', linkedConfluencePag
 
 /**
  * One linked item for the screen. `words` keeps what a reader needs to follow the verdict: the provisions the rules
- * found through this item, and who builds the AI when that was the open question.
- * @param {any} item from findCauses @param {{ issue: any, types: any, all: any, question?: string | null }} about
+ * found through this item, and who builds the AI when that was the open question. An item without an effect has them
+ * only when the causes are not the whole story (`complete`, see check.js).
+ * @param {any} item from findCauses
+ * @param {{ issue: any, types: any, all: any, question?: string | null, complete?: boolean }} about
  */
-export function nodeOf(item, { issue, types, all, question = null }) {
+export function nodeOf(item, { issue, types, all, question = null, complete = true }) {
   const { source, ref, effect = undefined } = item;
-  const words = item.words ?? [];
+  const found = item.words ?? [];
   const [title, ...body] = source === 'comments' ? [null, item.text] : item.text.split(' — ');
   const text = body.join(' — ');
-  const phrases = words.map(({ phrase }) => phrase);
+  const words = effect || !complete ? [
+    ...found.filter(({ provision }) => isBasis(all, provision)),
+    ...found.filter(({ fact }) => question === 'role' && /^You (build|use) /.test(fact ?? '')),
+  ] : [];
+  const phrasesOf = (list) => list.map(({ phrase }) => phrase);
   const node = {
     id: item.id, title, effect, ...(effect ? { without: forScreen(item.without) } : {}),
-    words: effect ? [
-      ...words.filter(({ provision }) => isBasis(all, provision)),
-      ...words.filter(({ fact }) => question === 'role' && /^You (build|use) /.test(fact ?? '')),
-    ] : [],
+    words,
     // The title is on screen already, so the quote comes from the description. Without a matched phrase in it (the rules
-    // can also match by meaning), its first words are quoted with nothing marked.
-    quote: effect && text ? quoteOf(text, phrases) ?? [{ text: firstWords(text, 140), match: false }] : null,
-    marks: effect && title ? quoteOf(title, phrases, 200) : null,
+    // can also match by meaning), its first words are quoted. Marked are the words that `words` explains.
+    quote: effect && text ? quoteOf(text, phrasesOf(found), phrasesOf(words)) ?? [{ text: firstWords(text, 140), match: false }] : null,
+    marks: effect && title ? quoteOf(title, phrasesOf(words), undefined, 200) : null,
   };
   if (source === 'comments') {
     const comment = /(\d+)$/.exec(ref)?.[1];

@@ -55,6 +55,7 @@
    "option": "We build it, or have it built, under our name"
   },
   "story": "one",
+  "complete": true,
   "items": [
    {
     "id": "relatedWorkItems-0",
@@ -94,23 +95,7 @@
       "match": true
      },
      {
-      "text": " an AI that ranks job applicants for ",
-      "match": false
-     },
-     {
-      "text": "our HR team",
-      "match": true
-     },
-     {
-      "text": ", so recruiters see the strongest ",
-      "match": false
-     },
-     {
-      "text": "CVs",
-      "match": true
-     },
-     {
-      "text": " first.",
+      "text": " an AI that ranks job applicants for our HR team, so recruiters see the strongest CVs first.",
       "match": false
      }
     ],
@@ -190,6 +175,7 @@
    "option": "We build it, or have it built, under our name"
   },
   "story": "one",
+  "complete": true,
   "items": [
    {
     "id": "relatedWorkItems-0",
@@ -229,23 +215,7 @@
       "match": true
      },
      {
-      "text": " an AI that ranks job applicants for ",
-      "match": false
-     },
-     {
-      "text": "our HR team",
-      "match": true
-     },
-     {
-      "text": ", so recruiters see the strongest ",
-      "match": false
-     },
-     {
-      "text": "CVs",
-      "match": true
-     },
-     {
-      "text": " first.",
+      "text": " an AI that ranks job applicants for our HR team, so recruiters see the strongest CVs first.",
       "match": false
      }
     ],
@@ -264,40 +234,41 @@
     "type": "Epic",
     "relation": "parent",
     "url": "/browse/PLAT-33510"
-   },
-   {
-    "id": "comments-0",
-    "title": "The first training run finished last night…",
-    "effect": null,
-    "words": [],
-    "quote": null,
-    "marks": null,
-    "kind": "comment",
-    "url": "/browse/PLAT-33511?focusedCommentId=10231"
-   },
-   {
-    "id": "goals-0",
-    "title": "Launch the ranking service",
-    "effect": null,
-    "words": [],
-    "quote": null,
-    "marks": null,
-    "kind": "goal",
-    "url": "https://home.atlassian.com/goal/PLAT-4"
-   },
-   {
-    "id": "linkedConfluencePages-0",
-    "title": "Ranking service runbook",
-    "effect": null,
-    "words": [],
-    "quote": null,
-    "marks": null,
-    "kind": "page",
-    "url": "https://example.atlassian.net/wiki/spaces/PLAT/pages/3899393"
    }
   ],
-  "rest": null,
-  "checks": 11
+  "rest": {
+   "effect": null,
+   "items": [
+    {
+     "id": "comments-0",
+     "title": "The first training run finished last night…",
+     "words": [],
+     "quote": null,
+     "marks": null,
+     "kind": "comment",
+     "url": "/browse/PLAT-33511?focusedCommentId=10231"
+    },
+    {
+     "id": "goals-0",
+     "title": "Launch the ranking service",
+     "words": [],
+     "quote": null,
+     "marks": null,
+     "kind": "goal",
+     "url": "https://home.atlassian.com/goal/PLAT-4"
+    },
+    {
+     "id": "linkedConfluencePages-0",
+     "title": "Ranking service runbook",
+     "words": [],
+     "quote": null,
+     "marks": null,
+     "kind": "page",
+     "url": "https://example.atlassian.net/wiki/spaces/PLAT/pages/3899393"
+    }
+   ]
+  },
+  "checks": 5
  },
  "comment": {
   "ok": true,
@@ -343,20 +314,8 @@
   "change": "verdict",
   "answered": null,
   "story": "one",
+  "complete": true,
   "items": [
-   {
-    "id": "relatedWorkItems-0",
-    "title": "Contact centre renewal",
-    "effect": null,
-    "words": [],
-    "quote": null,
-    "marks": null,
-    "kind": "workItem",
-    "key": "SUP-40",
-    "type": "Epic",
-    "relation": "parent",
-    "url": "/browse/SUP-40"
-   },
    {
     "id": "comments-0",
     "title": "The vendor confirmed it also detects the…",
@@ -387,43 +346,50 @@
     ],
     "quote": [
      {
-      "text": "The vendor confirmed it also ",
+      "text": "The vendor confirmed it also detects the ",
       "match": false
      },
      {
-      "text": "detects the emotions",
+      "text": "emotions",
       "match": true
      },
      {
-      "text": " of ",
-      "match": false
-     },
-     {
-      "text": "our agents",
-      "match": true
-     },
-     {
-      "text": " from their voice, to show who is stressed.",
+      "text": " of our agents from their voice, to show who is stressed.",
       "match": false
      }
     ],
     "marks": null,
     "kind": "comment",
     "url": "/browse/SUP-41?focusedCommentId=10231"
-   },
-   {
-    "id": "comments-1",
-    "title": "Procurement needs the quote by Friday.",
-    "effect": null,
-    "words": [],
-    "quote": null,
-    "marks": null,
-    "kind": "comment",
-    "url": "/browse/SUP-41?focusedCommentId=10240"
    }
   ],
-  "rest": null,
-  "checks": 8
+  "rest": {
+   "effect": null,
+   "items": [
+    {
+     "id": "relatedWorkItems-0",
+     "title": "Contact centre renewal",
+     "words": [],
+     "quote": null,
+     "marks": null,
+     "kind": "workItem",
+     "key": "SUP-40",
+     "type": "Epic",
+     "relation": "parent",
+     "url": "/browse/SUP-40"
+    },
+    {
+     "id": "comments-1",
+     "title": "Procurement needs the quote by Friday.",
+     "words": [],
+     "quote": null,
+     "marks": null,
+     "kind": "comment",
+     "url": "/browse/SUP-41?focusedCommentId=10240"
+    }
+   ]
+  },
+  "checks": 4
  },
  "together": {
   "ok": true,
@@ -481,6 +447,7 @@
    "option": "We use an AI built by someone else"
   },
   "story": "together",
+  "complete": true,
   "items": [
    {
     "id": "relatedWorkItems-0",
@@ -512,15 +479,7 @@
     ],
     "quote": [
      {
-      "text": "An AI ranks job applicants so recruiters see the strongest ",
-      "match": false
-     },
-     {
-      "text": "CVs",
-      "match": true
-     },
-     {
-      "text": " first.",
+      "text": "An AI ranks job applicants so recruiters see the strongest CVs first.",
       "match": false
      }
     ],
@@ -641,6 +600,7 @@
   "change": "verdict",
   "answered": null,
   "story": "any",
+  "complete": true,
   "items": [
    {
     "id": "relatedWorkItems-0",
@@ -678,15 +638,7 @@
     ],
     "quote": [
      {
-      "text": "An AI ranks job applicants so recruiters see the strongest ",
-      "match": false
-     },
-     {
-      "text": "CVs",
-      "match": true
-     },
-     {
-      "text": " first.",
+      "text": "An AI ranks job applicants so recruiters see the strongest CVs first.",
       "match": false
      }
     ],
@@ -752,11 +704,7 @@
     ],
     "quote": [
      {
-      "text": "Recruiters",
-      "match": true
-     },
-     {
-      "text": " see the best ",
+      "text": "Recruiters see the best ",
       "match": false
      },
      {
@@ -825,6 +773,158 @@
   "items": [],
   "checks": 2
  },
+ "shared": {
+  "ok": true,
+  "issueKey": "PLAT-33511",
+  "linked": 4,
+  "alone": {
+   "status": "needs_input",
+   "verdict": null,
+   "duty_count": 0,
+   "system": {
+    "role": null,
+    "annex_iii_points": []
+   },
+   "basis": [],
+   "question": {
+    "id": "role",
+    "question": "Did you build or provide the AI, or do you use an AI built by someone else?"
+   }
+  },
+  "all": {
+   "status": "classified",
+   "verdict": {
+    "label": "HIGH-RISK",
+    "plain_label": "Potential high-risk AI system — Article 6(2) and Annex III"
+   },
+   "duty_count": 20,
+   "system": {
+    "role": "provider",
+    "annex_iii_points": [
+     {
+      "point_code": "4(a)"
+     }
+    ]
+   },
+   "basis": [
+    "Annex III point 4(a)"
+   ],
+   "question": null
+  },
+  "change": "verdict",
+  "answered": {
+   "status": "classified",
+   "verdict": {
+    "label": "MINIMAL",
+    "plain_label": "Minimum-risk screening baseline — no higher-risk trigger selected"
+   },
+   "duty_count": 1,
+   "system": {
+    "role": "provider",
+    "annex_iii_points": []
+   },
+   "basis": [],
+   "question": null,
+   "same": false,
+   "option": "We build it, or have it built, under our name"
+  },
+  "story": "one",
+  "complete": false,
+  "items": [
+   {
+    "id": "relatedWorkItems-0",
+    "title": "Hiring assistant",
+    "effect": {
+     "level": "verdict",
+     "needed": true,
+     "enough": false
+    },
+    "without": {
+     "status": "classified",
+     "verdict": {
+      "label": "MINIMAL",
+      "plain_label": "Minimum-risk screening baseline — no higher-risk trigger selected"
+     },
+     "duty_count": 1,
+     "system": {
+      "role": "provider",
+      "annex_iii_points": []
+     },
+     "basis": [],
+     "question": null
+    },
+    "words": [
+     {
+      "phrase": "hiring",
+      "provision": "Annex III point 4(a)"
+     }
+    ],
+    "quote": [
+     {
+      "text": "An AI ranks job applicants so recruiters see the strongest CVs first.",
+      "match": false
+     }
+    ],
+    "marks": [
+     {
+      "text": "Hiring",
+      "match": true
+     },
+     {
+      "text": " assistant",
+      "match": false
+     }
+    ],
+    "kind": "workItem",
+    "key": "PLAT-33510",
+    "type": "Epic",
+    "relation": "parent",
+    "url": "/browse/PLAT-33510"
+   },
+   {
+    "id": "comments-0",
+    "title": "We build the model in our own team.",
+    "effect": null,
+    "words": [
+     {
+      "phrase": "we build",
+      "fact": "You build the AI, or have it built, under your name"
+     }
+    ],
+    "quote": null,
+    "marks": null,
+    "kind": "comment",
+    "url": "/browse/PLAT-33511?focusedCommentId=10231"
+   },
+   {
+    "id": "comments-1",
+    "title": "Can we move the demo to Thursday?",
+    "effect": null,
+    "words": [],
+    "quote": null,
+    "marks": null,
+    "kind": "comment",
+    "url": "/browse/PLAT-33511?focusedCommentId=10232"
+   },
+   {
+    "id": "goals-0",
+    "title": "Launch the ranking service",
+    "effect": null,
+    "words": [
+     {
+      "phrase": "we build",
+      "fact": "You build the AI, or have it built, under your name"
+     }
+    ],
+    "quote": null,
+    "marks": null,
+    "kind": "goal",
+    "url": "https://home.atlassian.com/goal/PLAT-4"
+   }
+  ],
+  "rest": null,
+  "checks": 11
+ },
  "many": {
   "ok": true,
   "issueKey": "PLAT-33511",
@@ -881,33 +981,8 @@
    "option": "We build it, or have it built, under our name"
   },
   "story": "one",
+  "complete": true,
   "items": [
-   {
-    "id": "relatedWorkItems-0",
-    "title": "Set up the feature store",
-    "effect": null,
-    "words": [],
-    "quote": null,
-    "marks": null,
-    "kind": "workItem",
-    "key": "PLAT-33498",
-    "type": "Story",
-    "relation": "linked",
-    "url": "/browse/PLAT-33498"
-   },
-   {
-    "id": "relatedWorkItems-1",
-    "title": "Rotate the service credentials",
-    "effect": null,
-    "words": [],
-    "quote": null,
-    "marks": null,
-    "kind": "workItem",
-    "key": "PLAT-33502",
-    "type": "Task",
-    "relation": "linked",
-    "url": "/browse/PLAT-33502"
-   },
    {
     "id": "relatedWorkItems-2",
     "title": "Hiring assistant",
@@ -946,23 +1021,7 @@
       "match": true
      },
      {
-      "text": " an AI that ranks job applicants for ",
-      "match": false
-     },
-     {
-      "text": "our HR team",
-      "match": true
-     },
-     {
-      "text": ", so recruiters see the strongest ",
-      "match": false
-     },
-     {
-      "text": "CVs",
-      "match": true
-     },
-     {
-      "text": " first.",
+      "text": " an AI that ranks job applicants for our HR team, so recruiters see the strongest CVs first.",
       "match": false
      }
     ],
@@ -981,35 +1040,94 @@
     "type": "Epic",
     "relation": "parent",
     "url": "/browse/PLAT-33510"
-   },
-   {
-    "id": "relatedWorkItems-3",
-    "title": "Ranking service times out under load",
-    "effect": null,
-    "words": [],
-    "quote": null,
-    "marks": null,
-    "kind": "workItem",
-    "key": "PLAT-33520",
-    "type": "Bug",
-    "relation": "linked",
-    "url": "/browse/PLAT-33520"
-   },
-   {
-    "id": "comments-0",
-    "title": "The first training run finished last night…",
-    "effect": null,
-    "words": [],
-    "quote": null,
-    "marks": null,
-    "kind": "comment",
-    "url": "/browse/PLAT-33511?focusedCommentId=10231"
    }
   ],
   "rest": {
-   "count": 4,
-   "effect": null
+   "effect": null,
+   "items": [
+    {
+     "id": "relatedWorkItems-0",
+     "title": "Set up the feature store",
+     "words": [],
+     "quote": null,
+     "marks": null,
+     "kind": "workItem",
+     "key": "PLAT-33498",
+     "type": "Story",
+     "relation": "linked",
+     "url": "/browse/PLAT-33498"
+    },
+    {
+     "id": "relatedWorkItems-1",
+     "title": "Rotate the service credentials",
+     "words": [],
+     "quote": null,
+     "marks": null,
+     "kind": "workItem",
+     "key": "PLAT-33502",
+     "type": "Task",
+     "relation": "linked",
+     "url": "/browse/PLAT-33502"
+    },
+    {
+     "id": "relatedWorkItems-3",
+     "title": "Ranking service times out under load",
+     "words": [],
+     "quote": null,
+     "marks": null,
+     "kind": "workItem",
+     "key": "PLAT-33520",
+     "type": "Bug",
+     "relation": "linked",
+     "url": "/browse/PLAT-33520"
+    },
+    {
+     "id": "comments-0",
+     "title": "The first training run finished last night…",
+     "words": [],
+     "quote": null,
+     "marks": null,
+     "kind": "comment",
+     "url": "/browse/PLAT-33511?focusedCommentId=10231"
+    },
+    {
+     "id": "comments-1",
+     "title": "Can we move the demo to Thursday?",
+     "words": [],
+     "quote": null,
+     "marks": null,
+     "kind": "comment",
+     "url": "/browse/PLAT-33511?focusedCommentId=10232"
+    },
+    {
+     "id": "comments-2",
+     "title": "The load test needs a bigger machine.",
+     "words": [],
+     "quote": null,
+     "marks": null,
+     "kind": "comment",
+     "url": "/browse/PLAT-33511?focusedCommentId=10233"
+    },
+    {
+     "id": "goals-0",
+     "title": "Launch the ranking service",
+     "words": [],
+     "quote": null,
+     "marks": null,
+     "kind": "goal",
+     "url": "https://home.atlassian.com/goal/PLAT-4"
+    },
+    {
+     "id": "linkedConfluencePages-0",
+     "title": "Ranking service runbook",
+     "words": [],
+     "quote": null,
+     "marks": null,
+     "kind": "page",
+     "url": "https://example.atlassian.net/wiki/spaces/PLAT/pages/3899393"
+    }
+   ]
   },
-  "checks": 15
+  "checks": 5
  }
 }

@@ -67,18 +67,20 @@ test('it compares the kept text, names every linked item and says what the epic 
   assert.deepEqual([reply.alone.question.id, reply.all.verdict.label, reply.all.basis], ['role', 'HIGH-RISK', ['Annex III point 4(a)']]);
   assert.deepEqual([reply.answered.verdict.label, reply.answered.same, reply.answered.option], ['MINIMAL', false, 'We build it'],
     'the option is the one that says only this, not the one that also provides a general-purpose model');
-  assert.deepEqual(reply.items.map(({ kind, key, type, relation, title, url }) => [kind, key, type, relation, title, url]), [
+  assert.equal(reply.rest.effect, null, 'the two items without matched words were tested as one group');
+  assert.deepEqual([...reply.items, ...reply.rest.items].map(({ kind, key, type, relation, title, url }) => [kind, key, type, relation, title, url]), [
     ['workItem', 'PLAT-1', 'Epic', 'parent', 'Hiring assistant', '/browse/PLAT-1'],
     ['workItem', 'PLAT-3', 'Story', 'child', 'Feature store', '/browse/PLAT-3'],
     ['comment', undefined, undefined, undefined, 'HR decides.', '/browse/PLAT-2?focusedCommentId=77'],
   ]);
-  const [epic, story] = reply.items;
+  const [epic] = reply.items;
+  const [story] = reply.rest.items;
   assert.deepEqual(epic.words, [{ phrase: 'hiring', provision: 'Annex III point 4(a)' }, { phrase: 'we build', fact: 'You build the AI, or have it built, under your name' }]);
   assert.equal(epic.without.status, 'needs_input');
-  assert.deepEqual([story.effect, story.words, story.quote, story.without], [null, [], null, undefined]);
+  assert.deepEqual([story.words, story.quote, story.without], [[], null, undefined]);
   // The text of an item without effect never leaves the server beyond its title.
   assert.doesNotMatch(JSON.stringify(reply), /line|Related work items/);
-  assert.ok(seen.classified.length <= 14 && seen.classified.length === reply.checks);
+  assert.deepEqual([seen.classified.length, reply.checks], [5, 5]);
 });
 
 test('every check carries the answers the person gave in the panel', async () => {
@@ -122,19 +124,21 @@ test('the engine failing on one side ends the comparison; failing on one item do
   const down = setup({ classify: async () => { throw new ActPathError('busy', 429); } });
   assert.equal((await down.run()).ok, false);
   const one = setup({ classify: async (request) => {
-    if (/Feature store/.test(request.description) && !/Hiring|HR decides/.test(request.description)) throw new ActPathError('busy', 429);
+    if (/Feature store/.test(request.description) && !/Hiring/.test(request.description)) throw new ActPathError('busy', 429);
     return engine(request);
   } });
   const reply = await one.run();
   assert.equal(reply.ok, true);
-  assert.deepEqual(reply.items.map(({ effect }) => effect === undefined), [false, true, false]);
+  // The epic with nothing else reached the verdict, so it is the cause. What the others do is not known.
+  assert.deepEqual([reply.story, reply.items[0].effect, reply.items[0].without], ['one', { level: 'verdict', needed: false, enough: true }, null]);
+  assert.equal(reply.rest.effect, undefined);
 });
 
 test('when Jira does not say what a linked work item is, the parent is called a parent', async () => {
   for (const types of [() => answer({}, 400), () => { throw new Error('offline'); }, () => answer({ issues: [] })]) {
     const reply = await setup({ types }).run();
     assert.equal(reply.ok, true);
-    assert.deepEqual(reply.items.slice(0, 2).map(({ type, relation }) => [type, relation]), [[null, 'parent'], [null, 'linked']]);
+    assert.deepEqual([reply.items[0], reply.rest.items[0]].map(({ type, relation }) => [type, relation]), [[null, 'parent'], [null, 'linked']]);
   }
 });
 

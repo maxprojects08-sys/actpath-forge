@@ -70,6 +70,9 @@ function Failed({ code, onRetry }) {
   );
 }
 
+/** The last two words stay together, so no line holds a single word. */
+const together = (text) => text.replace(/ (\S+)$/, '\u00a0$1');
+
 function Impact({ impact }) {
   // The reader can leave out one linked item that mattered: the verdict without it was measured, so it shows at once.
   const [leftOut, setLeftOut] = useState(/** @type {string | null} */ (null));
@@ -78,12 +81,13 @@ function Impact({ impact }) {
   const more = consequence(impact);
   return (
     <Stack space="space.200">
-      {/* The last two words stay together, so no line holds a single word. */}
-      <Heading as="h4" size="medium">{headline(impact).replace(/ (\S+)$/, '\u00a0$1')}</Heading>
+      <Heading as="h4" size="medium">{together(headline(impact))}</Heading>
       <Sides alone={impact.alone} all={out ? out.without : impact.all} title={out ? `Without ${shortName(out)}` : undefined} />
-      {more ? <Text><Marked parts={more} /></Text> : null}
+      {more ? <Text><Marked parts={more.map(({ text, match }) => ({ text: match ? together(text) : text, match }))} /></Text> : null}
       <GraphPicture impact={impact} colors={verdictLine(impact.all).colors} leftOut={leftOut} onLeaveOut={setLeftOut} />
-      <Text size="small" color="color.text.subtle">{`How we know: the same rules ran ${impact.checks} times, with and without these linked items.`}</Text>
+      <Text size="small" color="color.text.subtle">
+        {together(`How we know: the same rules ran ${impact.checks} times, with and without ${impact.linked === 1 ? 'this linked item' : 'these linked items'}.`)}
+      </Text>
     </Stack>
   );
 }
@@ -112,7 +116,7 @@ function Side({ title, result }) {
       <Stack space="space.075">
         <Text size="small" weight="medium">{title}</Text>
         <Text size="large" weight="bold" color={line ? text : undefined}>{line ? line.short : 'Not enough to decide'}</Text>
-        {line ? <Text>{line.ship}</Text> : null}
+        {line ? <Text>{together(line.ship)}</Text> : null}
         {line && reasonOf(result) ? <Text>{reasonOf(result)}</Text> : null}
         {result.question ? <Text>{`It has to ask: ${result.question.question}`}</Text> : null}
       </Stack>
