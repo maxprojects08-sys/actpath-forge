@@ -9,5 +9,6 @@ export const states = {
   'route-exception': { ready: 'Words of the law' },
   'route-out-of-scope': { ready: 'Your answer' },
   'route-version': { ready: 'Back to the real route' },
+  'route-linked-work': { ready: 'Teamwork Graph: Comments' },
   'route-drawing': { ready: 'Words of the law' },
 };

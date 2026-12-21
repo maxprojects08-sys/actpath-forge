@@ -12,18 +12,21 @@ import { ANNEX_III_AREAS, annexPointOf, displayLabel, factSource, plural } from 
 import { verdictLine } from './lines.js';
 import { emphasise, lawQuote, provisionLabel } from './routeLaw.js';
 
-/** `name` and `ref` stand on the map; `asks` is the station's question in plain words. */
+/** `name` and `ref` stand on the map (`short` when the map is crowded); `asks` is the station's question in plain words. */
 export const STATIONS = {
-  ai: { name: 'AI system?', ref: 'Art. 3(1)', law: 'Article 3(1)', asks: 'Is this an AI system, as the Act defines it?' },
-  scope: { name: 'In scope?', ref: 'Art. 2', law: 'Article 2(1)', asks: 'Does the Act cover this use, or is it excluded?' },
-  banned: { name: 'Banned practice?', ref: 'Art. 5', law: 'Article 5(1)', asks: 'Is it one of the practices the Act bans?' },
+  ai: { name: 'AI system?', ref: 'Art. 3(1)', law: 'Article 3(1)', asks: 'Is this an AI system, as the AI Act defines it?' },
+  scope: { name: 'In scope?', ref: 'Art. 2', law: 'Article 2(1)', asks: 'Does the AI Act cover this use, or is it excluded?' },
+  banned: { name: 'Banned practice?', short: 'Banned?', ref: 'Art. 5', law: 'Article 5(1)', asks: 'Is it one of the practices the AI Act bans?' },
   // Lifts and toys are in Annex I (Directives 2014/33/EU and 2009/48/EC).
-  product: { name: 'Regulated product?', ref: 'Art. 6(1)', law: 'Article 6(1)', asks: 'Is it a safety part of a product that EU law already regulates, such as a lift or a toy?' },
-  use: { name: 'High-risk use?', ref: 'Annex III', law: 'Article 6(2)', asks: 'Is the use on the Act’s list of high-risk uses, such as hiring, education or credit?' },
-  exception: { name: 'Exception?', ref: 'Art. 6(3)', law: 'Article 6(3)', asks: 'Does the narrow exception take it out of high-risk?' },
-  notice: { name: 'Must people be told?', ref: 'Art. 50', law: 'Article 50(1)', asks: 'Must people be told that AI is involved?' },
-  model: { name: 'General-purpose model?', ref: 'Art. 53', law: 'Article 53(1)', asks: 'Do you provide a general-purpose AI model to others?' },
+  product: { name: 'Regulated product?', short: 'Product safety?', ref: 'Art. 6(1)', law: 'Article 6(1)', asks: 'Is it a safety part of a product that EU law already regulates, such as a lift or a toy?' },
+  use: { name: 'High-risk use?', short: 'High-risk?', ref: 'Annex III', law: 'Article 6(2)', asks: 'Is the use on the AI Act’s high-risk list, such as hiring, education or credit?' },
+  exception: { name: 'Exception?', short: 'Exempt?', ref: 'Art. 6(3)', law: 'Article 6(3)', asks: 'Does the narrow exception take it out of high-risk?' },
+  notice: { name: 'Must people be told?', short: 'Tell people?', ref: 'Art. 50', law: 'Article 50(1)', asks: 'Must people be told that AI is involved?' },
+  model: { name: 'General-purpose model?', short: 'AI model?', ref: 'Art. 53', law: 'Article 53(1)', asks: 'Do you provide a general-purpose AI model to others?' },
 };
+
+/** The ids of the stations in the order of the line. */
+export const ORDER = Object.keys(STATIONS);
 
 // The Article 50 duties of the legal graph (data/ai_act.json) by their id in `duty_ids`, with the facts that lead to them.
 const NOTICES = {
@@ -80,7 +83,11 @@ function answersAt(id, answers) {
   return said.filter(Boolean);
 }
 
-/** Where quoted words were read: 'text', 'graph' (linked work) or null when they are in both or we cannot tell. */
+/**
+ * Where quoted words were read: 'text', 'graph' (linked work) or null when they are in both or we cannot tell.
+ * @param {{ fact?: string, phrase: string, quote: string }} words
+ * @param {any} evidence
+ */
 function placeOf({ fact, phrase, quote }, evidence) {
   const text = evidence?.text;
   const linked = evidence?.linkedText;
@@ -155,6 +162,10 @@ const isProduct = (verdict, guide) => /\bAnnex I\b/.test(String(verdict?.plain_l
  * Station states: 'passed' (checked, nothing found), 'decides' (the verdict is decided here), 'also' (its duties come on
  * top of the verdict), 'noted' (words matched, but no duty follows for this verdict or role), 'skipped' (never reached),
  * 'asked' (an open question is here).
+ *
+ * `track` is the colour of the line after each station: 'calm' while it is only passing by, 'verdict' from the station
+ * that decides it (or all the way when nothing stops it), 'high-risk' between an Annex III use and the exception that
+ * lifts it, 'open' beyond an open question.
  * @param {any} result a result of POST /api/forge/classify
  * @param {{ evidence?: any, answers?: any }} [read] the text it was read from and the user's answers, when we have them
  */
@@ -175,12 +186,11 @@ export function routeOf(result, { evidence, answers } = {}) {
   const outside = label === 'OUT OF SCOPE';
   const lifted = label === 'NOT HIGH-RISK' || dutyIds.includes('article_6_4_assessment_record');
   const product = !question && !banned && !outside && isProduct(verdict, guide);
-  const modelFacts = label === 'GPAI' || MODEL_DUTIES.some((id) => dutyIds.includes(id)) || read.understands('provides gpai model') || read.understands('uses gpai model');
-
-  const ids = Object.keys(STATIONS).filter((id) => {
-    if (id === 'exception') return Boolean(guide) || lifted || question?.id === 'human_final_decision';
-    return id !== 'model' || modelFacts;
-  });
+  const hasException = !banned && (Boolean(guide) || lifted || question?.id === 'human_final_decision');
+  const providesModel = label === 'GPAI' || MODEL_DUTIES.some((id) => dutyIds.includes(id));
+  // Using someone else's model brings no duty here, so it only gets a station where the exception does not need the room.
+  const hasModel = providesModel || (!hasException && read.understands('uses gpai model'));
+  const ids = ORDER.filter((id) => (id === 'exception' ? hasException : id !== 'model' || hasModel));
   let decider = null;
   if (outside) decider = basis.some((b) => /^Article 3\(1\)/.test(b)) ? 'ai' : 'scope';
   else if (banned) decider = 'banned';
@@ -199,27 +209,28 @@ export function routeOf(result, { evidence, answers } = {}) {
       if (after) return { ...station, state: 'skipped', tag: 'Not reached', says: 'Not reached yet. The question before it comes first.', matches: [], quote: null };
     }
     if (outside && after) return { ...station, state: 'skipped', tag: 'Not reached', says: `Not reached. The route ends at “${STATIONS[decider].name}”.`, matches: [], quote: null };
-    return { quote: null, matches: [], ...station, ...at(id) };
+    return { ...station, quote: null, matches: [], ...at(id) };
   });
 
   /** What happened at one station: its state, the tag on the map, one plain sentence and the words on both sides. */
   function at(id) {
     const decides = id === decider;
     if (id === 'ai') {
-      if (decides) return { state: 'decides', tag: 'Decides', says: 'On your answer it only runs rules that people wrote. The Act does not count that as AI, so the route ends here.', matches: [read.match('Article 3(1)')] };
+      if (decides) return { state: 'decides', tag: 'Decides', says: 'On your answer it only runs rules that people wrote. The AI Act does not count that as AI, so the route ends here.', matches: [read.match('Article 3(1)')] };
       return passed(id, answers?.ai_system ? 'On your answer it is an AI system, so the route goes on.' : 'ActPath found nothing in the text that says this is not AI, so the route goes on.');
     }
     if (id === 'scope') {
       const exclusion = basis.find((b) => /^Article 2\(\d+\)/.test(b));
       if (decides && exclusion === 'Article 2(1)') return { state: 'decides', tag: 'Decides', says: 'On your answer no AI system is used, built or planned here, so there is nothing to check.', matches: [read.match(exclusion)] };
-      if (decides) return { state: 'decides', tag: 'Decides', says: 'On your answer this use is excluded from the Act, so the route ends here. If the system is also used for something else, check it again.', matches: [read.match(exclusion ?? 'Article 2(1)')] };
+      if (decides) return { state: 'decides', tag: 'Decides', says: 'On your answer this use is excluded from the AI Act, so the route ends here. If the system is also used for something else, check it again.', matches: [read.match(exclusion ?? 'Article 2(1)')] };
       return passed(id, answers?.scope_exclusion ? 'On your answer it also has other purposes, so the route goes on.' : 'ActPath found nothing in the text that points to an exclusion, such as only military, research or private use.');
     }
     if (id === 'banned') {
       if (!decides) return { ...passed(id, 'ActPath found nothing in the text that points to a banned practice.') };
       const hedged = label === 'POSSIBLY PROHIBITED';
-      return { state: 'decides', tag: 'Decides', matches: practices(),
-        says: `The words match a practice that the Act ${hedged ? 'may ban' : 'bans'}. A ban comes before every other question, so the verdict is decided here.` };
+      const matches = practices();
+      return { state: 'decides', tag: 'Decides', matches, quote: matches.length ? null : lawQuote('Article 5(1)'),
+        says: `The words match a practice that the AI Act ${hedged ? 'may ban' : 'bans'}. A ban comes before every other question, so the verdict is decided here.` };
     }
     if (id === 'product') {
       const matched = read.triggers.some((t) => /^Article 6\(1\)/.test(t.provision));
@@ -229,7 +240,7 @@ export function routeOf(result, { evidence, answers } = {}) {
       // Article 2(2) and Annex I, Section B: cars, aircraft, trains, ships (api/forge.py, SECTION_B_WHY).
       if (basis.some((b) => /^Article 2\(2\)/.test(b))) {
         return { state: 'decides', tag: 'Decides', matches: [read.match('Article 6(1)', ['annex i product']), read.match('Article 2(2)')],
-          says: 'The words point to a safety part of a product such as a vehicle, aircraft or train. These products follow the approval rules of their own sector, so the duties of the Act are not listed here.' };
+          says: 'The words point to a safety part of a product such as a vehicle, aircraft or train. These products follow the approval rules of their own sector, so the duties of the AI Act are not listed here.' };
       }
       return { state: decides ? 'decides' : 'also', tag: decides ? 'Decides' : 'Also applies', matches,
         says: 'The words point to a safety part of a product that an outside body has to assess. That makes the AI in it high-risk.' };
@@ -240,7 +251,7 @@ export function routeOf(result, { evidence, answers } = {}) {
       if (!points.length) return passed(id, Array.isArray(answers?.annex_iii_points) ? 'On your answer it is none of the high-risk uses, so the route goes on.' : 'ActPath found nothing in the text that points to a use on the high-risk list.');
       if (lifted) return { state: 'noted', tag: 'Matched', matches, says: 'The words match a use on the high-risk list, so the next question is whether the exception applies.' };
       return { state: decides ? 'decides' : 'also', tag: decides ? 'Decides' : 'Also applies', matches,
-        says: `The words match ${points.length > 1 ? 'uses' : 'a use'} on the Act’s high-risk list.${decides ? ' That decides the verdict.' : ''}` };
+        says: `The words match ${points.length > 1 ? 'uses' : 'a use'} on the high-risk list.${decides ? ' That decides the verdict.' : ''}` };
     }
     if (id === 'exception') return exception(decides);
     if (id === 'notice') return notice(decides);
@@ -299,27 +310,33 @@ export function routeOf(result, { evidence, answers } = {}) {
     if (!other) return passed('notice', 'ActPath found nothing in the text that points to a duty to tell people.');
     // Paragraphs 1 and 2 of Article 50 bind the provider, 3 and 4 the deployer: the text of each starts with its name.
     const whose = role === 'provider' ? 'deployer' : 'provider';
-    return { state: 'noted', tag: `${whose === 'provider' ? 'Provider' : 'Deployer'}’s duty`, matches: [read.match(other.provision)],
+    return { state: 'noted', tag: `On the ${whose}`, matches: [read.match(other.provision)],
       says: whose === 'provider' ? 'The words match, but this duty falls on the provider who builds the system. You use it, so ask them how people are told.'
         : 'The words match, but this duty falls on the deployer who uses the system. You build it, so tell them about it.' };
   }
 
   function model(decides) {
-    const provides = decides || MODEL_DUTIES.some((id) => dutyIds.includes(id));
-    const matches = [read.match('Article 53', provides ? ['provides gpai model'] : ['uses gpai model'])];
-    if (provides) {
+    const matches = [read.match('Article 53', providesModel ? ['provides gpai model'] : ['uses gpai model'])];
+    if (providesModel) {
       return { state: decides ? 'decides' : 'also', tag: decides ? 'Decides' : 'Also applies', matches,
         says: `You provide a general-purpose AI model yourself, so the duties for models may apply.${decides ? ' That decides the verdict.' : ''}` };
     }
-    return { state: 'noted', tag: 'Provider’s duty', matches, says: 'The words name a general-purpose model that you use. These duties fall on the company that provides the model.' };
+    return { state: 'noted', tag: 'On the provider', matches, says: 'The words name a general-purpose model that you use. These duties fall on the company that provides the model.' };
   }
+
+  const heading = label === 'NOT HIGH-RISK' ? ids.indexOf('use') : -1;
+  const track = ids.map((_, index) => {
+    if (question) return index < decidedAt ? 'calm' : 'open';
+    if (heading >= 0 && index >= heading && index < decidedAt) return 'high-risk';
+    return index >= decidedAt ? 'verdict' : 'calm';
+  });
 
   return {
     key: line?.key ?? 'QUESTION',
     line,
-    role,
     question: question ? question.question : null,
     stations,
+    track,
     decidedAt,
     // The station whose card is open at first: where the verdict is decided, else the end of the line.
     start: decidedAt >= 0 ? decider : 'end',
@@ -329,11 +346,10 @@ export function routeOf(result, { evidence, answers } = {}) {
 
 /** The end of the line: the verdict, how many duties it brings for this role, and what they are. */
 function endOf(result, line, stations, read) {
-  if (!line) return { id: 'end', name: 'Needs an answer', duties: null, says: 'The verdict depends on the open question.', matches: [], list: [], more: 0, quote: null };
+  if (!line) return { id: 'end', name: 'Needs an answer', state: 'open', duties: [], asks: 'Needs an answer', says: 'The verdict depends on the open question.', matches: [], facts: [], list: [], more: 0, quote: null };
   const count = result.duty_count ?? 0;
   const role = result.system?.role;
   const decided = stations.find((station) => station.state === 'decides');
-  const list = (result.duties ?? []).slice(0, 3).map(({ title, article, eurlex_url: url }) => ({ title, article, url }));
   const ship = `${line.ship}.`;
   const says = {
     MINIMAL: `No station stopped the route. ${ship}`,
@@ -341,13 +357,30 @@ function endOf(result, line, stations, read) {
     // Section B products are high-risk with no duty listed here, so "once 0 duties are met" would be nonsense.
     'HIGH-RISK': count ? ship : 'High-risk, under the approval rules of its own sector.',
   }[line.key] ?? ship;
+  // With nothing decided on the way, the card shows what was read and the one duty that is left for everyone.
+  const literacy = !decided && (result.duties ?? []).find((duty) => /^Article 4\(1\)/.test(String(duty.article ?? '')));
+  const list = literacy ? [] : (result.duties ?? []).slice(0, 3).map(({ title, article, eurlex_url: url }) => ({ title, article, url }));
   return {
-    id: 'end', name: line.short, says, list, more: Math.max(0, count - list.length),
-    duties: `${count ? plural(count, 'duty', 'duties') : 'No duties'}${count && role ? ` as ${role}` : ''}`,
-    // With nothing decided on the way, the card shows what was read instead: the facts and the user's own phrases.
+    id: 'end', name: line.short, state: 'decides', asks: line.short, says, matches: [], list,
+    more: literacy ? 0 : Math.max(0, count - list.length),
+    duties: [count ? plural(count, 'duty', 'duties') : 'No duties', ...(count && role ? [`as ${role}`] : [])],
     facts: decided ? [] : read.understood.filter((u) => !/^similar to/i.test(u.phrase)).slice(0, 3),
-    matches: [], quote: null,
+    quote: literacy ? lawQuote('Article 4(1)') : null,
   };
+}
+
+/**
+ * What changes between the text as written and a chosen version, in one or two sentences.
+ * @param {any} written the route of the text as written
+ * @param {any} version the route of the version
+ */
+export function compareRoutes(written, version) {
+  const at = (route) => route.stations[route.decidedAt]?.name;
+  const [from, to] = [at(written), at(version)];
+  if (version.question) return `As written, ${from ? `“${from}” decides` : 'no station stops the route'}. This version has an open question at “${to}”.`;
+  if (from && from === to) return `Both are decided at “${from}”, so the route does not change.`;
+  if (!from && !to) return 'No station stops either route.';
+  return `As written, ${from ? `“${from}” decides` : 'no station stops the route'}. In this version ${to ? `“${to}” decides` : 'no station stops it'}.`;
 }
 
 /** Annex III by area, for the card of a passed "High-risk use?": what was looked for. */

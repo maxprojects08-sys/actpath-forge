@@ -141,7 +141,7 @@ export const BANNED_WORDS = Object.keys(ARTICLES).map((name) => ({ point: /^Arti
  * The words of the law for one provision: a literal cut of about `max` characters that never drops a deciding phrase,
  * ending at a sentence when there is one, else at a word. Null when the text is not in the app.
  * @param {string} provision for example "Article 5(1)(f)" or "Annex III point 4(a)"
- * @returns {null | { label: string, url: string, text: string, parts: { text: string, strong?: boolean }[] }}
+ * @returns {null | { label: string, url: string, text: string, key: string | null, parts: { text: string, strong?: boolean }[] }}
  */
 export function lawQuote(provision, max = 250) {
   const profiling = provision === 'Article 6(3), profiling';
@@ -165,5 +165,5 @@ export function lawQuote(provision, max = 250) {
   const whole = end === rest.length;
   const body = rest.slice(0, end).replace(/[;,:]$/, '');
   const text = `${start ? '… ' : ''}${body}${whole || body.endsWith('.') ? '' : '…'}`;
-  return { label: label ?? provision, url: source.url, text, parts: emphasise(text, focus.key) };
+  return { label: label ?? provision, url: source.url, text, key: focus.key?.[0] ?? null, parts: emphasise(text, focus.key) };
 }

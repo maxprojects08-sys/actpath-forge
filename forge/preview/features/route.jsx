@@ -4,6 +4,7 @@ import React from 'react';
 import { RouteMap } from '../../src/frontend/features/RouteMap.jsx';
 import cv from '../../test/fixtures/route-cv.json';
 import exception from '../../test/fixtures/route-exception.json';
+import linkedWork from '../../test/fixtures/route-linked-work.json';
 import minimal from '../../test/fixtures/route-minimal.json';
 import outside from '../../test/fixtures/route-out-of-scope.json';
 import product from '../../test/fixtures/route-product.json';
@@ -28,5 +29,6 @@ export const screens = {
   'route-exception': map(exception),
   'route-out-of-scope': map(outside),
   'route-version': map(webcam, { version: { id: 'speaking-time', title: 'Show speaking time per team', result: webcamVersion.result } }),
+  'route-linked-work': map(linkedWork, { evidence: { text: linkedWork.text, linkedText: linkedWork.linkedText, hasLinkedWork: true } }),
   'route-drawing': map(cv, { animate: true }),
 };
