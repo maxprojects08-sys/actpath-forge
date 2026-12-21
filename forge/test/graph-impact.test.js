@@ -262,6 +262,7 @@ test('the headline and the second sentence, for every real reply', () => {
   assert.deepEqual(Object.fromEntries(Object.entries(replies).map(([name, reply]) => [name, [joiner(headline(reply)), reply.change ? said(reply) : null]])), {
     sample: ['On its own, this work item never mentions “hiring”. Its epic PLAT-33510 does.',
       'If you answer “We build it, or have it built, under our name”, this work item alone comes out as Minimal risk, with 1 duty instead of 20.'],
+    unseen: ['On its own, this work item does not seem to describe an AI system. Its epic PLAT-33510 does.', 'Without the Teamwork Graph, this check would have said No AI system described.'],
     asked: ['On its own, this work item never mentions “hiring”. Its epic PLAT-33510 does.', 'Without the Teamwork Graph, this check would have said Minimal risk.'],
     answers: ['On its own, this work item does not say who builds the AI. Its epic HR-1 does.', 'The linked work answers that question, so nobody has to.'],
     epic: ['On its own, this work item never mentions “hiring”. Its epic PLAT-33510 does.',

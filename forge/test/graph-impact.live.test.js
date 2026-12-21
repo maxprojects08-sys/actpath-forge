@@ -44,6 +44,8 @@ const comment = (id, content) => ({ id: `ari:cloud:jira:174ba076-a05a-4bf3-bb75-
 const SCENARIOS = {
   // What a judge gets from "Start here": the sample story and its epic, nothing else.
   sample: { issue: story, linked: { workItems: [epic] } },
+  // The story does not even mention AI, so the panel would have stopped there without its linked work.
+  unseen: { issue: { key: 'PLAT-33525', summary: 'Sort the list on the team page', description: 'Show the highest first, with a link to each entry.', parent: 'PLAT-33510' }, linked: { workItems: [epic] } },
   // The epic does not say who builds the AI, so the panel asks first. This is the comparison after the answer.
   asked: { issue: story, answers: { role: 'provider' }, linked: { workItems: [{ ...epic, description: 'An AI ranks job applicants so recruiters see the strongest CVs first.' }] } },
   epic: {

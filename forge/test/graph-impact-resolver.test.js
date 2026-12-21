@@ -93,6 +93,23 @@ test('every check carries the answers the person gave in the panel', async () =>
   assert.equal(reply.answered, null, 'with the role known there is no open question to answer');
 });
 
+test('each text gets the answer the panel would give it: a text without AI is not sent to the engine', async () => {
+  const quiet = { ...issue, summary: 'Sort the list', text: 'Sort the list' };
+  const { seen, run } = setup({ read: quiet });
+  const reply = await run();
+  assert.deepEqual([reply.alone.status, reply.all.verdict.label, reply.change, reply.story], ['no_ai', 'HIGH-RISK', 'verdict', 'one']);
+  assert.equal(reply.answered, null);
+  assert.deepEqual(reply.items[0].without.status, 'no_ai', 'neither of the other two items mentions AI');
+  assert.deepEqual(reply.items[0].words.map(({ phrase }) => phrase), ['hiring', 'we build']);
+  assert.ok(seen.classified.length === 2 && seen.classified.every(({ description }) => /Hiring assistant/.test(description)), 'with all of them, and with only the epic');
+
+  // "Check anyway" in the panel: the full text says that no AI is used, and there is a verdict on it all the same.
+  const forced = setup({ read: { ...quiet, text: 'Sort the list. No AI is used.' } });
+  const other = await forced.run();
+  assert.equal(other.alone.status, 'needs_input');
+  assert.ok(forced.seen.classified.some(({ description }) => description === 'Sort the list. No AI is used.'));
+});
+
 test('the same outcome ends after two checks, without asking Jira for anything', async () => {
   const { seen, run } = setup({ classify: async () => engine({ description: 'hiring', role: 'provider' }) });
   const reply = await run();

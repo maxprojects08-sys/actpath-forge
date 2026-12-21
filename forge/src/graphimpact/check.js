@@ -1,6 +1,6 @@
-// Runs the comparison behind "What the Teamwork Graph changed": the same rules on the same work item, alone, with all
-// its linked work, without each linked item, and with only that item. The caller passes `check(text, extra)`, which
-// classifies one text with the answers the person gave and throws when it fails.
+// Runs the comparison behind "What the Teamwork Graph changed": the same check of the same work item, alone, with all
+// its linked work, without each linked item, and with only that item. The caller passes `check(text, extra)`, which gives
+// one text the answer the panel would give it and throws when it fails.
 import { effectOf, firstDifference, outcomeOf, storyOf } from './compare.js';
 import { newWords, textWith } from './items.js';
 
