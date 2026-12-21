@@ -179,12 +179,15 @@ test('the line draws itself in a second and a half, station by station, and only
     assert.equal(isLit(map), false);
     assert.equal(cardIsThere(map), false);
     assert.doesNotMatch(map.names().join(' '), /Decides/, 'the tag comes with its stop');
+    assert.equal(map.names().at(-1), 'Verdict', 'the end does not give the verdict away');
     for (let step = 0; step < 5; step += 1) await tick(188);
     assert.equal(cardIsThere(map), true, 'the card comes when the line reaches the station that decides');
     assert.match(map.names().join(' '), /Decides/);
     assert.equal(isLit(map), false, 'the verdict is still to come');
+    assert.equal(map.names().at(-1), 'Verdict');
     for (let step = 0; step < 3; step += 1) await tick(188);
     assert.equal(isLit(map), true);
+    assert.equal(map.names().at(-1), 'High-risk 8 duties as deployer');
     // Drawn again by a re-render, or by a panel that is opened a second time: complete at once.
     await map.update({ ...props, answers: {} });
     assert.equal(isLit(map), true);

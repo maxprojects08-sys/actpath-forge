@@ -142,7 +142,7 @@ function TravellingWords({ route, ids, lit, thing }) {
 function Line({ route, other, selected, onSelect, lit, thing }) {
   const colors = route.line?.colors;
   const { ids, label } = columnsOf([route, other]);
-  // While the line draws itself, a stop gets its tag and its stem when the line reaches it.
+  // While the line draws itself all stops look alike: a stop shows what happened there when the line reaches it.
   const stemColor = (item) => (item.id === selected && isReached(route, item, lit) ? cardColor(route, item) : null);
   return (
     <Stack space="space.025">
@@ -150,17 +150,18 @@ function Line({ route, other, selected, onSelect, lit, thing }) {
       <Inline alignBlock="end" grow="fill" shouldWrap>
         {ids.map((id) => {
           const station = route.stations.find((item) => item.id === id);
+          const reached = Boolean(station) && isReached(route, station, lit);
           const inside = (
             <>
               <Box xcss={name}>
-                <TwoRows weight={station && (id === selected || station.state === 'decides') ? 'bold' : 'medium'}
-                  color={!station || station.state === 'skipped' ? 'color.text.subtlest' : 'color.text'}>{label(id)}</TwoRows>
+                <TwoRows weight={reached && (id === selected || station.state === 'decides') ? 'bold' : 'medium'}
+                  color={!station || (reached && station.state === 'skipped') ? 'color.text.subtlest' : 'color.text'}>{label(id)}</TwoRows>
               </Box>
               {other ? <StopRow route={other} id={id} isSmall /> : null}
               <StopRow route={route} id={id} lit={lit} />
               <Under stemColor={station ? stemColor(station) : null}>
                 <Text size="small" align="center" color="color.text.subtle">{`${STATIONS[id].ref} `}</Text>
-                {station?.tag && isReached(route, station, lit) ? <TwoRows weight="medium" color={tagColor(station, colors)}>{station.tag}</TwoRows> : null}
+                {reached && station.tag ? <TwoRows weight="medium" color={tagColor(station, colors)}>{station.tag}</TwoRows> : null}
               </Under>
             </>
           );
@@ -174,7 +175,7 @@ function Line({ route, other, selected, onSelect, lit, thing }) {
           <EndStop route={route} lit={lit} />
           <Under stemColor={stemColor(route.end)}>
             {other ? <Text size="small" align="center" weight="medium" color="color.text">{'This version '}</Text> : null}
-            {route.end.duties.slice(0, other ? 1 : 2).map((row) => <Text key={row} size="small" align="center" color="color.text.subtle">{`${row} `}</Text>)}
+            {(isReached(route, route.end, lit) ? route.end.duties : []).slice(0, other ? 1 : 2).map((row) => <Text key={row} size="small" align="center" color="color.text.subtle">{`${row} `}</Text>)}
           </Under>
         </Pressable>
       </Inline>
