@@ -366,3 +366,27 @@ test('running it again keeps the result the user saved and adds no second commen
     assert.ok(again.items.find(({ key }) => key === 'AI-4').saveError, 'an unreadable result is never overwritten');
   } finally { jiraOverride = undefined; clearSamples(); }
 });
+
+test('reset leaves the epic alone while it has other child work items: deleting it would orphan them', async () => {
+  clearSamples();
+  await createSampleData('AI', { classifyAndSave });
+  // The compliance plan of an epic, or a story the user added below it. Jira does not list either in `subtasks`.
+  let children = [{ id: '777', key: 'AI-777' }];
+  const searches = [];
+  jiraOverride = (path) => {
+    const jql = path.includes('jql=') ? decodeURIComponent(path.split('jql=')[1].split('&')[0]) : '';
+    if (!jql.startsWith('parent = ')) return undefined;
+    searches.push(jql);
+    return reply(200, { issues: children });
+  };
+  try {
+    const first = await resetSampleData('AI', { confirmed: true });
+    assert.equal(first.deleted.length, Object.keys(SAMPLE).length - 1);
+    assert.deepEqual(first.skipped.map(({ key }) => key), ['AI-1']);
+    assert.match(first.skipped[0].reason, /child work items/);
+    assert.match(searches[0], /^parent = "AI-1" AND .*labels not in \("actpath-sample"\)/, 'the sample story itself does not count');
+    children = [];
+    const second = await resetSampleData('AI', { confirmed: true });
+    assert.deepEqual(second.deleted, ['AI-1']);
+  } finally { jiraOverride = undefined; clearSamples(); }
+});

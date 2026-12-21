@@ -102,6 +102,26 @@ test('the Jira panel previews the compliance plan and creates only the missing s
   assert.match(text(), /AI-51\. Each one is due on the date its duty starts/);
 });
 
+test('the plan of an epic is announced as child work items, which is what Jira creates there', async () => {
+  const items = [{ dutyId: 'ai_literacy', summary: 'AI Act: Literacy (Article 4(1))', appliesFrom: '2025-02-02', alreadyApplies: true, existingKey: null }];
+  const plan = { items, childItems: true, toCreate: 1, alreadyPlanned: 0 };
+  globalThis.__invoke = async (key, payload) => {
+    if (key === 'planPreview') return { ok: true, plan: payload?.onlyExisting ? null : plan };
+    if (key === 'planCreate') return { ok: true, plan: { ...plan, created: [{ key: 'AI-51', dutyId: 'ai_literacy' }] } };
+    if (key === 'graphContext') return { status: 'ok', used: [], sources: [] };
+    if (key === 'warmUp' || key === 'issueState') return { ok: true, saved: null };
+    return { ok: true, result: fixture('classified-high-risk') };
+  };
+  let r;
+  await act(async () => { r = TestRenderer.create(React.createElement(IssuePanel, { key: 'epic-plan' })); });
+  const text = () => textOf(r.toJSON());
+  const button = (label) => r.root.findAll((n) => n.type === 'Button' && textOf(n.children) === label)[0];
+  await act(async () => { await button('Plan the duties as sub-tasks').props.onClick(); });
+  assert.match(text(), /Add 1 child work item to this work item\?/);
+  await act(async () => { await button('Create 1 child work item').props.onClick(); });
+  assert.match(text(), /1 child work item created/);
+});
+
 test('the first-visit tour never hides the real classification or its actions', async () => {
   globalThis.__invoke = async (key) => {
     if (key === 'tourState') return { ok: true, dismissed: false, step: 0 };

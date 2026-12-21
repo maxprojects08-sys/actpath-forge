@@ -50,6 +50,7 @@ export async function readIssue(issueKey, request = asUserJira) {
     labels: issue.fields?.labels ?? [],
     projectKey: issue.fields?.project?.key ?? null,
     isSubtask: issue.fields?.issuetype?.subtask === true,
+    hierarchyLevel: issue.fields?.issuetype?.hierarchyLevel ?? null,
     parentKey: issue.fields?.parent?.key ?? null,
     reporterId: issue.fields?.reporter?.accountId ?? null,
     ...describeWithLimit(summary, body),

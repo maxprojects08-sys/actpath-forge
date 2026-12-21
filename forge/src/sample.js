@@ -313,6 +313,16 @@ export async function resetSampleData(projectKey, { confirmed } = {}) {
           skipped.push({ key: issue.key, role, reason: 'Has subtasks; left untouched to protect them.' });
           continue;
         }
+        // Children of an epic (its compliance plan, or what the user added) are not in `subtasks`. Jira would keep
+        // them but take away their parent.
+        if (role === 'epic') {
+          const jql = `parent = "${issue.key}" AND (labels IS EMPTY OR labels not in ("${SAMPLE_LABEL}"))`;
+          const children = await body(await jiraRequest(route`/rest/api/3/search/jql?jql=${jql}&fields=summary&maxResults=1`), 'read the child work items');
+          if (children?.issues?.length) {
+            skipped.push({ key: issue.key, role, reason: 'Has child work items; left untouched to protect them.' });
+            continue;
+          }
+        }
         // Never allow Jira to cascade into children the seeder did not create.
         const response = await jiraRequest(route`/rest/api/3/issue/${record.id}?deleteSubtasks=false`, { method: 'DELETE' });
         await body(response, 'delete a sample work item');

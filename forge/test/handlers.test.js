@@ -82,6 +82,9 @@ test('readIssue returns summary, flattened description and labels', async () => 
   assert.equal(issue.text, 'CV ranker\n\nWe use a vendor AI that ranks job applicants.');
   assert.deepEqual(issue.labels, ['team-x', 'aiact-minimal']);
   assert.equal(issue.projectKey, 'AI');
+  assert.equal(issue.hierarchyLevel, null, 'the level is unknown when Jira does not send it');
+  jiraRoutes['GET /rest/api/3/issue/AI-7'] = () => reply(200, { ...ISSUE, fields: { ...ISSUE.fields, issuetype: { name: 'Epic', hierarchyLevel: 1, subtask: false } } });
+  assert.equal((await readIssue('AI-7')).hierarchyLevel, 1, 'the plan needs it: an epic cannot have sub-tasks');
 });
 
 test('readIssue rejects bad keys before calling Jira and explains 404 and 403', async () => {
