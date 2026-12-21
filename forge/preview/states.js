@@ -1,9 +1,11 @@
 import { featureStates } from './feature-states.js';
+import { panelStates } from './panel-states.js';
 
 // The browser runner uses these visible names to reach and verify interactive preview states.
 export const interactiveStates = {
   ...featureStates,
-  'verdict-trace': { action: 'How we got this verdict', ready: 'Hide details' },
+  ...panelStates,
+  'verdict-trace': { ready: 'How we got this verdict' },
   'guided-tour': { ready: 'Guided tour · 1 of 5' },
   'graph-partial': { action: 'Check again for context', ready: 'Used 1 related work item and 1 linked Confluence page from Teamwork Graph.' },
   stale: { ready: 'Review out of date' },

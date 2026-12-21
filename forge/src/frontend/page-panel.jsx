@@ -1,7 +1,7 @@
 // Confluence byline panel: classify the AI system the open page describes, right where it is designed,
 // and save the verdict on the page (byline, label and a CQL-searchable property).
 import React, { useEffect, useState } from 'react';
-import ForgeReconciler, { Heading, Inline, Stack, Text } from '@forge/react';
+import ForgeReconciler, { Box, Heading, Inline, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { ClassificationView, DossierButton, SaveResult, StaleNotice, DecisionLog, useClassification } from './components/index.js';
 import { PageFeatures } from './features/PageFeatures.jsx';
@@ -45,9 +45,9 @@ export function PagePanel() {
   const tabs = [
     { id: 'documents', label: 'Documents', content: (
       <Stack space="space.200">
-        <DossierButton key={`dossier-${checked}`} answers={state.answers} />
-        {state.response?.registrationDraft === true ? <RegistrationButton key={`registration-${checked}`} answers={state.answers} /> : null}
-        {fria}
+        <Box><DossierButton key={`dossier-${checked}`} answers={state.answers} /></Box>
+        {state.response?.registrationDraft === true ? <Box><RegistrationButton key={`registration-${checked}`} answers={state.answers} /></Box> : null}
+        <Box>{fria}</Box>
       </Stack>
     ) },
     { id: 'log', label: 'Log', lazy: true, content: saved?.riskLabel ? <DecisionLog />

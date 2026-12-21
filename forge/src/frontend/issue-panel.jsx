@@ -1,7 +1,7 @@
 // Jira issue panel: classify the AI system the work item describes and save the result on it
 // (searchable issue property, aiact-* label and a comment with the duties and articles).
 import React, { useCallback, useEffect, useState } from 'react';
-import ForgeReconciler, { SectionMessage, Stack, Text } from '@forge/react';
+import ForgeReconciler, { Box, SectionMessage, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { GuidedTour } from './components/GuidedTour.jsx';
 import { DateWhatIf } from './components/DateWhatIf.jsx';
@@ -69,7 +69,7 @@ export function IssuePanel() {
     { id: 'review', label: 'Review', count: saved && waiting ? 1 : 0, lazy: true, content: saved ? (
       <Stack space="space.300">
         <ReviewBox invoke={reviewInvoke} refreshKey={JSON.stringify(saved)} />
-        {saved.riskLabel ? <DecisionLog /> : null}
+        {saved.riskLabel ? <Box><DecisionLog /></Box> : null}
         <IncidentClock saved={saved} />
       </Stack>
     ) : <Text color="color.text.subtle">Save the result to this work item first. Then a second person can review it, and every decision is kept in a log anyone can verify.</Text> },

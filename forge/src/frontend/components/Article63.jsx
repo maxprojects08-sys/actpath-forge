@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Button, Inline, Link, Stack, Text } from '@forge/react';
+import { Inline, Link, Stack, Text } from '@forge/react';
 import { Section } from './Section.jsx';
+import { Toggle } from './Toggle.jsx';
 
 /**
  * "Could Article 6(3) take this out of high-risk?" for an Annex III result: closed with the reason (profiling, an
@@ -32,9 +33,7 @@ export function Article63({ guide }) {
         </Stack>
       ) : null}
       <Inline space="space.100" alignBlock="center" shouldWrap>
-        <Button appearance="subtle" spacing="compact" iconBefore={open ? 'chevron-down' : 'chevron-right'} onClick={() => setOpen(!open)}>
-          {open ? 'Hide the tasks and conditions' : `Show the ${tasks.length} tasks and the conditions`}
-        </Button>
+        <Toggle open={open} onToggle={() => setOpen(!open)} show={`Show the ${tasks.length} tasks and the conditions`} hide="Hide the tasks and conditions" />
         {link}
       </Inline>
     </Section>

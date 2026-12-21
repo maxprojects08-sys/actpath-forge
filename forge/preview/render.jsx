@@ -11,8 +11,13 @@ import { interactiveStates, previewDocument } from './states.js';
 const fixture = (n) => JSON.parse(readFileSync(`${process.cwd()}/test/fixtures/${n}.json`));
 const noop = () => {};
 const state = (view, answers = {}) => ({ view, answers, answer: noop, retry: noop, startOver: noop, checkAnyway: noop, loading: false });
-const highRisk = fixture('classified-high-risk');
-const prohibited = { ...highRisk, verdict: { ...highRisk.verdict, label: 'PROHIBITED', plain_label: 'Prohibited AI practice: emotion recognition at work (Article 5(1)(f))', why: 'Inferring the emotions of workers in the workplace is banned, except for medical or safety reasons.' } };
+// Recorded engine answers, so that a banned practice and a provider look as they do in the products.
+const recorded = (id) => {
+  const { result } = JSON.parse(readFileSync(`${process.cwd()}/engine/native-oracle.json`)).cases.find((c) => c.id === id);
+  return result.body ?? result;
+};
+const emotion = recorded('spike-5');
+const prohibited = { ...emotion, verdict: { ...emotion.verdict, plain_label: 'Prohibited AI practice: emotion recognition at work (Article 5(1)(f))', why: 'Inferring the emotions of workers in the workplace is banned, except for medical or safety reasons.' } };
 const states = {
   'high-risk': state({ kind: 'result', result: fixture('classified-high-risk') }, { role: 'deployer' }),
   question: state({ kind: 'question', result: fixture('needs-input-role') }),
@@ -23,8 +28,11 @@ const states = {
   'not-ai': state({ kind: 'not-ai', message: 'This page does not seem to describe an AI system, so there is nothing to check under the AI Act. If it does use AI, check it anyway or add what the AI does.' }),
   'non-english': state({ kind: 'question', result: fixture('needs-input-role'), notices: ['non_english'] }),
   prohibited: state({ kind: 'result', result: prohibited }),
-  'possibly-prohibited': state({ kind: 'result', result: { ...prohibited, verdict: { ...prohibited.verdict, label: 'POSSIBLY PROHIBITED', plain_label: 'Possibly prohibited' } } }),
+  'possibly-prohibited': state({ kind: 'result', result: emotion }),
   'language-unsure': state({ kind: 'language-unsure', result: fixture('classified-minimal'), notices: ['non_english'] }),
+  gpai: state({ kind: 'result', result: recorded('gpai-provider') }),
+  'out-of-scope': state({ kind: 'result', result: fixture('classified-out-of-scope') }),
+  'long-question': state({ kind: 'question', result: recorded('cv-sorter-no-ai') }),
   error: state({ kind: 'error', message: 'The ActPath API did not answer in time. Try again in a moment.', retryable: true }),
 };
 const out = `${process.cwd()}/preview/out/`;

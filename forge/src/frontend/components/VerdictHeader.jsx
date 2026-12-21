@@ -15,12 +15,11 @@ const surface = ({ background, border }) => xcss({
 const body = xcss({ padding: 'space.200' });
 const stopBar = xcss({ backgroundColor: 'color.background.danger.bold', paddingInline: 'space.200', paddingBlock: 'space.100' });
 
-/** What to do about an Article 5 practice. When the verdict itself is hedged ("potentially", "possibly"), so is this. */
-function prohibitionNotice(verdict) {
-  const hedged = /POSSIBLY/.test(String(verdict?.label ?? '').toUpperCase()) || /potential|possibl|may /i.test(String(verdict?.plain_label ?? ''));
-  return hedged
-    ? 'Article 5 of the AI Act prohibits practices like this, with narrow exceptions. Do not use the system until a lawyer has checked whether an exception applies.'
-    : 'Stop or redesign the system before anyone uses it, and get legal advice.';
+/** What an Article 5 result means and what to do now. When the verdict itself is hedged ("potentially"), so is this. */
+function prohibitionNotice(label, meaning) {
+  return label === 'POSSIBLY PROHIBITED'
+    ? 'This use may be banned in the EU under Article 5, with narrow exceptions. Do not use the system until a lawyer has checked whether an exception applies.'
+    : `${meaning} Stop or redesign the system before anyone uses it, and get legal advice.`;
 }
 
 /** @type {Record<string, { text: string, appearance: 'moved' | 'success' }>} */
@@ -38,7 +37,8 @@ const REVIEW = {
  */
 export function VerdictHeader({ result, saved, review, thing = 'work item', today, children }) {
   const { verdict } = result;
-  const style = riskStyle(displayLabel(verdict?.label, verdict?.plain_label));
+  const label = displayLabel(verdict?.label, verdict?.plain_label);
+  const style = riskStyle(label);
   const stop = isProhibited(verdict?.label);
   const trigger = leadTrigger(verdict);
   const facts = verdictFacts(result, today);
@@ -55,9 +55,9 @@ export function VerdictHeader({ result, saved, review, thing = 'work item', toda
         <Stack space="space.150">
           <RiskBadge verdict={verdict} />
           <Stack space="space.050">
-            <Text as="span">{stop ? `${style.meaning} ${prohibitionNotice(verdict)}` : style.meaning}</Text>
+            <Text as="span">{stop ? prohibitionNotice(label, style.meaning) : style.meaning}</Text>
             {trigger
-              ? <Text as="span" size="small" color="color.text.subtle" testId="actpath-because">{`Because the text says “…${trigger.quote}…”: ${trigger.provision}`}</Text>
+              ? <Text as="span" size="small" color="color.text.subtle" testId="actpath-because">{`Because the text says “…${trigger.quote}…” (${trigger.provision})`}</Text>
               : verdict?.why ? <Text as="span" size="small" color="color.text.subtle" testId="actpath-because">{verdict.why}</Text> : null}
           </Stack>
           {facts.length ? <FactRow>{facts.map(({ id, ...fact }) => <FactTile key={id} testId={`actpath-fact-${id}`} {...fact} />)}</FactRow> : null}

@@ -56,6 +56,7 @@ export function VerdictTrace({ result, history = [], graph, description }) {
     rows.push({
       text: `Teamwork Graph: ${source.label} (${source.count})`,
       links: graphLinks(source.label, description, triggers),
+      note: 'Read as context',
     });
   }
   const date = result.provenance?.as_of;
@@ -64,12 +65,12 @@ export function VerdictTrace({ result, history = [], graph, description }) {
   return (
     <Section title="How we got this verdict" hint={result.verdict?.why} testId="actpath-verdict-trace">
       <Stack space="space.150">
-        {rows.map(({ text, links, law, testId }, index) => (
+        {rows.map(({ text, links, law, note, testId }, index) => (
           <Inline key={index} space="space.100" alignBlock="start">
             <Badge>{index + 1}</Badge>
             <Box xcss={step}>
               <Stack space="space.050">
-                <Text as="span" testId={testId}>{`${text}${links?.length ? ` → ${links.join('; ')}` : ''}`}</Text>
+                <Text as="span" testId={testId}>{`${text}${links?.length ? ` → ${links.join('; ')}` : note ? `. ${note}.` : ''}`}</Text>
                 {law ? (
                   // Your words next to the law's words: the match can be checked against the official text at a glance.
                   <Text as="span" size="small" color="color.text.subtle" testId="actpath-law-quote">
@@ -80,9 +81,6 @@ export function VerdictTrace({ result, history = [], graph, description }) {
             </Box>
           </Inline>
         ))}
-        {rows.some((row) => row.links?.length === 0) ? (
-          <Text as="span" size="small" color="color.text.subtle">Some inputs have no separate article linked to them.</Text>
-        ) : null}
         {!triggers.length && basis.length ? (
           <Text as="span" size="small" color="color.text.subtle">{`Legal basis for this verdict: ${basis.join('; ')}`}</Text>
         ) : null}

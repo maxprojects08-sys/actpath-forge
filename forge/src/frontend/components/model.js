@@ -100,9 +100,14 @@ export function deadlineSentence(nextDeadline) {
   return `${what} on ${when}${rel ? `, ${rel}` : ''}.`;
 }
 
-/** The verdict's legal label on one line: the API joins its two parts with a dash, the panels with a comma. */
-export function legalLabel(plainLabel) {
-  return String(plainLabel ?? '').replace(/\s+[\u2014\u2013]\s+/g, ', ').trim();
+/**
+ * The verdict's legal label on one line: the API joins its two parts with a dash, the panels with a comma. When it
+ * starts with the risk level that already stands above it (`short`), only the rest is left.
+ */
+export function legalLabel(plainLabel, short) {
+  const label = String(plainLabel ?? '').replace(/\s+[\u2014\u2013]\s+/g, ', ').trim();
+  const rest = short && label.toLowerCase().startsWith(`${short.toLowerCase()}: `) ? label.slice(short.length + 2) : label;
+  return rest.charAt(0).toUpperCase() + rest.slice(1);
 }
 
 // The provision each risk level rests on, so the words quoted next to a verdict are the ones that led to it.
@@ -134,15 +139,31 @@ export function fineFigures(penalty) {
 const ROLE_FACT = { provider: { value: 'Provider', note: 'You build it' }, deployer: { value: 'Deployer', note: 'You use it' } };
 
 /**
+ * How many duties apply on `today` (or on the day the check was made). The API cuts a long list by article number, so
+ * for a cut list the count comes from its dates, which cover every duty.
+ */
+function dutiesInForce(result, today) {
+  const duties = result?.duties ?? [];
+  const listed = duties.filter((duty) => (today && duty.applies_from ? duty.applies_from <= today : duty.in_force)).length;
+  const count = result?.duty_count ?? duties.length;
+  const day = today ?? result?.provenance?.as_of;
+  if (duties.length >= count || !day) return listed;
+  const dated = (result.deadlines ?? []).filter((group) => group?.date <= day).reduce((sum, group) => sum + (Number(group.duty_count) || 0), 0);
+  return Math.max(listed, Math.min(dated, count));
+}
+
+/**
  * The key facts of a classified result, for the tiles under a verdict: the role, how many duties and how many of them
  * apply now, the next date, the maximum fine. A fact without data is left out, so there is never an empty tile.
- * For a banned practice only the role and the fine are left: the answer is to stop, not to comply by a date.
+ * For a banned practice only the role and the fine are left: the answer is to stop, not to comply by a date. Outside
+ * the AI Act there is nothing to count at all.
  * @param {any} result
  * @param {string} [today] yyyy-mm-dd. Counts the days from this day; without it, the days the check itself counted.
  * @returns {{ id: 'role' | 'duties' | 'date' | 'fine', label: string, value: string, note?: string }[]}
  */
 export function verdictFacts(result, today) {
   const facts = [];
+  if (String(result?.verdict?.label).toUpperCase() === 'OUT OF SCOPE') return facts;
   const banned = isProhibited(result?.verdict?.label);
   const role = ROLE_FACT[result?.system?.role];
   if (role) facts.push({ id: 'role', label: 'Your role', ...role });
@@ -150,7 +171,7 @@ export function verdictFacts(result, today) {
   const duties = result?.duties ?? [];
   const count = result?.duty_count ?? duties.length;
   if (count && !banned) {
-    const now = duties.filter((duty) => duty.in_force).length;
+    const now = dutiesInForce(result, today);
     const note = now === 0 ? 'none in force yet' : now < count ? `${now} in force now` : count === 1 ? 'in force now' : 'all in force now';
     facts.push({ id: 'duties', label: 'Duties', value: String(count), note });
   }

@@ -14,6 +14,7 @@ import { JiraCoverage } from '../src/frontend/components/JiraCoverage.jsx';
 import { VerdictTrace } from '../src/frontend/components/VerdictTrace.jsx';
 import { GRAPH_CONTEXT_HEADING } from '../src/frontend/components/model.js';
 import { featureScreens } from './features.jsx';
+import { panelScreens } from './panels.jsx';
 import highRisk from '../test/fixtures/classified-high-risk.json';
 import roleCheck from '../test/fixtures/needs-input-role.json';
 
@@ -45,6 +46,7 @@ function GraphPartialPreview() {
 }
 const screens = {
   ...featureScreens,
+  ...panelScreens,
   'verdict-trace': (
     <Stack space="space.150">
       <Text weight="medium">{highRisk.system.title}</Text>
@@ -79,9 +81,9 @@ const screens = {
   })} />,
 };
 
-createRoot(mount).render(
+createRoot(mount).render(panelScreens[state] ?? (
   <Stack space="space.200">
     <Heading as="h1" size="medium">{state === 'settings' ? 'ActPath settings' : 'EU AI Act check'}</Heading>
     {screens[state]}
-  </Stack>,
-);
+  </Stack>
+));

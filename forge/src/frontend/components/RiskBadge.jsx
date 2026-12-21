@@ -8,7 +8,7 @@ import { displayLabel, legalLabel, riskStyle } from './model.js';
  */
 export function RiskBadge({ verdict, headingLevel = 'h2' }) {
   const style = riskStyle(displayLabel(verdict?.label, verdict?.plain_label));
-  const label = legalLabel(verdict?.plain_label);
+  const label = legalLabel(verdict?.plain_label, style.short);
   return (
     <Inline space="space.150" alignBlock="start">
       <Tile size="large" label="" backgroundColor={style.solid}>

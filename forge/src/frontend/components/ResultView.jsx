@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Inline, Stack, Text } from '@forge/react';
+import { Box, Button, Inline, Stack, Text } from '@forge/react';
 import { VerdictHeader } from './VerdictHeader.jsx';
 import { PanelTabs } from './PanelTabs.jsx';
 import { DutyList } from './DutyList.jsx';
@@ -7,8 +7,9 @@ import { WhyTab } from './WhyTab.jsx';
 import { UnderstoodList } from './UnderstoodList.jsx';
 import { QuestionCard } from './QuestionCard.jsx';
 import { ProvenanceFooter } from './ProvenanceFooter.jsx';
+import { Fold } from './Toggle.jsx';
 import { EmptyPageState, ErrorState, LanguageUnsureState, LoadingState, NoVerdictState, NotAiState, Notices } from './States.jsx';
-import { answeredSummary, GRAPH_CONTEXT_HEADING } from './model.js';
+import { answeredSummary, GRAPH_CONTEXT_HEADING, isProhibited } from './model.js';
 
 /** The answers the user gave, with a way to undo them. */
 /** @param {{ answers: any, onStartOver?: () => any, isBusy?: boolean }} props */
@@ -21,6 +22,17 @@ function AnsweredBar({ answers, onStartOver, isBusy }) {
       <Button appearance="subtle" spacing="compact" isDisabled={isBusy} onClick={onStartOver}>Change answers</Button>
     </Inline>
   );
+}
+
+/** What the duty list says around the duties, which depends on the verdict and on where the panel is. */
+function dutyWords(result, kind) {
+  const label = String(result.verdict?.label ?? '').toUpperCase();
+  return {
+    hint: isProhibited(label) ? 'Article 5 comes first. These duties from other articles apply as well.' : undefined,
+    empty: label === 'OUT OF SCOPE' ? 'No duties for this use as described. Check again if the use changes.' : undefined,
+    rest: kind === 'issue' ? `“Plan the duties as sub-tasks” lists all ${result.duty_count}.` : undefined,
+    calm: label === 'MINIMAL' || label === 'NOT HIGH-RISK',
+  };
 }
 
 /**
@@ -38,8 +50,8 @@ export function ClassifiedResult({ result, answers, evidence, history, graph, de
   const all = [
     { id: 'todo', label: 'To do', content: (
       <Stack space="space.300">
-        <DutyList duties={result.duties} dutyCount={result.duty_count} webAppUrl={result.web_app_url} role={result.system?.role} nextDeadline={result.next_deadline} />
-        {todo}
+        <DutyList duties={result.duties} dutyCount={result.duty_count} webAppUrl={result.web_app_url} role={result.system?.role} nextDeadline={result.next_deadline} {...dutyWords(result, kind)} />
+        {todo ? <Box>{todo}</Box> : null}
       </Stack>
     ) },
     { id: 'why', label: 'Why', content: <WhyTab result={result} answers={answers} evidence={evidence} history={history} graph={graph} description={description} /> },
@@ -64,7 +76,7 @@ export function ClassifiedResult({ result, answers, evidence, history, graph, de
 /**
  * Renders whichever state the classification is in. Both panels use this, so Jira and Confluence look identical.
  * `kind` is 'page' or 'issue' and only changes wording. `saved` and `review` go to the verdict's header, `todo` and
- * `tabs` to its tabs, `questionExtra` under an open question.
+ * `tabs` to its tabs, `questionExtra` to what was read so far under an open question.
  * @param {{ state: any, kind?: 'page' | 'issue', extraActions?: any, features?: (shown: { result: any, evidence: any }) => any,
  *   loadingDetail?: string, saved?: any, review?: string | null, todo?: any, tabs?: any[], questionExtra?: any }} props
  */
@@ -112,8 +124,10 @@ export function ClassificationView({ state, kind = 'page', extraActions, feature
         <Stack space="space.250">
           <QuestionCard question={view.result.question} onAnswer={answer} isBusy={loading} />
           <AnsweredBar answers={answers} onStartOver={startOver} isBusy={loading} />
-          <UnderstoodList system={view.result.system} evidence={evidence} answers={answers} folded />
-          {questionExtra}
+          <Fold show="Show what ActPath read so far" hide="Hide what ActPath read so far">
+            <UnderstoodList system={view.result.system} evidence={evidence} answers={answers} showPhrases />
+            {questionExtra}
+          </Fold>
           <ProvenanceFooter disclaimer={view.result.disclaimer} webAppUrl={view.result.web_app_url} />
         </Stack>
       );

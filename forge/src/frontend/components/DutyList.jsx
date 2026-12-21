@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Box, Button, Heading, Icon, Inline, Link, Lozenge, Pressable, Stack, Text, xcss } from '@forge/react';
 import { Section } from './Section.jsx';
-import { daysLeft, groupDuties, plural } from './model.js';
+import { daysLeft, eurlexUrlFor, groupDuties, plural } from './model.js';
 import { dutyCrosswalk } from '../../legal/crosswalk.js';
 
 const card = {
@@ -20,7 +20,7 @@ const opener = xcss({ width: '100%', padding: 'space.050', borderRadius: 'radius
 const wide = xcss({ width: '100%' });
 const article = xcss({ minWidth: '96px', textAlign: 'end', paddingBlock: 'space.050', paddingInlineEnd: 'space.100' });
 const details = xcss({ paddingInlineStart: 'space.300', paddingInlineEnd: 'space.100', paddingBlockEnd: 'space.100' });
-const more = xcss({ borderTopWidth: 'border.width', borderTopStyle: 'solid', borderTopColor: 'color.border', paddingInline: 'space.100', paddingBlock: 'space.050' });
+const more = xcss({ borderTopWidth: 'border.width', borderTopStyle: 'solid', borderTopColor: 'color.border', paddingInline: 'space.200', paddingBlock: 'space.050' });
 
 // A group longer than this shows its first duties and a button for the rest.
 const FIRST = 5;
@@ -31,21 +31,26 @@ const LONG = 7;
 export function DutyItem({ duty, isOpen = false }) {
   const [open, setOpen] = useState(isOpen);
   const related = dutyCrosswalk(duty.id);
+  // "Article 53(1); Article 111(3)" is two places in the law, so two links.
+  const articles = String(duty.article ?? '').split(/;\s*/).filter(Boolean)
+    .map((name, index) => ({ name, url: (index ? eurlexUrlFor(name) : null) ?? duty.eurlex_url }));
   return (
     <Box role="listitem" xcss={row} testId="actpath-duty">
       <Inline space="space.050" alignBlock="start">
         <Box xcss={wide}>
           <Pressable xcss={opener} onClick={() => setOpen(!open)}>
-            <Inline space="space.075" alignBlock="center">
+            <Inline space="space.100" alignBlock="center">
               <Icon glyph={open ? 'chevron-down' : 'chevron-right'} size="small" label={open ? 'Hide details:' : 'Show details:'} color="color.icon.subtle" />
               <Text as="span" weight="medium">{duty.title}</Text>
             </Inline>
           </Pressable>
         </Box>
         <Box xcss={article}>
-          {duty.eurlex_url
-            ? <Text as="span" size="small"><Link href={duty.eurlex_url} openNewTab>{duty.article}</Link></Text>
-            : <Text as="span" size="small" color="color.text.subtle">{duty.article}</Text>}
+          <Stack space="space.050" alignInline="end">
+            {articles.map(({ name, url }) => (
+              <Text key={name} as="span" size="small" color="color.text.subtle">{url ? <Link href={url} openNewTab>{name}</Link> : name}</Text>
+            ))}
+          </Stack>
         </Box>
       </Inline>
       {open ? (
@@ -66,15 +71,16 @@ export function DutyItem({ duty, isOpen = false }) {
   );
 }
 
-/** @param {{ group: any, days?: number | null }} props */
-function DutyGroup({ group, days }) {
+/** @param {{ group: any, days?: number | null, calm?: boolean }} props */
+function DutyGroup({ group, days, calm }) {
   const [all, setAll] = useState(false);
   const now = group.status === 'in_force';
   const shown = all || group.duties.length <= LONG ? group.duties : group.duties.slice(0, FIRST);
   const left = daysLeft(days);
+  const urgent = now && !calm;
   return (
-    <Box xcss={now ? inForce : upcoming}>
-      <Box xcss={now ? headInForce : headUpcoming}>
+    <Box xcss={urgent ? inForce : upcoming}>
+      <Box xcss={urgent ? headInForce : headUpcoming}>
         <Inline space="space.100" alignBlock="center" spread="space-between">
           <Inline space="space.100" alignBlock="center" shouldWrap>
             <Heading as="h4" size="xsmall">{group.heading}</Heading>
@@ -96,24 +102,28 @@ function DutyGroup({ group, days }) {
   );
 }
 
-/** Duties grouped by the date they apply: in force now, then each upcoming date. */
-/** @param {{ duties: any[], dutyCount?: number, webAppUrl?: string, role?: string, nextDeadline?: any }} props */
-export function DutyList({ duties, dutyCount, webAppUrl, role, nextDeadline }) {
+/**
+ * Duties grouped by the date they apply: in force now, then each upcoming date. `hint` replaces the line under the
+ * title, `rest` says where the duties are that the API left out of a long list, `empty` is the text without any duty,
+ * and `calm` takes the warning colour off the duties in force (for a verdict that is good news).
+ * @param {{ duties: any[], dutyCount?: number, webAppUrl?: string, role?: string, nextDeadline?: any, hint?: string, rest?: string, empty?: string, calm?: boolean }} props
+ */
+export function DutyList({ duties, dutyCount, webAppUrl, role, nextDeadline, hint, rest, empty, calm }) {
   const groups = groupDuties(duties);
   if (!groups.length) {
-    return <Text>No specific duties were found for this role and use. General duties, such as AI literacy, may still apply.</Text>;
+    return <Text>{empty ?? 'No specific duties were found for this role and use. General duties, such as AI literacy, may still apply.'}</Text>;
   }
   const hidden = Math.max(0, (dutyCount ?? 0) - (duties?.length ?? 0));
   return (
     <Section
       title={`${role === 'provider' ? 'Provider duties' : role === 'deployer' ? 'Deployer duties' : 'What you must do'} (${dutyCount ?? duties.length})`}
-      hint="Open a duty for the details. Its article opens in the official text on EUR-Lex."
+      hint={hint ?? 'Open a duty for its details. The articles open on EUR-Lex.'}
     >
-      {groups.map((group) => <DutyGroup key={group.id} group={group} days={group.date && group.date === nextDeadline?.date ? nextDeadline.days : null} />)}
+      {groups.map((group) => <DutyGroup key={group.id} group={group} calm={calm} days={group.date && group.date === nextDeadline?.date ? nextDeadline.days : null} />)}
       {hidden > 0 ? (
-        <Text as="span">
-          {`${plural(hidden, 'more duty', 'more duties')} not shown here. `}
-          {webAppUrl ? <Link href={webAppUrl} openNewTab>See the full list in ActPath</Link> : null}
+        <Text as="span" size="small" color="color.text.subtle">
+          {`${plural(hidden, 'more duty', 'more duties')} not listed here. ${rest ?? ''} `.trimEnd()}
+          {webAppUrl ? <>{' '}<Link href={webAppUrl} openNewTab>See the full list in ActPath</Link></> : null}
         </Text>
       ) : null}
     </Section>
