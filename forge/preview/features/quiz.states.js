@@ -7,4 +7,5 @@ export const states = {
   'quiz-wrong': { ready: 'Not this time. This is high-risk.', wide: true },
   'quiz-score': { ready: 'You beat the law 3 to 2', wide: true },
   'quiz-score-totals': { ready: 'The law wins 3 to 2', wide: true },
+  'quiz-not-counted': { ready: 'This round could not be added to the totals of your site. Your score is not affected.', wide: true },
 };
