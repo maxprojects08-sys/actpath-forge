@@ -8,6 +8,7 @@ from typing import Any
 
 from actpath.audit_types import AuditProfile
 from actpath.db import read_connection
+from actpath.financial_sector import FINANCIAL_NODE_IDS, REGULATED, duty_note, market_authority
 from actpath.query_log import record_query_run
 from scripts.build_graph import DEFAULT_DATABASE
 
@@ -727,6 +728,23 @@ def graph_audit(profile: AuditProfile, database: Path = DEFAULT_DATABASE, *,
             "id": code["id"], "label": "VoluntaryCode", "title": code["title"],
             "summary": baseline["code"]["summary"], "article": code.get("article", ""), "source": code["source"],
         })
+        # Only an explicitly confirmed regulated institution can receive these annotations.
+        high_risks = [risk for risk in output["risks"] if risk.get("is_high_risk")]
+        if profile.financial_sector in REGULATED and high_risks and not output["prohibitions"]:
+            rows = record_query_run(
+                connection, "financial_sector_provisions",
+                "MATCH (n:LegalNode) WHERE n.id IN $ids RETURN n",
+                {"ids": FINANCIAL_NODE_IDS}, runs,
+            )
+            nodes = {str(row["n"]["id"]): dict(row["n"].properties) for row in rows}
+            high_financial_point = any(str(risk.get("point_code", "")).startswith("5(") for risk in high_risks)
+            for obligation in output["obligations"]:
+                note = duty_note(obligation["obligation_id"], profile.financial_sector, high_financial_point, nodes)
+                if note:
+                    obligation["financial_sector_note"] = note
+            authority = market_authority(profile.financial_sector, True, nodes)
+            if authority:
+                output["market_surveillance_authority"] = authority
     deduplicated_paths = []
     seen_obligation_paths: set[str] = set()
     for path in output["paths"]:

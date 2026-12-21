@@ -148,3 +148,20 @@ test('updating dates writes only changed due dates and safely retries a partial 
   assert.deepEqual(writes[0].body, { fields: { duedate: '2025-02-02' } });
   assert.ok(calls.every(({ method }) => method !== 'DELETE'));
 });
+
+test('financial-sector note appears in the planned Jira description without dropping a duty', async () => {
+  const note = { article: 'Article 17(4)', summary: 'Meet the QMS duty through internal governance; points (g), (h) and (i) still apply.',
+    quote: 'with the exception of paragraph 1, points (g), (h) and (i) of this Article',
+    eurlex_url: 'https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#art_17.par_4' };
+  const result = { ...RESULT, duties: [...RESULT.duties, { ...duty('provider_quality_management', 'Article 17', '2027-12-02'), financial_sector_note: note }] };
+  const items = planItems(result);
+  assert.equal(items.length, 3);
+  assert.deepEqual(items.find(i => i.dutyId === 'provider_quality_management').financialSectorNote, note);
+  await createPlan(ISSUE, result);
+  const bulk = calls.find(c => c.path === '/rest/api/3/issue/bulk').body.issueUpdates;
+  const target = bulk.find(row => row.fields.labels.includes('actpath-duty-provider_quality_management'));
+  const content = JSON.stringify(target.fields.description);
+  assert.ok(content.includes(note.summary) && content.includes(note.quote) && content.includes(note.eurlex_url));
+  assert.equal(bulk.length, 3);
+  assert.ok(!JSON.stringify(bulk.find(row => row.fields.labels.includes('actpath-duty-ai_literacy'))).includes('Financial-sector rules'));
+});
