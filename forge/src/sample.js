@@ -267,7 +267,7 @@ async function createInProject(project, classifyAndSave) {
   const save = async (item) => {
     // An earlier run made this item. What the user saved on it since then stays, without a second comment.
     const saved = item.created ? null : await readSavedResult(item.key);
-    return saved?.riskLabel ? { verdict: saved.riskLabel } : classifyAndSave(item.key);
+    return saved?.riskLabel ? { verdict: saved.riskLabel, plainLabel: saved.plainLabel ?? null } : classifyAndSave(item.key);
   };
   let timer;
   const late = new Promise((_, reject) => {
