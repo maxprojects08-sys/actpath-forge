@@ -329,11 +329,11 @@ test('a marker that cannot be stored means that work item is not created', async
 test('two clicks at once create one set, and a run that was cut off does not block the next one for long', async () => {
   const [one, two] = await Promise.allSettled([createSampleData('AI'), createSampleData('AI')]);
   assert.deepEqual([one.status, two.status], ['fulfilled', 'rejected']);
-  assert.match(two.reason.message, /still running in AI\. Wait half a minute/);
+  assert.match(two.reason.message, /still working on the samples in AI\. Wait half a minute/);
   assert.equal(created.length, ROLES.length);
   storage.set(LOCK, { token: 'cut off', at: Date.now() - 10_000 });
-  await assert.rejects(createSampleData('AI'), /still running/);
-  await assert.rejects(resetSampleData('AI', { confirmed: true }), /still running/);
+  await assert.rejects(createSampleData('AI'), /still working on the samples/);
+  await assert.rejects(resetSampleData('AI', { confirmed: true }), /still working on the samples/);
   assert.deepEqual(deleted, []);
   assert.equal(storage.get(LOCK).token, 'cut off', 'a live lock is never taken');
   storage.set(LOCK, { token: 'cut off', at: Date.now() - 27_000 });
@@ -342,7 +342,7 @@ test('two clicks at once create one set, and a run that was cut off does not blo
   assert.equal(storage.has(LOCK), false);
   // Records without a time come from an older version: treat them as still running.
   storage.set(LOCK, 'another invocation');
-  await assert.rejects(createSampleData('AI'), /still running/);
+  await assert.rejects(createSampleData('AI'), /still working on the samples/);
 });
 
 test('when Jira asks to slow down, the create waits and is sent once more', async (t) => {

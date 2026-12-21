@@ -1,20 +1,30 @@
 // The sample work items as a newcomer meets them, shared by "Start here" in the register and the guided tour in the
 // panel. Pure data and helpers: no React and no Forge imports, so both are unit-tested as they are.
 
-/** In the order to open them. `title` is the summary of the work item (src/sample.js), `shows` what it is there for. */
+/**
+ * In the order to open them. `title` is the summary of the work item (src/sample.js) and `shows` what it is there for,
+ * in one short line. `waiting` is the state of a sample that ActPath does not check by itself.
+ */
 export const SAMPLE_GUIDE = [
-  { role: 'epic', title: 'Hiring assistant', shows: 'A verdict with its duties, its dates and the words of the law behind it.' },
-  { role: 'workplaceEmotion', title: 'Workplace emotion recognition', shows: 'Nobody has checked it yet. Open it and see the verdict arrive.', waiting: 'Waiting for your check' },
-  { role: 'task', title: 'Customer support chatbot', shows: 'ActPath asks one question instead of guessing. Your answer changes the verdict.', waiting: 'Needs your answer' },
-  { role: 'loanScoring', title: 'Loan approval scoring', shows: 'Turn its duties into sub-tasks with due dates, and see who has to review it.' },
-  { role: 'story', title: 'Train the scoring model for the new ranking service', shows: 'Its own text says nothing about hiring. ActPath reads the epic above it through Teamwork Graph.', waiting: 'Not checked yet' },
-  { role: 'modelProvider', title: 'General-purpose AI model provider', shows: 'What applies to a company that puts its own AI model on the market.' },
+  { role: 'epic', title: 'Hiring assistant', shows: 'The full answer: risk level, duties, dates and the law behind it.' },
+  { role: 'workplaceEmotion', title: 'Workplace emotion recognition', shows: 'Nobody has checked it yet. Open it to see the verdict arrive.', waiting: 'Waiting for your check' },
+  { role: 'task', title: 'Customer support chatbot', shows: 'ActPath asks one question. Your answer decides the verdict.', waiting: 'Needs your answer' },
+  { role: 'loanScoring', title: 'Loan approval scoring', shows: 'Turn its duties into sub-tasks, and see who has to review it.' },
+  { role: 'story', title: 'Train the scoring model for the new ranking service', shows: 'Only its epic mentions hiring. Teamwork Graph links them.', waiting: 'Waiting for your check' },
+  { role: 'modelProvider', title: 'General-purpose AI model provider', shows: 'What applies to a company that offers its own AI model.' },
   { role: 'spamFilter', title: 'Internal email spam filter', shows: 'A low-risk result, and what is still left to do.' },
-  { role: 'payrollExport', title: 'Rules-only payroll export', shows: 'The text says it uses no AI, so ActPath gives no verdict.', waiting: 'No AI to check' },
+  { role: 'payrollExport', title: 'Rules-only payroll export', shows: 'The text says it uses no AI, so there is nothing to check.', waiting: 'No AI to check' },
 ];
-export const SAMPLE_COUNT = SAMPLE_GUIDE.length;
-/** The samples ActPath leaves for the user to check, in the order of the tour. */
-const YOUR_TURN = ['workplaceEmotion', 'task'];
+/** The samples left for the user to check, in the order of the tour. */
+const YOUR_TURN = ['workplaceEmotion', 'task', 'story'];
+export const isYourTurn = ({ role, verdict }) => YOUR_TURN.includes(role) && !verdict;
+
+/** What "Start here" is about to do, counted from the guide: how many are made, checked at once and left to the user. */
+export const SAMPLE_PLAN = {
+  total: SAMPLE_GUIDE.length,
+  checked: SAMPLE_GUIDE.filter(({ waiting }) => !waiting).length,
+  waiting: YOUR_TURN.length,
+};
 
 /** The samples that exist, in guide order, each with its guide text. */
 export function sampleRows(items) {
@@ -30,19 +40,14 @@ export function sampleRows(items) {
  */
 export function nextSample(items) {
   const rows = sampleRows(items);
-  const waiting = rows.filter(({ role, verdict }) => YOUR_TURN.includes(role) && !verdict);
   const started = rows.some(({ role, verdict }) => YOUR_TURN.includes(role) && verdict);
-  return started ? waiting[0] ?? null : rows[0] ?? null;
+  return (started ? rows.find(isYourTurn) : rows[0]) ?? null;
 }
 
-/** "4 checked, 2 waiting for you": what the register's block says about the samples in one line. */
+/** What the register's block says about the samples in one line. */
 export function sampleCounts(items) {
   const rows = sampleRows(items);
-  return {
-    total: rows.length,
-    checked: rows.filter(({ verdict }) => verdict).length,
-    waiting: rows.filter(({ role, verdict }) => YOUR_TURN.includes(role) && !verdict).length,
-  };
+  return { total: rows.length, checked: rows.filter(({ verdict }) => verdict).length, waiting: rows.filter(isYourTurn).length };
 }
 
 /**
@@ -60,7 +65,7 @@ export const TOUR_STEPS = [
   {
     role: 'workplaceEmotion',
     title: 'Check a system nobody has checked',
-    todo: 'This work item had no verdict until you opened this panel. Read it, then choose Save to work item.',
+    todo: 'ActPath checked this work item when you opened the panel. Read the verdict, then choose Save to work item.',
     why: 'The verdict is then on the work item, in Jira search and in the AI Act register, while the feature is still a ticket.',
   },
   {
@@ -72,13 +77,19 @@ export const TOUR_STEPS = [
   {
     role: 'loanScoring',
     title: 'Turn the duties into work',
-    todo: 'Choose Plan the duties as sub-tasks to see one sub-task per duty, with its due date and its article. Then open the Review tab to see who has to sign off.',
+    todo: 'Choose Plan the duties as sub-tasks to see one sub-task per duty, with its due date and its article. Then open the Review tab to see who has to review the result.',
     why: 'An admin can add the ActPath rule to the workflow. This work item then stays out of Done until the review is there.',
+  },
+  {
+    role: 'story',
+    title: 'See what linked work adds',
+    todo: 'This story never says what the scoring model is for. With Teamwork Graph, ActPath can also read the epic above it, which is about hiring. Linked work shows what it used.',
+    why: 'One ticket rarely holds all the facts. ActPath names the linked work behind a verdict, and says so when it could not read it.',
   },
   {
     role: 'register',
     title: 'See every system in one place',
-    todo: 'Open the AI Act register. What you saved is there, most serious first, with the date each duty starts. Export evidence (CSV) gives you a file an auditor can check.',
+    todo: 'Open the AI Act register. What you saved is there, most serious first, with the date of its next duties. Export evidence (CSV) gives you a file an auditor can check.',
     why: 'It covers Jira and Confluence. To try Confluence, open a page that describes an AI system and choose EU AI Act check under its title.',
   },
 ];

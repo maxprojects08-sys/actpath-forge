@@ -21,7 +21,7 @@ mock.module('@forge/resolver', { defaultExport: FakeResolver });
 
 const { tourState, dismissTour, restartTour } = await import('../src/tour.js');
 const { SAMPLE } = await import('../src/sample.js');
-const { SAMPLE_GUIDE, TOUR_STEPS, nextSample, sampleCounts, sampleRows, issueUrl } = await import('../src/frontend/components/sampleGuide.js');
+const { SAMPLE_GUIDE, SAMPLE_PLAN, TOUR_STEPS, nextSample, sampleCounts, sampleRows, issueUrl } = await import('../src/frontend/components/sampleGuide.js');
 const { resolver } = await import('../src/index.js');
 const { GuidedTour } = await importBundled('src/frontend/components/GuidedTour.jsx');
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -91,11 +91,11 @@ test('the guide names every sample with its real title, and the tour stops only 
   assert.deepEqual(new Set(SAMPLE_GUIDE.map(({ role }) => role)), new Set(roles));
   for (const { role, title, shows, waiting } of SAMPLE_GUIDE) {
     assert.equal(title, SAMPLE[role].summary);
-    assert.ok(shows.length <= 110, `${role}: keep the line short`);
+    assert.ok(shows.length <= 65, `${role}: one line in the table`);
     // A sample without a saved verdict must say so before anyone opens it.
     assert.equal(Boolean(waiting), !SAMPLE[role].save, role);
   }
-  assert.deepEqual(TOUR_STEPS.map(({ role }) => role), ['epic', 'workplaceEmotion', 'task', 'loanScoring', 'register']);
+  assert.deepEqual(TOUR_STEPS.map(({ role }) => role), ['epic', 'workplaceEmotion', 'task', 'loanScoring', 'story', 'register']);
   for (const step of TOUR_STEPS) assert.ok(step.title && step.todo && step.why, `${step.role} says what to do and why`);
 });
 
@@ -105,9 +105,11 @@ test('the next sample is the first one until the user checks one, then the one t
   assert.equal(nextSample(list(seeded)).role, 'epic');
   assert.equal(nextSample(list([...seeded, 'workplaceEmotion'])).role, 'task');
   assert.equal(nextSample(list([...seeded, 'task'])).role, 'workplaceEmotion');
-  assert.equal(nextSample(list([...seeded, 'workplaceEmotion', 'task'])), null);
+  assert.equal(nextSample(list([...seeded, 'workplaceEmotion', 'task'])).role, 'story');
+  assert.equal(nextSample(list([...seeded, 'workplaceEmotion', 'task', 'story'])), null, 'the sample without AI is never a next step');
   assert.equal(nextSample([]), null);
-  assert.deepEqual(sampleCounts(list(seeded)), { total: 8, checked: 4, waiting: 2 });
+  assert.deepEqual(sampleCounts(list(seeded)), { total: 8, checked: 4, waiting: 3 });
+  assert.deepEqual(SAMPLE_PLAN, { total: 8, checked: roles.filter((role) => SAMPLE[role].save).length, waiting: 3 });
   assert.equal(sampleRows(list(seeded).slice(3)).length, 5, 'a set with missing samples still lists the rest');
   assert.equal(issueUrl('AI-12'), '/browse/AI-12');
   for (const bad of [null, '', 'javascript:alert(1)', 'AI-1/../x']) assert.equal(issueUrl(bad), null);
@@ -130,17 +132,18 @@ test('each sample opens its own step, with what to do, why, and a link to the ne
     ['epic', 1, 'Read the verdict', ['Next: Workplace emotion recognition', '/browse/AI-4']],
     ['workplaceEmotion', 2, 'Check a system nobody has checked', ['Next: Customer support chatbot', '/browse/AI-3']],
     ['task', 3, 'Answer one question', ['Next: Loan approval scoring', '/browse/AI-5']],
+    ['loanScoring', 4, 'Turn the duties into work', ['Next: Train the scoring model for the new ranking service', '/browse/AI-2']],
   ];
   for (const [role, number, title, link] of expected) {
     const view = await panel(role);
-    assert.match(view.text(), new RegExp(`Guided tour, step ${number} of 5.*${title}`));
+    assert.match(view.text(), new RegExp(`Guided tour, step ${number} of 6.*${title}`));
     assert.deepEqual(view.links(), [link]);
     await act(async () => view.tree.unmount());
   }
-  const last = await panel('loanScoring');
-  assert.match(last.text(), /step 4 of 5.*Turn the duties into work.*Review tab/);
+  const last = await panel('story');
+  assert.match(last.text(), /step 5 of 6.*See what linked work adds.*Teamwork Graph.*says so when it could not read it/);
   await last.click('Next: the AI Act register');
-  assert.match(last.text(), /step 5 of 5.*See every system in one place.*Export evidence \(CSV\)/);
+  assert.match(last.text(), /step 6 of 6.*See every system in one place.*Export evidence \(CSV\)/);
   assert.deepEqual(last.links(), [['Open the AI Act register', '/jira/apps/fd6b7919-80d6-43ce-a303-01f0496311c2/084fcad1-aabb-47a7-b1b0-4ac60fc8bc50']]);
   await last.click('Finish');
   assert.doesNotMatch(last.text(), /Guided tour, step/);
@@ -149,10 +152,10 @@ test('each sample opens its own step, with what to do, why, and a link to the ne
   const closed = await panel('epic');
   assert.equal(closed.text(), 'Show the guided tour');
   await closed.click('Show the guided tour');
-  assert.match(closed.text(), /step 1 of 5/);
+  assert.match(closed.text(), /step 1 of 6/);
   await act(async () => closed.tree.unmount());
   const again = await panel('task');
-  assert.match(again.text(), /step 3 of 5/);
+  assert.match(again.text(), /step 3 of 6/);
   await again.click('End tour');
   assert.equal(again.text(), 'Show the guided tour');
   assert.equal((await tourState('judge', items.epic.id)).dismissed, true);
@@ -162,9 +165,9 @@ test('an ordinary work item shows nothing at all, and a sample outside the tour 
   seed();
   const ordinary = await panel('ordinary');
   assert.equal(ordinary.tree.toJSON(), null);
-  const story = await panel('story');
-  assert.match(story.text(), /Sample work item.*reads the epic above it through Teamwork Graph/);
-  assert.deepEqual(story.links(), [['Start the guided tour', '/browse/AI-1']]);
+  const spam = await panel('spamFilter');
+  assert.match(spam.text(), /Sample work item.*A low-risk result, and what is still left to do/);
+  assert.deepEqual(spam.links(), [['Start the guided tour', '/browse/AI-1']]);
 });
 
 test('a missing next sample is named instead of linked', async () => {
@@ -185,5 +188,5 @@ test('a failing backend never opens a tour, and closing it works even when it ca
   assert.doesNotMatch(flaky.text(), /Guided tour, step/);
   assert.match(flaky.text(), /could not remember this, so the tour may open again/);
   await flaky.click('Show the guided tour');
-  assert.match(flaky.text(), /step 1 of 5/);
+  assert.match(flaky.text(), /step 1 of 6/);
 });

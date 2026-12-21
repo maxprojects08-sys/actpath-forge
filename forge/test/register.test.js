@@ -165,13 +165,13 @@ test('the Jira register offers sample data, creates it in the chosen project and
   globalThis.__invoke = async (key, payload) => { calls.push([key, payload]); return replies[key](payload); };
   let r;
   await act(async () => { r = TestRenderer.create(React.createElement(Register)); });
-  const button = (label) => r.root.findAll((n) => n.type === 'Button' && textOf(n.props.children).includes(label))[0];
+  const button = (label) => r.root.findAll((n) => ['Button', 'LoadingButton'].includes(n.type) && textOf(n.props.children).includes(label))[0];
   assert.match(textOf(r.toJSON()), /Start here/);
   await act(async () => { await button('Create sample work items').props.onClick(); });
   const page = textOf(r.toJSON());
-  assert.match(page, /Your sample work items are in AI systems \(AI\) 1 checked 1 waiting for you/);
+  assert.match(page, /Your sample work items are in AI systems \(AI\) 1 checked, 2 waiting for you/);
   assert.match(page, /Next: Hiring assistant.*Open AI-1/);
-  assert.match(page, /AI-3 Customer support chatbot Needs your answer/);
+  assert.match(page, /AI-3 Customer support chatbot +Needs your answer/);
   assert.deepEqual(calls.map(([key]) => key), ['registerList', 'sampleProjects', 'createSampleData', 'createSampleData', 'registerList']);
   assert.deepEqual(calls.filter(([key]) => key === 'createSampleData').map(([, payload]) => payload), [{ projectKey: 'AI' }, { projectKey: 'AI', role: 'epic' }]);
   const removals = () => calls.filter(([key]) => key === 'resetSampleData').length;
@@ -185,7 +185,7 @@ test('the Jira register offers sample data, creates it in the chosen project and
   assert.equal(removals(), 1);
   assert.deepEqual(calls.at(-1), ['registerList', {}]);
   assert.match(textOf(r.toJSON()), /1 sample work item removed/);
-  assert.match(textOf(r.toJSON()), /Hiring assistant: It has sub-tasks/);
+  assert.match(textOf(r.toJSON()), /AI-1 {2}Hiring assistant: It has sub-tasks/);
 });
 
 test('law timeline: every saved date with its systems and duties, and the register as of a chosen day', () => {

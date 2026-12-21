@@ -31,9 +31,10 @@ export const tourScreens = {
   'guided-tour-2': tour('workplaceEmotion'),
   'guided-tour-3': tour('task'),
   'guided-tour-4': tour('loanScoring'),
-  'guided-tour-5': <Press labels={['Next: the AI Act register']}>{tour('loanScoring')}</Press>,
+  'guided-tour-5': tour('story'),
+  'guided-tour-6': <Press labels={['Next: the AI Act register']}>{tour('story')}</Press>,
   'guided-tour-closed': tour('epic', { dismissed: true }),
-  'guided-tour-other': tour('story'),
+  'guided-tour-other': tour('spamFilter'),
 };
 
 const projects = [{ key: 'AI', name: 'AI systems' }, { key: 'HR', name: 'People operations' }, { key: 'PLAT', name: 'Platform development' }];
@@ -73,7 +74,8 @@ export const sampleScreens = {
   }),
   'register-start-error': samples({ ...start, createSampleData: () => ({ ok: false, code: 'invalid_input', retryable: false, error: 'Jira did not accept "Hiring assistant": Customer impact is required. Choose another project, or ask an admin of this one.' }) }),
   'register-start-existing': samples(existing({ ...verdicts, workplaceEmotion: ['PROHIBITED', HEDGED] })),
-  'register-start-finished': samples(existing({ ...verdicts, workplaceEmotion: ['PROHIBITED', HEDGED], task: ['TRANSPARENCY'] })),
+  'register-start-linked': samples(existing({ ...verdicts, workplaceEmotion: ['PROHIBITED', HEDGED], task: ['TRANSPARENCY'] })),
+  'register-start-finished': samples(existing({ ...verdicts, workplaceEmotion: ['PROHIBITED', HEDGED], task: ['TRANSPARENCY'], story: ['HIGH-RISK'] })),
   'register-start-confirm': samples(existing(verdicts)),
   'register-start-removed': (
     <Press labels={['Remove the samples', 'Remove the samples']}>

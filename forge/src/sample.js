@@ -19,8 +19,9 @@ const PENDING_EXPIRED_MS = 120_000;
 const ledgerKey = (project, role) => `judge-sample:v1:jira:${project}:${role}`;
 const lockKey = (project) => `judge-sample:v1:lock:${project}`;
 const markerPattern = /^actpath-attempt-[0-9a-f-]{36}$/;
+// These two codes have no general text in the panels (ERROR_MESSAGES in model.js), so the sentences below reach the user.
 const uncertainCreate = () => new ActPathError(
-  'Jira has not confirmed an earlier sample creation yet. Try again in a moment: ActPath looks for it first, so it is not created twice.', 503,
+  'Jira has not confirmed an earlier sample creation yet. Try again in a moment: ActPath looks for it first, so it is not created twice.', 503, 'sample_unconfirmed',
 );
 
 /**
@@ -93,7 +94,7 @@ async function withSampleLock(project, run) {
       await kvs.delete(key);
       await take();
     } catch {
-      throw new ActPathError(`Another sample operation is still running in ${project}. Wait half a minute, then try again.`, 503);
+      throw new ActPathError(`ActPath is still working on the samples in ${project}. Wait half a minute, then try again.`, 503, 'sample_busy');
     }
   }
   try { return await run(); }
@@ -266,7 +267,8 @@ async function refusal(response, summary) {
     : response.status === 429 ? 'Jira is busy. Wait a moment, then try again.'
       : fields.labels ? 'The create screen of this project has no Labels field, which ActPath uses to find and remove its samples. Choose another project.'
         : `Jira did not accept "${summary}"${text ? `: ${text}` : '.'} Choose another project, or ask an admin of this one.`;
-  return Object.assign(new ActPathError(message, response.status), { refused: response.status === 400 });
+  // Another project can fix each of these, so the page shows this text and not the general one for the status.
+  return Object.assign(new ActPathError(message, response.status, response.status === 429 ? 'sample_busy' : 'invalid_input'), { refused: response.status === 400 });
 }
 
 async function createIssue(project, role, type, extra) {

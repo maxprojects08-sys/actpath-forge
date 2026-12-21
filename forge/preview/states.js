@@ -20,7 +20,8 @@ export const interactiveStates = {
   'guided-tour-2': { ready: 'Check a system nobody has checked' },
   'guided-tour-3': { ready: 'Answer one question' },
   'guided-tour-4': { ready: 'Turn the duties into work' },
-  'guided-tour-5': { ready: 'See every system in one place' },
+  'guided-tour-5': { ready: 'See what linked work adds' },
+  'guided-tour-6': { ready: 'See every system in one place' },
   'guided-tour-closed': { ready: 'Show the guided tour' },
   'guided-tour-other': { ready: 'Sample work item' },
   // Settings: the setup check runs by itself, and Save waits for a change.
@@ -43,6 +44,7 @@ export const interactiveStates = {
   'register-start-partial': { action: 'Create sample work items', ready: '1 sample not created' },
   'register-start-error': { action: 'Create sample work items', ready: 'The sample work items were not created' },
   'register-start-existing': { ready: 'Next: Customer support chatbot' },
+  'register-start-linked': { ready: 'Next: Train the scoring model for the new ranking service' },
   'register-start-finished': { ready: 'You have checked every sample that waited for you' },
   'register-start-confirm': { action: 'Remove the samples', ready: 'Remove the sample work items from AI systems (AI)?' },
   'register-start-removed': { ready: '7 sample work items removed' },

@@ -112,7 +112,7 @@ test('the first-visit tour never hides the real classification or its actions', 
   let r;
   await act(async () => { r = TestRenderer.create(React.createElement(IssuePanel)); });
   const text = () => textOf(r.toJSON());
-  assert.match(text(), /Guided tour, step 1 of 5/);
+  assert.match(text(), /Guided tour, step 1 of 6/);
   assert.match(text(), /High-risk/);
   const buttons = () => r.root.findAll((n) => n.type === 'Button').map((n) => textOf(n.children));
   assert.ok(buttons().includes('Save to work item'));

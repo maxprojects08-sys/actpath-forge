@@ -12,6 +12,14 @@ const card = xcss({
   borderRadius: 'radius.large',
   padding: 'space.200',
 });
+const inset = xcss({
+  backgroundColor: 'elevation.surface',
+  borderColor: 'color.border',
+  borderWidth: 'border.width',
+  borderStyle: 'solid',
+  borderRadius: 'radius.large',
+  padding: 'space.150',
+});
 const fill = xcss({ flexGrow: 1, minWidth: '0px' });
 const iconBox = xcss({ paddingBlockStart: 'space.025' });
 const tile = xcss({
@@ -34,24 +42,26 @@ const TONES = {
   error: { glyph: 'status-error', color: 'color.icon.danger', label: 'Problem' },
   warning: { glyph: 'status-warning', color: 'color.icon.warning', label: 'Warning' },
   information: { glyph: 'status-information', color: 'color.icon.information', label: 'Information' },
+  success: { glyph: 'status-success', color: 'color.icon.success', label: 'Done' },
   permission: { glyph: 'lock', color: 'color.icon.subtle', label: 'No access' },
   empty: { glyph: 'edit', color: 'color.icon.subtle', label: '' },
 };
 
 /**
- * One state: what happened as a short title, what to do about it, and at most one main button. Screen readers announce it.
- * @param {{ tone?: keyof typeof TONES, title: string, testId?: string, size?: 'small' | 'xsmall', children?: any, actions?: any }} props
+ * One state: what happened as a short title, what to do about it, and at most one main button. Screen readers announce
+ * it. `isInset` is the smaller white version for inside a card.
+ * @param {{ tone?: keyof typeof TONES, title: string, testId?: string, size?: 'small' | 'xsmall', isInset?: boolean, children?: any, actions?: any }} props
  */
-export function StateCard({ tone = 'information', title, testId, size = 'small', children, actions }) {
+export function StateCard({ tone = 'information', title, testId, isInset = false, size = isInset ? 'xsmall' : 'small', children, actions }) {
   const { glyph, color, label } = TONES[tone];
   return (
-    <Box xcss={card} testId={testId} role="status">
+    <Box xcss={isInset ? inset : card} testId={testId} role="status">
       <Inline space="space.100" alignBlock="start">
         <Box xcss={iconBox}><Icon glyph={glyph} color={color} label={label} /></Box>
         <Box xcss={fill}>
           <Stack space="space.150">
             <Stack space="space.075">
-              <Heading as="h2" size={size}>{title}</Heading>
+              <Heading as={isInset ? 'h3' : 'h2'} size={size}>{title}</Heading>
               {children}
             </Stack>
             {actions ? <Inline space="space.100" rowSpace="space.100" shouldWrap>{actions}</Inline> : null}
