@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Box, Button, Inline, Label, SectionMessage, Select, Stack, Text, xcss } from '@forge/react';
 import { invoke as bridgeInvoke, router } from '@forge/bridge';
 import { DownloadReady } from './DownloadReady.jsx';
+import { Line } from './Line.jsx';
 import { surfaceError } from './model.js';
 
 const card = xcss({
@@ -54,8 +55,8 @@ export function AuditBinder({ jira, confluence, risk, invoke = bridgeInvoke, ope
     <Box xcss={card} testId="actpath-audit-binder">
       <Stack space="space.150">
         <Stack space="space.025">
-          <Text weight="medium">Audit binder (PDF)</Text>
-          <Text size="small" color="color.text.subtle">One section per system: verdict, cited articles, dated duties, review, compliance plan and decision log check.</Text>
+          <Line weight="medium">Audit binder (PDF)</Line>
+          <Line size="small" color="color.text.subtle">One section per system: verdict, cited articles, dated duties, review, compliance plan and decision log check.</Line>
         </Stack>
         <Inline space="space.100" rowSpace="space.100" alignBlock="end" shouldWrap>
           <Box xcss={picker}>

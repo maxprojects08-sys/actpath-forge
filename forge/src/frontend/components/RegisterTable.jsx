@@ -1,5 +1,6 @@
 import React from 'react';
-import { DynamicTable, Icon, Inline, Link, Lozenge, Stack, Text } from '@forge/react';
+import { DynamicTable, Icon, Inline, Link, Lozenge, Stack } from '@forge/react';
+import { Line } from './Line.jsx';
 import { daysAway, formatDate, riskRank, riskStyle } from './model.js';
 
 const HEAD = { cells: [
@@ -24,8 +25,8 @@ const REVIEWS = {
 /** @param {{ children: any, detail?: string | null, isQuiet?: boolean, isUrgent?: boolean }} props */
 const Cell = ({ children, detail, isQuiet = false, isUrgent = false }) => (
   <Stack space="space.025">
-    <Text color={isQuiet ? 'color.text.subtle' : undefined}>{children}</Text>
-    {detail ? <Text size="small" color={isUrgent ? 'color.text.danger' : 'color.text.subtle'}>{detail}</Text> : null}
+    <Line color={isQuiet ? 'color.text.subtle' : undefined}>{children}</Line>
+    {detail ? <Line size="small" color={isUrgent ? 'color.text.danger' : 'color.text.subtle'}>{detail}</Line> : null}
   </Stack>
 );
 
@@ -52,12 +53,12 @@ function cells(row) {
       key: row.name.toLowerCase(),
       content: (
         <Stack space="space.025">
-          <Text maxLines={2}>{row.href ? <Link href={row.href}>{row.name}</Link> : row.name}</Text>
+          <Line maxLines={2}>{row.href ? <Link href={row.href}>{row.name}</Link> : row.name}</Line>
           <Inline space="space.050" alignBlock="center">
             <Icon glyph={row.kind === 'issue' ? 'task' : 'page'} size="small" label="" color="color.icon.subtle" />
-            <Text size="small" color="color.text.subtle">
+            <Line size="small" color="color.text.subtle">
               {[row.kind === 'issue' ? 'Jira work item' : 'Confluence page', row.status].filter(Boolean).join(' · ')}
-            </Text>
+            </Line>
           </Inline>
         </Stack>
       ),

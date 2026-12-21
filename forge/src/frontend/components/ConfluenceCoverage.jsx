@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Box, Button, Inline, Label, Link, List, ListItem, ProgressBar, SectionMessage, Stack, Text, Textfield, xcss } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import { Line } from './Line.jsx';
 import { formatDate } from './model.js';
 import { Section } from './Section.jsx';
 
@@ -44,8 +45,10 @@ export function ConfluenceCoverage() {
             <List type="unordered">
               {answer.unchecked.map((page) => (
                 <ListItem key={page.id}>
-                  {page.url ? <Link href={page.url}>{page.title}</Link> : <Text>{page.title}</Text>}
-                  {page.modified ? <Text size="small" color="color.text.subtle">{`Updated ${formatDate(page.modified) ?? page.modified}`}</Text> : null}
+                  <Stack space="space.025">
+                    <Line>{page.url ? <Link href={page.url}>{page.title}</Link> : page.title}</Line>
+                    {page.modified ? <Line size="small" color="color.text.subtle">{`Updated ${formatDate(page.modified) ?? page.modified}`}</Line> : null}
+                  </Stack>
                 </ListItem>
               ))}
             </List>

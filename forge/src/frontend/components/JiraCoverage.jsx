@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { invoke as bridgeInvoke } from '@forge/bridge';
 import { Button, Inline, Link, List, ListItem, SectionMessage, Stack, Text } from '@forge/react';
+import { Line } from './Line.jsx';
 import { Section } from './Section.jsx';
 
 /** @param {{ invoke?: (key: string) => Promise<any> }} props */
@@ -28,8 +29,8 @@ export function JiraCoverage({ invoke = bridgeInvoke }) {
               {results.issues.map(({ key, summary, url }) => (
                 <ListItem key={key}>
                   <Inline space="space.075" shouldWrap>
-                    <Text>{[key, summary].filter(Boolean).join(' · ')}</Text>
-                    <Link href={url}>{`Check now for ${key}`}</Link>
+                    <Line>{[key, summary].filter(Boolean).join(' · ')}</Line>
+                    <Line><Link href={url}>{`Check now for ${key}`}</Link></Line>
                   </Inline>
                 </ListItem>
               ))}
@@ -39,7 +40,7 @@ export function JiraCoverage({ invoke = bridgeInvoke }) {
             <Link href={results.searchUrl}>{results.remainingEstimate
               ? `About ${results.remainingEstimate} more matches in Jira` : 'See more matches in Jira'}</Link>
           ) : null}
-          <Text size="small" color="color.text.subtle">{`Search terms include ${results.terms.join(', ')}.`}</Text>
+          <Line size="small" color="color.text.subtle">{`Search terms include ${results.terms.join(', ')}.`}</Line>
         </Stack>
       ) : null}
       {!busy && results && !results.ok ? <SectionMessage appearance="warning"><Text>{results.error}</Text></SectionMessage> : null}

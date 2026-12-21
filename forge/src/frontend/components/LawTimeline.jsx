@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Box, DynamicTable, Icon, Inline, Link, Lozenge, Pressable, Stack, Text, xcss } from '@forge/react';
 import { FactTile } from './FactTile.jsx';
 import { lawStartsOn } from './lawDates.js';
+import { Line } from './Line.jsx';
 import { daysAway, eurlexUrlFor, formatDate, plural, riskRank, riskStyle } from './model.js';
 import { lawTimeline } from './registerModel.js';
 import { Section } from './Section.jsx';
@@ -52,21 +53,21 @@ function Step({ step, tallest, isChosen, onChoose }) {
         <Box xcss={air(TALLEST - height)} />
         <Stack space="space.050">
           <Box xcss={words}>
-            <Text weight="medium">{duties(applies.duties, applies.dutiesKnown)}</Text>
+            <Line weight="medium">{duties(applies.duties, applies.dutiesKnown)}</Line>
           </Box>
           <Box xcss={bar(height, step.isAhead)} />
           <Box xcss={words}>
             <Stack space="space.025">
               <Inline space="space.050" alignBlock="center">
                 {isChosen ? <Icon glyph="check-mark" size="small" label="Chosen day:" color="color.icon.selected" /> : null}
-                <Text weight="bold">{step.isToday ? 'Today' : formatDate(step.date)}</Text>
+                <Line weight="bold">{step.isToday ? 'Today' : formatDate(step.date)}</Line>
               </Inline>
-              {law ? <Text size="small">{law}</Text> : null}
-              <Text size="small" color="color.text.subtle">{step.isToday ? formatDate(step.date) : step.isAhead ? sentence(daysAway(step.days)) : 'Applies now'}</Text>
+              {law ? <Line size="small">{law}</Line> : null}
+              <Line size="small" color="color.text.subtle">{step.isToday ? formatDate(step.date) : step.isAhead ? sentence(daysAway(step.days)) : 'Applies now'}</Line>
               {step.systems ? (
-                <Text size="small" color="color.text.subtle">
+                <Line size="small" color="color.text.subtle">
                   {`${duties(step.duties, step.dutiesKnown)} ${step.isAhead ? 'start' : 'started'} for ${who(starting)}`}
-                </Text>
+                </Line>
               ) : null}
             </Stack>
           </Box>
@@ -136,11 +137,11 @@ export function LawTimeline({ rows, today = new Date().toISOString().slice(0, 10
         </Section>
         <Stack space="space.025">
           <Inline space="space.075" rowSpace="space.025" shouldWrap>
-            <Text size="small" color="color.text.subtle">Each system's dates come from its saved check. The AI Act sets them in:</Text>
-            {['Article 111', 'Article 113'].map((article) => <Text key={article} size="small"><Link href={eurlexUrlFor(article)} openNewTab>{article}</Link></Text>)}
+            <Line size="small" color="color.text.subtle">Each system's dates come from its saved check. The AI Act sets them in:</Line>
+            {['Article 111', 'Article 113'].map((article) => <Line key={article} size="small"><Link href={eurlexUrlFor(article)} openNewTab>{article}</Link></Line>)}
           </Inline>
           {partial ? (
-            <Text size="small" color="color.text.subtle">Some results were saved before this view existed and show only their next date: check them again for their full timeline.</Text>
+            <Line size="small" color="color.text.subtle">Some results were saved before this view existed and show only their next date: check them again for their full timeline.</Line>
           ) : null}
         </Stack>
       </Stack>

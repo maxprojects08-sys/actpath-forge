@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { invoke as bridgeInvoke, router } from '@forge/bridge';
 import { Button, Inline, Modal, ModalBody, ModalFooter, ModalHeader, ModalTitle, ModalTransition, SectionMessage, Stack, Label, Text, TextArea } from '@forge/react';
 import { DownloadReady } from './DownloadReady.jsx';
+import { Line } from './Line.jsx';
 import { plural } from './model.js';
 
 /** Trigger a byte-preserving download where the frontend runtime permits DOM access.
@@ -122,9 +123,9 @@ export function ExportEvidence({ riskLabel = null, scope = 'the whole register',
           </Button>
         </Inline>
       </Inline>
-      <Text size="small" color="color.text.subtle">
+      <Line size="small" color="color.text.subtle">
         {`The CSV is evidence for an auditor: one row per system with its verdict, articles, dates, review and decision log check. It covers ${scope}.`}
-      </Text>
+      </Line>
       {state.kind === 'done' ? (
         <DownloadReady key={state.data.url} title="Evidence file ready" file={state.data} testId="actpath-export">
           {`It covers ${plural(state.data.rows, 'AI system')}.`}

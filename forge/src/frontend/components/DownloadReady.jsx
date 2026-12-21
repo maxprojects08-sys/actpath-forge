@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, SectionMessage, Stack, Text } from '@forge/react';
+import { Line } from './Line.jsx';
 
 const clock = (time) => `${String(time.getHours()).padStart(2, '0')}:${String(time.getMinutes()).padStart(2, '0')}`;
 
@@ -28,8 +29,8 @@ export function DownloadReady({ title, file, testId, children }) {
   return (
     <SectionMessage appearance="success" title={title} testId={testId}>
       <Stack space="space.050">
-        <Text weight="medium"><Link href={file.url} openNewTab>{`Download ${file.filename}`}</Link></Text>
-        <Text>{[children, minutes ? `The link works for ${minutes} minutes, until ${until}.` : null].filter(Boolean).join(' ')}</Text>
+        <Line weight="medium"><Link href={file.url} openNewTab>{`Download ${file.filename}`}</Link></Line>
+        <Line>{[children, minutes ? `The link works for ${minutes} minutes, until ${until}.` : null].filter(Boolean).join(' ')}</Line>
       </Stack>
     </SectionMessage>
   );

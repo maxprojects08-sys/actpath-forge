@@ -8,6 +8,7 @@ import { invoke } from '@forge/bridge';
 import { AuditBinder } from './components/AuditBinder.jsx';
 import { ConfluenceCoverage } from './components/ConfluenceCoverage.jsx';
 import { JiraCoverage } from './components/JiraCoverage.jsx';
+import { Line } from './components/Line.jsx';
 import { MeasuredBox } from './components/MeasuredBox.jsx';
 import { RegisterFigures } from './components/RegisterFigures.jsx';
 import { RegisterPolicy } from './components/RegisterPolicy.jsx';
@@ -68,7 +69,7 @@ function RegisterLoading() {
     <Stack space="space.300" testId="actpath-loading">
       <Inline space="space.100" alignBlock="center">
         <Spinner size="medium" label="Loading the register" />
-        <Text>Reading the saved checks in Jira and Confluence…</Text>
+        <Line>Reading the saved checks in Jira and Confluence…</Line>
       </Inline>
       <Inline space="space.100" rowSpace="space.100" shouldWrap>
         {['a', 'b', 'c', 'd', 'e'].map((id) => <Box key={id} xcss={ghostTile} />)}
@@ -93,8 +94,8 @@ function Note({ isWarning = false, text, links = [], isExternal = false, onRetry
       </Box>
       <Box xcss={rest}>
         <Inline space="space.100" rowSpace="space.050" alignBlock="center" shouldWrap>
-          <Text>{text}</Text>
-          {links.map((link) => <Text key={link.href}><Link href={link.href} openNewTab={isExternal}>{link.text}</Link></Text>)}
+          <Line>{text}</Line>
+          {links.map((link) => <Line key={link.href}><Link href={link.href} openNewTab={isExternal}>{link.text}</Link></Line>)}
           {onRetry ? <Button appearance="subtle" spacing="compact" onClick={onRetry}>Try again</Button> : null}
         </Inline>
       </Box>
@@ -145,8 +146,8 @@ function SavedSearches({ data, filter }) {
     <Stack space="space.050" testId="actpath-register-searches">
       {searches.map((search) => (
         <Inline key={search.id} space="space.075" rowSpace="space.025" shouldWrap>
-          <Text size="small" color="color.text.subtle">{`${search.label}: `}<Code>{search.query}</Code></Text>
-          <Text size="small"><Link href={search.href} openNewTab>{search.text}</Link></Text>
+          <Line size="small" color="color.text.subtle">{`${search.label}: `}<Code>{search.query}</Code></Line>
+          <Line size="small"><Link href={search.href} openNewTab>{search.text}</Link></Line>
         </Inline>
       ))}
     </Stack>
@@ -216,7 +217,7 @@ export function RegisterView({ data, loading, openOn = 'all', problem = null, le
         <>
           <RegisterFigures figures={registerFigures(data, rows, TODAY)} filter={filter} onFilter={choose} />
           <Section title="AI systems" level="h2" size="small" testId="actpath-register-systems"
-            aside={loading || level?.loading ? <Inline space="space.050" alignBlock="center"><Spinner size="small" label="Updating the register" /><Text size="small" color="color.text.subtle">Updating…</Text></Inline> : null}>
+            aside={loading || level?.loading ? <Inline space="space.050" alignBlock="center"><Spinner size="small" label="Updating the register" /><Line size="small" color="color.text.subtle">Updating…</Line></Inline> : null}>
             <Stack space="space.200">
               <RegisterRiskChart rows={rows} filter={filter} onFilter={choose} isCut={cut} />
               <ExportEvidence riskLabel={storedLevel(riskLevel)}
@@ -263,8 +264,8 @@ export function RegisterView({ data, loading, openOn = 'all', problem = null, le
       {nothingRead ? <SourceNotes data={data} onRetry={onRetry} /> : null}
 
       <Stack space="space.050">
-        <Text size="small" color="color.text.subtle">Legal information, not legal advice. Each result links to the exact articles on EUR-Lex.</Text>
-        <Text size="small" color="color.text.subtle">{DATA_NOTICE}</Text>
+        <Line size="small" color="color.text.subtle">Legal information, not legal advice. Each result links to the exact articles on EUR-Lex.</Line>
+        <Line size="small" color="color.text.subtle">{DATA_NOTICE}</Line>
       </Stack>
     </Stack>
   );

@@ -1,6 +1,7 @@
 import React from 'react';
 import { DynamicTable, Inline, Lozenge, Text, User } from '@forge/react';
 import { gatePolicyFor, POLICY_LEVELS } from '../../gatePolicy.js';
+import { Line } from './Line.jsx';
 import { formatDate, riskStyle } from './model.js';
 import { Section } from './Section.jsx';
 
@@ -43,9 +44,9 @@ export function RegisterPolicy({ settings }) {
       <DynamicTable head={HEAD} rows={rows} label="Review rules by risk level" />
       {settings.policyUpdatedBy ? (
         <Inline alignBlock="center" space="space.075" shouldWrap>
-          <Text size="small" color="color.text.subtle">Last changed by</Text>
+          <Line size="small" color="color.text.subtle">Last changed by</Line>
           <User accountId={settings.policyUpdatedBy} />
-          <Text size="small" color="color.text.subtle">{formatDate(settings.policyUpdatedAt) ?? settings.policyUpdatedAt}</Text>
+          <Line size="small" color="color.text.subtle">{formatDate(settings.policyUpdatedAt) ?? settings.policyUpdatedAt}</Line>
         </Inline>
       ) : null}
     </Section>

@@ -1,5 +1,6 @@
 import React from 'react';
-import { Box, Icon, Inline, Pressable, Stack, Text, xcss } from '@forge/react';
+import { Box, Icon, Inline, Pressable, Stack, xcss } from '@forge/react';
+import { Line } from './Line.jsx';
 import { riskChartData } from './registerChartData.js';
 
 const track = xcss({ borderRadius: 'radius.small', overflow: 'hidden' });
@@ -21,7 +22,7 @@ function LevelChip({ isPressed, onPress, color, testId, children }) {
     <Pressable xcss={isPressed ? pressed : plain} onClick={onPress} testId={testId}>
       <Inline space="space.075" alignBlock="center">
         {isPressed ? <Icon glyph="check-mark" size="small" label="Chosen:" color="color.icon.selected" /> : color ? <Box xcss={dot(color)} /> : null}
-        <Text size="small" weight="medium" color={isPressed ? 'color.text.selected' : 'color.text'}>{children}</Text>
+        <Line size="small" weight="medium" color={isPressed ? 'color.text.selected' : 'color.text'}>{children}</Line>
       </Inline>
     </Pressable>
   );

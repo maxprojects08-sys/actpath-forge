@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Button, DynamicTable, Inline, Link, Stack, Text } from '@forge/react';
+import { Button, DynamicTable, Inline, Link, Stack } from '@forge/react';
 import measures from '../../legal/measured.json';
+import { Line } from './Line.jsx';
 import { Section } from './Section.jsx';
 
 const file = (path) => `https://github.com/maxprojects08-sys/actpath-forge/blob/main/${path}`;
@@ -21,19 +22,19 @@ export function MeasuredBox({ isOpen = false }) {
       key: measure.name,
       content: (
         <Stack space="space.025">
-          <Text><Link href={file(measure.evidence)} openNewTab>{measure.name}</Link></Text>
-          <Text size="small" color="color.text.subtle">{`${measure.revisionLabel}: ${measure.revision}`}</Text>
-          {measure.resultEvidence ? <Text size="small"><Link href={file(measure.resultEvidence)} openNewTab>Reported results</Link></Text> : null}
+          <Line><Link href={file(measure.evidence)} openNewTab>{measure.name}</Link></Line>
+          <Line size="small" color="color.text.subtle">{`${measure.revisionLabel}: ${measure.revision}`}</Line>
+          {measure.resultEvidence ? <Line size="small"><Link href={file(measure.resultEvidence)} openNewTab>Reported results</Link></Line> : null}
         </Stack>
       ),
     },
-    { key: `result ${measure.name}`, content: <Text weight="bold">{measure.result}</Text> },
+    { key: `result ${measure.name}`, content: <Line weight="bold">{measure.result}</Line> },
     {
       key: `meaning ${measure.name}`,
       content: (
         <Stack space="space.025">
-          <Text>{measure.what}</Text>
-          {measure.detail ? <Text size="small" color="color.text.subtle">{measure.detail}</Text> : null}
+          <Line>{measure.what}</Line>
+          {measure.detail ? <Line size="small" color="color.text.subtle">{measure.detail}</Line> : null}
         </Stack>
       ),
     },

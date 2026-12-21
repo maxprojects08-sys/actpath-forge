@@ -1,5 +1,6 @@
 import React from 'react';
-import { Box, Heading, Icon, Inline, Pressable, Stack, Text, xcss } from '@forge/react';
+import { Box, Heading, Icon, Inline, Pressable, Stack, xcss } from '@forge/react';
+import { Line } from './Line.jsx';
 
 const base = {
   borderWidth: 'border.width',
@@ -38,7 +39,7 @@ function FigureTile({ figure, isPressed, onPress }) {
   const body = (
     <Stack space="space.050">
       <Inline spread="space-between" alignBlock="center" space="space.050">
-        <Text size="small" color="color.text.subtle" weight="medium">{figure.label}</Text>
+        <Line size="small" color="color.text.subtle" weight="medium">{figure.label}</Line>
         {figure.filter ? (
           <Icon glyph={isPressed ? 'check-mark' : 'filter'} size="small" label={isPressed ? 'Shown in the list below' : 'Show in the list below'}
             color={isPressed ? 'color.icon.selected' : 'color.icon.subtle'} />
@@ -46,7 +47,7 @@ function FigureTile({ figure, isPressed, onPress }) {
       </Inline>
       {/* A span: the number is not a heading of its own for people who jump between headings. */}
       <Heading as="span" size="xlarge">{figure.value}</Heading>
-      <Text size="small" color="color.text.subtle">{figure.note}</Text>
+      <Line size="small" color="color.text.subtle">{figure.note}</Line>
     </Stack>
   );
   return figure.filter
