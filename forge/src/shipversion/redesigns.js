@@ -332,7 +332,7 @@ export const REDESIGNS = [
     does: 'gives learners hints on their writing while they practise on their own',
     givesUp: 'No marks and no report for the teacher',
     because: 'The learner uses the hints to improve. They count towards no grade.',
-    example: { doc: 'annex_iii', page: 53, words: 'providing instant feedback and corrections on identified errors, but which does not lead to the attainment of a credential', status: 'outside' },
+    example: { doc: 'annex_iii', page: 54, words: 'providing instant feedback and corrections on identified errors, but which does not lead to the attainment of a credential', status: 'outside' },
   },
   {
     id: 'do-the-sums',
@@ -344,7 +344,7 @@ export const REDESIGNS = [
     also: 'The teacher decides on the grade.',
     givesUp: 'No automatic grading',
     because: 'The tool adds up marks a teacher has given. The judgement stays with the teacher.',
-    example: { doc: 'annex_iii', page: 54, words: 'perform a simple calculation of the average grade', status: 'exempted' },
+    example: { doc: 'annex_iii', page: 55, words: 'perform a simple calculation of the average grade', status: 'exempted' },
   },
   {
     id: 'look-at-trends',
@@ -376,7 +376,7 @@ export const REDESIGNS = [
     does: 'compares homework with texts that are already published',
     givesUp: 'No cameras and no watching during the exam',
     because: 'Nobody is watched during a test. The tool looks at finished work.',
-    example: { doc: 'annex_iii', page: 58, words: 'to check homework or assignments for plagiarism against a database of existing content', status: 'outside' },
+    example: { doc: 'annex_iii', page: 59, words: 'to check homework or assignments for plagiarism against a database of existing content', status: 'outside' },
   },
   {
     id: 'check-who-is-there',
@@ -624,7 +624,7 @@ export const REDESIGNS = [
     does: 'writes down court hearings word for word',
     givesUp: 'No view on the facts or the law',
     because: 'The tool copies what was said. The court does the reading and the weighing.',
-    example: { doc: 'annex_iii', page: 135, words: 'to transcribe audio recordings of court proceedings and hearings', status: 'outside' },
+    example: { doc: 'annex_iii', page: 136, words: 'to transcribe audio recordings of court proceedings and hearings', status: 'outside' },
   },
   {
     id: 'sort-the-new-cases',
@@ -636,7 +636,7 @@ export const REDESIGNS = [
     also: 'A judge reads every case and decides.',
     givesUp: 'No advice on the case',
     because: 'Sorting by type helps the registry. The judge reads the case and decides.',
-    example: { doc: 'annex_iii', page: 137, words: 'to pre-classify the type of the case (e.g. contract law, inheritance case, etc.)', status: 'exempted' },
+    example: { doc: 'annex_iii', page: 138, words: 'to pre-classify the type of the case (e.g. contract law, inheritance case, etc.)', status: 'exempted' },
   },
   {
     id: 'plan-the-campaign',
