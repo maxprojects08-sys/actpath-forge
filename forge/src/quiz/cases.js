@@ -24,7 +24,7 @@ export const DOCUMENTS = {
 };
 
 const EMOTION_BAN = 'the use of AI systems to infer emotions of a natural person in the areas of workplace and education institutions, except where the use of the AI system is intended to be put in place or into the market for medical or safety reasons';
-const TELL_PEOPLE = 'Providers shall ensure that AI systems intended to interact directly with natural persons are designed and developed in such a way that the natural persons concerned are informed that they are interacting with an AI system';
+const TELL_PEOPLE = 'Providers shall ensure that AI systems intended to interact directly with natural persons are designed and developed in such a way that the natural persons concerned are informed that they are interacting with an AI system, unless this is obvious';
 const MARK_CONTENT = 'Providers of AI systems, including general-purpose AI systems, generating synthetic audio, image, video or text content, shall ensure that the outputs of the AI system are marked in a machine-readable format and detectable as artificially generated or manipulated';
 const RECRUITMENT = 'AI systems intended to be used for the recruitment or selection of natural persons, in particular to place targeted job advertisements, to analyse and filter job applications, and to evaluate candidates';
 const CREDIT = 'AI systems intended to be used to evaluate the creditworthiness of natural persons or establish their credit score, with the exception of AI systems used for the purpose of detecting financial fraud';
@@ -284,7 +284,7 @@ export const CASES = [
     why: 'It rates places, not people. The ban is about predicting what a person will do.',
     law: {
       provision: 'Article 5(1)(d)',
-      quote: 'making risk assessments of natural persons in order to assess or predict the risk of a natural person committing a criminal offence',
+      quote: 'making risk assessments of natural persons in order to assess or predict the risk of a natural person committing a criminal offence, based solely on the profiling of a natural person',
     },
     flip: { text: 'Predict which person will commit a crime, only from a profile that includes where they live.', answer: 'banned' },
     example: 'pp212_place_based_patrol_prediction',

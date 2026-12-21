@@ -7,7 +7,7 @@ import { verdictLine } from './lines.js';
 const WORDS = {
   banned: { hint: 'Not allowed in the EU', says: 'This is banned.' },
   'high-risk': { hint: 'Allowed, with strict duties', says: 'This is high-risk.' },
-  'tell-people': { hint: 'Allowed, if people know it is AI', says: 'People must be told.' },
+  'tell-people': { hint: 'Allowed, if people know it is AI', says: 'People must be able to tell it is AI.' },
   'no-special-rules': { hint: 'Only the general duties', says: 'No special rules apply.' },
 };
 
