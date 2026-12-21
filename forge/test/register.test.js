@@ -56,6 +56,15 @@ test('in Confluence the register has its own title and lists pages first', async
   assert.ok(text().indexOf('Confluence pages 1 page') < text().indexOf('Jira work items 2 work items'));
 });
 
+test('the gate policy, a reference for admins, comes after the timeline and the tables', async () => {
+  const dated = { ...jira, issues: jira.issues.map((issue) => ({ ...issue, dutyDates: [{ date: '2025-02-02', count: 1 }] })) };
+  const gateSettings = { gateEnabled: true, requireIndependentReviewer: true, requireCompliancePlan: true };
+  const { text } = await render(() => ({ ok: true, jira: dated, confluence, gateSettings }));
+  const page = text();
+  const order = ['Law timeline', 'Jira work items 2 work items', 'Confluence pages 1 page', 'High-risk · one independent reviewer and compliance plan', 'How accurate is ActPath?'].map((part) => page.indexOf(part));
+  assert.ok(order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1])), String(order));
+});
+
 test('filtering by risk asks the resolver for that level only', async () => {
   const { r, calls } = await render(() => ({ ok: true, jira, confluence }));
   const high = r.root.findAll((n) => n.type === 'Button' && textOf(n.children) === 'High-risk')[0];

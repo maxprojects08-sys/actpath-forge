@@ -240,7 +240,6 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
       ) : null}
 
       {data?.ok && data.home !== 'confluence' && !loading && !risk ? <RegisterRiskChart rows={data.jira?.issues ?? []} /> : null}
-      {data?.ok && !loading && !risk ? <GatePolicySummary settings={data.gateSettings} /> : null}
 
       {data?.ok && !risk && !loading ? <LawTimeline jira={data.jira} confluence={data.confluence} today={TODAY} /> : null}
 
@@ -298,6 +297,8 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
         </Stack>
       ) : null}
 
+      {/* Reference for admins: the systems, their dates and their tables come first. */}
+      {data?.ok && !loading && !risk ? <GatePolicySummary settings={data.gateSettings} /> : null}
       <MeasuredBox />
       <Stack space="space.050">
         <Text size="small" color="color.text.subtle">Legal information, not legal advice. Each result links to the exact articles on EUR-Lex.</Text>
