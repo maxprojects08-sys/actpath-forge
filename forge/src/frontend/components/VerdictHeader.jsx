@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Heading, Icon, Inline, Lozenge, Stack, Text, xcss } from '@forge/react';
+import { Box, Button, Heading, Icon, Inline, Lozenge, Stack, Text, xcss } from '@forge/react';
 import { FactRow, FactTile } from './FactTile.jsx';
 import { RiskBadge } from './RiskBadge.jsx';
 import { displayLabel, isProhibited, leadTrigger, riskStyle, savedSummary, verdictFacts } from './model.js';
@@ -32,11 +32,11 @@ const REVIEW = {
 /**
  * The answer, readable in five seconds: the risk level in big words on a surface in its colour, what it means in one
  * sentence, why, and the key facts as tiles. `saved` is the result stored on the work item or page, `review` the state
- * of its human review ('needed', 'stale' or 'current').
+ * of its human review ('needed', 'stale' or 'current'), and `onReview` opens the place to do it while it is waiting.
  * `evidence` is the text that was read, so that a verdict that comes from linked work says so.
- * @param {{ result: any, evidence?: any, saved?: any, review?: string | null, thing?: string, today?: string, children?: any }} props
+ * @param {{ result: any, evidence?: any, saved?: any, review?: string | null, onReview?: (() => void) | null, thing?: string, today?: string, children?: any }} props
  */
-export function VerdictHeader({ result, evidence, saved, review, thing = 'work item', today, children }) {
+export function VerdictHeader({ result, evidence, saved, review, onReview, thing = 'work item', today, children }) {
   const { verdict } = result;
   const label = displayLabel(verdict?.label, verdict?.plain_label);
   const style = riskStyle(label);
@@ -71,6 +71,7 @@ export function VerdictHeader({ result, evidence, saved, review, thing = 'work i
                 <Text as="span" size="small" color="color.text.subtle">{stored.text}</Text>
               </Inline>
               {reviewed ? <Lozenge appearance={reviewed.appearance}>{reviewed.text}</Lozenge> : null}
+              {reviewed && review !== 'current' && !stored.differs && onReview ? <Button spacing="compact" onClick={onReview}>Open review</Button> : null}
             </Inline>
           ) : null}
           {children}
