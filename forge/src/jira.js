@@ -4,7 +4,8 @@ import { adfToText, describeWithLimit } from './text.js';
 import { ActPathError, commentAdf, issueProperty, labelFor } from './actpath.js';
 import { textHash, textKey } from './integrity.js';
 import { REVIEW_PROPERTY, reviewIndex, reviewStatus } from './review.js';
-import { recordDecision } from './decisions.js';
+import { recordDecision, recordSaver } from './decisions.js';
+import { confirmedReview } from './independentReviews.js';
 import { refuseIncidentItem } from './incident-guard.js';
 
 export const PROPERTY_KEY = 'actpath-classification';
@@ -49,6 +50,7 @@ export async function readIssue(issueKey, request = asUserJira) {
     labels: issue.fields?.labels ?? [],
     projectKey: issue.fields?.project?.key ?? null,
     isSubtask: issue.fields?.issuetype?.subtask === true,
+    hierarchyLevel: issue.fields?.issuetype?.hierarchyLevel ?? null,
     parentKey: issue.fields?.parent?.key ?? null,
     reporterId: issue.fields?.reporter?.accountId ?? null,
     ...describeWithLimit(summary, body),
@@ -105,6 +107,8 @@ export async function saveResult(issue, result, request, { savedBy = null } = {}
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify(value),
   }), `Save the result on ${key}`);
+  // Logged as soon as it is saved: the gate compares the two, so a refused label or comment must not part them.
+  const decision = await recordDecision('issue', issue.id, { action: 'saved', riskLabel: value.riskLabel, plainLabel: value.plainLabel, textHash: value.textHash, savedBy });
 
   const label = labelFor(result.verdict?.label);
   const labelOps = (issue.labels ?? []).filter((l) => l.startsWith('aiact-') && l !== label).map((l) => ({ remove: l }));
@@ -122,8 +126,13 @@ export async function saveResult(issue, result, request, { savedBy = null } = {}
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ body: commentAdf(result) }),
   }), `Comment on ${key}`);
+  // An action may arrive without an account id. Jira then says who saved it: the author of the comment.
+  if (!savedBy && comment?.author?.accountId) {
+    value.savedBy = comment.author.accountId;
+    await writeSavedResult(key, value, asUserJira);
+    await recordSaver('issue', issue.id, value.savedBy);
+  }
 
-  const decision = await recordDecision('issue', issue.id, { action: 'saved', riskLabel: value.riskLabel, plainLabel: value.plainLabel, textHash: value.textHash });
   return { issueKey: key, label, property: value, commentId: comment?.id ?? null, decision: decision ? { seq: decision.seq, hash: decision.hash } : null };
 }
 
@@ -136,6 +145,16 @@ export function reviewSummary(saved, review) {
   const currentHash = saved.stale ? (saved.recheck?.textHash ?? 'edited') : (saved.textHash ?? null);
   const { state } = reviewStatus({ saved, review, currentHash });
   return { state, reviewedAt: review?.reviewedAt ?? null, independent: typeof review?.independent === 'boolean' ? review.independent : null };
+}
+
+/** The review of a listed work item, under the gate's rule. A storage failure is reported, not shown as unreviewed. */
+async function listedReview(issue, saved) {
+  try {
+    return reviewSummary(saved, await confirmedReview(issue.id, issue.properties?.[REVIEW_PROPERTY]));
+  } catch (error) {
+    console.error('ActPath could not check a recorded review', error?.message);
+    return { state: 'unknown', reviewedAt: null, independent: null };
+  }
 }
 
 const RISK_LABELS = new Set(['PROHIBITED', 'HIGH-RISK', 'TRANSPARENCY', 'GPAI', 'NOT HIGH-RISK', 'MINIMAL', 'OUT OF SCOPE']);
@@ -164,7 +183,7 @@ export async function listClassified({ projectKey, riskLabel, issueKey } = {}, {
     body: JSON.stringify({ jql, maxResults: 50, fields: ['summary', 'status'], properties: [PROPERTY_KEY, REVIEW_PROPERTY], nextPageToken }),
   });
   const data = await json(response, 'Search work items');
-  const issues = (data.issues ?? []).map((issue) => {
+  const issues = await Promise.all((data.issues ?? []).map(async (issue) => {
     const saved = issue.properties?.[PROPERTY_KEY] ?? {};
     return {
       key: issue.key,
@@ -186,14 +205,14 @@ export async function listClassified({ projectKey, riskLabel, issueKey } = {}, {
       textHash: saved.textHash ?? null,
       reviewState: saved.reviewState ?? null,
       // The human review's state for exports (never the reviewer's account id): same rules as the workflow gate.
-      review: reviewSummary(saved, issue.properties?.[REVIEW_PROPERTY] ?? null),
+      review: await listedReview(issue, saved),
       ...(portfolio ? {
         graphVersion: saved.graphVersion ?? null,
         datedDuties: Array.isArray(saved.datedDuties) ? saved.datedDuties : [],
         dateDetailsComplete: saved.dateDetailsComplete === true,
       } : {}),
     };
-  });
+  }));
   const counts = {};
   for (const issue of issues) counts[issue.riskLabel ?? 'unknown'] = (counts[issue.riskLabel ?? 'unknown'] ?? 0) + 1;
   return { jql, total: issues.length, counts, issues, ...(portfolio ? { nextPageToken: data.nextPageToken ?? null } : {}) };

@@ -56,6 +56,15 @@ test('in Confluence the register has its own title and lists pages first', async
   assert.ok(text().indexOf('Confluence pages 1 page') < text().indexOf('Jira work items 2 work items'));
 });
 
+test('the gate policy, a reference for admins, comes after the timeline and the tables', async () => {
+  const dated = { ...jira, issues: jira.issues.map((issue) => ({ ...issue, dutyDates: [{ date: '2025-02-02', count: 1 }] })) };
+  const gateSettings = { gateEnabled: true, requireIndependentReviewer: true, requireCompliancePlan: true };
+  const { text } = await render(() => ({ ok: true, jira: dated, confluence, gateSettings }));
+  const page = text();
+  const order = ['Law timeline', 'Jira work items 2 work items', 'Confluence pages 1 page', 'High-risk · one independent reviewer and compliance plan', 'How accurate is ActPath?'].map((part) => page.indexOf(part));
+  assert.ok(order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1])), String(order));
+});
+
 test('filtering by risk asks the resolver for that level only', async () => {
   const { r, calls } = await render(() => ({ ok: true, jira, confluence }));
   const high = r.root.findAll((n) => n.type === 'Button' && textOf(n.children) === 'High-risk')[0];
@@ -88,6 +97,14 @@ test('the register search narrows both tables by name, and each table sorts by i
   await act(async () => { field.props.onChange({ target: { value: '' } }); });
   const links = r.root.findAll((n) => n.type === 'Link').map((l) => l.props.href);
   assert.ok(links.includes(`/issues/?jql=${encodeURIComponent(jira.jql)}`));
+});
+
+test('no two cells of a register row share a key, even when the rules date is the day of the check', async () => {
+  const day = { nextDeadline: '2026-12-14', evaluatedAsOf: '2026-12-14', classifiedOn: '2026-12-14' };
+  const issues = [{ key: 'AI-1', summary: 'CV ranking', riskLabel: 'HIGH-RISK', ...day }, { key: 'AI-2', summary: 'Spam filter', riskLabel: 'MINIMAL' }];
+  const { r } = await render(() => ({ ok: true, jira: { ...jira, issues }, confluence }));
+  const table = r.root.findAll((n) => n.type === 'DynamicTable' && n.props.head.cells[0].key === 'item')[0];
+  for (const row of table.props.rows) assert.equal(new Set(row.cells.map((cell) => cell.key)).size, row.cells.length, row.key);
 });
 
 test('a product the register cannot read from here links to that product\'s register instead of an error', async () => {
@@ -156,6 +173,7 @@ test('the Jira register offers sample data, creates it in the chosen project and
       { role: 'epic', key: 'AI-1', summary: 'Hiring assistant', verdict: 'HIGH-RISK' },
       { role: 'story', key: 'AI-2', summary: 'Train the scoring model for the new ranking service' },
       { role: 'task', key: 'AI-3', summary: 'Customer support chatbot', verdict: 'TRANSPARENCY' },
+      { role: 'workplaceEmotion', key: 'AI-4', summary: 'Workplace emotion recognition', verdict: 'PROHIBITED', plainLabel: 'Potentially prohibited practice — Article 5' },
     ] }),
   };
   const calls = [];
@@ -169,6 +187,7 @@ test('the Jira register offers sample data, creates it in the chosen project and
   assert.match(page, /Sample work items ready in AI/);
   assert.match(page, /open AI-2/);
   assert.match(page, /Start with AI-1/);
+  assert.match(page, /AI-4 Workplace emotion recognition\s+· saved as Possibly prohibited/, 'the same words as on the badge and the tile');
   assert.deepEqual(calls, ['registerList', 'sampleProjects', 'createSampleData', 'registerList']);
   await act(async () => { await button('Reset sample data').props.onClick(); });
   assert.match(textOf(r.toJSON()), /Only work items this app recorded creating/);
@@ -217,6 +236,7 @@ test('the register shows the law timeline and recounts when another day is chose
   assert.match(text(), /Law timeline/);
   assert.match(text(), /1 of 1/);
   assert.match(text(), /in 30 days/);
+  assert.match(text(), /: 7 duties for AI-1/);
   const select = r.root.findAll((n) => n.type === 'Select' && n.props.inputId === 'actpath-register-asof')[0];
   assert.ok(select.props.options.some((o) => o.value === ahead));
   await act(async () => { select.props.onChange({ value: ahead }); });

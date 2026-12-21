@@ -102,7 +102,7 @@ test('the setup button displays the result and per-check help link, and the empt
   const setupButton = view.root.findAllByType('Button').find(({ children }) => children.includes('Check my setup'));
   await act(async () => setupButton.props.onClick());
   assert.deepEqual(calls, ['setupCheck']);
-  assert.match(JSON.stringify(view.toJSON()), /Ready for the 3-click judge path/);
+  assert.match(JSON.stringify(view.toJSON()), /Everything is ready/);
   assert.ok(view.root.findAllByType('Link').some(({ props }) => props.href === 'https://admin.atlassian.com/'));
 
   const url = 'https://demo.atlassian.net/jira/settings/apps/actpath';

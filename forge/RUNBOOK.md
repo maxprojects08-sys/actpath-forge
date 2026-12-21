@@ -11,7 +11,7 @@ Never print the token or write it to a file.
 | Developer Space | ActPath, `17d568d5-c14b-425c-ba7f-cd4d4c7f9de9` |
 | Demo site | https://one-atlas-swun.atlassian.net (Jira, Confluence, JSM, Rovo; expires 2027-03-14) |
 | Console | https://developer.atlassian.com/console/myapps/fd6b7919-80d6-43ce-a303-01f0496311c2 |
-| Backend | https://actpath-forge-api.vercel.app/api/forge/classify (Vercel project actpath-forge, deploys `main`, region fra1) |
+| Backend | https://actpath-forge-api.vercel.app/api/forge/classify (Vercel project actpath-forge, deployed by hand from `main`, region fra1) |
 
 ## Everyday loop (development)
 
@@ -50,7 +50,7 @@ forge logs -e development      # runtime errors from resolvers and actions
    `forge install -e production -s one-atlas-swun.atlassian.net -p Jira --confirm-scopes --non-interactive`, then the same with `-p Confluence`.
    Uninstall the development installs first if you want only one copy visible
    (`forge uninstall -e development -s one-atlas-swun.atlassian.net -p Jira`).
-4. **Max, in the developer console** (needs his browser login): app → Distribution → Distribution controls →
+4. **The app owner, in the developer console** (needs a browser login): app → Distribution → Distribution controls →
    Edit → choose **Sharing** → fill app details (vendor name, privacy policy URL, whether the app stores
    personal data: it sends issue/page text to the ActPath API, stores nothing beyond the issue property
    and Confluence content property) → Save. Select Jira and Confluence. Copy the **installation link**
@@ -70,7 +70,7 @@ forge logs -e development      # runtime errors from resolvers and actions
   screenshots, privacy policy and EULA URLs, support contact), and linking the Forge app in the console.
   A free app avoids pricing and licensing setup. Approval takes days, so the prize asks only for the listing
   link or the review ticket.
-- All of this is console/browser work under Max's account.
+- All of this is console work under the owner's account.
 
 Sources: [Distribute your apps](https://developer.atlassian.com/platform/forge/distribute-your-apps/),
 [Listing Forge apps](https://developer.atlassian.com/platform/marketplace/listing-forge-apps),

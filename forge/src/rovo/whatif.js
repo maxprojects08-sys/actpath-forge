@@ -9,12 +9,12 @@ const MAX_LISTED = 25;
 
 const TRUE_WORDS = new Set(['true', 'yes', 'y', '1', 'on']);
 const FALSE_WORDS = new Set(['false', 'no', 'n', '0', 'off']);
-const LIST_FACTS = new Set(['annex_iii_points', 'possible_prohibited_practices', 'exception_task_codes']);
+const LIST_FACTS = new Set(['possible_prohibited_practices', 'exception_task_codes']);
 
 function coerce(name, value) {
+  if (name === 'annex_iii_points') return parsePoints(value) ?? [];
   if (LIST_FACTS.has(name)) {
-    if (Array.isArray(value)) return value.map(String);
-    return name === 'annex_iii_points' ? parsePoints(value) ?? [] : String(value).split(/[,;|]/).map((s) => s.trim()).filter(Boolean);
+    return Array.isArray(value) ? value.map(String) : String(value).split(/[,;|]/).map((s) => s.trim()).filter(Boolean);
   }
   if (name === 'role') return String(value).trim().toLowerCase();
   if (typeof value === 'boolean' || value === null) return value;
@@ -164,11 +164,13 @@ function pending(result, which, source, baseRequest, change) {
 
 /**
  * Build the action handler. deps.classify posts to /api/forge/classify; deps.readIssue and deps.readPage read the
- * Jira work item or Confluence page when the user is on one and gave no description.
+ * Jira work item or Confluence page when the user is on one and gave no description. deps.withContext adds the work
+ * item's Teamwork Graph context, so the scenario starts from the verdict the user was shown.
  */
-export function makeCompareWhatIf({ classify, readIssue, readPage }) {
-  return async function compareWhatIf(payload = {}) {
+export function makeCompareWhatIf({ classify, readIssue, readPage, withContext }) {
+  return async function compareWhatIf(payload = {}, context) {
     let source = { kind: 'text' };
+    let teamworkGraph;
     let description = payload.description;
     let title;
     if (!description || !String(description).trim()) {
@@ -176,7 +178,7 @@ export function makeCompareWhatIf({ classify, readIssue, readPage }) {
       const pageId = payload.pageId || payload.context?.confluence?.contentId || payload.context?.confluence?.content?.id;
       if (issueKey && readIssue) {
         const issue = await readIssue(issueKey);
-        description = issue.text;
+        ({ description, teamworkGraph } = withContext ? await withContext(issue, payload, context) : { description: issue.text });
         source = { kind: 'jira', issueKey: issue.key, summary: issue.summary };
       } else if (pageId && readPage) {
         const page = await readPage(pageId);
@@ -191,8 +193,9 @@ export function makeCompareWhatIf({ classify, readIssue, readPage }) {
     const baseRequest = buildRequest({ ...payload, description, title: payload.title ?? title });
     const afterRequest = applyChange(baseRequest, change);
     const [before, after] = await Promise.all([classify(baseRequest), classify(afterRequest)]);
-    if (before.status !== 'classified') return pending(before, 'before', source, baseRequest, change);
-    if (after.status !== 'classified') return pending(after, 'after', source, baseRequest, change);
+    const graph = teamworkGraph ? { teamworkGraph } : {};
+    if (before.status !== 'classified') return { ...pending(before, 'before', source, baseRequest, change), ...graph };
+    if (after.status !== 'classified') return { ...pending(after, 'after', source, baseRequest, change), ...graph };
     const comparison = compareResults(before, after);
     return {
       status: 'compared',
@@ -203,6 +206,7 @@ export function makeCompareWhatIf({ classify, readIssue, readPage }) {
       provenance: { before: before.provenance ?? null, after: after.provenance ?? null },
       // Facts of the scenario, to classify or save it next without re-typing them.
       scenarioAnswersJson: JSON.stringify(confirmedFacts(afterRequest)),
+      ...graph,
       disclaimer: after.disclaimer ?? DISCLAIMER,
     };
   };

@@ -333,16 +333,11 @@ modules:
           type: string
           required: false
           description: Limit to saved duties that start on this exact day in YYYY-MM-DD format.
-        riskLevel:
-          title: Risk level
-          type: string
-          required: false
-          description: Saved verdict label, for example HIGH-RISK.
         unreviewedOnly:
           title: Only items without current review
           type: boolean
           required: false
-          description: Include work items without a current human review, including items whose review is stale.
+          description: true lists only work items without a current human review, including those whose review is stale.
     - key: compare-what-if
       name: Compare an EU AI Act what-if
       function: compare-what-if-fn
@@ -415,6 +410,11 @@ modules:
           type: string
           required: false
           description: 'Confirmed facts as a JSON object. Pass the answersJson of the last result, or of the option the user chose, unchanged.'
+        asOf:
+          title: As of date
+          type: string
+          required: false
+          description: Date to evaluate, YYYY-MM-DD. Defaults to today.
     - key: publish-finding-to-graph
       name: Publish the AI Act finding to Teamwork Graph
       function: publish-finding-fn

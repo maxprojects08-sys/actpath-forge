@@ -119,6 +119,36 @@ test('creates a linked standard Jira task with exact legal text, due date, label
   assert.deepEqual(await listIncidents(issue, f.request), [first]);
 });
 
+test('finds the reports on a site whose link names are translated or renamed', async () => {
+  const f = fake();
+  const first = await createIncident(issue, provider, payload, f);
+  // Jira answers 200 with an empty list for a link name it does not know, so the clock would say "no report".
+  const request = async (path, init = {}) => {
+    const jql = init.body ? JSON.parse(init.body).jql : '';
+    if (path === '/rest/api/3/search/jql' && /linkedIssues\("[^"]+",/.test(jql)) return { status: 200, ok: true, text: async () => '{"issues":[],"isLast":true}' };
+    return f.request(path, init);
+  };
+  assert.deepEqual(await listIncidents(issue, request), [first]);
+});
+
+test('links the report with the symmetric link type of the site when there is no "Relates"', async () => {
+  const f = fake();
+  const linked = [];
+  const request = async (path, init = {}) => {
+    const answer = (status, body) => ({ status, ok: status < 400, text: async () => body ? JSON.stringify(body) : '' });
+    if (path === '/rest/api/3/issueLinkType') return answer(200, { issueLinkTypes: [{ id: '1', name: 'Blockiert', inward: 'wird blockiert von', outward: 'blockiert' }, { id: '2', name: 'Bezug', inward: 'bezieht sich auf', outward: 'bezieht sich auf' }] });
+    if (path === '/rest/api/3/issueLink') {
+      const { type } = JSON.parse(init.body);
+      if (type.name) return answer(404, { errorMessages: ["No issue link type with name 'Relates' found."] });
+      linked.push(type);
+      return answer(201);
+    }
+    return f.request(path, init);
+  };
+  assert.equal((await createIncident(issue, provider, payload, { ...f, request })).key, 'PLAT-33550');
+  assert.deepEqual(linked, [{ id: '2' }]);
+});
+
 test('link failure allows retrying the same form without recreating the report', async () => {
   const f = fake({ linkFails: true });
   await assert.rejects(createIncident(issue, provider, payload, f), /PLAT-33550 was created but could not be linked/);

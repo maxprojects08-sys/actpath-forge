@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { kvs } from '@forge/kvs';
 import api, { route } from '@forge/api';
 import { ActPathError } from './actpath.js';
+import { readSavedResult } from './jira.js';
 
 export const SAMPLE_LABEL = 'actpath-sample';
 const PROJECT_KEY = /^[A-Z][A-Z0-9_]{0,9}$/;
@@ -12,8 +13,10 @@ const PROJECT_KEY = /^[A-Z][A-Z0-9_]{0,9}$/;
 const ledgerKey = (project, role) => `judge-sample:v1:jira:${project}:${role}`;
 const lockKey = (project) => `judge-sample:v1:lock:${project}`;
 const markerPattern = /^actpath-attempt-[0-9a-f-]{36}$/;
+// Jira's search catches up within seconds. After this long, an attempt it cannot find did not create anything.
+const PENDING_MS = 10 * 60_000;
 const uncertainCreate = () => new ActPathError(
-  'Jira has not confirmed an earlier sample creation yet. Retry Start here once it is visible; no duplicate will be created while its outcome is uncertain.', 503,
+  'Jira has not confirmed an earlier sample creation yet. Retry Start here in ten minutes, or choose another project now; no duplicate will be created while its outcome is uncertain.', 503, 'sample_unconfirmed',
 );
 
 function validProject(projectKey) {
@@ -22,20 +25,31 @@ function validProject(projectKey) {
   return project;
 }
 
+// Forge stops a resolver at 25 s and the page then learns nothing. Answer before that with what is done.
+const BUDGET_MS = 21_000;
+const LOCK_MS = 60_000;
+const sampleBusy = () => new ActPathError('Another sample operation is running in this project, or storage is unavailable. Wait a minute, then try again.', 503, 'sample_busy');
+
 async function withSampleLock(project, run) {
   const key = lockKey(project);
-  const token = randomUUID();
+  const lock = { token: randomUUID(), expires: Date.now() + LOCK_MS };
+  const take = () => kvs.set(key, lock, { keyPolicy: 'FAIL_IF_EXISTS', ttl: { value: 1, unit: 'MINUTES' } });
   try {
-    // A Forge invocation is limited to 25 s. Nominal TTL is one minute, but
-    // Forge may remove expired KVS records asynchronously. Fail closed if a
-    // prior invocation was interrupted; never start creation/reset without the lock.
-    await kvs.set(key, token, { keyPolicy: 'FAIL_IF_EXISTS', ttl: { value: 1, unit: 'MINUTES' } });
+    await take();
   } catch {
-    throw new ActPathError('Another sample operation is running, or storage is unavailable. Try again shortly.', 503);
+    // A Forge invocation is limited to 25 s and ends without running `finally`, and Forge may keep an expired key for
+    // up to 48 hours. So the lock carries its own end time: take over one that has run out. A lock that is still
+    // valid, one without an end time, or storage that does not answer all block. Never create or reset without it.
+    try {
+      const held = await kvs.get(key);
+      if (held && !(held.expires <= Date.now())) throw sampleBusy();
+      await kvs.delete(key);
+      await take();
+    } catch { throw sampleBusy(); }
   }
   try { return await run(); }
   finally {
-    try { if (await kvs.get(key) === token) await kvs.delete(key); } catch { /* TTL will eventually clean up the lock */ }
+    try { if ((await kvs.get(key))?.token === lock.token) await kvs.delete(key); } catch { /* it runs out by itself */ }
   }
 }
 
@@ -105,7 +119,7 @@ export const SAMPLE = {
 
 const adf = (text) => ({ type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] });
 
-async function body(response, what) {
+async function body(response, what, advice = '') {
   if (response.status === 401 || response.status === 403) throw new ActPathError(`You do not have permission to ${what}.`, 403);
   if (!response.ok) {
     const text = await response.text().catch(() => '');
@@ -114,20 +128,33 @@ async function body(response, what) {
       const data = JSON.parse(text);
       detail = Object.values(data?.errors ?? {}).concat(data?.errorMessages ?? []).join(' ');
     } catch { /* not JSON */ }
+    // Jira's reason for a 400 is the only thing the user can act on. Leave the status code out of it: the panels replace
+    // a message that carries one with a general "try again", which cannot help here.
+    if (response.status === 400) throw new ActPathError(`Jira could not ${what}${detail ? `: ${detail}` : '.'}${advice}`, 400);
     throw new ActPathError(`Jira could not ${what} (HTTP ${response.status}).${detail ? ` ${detail}` : ''}`, response.status);
   }
   const text = await response.text();
   return text ? JSON.parse(text) : null;
 }
 
-/** Projects where the current user can create work items, for the project picker (first 50, by name). */
+// The register preselects the first project. Software projects come with the epic that gives the hiring story its
+// context, service desks do not. Product discovery comes last: Atlassian documents the issue panel for Jira and
+// Jira Service Management only.
+const PROJECT_TYPES = ['software', 'service_desk', 'business'];
+const projectRank = ({ projectTypeKey: type }) => {
+  if (type === 'product_discovery') return PROJECT_TYPES.length + 1;
+  const rank = PROJECT_TYPES.indexOf(type);
+  return rank < 0 ? PROJECT_TYPES.length : rank;
+};
+
+/** Projects where the current user can create work items, for the project picker (first 50; software first, then by name). */
 export async function sampleProjects() {
   const response = await api.asUser().requestJira(
     route`/rest/api/3/project/search?action=create&maxResults=50&orderBy=name`,
     { headers: { Accept: 'application/json' } },
   );
   const data = await body(response, 'list projects');
-  return (data?.values ?? []).map((p) => ({ key: p.key, name: p.name }));
+  return (data?.values ?? []).sort((a, b) => projectRank(a) - projectRank(b)).map((p) => ({ key: p.key, name: p.name }));
 }
 
 /** Pick the epic and the standard work type (story, else task) a project offers. */
@@ -151,6 +178,7 @@ export async function createSampleData(projectKey, { classifyAndSave }) {
 }
 
 async function createInProject(project, classifyAndSave) {
+  const started = Date.now();
   const jira = jiraRequest;
   const meta = await body(await jira(route`/rest/api/3/issue/createmeta/${project}/issuetypes`), `read the work types of ${project}`);
   const types = pickTypes(meta?.issueTypes ?? meta?.values);
@@ -166,15 +194,20 @@ async function createInProject(project, classifyAndSave) {
       if (!markerPattern.test(record.pending)) throw uncertainCreate();
       const jql = `project = "${project}" AND labels = "${record.pending}"`;
       const found = await body(await jira(route`/rest/api/3/search/jql?jql=${jql}&fields=project,summary,labels&maxResults=2`), 'confirm an earlier sample creation');
-      if (found?.issues?.length !== 1 || found.nextPageToken || found.isLast === false) throw uncertainCreate();
-      const hit = found.issues[0];
-      const confirmed = { id: String(hit.id), marker: record.pending };
-      const existing = await readOwnedIssue(confirmed, project, role, jira);
-      if (!existing) throw uncertainCreate();
-      try { await kvs.set(ledger, confirmed); } catch { throw uncertainCreate(); }
-      return { key: existing.key, created: false, owned: true };
-    }
-    if (record) {
+      const complete = !found?.nextPageToken && found?.isLast !== false;
+      const nothingMade = complete && found?.issues?.length === 0 && Date.now() - record.at > PENDING_MS;
+      if (!nothingMade) {
+        if (found?.issues?.length !== 1 || !complete) throw uncertainCreate();
+        const hit = found.issues[0];
+        const confirmed = { id: String(hit.id), marker: record.pending };
+        const existing = await readOwnedIssue(confirmed, project, role, jira);
+        if (!existing) throw uncertainCreate();
+        try { await kvs.set(ledger, confirmed); } catch { throw uncertainCreate(); }
+        return { key: existing.key, created: false, owned: true };
+      }
+      // Forge stopped that run between storing the marker and creating the work item. Start this one again.
+      try { await kvs.delete(ledger); } catch { throw uncertainCreate(); }
+    } else if (record) {
       // The exact issue ID recorded at creation avoids duplicates during JQL
       // indexing delay and never adopts another issue with a similar label.
       const existing = await readOwnedIssue(record, project, role, jira);
@@ -188,7 +221,7 @@ async function createInProject(project, classifyAndSave) {
     const marker = 'actpath-attempt-' + randomUUID();
     // Never submit a create unless its recovery marker has been stored first.
     // If even this write has an uncertain outcome, the next call fails closed.
-    try { await kvs.set(ledger, { pending: marker }, { keyPolicy: 'FAIL_IF_EXISTS' }); }
+    try { await kvs.set(ledger, { pending: marker, at: Date.now() }, { keyPolicy: 'FAIL_IF_EXISTS' }); }
     catch { throw uncertainCreate(); }
     const fields = { project: { key: project }, summary: item.summary, labels: [SAMPLE_LABEL, marker], issuetype: { id: type.id }, description: adf(item.description), ...extra };
     let response;
@@ -198,7 +231,7 @@ async function createInProject(project, classifyAndSave) {
     // The existing story-without-parent fallback may run only after this cleanup.
     if ([400, 401, 403].includes(response.status)) {
       try { await kvs.delete(ledger); } catch { throw uncertainCreate(); }
-      await body(response, `create "${item.summary}"`);
+      await body(response, `create "${item.summary}"`, ' Choose another project, or ask an admin of this one to change its create screen.');
     }
     let made;
     try { made = await body(response, `create "${item.summary}"`); } catch { throw uncertainCreate(); }
@@ -231,11 +264,22 @@ async function createInProject(project, classifyAndSave) {
   for (const result of prepared) items.push(result.value);
 
   const toSave = items.filter((item) => item.owned && SAMPLE[item.role].save);
-  const results = await Promise.allSettled(toSave.map(async (item) => classifyAndSave(item.key)));
+  const save = async (item) => {
+    // An earlier run made this item. What the user saved on it since then stays, without a second comment.
+    const saved = item.created ? null : await readSavedResult(item.key);
+    return saved?.riskLabel ? { verdict: saved.riskLabel, plainLabel: saved.plainLabel ?? null } : classifyAndSave(item.key);
+  };
+  let timer;
+  const late = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error('This took too long. Open it and run "EU AI Act check".')), Math.max(started + BUDGET_MS - Date.now(), 0));
+  });
+  const results = await Promise.allSettled(toSave.map((item) => Promise.race([save(item), late])));
+  clearTimeout(timer);
   for (const [index, result] of results.entries()) {
     const item = toSave[index];
     if (result.status === 'fulfilled') {
       item.verdict = result.value?.verdict ?? null;
+      if (result.value?.plainLabel) item.plainLabel = result.value.plainLabel;
       if (result.value?.question) item.question = result.value.question;
     } else {
       item.saveError = result.reason?.message ?? 'The result could not be saved.';
@@ -269,6 +313,16 @@ export async function resetSampleData(projectKey, { confirmed } = {}) {
         if (issue.fields?.subtasks?.length) {
           skipped.push({ key: issue.key, role, reason: 'Has subtasks; left untouched to protect them.' });
           continue;
+        }
+        // Children of an epic (its compliance plan, or what the user added) are not in `subtasks`. Jira would keep
+        // them but take away their parent.
+        if (role === 'epic') {
+          const jql = `parent = "${issue.key}" AND (labels IS EMPTY OR labels not in ("${SAMPLE_LABEL}"))`;
+          const children = await body(await jiraRequest(route`/rest/api/3/search/jql?jql=${jql}&fields=summary&maxResults=1`), 'read the child work items');
+          if (children?.issues?.length) {
+            skipped.push({ key: issue.key, role, reason: 'Has child work items; left untouched to protect them.' });
+            continue;
+          }
         }
         // Never allow Jira to cascade into children the seeder did not create.
         const response = await jiraRequest(route`/rest/api/3/issue/${record.id}?deleteSubtasks=false`, { method: 'DELETE' });

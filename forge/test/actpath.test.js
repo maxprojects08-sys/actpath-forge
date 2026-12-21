@@ -56,6 +56,8 @@ test('explicit role and points win over answersJson', () => {
 
 test('buildRequest rejects malformed answersJson and dates', () => {
   assert.throws(() => buildRequest({ description: 'x', answersJson: '{nope' }), /answersJson/);
+  for (const wrong of ['"provider"', '["provider"]', '7']) assert.throws(() => buildRequest({ description: 'x', answersJson: wrong }), /must be a JSON object/, wrong);
+  assert.equal(buildRequest({ description: 'x', answersJson: 'null' }).answers, undefined);
   assert.throws(() => buildRequest({ description: 'x', asOf: '02/08/2027' }), /asOf/);
   assert.equal(buildRequest({ description: 'x', asOf: ' 2027-08-02 ' }).as_of, '2027-08-02');
 });
@@ -69,6 +71,26 @@ test('parsePoints reads codes, prefixes and "none"', () => {
   assert.deepEqual(parsePoints('Annex III 4(a)'), ['4(a)']);
   assert.deepEqual(parsePoints('Annex III point 4(a); annex iii 5(b)'), ['4(a)', '5(b)']);
   assert.deepEqual(parsePoints(['1(a)', 2]), ['1(a)', '2']);
+});
+
+test('parsePoints reads the spellings a model sends as the same Annex III point', () => {
+  for (const spelling of ['4(a)', '4 (a)', '4a', '4.a', '4(A)', '(4)(a)', 'Annex III(4)(a)', 'Annex III, point 4(a)', '4(a).', '4(a) - recruitment', '["4(a)"]']) {
+    assert.deepEqual(parsePoints(spelling), ['4(a)'], spelling);
+  }
+  assert.deepEqual(parsePoints('4(a) and 5(b)'), ['4(a)', '5(b)']);
+  assert.deepEqual(parsePoints('Annex III point 2'), ['2']);
+  assert.deepEqual(parsePoints('none of these'), []);
+  assert.deepEqual(parsePoints([]), []);
+});
+
+test('an unknown Annex III point is refused, never read as "no Annex III use"', () => {
+  // The engine takes the list as confirmed: an unknown code there turned a CV ranker from HIGH-RISK into MINIMAL.
+  for (const wrong of ['4', '4(z)', '9(a)', '99(z)', 'employment', 'unknown', 'n/a', 'null', 'none confirmed', 'Article 6(2)', '4(a), 9(z)', ['4(a)', '9(z)']]) {
+    assert.throws(() => parsePoints(wrong), (error) => error instanceof ActPathError && /is not an Annex III point/.test(error.message), String(wrong));
+  }
+  assert.throws(() => buildRequest({ description: 'x', annexIiiPoints: '4' }), /is not an Annex III point/);
+  assert.throws(() => buildRequest({ description: 'x', answersJson: '{"annex_iii_points": ["employment"]}' }), /is not an Annex III point/);
+  assert.deepEqual(buildRequest({ description: 'x', answersJson: '{"annex_iii_points": "4 (a)"}' }).annex_iii_points, ['4(a)']);
 });
 
 test('labelFor maps verdicts to Jira labels', () => {

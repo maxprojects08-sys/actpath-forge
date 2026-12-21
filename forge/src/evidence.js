@@ -42,7 +42,7 @@ export function toCsv(rows) {
   return `﻿${[COLUMNS, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n')}\r\n`;
 }
 
-const REVIEW_STATE = { reviewed: 'Reviewed', stale: 'Out of date', unreviewed: 'Not reviewed', none: 'n/a' };
+const REVIEW_STATE = { reviewed: 'Reviewed', stale: 'Out of date', unreviewed: 'Not reviewed', unknown: 'Could not be checked', none: 'n/a' };
 
 /** Human review columns: state, day, and whether the reviewer was independent (no names). Pages have no review. */
 export function reviewCells(review) {

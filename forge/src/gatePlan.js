@@ -58,8 +58,11 @@ async function hasWaiver({ key, fields }, request) {
 
 /** Check the compliance plan after the existing human-review gate has passed. */
 export async function planGateDecision(issueKey, saved, request) {
-  const asOf = isoDate(saved.evaluatedAsOf) ?? isoDate(saved.classifiedOn) ?? new Date().toISOString().slice(0, 10);
-  const cutoff = Date.parse(asOf) + 90 * DAY_MS;
+  // Counted from today, or from the evaluation date when that is later. An early date on the work item, which anyone
+  // who can edit it can write over REST, must not hide a duty that is due now.
+  const today = new Date().toISOString().slice(0, 10);
+  const evaluated = isoDate(saved.evaluatedAsOf) ?? isoDate(saved.classifiedOn) ?? today;
+  const cutoff = Date.parse(evaluated > today ? evaluated : today) + 90 * DAY_MS;
   try {
     const tasks = await readPlan(issueKey, request);
     if (!tasks.length) return { result: false, errorMessage: 'Create the compliance plan first.' };

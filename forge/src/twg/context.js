@@ -137,6 +137,19 @@ const clean = (value, max = MAX_ITEM_CHARS) => {
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 };
 
+// What ActPath wrote itself is not evidence. Its result comment repeats the last verdict, and its plan items, incident
+// reports and draft pages describe the Act, not the system: read back, they kept a verdict after the text had changed
+// and turned a general-purpose model into a high-risk system.
+const isOwnComment = ({ content }) => /^\s*EU AI Act check \(ActPath\):/.test(plainText(content));
+const isOwnWorkItem = ({ summary, description }) => {
+  const mark = /^AI Act: .+\((?:Articles?|Annex) /.test(summary ?? '') ? /of Regulation \(EU\) 2024\/1689|From the ActPath check of /
+    : /^Serious incident report: /.test(summary ?? '') ? /Article 73/ : null;
+  if (!mark) return false;
+  const text = plainText(description);
+  return !text.trim() || mark.test(text);
+};
+const isOwnPage = ({ title }) => /^AI Act (?:dossier|FRIA|registration): /.test(title ?? '');
+
 /**
  * The sources ActPath reads. Each runs on its own, so a missing scope, a Preview schema change or an empty
  * result in one source never stops the others or the classification itself.
@@ -149,7 +162,7 @@ export function contextSources(queryKeys = {}) {
       query: WORK_ITEM_HIERARCHY,
       field: 'jiraWorkItemHierarchy',
       variables: (ari) => ({ id: ari, first: PAGE_SIZE }),
-      read: (data) => connectionNodes(data.jiraWorkItemHierarchy, ['JiraWorkItem']).map((n) => ({
+      read: (data) => connectionNodes(data.jiraWorkItemHierarchy, ['JiraWorkItem']).filter((n) => !isOwnWorkItem(n)).map((n) => ({
         ref: n.key ?? n.id,
         url: n.webUrl ?? null,
         text: [n.summary, n.description].map((p) => clean(p)).filter(Boolean).join(' — '),
@@ -161,7 +174,7 @@ export function contextSources(queryKeys = {}) {
       query: WORK_ITEM_COMMENTS,
       field: 'jiraWorkItemComments',
       variables: (ari) => ({ id: ari, since: COMMENT_WINDOW, first: PAGE_SIZE }),
-      read: (data) => connectionNodes(data.jiraWorkItemComments, ['JiraWorkItemComment']).map((n) => ({
+      read: (data) => connectionNodes(data.jiraWorkItemComments, ['JiraWorkItemComment']).filter((n) => !isOwnComment(n)).map((n) => ({
         ref: n.id,
         url: null,
         text: clean(n.content),
@@ -202,7 +215,7 @@ export function contextSources(queryKeys = {}) {
       field: 'customQuery',
       variables: (ari) => ({ queryKey, queryParams: { workItemAri: ari }, first: PAGE_SIZE }),
       read: (data) => customQueryObjects(data.customQuery)
-        .filter((o) => o.__typename === 'ConfluencePage')
+        .filter((o) => o.__typename === 'ConfluencePage' && !isOwnPage(o))
         .map((o) => ({ ref: o.title ?? o.id, url: o.webUrl ?? null, text: clean(o.title) })),
     });
   }
@@ -221,9 +234,10 @@ const compareItems = (a, b) => {
  * `status: 'empty'` is also what a missing or ungranted scope looks like, so the panel says "nothing found or not
  * shared with ActPath" rather than "nothing exists".
  */
-export async function gatherWorkItemContext({ request, ari, queryKeys = {}, skipRefs = [], deadlineMs = CONTEXT_DEADLINE_MS, timeoutMs = QUERY_TIMEOUT_MS, now = Date.now }) {
+export async function gatherWorkItemContext({ request, ari, queryKeys = {}, skipRefs = [], firstRefs = [], deadlineMs = CONTEXT_DEADLINE_MS, timeoutMs = QUERY_TIMEOUT_MS, now = Date.now }) {
   if (typeof request !== 'function') throw new TeamworkGraphError('No Teamwork Graph request function was given.');
   const skip = new Set(skipRefs.filter(Boolean));
+  const first = new Set(firstRefs.filter(Boolean));
   const end = now() + deadlineMs;
   const query = async (source) => {
     try {
@@ -238,8 +252,10 @@ export async function gatherWorkItemContext({ request, ari, queryKeys = {}, skip
     try {
       const { data, errors } = await query(source);
       if (data[source.field] == null) throw new TeamworkGraphError(`Teamwork Graph did not return ${source.label}.`);
-      // GraphQL edge order is not a classification input; sort before applying the per-source text cap.
-      const items = source.read(data).filter((item) => item.text && !skip.has(item.ref)).sort(compareItems);
+      // GraphQL edge order is not a classification input; sort before applying the per-source text cap. The parent
+      // goes first: it usually says what the system is for, and six linked chores must not push it past the cap.
+      const items = source.read(data).filter((item) => item.text && !skip.has(item.ref))
+        .sort((a, b) => first.has(b.ref) - first.has(a.ref) || compareItems(a, b));
       const status = errors.length ? 'partial' : items.length ? 'ok' : 'empty';
       return { id: source.id, label: source.label, status, items, ...(errors.length ? { error: errors.map((e) => e.message).join('; ') } : {}) };
     } catch (error) {
@@ -278,9 +294,15 @@ export function describeWithContext(baseText, context, { maxChars = MAX_CONTEXT_
   return { description: base ? `${base}\n\n${block}` : block, used };
 }
 
-/** One-line human summary, e.g. "Used 3 comments, 1 related work item and 1 linked Confluence page from Teamwork Graph." */
-export function summariseUsed(used) {
-  if (!used?.length) return 'No extra context was found in Teamwork Graph for this work item.';
+/**
+ * One-line human summary, e.g. "Used 3 comments, 1 related work item and 1 linked Confluence page from Teamwork Graph."
+ * With the sources, a failed read is said too: "nothing found" and "could not be read" are different answers.
+ */
+export function summariseUsed(used, sources = []) {
+  const failed = sources.filter((source) => source.status === 'error').map((source) => source.label.toLowerCase());
+  if (failed.length && failed.length === sources.length) return 'Teamwork Graph could not be read, so only the work item itself was screened.';
+  const missing = failed.length ? ` Could not be read: ${failed.join(', ')}.` : '';
+  if (!used?.length) return `No extra context was found in Teamwork Graph for this work item.${missing}`;
   const nouns = {
     relatedWorkItems: ['related work item', 'related work items'],
     comments: ['comment', 'comments'],
@@ -293,5 +315,5 @@ export function summariseUsed(used) {
     return `${u.count} ${u.count === 1 ? one : many}`;
   });
   const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0];
-  return `Used ${list} from Teamwork Graph.`;
+  return `Used ${list} from Teamwork Graph.${missing}`;
 }

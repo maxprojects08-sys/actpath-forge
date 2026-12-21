@@ -115,8 +115,9 @@ export function checklistMarkdown(result, { title, sourceLine } = {}) {
 }
 
 /** Build the action handler; deps as in the what-if tool. */
-export function makeExportChecklist({ classify, readIssue, readPage }) {
-  return async function exportChecklist(payload = {}) {
+export function makeExportChecklist({ classify, readIssue, readPage, withContext }) {
+  return async function exportChecklist(payload = {}, context) {
+    let teamworkGraph;
     let description = payload.description;
     let title = payload.title;
     let sourceLine = null;
@@ -126,7 +127,7 @@ export function makeExportChecklist({ classify, readIssue, readPage }) {
       const pageId = payload.pageId || payload.context?.confluence?.contentId || payload.context?.confluence?.content?.id;
       if (issueKey && readIssue) {
         const issue = await readIssue(issueKey);
-        description = issue.text;
+        ({ description, teamworkGraph } = withContext ? await withContext(issue, payload, context) : { description: issue.text });
         title = title || issue.summary;
         sourceLine = `Jira work item ${issue.key}`;
         source = { kind: 'jira', issueKey: issue.key, summary: issue.summary };
@@ -151,6 +152,7 @@ export function makeExportChecklist({ classify, readIssue, readPage }) {
           ? { ...result.question, options: (result.question.options ?? []).map((o) => ({ ...o, answersJson: JSON.stringify({ ...known, ...(o.facts ?? {}) }) })) }
           : null,
         howToAnswer: 'Ask the user this question, then call export-obligations-checklist again with the chosen option\'s "answersJson" exactly as given.',
+        ...(teamworkGraph ? { teamworkGraph } : {}),
         disclaimer: result.disclaimer ?? DISCLAIMER,
       };
     }
@@ -163,6 +165,7 @@ export function makeExportChecklist({ classify, readIssue, readPage }) {
       markdown,
       howToShow: 'Show the markdown to the user as is, in a code block if they want to copy it.',
       answersJson: JSON.stringify(confirmedFacts(request)),
+      ...(teamworkGraph ? { teamworkGraph } : {}),
       disclaimer: result.disclaimer ?? DISCLAIMER,
     };
   };
