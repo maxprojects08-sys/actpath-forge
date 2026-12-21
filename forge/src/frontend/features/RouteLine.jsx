@@ -45,6 +45,9 @@ function Stop({ state, colors, track, lit, isSmall }) {
   return <Rings discs={isSmall ? [[6, SURFACE], [3, track]] : [[10, SURFACE], [3, track]]} />;
 }
 
+/** The colours of a station: a stop takes the colour it gives to the rest of the route, also where the exception then lifts it. */
+export const stationColors = (route, index) => (route.track[index] === 'high-risk' ? HIGH_RISK : route.line?.colors);
+
 const trackColor = (route, index) => ({ calm: CALM, open: FAINT, 'high-risk': lineColor(HIGH_RISK), verdict: lineColor(route.line?.colors) })[route.track[index]] ?? CALM;
 
 /**
@@ -57,8 +60,7 @@ export function StopRow({ route, id, lit = Infinity, isSmall = false }) {
   const before = passedBefore ? trackColor(route, passedBefore - 1) : null;
   const height = <Box xcss={strut} />;
   if (index < 0) return <Inline alignBlock="center" grow="fill">{height}<Box xcss={bar(lit > passedBefore ? before : FAINT)} /></Inline>;
-  // A stop takes the colour it gives to the rest of the route.
-  const colors = route.track[index] === 'high-risk' ? HIGH_RISK : route.line?.colors ?? GREY;
+  const colors = stationColors(route, index) ?? GREY;
   const after = trackColor(route, index);
   return (
     <Inline alignBlock="center" grow="fill">

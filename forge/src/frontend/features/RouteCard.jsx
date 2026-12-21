@@ -33,7 +33,7 @@ function Answers({ answers }) {
   return (
     <Stack space="space.050">
       <Text size="small" color="color.text.subtle">{answers.length > 1 ? 'Your answers' : 'Your answer'}</Text>
-      {answers.map((answer) => <Text key={answer} size="large">{answer}</Text>)}
+      {answers.map((answer) => <Text key={answer} size={answers.length > 1 ? 'medium' : 'large'}>{answer}</Text>)}
     </Stack>
   );
 }

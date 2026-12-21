@@ -163,6 +163,9 @@ function reader(result, evidence) {
 
 const textOf = (parts) => parts.map((part) => part.text).join('');
 
+/** How a sentence about a match begins: only where words were found do we say that words match. */
+const matched = (matches) => (matches.some((match) => match.words.length) ? 'The words match' : 'The text matches');
+
 /** A station that was checked and passed: its card shows the law it was checked against, with no words of the text. */
 const passed = (id, says) => ({ state: 'passed', tag: null, says, quote: lawQuote(STATIONS[id].law), looked: LOOKED_FOR[id] ?? null });
 
@@ -245,28 +248,28 @@ export function routeOf(result, { evidence, answers } = {}) {
       const hedged = label === 'POSSIBLY PROHIBITED';
       const matches = practices();
       return { state: 'decides', tag: 'Decides', matches, quote: matches.length ? null : lawQuote('Article 5(1)'),
-        says: `The words match a practice that the AI Act ${hedged ? 'may ban' : 'bans'}. A ban comes before every other question, so the verdict is decided here.` };
+        says: `${matched(matches)} a practice that the AI Act ${hedged ? 'may ban' : 'bans'}. A ban outranks every later question, so the verdict is decided here.` };
     }
     if (id === 'product') {
-      const matched = read.triggers.some((t) => /^Article 6\(1\)/.test(t.provision));
+      const isMatched = read.triggers.some((t) => /^Article 6\(1\)/.test(t.provision));
       const matches = [read.match('Article 6(1)', ['annex i product'])];
-      if (banned) return matched ? { state: 'noted', tag: 'Also matched', says: 'The words match here too, but a ban comes first.', matches } : notReached();
+      if (banned) return isMatched ? { state: 'noted', tag: 'Also matched', says: 'The words match here too, but a ban comes first.', matches } : notReached();
       if (!product) return passed(id, answers?.annex_i_product === false ? 'On your answer no notified body assesses the product, so the route goes on.' : 'ActPath found nothing in the text that points to a regulated product.');
       // Article 2(2) and Annex I, Section B: cars, aircraft, trains, ships (api/forge.py, SECTION_B_WHY).
       if (basis.some((b) => /^Article 2\(2\)/.test(b))) {
         return { state: 'decides', tag: 'Decides', matches: [read.match('Article 6(1)', ['annex i product']), read.match('Article 2(2)')],
-          says: 'The words point to a safety part of a product such as a vehicle, aircraft or train. These products follow the approval rules of their own sector, so the duties of the AI Act are not listed here.' };
+          says: 'The text points to a safety part of a product such as a vehicle, aircraft or train. These products follow the approval rules of their own sector, so the duties of the AI Act are not listed here.' };
       }
       return { state: decides ? 'decides' : 'also', tag: decides ? 'Decides' : 'Also applies', matches,
-        says: 'The words point to a safety part of a product that an outside body has to assess. That makes the AI in it high-risk.' };
+        says: 'The text points to a safety part of a product that an outside body has to assess. That makes the AI in it high-risk.' };
     }
     if (id === 'use') {
       const matches = points.map((code) => read.match(`Annex III point ${code}`, [`Annex III ${code}`]));
-      if (banned) return points.length ? { state: 'noted', tag: 'Also matched', matches, says: 'The words also match uses on the high-risk list. A ban comes first, so the high-risk duties are not counted.' } : notReached();
+      if (banned) return points.length ? { state: 'noted', tag: 'Also matched', matches, says: `${matched(matches)} ${points.length > 1 ? 'uses' : 'a use'} on the high-risk list too. A ban comes first, so the high-risk duties are not counted.` } : notReached();
       if (!points.length) return passed(id, Array.isArray(answers?.annex_iii_points) ? 'On your answer it is none of the high-risk uses, so the route goes on.' : 'ActPath found nothing in the text that points to a use on the high-risk list.');
-      if (lifted || question) return { state: 'noted', tag: 'Matched', matches, says: 'The words match a use on the high-risk list, so the next question is whether the exception applies.' };
+      if (lifted || question) return { state: 'noted', tag: 'Matched', matches, says: `${matched(matches)} a use on the high-risk list, so the next question is whether the exception applies.` };
       return { state: decides ? 'decides' : 'also', tag: decides ? 'Decides' : 'Also applies', matches,
-        says: `The words match ${points.length > 1 ? 'uses' : 'a use'} on the high-risk list.${decides ? ' That decides the verdict.' : ''}` };
+        says: `${matched(matches)} ${points.length > 1 ? 'uses' : 'a use'} on the high-risk list.${decides ? ' That decides the verdict.' : ''}` };
     }
     if (id === 'exception') return exception(decides);
     if (id === 'notice') return notice(decides);
@@ -319,7 +322,7 @@ export function routeOf(result, { evidence, answers } = {}) {
         return words && provision !== 'Article 50(1)' ? { ...match, words: [words], example: null } : match;
       });
       return { state: decides ? 'decides' : 'also', tag: decides ? 'Decides' : 'Also applies', matches,
-        says: decides ? 'The words match a duty to tell people that AI is involved. No earlier station stopped the route, so this decides the verdict.' : 'Yes. This duty comes on top of the verdict: people must be told.' };
+        says: decides ? `${matched(matches)} a duty to tell people that AI is involved. No earlier station stopped the route, so this decides the verdict.` : 'Yes. This duty comes on top of the verdict: people must be told.' };
     }
     const other = read.triggers.find((t) => /^Article 50\(/.test(t.provision));
     if (!other) return passed('notice', 'ActPath found nothing in the text that points to a duty to tell people.');
@@ -336,7 +339,7 @@ export function routeOf(result, { evidence, answers } = {}) {
       return { state: decides ? 'decides' : 'also', tag: decides ? 'Decides' : 'Also applies', matches,
         says: `You provide a general-purpose AI model yourself, so the duties for models may apply.${decides ? ' That decides the verdict.' : ''}` };
     }
-    return { state: 'noted', tag: 'On the provider', matches, says: 'The words name a general-purpose model that you use. These duties fall on the company that provides the model.' };
+    return { state: 'noted', tag: 'On the provider', matches, says: `${matched(matches)} a general-purpose model that you use. These duties fall on the company that provides the model.` };
   }
 
   const heading = label === 'NOT HIGH-RISK' ? ids.indexOf('use') : -1;

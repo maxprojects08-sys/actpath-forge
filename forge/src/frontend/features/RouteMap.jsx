@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Box, Button, Heading, Inline, Pressable, Stack, Text, xcss } from '@forge/react';
 import { columnsOf, compareRoutes, routeOf, STATIONS } from './route.js';
 import { RouteCard } from './RouteCard.jsx';
-import { END_WIDTH, EndStop, StopRow } from './RouteLine.jsx';
+import { END_WIDTH, EndStop, stationColors, StopRow } from './RouteLine.jsx';
 
 const DRAW_MS = 1500;
 // Results whose line has been drawn once. Weak, so a closed panel leaves nothing behind.
@@ -62,8 +62,8 @@ function tagColor(station, colors) {
 }
 
 /** The colour of a station's stem and card: the verdict's where words matched, grey where the route only passed by. */
-function cardColor(station, colors) {
-  const own = ['decides', 'also', 'noted'].includes(station.state) ? colors?.border : null;
+function cardColor(route, station) {
+  const own = ['decides', 'also', 'noted'].includes(station.state) ? stationColors(route, route.stations.indexOf(station))?.border : null;
   // The plain border of a verdict without a colour of its own is too faint for a stem.
   return own && own !== 'color.border' ? own : 'color.border.bold';
 }
@@ -135,7 +135,7 @@ function Line({ route, other, selected, onSelect, lit, thing }) {
   const colors = route.line?.colors;
   const { ids, label } = columnsOf([route, other]);
   // While the line draws itself, a stop gets its tag and its stem when the line reaches it.
-  const stemColor = (item) => (item.id === selected && isReached(route, item, lit) ? cardColor(item, colors) : null);
+  const stemColor = (item) => (item.id === selected && isReached(route, item, lit) ? cardColor(route, item) : null);
   return (
     <Stack space="space.025">
       {other ? null : <Words route={route} ids={ids} lit={lit} thing={thing} />}
@@ -165,7 +165,7 @@ function Line({ route, other, selected, onSelect, lit, thing }) {
           {other ? <EndStop route={other} isSmall /> : null}
           <EndStop route={route} lit={lit} />
           <Under stemColor={stemColor(route.end)}>
-            {other ? <Text size="small" align="center" weight="medium">{'This version '}</Text> : null}
+            {other ? <Text size="small" align="center" weight="medium" color="color.text">{'This version '}</Text> : null}
             {route.end.duties.slice(0, other ? 1 : 2).map((row) => <Text key={row} size="small" align="center" color="color.text.subtle">{`${row} `}</Text>)}
           </Under>
         </Pressable>
@@ -212,7 +212,7 @@ export function RouteMap({ kind, result, evidence, answers, version, onClearVers
         <Line route={route} other={written} selected={station.id} onSelect={select} lit={lit} thing={thing} />
         {/* The card keeps its room while the line is on its way, so nothing below it jumps. */}
         <Box xcss={isReached(route, station, lit) ? shownCard : comingCard}>
-          <RouteCard station={station} color={cardColor(station, route.line?.colors)} thing={version ? 'version' : thing} />
+          <RouteCard station={station} color={cardColor(route, station)} thing={version ? 'version' : thing} />
         </Box>
       </Stack>
     </Stack>
