@@ -17,7 +17,7 @@ Why not the options in the 14/12 study:
 |---|---|---|---|
 | A. Port the classify path to JS | 75–117 agent h | Risky (regex, BM25/WRRF, rounding) | Too slow and two engines to keep in sync |
 | D. Forge Containers | 14–22 h | Same code | Preview, ~$64/month/region, billing needed |
-| **E. Pyodide + Relate WASM (this)** | **~25–38 agent h** | **Same code, measured identical** | No port, no cost, no egress |
+| **E. Pyodide + Relate WASM (this)** | **~23–38 agent h** | **Same code, measured identical** | No port, no cost, no egress |
 
 The study ruled out WebAssembly because it assumed Relate had no WASM build. It has one; the actpath web demo
 already used it, and `evaluations/parity_wasm.md` shows 863/863 identical Cypher results native vs WASM.
@@ -55,7 +55,8 @@ PYODIDE_MODULE=/tmp/node_modules/pyodide/pyodide.mjs \
 | `webtrigger actpath-evidence-download` with `response.type: dynamic` | Twin builds the CSV in the resolver and downloads it in the browser; overlay drops the webtrigger | T42, T41 |
 | `graph:connector` icons on `actpath-forge-api.vercel.app` | Overlay points them at an Atlassian-hosted or `resource:` icon (T41 checks what the connector accepts) | T41 |
 
-Verified after deploy (maintainers only): `forge eligibility -e development` on the twin says eligible.
+Pending after deployment (maintainers only): run `forge eligibility -e development` on the twin. Do not claim
+eligibility until that check passes.
 
 ## Architecture (twin build)
 
