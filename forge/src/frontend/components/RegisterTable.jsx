@@ -34,6 +34,7 @@ function RiskCell({ row }) {
   const style = riskStyle(row.label);
   const tag = row.waiting || row.review === 'reviewed' || row.review === 'stale' ? REVIEWS[row.review] : null;
   const { again } = row;
+  const tone = again?.changed && riskRank(again.label) < riskRank(row.label) ? 'color.text.danger' : 'color.text.subtle';
   return (
     <Stack space="space.050">
       <Inline space="space.050" rowSpace="space.050" shouldWrap>
@@ -42,10 +43,12 @@ function RiskCell({ row }) {
         {row.edited ? <Lozenge appearance="moved">Edited since</Lozenge> : null}
         {tag ? <Lozenge appearance={tag.appearance}>{tag.text}</Lozenge> : null}
       </Inline>
+      {/* Two spans, so that a narrow column breaks between them and not inside "High-risk". */}
       {again ? (
-        <Line size="small" color={again.changed && riskRank(again.label) < riskRank(row.label) ? 'color.text.danger' : 'color.text.subtle'}>
-          {`Re-check of the new text: ${again.changed ? riskStyle(again.label).short : 'same verdict'}`}
-        </Line>
+        <Inline space="space.050" shouldWrap>
+          <Line size="small" color={tone}>Re-check of the new text:</Line>
+          <Line size="small" color={tone}>{again.changed ? riskStyle(again.label).short : 'same verdict'}</Line>
+        </Inline>
       ) : null}
     </Stack>
   );

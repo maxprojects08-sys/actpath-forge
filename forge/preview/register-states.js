@@ -35,8 +35,9 @@ const LEVELS = ['HIGH-RISK', 'TRANSPARENCY', 'MINIMAL', 'HIGH-RISK', 'NOT HIGH-R
 const NAMES = [
   'Rank incoming applications for warehouse shifts and flag the ones a recruiter should read first, with a short reason for every score that the candidate can ask for',
   'Answer returns questions in the shop', 'Route support tickets', 'Predict which tenants may fall behind with rent',
-  'Sort supplier invoices', 'Suggest reply templates', 'Shared text model for the product teams', 'Lab prototype for turbine noise',
+  'Turn free-text CVs into one standard form', 'Suggest reply templates', 'Shared text model for the product teams', 'Forecast demand for spare parts',
 ];
+const SPECIAL = { 4: 'Read how agents feel from their voice on calls', 8: 'Safety sensor that stops the lift doors' };
 const many = (count, make) => Array.from({ length: count }, (_, n) => {
   const riskLabel = n === 4 ? 'PROHIBITED' : LEVELS[n % LEVELS.length];
   const high = riskLabel === 'HIGH-RISK';
@@ -44,7 +45,7 @@ const many = (count, make) => Array.from({ length: count }, (_, n) => {
     riskLabel, plainLabel: n === 4 ? 'Potentially prohibited practice' : null, role: ['deployer', 'provider', null][n % 3],
     nextDeadline: n === 3 ? '2026-12-02' : n === 8 ? '2028-08-02' : high ? '2027-12-02' : null, classifiedOn: `2026-12-${String(1 + (n % 20)).padStart(2, '0')}`,
     dutyDates: n % 5 === 0 ? undefined : n === 8 ? PRODUCT : high ? HIGH : riskLabel === 'TRANSPARENCY' ? CHAT : riskLabel === 'GPAI' ? MODEL : [{ date: '2025-02-02', count: 1 }],
-    stale: n % 13 === 6, recheck: n % 13 === 6 ? { status: 'classified', riskLabel, changed: false } : null, ...make(n, NAMES[n % NAMES.length]),
+    stale: n % 13 === 6, recheck: n % 13 === 6 ? { status: 'classified', riskLabel, changed: false } : null, ...make(n, SPECIAL[n] ?? NAMES[n % NAMES.length]),
   };
 });
 const manyIssues = (count) => many(count, (n, summary) => ({
