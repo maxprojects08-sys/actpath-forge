@@ -60,7 +60,8 @@ export const registerStates = {
   'register-filtered': { data: register(issues, pages), loading: false, openOn: 'action' },
   'register-one': { data: register(issues.slice(0, 1), []), loading: false },
   'register-many': { data: register(manyIssues(27), manyPages(13), { gateSettings: { ...settings, auditBinderEnabled: true } }), loading: false },
-  'register-cut': { data: register(manyIssues(50), manyPages(25)), loading: false },
+  // Cut at the limit of 25 pages. The browser test presses Tab through every link, so the other product stays short.
+  'register-cut': { data: register(issues, manyPages(25)), loading: false },
   'register-empty': { data: register([], []), loading: false },
   'register-empty-confluence': { data: register([], [], { home: 'confluence' }), loading: false },
   'register-loading': { data: null, loading: true },
