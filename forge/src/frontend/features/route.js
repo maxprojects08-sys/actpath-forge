@@ -8,9 +8,9 @@
 // - Annex I and Annex III each make a system high-risk, and Article 6(3) can only lift Annex III (actpath/audit.py);
 // - Article 50 and the model duties are checked in every case and come on top (actpath/graph_audit.py). Only the badge of
 //   a model provider goes before high-risk (actpath/presentation.py, verdict_for_result).
-import { ANNEX_III_AREAS, annexPointOf, displayLabel, factSource, plural } from '../components/model.js';
+import { displayLabel, factSource, plural } from '../components/model.js';
 import { verdictLine } from './lines.js';
-import { emphasise, lawQuote, provisionLabel } from './routeLaw.js';
+import { emphasise, lawQuote, LOOKED_FOR, provisionLabel } from './routeLaw.js';
 
 /** `name` and `ref` stand on the map (`short` when the map is crowded); `asks` is the station's question in plain words. */
 export const STATIONS = {
@@ -150,7 +150,7 @@ function reader(result, evidence) {
 const textOf = (parts) => parts.map((part) => part.text).join('');
 
 /** A station that was checked and passed: its card shows the law it was checked against, with no words of the text. */
-const passed = (id, says) => ({ state: 'passed', tag: null, says, quote: lawQuote(STATIONS[id].law) });
+const passed = (id, says) => ({ state: 'passed', tag: null, says, quote: lawQuote(STATIONS[id].law), looked: LOOKED_FOR[id] ?? null });
 
 /** Is this a verdict of high-risk through a product (Article 6(1), Annex I)? The engine says so in one of three places. */
 const isProduct = (verdict, guide) => /\bAnnex I\b/.test(String(verdict?.plain_label ?? '')) || /covered by Annex I\b/.test(String(verdict?.why ?? ''))
@@ -226,7 +226,7 @@ export function routeOf(result, { evidence, answers } = {}) {
       return passed(id, answers?.scope_exclusion ? 'On your answer it also has other purposes, so the route goes on.' : 'ActPath found nothing in the text that points to an exclusion, such as only military, research or private use.');
     }
     if (id === 'banned') {
-      if (!decides) return { ...passed(id, 'ActPath found nothing in the text that points to a banned practice.') };
+      if (!decides) return passed(id, 'ActPath found nothing in the text that points to a banned practice.');
       const hedged = label === 'POSSIBLY PROHIBITED';
       const matches = practices();
       return { state: 'decides', tag: 'Decides', matches, quote: matches.length ? null : lawQuote('Article 5(1)'),
@@ -286,10 +286,10 @@ export function routeOf(result, { evidence, answers } = {}) {
       // why_closed quotes the words that evaluate people: ... evaluates people ("and ranks job applicants").
       const said = /\("([^"]+)"\)/.exec(String(guide.why_closed ?? ''))?.[1];
       const profiling = { ...read.match('Article 6(3), profiling'), words: said ? [{ parts: [{ text: said, strong: true }], place: placeOf({ phrase: said, quote: said }, evidence), linked: null }] : [] };
-      return { state: 'passed', tag: 'Closed', matches: said ? [profiling] : [], quote: said ? null : profiling.law,
+      return { state: 'passed', tag: 'Ruled out', matches: said ? [profiling] : [], quote: said ? null : profiling.law,
         says: 'No. The words say that the system evaluates people, and that is profiling. The exception cannot apply while it does that.' };
     }
-    if (guide?.blocked_by) return { ...passed('exception', 'No. The exception only covers the high-risk list, and this system is also high-risk as a regulated product.'), tag: 'Closed' };
+    if (guide?.blocked_by) return { ...passed('exception', 'No. The exception only covers the high-risk list, and this system is also high-risk as a regulated product.'), tag: 'Ruled out' };
     return { ...passed('exception', 'Perhaps. It needs a narrow task without significant risk to people. Only the provider can use it, and has to document and register it.'), tag: 'Not claimed' };
   }
 
@@ -381,13 +381,4 @@ export function compareRoutes(written, version) {
   if (from && from === to) return `Both are decided at “${from}”, so the route does not change.`;
   if (!from && !to) return 'No station stops either route.';
   return `As written, ${from ? `“${from}” decides` : 'no station stops the route'}. In this version ${to ? `“${to}” decides` : 'no station stops it'}.`;
-}
-
-/** Annex III by area, for the card of a passed "High-risk use?": what was looked for. */
-export const HIGH_RISK_AREAS = Object.values(ANNEX_III_AREAS);
-
-/** The Annex III area of a match ("Employment, workers management ..."), or null. */
-export function areaOf(provision) {
-  const code = annexPointOf(provision);
-  return code ? (ANNEX_III_AREAS[parseInt(code, 10)] ?? null) : null;
 }

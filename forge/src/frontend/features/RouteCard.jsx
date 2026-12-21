@@ -2,8 +2,6 @@
 // right, and one plain sentence that joins them.
 import React from 'react';
 import { Box, Heading, Inline, Link, Lozenge, Stack, Strong, Text, xcss } from '@forge/react';
-import { HIGH_RISK_AREAS } from './route.js';
-import { BANNED_WORDS } from './routeLaw.js';
 
 const card = (borderColor) => xcss({
   borderWidth: 'border.width', borderStyle: 'solid', borderColor, borderRadius: 'radius.large', padding: 'space.200', backgroundColor: 'elevation.surface',
@@ -21,11 +19,11 @@ function placeText(word, thing) {
 }
 
 /** The exact words of the law, with the provision linked on EUR-Lex. */
-function Law({ law, children = null }) {
+function Law({ law }) {
   return (
     <Stack space="space.050">
       <Text size="small" color="color.text.subtle">Words of the law: <Link href={law.url} openNewTab>{law.label}</Link></Text>
-      <Text>“<Quote parts={law.parts} />{children}”</Text>
+      <Text>“<Quote parts={law.parts} />”</Text>
     </Stack>
   );
 }
@@ -62,9 +60,24 @@ function Also({ match }) {
   );
 }
 
+/** What was looked for at a passed station, in two columns that become one on a narrow screen. */
+function Looked({ title, items }) {
+  const half = Math.ceil(items.length / 2);
+  return (
+    <Stack space="space.050">
+      <Text size="small" color="color.text.subtle">{title}</Text>
+      <Inline space="space.200" rowSpace="space.025" shouldWrap>
+        {[items.slice(0, half), items.slice(half)].map((column) => (
+          <Box key={column[0]} xcss={side}><Stack space="space.025">{column.map((item) => <Text key={item} size="small">{item}</Text>)}</Stack></Box>
+        ))}
+      </Inline>
+    </Stack>
+  );
+}
+
 /** @param {{ station: any, color: string, thing: 'work item' | 'page' | 'version' }} props */
 export function RouteCard({ station, color, thing }) {
-  const { asks, says, quote, facts = [], list = [], more = 0, answers = [] } = station;
+  const { asks, says, quote, looked, facts = [], list = [], more = 0, answers = [] } = station;
   const [first, ...others] = station.matches;
   return (
     <Box xcss={card(color)} testId="actpath-route-card">
@@ -91,9 +104,9 @@ export function RouteCard({ station, color, thing }) {
             <Box xcss={side}><Law law={quote} /></Box>
           </Inline>
         ) : quote ? (
-          <Stack space="space.050">
-            <Law law={quote}>{station.id === 'banned' ? BANNED_WORDS.map(({ point, words }) => ` (${point}) … ${words} …`).join('') : null}</Law>
-            {station.id === 'use' ? <Text size="small" color="color.text.subtle">{`The list covers: ${HIGH_RISK_AREAS.join('; ')}.`}</Text> : null}
+          <Stack space="space.150">
+            <Law law={quote} />
+            {looked ? <Looked {...looked} /> : null}
           </Stack>
         ) : null}
         {list.length ? (

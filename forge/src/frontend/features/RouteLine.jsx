@@ -8,10 +8,13 @@ import { ORDER, routeOf } from './route.js';
 
 const SURFACE = 'elevation.surface';
 // The part of the line that is only passing by: one grey for bars and rings, visible in light and dark.
-export const CALM = 'color.background.accent.gray.subtle';
+const CALM = 'color.background.accent.gray.subtle';
 const FAINT = 'color.background.accent.gray.subtlest';
 const HIGH_RISK = verdictLine({ status: 'classified', verdict: { label: 'HIGH-RISK' } })?.colors;
 const GREY = { bold: CALM, soft: FAINT };
+// A verdict's colour as a line. The yellow of a warning is too faint for 4 px on white, so its line takes the deepest step
+// of the same token, an orange; the verdict at the end keeps the yellow every other screen shows.
+const lineColor = (colors) => (colors?.bold === 'color.background.warning.bold' ? 'color.background.warning.bold.pressed' : colors?.bold);
 /** The width kept for the verdict at the end of a line, the same for every line. */
 export const END_WIDTH = '100px';
 
@@ -34,14 +37,15 @@ function Rings({ discs }) {
 /** A stop. Shape tells the state as well as colour: hollow = passed, solid = matched, large ring = decides, dot = never reached. */
 function Stop({ state, colors, track, lit, isSmall }) {
   if (!lit) return <Box xcss={disc(isSmall ? 8 : 12, FAINT)} />;
-  if (state === 'decides' || state === 'asked') return <Rings discs={isSmall ? [[8, SURFACE], [6, colors.bold]] : [[12, SURFACE], [8, colors.bold], [4, colors.soft]]} />;
-  if (state === 'also') return <Box xcss={disc(isSmall ? 12 : 18, colors.bold)} />;
-  if (state === 'noted') return <Rings discs={isSmall ? [[6, colors.soft], [3, colors.bold]] : [[10, colors.soft], [4, colors.bold]]} />;
+  const own = lineColor(colors);
+  if (state === 'decides' || state === 'asked') return <Rings discs={isSmall ? [[8, SURFACE], [6, own]] : [[12, SURFACE], [8, own], [4, colors.soft]]} />;
+  if (state === 'also') return <Box xcss={disc(isSmall ? 12 : 18, own)} />;
+  if (state === 'noted') return <Rings discs={isSmall ? [[6, colors.soft], [3, own]] : [[10, colors.soft], [4, own]]} />;
   if (state === 'skipped') return <Rings discs={[[isSmall ? 2 : 4, SURFACE], [2, track]]} />;
   return <Rings discs={isSmall ? [[6, SURFACE], [3, track]] : [[10, SURFACE], [3, track]]} />;
 }
 
-const trackColor = (route, index) => ({ calm: CALM, open: FAINT, 'high-risk': HIGH_RISK?.bold, verdict: route.line?.colors.bold })[route.track[index]] ?? CALM;
+const trackColor = (route, index) => ({ calm: CALM, open: FAINT, 'high-risk': lineColor(HIGH_RISK), verdict: lineColor(route.line?.colors) })[route.track[index]] ?? CALM;
 
 /**
  * One station's piece of a line: half a bar, the stop, half a bar. A station this route does not have (another line above
@@ -73,6 +77,7 @@ export function EndStop({ route, lit = Infinity, isSmall = false }) {
   const plate = xcss({
     flexGrow: 1, paddingInline: 'space.050', paddingBlock: 'space.025', borderRadius: 'radius.medium',
     backgroundColor: (isSmall ? colors?.soft : colors?.bold) ?? FAINT,
+    borderStyle: 'solid', borderWidth: 'border.width', borderColor: colors?.border ?? 'color.border',
   });
   return (
     <Inline alignBlock="center" grow="fill">
