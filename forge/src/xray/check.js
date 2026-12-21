@@ -100,12 +100,12 @@ function tellingSentence(item) {
 }
 
 /** The engine's own question about the listed use, with the likely answers. Null when none is likely. */
-function askArea(item, { question, candidate_uses: uses = [] }) {
+function askArea(item, { question, candidate_uses: uses = [] }, saysAi) {
   const likely = uses.filter(({ confidence }) => confidence >= LIKELY).map(({ point_code: code }) => code);
   if (!likely.length) return null;
   return {
     // Every use listed in Annex III is high-risk under Article 6(2), unless the exception of Article 6(3) applies.
-    outcome: 'question', label: 'HIGH-RISK', questionId: question.id, question: question.question,
+    outcome: 'question', label: 'HIGH-RISK', saysAi, questionId: question.id, question: question.question,
     quote: { before: tellingSentence(item), phrase: '', after: '', provision: `Annex III point ${likely[0]}` },
     answers: question.options.filter(({ value }) => value === 'none' || likely.includes(value)).map(({ label, facts }) => ({ answer: label, facts })),
   };
@@ -163,7 +163,7 @@ async function wordsFor(trigger, item, { known, result }, ask) {
  * - finding: a verdict beyond the general duties, with the `quote` that decided it. When the text does not say who builds
  *   the AI, `answers` holds the verdict for each role and the most serious one is on top.
  * - question: one of the possible `answers` would bring such a verdict, so a person has to answer `question` first.
- * - general: AI, but no words in the text lead beyond the general duties.
+ * - general: AI, but nothing in the text leads beyond the general duties. `titleOnly` when there is no description.
  * - no-ai: the text says there is no AI system, or none in use.
  * - unrelated: nothing in the text points to an AI system.
  * @param {{ summary: string, body: string, text: string }} item `text` is what the panel classifies
@@ -175,6 +175,8 @@ export async function checkWorkItem(item, { classify, buildRequest }, facts = {}
   if (!signal) return { outcome: 'unrelated' };
   const { saysAi } = signal;
   if (saysNoAi(item.text)) return { outcome: 'no-ai' };
+  // A title alone says little, so the list of work items without a finding tells which ones had no more than that.
+  const general = { outcome: 'general', ...(item.body?.trim() ? {} : { titleOnly: true }) };
   const ask = (known, description = item.text) => classify(buildRequest({ description, answers: known }));
   const first = await ask(facts);
   const role = first.system?.role ?? null;
@@ -183,12 +185,12 @@ export async function checkWorkItem(item, { classify, buildRequest }, facts = {}
   let options = null;
   if (first.status !== 'classified') {
     if (NO_SYSTEM_QUESTIONS.has(question?.id)) return { outcome: 'no-ai' };
-    if (question?.id === AREA_QUESTION) return { saysAi, ...(askArea(item, first) ?? { outcome: 'general' }) };
+    if (question?.id === AREA_QUESTION) return askArea(item, first, saysAi) ?? general;
     // Without a regulated fact, in the text or confirmed by the person, no answer can change the outcome, so asking every
     // way would only cost time. A question about the scope of the Act comes before the engine names any fact.
     const regulated = facts.annex_iii_points?.length || question?.id === SCOPE_QUESTION
       || (first.system?.understood ?? []).some(({ fact, phrase }) => REGULATED_FACT.test(fact) && holds(item.text, phrase));
-    if (!regulated) return { outcome: 'general' };
+    if (!regulated) return general;
     options = await tryAnswers(question, facts, ask);
   }
 
@@ -199,7 +201,7 @@ export async function checkWorkItem(item, { classify, buildRequest }, facts = {}
   if (!top) {
     // An open question stays with the result: a person who wants it in the register has to answer it first.
     const plain = cases.length > 0 && cases.every((one) => seriousness(one) === SERIOUS.length);
-    return { outcome: 'general', ...(plain ? { ...brief(cases[0].result), role, answers } : {}) };
+    return { ...general, ...(plain ? { ...brief(cases[0].result), role, answers } : {}) };
   }
 
   const quote = await wordsFor(top.trigger, item, top, ask);

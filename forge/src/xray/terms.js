@@ -50,17 +50,26 @@ const USE_TERMS = [
   { jql: ['social scoring', 'lie detector', 'predictive policing', 'proctoring'], words: word('social scoring|lie detectors?|predictive policing|proctoring'), hidden: true },
 ];
 
-// Two things Article 5 and Annex III are about, and nobody has to write "AI" for them: a tool that ranks, scores or flags
-// people, and one that reads how people feel from their face or voice. Jira gets two halves as stemmed words; the exact
-// check wants all parts in one sentence.
+// Without a word for AI, a text must at least describe something that runs by itself, not a person doing it by hand.
+const SYSTEM = word('tools?|systems?|software|models?|algorithms?|engines?|platforms?|vendors?|automat\\p{L}*|services?|features?|plugins?|integrations?|apps?');
+const CREDIT = ['credit limit', 'credit limits', 'credit application', 'credit applications', 'credit decision', 'credit decisions', 'loan application', 'loan applications', 'loan decision', 'loan decisions'];
+
+// Three things Article 5 and Annex III are about, and nobody has to write "AI" for them: a tool that ranks, scores or
+// flags people, one that scores who gets credit, and one that reads how people feel from their face or voice. Jira gets
+// two halves (single words are stemmed); the exact check wants all parts in one sentence.
 const PAIRS = [
   {
     jql: [['rank', 'score', 'rating', 'shortlist', 'screen', 'grade', 'predict', 'flag', 'algorithm'],
       ['applicant', 'candidate', 'CV', 'resume', 'employee', 'worker', 'staff', 'driver', 'student', 'pupil', 'people', 'citizen', 'patient', 'tenant', 'borrower']],
     words: [word('rank(?:s|ed|ing)?|scor(?:e|es|ed|ing)|rat(?:es|ed|ing|ings)|shortlist(?:s|ed|ing)?|screen(?:s|ed|ing)?(?! ?(?:readers?|shots?|size))|grad(?:e|es|ed|ing)|predict(?:s|ed|ing)?|flag(?:s|ged|ging)|algorithms?'),
       word('applicants?|candidates?|cvs?|r[eé]sum[eé]s?|employees?|workers?|staff|drivers?|students?|pupils?|people|citizens?|patients?|tenants?|borrowers?')],
-    // Without a word for AI, the text must at least describe something that runs by itself, not a person doing it by hand.
-    system: word('tools?|systems?|software|models?|algorithms?|engines?|platforms?|vendors?|automat\\p{L}*|services?|features?|plugins?|integrations?|apps?'),
+    system: SYSTEM,
+  },
+  {
+    // Not "approves" or "rejects": fixed rules do that too.
+    jql: [['score', 'predict', 'algorithm'], CREDIT],
+    words: [word('scor(?:e|es|ed|ing)|predict(?:s|ed|ing|ion|ions)?|algorithms?'), word('credit (?:limit|application|decision)s?|loan (?:application|decision)s?')],
+    system: SYSTEM,
   },
   {
     jql: [['emotion', 'mood', 'stressed', 'bored', 'frustrated', 'tired', 'engaged', 'attention'], ['webcam', 'camera', 'voice', 'face', 'facial']],

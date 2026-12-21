@@ -35,7 +35,8 @@ test('a text counts when it names AI or describes a regulated use, and the X-ray
   for (const text of ['Use AI to route tickets', 'We use ai tools for this', 'Train a machine-learning model', 'Wir nutzen eine KI, die Bewerber sortiert und bewertet.',
     'Nous utilisons une IA qui trie les CV pour les recruteurs.', 'Chatbot for the help centre', 'GPT-4o writes the summary']) assert.equal(says(text), true, text);
   for (const text of ['We buy a tool that reads CVs and ranks job applicants.', 'A webcam tool that scores how engaged, bored or stressed employees look on camera.',
-    'Unlock the app with facial recognition', 'Proctoring for online exams', 'Credit scoring for new customers']) assert.equal(says(text), false, text);
+    'Unlock the app with facial recognition', 'Proctoring for online exams', 'Credit scoring for new customers',
+    'We buy a scoring service from a vendor that sets the credit limit of each new customer.']) assert.equal(says(text), false, text);
 });
 
 test('lookalikes and work that only talks about AI are no candidates', () => {
@@ -43,6 +44,7 @@ test('lookalikes and work that only talks about AI are no candidates', () => {
     "J'ai besoin d'un nouvel écran", 'Consegnare i documenti ai clienti', 'Redesign the IA of the settings menu for our users and test it with five people.',
     'Refactor user profile data', 'Order a monitor, model HP Z27n', 'Release candidate 2.4: screen for blockers',
     'The applicant form of our careers app does not work with a screen reader.', 'Recruiters type a score for each candidate by hand in the app.',
+    'Show the interest rates next to the loan applications in the app.', 'The app rejects loan applications without an ID.',
     'Write a blog post that explains what the AI Act means for credit scoring.', 'Host webinars on AI', 'Hire a machine learning engineer', '', null,
   ]) assert.equal(aiSignal(text), null, String(text));
   // Making something with AI is not talk about AI.
