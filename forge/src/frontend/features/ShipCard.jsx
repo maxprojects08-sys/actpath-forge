@@ -54,7 +54,7 @@ export function ShipCard({ before, version, startsOpen = false, chosen = false, 
           </Inline>
         )}
         <Stack space="space.050">
-          <Text>{`${now.ship}.`}</Text>
+          <Text weight="medium">{`${now.ship}.`}</Text>
           {version.givesUp ? <Text><Strong>Trade-off: </Strong>{version.givesUp}</Text> : null}
         </Stack>
         {open ? <Reasons version={version} role={before.system?.role} /> : null}
@@ -83,7 +83,7 @@ function Wording({ version, was, now }) {
   return (
     <Stack space="space.075">
       <Side {...was} word="Removed" background="color.background.danger" color="color.text.danger">
-        {(more > 1 ? removed.slice(0, MOST_REMOVED) : removed).map((sentence, index) => <Text key={index} weight={weight(index)}><Text as="strike">{sentence}</Text></Text>)}
+        {(more > 1 ? removed.slice(0, MOST_REMOVED) : removed).map((sentence, index) => <Text key={index} as="strike" weight={weight(index)}>{sentence}</Text>)}
         {more > 1 ? <Text size="small">{`and ${more} more lines about the old design`}</Text> : null}
       </Side>
       <Side {...now} word="New" background="color.background.success" color="color.text.success">
@@ -121,8 +121,8 @@ function Reasons({ version, role }) {
       </Fact>
       {version.task ? <Fact label="What it takes"><Text>{exceptionText(role)}</Text></Fact> : null}
       {example ? <Fact label="The Commission’s own example"><Example example={example} /></Fact> : null}
+      {duties.after ? <Fact label={plural(duties.after, 'duty is left', 'duties are left')}><DutyNames items={version.result.duties ?? []} count={duties.after} added={duties.added} /></Fact> : null}
       {duties.goneCount ? <Fact label={plural(duties.goneCount, 'duty goes', 'duties go')}><DutyNames items={duties.gone} count={duties.goneCount} /></Fact> : null}
-      {duties.addedCount ? <Fact label={plural(duties.addedCount, 'new duty', 'new duties')}><DutyNames items={duties.added} count={duties.addedCount} /></Fact> : null}
     </Stack>
   );
 }
@@ -154,12 +154,12 @@ function Example({ example }) {
   );
 }
 
-function DutyNames({ items, count }) {
+function DutyNames({ items, count, added = [] }) {
   // The builder of a high-risk system drops about twenty at once; the first ones say enough.
   const named = count > MOST_DUTIES ? items.slice(0, MOST_DUTIES - 2) : items;
   return (
     <Stack space="space.025">
-      {named.map(({ id, title, article }) => <Text key={id} size="small">{`${title} · ${article}`}</Text>)}
+      {named.map(({ id, title, article }) => <Text key={id} size="small">{`${title} · ${article}${added.some((one) => one.id === id) ? ' · new' : ''}`}</Text>)}
       {count > named.length ? <Text size="small">{`and ${count - named.length} more`}</Text> : null}
     </Stack>
   );

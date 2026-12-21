@@ -6,6 +6,7 @@ import { ShipVersion } from '../../src/frontend/features/ShipVersion.jsx';
 import { ShipVerdict } from '../../src/frontend/features/ShipCard.jsx';
 import { verdictLine } from '../../src/frontend/features/lines.js';
 import { findVersions } from '../../src/shipversion/search.js';
+import hiring from '../../test/fixtures/ship-version-hiring.json';
 import cvRanking from '../../test/fixtures/ship-version-cv-ranking.json';
 import webcam from '../../test/fixtures/ship-version-webcam.json';
 
@@ -44,6 +45,7 @@ export const screens = {
   'ship-version-checking': <Screen recorded={webcam} invoke={() => new Promise(() => {})} />,
   'ship-version-found': <Screen recorded={webcam} />,
   'ship-version-found-high-risk': <Screen recorded={cvRanking} />,
+  'ship-version-found-builder': <Screen recorded={hiring} />,
   'ship-version-what-does-not-help': <Screen recorded={cvRanking} started />,
   'ship-version-nothing-found': <Screen recorded={webcam} invoke={() => search(webcam, ({ versions, ...found }) => ({ ...found, status: 'nothing', versions: [], noBetter: versions }))} />,
   'ship-version-linked': <Screen recorded={webcam} invoke={async () => ({ ok: true, before: webcam.result, status: 'linked', source: { label: 'Parent epic', quote: 'how engaged, bored or stressed they look' }, versions: [], noHelp: [] })} />,

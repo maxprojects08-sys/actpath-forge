@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { invoke as bridgeInvoke } from '@forge/bridge';
 import { Box, Button, Heading, Inline, SectionMessage, SectionMessageAction, Spinner, Stack, Text } from '@forge/react';
-import { planChanges } from '../../shipversion/search.js';
+import { planChanges } from '../../shipversion/plan.js';
 import { bridgeErrorResponse, plural, requestPayload, surfaceError } from '../components/model.js';
 import { verdictLine } from './lines.js';
 import { ShipCard } from './ShipCard.jsx';

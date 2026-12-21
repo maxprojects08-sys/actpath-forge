@@ -10,7 +10,8 @@ import { versionCommentAdf } from '../src/shipversion/comment.js';
 import { COVERS, EXCEPTION_TEST, decidingProvisions, provisionText } from '../src/shipversion/law.js';
 import { REDESIGNS } from '../src/shipversion/redesigns.js';
 import { oldDesign, rewrite, sentences, sentencesWith } from '../src/shipversion/rewrite.js';
-import { findVersions, isBetter, planChanges, splitContext, wordingFor } from '../src/shipversion/search.js';
+import { planChanges } from '../src/shipversion/plan.js';
+import { findVersions, isBetter, splitContext, wordingFor } from '../src/shipversion/search.js';
 
 const json = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const [webcam, cvRanking, hiring] = ['webcam', 'cv-ranking', 'hiring'].map((name) => json(`./fixtures/ship-version-${name}.json`));
