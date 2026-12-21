@@ -349,3 +349,20 @@ test('a save that hangs is reported before Forge stops the run, and the other sa
   assert.equal(storage.has(LOCK), false, 'the lock is released, so the user can start again at once');
   clearSamples();
 });
+
+test('running it again keeps the result the user saved and adds no second comment', async () => {
+  clearSamples();
+  await createSampleData('AI', { classifyAndSave });
+  jiraOverride = (path) => {
+    if (path.endsWith('/issue/AI-1/properties/actpath-classification')) return reply(200, { value: { riskLabel: 'HIGH-RISK', savedBy: 'judge' } });
+    if (path.endsWith('/issue/AI-4/properties/actpath-classification')) return reply(500, {});
+    return undefined;
+  };
+  try {
+    const saved = [];
+    const again = await createSampleData('AI', { classifyAndSave: async (key) => { saved.push(key); return { verdict: 'MINIMAL' }; } });
+    assert.deepEqual(saved, ['AI-3', 'AI-5', 'AI-6', 'AI-7'], 'only the samples without a saved result are saved');
+    assert.equal(again.items.find(({ key }) => key === 'AI-1').verdict, 'HIGH-RISK');
+    assert.ok(again.items.find(({ key }) => key === 'AI-4').saveError, 'an unreadable result is never overwritten');
+  } finally { jiraOverride = undefined; clearSamples(); }
+});

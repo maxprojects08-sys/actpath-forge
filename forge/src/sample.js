@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { kvs } from '@forge/kvs';
 import api, { route } from '@forge/api';
 import { ActPathError } from './actpath.js';
+import { readSavedResult } from './jira.js';
 
 export const SAMPLE_LABEL = 'actpath-sample';
 const PROJECT_KEY = /^[A-Z][A-Z0-9_]{0,9}$/;
@@ -263,11 +264,16 @@ async function createInProject(project, classifyAndSave) {
   for (const result of prepared) items.push(result.value);
 
   const toSave = items.filter((item) => item.owned && SAMPLE[item.role].save);
+  const save = async (item) => {
+    // An earlier run made this item. What the user saved on it since then stays, without a second comment.
+    const saved = item.created ? null : await readSavedResult(item.key);
+    return saved?.riskLabel ? { verdict: saved.riskLabel } : classifyAndSave(item.key);
+  };
   let timer;
   const late = new Promise((_, reject) => {
     timer = setTimeout(() => reject(new Error('This took too long. Open it and run "EU AI Act check".')), Math.max(started + BUDGET_MS - Date.now(), 0));
   });
-  const results = await Promise.allSettled(toSave.map((item) => Promise.race([classifyAndSave(item.key), late])));
+  const results = await Promise.allSettled(toSave.map((item) => Promise.race([save(item), late])));
   clearTimeout(timer);
   for (const [index, result] of results.entries()) {
     const item = toSave[index];
