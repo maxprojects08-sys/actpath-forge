@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Heading, Stack } from '@forge/react';
+import { Heading, Stack, Text } from '@forge/react';
 import { GuidedTour } from '../src/frontend/components/GuidedTour.jsx';
 import { ReviewBox } from '../src/frontend/components/ReviewBox.jsx';
 import { IncidentClock } from '../src/frontend/components/IncidentClock.jsx';
@@ -11,6 +11,10 @@ import { DecisionLog } from '../src/frontend/components/DecisionLog.jsx';
 import { SettingsView } from '../src/frontend/settings.jsx';
 import { GraphContext } from '../src/frontend/components/GraphContext.jsx';
 import { JiraCoverage } from '../src/frontend/components/JiraCoverage.jsx';
+import { VerdictTrace } from '../src/frontend/components/VerdictTrace.jsx';
+import { GRAPH_CONTEXT_HEADING } from '../src/frontend/components/model.js';
+import highRisk from '../test/fixtures/classified-high-risk.json';
+import roleCheck from '../test/fixtures/needs-input-role.json';
 
 const mount = document.querySelector('main');
 const state = mount.dataset.state;
@@ -39,6 +43,17 @@ function GraphPartialPreview() {
   }} onRecheck={() => setComplete(true)} />;
 }
 const screens = {
+  'verdict-trace': (
+    <Stack space="space.150">
+      <Text weight="medium">{highRisk.system.title}</Text>
+      <Text>{highRisk.verdict.plain_label}</Text>
+      <VerdictTrace result={highRisk}
+        history={[{ question: roleCheck.question.question, option: roleCheck.question.options.find((item) => item.value === highRisk.system.role) }]}
+        graph={{ context: { used: [{ label: 'Comments', count: 1 }] } }}
+        description={`Ranking service\n\n${GRAPH_CONTEXT_HEADING}\n- Comments: ${highRisk.verdict.triggers[0].quote}`} />
+      <Text size="small">{highRisk.disclaimer}</Text>
+    </Stack>
+  ),
   'guided-tour': <GuidedTour invoke={ok({ dismissed: false, step: 0 })} />,
   'graph-partial': <GraphPartialPreview />,
   stale: review({ state: 'stale', reason: 'The work item changed after the review.' }),
