@@ -7,7 +7,7 @@ import { GraphImpact } from '../../src/frontend/features/GraphImpact.jsx';
 const screen = (reply, invoke = async () => reply) => (
   <GraphImpact
     state={{ response: { graph: { used: 1 } } }}
-    result={replies.epic.all} answers={{}} graphSnapshot="preview" invoke={invoke}
+    result={reply.all} answers={{}} graphSnapshot="preview" invoke={invoke}
   />
 );
 
@@ -19,6 +19,6 @@ export const screens = {
   'graph-impact-any': screen(replies.any),
   'graph-impact-same': screen(replies.same),
   'graph-impact-many': screen(replies.many),
-  'graph-impact-loading': screen(null, () => new Promise(() => {})),
-  'graph-impact-failed': screen(null, async () => ({ ok: false, code: 'api_timeout', retryable: true, error: 'timeout' })),
+  'graph-impact-loading': screen(replies.epic, () => new Promise(() => {})),
+  'graph-impact-failed': screen(replies.epic, async () => ({ ok: false, code: 'api_timeout', retryable: true, error: 'timeout' })),
 };
