@@ -100,7 +100,11 @@ test('the picker offers software projects first: the first one is preselected an
 
 test('creates all samples once and leaves the linked story for the user to check', async () => {
   const saved = [];
-  const classifyAndSave = async (key) => { saved.push(key); return { verdict: key === 'AI-1' ? 'HIGH-RISK' : 'TRANSPARENCY' }; };
+  const classifyAndSave = async (key) => {
+    saved.push(key);
+    if (key === 'AI-4') return { verdict: 'PROHIBITED', plainLabel: 'Potentially prohibited practice — Article 5' };
+    return { verdict: key === 'AI-1' ? 'HIGH-RISK' : 'TRANSPARENCY' };
+  };
   const first = await createSampleData('ai', { classifyAndSave });
   assert.equal(first.projectKey, 'AI');
   const keys = ['epic', 'story', 'task', 'workplaceEmotion', 'modelProvider', 'spamFilter', 'payrollExport'];
@@ -110,6 +114,7 @@ test('creates all samples once and leaves the linked story for the user to check
   assert.ok(created.every((i) => i.fields.labels.includes(SAMPLE_LABEL)));
   assert.deepEqual(saved, ['AI-1', 'AI-3', 'AI-4', 'AI-5', 'AI-6', 'AI-7']);
   assert.equal(first.items[0].verdict, 'HIGH-RISK');
+  assert.equal(first.items[3].plainLabel, 'Potentially prohibited practice — Article 5', 'the register shows the verdict as hedged as the badge');
 
   const again = await createSampleData('AI', { classifyAndSave });
   assert.deepEqual(again.items.map((i) => i.created), Array(keys.length).fill(false));

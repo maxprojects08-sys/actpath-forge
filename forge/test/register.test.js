@@ -164,6 +164,7 @@ test('the Jira register offers sample data, creates it in the chosen project and
       { role: 'epic', key: 'AI-1', summary: 'Hiring assistant', verdict: 'HIGH-RISK' },
       { role: 'story', key: 'AI-2', summary: 'Train the scoring model for the new ranking service' },
       { role: 'task', key: 'AI-3', summary: 'Customer support chatbot', verdict: 'TRANSPARENCY' },
+      { role: 'workplaceEmotion', key: 'AI-4', summary: 'Workplace emotion recognition', verdict: 'PROHIBITED', plainLabel: 'Potentially prohibited practice — Article 5' },
     ] }),
   };
   const calls = [];
@@ -177,6 +178,7 @@ test('the Jira register offers sample data, creates it in the chosen project and
   assert.match(page, /Sample work items ready in AI/);
   assert.match(page, /open AI-2/);
   assert.match(page, /Start with AI-1/);
+  assert.match(page, /AI-4 Workplace emotion recognition\s+· saved as Possibly prohibited/, 'the same words as on the badge and the tile');
   assert.deepEqual(calls, ['registerList', 'sampleProjects', 'createSampleData', 'registerList']);
   await act(async () => { await button('Reset sample data').props.onClick(); });
   assert.match(textOf(r.toJSON()), /Only work items this app recorded creating/);

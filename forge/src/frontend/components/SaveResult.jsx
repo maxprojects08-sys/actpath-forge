@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { invoke as bridgeInvoke } from '@forge/bridge';
 import { Button, Code, SectionMessage, SectionMessageAction, Stack, Text } from '@forge/react';
-import { requestPayload, riskStyle } from './model.js';
+import { displayLabel, requestPayload, riskStyle } from './model.js';
 
 /**
  * "Save to page" / "Save to work item": writes the result back where the team works, then says exactly what was
@@ -33,7 +33,7 @@ export function SaveResult({ resolverKey, answers, graphSnapshot, target = 'page
     return (
       <SectionMessage appearance="success" title={`Saved on this ${thing}`} testId="actpath-saved">
         <Stack space="space.075">
-          <Text>{`${risk ? `${riskStyle(risk).short} result saved` : 'Result saved'}${saved.label ? ` with the label ${saved.label}` : ''}${target === 'issue' && saved.commentId ? ', and a comment lists the duties and articles' : ''}.`}</Text>
+          <Text>{`${risk ? `${riskStyle(displayLabel(risk, saved.property?.plainLabel)).short} result saved` : 'Result saved'}${saved.label ? ` with the label ${saved.label}` : ''}${target === 'issue' && saved.commentId ? ', and a comment lists the duties and articles' : ''}.`}</Text>
           {query ? <Text>{`Find every ${thing} like this one with `}<Code>{query}</Code></Text> : null}
         </Stack>
       </SectionMessage>

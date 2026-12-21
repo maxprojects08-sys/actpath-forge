@@ -573,7 +573,7 @@ uiResolver.define('createSampleData', async ({ payload, context }) => {
       const result = await classifyForPlan(classify, request);
       if (result.status !== 'classified') return { verdict: null, question: result.question?.question ?? null };
       await saveResult(issue, result, request, { savedBy: context?.accountId ?? null });
-      return { verdict: result.verdict?.label ?? null };
+      return { verdict: result.verdict?.label ?? null, plainLabel: result.verdict?.plain_label ?? null };
     };
     return { ok: true, ...(await createSampleData(payload?.projectKey, { classifyAndSave })) };
   } catch (error) { return panelFailure(error, 'save'); }

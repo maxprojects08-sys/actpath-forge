@@ -279,6 +279,7 @@ async function createInProject(project, classifyAndSave) {
     const item = toSave[index];
     if (result.status === 'fulfilled') {
       item.verdict = result.value?.verdict ?? null;
+      if (result.value?.plainLabel) item.plainLabel = result.value.plainLabel;
       if (result.value?.question) item.question = result.value.question;
     } else {
       item.saveError = result.reason?.message ?? 'The result could not be saved.';

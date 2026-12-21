@@ -187,6 +187,22 @@ test('when the linked context has expired, saving, planning and date checks offe
   await act(async () => r.unmount());
 });
 
+test('the save message uses the same words for the verdict as the badge', async () => {
+  const hedged = fixture('classified-high-risk');
+  hedged.verdict = { ...hedged.verdict, label: 'PROHIBITED', plain_label: 'Potentially prohibited practice — Article 5' };
+  globalThis.__invoke = async (key) => {
+    if (key === 'classifyIssue') return { ok: true, result: hedged };
+    if (key === 'saveIssue') return { ok: true, saved: { label: 'aiact-prohibited', property: { riskLabel: 'PROHIBITED', plainLabel: hedged.verdict.plain_label } } };
+    return { ok: false };
+  };
+  let r;
+  await act(async () => { r = TestRenderer.create(React.createElement(IssuePanel, { key: 'hedged' })); });
+  const save = r.root.findAll((n) => n.type === 'Button' && textOf(n.children) === 'Save to work item')[0];
+  await act(async () => { await save.props.onClick(); });
+  assert.match(textOf(r.toJSON()), /Possibly prohibited result saved with the label aiact-prohibited/);
+  await act(async () => r.unmount());
+});
+
 test('the first-visit tour never hides the real classification or its actions', async () => {
   globalThis.__invoke = async (key) => {
     if (key === 'tourState') return { ok: true, dismissed: false, step: 0 };
