@@ -93,9 +93,9 @@ test('a lighter version of a high-risk design: duties before and after, the exce
   await screen.click(FIND);
   assert.match(screen.text(), /Tried 9 design changes\. 4 lead to a lighter version\./);
   assert.match(screen.text(), /High-risk 8 duties Removed .* Minimal risk 1 duty New/);
-  assert.match(screen.text(), /7 duties go Use the system as its instructions say · Article 26\(1\)/);
+  assert.match(screen.text(), /1 duty is left Help your staff understand the AI they use · Article 4\(1\) 7 duties go Use the system as its instructions say · Article 26\(1\)/);
   await screen.click('Show the new wording', 1);
-  assert.match(screen.text(), /Only the provider can use this exception\. Ask your vendor for its written assessment \(Article 6\(4\)\) and its registration \(Article 49\(2\)\)\./);
+  assert.match(screen.text(), /Only the provider can use this exception\. Ask your vendor for its written assessment \(Article 6\(4\)\) and its registration \(Article 49\(2\)\)\. Without them, treat it as high-risk\./);
   assert.match(screen.text(), /Build it yourself instead of buying it Still high-risk, 20 duties/);
   await screen.click('Show why');
   assert.match(screen.text(), /a system that profiles people always stays high-risk \(Article 6\(3\)\)/);

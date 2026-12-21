@@ -140,8 +140,8 @@ function LawWords({ law }) {
 
 /** Only the provider can use Article 6(3): it writes the assessment down (6(4)) and registers the system (49(2)). */
 const exceptionText = (role) => (role === 'provider'
-  ? 'You write down why the exception applies before you ship (Article 6(4)) and register the system (Article 49(2)).'
-  : 'Only the provider can use this exception. Ask your vendor for its written assessment (Article 6(4)) and its registration (Article 49(2)).');
+  ? 'You write down why the exception applies before you ship (Article 6(4)) and register the system (Article 49(2)). Until then, treat it as high-risk.'
+  : 'Only the provider can use this exception. Ask your vendor for its written assessment (Article 6(4)) and its registration (Article 49(2)). Without them, treat it as high-risk.');
 
 function Example({ example }) {
   const { name, url } = GUIDELINES[example.doc];
