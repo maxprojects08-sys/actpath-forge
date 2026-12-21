@@ -62,12 +62,13 @@ export function IssuePanel() {
         </SectionMessage>
       ) : null}
       {rulesAsOf ? <Text size="small">{`Rules as of ${formatDate(rulesAsOf) ?? rulesAsOf}`}</Text> : null}
-      <IssueClassification state={state} extraActions={save} />
+      <IssueClassification state={state} extraActions={save} features={({ result, evidence }) => (
+        <IssueFeatures state={state} result={result} evidence={evidence} saved={saved} answers={state.answers} graphSnapshot={graphSnapshot} />
+      )} />
       {state.view.kind === 'result' ? <DateWhatIf key={JSON.stringify([state.answers, graphSnapshot])} answers={state.answers} graphSnapshot={graphSnapshot} /> : null}
       {state.view.kind === 'result' && state.view.result?.verdict?.label !== 'PROHIBITED' && (state.view.result?.duties ?? []).length ? (
         <CompliancePlan key={`plan-${JSON.stringify([state.answers, graphSnapshot])}`} answers={state.answers} graphSnapshot={graphSnapshot} />
       ) : null}
-      <IssueFeatures state={state} saved={saved} answers={state.answers} graphSnapshot={graphSnapshot} />
       {saved ? <IncidentClock saved={saved} /> : null}
       {saved ? <ReviewBox refreshKey={JSON.stringify(saved)} /> : null}
       {state.view.kind === 'result' || state.view.kind === 'question' ? (

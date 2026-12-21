@@ -64,8 +64,9 @@ export function PagePanel() {
       <StaleNotice freshness={freshness} saved={saved} target="page" />
       {showActionsWithVerdict ? null : fria}
       {!showActionsWithVerdict && savedRegistration ? <RegistrationButton /> : null}
-      <ClassificationView state={state} kind="page" extraActions={actions} />
-      <PageFeatures state={state} saved={saved} answers={state.answers} />
+      <ClassificationView state={state} kind="page" extraActions={actions} features={({ result, evidence }) => (
+        <PageFeatures state={state} result={result} evidence={evidence} saved={saved} answers={state.answers} />
+      )} />
       {saved?.riskLabel ? <DecisionLog /> : null}
     </Stack>
   );

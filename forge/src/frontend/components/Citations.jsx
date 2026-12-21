@@ -13,7 +13,7 @@ export function Citations({ result }) {
     <Stack space="space.100">
       <Heading as="h3" size="xsmall">Legal sources</Heading>
       {linked.length ? (
-        <Inline space="space.150" rowSpace="space.050" shouldWrap>
+        <Inline space="space.150" rowSpace="space.100" shouldWrap>
           {linked.map((item) => <Link key={item.label} href={item.url} openNewTab>{item.text}</Link>)}
         </Inline>
       ) : null}
