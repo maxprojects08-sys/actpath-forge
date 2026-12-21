@@ -6,6 +6,7 @@ import { ClassificationView } from '../src/frontend/components';
 import { Heading, Stack, Text } from '@forge/react';
 import { RegisterView } from '../src/frontend/register.jsx';
 import { PageFeatures } from '../src/frontend/features/PageFeatures.jsx';
+import { registerStates } from './register-states.js';
 import { interactiveStates, previewDocument } from './states.js';
 
 const fixture = (n) => JSON.parse(readFileSync(`${process.cwd()}/test/fixtures/${n}.json`));
@@ -57,29 +58,10 @@ for (const name of Object.keys(interactiveStates)) {
   writeFileSync(`${out}${name}.html`, previewDocument(name, '', { interactive: true, wide: /^(register|settings|setup)/.test(name) }));
 }
 
-// The Jira "AI Act register" global page, filled with the five Confluence demo pages and three work items.
-const registerData = {
-  ok: true,
-  gateSettings: { gateEnabled: true, requireIndependentReviewer: true, requireCompliancePlan: true },
-  jira: { ok: true, jql: 'aiActRisk IS NOT EMPTY ORDER BY aiActNextDeadline ASC, updated DESC', counts: { 'HIGH-RISK': 1, TRANSPARENCY: 1, MINIMAL: 1 }, issues: [
-    { key: 'HR-12', summary: 'Rank incoming CVs for recruiters', riskLabel: 'HIGH-RISK', role: 'deployer', nextDeadline: '2027-12-02', classifiedOn: '2026-12-14', dutyDates: [{ date: '2025-02-02', count: 1 }, { date: '2027-12-02', count: 8 }] },
-    { key: 'CS-40', summary: 'Customer support chatbot on the help centre', riskLabel: 'TRANSPARENCY', role: 'provider', nextDeadline: null, classifiedOn: '2026-12-14', dutyDates: [{ date: '2025-02-02', count: 1 }, { date: '2026-08-02', count: 2 }] },
-    { key: 'OPS-7', summary: 'Spam filter for the shared inbox', riskLabel: 'MINIMAL', role: 'deployer', nextDeadline: null, classifiedOn: '2026-12-13' },
-  ] },
-  confluence: { ok: true, cql: 'actpathRisk IS NOT NULL', counts: { PROHIBITED: 1, 'HIGH-RISK': 2, TRANSPARENCY: 1, MINIMAL: 1 }, pages: [
-    { id: '4128769', title: 'Agent wellbeing monitor', url: '#', riskLabel: 'PROHIBITED', role: 'deployer', nextDeadline: null, classifiedOn: '2026-12-14' },
-    { id: '4063233', title: 'Candidate ranking service', url: '#', riskLabel: 'HIGH-RISK', role: 'deployer', nextDeadline: '2027-12-02', classifiedOn: '2026-12-14' },
-    { id: '4161537', title: 'Loan pre-approval scoring', url: '#', riskLabel: 'HIGH-RISK', role: 'provider', nextDeadline: '2027-12-02', classifiedOn: '2026-12-14' },
-    { id: '4096001', title: 'Customer support assistant', url: '#', riskLabel: 'TRANSPARENCY', role: 'provider', nextDeadline: null, classifiedOn: '2026-12-14' },
-    { id: '4030487', title: 'Meeting notes summariser', url: '#', riskLabel: 'MINIMAL', role: 'deployer', nextDeadline: null, classifiedOn: '2026-12-14' },
-  ] },
-};
-const registerBody = renderToStaticMarkup(<RegisterView risk={null} data={{ ...registerData, home: 'confluence' }} loading={false} onChoose={noop} onRetry={noop} />);
-writeFileSync(`${out}register.html`, previewDocument('register', registerBody, { wide: true }));
-const jiraRegisterBody = renderToStaticMarkup(
-  <RegisterView risk={null} data={{ ...registerData, home: 'jira' }} loading={false} onChoose={noop} onRetry={noop} />,
-);
-writeFileSync(`${out}register-jira.html`, previewDocument('register-jira', jiraRegisterBody, { wide: true }));
-const names = [...Object.keys(states), ...Object.keys(interactiveStates), 'register', 'register-jira'];
+// The "AI Act register" global pages in every load state (Jira home unless the name says otherwise).
+for (const [name, props] of Object.entries(registerStates)) {
+  writeFileSync(`${out}${name}.html`, previewDocument(name, renderToStaticMarkup(<RegisterView {...props} onChoose={noop} onRetry={noop} />), { wide: true }));
+}
+const names = [...Object.keys(states), ...Object.keys(interactiveStates), ...Object.keys(registerStates)];
 writeFileSync(`${out}states.json`, JSON.stringify(names));
 console.log(names.join(' '));

@@ -15,7 +15,7 @@ const cases = [
   {
     name: 'AI Act register', component: Register, key: 'registerList',
     empty: { ok: true, home: 'jira', jira: { ok: true, issues: [] }, confluence: { ok: true, pages: [] } },
-    emptyCopy: /No work items checked yet/,
+    emptyCopy: /No AI systems checked yet/,
   },
   {
     name: 'ActPath settings', component: Settings, key: 'getSettings',

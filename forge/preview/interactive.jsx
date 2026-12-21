@@ -8,6 +8,7 @@ import { actionScreens } from './actions.jsx';
 import { featureScreens } from './features.jsx';
 import { panelScreens } from './panels.jsx';
 import { sampleScreens, settingsScreens, tourScreens } from './first-run.jsx';
+import { registerScreens } from './register.jsx';
 import highRisk from '../test/fixtures/classified-high-risk.json';
 import roleCheck from '../test/fixtures/needs-input-role.json';
 
@@ -17,6 +18,7 @@ const ok = (fields) => async () => ({ ok: true, ...fields });
 const screens = {
   ...featureScreens,
   ...panelScreens,
+  ...registerScreens,
   'verdict-trace': (
     <Stack space="space.150">
       <Text weight="medium">{highRisk.system.title}</Text>

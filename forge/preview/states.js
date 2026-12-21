@@ -1,12 +1,14 @@
 import { actionStates } from './action-states.js';
 import { featureStates } from './feature-states.js';
 import { panelStates } from './panel-states.js';
+import { registerInteractive } from './register-states.js';
 
 // The browser runner uses these visible names to reach and verify interactive preview states.
 export const interactiveStates = {
   ...featureStates,
   ...panelStates,
   'verdict-trace': { ready: 'How we got this verdict' },
+  ...registerInteractive,
   'jira-coverage': { action: 'Find unchecked work items', ready: 'About 12 more matches in Jira' },
   ...actionStates,
   'guided-tour': { ready: 'Read the verdict' },

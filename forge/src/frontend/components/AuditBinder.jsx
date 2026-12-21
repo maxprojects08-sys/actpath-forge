@@ -1,12 +1,24 @@
 import React, { useState } from 'react';
-import { Button, Inline, Label, Link, SectionMessage, Select, Stack, Text } from '@forge/react';
+import { Box, Button, Inline, Label, SectionMessage, Select, Stack, Text, xcss } from '@forge/react';
 import { invoke as bridgeInvoke, router } from '@forge/bridge';
+import { DownloadReady } from './DownloadReady.jsx';
+import { Line } from './Line.jsx';
 import { surfaceError } from './model.js';
 
-/** @param {{jira: any, confluence: any, risk?: string | null, invoke?: (key: string, payload: any) => Promise<any>, open?: (url: string) => any}} props */
+const card = xcss({
+  borderWidth: 'border.width', borderStyle: 'solid', borderColor: 'color.border', borderRadius: 'radius.large',
+  backgroundColor: 'elevation.surface', padding: 'space.200',
+});
+const picker = xcss({ width: '360px', maxWidth: '100%' });
+
+/**
+ * The audit binder: a signed PDF with one section per system. The person chooses what goes in; the download opens by
+ * itself and stays as a link for as long as it works.
+ * @param {{jira: any, confluence: any, risk?: string | null, invoke?: (key: string, payload: any) => Promise<any>, open?: (url: string) => any}} props
+ */
 export function AuditBinder({ jira, confluence, risk, invoke = bridgeInvoke, open = (url) => router.open(url) }) {
   const options = [
-    { label: 'Whole portfolio', value: 'portfolio' },
+    { label: 'Whole register', value: 'portfolio' },
     ...(risk ? [{ label: 'Systems in this risk filter', value: 'filtered' }] : []),
     ...(jira?.ok ? jira.issues ?? [] : []).filter((item) => item.riskLabel)
       .map((item) => ({ label: [item.key, item.summary].filter(Boolean).join(' '), value: 'jira:' + item.key })),
@@ -40,29 +52,33 @@ export function AuditBinder({ jira, confluence, risk, invoke = bridgeInvoke, ope
   }
 
   return (
-    <Stack space="space.100">
-      <Inline space="space.100" alignBlock="end" shouldWrap>
-        <Stack space="space.050">
-          <Label labelFor="actpath-binder-selection">Systems to include</Label>
-          <Select inputId="actpath-binder-selection" value={choice} options={options} isDisabled={working}
-            onChange={(option) => {
-              if (option && 'value' in option) setPicked(option.value ?? 'portfolio');
-              setResult(null);
-              setError(null);
-            }} />
+    <Box xcss={card} testId="actpath-audit-binder">
+      <Stack space="space.150">
+        <Stack space="space.025">
+          <Line weight="medium">Audit binder (PDF)</Line>
+          <Line size="small" color="color.text.subtle">One section per system: verdict, cited articles, dated duties, review, compliance plan and decision log check.</Line>
         </Stack>
-        <Button isDisabled={working} onClick={download}>{working ? 'Preparing the audit binder…' : 'Download audit binder (PDF)'}</Button>
-      </Inline>
-      {result ? (
-        <Stack space="space.075">
-          <Link href={result.url} openNewTab>{`Download ${result.filename}`}</Link>
-          <Text size="small">{`The link expires in ${result.minutes} minutes.`}</Text>
-          {result.missingSources?.length ? (
-            <Text size="small">{`Sources unavailable during export: ${result.missingSources.join(', ')}.`}</Text>
-          ) : null}
-        </Stack>
-      ) : null}
-      {error ? <SectionMessage appearance="warning" title="Audit binder could not be exported"><Text>{error}</Text></SectionMessage> : null}
-    </Stack>
+        <Inline space="space.100" rowSpace="space.100" alignBlock="end" shouldWrap>
+          <Box xcss={picker}>
+            <Stack space="space.050">
+              <Label labelFor="actpath-binder-selection">Systems to include</Label>
+              <Select inputId="actpath-binder-selection" value={choice} options={options} isDisabled={working}
+                onChange={(option) => {
+                  if (option && 'value' in option) setPicked(option.value ?? 'portfolio');
+                  setResult(null);
+                  setError(null);
+                }} />
+            </Stack>
+          </Box>
+          <Button isDisabled={working} onClick={download}>{working ? 'Preparing the audit binder…' : 'Download audit binder (PDF)'}</Button>
+        </Inline>
+        {result ? (
+          <DownloadReady key={result.url} title="Audit binder ready" file={result} testId="actpath-binder">
+            {result.missingSources?.length ? `Sources unavailable during export: ${result.missingSources.join(', ')}.` : null}
+          </DownloadReady>
+        ) : null}
+        {error ? <SectionMessage appearance="warning" title="Audit binder could not be exported"><Text>{error}</Text></SectionMessage> : null}
+      </Stack>
+    </Box>
   );
 }
