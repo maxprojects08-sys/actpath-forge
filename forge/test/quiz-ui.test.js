@@ -93,7 +93,7 @@ test('the score: one line per case, what Article 4 asks, and that nobody is coun
   const { calls, playRound, press, shown, sent } = await game(t);
   await press('Play');
   await playRound(['banned', 'banned', 'no-special-rules', 'tell-people', 'high-risk']);
-  assert.match(shown(), /You beat the law 3 to 2 A close one\. Two cases got past you\./);
+  assert.match(shown(), /You beat the law 3 to 2 A close one\. Two cases got past you\. ActPath gets all five right from the same words, by rules and without a language model\./);
   assert.ok(shown().includes('Call centre staff You said Banned so does the law'));
   assert.ok(shown().includes('Angry callers You said Banned the law says High-risk'));
   assert.ok(shown().includes('The shoplifter You said High-risk the law says Banned'));
