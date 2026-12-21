@@ -10,7 +10,8 @@ import { versionCommentAdf } from '../src/shipversion/comment.js';
 import { COVERS, EXCEPTION_TEST, decidingProvisions, provisionText } from '../src/shipversion/law.js';
 import { REDESIGNS } from '../src/shipversion/redesigns.js';
 import { oldDesign, rewrite, sentences, sentencesWith } from '../src/shipversion/rewrite.js';
-import { findVersions, isBetter, planChanges, splitContext, wordingFor } from '../src/shipversion/search.js';
+import { planChanges } from '../src/shipversion/plan.js';
+import { findVersions, isBetter, splitContext, wordingFor } from '../src/shipversion/search.js';
 
 const json = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const [webcam, cvRanking, hiring] = ['webcam', 'cv-ranking', 'hiring'].map((name) => json(`./fixtures/ship-version-${name}.json`));
@@ -209,6 +210,26 @@ test('deciding words in linked work are named, never rewritten', async () => {
   const { found, asked } = await banned(description, 'Meeting helper', 'moods');
   assert.deepEqual([found.status, found.source], ['linked', { label: 'Parent epic', quote: 'Read the moods of the sales team' }]);
   assert.equal(asked.length, 0);
+  // An old comment of ActPath can hold the words too. Then it is named, and the good description is left alone.
+  const comment = await banned(`We buy a gadget for calls.\n\n${GRAPH_CONTEXT_HEADING}\n- Comments: EU AI Act check (ActPath): PROHIBITED Because the text says "moods"`, '', 'moods');
+  assert.deepEqual([comment.found.status, comment.found.source.label], ['linked', 'Comments']);
+});
+
+test('a change that leaves the design as it is is asked with the same linked work, a redesign without it', async () => {
+  const linked = `\n\n${GRAPH_CONTEXT_HEADING}\n- Goals: Grow in Norway`;
+  const { found, asked } = await banned(`We buy a gadget for moods.${linked}`, '', 'moods');
+  const belief = asked.find((text) => text.includes('Everyone is asked for consent first.'));
+  assert.equal(belief, `We buy a gadget for moods. Everyone is asked for consent first.${linked}`);
+  assert.equal(asked[0], found.versions[0].text);
+  assert.equal(asked.at(-1), `${found.versions[0].text}${linked}`);
+  assert.deepEqual(found.linked, { status: 'clear' });
+});
+
+test('a verdict that came from an answer: the sentence that brings the system in goes, or else the whole description', async () => {
+  const result = verdict('HIGH-RISK', 8, { system: { role: 'deployer', annex_iii_points: [{ point_code: '4(b)' }], understood: [{ fact: 'You use an AI built by someone else', phrase: 'We buy' }] } });
+  const texts = async (description) => (await findVersions({ description, result, request: { description, role: 'deployer', annex_iii_points: ['4(b)'] }, run: async () => verdict('MINIMAL') })).versions.find(({ kind }) => kind === 'redesign').text;
+  assert.match(await texts('We buy Falcon for the depot. Oslo pays for it.'), /^We buy an AI tool that .*\. Oslo pays for it\.$/);
+  assert.match(await texts('Falcon for the depot. Oslo pays for it.'), /^We buy an AI tool that [^.]*\.$/);
 });
 
 test('linked work that still describes the old design is pointed out, ActPath’s own comments are not', async () => {

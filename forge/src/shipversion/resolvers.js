@@ -76,8 +76,9 @@ export function defineShipVersionResolvers(resolver, { classify, buildRequest, u
       const { payload, context } = req;
       const key = context?.extension?.issue?.key;
       if (!key) throw new ActPathError('Open a work item to add a version to it.', 400);
-      const { item, before, found } = await search(req, String(payload?.id ?? ''));
-      const version = found.versions.find(({ id }) => id === payload?.id);
+      const id = String(payload?.id || 'none');
+      const { item, before, found } = await search(req, id);
+      const version = found.versions.find((one) => one.id === id);
       if (!version || seen(before, version) !== payload?.seen) throw new ActPathError('The work item or its linked work has changed since these versions were made. Look for versions again, then add one.', 409, 'ship_changed');
       return { ok: true, ...await comment(item, versionCommentAdf({ before, main: found.main, version }), version) };
     } catch (error) { return panelFailure(error, 'save'); }

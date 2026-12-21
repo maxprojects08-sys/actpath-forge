@@ -7,7 +7,8 @@ import { GRAPH_CONTEXT_HEADING } from '../src/frontend/components/model.js';
 import { verdictLine } from '../src/frontend/features/lines.js';
 import { versionCommentAdf } from '../src/shipversion/comment.js';
 import { REDESIGNS } from '../src/shipversion/redesigns.js';
-import { findVersions, planChanges, wordingFor } from '../src/shipversion/search.js';
+import { planChanges } from '../src/shipversion/plan.js';
+import { findVersions, wordingFor } from '../src/shipversion/search.js';
 
 const url = process.env.ACTPATH_LIVE_URL;
 const live = url ? test : test.skip;
@@ -102,6 +103,19 @@ live('the new wording stands on its own, for whoever builds the system and for w
     // An Article 6(3) version may still be read as the listed use it comes from, but as no other one.
     const other = (result.system?.annex_iii_points ?? []).filter(({ point_code: code }) => !(entry.task && entry.answers.includes(`Annex III point ${code}`)));
     if (entry.task ? other.length : rank < 2) wrong.push(`${entry.id} as ${role}: ${result.status} ${result.verdict?.label ?? result.question?.id} ${JSON.stringify(result.system?.understood?.map(({ fact, phrase }) => `${fact}=${phrase}`))}`);
+  });
+  assert.deepEqual(wrong, []);
+});
+
+live('none of the changes people believe in helps, whatever provision applies', { timeout: 240000 }, async () => {
+  const wrong = [];
+  await each(Object.values(TYPICAL).flat(), async (text) => {
+    const request = { description: text, role: 'deployer' };
+    const result = await run(request);
+    for (const { id, adds, answers } of planChanges(result, text).beliefs) {
+      const after = await run({ ...request, description: `${text} ${adds}`, ...(answers ? { answers } : {}) });
+      if (after.verdict?.label !== result.verdict.label || after.duty_count < result.duty_count) wrong.push(`${id}: ${result.verdict.label} ${result.duty_count} became ${after.verdict?.label} ${after.duty_count} for "${text}"`);
+    }
   });
   assert.deepEqual(wrong, []);
 });

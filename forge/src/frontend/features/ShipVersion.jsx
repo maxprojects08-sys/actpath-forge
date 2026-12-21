@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { invoke as bridgeInvoke } from '@forge/bridge';
 import { Box, Button, Heading, Inline, SectionMessage, SectionMessageAction, Spinner, Stack, Text } from '@forge/react';
-import { planChanges } from '../../shipversion/search.js';
+import { planChanges } from '../../shipversion/plan.js';
 import { bridgeErrorResponse, plural, requestPayload, surfaceError } from '../components/model.js';
 import { verdictLine } from './lines.js';
 import { ShipCard } from './ShipCard.jsx';
@@ -81,9 +81,15 @@ export function ShipVersion({ kind, result, evidence, answers, graphSnapshot, ve
 function Found({ data, kind, result, version, onVersion, all, showAll, look, add }) {
   const thing = kind === 'page' ? 'page' : 'work item';
   if (data.status === 'linked') {
-    return (
+    const { label, quote } = data.source;
+    // Comments are linked work too, but they stand on this very item.
+    return label === 'Comments' ? (
+      <SectionMessage appearance="information" title="The deciding words are in a comment">
+        <Text>{`“${quote}” stands in a comment on this ${thing}, not in its text. Change or delete that comment, then check again.`}</Text>
+      </SectionMessage>
+    ) : (
       <SectionMessage appearance="information" title={`The deciding words are not in this ${thing}`}>
-        <Text>{`“${data.source.quote}” comes from linked work (${data.source.label}). ActPath does not rewrite somebody else’s text. Open the linked item and look for a version there.`}</Text>
+        <Text>{`“${quote}” comes from linked work (${label}). ActPath does not rewrite somebody else’s text. Open the linked item and look for a version there.`}</Text>
       </SectionMessage>
     );
   }
