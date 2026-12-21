@@ -3,7 +3,7 @@
 // test/route-law.test.js checks every sentence and every key phrase here against data/ai_act.json.
 import { ARTICLES } from '../../legal/articles.js';
 import { ANNEX_III } from '../../legal/annex-iii.js';
-import { annexPointOf } from '../components/model.js';
+import { ANNEX_III_AREAS, annexPointOf } from '../components/model.js';
 
 const EURLEX = 'https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727';
 
@@ -133,9 +133,26 @@ export function emphasise(text, phrases) {
   return parts;
 }
 
-/** The ten banned practices by point, each by the law's own deciding words: what a passed "Banned practice?" was checked against. */
-export const BANNED_WORDS = Object.keys(ARTICLES).map((name) => ({ point: /^Article 5\(1\)\(([a-z]+)\)$/.exec(name)?.[1], words: FOCUS[name]?.key[0] }))
-  .filter(({ point }) => point);
+/**
+ * What ActPath looks for at a station that asks about several things, in plain words with the letter or number of the
+ * law. It stands under the quote of a passed station, so "found nothing" says what was looked for.
+ */
+export const LOOKED_FOR = {
+  // Article 5(1), in the order of the text. The point (bb) names its subject only through Directive 2011/93/EU.
+  banned: {
+    title: 'ActPath looks for all ten:',
+    items: ['(a) Manipulating or deceiving people', '(b) Exploiting a vulnerability', '(ba) Intimate images without consent', '(bb) Child sexual abuse material',
+      '(c) Social scoring', '(d) Predicting crime from a profile', '(e) Scraping faces from the internet', '(f) Reading emotions at work or school',
+      '(g) Sensitive traits from biometrics', '(h) Live biometric identification by police'],
+  },
+  // Annex III, points 1 to 8.
+  use: { title: 'ActPath looks in all eight areas:', items: Object.entries(ANNEX_III_AREAS).map(([number, area]) => `${number}. ${area}`) },
+  // Article 50(1) to (4).
+  notice: {
+    title: 'ActPath looks for all four:',
+    items: ['(1) People talk to an AI system', '(2) It generates images, sound, video or text', '(3) It reads emotions or sorts people by biometrics', '(4) Deep fakes, or published texts on public matters'],
+  },
+};
 
 /**
  * The words of the law for one provision: a literal cut of about `max` characters that never drops a deciding phrase,
@@ -163,7 +180,7 @@ export function lawQuote(provision, max = 250) {
     end = sentence > Math.max(needed, room / 2) ? sentence : window.replace(/[\s,;:]+\S*$/, '').length;
   }
   const whole = end === rest.length;
-  const body = rest.slice(0, end).replace(/[;,:]$/, '');
+  const body = rest.slice(0, end).replace(whole ? /[;,]$/ : /[;,:]$/, '');
   const text = `${start ? '… ' : ''}${body}${whole || body.endsWith('.') ? '' : '…'}`;
   return { label: label ?? provision, url: source.url, text, key: focus.key?.[0] ?? null, parts: emphasise(text, focus.key) };
 }

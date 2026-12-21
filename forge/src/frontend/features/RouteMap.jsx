@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Box, Button, Heading, Inline, Pressable, Stack, Text, xcss } from '@forge/react';
 import { compareRoutes, ORDER, routeOf, STATIONS } from './route.js';
 import { RouteCard } from './RouteCard.jsx';
-import { CALM, END_WIDTH, EndStop, StopRow } from './RouteLine.jsx';
+import { END_WIDTH, EndStop, StopRow } from './RouteLine.jsx';
 
 const DRAW_MS = 1500;
 // Results whose line has been drawn once. Weak, so a closed panel leaves nothing behind.
@@ -16,20 +16,27 @@ function mayMove() {
   return Boolean(reduce) && !reduce.matches;
 }
 
-/** How many stops are lit: the line draws itself once per result, and is complete from the start everywhere else. */
+/**
+ * How many stops are lit, and a way to finish at once. The line draws itself once per result, and is complete from the
+ * start everywhere else.
+ * @returns {[number, () => void]}
+ */
 function useDrawing(result, stops, animate) {
-  const begin = () => ({ result, lit: animate && mayMove() && !drawn.has(result) ? 0 : stops });
+  const begin = () => ({ result, lit: result && animate && mayMove() && !drawn.has(result) ? 0 : stops });
   const [state, setState] = useState(begin);
   const current = state.result === result ? state : begin();
   const done = current.lit >= stops;
   useEffect(() => {
-    drawn.add(result);
+    if (result) drawn.add(result);
     if (done) return undefined;
     const timer = setTimeout(() => setState({ result, lit: current.lit + 1 }), DRAW_MS / stops);
     return () => clearTimeout(timer);
   }, [result, current.lit, done, stops]);
-  return done ? Infinity : current.lit;
+  return [done ? Infinity : current.lit, () => setState({ result, lit: stops })];
 }
+
+/** Has the line got as far as this station, or as the verdict at its end? */
+const isReached = (route, station, lit) => lit > (station.id === 'end' ? route.stations.length : route.stations.indexOf(station));
 
 // UI Kit's Text is an inline span, so the centring comes from the column.
 const base = /** @type {const} */ ({ padding: 'space.0', borderRadius: 'radius.medium', textAlign: 'center', backgroundColor: 'color.background.neutral.subtle' });
@@ -41,7 +48,10 @@ const endColumn = xcss({ ...base, ...hover, width: END_WIDTH, minWidth: END_WIDT
 const name = xcss({ paddingTop: 'space.050', textAlign: 'center' });
 // Room for the article and a tag of two lines, the same under every stop, so all stops stay on one axis.
 const underHeight = xcss({ width: '0px', height: '60px' });
-const stem = (backgroundColor) => xcss({ flexGrow: 1, width: '2px', marginTop: 'space.050', backgroundColor });
+const stem = (color) => xcss({ flexGrow: 1, width: '0px', marginTop: 'space.050', borderLeftStyle: 'solid', borderLeftWidth: 'border.width.selected', borderLeftColor: color });
+
+const shownCard = xcss({ opacity: 1 });
+const comingCard = xcss({ opacity: 0 });
 
 /** The tag under a stop, in the verdict's colour when it says something about the verdict. */
 function tagColor(station, colors) {
@@ -49,7 +59,7 @@ function tagColor(station, colors) {
 }
 
 /** The colour of a station's stem and card: the verdict's where words matched, grey where the route only passed by. */
-const cardColor = (station, colors) => (['decides', 'also', 'noted'].includes(station.state) ? colors?.bold : null) ?? CALM;
+const cardColor = (station, colors) => (['decides', 'also', 'noted'].includes(station.state) ? colors?.border : null) ?? 'color.border.bold';
 
 /** What stands under a stop. For the open station a stem fills the rest of the height, down to its card. */
 function Under({ children, stemColor }) {
@@ -64,18 +74,13 @@ function Under({ children, stemColor }) {
   );
 }
 
-/** A station's name on two rows, so neighbours never run into one sentence: "AI / system?", "Must people / be told?". */
-function Name({ children, ...text }) {
+/** Words on two rows, so neighbours never run into one sentence: "AI / system?", "Must people / be told?", "Ruled / out". */
+function TwoRows({ children, ...text }) {
   const words = children.split(' ');
   const half = Math.ceil(words.length / 2);
   const rows = [words.slice(0, half), words.slice(half)].filter((row) => row.length);
-  return (
-    <Box xcss={name}>
-      <Stack alignInline="center">
-        {rows.map((row, index) => <Text key={index} size="small" align="center" {...text}>{`${row.join(' ')} `}</Text>)}
-      </Stack>
-    </Box>
-  );
+  // The space at the end of every row keeps the words apart in the accessible name of the button.
+  return <Stack alignInline="center">{rows.map((row, index) => <Text key={index} size="small" align="center" {...text}>{`${row.join(' ')} `}</Text>)}</Stack>;
 }
 
 /**
@@ -87,20 +92,23 @@ function Line({ route, other, selected, onSelect, lit }) {
   const ids = ORDER.filter((id) => [route, other].some((line) => line?.stations.some((station) => station.id === id)));
   // Below 55 px a column cannot hold the long names, and UI Kit would break them inside a word.
   const label = (id) => (ids.length > 6 && STATIONS[id].short) || STATIONS[id].name;
-  const stemColor = (item) => (item.id === selected ? cardColor(item, colors) : null);
+  // While the line draws itself, a stop gets its tag and its stem when the line reaches it.
+  const stemColor = (item) => (item.id === selected && isReached(route, item, lit) ? cardColor(item, colors) : null);
   return (
     <Inline alignBlock="end" grow="fill">
       {ids.map((id) => {
         const station = route.stations.find((item) => item.id === id);
         const inside = (
           <>
-            <Name weight={station && (id === selected || station.state === 'decides') ? 'bold' : 'medium'}
-              color={!station || station.state === 'skipped' ? 'color.text.subtlest' : 'color.text'}>{label(id)}</Name>
+            <Box xcss={name}>
+              <TwoRows weight={station && (id === selected || station.state === 'decides') ? 'bold' : 'medium'}
+                color={!station || station.state === 'skipped' ? 'color.text.subtlest' : 'color.text'}>{label(id)}</TwoRows>
+            </Box>
             {other ? <StopRow route={other} id={id} isSmall /> : null}
             <StopRow route={route} id={id} lit={lit} />
             <Under stemColor={station ? stemColor(station) : null}>
-              <Text size="small" align="center" color="color.text.subtle">{STATIONS[id].ref}</Text>
-              {station?.tag ? <Text size="small" align="center" weight="medium" color={/** @type {any} */ (tagColor(station, colors))}>{station.tag}</Text> : null}
+              <Text size="small" align="center" color="color.text.subtle">{`${STATIONS[id].ref} `}</Text>
+              {station?.tag && isReached(route, station, lit) ? <TwoRows weight="medium" color={tagColor(station, colors)}>{station.tag}</TwoRows> : null}
             </Under>
           </>
         );
@@ -109,12 +117,12 @@ function Line({ route, other, selected, onSelect, lit }) {
           : <Box key={id} xcss={passedColumn}>{inside}</Box>;
       })}
       <Pressable xcss={endColumn} onClick={() => onSelect('end')}>
-        {other ? <Text size="small" align="center" color="color.text.subtle">As written</Text> : null}
+        {other ? <Text size="small" align="center" color="color.text.subtle">{'As written '}</Text> : null}
         {other ? <EndStop route={other} isSmall /> : null}
         <EndStop route={route} lit={lit} />
         <Under stemColor={stemColor(route.end)}>
-          {other ? <Text size="small" align="center" weight="medium">This version</Text> : null}
-          {route.end.duties.slice(0, other ? 1 : 2).map((row) => <Text key={row} size="small" align="center" color="color.text.subtle">{row}</Text>)}
+          {other ? <Text size="small" align="center" weight="medium">{'This version '}</Text> : null}
+          {route.end.duties.slice(0, other ? 1 : 2).map((row) => <Text key={row} size="small" align="center" color="color.text.subtle">{`${row} `}</Text>)}
         </Under>
       </Pressable>
     </Inline>
@@ -131,12 +139,16 @@ export function RouteMap({ kind, result, evidence, answers, version, onClearVers
   // A version has its own text, which this panel does not hold: its quotes come from the engine, without a place.
   const route = routeOf(shown, version ? {} : { evidence, answers });
   const [choice, setChoice] = useState(null);
-  const lit = useDrawing(shown, (route?.stations.length ?? 0) + 1, animate);
+  const [lit, finishDrawing] = useDrawing(shown, (route?.stations.length ?? 0) + 1, animate);
   if (!route) return null;
   const selected = choice?.result === shown ? choice.id : route.start;
   const station = route.stations.find((item) => item.id === selected) ?? route.end;
   const thing = kind === 'page' ? 'page' : 'work item';
   const written = version ? routeOf(result, { evidence, answers }) : null;
+  const select = (id) => {
+    finishDrawing();
+    setChoice({ result: shown, id });
+  };
   return (
     <Stack space="space.150" testId="actpath-route">
       <Stack space="space.025">
@@ -152,8 +164,11 @@ export function RouteMap({ kind, result, evidence, answers, version, onClearVers
         </Inline>
       ) : null}
       <Stack space="space.0">
-        <Line route={route} other={written} selected={station.id} onSelect={(id) => setChoice({ result: shown, id })} lit={lit} />
-        <RouteCard station={station} color={cardColor(station, route.line?.colors)} thing={version ? 'version' : thing} />
+        <Line route={route} other={written} selected={station.id} onSelect={select} lit={lit} />
+        {/* The card keeps its room while the line is on its way, so nothing below it jumps. */}
+        <Box xcss={isReached(route, station, lit) ? shownCard : comingCard}>
+          <RouteCard station={station} color={cardColor(station, route.line?.colors)} thing={version ? 'version' : thing} />
+        </Box>
       </Stack>
     </Stack>
   );
