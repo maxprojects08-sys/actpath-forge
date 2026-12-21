@@ -13,7 +13,7 @@ import { kvs } from '@forge/kvs';
 import { graph } from '@forge/teamwork-graph';
 import { ActPathError, buildRequest, classify } from '../actpath.js';
 import { forRovo } from '../rovo/answer.js';
-import { needsConsent } from '../rovo/caller.js';
+import { callerCloudId, needsConsent } from '../rovo/caller.js';
 import { readIssue } from '../jira.js';
 import { describeWithContext, gatherWorkItemContext, summariseUsed, workItemAri } from './context.js';
 import { publishFinding, recordConnectionChange, withdrawFinding } from './findings.js';
@@ -70,7 +70,6 @@ async function assertCanPublish(key) {
   }
 }
 
-const cloudIdFrom = (payload) => payload?.context?.cloudId ?? payload?.cloudId;
 const siteUrlFrom = (payload) => payload?.context?.siteUrl ?? payload?.siteUrl;
 const issueKeyFrom = (payload) => payload?.issueKey || payload?.context?.jira?.issueKey || payload?.context?.jira?.issue?.key;
 
@@ -136,21 +135,21 @@ function failure(error) {
 // ---- Rovo / MCP actions ---------------------------------------------------------------------------------------
 
 /** Action: classify a work item using its Teamwork Graph context. */
-export async function classifyJiraIssueWithContext(payload) {
+export async function classifyJiraIssueWithContext(payload, context) {
   try {
     const key = issueKeyFrom(payload);
     if (!key) throw new ActPathError('Which work item? Give a key such as AI-12, or open the work item first.', 400);
-    const { issue, result, graphContext } = await classifyIssueWithGraph(key, cloudIdFrom(payload), payload ?? {}, siteUrlFrom(payload));
+    const { issue, result, graphContext } = await classifyIssueWithGraph(key, callerCloudId(payload, context), payload ?? {}, siteUrlFrom(payload));
     return { ...forRovo(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, payload ?? {}, { text: issue.text }), teamworkGraph: graphContext };
   } catch (error) { return failure(error); }
 }
 
 /** Action: classify with graph context and publish the finding into Teamwork Graph. */
-export async function publishFindingToGraph(payload) {
+export async function publishFindingToGraph(payload, context) {
   try {
     const key = issueKeyFrom(payload);
     if (!key) throw new ActPathError('Which work item? Give a key such as AI-12, or open the work item first.', 400);
-    const { issue, result, graphContext, publication } = await classifyAndPublish(key, cloudIdFrom(payload), payload ?? {}, siteUrlFrom(payload));
+    const { issue, result, graphContext, publication } = await classifyAndPublish(key, callerCloudId(payload, context), payload ?? {}, siteUrlFrom(payload));
     return {
       ...forRovo(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, payload ?? {}, { text: issue.text }),
       teamworkGraph: { ...graphContext, publication },

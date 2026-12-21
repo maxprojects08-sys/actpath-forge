@@ -178,6 +178,20 @@ test('fallback: without a cloud id the graph is skipped and the work item is cla
   assert.ok(!state.calls.some((c) => c.startsWith('twg ')));
 });
 
+test('an MCP client or full-page chat sends no payload.context: the site comes from the Forge invocation context', async () => {
+  for (const context of [
+    { installContext: `ari:cloud:jira::site/${CLOUD}`, principal: { accountId: 'someone' } },
+    { installContext: 'ari:cloud:confluence::site/other', installation: { ari: {}, contexts: [{ cloudId: CLOUD }] } },
+  ]) {
+    state.graph = richGraph();
+    state.twgIds = [];
+    const out = await twg.classifyJiraIssueWithContext({ issueKey: 'PLAT-11' }, context);
+    assert.equal(out.status, 'classified');
+    assert.equal(out.teamworkGraph.summary, 'Used 1 related work item and 1 comment from Teamwork Graph.');
+    assert.deepEqual([...new Set(state.twgIds)], [`ari:cloud:jira:${CLOUD}:issue/10011`]);
+  }
+});
+
 test('publishing: classified with context and written to every connection, as a project admin', async () => {
   state.graph = richGraph();
   state.kv['twg-connections'] = ['conn-1'];
