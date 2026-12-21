@@ -60,7 +60,7 @@ export function ShipVersion({ kind, result, evidence, answers, graphSnapshot, ve
           <ShipStrip count={plan.count} />
           <Inline space="space.100" alignBlock="center">
             <Spinner size="small" label="Checking" />
-            <Text>{`Checking ${plural(plan.count, 'design change')} against the AI Act. The whole law runs on each one.`}</Text>
+            <Text>{`Checking ${plural(plan.count, 'design change')} against the AI Act`}</Text>
           </Inline>
         </Stack>
       ) : null}
@@ -130,7 +130,7 @@ function Found({ data, kind, result, version, onVersion, all, showAll, look, add
         </SectionMessage>
       ) : null}
       {noHelp.length ? <ShipMyths items={noHelp} /> : null}
-      <Text size="small" color="color.text.subtle">{`A version is a proposal until the ${kind === 'page' ? 'page' : 'description'} itself is changed and checked again. Legal information, not legal advice.`}</Text>
+      <Text size="small" color="color.text.subtle">{`${versions.length ? `A version is a proposal until the ${kind === 'page' ? 'page' : 'description'} itself is changed and checked again. ` : ''}Legal information, not legal advice.`}</Text>
     </Stack>
   );
 }

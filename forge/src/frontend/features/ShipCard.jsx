@@ -10,6 +10,7 @@ const GUIDELINES = {
   prohibited: { name: 'Commission guidelines on prohibited AI practices', url: 'https://digital-strategy.ec.europa.eu/en/library/commission-publishes-guidelines-prohibited-artificial-intelligence-ai-practices-defined-ai-act' },
 };
 const SHORT_REST = 160;
+const MOST_DUTIES = 8;
 
 /** @param {{ line: any, children?: any }} props a verdict as a coloured label; its words carry the meaning */
 export const ShipVerdict = ({ line, children }) => (
@@ -32,26 +33,30 @@ export function ShipCard({ before, version, startsOpen = false, chosen = false, 
   const [open, setOpen] = useState(startsOpen);
   const was = verdictLine(before);
   const now = verdictLine(version.result);
-  const { duties } = version;
-  // A banned design has no duties that would make it shippable, so its count says nothing about the way ahead.
-  const count = was.rank === 0 ? `${plural(duties.after, 'duty', 'duties')} left.` : `${plural(duties.before, 'duty', 'duties')}, now ${duties.after}.`;
+  // No duty makes a banned design shippable, so a count next to that verdict would only mislead.
+  const dutiesWas = was.rank ? plural(version.duties.before, 'duty', 'duties') : null;
+  const dutiesNow = plural(version.duties.after, 'duty', 'duties');
   return (
     <Box testId={`actpath-ship-${version.id}`} xcss={{
-      borderStyle: 'solid', borderWidth: 'border.width.selected', borderColor: chosen ? 'color.border.selected' : 'color.border',
+      borderStyle: 'solid', borderWidth: chosen ? 'border.width.selected' : 'border.width', borderColor: chosen ? 'color.border.selected' : 'color.border',
       borderRadius: 'radius.medium', padding: 'space.200',
     }}>
       <Stack space="space.150">
-        <Stack space="space.100">
-          <Heading as="h4" size="xsmall">{version.title}</Heading>
+        <Heading as="h4" size="small">{version.title}</Heading>
+        {open ? <Wording version={version} was={{ line: was, duties: dutiesWas }} now={{ line: now, duties: dutiesNow }} /> : (
           <Inline space="space.100" rowSpace="space.050" alignBlock="center" shouldWrap>
             <ShipVerdict line={was} />
-            <Text size="small">becomes</Text>
+            {dutiesWas ? <Text>{dutiesWas}</Text> : null}
+            <Text color="color.text.subtle">becomes</Text>
             <ShipVerdict line={now} />
+            <Text>{dutiesNow}</Text>
           </Inline>
-          <Text>{`${now.ship}. ${count}`}</Text>
+        )}
+        <Stack space="space.050">
+          <Text>{`${now.ship}.`}</Text>
           {version.givesUp ? <Text><Strong>Trade-off: </Strong>{version.givesUp}</Text> : null}
         </Stack>
-        {open ? <Details {...{ version, now }} role={before.system?.role} /> : null}
+        {open ? <Reasons version={version} role={before.system?.role} /> : null}
         <Inline space="space.100" rowSpace="space.100" alignBlock="center" shouldWrap>
           <ButtonGroup label={version.title}>
             <Button isSelected={chosen} onClick={onChoose}>{chosen ? 'Put this version back' : 'Choose this version'}</Button>
@@ -65,58 +70,61 @@ export function ShipCard({ before, version, startsOpen = false, chosen = false, 
   );
 }
 
-function Details({ version, now, role }) {
+/** The sentences that go under the old verdict, the sentences that come under the new one. What stays is only named. */
+function Wording({ version, was, now }) {
+  const of = (kind) => version.parts.filter((part) => part.kind === kind && part.text.trim()).map((part) => part.text.trim());
+  const [removed, added, kept] = ['removed', 'added', 'kept'].map(of);
+  const rest = kept.join(' ');
+  // The first line of a work item or page is its title. When it goes, the new one takes its place in both boxes.
+  const weight = (index) => (index === 0 && version.summary && added[0] === version.summary ? 'medium' : 'regular');
+  return (
+    <Stack space="space.075">
+      <Side {...was} word="Removed" background="color.background.danger" color="color.text.danger">
+        {removed.map((sentence, index) => <Text key={index} weight={weight(index)}><Text as="strike">{sentence}</Text></Text>)}
+      </Side>
+      <Side {...now} word="New" background="color.background.success" color="color.text.success">
+        {added.map((sentence, index) => <Text key={index} weight={weight(index)}>{sentence}</Text>)}
+      </Side>
+      {rest ? <Text size="small" color="color.text.subtle">{rest.length <= SHORT_REST ? `Stays: ${rest}` : `${plural(kept.length, 'other sentence stays as it is', 'other sentences stay as they are')}.`}</Text> : null}
+    </Stack>
+  );
+}
+
+const Side = ({ line, duties, word, background, color, children }) => (
+  <Box xcss={{ backgroundColor: background, borderRadius: 'radius.small', padding: 'space.150' }}>
+    <Stack space="space.075">
+      <Inline space="space.100" alignBlock="center" spread="space-between">
+        <Inline space="space.100" alignBlock="center"><ShipVerdict line={line} />{duties ? <Text>{duties}</Text> : null}</Inline>
+        <Text size="small" weight="bold" color={color}>{word}</Text>
+      </Inline>
+      {children}
+    </Stack>
+  </Box>
+);
+
+function Reasons({ version, role }) {
   const { duties, law, example } = version;
   return (
     <Stack space="space.150">
-      <Wording version={version} />
-      {version.because ? <Fact label="Why it helps"><Text>{version.because}</Text></Fact> : null}
-      {law?.words ? <Fact label={law.stays ? 'The exception' : law.leavesOut ? 'What the law leaves out' : 'What the rule covers'}><LawWords law={law} /></Fact> : null}
+      <Fact label="Why it helps">
+        <Text>{version.because}{law?.words && !law.stays ? ` ${law.leavesOut ? 'The law itself leaves out' : 'The rule covers'} ` : ' '}{law ? <LawWords law={law} /> : null}</Text>
+      </Fact>
       {version.task ? <Fact label="What it takes"><Text>{exceptionText(role)}</Text></Fact> : null}
       {example ? <Fact label="The Commission’s own example"><Example example={example} /></Fact> : null}
-      {duties.goneCount ? <Fact label={`${plural(duties.goneCount, 'duty goes', 'duties go')}`}><DutyNames items={duties.gone} count={duties.goneCount} /></Fact> : null}
-      {duties.addedCount ? <Fact label={`${plural(duties.addedCount, 'duty is', 'duties are')} new`}><DutyNames items={duties.added} count={duties.addedCount} /></Fact> : null}
-      {now.rank < 2 ? <Text size="small" color="color.text.subtle">{`${now.short} stays ${now.short.toLowerCase()}: only the number of duties changes.`}</Text> : null}
+      {duties.goneCount ? <Fact label={plural(duties.goneCount, 'duty goes', 'duties go')}><DutyNames items={duties.gone} count={duties.goneCount} /></Fact> : null}
+      {duties.addedCount ? <Fact label={plural(duties.addedCount, 'new duty', 'new duties')}><DutyNames items={duties.added} count={duties.addedCount} /></Fact> : null}
     </Stack>
   );
 }
 
-/** The sentences that go and the sentences that come. Everything that stays is only named, so the change is easy to see. */
-function Wording({ version }) {
-  const of = (kind) => version.parts.filter((part) => part.kind === kind && part.text.trim()).map((part) => part.text.trim());
-  const [removed, added, kept] = ['removed', 'added', 'kept'].map(of);
-  if (!removed.length && !added.length) return <Text>The wording stays the same. Only who builds the system changes.</Text>;
-  const rest = kept.join(' ');
-  return (
-    <Stack space="space.075">
-      {removed.length ? (
-        <Box xcss={{ backgroundColor: 'color.background.danger', borderRadius: 'radius.small', padding: 'space.100' }}>
-          <Stack space="space.025">
-            <Text size="small" weight="bold" color="color.text.danger">Removed</Text>
-            {removed.map((sentence, index) => <Text key={index}><Text as="strike">{sentence}</Text></Text>)}
-          </Stack>
-        </Box>
-      ) : null}
-      {added.length ? (
-        <Box xcss={{ backgroundColor: 'color.background.success', borderRadius: 'radius.small', padding: 'space.100' }}>
-          <Stack space="space.025">
-            <Text size="small" weight="bold" color="color.text.success">New</Text>
-            {added.map((sentence, index) => <Text key={index}>{sentence}</Text>)}
-          </Stack>
-        </Box>
-      ) : null}
-      {rest ? <Text size="small" color="color.text.subtle">{rest.length <= SHORT_REST ? `Stays: ${rest}` : `${plural(kept.length, 'other sentence stays', 'other sentences stay')} as ${kept.length === 1 ? 'it is' : 'they are'}.`}</Text> : null}
-    </Stack>
-  );
-}
-
+/** Quoted words of the law, then the article as a link. Used inside a Text. */
 function LawWords({ law }) {
   const url = law.url ?? eurlexUrlFor(law.provision);
   return (
-    <Text>
-      {law.stays ? 'A listed system is not high-risk when it poses no significant risk of harm, ' : ''}{`“${law.words}” `}
-      {url ? <Link href={url} openNewTab>{law.provision}</Link> : law.provision}
-    </Text>
+    <>
+      {law.stays ? `A listed system is not high-risk when it poses no significant risk of harm, “${law.words}” ` : law.words ? `“${law.words}” ` : ''}
+      {'('}{url ? <Link href={url} openNewTab>{law.provision}</Link> : law.provision}{').'}
+    </>
   );
 }
 
@@ -137,8 +145,14 @@ function Example({ example }) {
 }
 
 function DutyNames({ items, count }) {
-  const more = count - items.length;
-  return <Text>{`${items.map(({ title, article }) => `${title} (${article.replace('Article ', '')})`).join(' · ')}${more > 0 ? ` · and ${more} more` : ''}`}</Text>;
+  // The builder of a high-risk system drops about twenty at once; the first ones say enough.
+  const named = count > MOST_DUTIES ? items.slice(0, MOST_DUTIES - 2) : items;
+  return (
+    <Stack space="space.025">
+      {named.map(({ id, title, article }) => <Text key={id} size="small">{`${title} · ${article}`}</Text>)}
+      {count > named.length ? <Text size="small">{`and ${count - named.length} more`}</Text> : null}
+    </Stack>
+  );
 }
 
 /** The one write action: a comment on this work item, after the server has worked the version out again. */

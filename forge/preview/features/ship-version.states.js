@@ -4,7 +4,7 @@ const FIND = 'Find a version you can ship';
 export const states = {
   'ship-version-closed-banned': { ready: 'This design should not ship as described.' },
   'ship-version-closed-high-risk': { ready: 'ActPath can look for a lighter version.' },
-  'ship-version-checking': { action: FIND, ready: 'Checking 10 design changes against the AI Act.' },
+  'ship-version-checking': { action: FIND, ready: 'Checking 10 design changes against the AI Act' },
   'ship-version-found': { action: FIND, ready: '5 lead to a version you can ship.' },
   'ship-version-found-high-risk': { action: FIND, ready: '4 lead to a lighter version.' },
   'ship-version-what-does-not-help': { action: 'Show why', ready: 'Hide the reasons' },
