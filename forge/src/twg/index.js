@@ -13,6 +13,7 @@ import { kvs } from '@forge/kvs';
 import { graph } from '@forge/teamwork-graph';
 import { ActPathError, buildRequest, classify } from '../actpath.js';
 import { forRovo } from '../rovo/answer.js';
+import { needsConsent } from '../rovo/caller.js';
 import { readIssue } from '../jira.js';
 import { describeWithContext, gatherWorkItemContext, summariseUsed, workItemAri } from './context.js';
 import { publishFinding, recordConnectionChange, withdrawFinding } from './findings.js';
@@ -125,6 +126,8 @@ async function classifyAndPublish(key, cloudId, inputs, siteUrl) {
 }
 
 function failure(error) {
+  // Not allowed to act as this person yet: Atlassian shows its "Allow access" prompt only when this error gets out.
+  if (needsConsent(error)) throw error;
   const known = error instanceof ActPathError || error?.name === 'FindingError' || error?.name === 'TeamworkGraphError';
   if (!known) console.error('ActPath Teamwork Graph action failed', error);
   return { status: 'error', error: known ? error.message : 'Something went wrong while reading Teamwork Graph. Try again in a moment.', ...(error?.code === 'graph_project_admin_required' ? { code: error.code } : {}) };

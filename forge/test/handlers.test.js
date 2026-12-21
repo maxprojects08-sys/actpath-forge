@@ -336,3 +336,17 @@ test('a missing user consent is thrown on, so Atlassian can show its "Allow acce
   jiraRoutes['GET /rest/api/3/issue/AI-30'] = () => { const e = new Error('Authentication Required'); e.name = 'NEEDS_AUTHENTICATION_ERR'; e.status = 401; throw e; };
   await assert.rejects(handlers.resolver.classifyIssue({ payload: {}, context: { extension: { issue: { key: 'AI-30' } } } }), { name: 'NEEDS_AUTHENTICATION_ERR' });
 });
+
+test('every Rovo and MCP action throws a missing consent on too: a first-time user gets the prompt, not "try again"', async () => {
+  const denied = () => { const e = new Error('Authentication Required'); e.name = 'NEEDS_AUTHENTICATION_ERR'; e.status = 401; throw e; };
+  jiraRoutes['GET /rest/api/3/issue/AI-30'] = denied;
+  jiraRoutes['GET /rest/api/3/mypermissions'] = denied;
+  jiraRoutes['POST /rest/api/3/search/jql'] = denied;
+  confluenceRoutes['GET /wiki/api/v2/pages/30'] = denied;
+  const issueKey = 'AI-30';
+  for (const [name, payload] of [
+    ['classifyJiraIssue', { issueKey }], ['classifyConfluencePage', { pageId: '30' }], ['saveClassificationToIssue', { issueKey }],
+    ['createCompliancePlan', { issueKey }], ['listClassifiedIssues', {}], ['exportObligationsChecklist', { issueKey }],
+    ['compareWhatIf', { issueKey, change: '{"role":"provider"}' }], ['classifyJiraIssueWithContext', { issueKey }], ['publishFindingToGraph', { issueKey }],
+  ]) await assert.rejects(handlers[name](payload), { name: 'NEEDS_AUTHENTICATION_ERR' }, name);
+});

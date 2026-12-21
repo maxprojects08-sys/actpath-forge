@@ -20,6 +20,7 @@ import { makeCompareWhatIf } from './rovo/whatif.js';
 import { makeExportChecklist } from './rovo/checklist.js';
 import { listPortfolio } from './rovo/portfolio.js';
 import { forRovo } from './rovo/answer.js';
+import { callerAccountId, needsConsent } from './rovo/caller.js';
 import { legalCitation, verdictCitations } from './rovo/citations.js';
 import { prepareAuditBinder, serveAuditBinder } from './binder/export.js';
 import { classifyForPlan, createPlan, previewPlan, readPlanTasks, refusePlanItem, updatePlanDates } from './plan.js';
@@ -41,6 +42,8 @@ import { evidenceRows, exportFilename, prepareExport, serveExport } from './evid
 
 
 function failure(error) {
+  // The user has not granted the app access yet: let the error through, so Atlassian shows its "Allow access" prompt.
+  if (needsConsent(error)) throw error;
   const known = error instanceof ActPathError;
   if (!known) console.error('ActPath action failed', error);
   const message = known ? error.message : 'ActPath could not complete this request. Try again.';
@@ -52,8 +55,6 @@ function failure(error) {
 
 /** For the panels: the same error, plus a code and whether retrying can help, so the panel picks the right words. */
 function panelFailure(error, action = 'check') {
-  // The user has not granted the app access yet: let the error through, so Atlassian shows its "Allow access" prompt.
-  if (needsConsent(error)) throw error;
   const code = error instanceof ActPathError ? error.code : 'unknown';
   const nonRetryable = ['fria_page', 'incident_item', 'registration_page', 'registration_disabled'];
   const out = { ok: false, ...failure(error), code, retryable: !nonRetryable.includes(code) && (ERROR_CODES[code]?.retryable ?? true) };
@@ -485,11 +486,6 @@ export function registerLinks(localId) {
   if (!match) return { jira: null, confluence: null };
   const [, appId, envId] = match;
   return { jira: `/jira/apps/${appId}/${envId}`, confluence: `/wiki/apps/${appId}/${envId}/ai-act-register` };
-}
-
-/** Forge's NeedsAuthenticationError: the user must allow the app before it can act as them. */
-function needsConsent(error) {
-  return error?.name === 'NEEDS_AUTHENTICATION_ERR';
 }
 
 /** Forge refuses user calls to the other product (consent or token errors): send the user to that product's register. */
