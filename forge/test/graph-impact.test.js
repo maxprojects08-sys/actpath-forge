@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { compareSides, findCauses, splitItems, AT_ONCE } from '../src/graphimpact/check.js';
 import { effectOf, firstDifference, outcomeOf, storyOf } from '../src/graphimpact/compare.js';
 import { linkedItems, newWords, quoteOf, textWith } from '../src/graphimpact/items.js';
+import { ARTICLES } from '../src/legal/articles.js';
 import { describeWithContext } from '../src/twg/context.js';
 import { consequence, headline, lawOf, nameOf, quietLabel, tagOf } from '../src/frontend/features/graphStory.js';
 
@@ -338,11 +339,18 @@ test('a linked item is called an epic only when Jira says it is one', () => {
   assert.equal(nameOf({ kind: 'pullRequest', title: 'Add the CV parser' }), 'the linked pull request “Add the CV parser”');
 });
 
-test('the law is quoted from the official text, one clause at a time', () => {
+test('the law is quoted from the official text, up to the clause that says what it is about', () => {
   assert.equal(lawOf('Annex III point 4(a)').text, 'AI systems intended to be used for the recruitment or selection of natural persons…');
+  assert.equal(lawOf('Annex III point 1(c)').text, 'AI systems intended to be used for emotion recognition.', 'a whole sentence has no dots after it');
+  assert.equal(lawOf('Annex III point 1(a)').text, 'remote biometric identification systems.', 'the second sentence is an exception, not the use');
+  assert.match(lawOf('Annex III point 6(a)').text, /to assess the risk of a natural person becoming the victim of criminal offences/, 'not only the list of authorities');
   assert.equal(lawOf('Article 5(1)(f)').text, '…the use of AI systems to infer emotions of a natural person in the areas of workplace and education institutions…');
-  assert.match(lawOf('Article 50(1)').text, /^Providers shall ensure that AI systems intended to interact directly with natural persons/);
+  assert.match(lawOf('Article 50(1)').text, /^Providers shall ensure .* are informed that they are interacting with an AI system…$/);
   assert.match(lawOf('Article 5(1)(f)').url, /^https:\/\/eur-lex\.europa\.eu\//);
   assert.equal(lawOf('Article 53 (general-purpose AI model)'), null);
   assert.equal(lawOf(undefined), null);
+  // Word for word: without the dots, every quote is a piece of the text we hold.
+  for (const [provision, { text }] of Object.entries(ARTICLES).filter(([name]) => /^Article (5|50)\(/.test(name))) {
+    assert.ok(text.includes(lawOf(provision).text.replaceAll('…', '')), provision);
+  }
 });

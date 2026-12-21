@@ -55,6 +55,8 @@ function listed(nodes) {
  */
 export function GraphPicture({ impact, colors, leftOut, onLeaveOut }) {
   const rows = rowsOf(impact);
+  /** The official text is quoted once for each provision, in the first row whose words lead to it. */
+  const quotesIn = (row) => (provision) => rows.find(({ words }) => words?.some((word) => word.provision === provision)) === row;
   const lit = rows.map((row) => Boolean(row.effect) && row.id !== leftOut);
   const last = lit.lastIndexOf(true);
   return (
@@ -66,9 +68,9 @@ export function GraphPicture({ impact, colors, leftOut, onLeaveOut }) {
             <Rail height={row.effect ? '32px' : '19px'} trunk={index <= last ? colors.border : GREY} arm={row.label ? null : lit[index] ? colors.border : GREY}
               below={index === rows.length - 1 ? null : index < last ? colors.border : GREY} />
             <Box xcss={fill}>
-              {row.effect ? <Cause node={row} tag={tagOf(row, impact.all)} colors={colors} isOut={row.id === leftOut} onLeaveOut={onLeaveOut} /> : null}
+              {row.effect ? <Cause node={row} tag={tagOf(row, impact.all)} colors={colors} isQuoted={quotesIn(row)} isOut={row.id === leftOut} onLeaveOut={onLeaveOut} /> : null}
               {row.label ? <Box xcss={note}><Text size="small" color="color.text.subtle">{row.label}</Text></Box> : null}
-              {row.kind && !row.effect ? <Box xcss={quiet}><Name node={row} />{row.words?.length ? <Box xcss={indent}><Words words={row.words} /></Box> : null}</Box> : null}
+              {row.kind && !row.effect ? <Box xcss={quiet}><Name node={row} />{row.words?.length ? <Box xcss={indent}><Words words={row.words} isQuoted={quotesIn(row)} /></Box> : null}</Box> : null}
             </Box>
           </Inline>
         ))}
@@ -84,7 +86,7 @@ const firstLine = xcss({ height: '20px' });
 const indent = xcss({ paddingLeft: 'space.250' });
 
 /** A linked item that changed the outcome: what it says, the words the rules matched, and the law they led to. */
-function Cause({ node, tag, colors, isOut, onLeaveOut }) {
+function Cause({ node, tag, colors, isQuoted, isOut, onLeaveOut }) {
   const card = xcss({
     marginTop: 'space.100', padding: 'space.150', borderRadius: 'radius.large', borderWidth: 'border.width',
     ...(isOut ? { borderStyle: 'dashed', borderColor: 'color.border.bold', backgroundColor: 'elevation.surface' }
@@ -99,7 +101,7 @@ function Cause({ node, tag, colors, isOut, onLeaveOut }) {
           <Box xcss={label}><Text size="small" weight="semibold" color={isOut ? 'color.text' : colors.onBold}>{isOut ? 'Left out' : tag}</Text></Box>
         </Inline>
         {node.quote ? <Text>{'“'}<Marked parts={node.quote} />{'”'}</Text> : null}
-        {node.words?.length ? <Words words={node.words} /> : null}
+        {node.words?.length ? <Words words={node.words} isQuoted={isQuoted} /> : null}
         {node.kind === 'rest' ? (
           <Stack space="space.050">
             <Text size="small">Checked together, not one by one.</Text>
@@ -116,8 +118,8 @@ function Cause({ node, tag, colors, isOut, onLeaveOut }) {
   );
 }
 
-/** The matched phrases and what each one means: the provision, linked, with the first words of the official text. */
-function Words({ words }) {
+/** The matched phrases and what each one means: the provision, linked, with the start of the official text (`isQuoted`). */
+function Words({ words, isQuoted }) {
   return (
     <Stack space="space.050">
       {words.map((word) => {
@@ -125,7 +127,8 @@ function Words({ words }) {
         return (
           <Text key={`${word.phrase} ${meaningOf(word)}`} size="small">
             {`“${word.phrase}” → `}
-            {law ? <><Link href={law.url} openNewTab>{meaningOf(word)}</Link>{`: “${together(law.text)}”`}</> : meaningOf(word)}
+            {law ? <Link href={law.url} openNewTab>{meaningOf(word)}</Link> : meaningOf(word)}
+            {law && isQuoted(word.provision) ? `: “${together(law.text)}”` : null}
           </Text>
         );
       })}

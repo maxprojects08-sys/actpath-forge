@@ -84,6 +84,8 @@ test('leaving an item out shows the verdict that was measured without it, and pu
 
 test('two items that each lead to the verdict: leaving one out changes nothing', async (t) => {
   const { panel } = await show(t, replies.any);
+  assert.equal(text(panel.root).match(/AI systems intended to be used for the recruitment/g).length, 1, 'the same provision is quoted once');
+  assert.match(text(panel.root), /“job applicants” → Annex III 4\(a\)Leave out this goal/);
   await act(async () => { button(panel, 'Leave out PLAT-33510').props.onClick(); });
   assert.match(text(panel.root), /Without PLAT-33510High-risk/);
   await act(async () => { button(panel, 'Leave out this goal').props.onClick(); });

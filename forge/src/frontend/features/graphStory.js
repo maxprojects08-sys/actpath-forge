@@ -170,17 +170,19 @@ export function reasonOf(result) {
 }
 
 /**
- * The first clause of a provision in its official words, with its EUR-Lex link; null when it is not a provision we hold
- * (src/legal). Every point of Article 5(1) starts with the same list of acts, so its quote starts at "the use of".
+ * The start of a provision in its official words, with its EUR-Lex link; null when it is not a provision we hold
+ * (src/legal). It stops at the first clause that says what the provision is about and never runs past its first
+ * sentence. Every point of Article 5(1) starts with the same list of acts, so its quote starts at "the use of".
  */
-export function lawOf(provision, max = 130) {
+export function lawOf(provision) {
   const law = annexQuote(annexPointOf(provision), Infinity) ?? ARTICLES[provision];
   if (!law) return null;
+  // Points 6 and 7 of Annex III first list the authorities they are about, so those quotes run on to the use itself.
+  const [min, max] = /^Annex III point [67]\(/.test(provision) ? [150, 300] : [80, 240];
   const from = /^Article 5\(/.test(provision) ? Math.max(law.text.indexOf('the use of'), 0) : 0;
-  const text = law.text.slice(from).replace(/^\d+\. /, '');
-  const lead = from ? '…' : '';
-  if (text.length <= max) return { text: `${lead}${text}`, url: law.url };
-  const start = text.slice(0, max);
-  const clause = start.search(/[,;:][^,;:]*$/);
-  return { text: `${lead}${start.slice(0, clause > 40 ? clause : start.lastIndexOf(' '))}…`, url: law.url };
+  const [sentence] = law.text.slice(from).replace(/^\d+\. /, '').split(/(?<=\.)\s+(?=[A-Z])/);
+  const clause = sentence.slice(min).search(/[,;:]/);
+  const end = clause < 0 ? sentence.length : min + clause;
+  const text = sentence.slice(0, end <= max ? end : sentence.lastIndexOf(' ', max));
+  return { text: `${from ? '…' : ''}${text}${text === sentence ? '' : '…'}`, url: law.url };
 }
