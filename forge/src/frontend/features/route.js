@@ -21,7 +21,7 @@ export const STATIONS = {
   product: { name: 'Regulated product?', short: 'Product safety?', ref: 'Art. 6(1)', law: 'Article 6(1)', asks: 'Is it a safety part of a product that EU law already regulates, such as a lift or a toy?' },
   use: { name: 'High-risk use?', short: 'High-risk?', ref: 'Annex III', law: 'Article 6(2)', asks: 'Is the use on the AI Act’s high-risk list, such as hiring, education or credit?' },
   exception: { name: 'Exception?', short: 'Exempt?', ref: 'Art. 6(3)', law: 'Article 6(3)', asks: 'Does the narrow exception take it out of high-risk?' },
-  notice: { name: 'Must people be told?', short: 'Tell people?', ref: 'Art. 50', law: 'Article 50(1)', asks: 'Must people be told that AI is involved?' },
+  notice: { name: 'Tell people?', ref: 'Art. 50', law: 'Article 50(1)', asks: 'Must people be told that AI is involved?' },
   model: { name: 'General-purpose model?', short: 'AI model?', ref: 'Art. 53', law: 'Article 53(1)', asks: 'Do you provide a general-purpose AI model to others?' },
 };
 

@@ -39,10 +39,10 @@ test('the map opens on the deciding station, with the words of the work item bes
   const { whole, card, names, root } = await show(t, issue('webcam'));
   assert.match(whole(), /^Route through the AI ActThe words of this work item, taken through the AI Act one question at a time\.“bored” \+ “employees”/);
   assert.deepEqual(names(), ['AI system? Art. 3(1)', 'In scope? Art. 2', 'Banned practice? Art. 5 Decides', 'Regulated product? Art. 6(1) Not reached',
-    'High-risk use? Annex III Also matched', 'Must people be told? Art. 50 Also applies', 'Possibly prohibited 2 duties as deployer']);
+    'High-risk use? Annex III Also matched', 'Tell people? Art. 50 Also applies', 'Possibly prohibited 2 duties as deployer']);
   assert.match(card(), /^Is it one of the practices the AI Act bans\?The words match a practice that the AI Act may ban\./);
-  assert.match(card(), /Words in this work item“how engaged, bored or stressed”“that watches employees through their”/);
-  assert.match(card(), /Words of the law: Article 5\(1\)\(f\)“… the use of AI systems to infer emotions of a natural person in the areas of workplace and education institutions/);
+  assert.match(card(), /This work item says“how engaged, bored or stressed”“that watches employees through their”/);
+  assert.match(card(), /The law says: Article 5\(1\)\(f\)“… the use of AI systems to infer emotions of a natural person in the areas of workplace and education institutions/);
   const strong = root().findAll((node) => node.type === 'Strong').map(text);
   assert.deepEqual(strong, ['bored', 'employees', 'infer emotions of a natural person', 'workplace and education institutions']);
   assert.match(root().find((node) => node.type === 'Link').props.href, /^https:\/\/eur-lex\.europa\.eu\//);
@@ -55,7 +55,7 @@ test('every station can be pressed, and a passed one shows what was looked for',
     assert.ok(card().length > 60, name);
   }
   await press('Banned?');
-  assert.match(card(), /ActPath found nothing in the text that points to a banned practice\.Words of the law: Article 5\(1\)“The following AI practices shall be prohibited:”ActPath looks for all ten:/);
+  assert.match(card(), /ActPath found nothing in the text that points to a banned practice\.The law says: Article 5\(1\)“The following AI practices shall be prohibited:”ActPath looks for all ten:/);
   assert.match(card(), /\(f\) Reading emotions at work or school/);
   await press('Exempt?');
   assert.match(card(), /^Does the narrow exception take it out of high-risk\?No\. .*“ranks job applicants”.*profiling of natural persons/);
@@ -66,16 +66,16 @@ test('every station can be pressed, and a passed one shows what was looked for',
 test('a further match at the same station takes one line', async (t) => {
   const { card, press } = await show(t, issue('webcam'));
   await press('High-risk use?');
-  assert.match(card(), /“how engaged, bored or stressed”Words of the law: Annex III, point 1\(c\)/);
+  assert.match(card(), /“how engaged, bored or stressed”The law says: Annex III, point 1\(c\)/);
   assert.match(card(), /Also: “that watches employees through their” → Annex III, point 4\(b\), “… work-related relationships …”$/);
 });
 
 test('your own answers are shown as answers, not as words of the work item', async (t) => {
   const outside = await show(t, issue('out-of-scope'));
   assert.match(outside.card(), /Your answerOnly for military, defence or national security purposes/);
-  assert.doesNotMatch(outside.card(), /Words in this/);
+  assert.doesNotMatch(outside.card(), /This work item says/);
   const toy = await show(t, issue('toy-assessed'));
-  assert.match(toy.card(), /Words in this work item“a talking toy that listens”Your answerAn outside body assesses the product/);
+  assert.match(toy.card(), /This work item says“a talking toy that listens”Your answerAn outside body assesses the product/);
 });
 
 test('where no phrase can be quoted, the card says so and the work item itself travels', async (t) => {
@@ -91,14 +91,14 @@ test('words from linked work carry the Teamwork Graph and the kind of work', asy
   const { text: own, linkedText, result } = read('route-linked-work');
   const { whole, card, root } = await show(t, { result, evidence: { text: own, linkedText, hasLinkedWork: true } });
   assert.match(whole(), /This work item and its linked work, taken through the AI Act one question at a time\./);
-  assert.match(card(), /Words in linked work/);
+  assert.match(card(), /Linked work says/);
   assert.equal(text(root().find((node) => node.type === 'Lozenge')), 'Teamwork Graph: Comments');
 });
 
 test('on a page the words are the words on the page', async (t) => {
   const { whole, card } = await show(t, { ...issue('cv'), kind: 'page' });
   assert.match(whole(), /The words of this page, taken through the AI Act/);
-  assert.match(card(), /Words on this page“and ranks job applicants so recruiters”/);
+  assert.match(card(), /This page says“and ranks job applicants so recruiters”/);
 });
 
 test('a version is drawn under the route as written, and one button leads back', async (t) => {
@@ -179,12 +179,15 @@ test('the line draws itself in a second and a half, station by station, and only
     assert.equal(isLit(map), false);
     assert.equal(cardIsThere(map), false);
     assert.doesNotMatch(map.names().join(' '), /Decides/, 'the tag comes with its stop');
+    assert.equal(map.names().at(-1), 'Verdict', 'the end does not give the verdict away');
     for (let step = 0; step < 5; step += 1) await tick(188);
     assert.equal(cardIsThere(map), true, 'the card comes when the line reaches the station that decides');
     assert.match(map.names().join(' '), /Decides/);
     assert.equal(isLit(map), false, 'the verdict is still to come');
+    assert.equal(map.names().at(-1), 'Verdict');
     for (let step = 0; step < 3; step += 1) await tick(188);
     assert.equal(isLit(map), true);
+    assert.equal(map.names().at(-1), 'High-risk 8 duties as deployer');
     // Drawn again by a re-render, or by a panel that is opened a second time: complete at once.
     await map.update({ ...props, answers: {} });
     assert.equal(isLit(map), true);

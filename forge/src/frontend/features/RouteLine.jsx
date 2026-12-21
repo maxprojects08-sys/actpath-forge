@@ -2,7 +2,7 @@
 // Drawn with Box only, because UI Kit has no SVG: each stop is a column of equal width with half a bar on either side,
 // so the columns of two lines above each other always line up.
 import React from 'react';
-import { Box, Inline, Text, xcss } from '@forge/react';
+import { Box, Inline, Stack, Text, xcss } from '@forge/react';
 import { verdictLine } from './lines.js';
 import { ORDER, routeOf } from './route.js';
 
@@ -72,7 +72,7 @@ export function StopRow({ route, id, lit = Infinity, isSmall = false }) {
   );
 }
 
-/** The end of the line: the verdict on its own colour, or a softer plate on the small line. Grey until the line is there. */
+/** The end of the line: the verdict on its own colour, or a softer plate on the small line. Until the line is there, a grey "Verdict". */
 export function EndStop({ route, lit = Infinity, isSmall = false }) {
   const reached = lit > route.stations.length;
   const colors = reached ? route.line?.colors : null;
@@ -86,7 +86,9 @@ export function EndStop({ route, lit = Infinity, isSmall = false }) {
       <Box xcss={strut} />
       <Box xcss={xcss({ width: '8px', minWidth: '8px', height: '4px', backgroundColor: reached ? trackColor(route, route.stations.length - 1) : FAINT })} />
       <Box xcss={plate}>
-        <Text size="small" weight="bold" align="center" color={/** @type {any} */ ((isSmall ? colors?.text : colors?.onBold) ?? 'color.text')}>{`${route.end.name} `}</Text>
+        <Stack alignInline="center">
+          <Text size="small" weight="bold" align="center" color={/** @type {any} */ ((isSmall ? colors?.text : colors?.onBold) ?? 'color.text')}>{`${reached ? route.end.name : 'Verdict'} `}</Text>
+        </Stack>
       </Box>
     </Inline>
   );

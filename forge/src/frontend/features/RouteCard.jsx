@@ -10,19 +10,18 @@ const side = xcss({ flexGrow: 1, width: '45%', minWidth: '200px' });
 
 const Quote = ({ parts }) => parts.map((part, index) => (part.strong ? <Strong key={index}>{part.text}</Strong> : part.text));
 
-/** Where the quoted words stand, said in the heading above them. */
+/** Who says the quoted words: the heading above them, and the pair of "The law says" beside it. */
 function placeText(word, thing) {
-  if (thing === 'version') return 'Words in this version';
-  if (word.place === 'graph') return 'Words in linked work';
-  if (word.place === 'text') return thing === 'page' ? 'Words on this page' : 'Words in this work item';
-  return `Words in this ${thing} or its linked work`;
+  if (thing === 'version') return 'This version says';
+  if (word.place === 'graph') return 'Linked work says';
+  return word.place === 'text' ? `This ${thing} says` : `This ${thing} or its linked work says`;
 }
 
 /** The exact words of the law, with the provision linked on EUR-Lex. */
 function Law({ law }) {
   return (
     <Stack space="space.050">
-      <Text size="small" color="color.text.subtle">Words of the law: <Link href={law.url} openNewTab>{law.label}</Link></Text>
+      <Text size="small" color="color.text.subtle">The law says: <Link href={law.url} openNewTab>{law.label}</Link></Text>
       <Text>“<Quote parts={law.parts} />”</Text>
     </Stack>
   );
