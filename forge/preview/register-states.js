@@ -48,7 +48,8 @@ const many = (count, make) => Array.from({ length: count }, (_, n) => {
   };
 });
 const manyIssues = (count) => many(count, (n, summary) => ({
-  key: `PLAT-${33500 + n}`, summary, status: ['To Do', 'In Progress', 'Done'][n % 3], review: { state: ['unreviewed', 'reviewed', 'stale'][n % 3] },
+  key: `PLAT-${33500 + n}`, summary, status: ['To Do', 'In Progress', 'Done'][n % 3],
+  review: { state: n % 13 === 6 ? 'stale' : ['unreviewed', 'reviewed', 'stale'][n % 3] },
 }));
 const manyPages = (count) => many(count, (n, title) => ({ id: String(5000000 + n), title: `${title} (${n + 1})`, url: '#' }));
 
