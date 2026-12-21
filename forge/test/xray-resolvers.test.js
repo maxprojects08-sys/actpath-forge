@@ -50,7 +50,10 @@ async function engine(url, init) {
   site.open -= 1;
   const status = site.engineStatus?.(request);
   if (status) return reply(status, { detail: 'no' });
-  const recorded = answers[JSON.stringify(request)];
+  // The screen sends the role the engine read from the text back with a save, which cannot change the answer.
+  const { role, ...withoutRole } = request;
+  const same = answers[JSON.stringify(withoutRole)];
+  const recorded = answers[JSON.stringify(request)] ?? (same?.system.role === role ? same : undefined);
   assert.ok(recorded, `not recorded: ${init.body.slice(0, 120)}`);
   return reply(200, { duties: [], disclaimer: 'Legal information, not legal advice.', ...recorded, verdict: recorded.verdict && { why: 'w', legal_basis: [], ...recorded.verdict } });
 }
