@@ -45,7 +45,7 @@ export function SetupCheck({ invoke = bridgeInvoke }) {
               </Stack>
             );
           })}
-          <Text weight="bold">{report.fixCount === 0 ? 'Ready for the 3-click judge path'
+          <Text weight="bold">{report.fixCount === 0 ? 'Everything is ready'
             : report.fixCount === 1 ? '1 thing to fix' : `${report.fixCount} things to fix`}</Text>
         </Stack>
       ) : null}
