@@ -81,6 +81,26 @@ test('create makes sub-tasks under the work item with due date, labels and EUR-L
   assert.match(JSON.stringify(f.description), /Article 9\(1\).*eur-lex\.europa\.eu/);
 });
 
+test('under an epic, where Jira refuses sub-tasks, the plan is made of child tasks', async () => {
+  const epic = { ...ISSUE, hierarchyLevel: 1 };
+  types = [
+    { id: '1', name: 'Epic', hierarchyLevel: 1, subtask: false }, { id: '2', name: 'Story', hierarchyLevel: 0, subtask: false },
+    { id: '3', name: 'Task', hierarchyLevel: 0, subtask: false }, { id: '4', name: 'Subtask', hierarchyLevel: -1, subtask: true },
+  ];
+  assert.equal((await previewPlan(epic, RESULT)).underEpic, true);
+  assert.equal((await previewPlan(ISSUE, RESULT)).underEpic, undefined);
+  const plan = await createPlan(epic, RESULT);
+  assert.equal(plan.created.length, 2);
+  const { fields } = calls.find((c) => c.path === '/rest/api/3/issue/bulk').body.issueUpdates[0];
+  assert.deepEqual([fields.issuetype, fields.parent, fields.labels[0]], [{ id: '3' }, { key: 'AI-7' }, PLAN_LABEL]);
+  types = types.filter((t) => t.name !== 'Task');
+  calls.length = 0;
+  await createPlan(epic, RESULT);
+  assert.deepEqual(calls.find((c) => c.path === '/rest/api/3/issue/bulk').body.issueUpdates[0].fields.issuetype, { id: '2' });
+  types = [{ id: '1', name: 'Epic', hierarchyLevel: 1, subtask: false }, { id: '4', name: 'Subtask', hierarchyLevel: -1, subtask: true }];
+  await assert.rejects(createPlan(epic, RESULT), /no standard work type/);
+});
+
 test('running it again creates nothing', async () => {
   existing = [
     { key: 'AI-100', fields: { labels: [PLAN_LABEL, 'actpath-duty-ai_literacy'] } },

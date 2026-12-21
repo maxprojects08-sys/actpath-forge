@@ -36,6 +36,54 @@ function fakeGraph(byField, calls = []) {
   };
 }
 
+test('what ActPath wrote itself is never read back as evidence', async () => {
+  const plan = { __typename: 'JiraWorkItem', key: 'AI-20', summary: 'AI Act: Help your staff understand the AI they use (Article 4(1))', description: 'Take steps to build AI understanding in staff.' };
+  const request = fakeGraph({
+    jiraWorkItemHierarchy: edges(
+      plan,
+      { ...plan, key: 'AI-21', summary: 'Serious incident report: Hiring assistant' },
+      { __typename: 'JiraWorkItem', key: 'AI-1', summary: 'Hiring assistant', description: 'Ranks job applicants.' },
+      { __typename: 'JiraWorkItem', key: 'AI-2', summary: 'AI Act: ask legal about the ranking model', description: null },
+    ),
+    jiraWorkItemComments: edges(
+      { __typename: 'JiraWorkItemComment', id: 'c1', content: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'EU AI Act check (ActPath): ' }, { type: 'text', text: 'GPAI' }] }] } },
+      { __typename: 'JiraWorkItemComment', id: 'c2', content: 'EU AI Act check (ActPath): HIGH-RISK Help your staff understand the AI they use Article 4(1)' },
+      { __typename: 'JiraWorkItemComment', id: 'c3', content: 'HR makes the final decision. The EU AI Act check (ActPath) said so.' },
+    ),
+    jiraWorkItemGoals: edges(),
+    jiraWorkItemDevelopmentArtifacts: edges(),
+    customQuery: edges({ columns: ['AI Act dossier: Hiring', 'AI Act FRIA: Hiring', 'AI Act registration: Hiring', 'Candidate ranking model spec'].map((title) => (
+      { value: { __typename: 'CypherQueryResultNode', data: { __typename: 'ConfluencePage', id: title, title } } })) }),
+  });
+  const { sources } = await gatherWorkItemContext({ request, ari: ARI, queryKeys: { linkedConfluencePages: 'k' } });
+  const refs = Object.fromEntries(sources.map((s) => [s.id, s.items.map((i) => i.ref)]));
+  assert.deepEqual(refs.relatedWorkItems, ['AI-1', 'AI-2']);
+  assert.deepEqual(refs.comments, ['c3']);
+  assert.deepEqual(refs.linkedConfluencePages, ['Candidate ranking model spec']);
+});
+
+test('the filter matches the comment, the plan and the pages as ActPath really writes them', async () => {
+  const { commentAdf } = await import('../src/actpath.js');
+  const { planItems } = await import('../src/plan.js');
+  const { DOSSIER_PREFIX } = await import('../src/dossier/build.js');
+  const { FRIA_PREFIX } = await import('../src/fria/build.js');
+  const { REGISTRATION_PREFIX } = await import('../src/registration/build.js');
+  const result = {
+    status: 'classified', verdict: { label: 'HIGH-RISK', plain_label: 'Potential high-risk AI system' }, system: { role: 'provider' },
+    duties: [{ id: 'ai_literacy', title: 'Help your staff understand the AI they use', article: 'Article 4(1)' }, { id: 'x', title: 'Register it', article: 'Annex VIII' }], duty_count: 2,
+  };
+  const request = fakeGraph({
+    jiraWorkItemHierarchy: edges(...planItems(result).map((item, i) => ({ __typename: 'JiraWorkItem', key: `AI-${i + 2}`, summary: item.summary, description: item.detail }))),
+    jiraWorkItemComments: edges({ __typename: 'JiraWorkItemComment', id: 'c1', content: JSON.stringify(commentAdf(result)) }),
+    jiraWorkItemGoals: edges(),
+    jiraWorkItemDevelopmentArtifacts: edges(),
+    customQuery: edges({ columns: [DOSSIER_PREFIX, FRIA_PREFIX, REGISTRATION_PREFIX].map((prefix) => (
+      { value: { __typename: 'CypherQueryResultNode', data: { __typename: 'ConfluencePage', id: prefix, title: `${prefix}Hiring` } } })) }),
+  });
+  const { sources } = await gatherWorkItemContext({ request, ari: ARI, queryKeys: { linkedConfluencePages: 'k' } });
+  assert.deepEqual(sources.map((s) => [s.id, s.status]), [['relatedWorkItems', 'empty'], ['comments', 'empty'], ['goals', 'empty'], ['pullRequests', 'empty'], ['linkedConfluencePages', 'empty']]);
+});
+
 test('workItemAri builds a Jira issue ARI and rejects keys or bad cloud ids', () => {
   assert.equal(workItemAri(CLOUD, '10042'), ARI);
   assert.equal(workItemAri(CLOUD, 10042), ARI);

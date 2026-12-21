@@ -102,6 +102,27 @@ test('the Jira panel previews the compliance plan and creates only the missing s
   assert.match(text(), /AI-51\. Each one is due on the date its duty starts/);
 });
 
+test('on an epic the plan is offered as work items, not sub-tasks', async () => {
+  const items = [{ dutyId: 'risk_management', summary: 'AI Act: Manage risks (Article 9)', appliesFrom: '2027-12-02', alreadyApplies: false, existingKey: null }];
+  const plan = { items, underEpic: true, toCreate: 1, alreadyPlanned: 0 };
+  globalThis.__invoke = async (key) => {
+    if (key === 'warmUp' || key === 'issueState') return { ok: true, saved: null };
+    if (key === 'graphContext') return { status: 'ok', used: [], sources: [] };
+    if (key === 'planPreview') return { ok: true, plan };
+    if (key === 'planCreate') return { ok: true, plan: { ...plan, created: [{ key: 'AI-52', dutyId: 'risk_management' }] } };
+    return { ok: true, result: fixture('classified-high-risk') };
+  };
+  let r;
+  await act(async () => { r = TestRenderer.create(React.createElement(IssuePanel, { key: 'epic-plan' })); });
+  const text = () => textOf(r.toJSON());
+  const press = async (label) => act(async () => { await r.root.findAll((n) => n.type === 'Button' && textOf(n.children) === label)[0].props.onClick(); });
+  await press('Plan the duties as sub-tasks');
+  assert.match(text(), /Add 1 work item to this epic\?/);
+  await press('Create 1 work item');
+  assert.match(text(), /1 work item created/);
+  await act(async () => r.unmount());
+});
+
 test('the first-visit tour never hides the real classification or its actions', async () => {
   globalThis.__invoke = async (key) => {
     if (key === 'tourState') return { ok: true, dismissed: false, step: 0 };

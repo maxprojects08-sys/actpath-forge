@@ -256,3 +256,17 @@ test('a pending-write failure means no creation; a definite parent validation re
   assert.equal(created.length, Object.keys(SAMPLE).length);
   assert.equal(created.find((i) => i.fields.summary === SAMPLE.story.summary).fields.parent, undefined);
 });
+
+test('reset keeps an epic whose compliance plan is made of child work items', async () => {
+  clearSamples();
+  await createSampleData('AI', { classifyAndSave: async () => ({ verdict: { label: 'HIGH-RISK' } }) });
+  const epic = created.find((i) => i.fields.summary === SAMPLE.epic.summary);
+  jiraOverride = (path) => (path.startsWith('/rest/api/3/search/jql') && decodeURIComponent(path).includes(`parent = "${epic.key}" AND labels = "actpath-plan"`)
+    ? reply(200, { issues: [{ key: 'AI-500' }] }) : undefined);
+  try {
+    const result = await resetSampleData('AI', { confirmed: true });
+    assert.ok(!result.deleted.includes(epic.key));
+    assert.equal(result.deleted.length, Object.keys(SAMPLE).length - 1);
+    assert.match(result.skipped[0].reason, /compliance plan/);
+  } finally { jiraOverride = undefined; }
+});

@@ -138,6 +138,14 @@ const clean = (value, max = MAX_ITEM_CHARS) => {
 };
 
 /**
+ * What ActPath wrote itself: its result comment, its plan and incident work items, its draft pages. They repeat the
+ * law ("Help your staff understand the AI they use"), so reading them back as evidence would change the next verdict.
+ */
+const OWN_COMMENT = /^\s*EU AI Act check \(ActPath\):/;
+const OWN_WORK_ITEM = /^(?:AI Act: .+ \((?:Articles?|Annex) .+\)|Serious incident report: .+)$/;
+const OWN_PAGE = /^AI Act (?:dossier|FRIA|registration): /;
+
+/**
  * The sources ActPath reads. Each runs on its own, so a missing scope, a Preview schema change or an empty
  * result in one source never stops the others or the classification itself.
  */
@@ -149,11 +157,13 @@ export function contextSources(queryKeys = {}) {
       query: WORK_ITEM_HIERARCHY,
       field: 'jiraWorkItemHierarchy',
       variables: (ari) => ({ id: ari, first: PAGE_SIZE }),
-      read: (data) => connectionNodes(data.jiraWorkItemHierarchy, ['JiraWorkItem']).map((n) => ({
-        ref: n.key ?? n.id,
-        url: n.webUrl ?? null,
-        text: [n.summary, n.description].map((p) => clean(p)).filter(Boolean).join(' — '),
-      })),
+      read: (data) => connectionNodes(data.jiraWorkItemHierarchy, ['JiraWorkItem'])
+        .filter((n) => !OWN_WORK_ITEM.test(clean(n.summary)))
+        .map((n) => ({
+          ref: n.key ?? n.id,
+          url: n.webUrl ?? null,
+          text: [n.summary, n.description].map((p) => clean(p)).filter(Boolean).join(' — '),
+        })),
     },
     {
       id: 'comments',
@@ -161,11 +171,9 @@ export function contextSources(queryKeys = {}) {
       query: WORK_ITEM_COMMENTS,
       field: 'jiraWorkItemComments',
       variables: (ari) => ({ id: ari, since: COMMENT_WINDOW, first: PAGE_SIZE }),
-      read: (data) => connectionNodes(data.jiraWorkItemComments, ['JiraWorkItemComment']).map((n) => ({
-        ref: n.id,
-        url: null,
-        text: clean(n.content),
-      })),
+      read: (data) => connectionNodes(data.jiraWorkItemComments, ['JiraWorkItemComment'])
+        .map((n) => ({ ref: n.id, url: null, text: clean(n.content) }))
+        .filter((c) => !OWN_COMMENT.test(c.text)),
     },
     {
       id: 'goals',
@@ -202,7 +210,7 @@ export function contextSources(queryKeys = {}) {
       field: 'customQuery',
       variables: (ari) => ({ queryKey, queryParams: { workItemAri: ari }, first: PAGE_SIZE }),
       read: (data) => customQueryObjects(data.customQuery)
-        .filter((o) => o.__typename === 'ConfluencePage')
+        .filter((o) => o.__typename === 'ConfluencePage' && !OWN_PAGE.test(o.title ?? ''))
         .map((o) => ({ ref: o.title ?? o.id, url: o.webUrl ?? null, text: clean(o.title) })),
     });
   }

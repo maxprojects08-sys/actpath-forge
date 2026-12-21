@@ -3,11 +3,12 @@ import { invoke as bridgeInvoke } from '@forge/bridge';
 import { Button, Inline, Lozenge, SectionMessage, SectionMessageAction, Stack, Text } from '@forge/react';
 import { formatDate, requestPayload } from './model.js';
 
-const subtasks = (n) => `${n} sub-task${n === 1 ? '' : 's'}`;
+const count = (n, noun) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
 /**
  * "Plan the duties": previews one Jira sub-task per duty (due on its legal start date, with the article and EUR-Lex
- * link), then creates the missing ones. A second run only adds what is missing.
+ * link), then creates the missing ones. A second run only adds what is missing. Under an epic, where Jira refuses
+ * sub-tasks, the plan is made of child work items.
  * @param {{ answers: any, graphSnapshot?: string, invoke?: (key: string, payload: any) => Promise<any> }} props
  */
 export function CompliancePlan({ answers, graphSnapshot, invoke = bridgeInvoke }) {
@@ -32,7 +33,7 @@ export function CompliancePlan({ answers, graphSnapshot, invoke = bridgeInvoke }
       if (response?.ok) setState({ kind: done, plan: response.plan });
       else setState({ kind: 'error', message: response?.error ?? 'ActPath could not plan the duties.', retryable: response?.retryable !== false });
     } catch {
-      setState({ kind: 'error', message: 'Forge did not finish. Check the sub-tasks of this work item before trying again.', retryable: true });
+      setState({ kind: 'error', message: 'Forge did not finish. Check the child work items of this work item before trying again.', retryable: true });
     }
   };
   const refreshDates = async () => {
@@ -63,14 +64,15 @@ export function CompliancePlan({ answers, graphSnapshot, invoke = bridgeInvoke }
     );
   }
   const plan = state.plan ?? {};
+  const noun = plan.underEpic ? 'work item' : 'sub-task';
   if (state.kind === 'created') {
     const created = plan.created ?? [];
     return (
-      <SectionMessage appearance="success" title={created.length ? `${subtasks(created.length)} created` : 'The plan is already in place'} testId="actpath-plan-created">
+      <SectionMessage appearance="success" title={created.length ? `${count(created.length, noun)} created` : 'The plan is already in place'} testId="actpath-plan-created">
         <Text>
           {created.length
             ? `${created.map((c) => c.key).join(', ')}. Each one is due on the date its duty starts and links to the article on EUR-Lex.`
-            : `Every duty already has a sub-task (${plan.alreadyPlanned}). Nothing new was created.`}
+            : `Every duty already has a ${noun} (${plan.alreadyPlanned}). Nothing new was created.`}
         </Text>
       </SectionMessage>
     );
@@ -78,7 +80,7 @@ export function CompliancePlan({ answers, graphSnapshot, invoke = bridgeInvoke }
   const items = plan.items ?? [];
   const moved = plan.drift?.moved ?? [];
   const obsolete = plan.drift?.obsolete ?? [];
-  const title = plan.toCreate ? `Add ${subtasks(plan.toCreate)} to this work item?` : 'Every duty already has a sub-task';
+  const title = plan.toCreate ? `Add ${count(plan.toCreate, noun)} to this ${plan.underEpic ? 'epic' : 'work item'}?` : `Every duty already has a ${noun}`;
   return (
     <SectionMessage appearance="information" title={title} testId="actpath-plan-preview">
       <Stack space="space.100">
@@ -96,22 +98,22 @@ export function CompliancePlan({ answers, graphSnapshot, invoke = bridgeInvoke }
         ) : null}
         {moved.length ? (
           <Stack space="space.075">
-            <Text weight="medium">{moved.length === 1 ? 'The law has moved the due date of one plan sub-task.'
-              : `The law has moved the due dates of ${moved.length} plan sub-tasks.`}</Text>
+            <Text weight="medium">{moved.length === 1 ? `The law has moved the due date of one plan ${noun}.`
+              : `The law has moved the due dates of ${moved.length} plan ${noun}s.`}</Text>
             {moved.map((item) => <Text key={item.key}>{`${item.key} · ${item.article} · ${formatDate(item.oldDue)} → ${formatDate(item.newDue)}`}</Text>)}
             <Button appearance="primary" isDisabled={dates.kind === 'updating'} onClick={refreshDates}>
               {dates.kind === 'updating' ? 'Updating dates…' : 'Update due dates'}
             </Button>
           </Stack>
         ) : null}
-        {obsolete.length ? <Text>{`No current duty for: ${obsolete.map((item) => item.key).join(', ')}. These sub-tasks stay in Jira.`}</Text> : null}
-        {dates.kind === 'done' ? <Text>{`Updated ${subtasks(dates.value.updated.length)}.${dates.value.failed.length
+        {obsolete.length ? <Text>{`No current duty for: ${obsolete.map((item) => item.key).join(', ')}. These ${noun}s stay in Jira.`}</Text> : null}
+        {dates.kind === 'done' ? <Text>{`Updated ${count(dates.value.updated.length, noun)}.${dates.value.failed.length
           ? ` Jira could not update ${dates.value.failed.join(', ')}.` : ''}`}</Text> : null}
         {dates.kind === 'error' ? <Text>{dates.value ?? 'The due dates could not be updated. Try again.'}</Text> : null}
         <Inline space="space.100">
           {plan.toCreate ? (
             <Button appearance="primary" isDisabled={state.kind === 'creating'} onClick={create}>
-              {state.kind === 'creating' ? 'Creating…' : `Create ${subtasks(plan.toCreate)}`}
+              {state.kind === 'creating' ? 'Creating…' : `Create ${count(plan.toCreate, noun)}`}
             </Button>
           ) : null}
           <Button appearance="subtle" isDisabled={state.kind === 'creating'} onClick={() => setState({ kind: 'idle' })}>Cancel</Button>

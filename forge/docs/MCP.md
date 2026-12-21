@@ -41,7 +41,7 @@ https://mcp.atlassian.com/forge/fd6b7919-80d6-43ce-a303-01f0496311c2
 | `compare-what-if` | Re-runs a check with one fact changed (role, human final decision, profiling...) and lists duties added and removed. |
 | `export-obligations-checklist` | Markdown checklist of duties grouped by date, ready to paste into Confluence, Jira or a PR. |
 | `save-classification-to-issue` | Writes the result to the work item: label, issue property (JQL `aiActRisk`), comment. |
-| `create-compliance-plan` | Previews, then (with `confirm: true`) creates one Jira sub-task per duty, due on its legal start date, with the article and EUR-Lex link. Idempotent. |
+| `create-compliance-plan` | Previews, then (with `confirm: true`) creates one Jira sub-task per duty (a child work item under an epic), due on its legal start date, with the article and EUR-Lex link. Idempotent. |
 | `list-classified-issues` | Lists classified work items, filtered by project or risk label. |
 | `publish-finding-to-graph` | Publishes the finding to Teamwork Graph through the ActPath findings connector. |
 

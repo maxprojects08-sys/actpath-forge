@@ -1,6 +1,7 @@
 // Compliance plan: turn the duties of a classified work item into Jira sub-tasks, one per duty, with the legal
 // start date as due date, the article and its EUR-Lex link. Idempotent: each sub-task carries a label naming its
-// duty, so running it again only creates what is missing.
+// duty, so running it again only creates what is missing. Jira refuses a sub-task under an epic, so an epic gets
+// child work items of the project's standard type instead.
 import api, { route } from '@forge/api';
 import { ActPathError } from './actpath.js';
 
@@ -23,11 +24,14 @@ async function json(response, what) {
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-/** A sub-task the plan created is a task, not an AI system: refuse to classify, save or review it. */
+const isEpic = (issue) => issue?.hierarchyLevel === 1;
+const planNoun = (issue) => (isEpic(issue) ? 'work items' : 'sub-tasks');
+
+/** A work item the plan created is a task, not an AI system: refuse to classify, save or review it. */
 export function refusePlanItem(issue) {
   if (!(issue?.labels ?? []).includes(PLAN_LABEL)) return;
   const parent = issue.parentKey ?? 'its parent work item';
-  throw new ActPathError(`This sub-task is part of the ActPath compliance plan for ${parent}. Run the check on ${parent}.`, 400, 'plan_item');
+  throw new ActPathError(`This work item is part of the ActPath compliance plan for ${parent}. Run the check on ${parent}.`, 400, 'plan_item');
 }
 
 /**
@@ -124,15 +128,19 @@ async function existingDuties(parentKey, includeStatus = false) {
   return data?.issues ?? [];
 }
 
-/** The project's sub-task issue type, or a clear error when the project has none. */
-async function subtaskType(projectKey) {
+/** The work type the plan creates: the project's sub-task type, or its task type under an epic. Clear error if there is none. */
+async function planType(issue) {
+  const { projectKey } = issue;
   const response = await api.asUser().requestJira(route`/rest/api/3/issue/createmeta/${projectKey}/issuetypes`, {
     headers: { Accept: 'application/json' },
   });
   const data = await json(response, `Read the work types of project ${projectKey}`);
   const types = data?.issueTypes ?? data?.values ?? [];
-  const type = types.find((t) => t.subtask === true);
-  if (!type) throw new ActPathError(`Project ${projectKey} has no sub-task work type, so ActPath cannot add a plan here.`, 400, 'no_subtask_type');
+  const standard = types.filter((t) => t.hierarchyLevel === 0 && !t.subtask);
+  const type = isEpic(issue)
+    ? standard.find((t) => /task|tarea/i.test(t.name ?? '')) ?? standard[0]
+    : types.find((t) => t.subtask === true);
+  if (!type) throw new ActPathError(`Project ${projectKey} has no ${isEpic(issue) ? 'standard' : 'sub-task'} work type, so ActPath cannot add a plan here.`, 400, 'no_subtask_type');
   return type;
 }
 
@@ -152,6 +160,7 @@ export async function previewPlan(issue, result, tasks) {
   const withState = items.map((item) => ({ ...item, existingKey: existing.get(item.label) ?? null }));
   return {
     issueKey: issue.key,
+    ...(isEpic(issue) ? { underEpic: true } : {}),
     verdict: result.verdict?.label ?? null,
     role: result.system?.role ?? null,
     items: withState,
@@ -169,7 +178,7 @@ export async function createPlan(issue, result) {
   const preview = await previewPlan(issue, result);
   const missing = preview.items.filter((i) => !i.existingKey);
   if (!missing.length) return { ...preview, created: [] };
-  const type = await subtaskType(issue.projectKey);
+  const type = await planType(issue);
   const fields = (item, withDue) => ({
     project: { key: issue.projectKey },
     parent: { key: issue.key },
@@ -193,11 +202,11 @@ export async function createPlan(issue, result) {
     body = typeof response.text === 'function' ? await response.text() : JSON.stringify(await response.json());
     data = body ? JSON.parse(body) : {};
   }
-  if (response.status === 401 || response.status === 403) throw new ActPathError(`You do not have permission to create sub-tasks in ${issue.projectKey}.`, 403);
+  if (response.status === 401 || response.status === 403) throw new ActPathError(`You do not have permission to create ${planNoun(issue)} in ${issue.projectKey}.`, 403);
   const createdIssues = data?.issues ?? [];
   if (!createdIssues.length) {
     const detail = (data?.errors ?? []).map((e) => [...(e.elementErrors?.errorMessages ?? []), ...Object.values(e.elementErrors?.errors ?? {})].join(' ')).find(Boolean);
-    throw new ActPathError(`Jira did not create the sub-tasks${detail ? `: ${detail}` : ` (HTTP ${response.status})`}.`, response.status >= 400 ? response.status : 502);
+    throw new ActPathError(`Jira did not create the ${planNoun(issue)}${detail ? `: ${detail}` : ` (HTTP ${response.status})`}.`, response.status >= 400 ? response.status : 502);
   }
   const created = createdIssues.map((c, i) => ({ key: c.key, dutyId: missing[i]?.dutyId, summary: missing[i]?.summary }));
   return { ...preview, created, failed: (data?.errors ?? []).length };

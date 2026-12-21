@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { kvs } from '@forge/kvs';
 import api, { route } from '@forge/api';
 import { ActPathError } from './actpath.js';
+import { PLAN_LABEL } from './plan.js';
 
 export const SAMPLE_LABEL = 'actpath-sample';
 const PROJECT_KEY = /^[A-Z][A-Z0-9_]{0,9}$/;
@@ -269,6 +270,15 @@ export async function resetSampleData(projectKey, { confirmed } = {}) {
         if (issue.fields?.subtasks?.length) {
           skipped.push({ key: issue.key, role, reason: 'Has subtasks; left untouched to protect them.' });
           continue;
+        }
+        // The plan of an epic is made of child work items, not subtasks. Jira would leave them without a parent.
+        if (role === 'epic') {
+          const jql = `parent = "${issue.key}" AND labels = "${PLAN_LABEL}"`;
+          const plan = await body(await jiraRequest(route`/rest/api/3/search/jql?jql=${jql}&fields=labels&maxResults=1`), 'read the compliance plan of a sample');
+          if (plan?.issues?.length) {
+            skipped.push({ key: issue.key, role, reason: 'Has a compliance plan; left untouched to protect it.' });
+            continue;
+          }
         }
         // Never allow Jira to cascade into children the seeder did not create.
         const response = await jiraRequest(route`/rest/api/3/issue/${record.id}?deleteSubtasks=false`, { method: 'DELETE' });
