@@ -2,11 +2,13 @@
 // Playwright spec imports it too. A name that ends in a tab's name has that tab open.
 export const panelStates = {
   'jira-panel': { ready: 'Potential high-risk AI system, Article 6(2) and Annex III' },
+  'jira-panel-opening': { ready: 'Checking the work item as it is now. This can take a few seconds.' },
   'jira-panel-saved': { ready: 'Needs human review' },
   'jira-panel-changed': { ready: 'Saved on this work item: Minimal risk, 1 Dec 2026. Save again to update it.' },
   'jira-panel-stale': { ready: 'This work item changed after the result was saved' },
   'jira-panel-provider': { ready: 'Provider duties (20)' },
   'jira-panel-prohibited': { ready: 'Stop before anyone uses this in the EU' },
+  'jira-panel-offline': { ready: 'Try again' },
   'jira-panel-question': { ready: 'Did you build or provide the AI, or do you use an AI built by someone else?' },
   'jira-panel-why': { ready: 'How we got this verdict' },
   'jira-panel-review': { ready: 'Mark reviewed' },

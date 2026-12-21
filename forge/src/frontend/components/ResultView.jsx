@@ -40,6 +40,7 @@ function SavedVerdict({ saved, review, thing, children }) {
           <Text as="span" color="color.text.subtle">{`Checking the ${thing} as it is now. This can take a few seconds.`}</Text>
         </Inline>
       )}
+      <ProvenanceFooter />
     </Stack>
   );
 }
@@ -124,8 +125,10 @@ export function ClassificationView({ state, kind = 'page', extraActions, feature
   const current = history.filter(({ option }) => Object.entries(option.facts ?? {}).every(([key, value]) =>
     JSON.stringify(answers[key]) === JSON.stringify(value)));
 
+  // This state explains the language itself, so the notice about it would say the same twice.
+  const askingForEnglish = view.kind === 'language-unsure' && !showLowAnyway;
   const body = renderView();
-  const notices = view.notices?.length ? <Notices notices={view.notices} /> : null;
+  const notices = view.notices?.length && !askingForEnglish ? <Notices notices={view.notices} /> : null;
   // These show the saved result themselves; next to anything else (a question, an empty text) one line says it.
   const line = ['idle', 'loading', 'result', 'error', 'permission'].includes(view.kind) || !saved?.riskLabel ? null : <SavedLine saved={saved} thing={thing} />;
   return notices || line ? <Stack space="space.200">{line}{notices}{body}</Stack> : body;
@@ -135,7 +138,7 @@ export function ClassificationView({ state, kind = 'page', extraActions, feature
     case 'idle':
     case 'loading':
       if (saved?.riskLabel) return <SavedVerdict saved={saved} review={review} thing={thing} />;
-      return <LoadingState detail={loadingDetail ?? `Reading this ${thing} and checking it against the legal graph. The first check can take a few seconds.`} />;
+      return <LoadingState detail={loadingDetail ?? `Reading this ${thing} and finding the articles that apply. The first check can take a few seconds.`} />;
     case 'empty':
       return <EmptyPageState kind={kind} onRetry={retry} />;
     case 'not-ai':
@@ -160,7 +163,10 @@ export function ClassificationView({ state, kind = 'page', extraActions, feature
     case 'no-verdict':
       return <NoVerdictState onRetry={retry} />;
     case 'language-unsure':
-      if (!showLowAnyway) return <LanguageUnsureState kind={kind} onShowAnyway={() => setShowLowAnyway(true)} />;
+      if (askingForEnglish) {
+        const next = { onRetry: retry, onShowAnyway: () => setShowLowAnyway(true) };
+        return <LanguageUnsureState kind={kind} {...next} />;
+      }
       // falls through: the user asked to see the result anyway
     case 'result':
       return (

@@ -18,10 +18,15 @@ const ranking = {
   text: 'Candidate ranking service\n\nWe use an AI service that ranks job applicants and filters CVs for our HR team, so recruiters see the strongest CVs first.',
   result: highRisk,
 };
+const dutyDates = (result) => {
+  const dates = new Map();
+  for (const duty of result.duties) dates.set(duty.applies_from, (dates.get(duty.applies_from) ?? 0) + 1);
+  return result.deadlines?.map((group) => ({ date: group.date, count: group.duty_count })) ?? [...dates].map(([date, count]) => ({ date, count }));
+};
 const property = (result, fields = {}) => ({
   riskLabel: result.verdict.label, plainLabel: result.verdict.plain_label, role: result.system.role, classifiedOn: '2026-12-14',
   evaluatedAsOf: result.provenance.as_of, nextDeadline: result.next_deadline?.date ?? null,
-  annexIiiPoints: result.system.annex_iii_points.map((point) => point.point_code).join(', ') || null,
+  dutyCount: result.duty_count, dutyDates: dutyDates(result), annexIiiPoints: result.system.annex_iii_points.map((point) => point.point_code).join(', ') || null,
   articles: result.duties.map((duty) => duty.article), reviewState: /HIGH|PROHIBITED/.test(result.verdict.label) ? 'needed' : 'not-required', ...fields,
 });
 const context = {
@@ -35,11 +40,14 @@ const planItems = (result) => result.duties.map((duty) => ({
   appliesFrom: duty.applies_from, alreadyApplies: duty.in_force, existingKey: null,
 }));
 
-/** Answers the resolver calls of one panel. `screen` is { text, result, title?, saved?, freshness?, graph? }. */
-function bridge({ text, result, title, saved = null, freshness = null, graph = false }) {
+/**
+ * Answers the resolver calls of one panel. `screen` is { text, result, title?, saved?, freshness?, graph?, checking? };
+ * `checking` replaces the answer to the check.
+ */
+function bridge({ text, result, title, saved = null, freshness = null, graph = false, checking }) {
   let stored = saved;
   let reviewed = false;
-  const check = () => ({ ok: true, title, pageId: '4063233', issueKey: 'HR-12', result, notices: [], request: { description: graph ? withContext(text) : text },
+  const check = () => checking ?? ({ ok: true, title, pageId: '4063233', issueKey: 'HR-12', result, notices: [], request: { description: graph ? withContext(text) : text },
     graph: graph ? { used: 2, snapshot: 'preview', context } : undefined });
   const save = (label) => { stored = property(result, { classifiedOn: '2026-12-22' }); return { ok: true, result, saved: { label, property: stored, commentId: '10001' } }; };
   const replies = {
@@ -83,11 +91,13 @@ function Screen({ panel: Panel, tab, ...screen }) {
 const saved = property(highRisk);
 export const panelScreens = {
   'jira-panel': <Screen panel={IssuePanel} {...ranking} graph />,
+  'jira-panel-opening': <Screen panel={IssuePanel} {...ranking} saved={saved} checking={new Promise(() => {})} />,
   'jira-panel-saved': <Screen panel={IssuePanel} {...ranking} graph saved={saved} />,
   'jira-panel-changed': <Screen panel={IssuePanel} {...ranking} saved={{ ...saved, riskLabel: 'MINIMAL', plainLabel: null, classifiedOn: '2026-12-01', reviewState: 'not-required' }} />,
   'jira-panel-stale': <Screen panel={IssuePanel} {...ranking} saved={{ ...saved, reviewState: 'stale' }} freshness={{ stale: true, recheck: { status: 'classified', changed: false, riskLabel: 'HIGH-RISK' } }} />,
   'jira-panel-provider': <Screen panel={IssuePanel} {...recorded('spike-1')} />,
   'jira-panel-prohibited': <Screen panel={IssuePanel} {...recorded('spike-5')} saved={property(recorded('spike-5').result)} />,
+  'jira-panel-offline': <Screen panel={IssuePanel} {...ranking} saved={saved} checking={{ ok: false, code: 'api_server', retryable: true, error: 'The ActPath API did not answer in time.' }} />,
   'jira-panel-question': <Screen panel={IssuePanel} text={ranking.text} result={roleCheck} graph />,
   'jira-panel-why': <Screen panel={IssuePanel} tab="Why" {...ranking} graph />,
   'jira-panel-review': <Screen panel={IssuePanel} tab="Review" {...ranking} saved={saved} />,

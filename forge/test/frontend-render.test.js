@@ -280,6 +280,7 @@ test('non-English text with a low verdict asks for more information instead of s
   const { renderer, text } = await renderWith({ ok: true, result: fixture('classified-minimal'), notices: ['non_english'] });
   assert.match(text(), /ActPath needs more information/);
   assert.doesNotMatch(text(), /Minimal risk/);
+  assert.doesNotMatch(text(), /This text may not be in English/, 'the language is explained once, not twice');
   const button = renderer.root.findAll((n) => n.type === 'Button' && textOf(n.children) === 'Show the low-risk result anyway')[0];
   await act(async () => { button.props.onClick(); });
   assert.match(text(), /Minimal risk/);
