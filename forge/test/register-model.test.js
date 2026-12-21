@@ -167,7 +167,7 @@ test('the searches for Jira and Confluence follow the risk level, not the other 
   assert.deepEqual(savedSearches(both(), 'UNKNOWN'), all);
   assert.equal(savedSearches(both(), 'HIGH-RISK')[0].label, 'High-risk systems in Jira');
   const [jql, cql] = savedSearches(both(), 'POSSIBLY PROHIBITED');
-  assert.equal(jql.label, 'Prohibited and possibly prohibited systems in Jira', 'the saved level does not tell them apart');
+  assert.equal(jql.label, 'Prohibited or possibly prohibited systems in Jira', 'the saved level does not tell them apart');
   assert.equal(jql.query, 'aiActRisk = "PROHIBITED" ORDER BY aiActNextDeadline ASC, updated DESC');
   assert.equal(cql.query, 'actpathRisk = "PROHIBITED"');
   assert.match(decodeURIComponent(jql.href), /^\/issues\/\?jql=aiActRisk = "PROHIBITED"/);

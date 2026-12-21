@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Box, Button, Inline, Label, Link, SectionMessage, Select, Stack, Text, xcss } from '@forge/react';
+import { Box, Button, Inline, Label, SectionMessage, Select, Stack, Text, xcss } from '@forge/react';
 import { invoke as bridgeInvoke, router } from '@forge/bridge';
+import { DownloadReady } from './DownloadReady.jsx';
 import { surfaceError } from './model.js';
 
 const card = xcss({
@@ -71,13 +72,9 @@ export function AuditBinder({ jira, confluence, risk, invoke = bridgeInvoke, ope
           <Button isDisabled={working} onClick={download}>{working ? 'Preparing the audit binder…' : 'Download audit binder (PDF)'}</Button>
         </Inline>
         {result ? (
-          <SectionMessage appearance="success" title="Audit binder ready">
-            <Text><Link href={result.url} openNewTab>{`Download ${result.filename}`}</Link></Text>
-            <Text>{`The link works for ${result.minutes} minutes.`}</Text>
-            {result.missingSources?.length ? (
-              <Text>{`Sources unavailable during export: ${result.missingSources.join(', ')}.`}</Text>
-            ) : null}
-          </SectionMessage>
+          <DownloadReady key={result.url} title="Audit binder ready" file={result} testId="actpath-binder">
+            {result.missingSources?.length ? `Sources unavailable during export: ${result.missingSources.join(', ')}.` : null}
+          </DownloadReady>
         ) : null}
         {error ? <SectionMessage appearance="warning" title="Audit binder could not be exported"><Text>{error}</Text></SectionMessage> : null}
       </Stack>

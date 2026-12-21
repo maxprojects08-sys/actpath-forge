@@ -159,6 +159,9 @@ export function registerFigures(data, rows, today) {
 /** The risk level the resolver knows for a level shown on screen: it stores a hedged verdict as PROHIBITED. */
 export const storedLevel = (label) => (label === 'POSSIBLY PROHIBITED' ? 'PROHIBITED' : label);
 
+/** The name of a risk level where the saved level decides, as in a search or an export: it does not tell a hedged verdict apart. */
+export const levelName = (label) => (storedLevel(label) === 'PROHIBITED' ? 'Prohibited or possibly prohibited' : riskStyle(label).short);
+
 /** The risk level a filter stands for, or null for the filters that are not a risk level. */
 export const levelOf = (filter) => (filter && !['all', 'action', 'next', 'review'].includes(filter) ? filter : null);
 
@@ -244,7 +247,7 @@ export function emptyRegister(data) {
  */
 export function savedSearches(data, filter = 'all') {
   const level = levelOf(filter) === 'UNKNOWN' ? null : levelOf(filter);
-  const what = !level ? 'All checked systems' : storedLevel(level) === 'PROHIBITED' ? 'Prohibited and possibly prohibited systems' : `${riskStyle(level).short} systems`;
+  const what = level ? `${levelName(level)} systems` : 'All checked systems';
   return PRODUCTS.flatMap((product) => {
     const query = queryOf(data, product);
     if (!query || !itemsOf(data, product).length) return [];

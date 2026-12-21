@@ -1,6 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { invoke as bridgeInvoke, router } from '@forge/bridge';
-import { Button, Inline, Link, Modal, ModalBody, ModalFooter, ModalHeader, ModalTitle, ModalTransition, SectionMessage, Stack, Label, Text, TextArea } from '@forge/react';
+import { Button, Inline, Modal, ModalBody, ModalFooter, ModalHeader, ModalTitle, ModalTransition, SectionMessage, Stack, Label, Text, TextArea } from '@forge/react';
+import { DownloadReady } from './DownloadReady.jsx';
+import { plural } from './model.js';
 
 /** Trigger a byte-preserving download where the frontend runtime permits DOM access.
  * UI Kit may not offer it: https://developer.atlassian.com/platform/forge/ui-kit/overview/
@@ -61,7 +63,7 @@ function LocalCsvModal({ data, close }) {
       <ModalHeader><ModalTitle>Export evidence (CSV)</ModalTitle></ModalHeader>
       <ModalBody>
         <Stack space="space.100">
-          <Text>{`${data.rows} ${data.rows === 1 ? 'AI system' : 'AI systems'} · ${data.filename}`}</Text>
+          <Text>{`${plural(data.rows, 'AI system')} · ${data.filename}`}</Text>
           <Inline space="space.100" shouldWrap>
             <Button appearance="primary" onClick={download}>Download CSV</Button>
             <Button onClick={copy}>Copy CSV</Button>
@@ -83,8 +85,6 @@ function LocalCsvModal({ data, close }) {
   </ModalTransition>;
 }
 
-const clock = (time) => `${String(time.getHours()).padStart(2, '0')}:${String(time.getMinutes()).padStart(2, '0')}`;
-
 /**
  * The register's toolbar: what the page puts on the left (`children`, the search field), and on the right the files for
  * an auditor. "Export evidence (CSV)" makes one file with every AI system in the register (or in the chosen risk
@@ -94,16 +94,8 @@ const clock = (time) => `${String(time.getHours()).padStart(2, '0')}:${String(ti
  * @param {{ riskLabel?: string | null, scope?: string, binder?: any, children?: any, invoke?: (key: string, payload?: any) => Promise<any>, open?: (url: string) => any }} props
  */
 export function ExportEvidence({ riskLabel = null, scope = 'the whole register', binder = null, children, invoke = bridgeInvoke, open = (url) => router.open(url) }) {
-  const [state, setState] = useState(/** @type {{ kind: string, data?: any, until?: string, message?: string }} */ ({ kind: 'idle' }));
+  const [state, setState] = useState(/** @type {{ kind: string, data?: any, message?: string }} */ ({ kind: 'idle' }));
   const [showBinder, setShowBinder] = useState(false);
-  const minutes = state.kind === 'done' ? Number(state.data.minutes) || 0 : 0;
-  // The link stops working after a few minutes: say so then, instead of leaving a dead link on the page.
-  useEffect(() => {
-    if (!minutes) return undefined;
-    const timer = /** @type {any} */ (setTimeout(() => setState({ kind: 'expired' }), minutes * 60_000));
-    timer.unref?.(); // in Node (the tests) a pending timer would keep the process alive
-    return () => clearTimeout(timer);
-  }, [minutes, state]);
   const run = async () => {
     setState({ kind: 'working' });
     try {
@@ -113,7 +105,7 @@ export function ExportEvidence({ riskLabel = null, scope = 'the whole register',
         setState({ kind: 'local', data });
         return;
       }
-      setState({ kind: 'done', data, until: clock(new Date(Date.now() + data.minutes * 60_000)) });
+      setState({ kind: 'done', data });
       try { await open(data.url); } catch { /* the link below still works */ }
     } catch {
       setState({ kind: 'error', message: 'Forge did not answer. Try the export again in a moment.' });
@@ -134,15 +126,10 @@ export function ExportEvidence({ riskLabel = null, scope = 'the whole register',
         {`The CSV is evidence for an auditor: one row per system with its verdict, articles, dates, review and decision log check. It covers ${scope}.`}
       </Text>
       {state.kind === 'done' ? (
-        <SectionMessage appearance="success" title="Evidence file ready" testId="actpath-export-done">
-          <Text>
-            {`${state.data.rows} ${state.data.rows === 1 ? 'AI system' : 'AI systems'} exported. `}
-            <Link href={state.data.url} openNewTab>{`Download ${state.data.filename}`}</Link>
-          </Text>
-          <Text>{`The link works for ${state.data.minutes} minutes, until ${state.until}.`}</Text>
-        </SectionMessage>
+        <DownloadReady key={state.data.url} title="Evidence file ready" file={state.data} testId="actpath-export">
+          {`It covers ${plural(state.data.rows, 'AI system')}.`}
+        </DownloadReady>
       ) : null}
-      {state.kind === 'expired' ? <Text testId="actpath-export-expired">The download link has expired. Export again for a new one.</Text> : null}
       {state.kind === 'local' ? <LocalCsvModal data={state.data} close={() => setState({ kind: 'idle' })} /> : null}
       {state.kind === 'error' ? (
         <SectionMessage appearance="warning" title="Not exported" testId="actpath-export-error"><Text>{state.message}</Text></SectionMessage>

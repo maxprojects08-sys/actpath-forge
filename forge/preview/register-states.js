@@ -66,7 +66,9 @@ export const registerStates = {
   'register-failed': { data: timedOut, loading: false },
 };
 
-/** Every answer the register's buttons ask for, for the interactive preview. */
-export const registerReplies = {
-  exportEvidence: { ok: true, url: 'https://example.com/evidence', filename: 'actpath-ai-act-evidence-2026-12-14.csv', rows: 8, minutes: 10 },
+/** The register's parts that answer a click: how the browser runner reaches each one. The screens are in register.jsx. */
+export const registerInteractive = {
+  'register-export': { action: 'Export evidence (CSV)', ready: 'Evidence file ready' },
+  'register-binder': { action: 'Download audit binder (PDF)', ready: 'Audit binder ready' },
+  'register-timeline': { action: '2 Dec 2027', ready: '30 more than today' },
 };

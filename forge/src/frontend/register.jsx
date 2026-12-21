@@ -16,7 +16,7 @@ import { RegisterTable } from './components/RegisterTable.jsx';
 import { SetupCheckLink } from './components/SetupCheck.jsx';
 import { RegisterFeatures } from './features/RegisterFeatures.jsx';
 import {
-  emptyRegister, filterRows, filterWords, levelOf, loadProblem, mergeRows, nextDuties, registerFigures, registerIsCut, registerRows, savedSearches, sourceNotes, storedLevel,
+  emptyRegister, filterRows, filterWords, levelName, levelOf, loadProblem, mergeRows, nextDuties, registerFigures, registerIsCut, registerRows, savedSearches, sourceNotes, storedLevel,
 } from './components/registerModel.js';
 import {
   bridgeErrorResponse, DATA_NOTICE, ErrorState, ExportEvidence, FactTile, LawTimeline, riskStyle, SampleData, Section,
@@ -219,7 +219,7 @@ export function RegisterView({ data, loading, openOn = 'all', problem = null, le
             <Stack space="space.200">
               <RegisterRiskChart rows={rows} filter={filter} onFilter={choose} isCut={cut} />
               <ExportEvidence riskLabel={storedLevel(riskLevel)}
-                scope={riskLevel ? `${riskStyle(storedLevel(riskLevel)).short} systems only` : cut ? 'the systems read here' : rows.length === 1 ? 'the one system here' : `all ${rows.length} systems`}
+                scope={riskLevel ? `only systems marked ${levelName(riskLevel)}` : cut ? `only the ${rows.length} systems read here` : rows.length === 1 ? 'the one system here' : `all ${rows.length} systems`}
                 binder={data.gateSettings?.auditBinderEnabled === true
                   ? <AuditBinder key={riskLevel ?? 'portfolio'} jira={data.jira} confluence={data.confluence} risk={storedLevel(riskLevel)} /> : null}>
                 <Box xcss={searchBox}>

@@ -128,7 +128,8 @@ test('a product the register cannot read from here links to that product\'s regi
   assert.equal(r.root.findAll((n) => n.type === 'Link' && n.props.href === '/wiki/apps/a/b/ai-act-register').length, 1);
 });
 
-test('Export evidence (CSV) asks for the current filter, opens the download and keeps a link', async () => {
+test('Export evidence (CSV) asks for the current filter, opens the download and keeps a link while it works', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: new Date(2026, 11, 14, 9, 55) });
   globalThis.__opened = [];
   const url = 'https://abc.hello.atlassian-dev.net/x1/zz?t=' + 'ab'.repeat(24);
   let exporting = false;
@@ -141,7 +142,47 @@ test('Export evidence (CSV) asks for the current filter, opens the download and 
   await act(async () => { await button.props.onClick(); });
   assert.deepEqual(calls.at(-1), { key: 'exportEvidence', payload: {} });
   assert.deepEqual(globalThis.__opened, [url]);
-  assert.match(text(), /3 AI systems exported\. +Download actpath-ai-act-evidence-2026-12-14\.csv/);
+  const link = r.root.findAll((n) => n.type === 'Link' && n.props.href === url);
+  assert.deepEqual(link.map((n) => textOf(n.children)), ['Download actpath-ai-act-evidence-2026-12-14.csv']);
+  assert.match(text(), /It covers 3 AI systems\. The link works for 10 minutes, until 10:05\./);
+  await act(async () => { t.mock.timers.tick(10 * 60_000); });
+  assert.match(text(), /The download link has expired/);
+  assert.equal(r.root.findAll((n) => n.type === 'Link' && n.props.href === url).length, 0, 'no dead link stays on the page');
+  await act(async () => { await button.props.onClick(); });
+  assert.match(text(), /until 10:15\./, 'a new export starts a new countdown');
+});
+
+test('a reload that fails keeps the register on screen and says so once', async () => {
+  let down = false;
+  const { r, text, calls } = await render(() => {
+    if (down) throw new Error('Function timed out');
+    return { ok: true, jira, confluence: { ok: false, code: 'site_error', error: 'HTTP 503' } };
+  });
+  assert.match(text(), /Confluence pages could not be loaded, so they are missing here\./);
+  down = true;
+  await act(async () => { await buttons(r, 'Try again')[0].props.onClick(); });
+  assert.deepEqual(calls.map(({ key }) => key), ['registerList', 'registerList']);
+  assert.match(text(), /The register could not be loaded again, so this is how it was before\./);
+  assert.deepEqual(tableOf(r)[0].props.rows.map((row) => row.key), ['jira:AI-1', 'jira:AI-2']);
+  assert.doesNotMatch(text(), /timed out|took too long/, 'the button says what to do');
+  down = false;
+  await act(async () => { await buttons(r, 'Try again')[0].props.onClick(); });
+  assert.doesNotMatch(text(), /could not be loaded again/);
+});
+
+test('while the register reloads it keeps its rows, and the first load shows its layout', async () => {
+  let release;
+  const { r, text } = await render(() => new Promise((resolve) => { release = resolve; }));
+  assert.equal(r.root.findAll((n) => n.type === 'Stack' && n.props.testId === 'actpath-loading').length, 1);
+  assert.doesNotMatch(text(), /No AI systems checked yet|AI systems checked/, 'nothing is claimed before the answer');
+  await act(async () => { release({ ok: true, jira, confluence: { ok: false, code: 'site_error', error: 'HTTP 503' } }); });
+  assert.equal(r.root.findAll((n) => n.props?.testId === 'actpath-loading').length, 0);
+  await act(async () => { buttons(r, 'Try again')[0].props.onClick(); });
+  assert.match(text(), /Updating…/);
+  assert.equal(tableOf(r)[0].props.rows.length, 2);
+  await act(async () => { release({ ok: true, jira, confluence }); });
+  assert.doesNotMatch(text(), /Updating…/);
+  assert.equal(tableOf(r)[0].props.rows.length, 3);
 });
 
 test('an empty register offers no export', async () => {
