@@ -31,11 +31,13 @@ function evidenceOf(result) {
   return [...triggers, ...understood];
 }
 
-/** The author's own text without the linked work, and the linked work without the comments ActPath wrote itself. */
+/** The author's own text, and the linked work the panel read with it: as it was, and without the comments ActPath wrote itself. */
 export function splitContext(description) {
-  const [own, linked = ''] = String(description ?? '').split(`\n\n${GRAPH_CONTEXT_HEADING}\n`);
-  return { own, linked: linked.split('\n').filter((line) => !/^- [^:]+: EU AI Act (?:check|proposal) \(ActPath\)/.test(line)).join('\n') };
+  const [own, everything = ''] = String(description ?? '').split(`\n\n${GRAPH_CONTEXT_HEADING}\n`);
+  return { own, everything, linked: everything.split('\n').filter((line) => !/^- [^:]+: EU AI Act check \(ActPath\)/.test(line)).join('\n') };
 }
+/** Put linked work back under a text, within the length the engine accepts (buildRequest in ../actpath.js). */
+const withLinked = (own, linked) => (linked ? `${own}\n\n${GRAPH_CONTEXT_HEADING}\n${linked}` : own).slice(0, 10000);
 
 /** Where linked work says one of these words: { label, quote } with the linked item's own words, or null. */
 function linkedSource(linked, evidence) {
@@ -126,7 +128,7 @@ function dutyChange(before, after) {
  *   `description` is the text the verdict was read from, linked work included; `title` its first line, if it has one.
  */
 export async function findVersions({ title = '', description, result, request, only, run, now = Date.now, budgetMs = 16000 }) {
-  const { own: text, linked } = splitContext(description);
+  const { own: text, everything, linked } = splitContext(description);
   const plan = planChanges(result, text);
   if (!plan.count) return { status: 'not_needed', tried: 0, versions: [], noHelp: [], failed: 0 };
   const ends = now() + budgetMs;
@@ -138,15 +140,15 @@ export async function findVersions({ title = '', description, result, request, o
   const evidence = evidenceOf(result);
   const deciding = sentencesWith(pieces, text, evidence);
   if (!deciding.size) {
-    const source = linkedSource(linked, evidence);
+    const source = linkedSource(linked, evidence) ?? linkedSource(everything, evidence);
     // The deciding words are somebody else's: say where they are, never rewrite another item's text.
     if (source) return { status: 'linked', source, tried: 0, versions: [], noHelp: [], failed: 0 };
-    // The verdict came from an answer, not from the text: the whole description makes way.
-    pieces.forEach((_, index) => { if (!(hasTitle && index === 0) || pieces.length === 1) deciding.add(index); });
   }
   // "We build", "we use a vendor's AI": the sentence that brings the system in makes way for the one that brings in the new one.
   const said = (fact) => sentencesWith(pieces, text, (result.system?.understood ?? []).filter((one) => fact.test(String(one.fact))));
   const drop = oldDesign(pieces, new Set([...deciding, ...said(/^You (?:build|use)/i)]), hasTitle);
+  // The verdict came from an answer and no sentence says what the system does: the whole description makes way.
+  if (!drop.size) pieces.forEach((_, index) => { if (!(hasTitle && index === 0) || pieces.length === 1) drop.add(index); });
   // "HR makes the final decision on every candidate": a design that no longer decides about people has no use for it.
   const decision = said(/^human final decision$/);
 
@@ -168,7 +170,7 @@ export async function findVersions({ title = '', description, result, request, o
     return ask(change, {
       ...written,
       request: {
-        description: written.text, ...(role ? { role } : {}),
+        description: withLinked(written.text), ...(role ? { role } : {}),
         // The exception is checked inside the Annex III use it belongs to, never by leaving that use out.
         ...(point ? { annex_iii_points: [...new Set([point, ...otherUses])] } : {}),
         ...withAnswers({ ...kept, ...(point ? exceptionFacts(change.task) : {}) }),
@@ -197,14 +199,15 @@ export async function findVersions({ title = '', description, result, request, o
   };
   const attempt = async (change) => {
     if (change.kind === 'redesign') return (await settle(change, base)).outcome;
+    // The other changes leave the design as it is, so everything else is asked exactly as before, linked work included.
     if (change.kind === 'role') {
       const written = change.role === 'deployer' ? boughtInstead(pieces, result) : { text, parts: [] };
       const { role: _old, ...rest } = request ?? {};
-      return ask(change, { ...written, request: { ...rest, description: written.text, role: change.role } });
+      return ask(change, { ...written, request: { ...rest, description: withLinked(written.text, everything), role: change.role } });
     }
     const longer = `${text}${/[.!?]$/.test(text) ? '' : '.'} ${change.adds}`;
     return ask(change, { text: longer, parts: [{ kind: 'kept', text }, { kind: 'added', text: change.adds }],
-      request: { ...request, ...(role ? { role } : {}), description: longer, ...withAnswers({ ...(request?.answers ?? {}), ...(change.answers ?? {}) }) } });
+      request: { ...request, ...(role ? { role } : {}), description: withLinked(longer, everything), ...withAnswers({ ...(request?.answers ?? {}), ...(change.answers ?? {}) }) } });
   };
 
   // One redesign goes first and finds every sentence that has to go; the others then start from the same cut.
@@ -254,7 +257,7 @@ function unhelpfulRole(before, after) {
 async function linkedCheck({ linked, version, result, evidence, run, enough }) {
   if (!enough) return { status: 'unknown' };
   try {
-    const together = await run({ ...version.request, description: `${version.text}\n\n${GRAPH_CONTEXT_HEADING}\n${linked}` });
+    const together = await run({ ...version.request, description: withLinked(version.text, linked) });
     if (verdictLine(together)?.rank === verdictLine(version.result).rank) return { status: 'clear' };
     return { status: 'conflict', source: linkedSource(linked, [...evidenceOf(together), ...evidence]), result: summary(together) };
   } catch { return { status: 'unknown' }; }

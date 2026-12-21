@@ -162,6 +162,9 @@ test('nothing found, words in linked work, a changed text and checks that failed
   const linked = await open({ invoke: async () => ({ ok: true, before: webcam.result, status: 'linked', source: { label: 'Parent epic', quote: 'bored or stressed' }, versions: [], noHelp: [] }) });
   await linked.click(FIND);
   assert.match(linked.text(), /The deciding words are not in this work item “bored or stressed” comes from linked work \(Parent epic\)\. ActPath does not rewrite somebody else’s text\./);
+  const comment = await open({ invoke: async () => ({ ok: true, before: webcam.result, status: 'linked', source: { label: 'Comments', quote: 'bored' }, versions: [], noHelp: [] }) });
+  await comment.click(FIND);
+  assert.match(comment.text(), /“bored” stands in a comment on this work item, not in its text\. Change or delete that comment, then check again\./);
   const changed = await open({ invoke: async () => answerFor(webcam, { before: { ...cvRanking.result }, failed: 2, linked: { status: 'conflict', source: { label: 'Goals', quote: 'Know the mood' } } }) });
   await changed.click(FIND);
   assert.match(changed.text(), /The text or its linked work has changed since the check above\. These versions start from how it reads now: high-risk, 8 duties\./);
