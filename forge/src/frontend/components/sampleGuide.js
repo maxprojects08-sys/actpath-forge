@@ -73,7 +73,7 @@ export const TOUR_STEPS = [
     role: 'task',
     title: 'Answer one question',
     todo: 'The text does not say who built this chatbot, so ActPath asks. Choose an answer, read the verdict and save it.',
-    why: 'The answer decides which duties apply. When a fact is missing, ActPath asks instead of guessing.',
+    why: 'Those who build an AI system and those who use it have different duties. Choose Change answers to compare the two.',
   },
   {
     role: 'loanScoring',
