@@ -20,16 +20,6 @@
     "updated": "2026-12-11"
    },
    {
-    "key": "MC-53",
-    "summary": "Host Webinars on AI and Automation Innovations",
-    "updated": "2026-12-11"
-   },
-   {
-    "key": "MC-52",
-    "summary": "Organize Workshops on AI and Automation",
-    "updated": "2026-12-11"
-   },
-   {
     "key": "MC-51",
     "summary": "Develop Social Media Campaign for AI and Automation",
     "updated": "2026-12-11"
@@ -349,14 +339,6 @@
     "after": " for our website that talks with customers and answers questions about orders and delivery times.",
     "provision": "Article 50(1)"
    }
-  },
-  {
-   "key": "MC-53",
-   "outcome": "general"
-  },
-  {
-   "key": "MC-52",
-   "outcome": "general"
   },
   {
    "key": "MC-51",
