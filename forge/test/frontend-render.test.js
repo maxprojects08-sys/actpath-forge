@@ -17,6 +17,8 @@ const textOf = (node) => {
   return textOf(node.children);
 };
 
+const retryButtons = (renderer) => renderer.root.findAll((n) => n.type === 'Button' && textOf(n.children) === 'Try again');
+
 async function renderWith(answer) {
   const calls = [];
   globalThis.__invoke = async (key, payload) => {
@@ -95,7 +97,7 @@ test('an API failure shows the message and a working retry', async () => {
     ? { ok: false, status: 'error', error: 'The ActPath API did not answer in time. Try again in a moment.' }
     : { ok: true, result: fixture('classified-minimal') }));
   assert.match(text(), /did not answer in time/);
-  const retry = renderer.root.findAll((n) => n.type === 'SectionMessageAction')[0];
+  const retry = retryButtons(renderer)[0];
   await act(async () => { await retry.props.onClick(); });
   assert.match(text(), /Minimal risk/);
 });
@@ -113,13 +115,13 @@ test('a missing backend (404) says the service is unavailable, not that Forge ti
   assert.match(text(), /Try again in a few minutes/);
   assert.doesNotMatch(text(), /HTTP 404/);
   assert.doesNotMatch(text(), /timed out/);
-  assert.equal(renderer.root.findAll((n) => n.type === 'SectionMessageAction').length, 1);
+  assert.equal(retryButtons(renderer).length, 1);
 });
 
 test('a refused request has no retry button, since retrying cannot help', async () => {
   const { text, renderer } = await renderWith({ ok: false, status: 'error', code: 'api_auth', retryable: false, error: 'The ActPath service refused this app\'s request (HTTP 401).' });
   assert.match(text(), /refused the request/);
-  assert.equal(renderer.root.findAll((n) => n.type === 'SectionMessageAction').length, 0);
+  assert.equal(retryButtons(renderer).length, 0);
 });
 
 test('transparency and minimal results render with their own badge text', async () => {

@@ -26,6 +26,9 @@ const states = {
   'possibly-prohibited': state({ kind: 'result', result: { ...prohibited, verdict: { ...prohibited.verdict, label: 'POSSIBLY PROHIBITED', plain_label: 'Possibly prohibited' } } }),
   'language-unsure': state({ kind: 'language-unsure', result: fixture('classified-minimal'), notices: ['non_english'] }),
   error: state({ kind: 'error', message: 'The ActPath API did not answer in time. Try again in a moment.', retryable: true }),
+  permission: state({ kind: 'permission', title: 'You do not have permission', message: 'Ask your Jira or Confluence admin for access, then try again.', retryable: false }),
+  'no-verdict': state({ kind: 'no-verdict' }),
+  'not-real-use': state({ kind: 'result', result: fixture('classified-minimal'), notices: ['not_real_use'] }),
 };
 const out = `${process.cwd()}/preview/out/`;
 mkdirSync(out, { recursive: true });
