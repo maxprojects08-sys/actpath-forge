@@ -36,9 +36,10 @@ const searchPage = (request, body, what) => post(request, route`/rest/api/3/sear
 /** A found work item with the text the panel would classify, whether it already has a saved result, and its labels. */
 function readFound({ key, fields, properties }) {
   const summary = fields?.summary ?? '';
+  const body = adfToText(fields?.description);
   return {
-    key, summary, updated: String(fields?.updated ?? '').slice(0, 10) || null,
-    text: describeWithLimit(summary, adfToText(fields?.description)).text,
+    key, summary, body, updated: String(fields?.updated ?? '').slice(0, 10) || null,
+    text: describeWithLimit(summary, body).text,
     own: (fields?.labels ?? []).some((label) => OWN_LABELS.includes(label)),
     checked: Boolean(properties?.[PROPERTY_KEY]?.riskLabel),
   };
