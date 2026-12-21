@@ -1,0 +1,117 @@
+// The end of a round of "Beat the law": the score, one line per case, what Article 4 asks and the totals of the site.
+import React from 'react';
+import { Box, Button, Heading, Inline, Stack, Strong, Text, xcss } from '@forge/react';
+import { lawText, lawUrl } from '../../quiz/law.js';
+import { caseById } from '../../quiz/round.js';
+import { formatDate, plural } from '../components/model.js';
+import { AnswerChip, LawQuote, PointTile, Scoreboard } from './QuizParts.jsx';
+
+const FOLLOW_UP = [
+  'The law is trickier than it looks. Now you know five answers more.',
+  'The law is trickier than it looks. One point is a start.',
+  'A close one. The small details decide.',
+  'A close one. Two cases got past you.',
+  'Well played. Only one case got past you.',
+  'A clean sweep. Nothing got past you.',
+];
+
+/** @param {{ right: number, total: number }} score */
+const headline = ({ right, total }) => (right > total - right
+  ? `You beat the law ${right} to ${total - right}`
+  : `The law wins ${total - right} to ${right}`);
+
+/**
+ * "Played 14 times on this site since 21 Dec 2026, 68% right." Null while there are too few rounds.
+ * @param {any} stats from the quizStats or quizFinish resolver
+ */
+export function statsSentence(stats) {
+  if (!stats?.since) return null;
+  const hardest = stats.hardest ? ` Most people get “${stats.hardest.name}” wrong.` : '';
+  return `Played ${plural(stats.rounds, 'time')} on this site since ${formatDate(stats.since)}, ${stats.share}% right.${hardest}`;
+}
+
+const row = xcss({ borderBottomWidth: '1px', borderBottomStyle: 'solid', borderBottomColor: 'color.border', paddingBlock: 'space.100' });
+
+/** @param {{ entry: { id: string, answer: string, correct: string, right: boolean } }} props */
+function CaseRow({ entry }) {
+  return (
+    <Box xcss={row}>
+      <Inline space="space.150" alignBlock="center">
+        <PointTile right={entry.right} />
+        <Box xcss={xcss({ flexGrow: 1 })}>
+          <Inline space="space.200" rowSpace="space.050" spread="space-between" alignBlock="center" shouldWrap>
+            <Text weight="semibold">{caseById(entry.id).name}</Text>
+            <Inline space="space.100" rowSpace="space.050" alignBlock="center" shouldWrap>
+              <Text color="color.text.subtle">You said</Text>
+              <AnswerChip answer={entry.answer} />
+              {entry.right ? null : (
+                <>
+                  <Text color="color.text.subtle">the law says</Text>
+                  <AnswerChip answer={entry.correct} />
+                </>
+              )}
+            </Inline>
+          </Inline>
+        </Box>
+      </Inline>
+    </Box>
+  );
+}
+
+const literacy = xcss({ backgroundColor: 'color.background.discovery', borderRadius: 'radius.large', padding: 'space.200' });
+
+/** Article 4 applies since 2 February 2025 and has its current wording since 27 July 2026: data/ai_act.json, date_article4 and date_article4_amended. */
+function LiteracyBox() {
+  return (
+    <Box xcss={literacy}>
+      <Stack space="space.150">
+        <Stack space="space.050">
+          <Heading as="h4" size="small">This is AI literacy, and the AI Act already asks for it</Heading>
+          <Text>
+            Article 4 applies since 2 February 2025 to every organisation that provides or uses AI. A round of this helps train your team.
+          </Text>
+        </Stack>
+        <LawQuote quote={lawText('Article 4(1)').replace(/^1\. /, '')} provision="Article 4(1)" url={lawUrl('Article 4(1)')}
+          border="color.border.discovery" note="wording in force since 27 July 2026" />
+      </Stack>
+    </Box>
+  );
+}
+
+/**
+ * @param {{ score: any, stats: any, counted: 'saving' | 'yes' | 'no', onAgain: () => void, onClose: () => void }} props
+ *   `counted`: whether this round is in the totals of the site yet
+ */
+export function QuizScore({ score, stats, counted, onAgain, onClose }) {
+  const sentence = statsSentence(stats);
+  return (
+    <Stack space="space.300" testId="actpath-quiz-score">
+      <Inline space="space.300" rowSpace="space.200" alignBlock="center" shouldWrap>
+        <Scoreboard you={score.right} law={score.total - score.right} size="large" />
+        <Stack space="space.050">
+          <Heading as="h3" size="large">{headline(score)}</Heading>
+          <Text>{FOLLOW_UP[score.right]}</Text>
+        </Stack>
+      </Inline>
+      <Stack space="space.0">
+        {score.cases.map((entry) => <CaseRow key={entry.id} entry={entry} />)}
+      </Stack>
+      <LiteracyBox />
+      <Inline space="space.200" rowSpace="space.150" alignBlock="center" spread="space-between" shouldWrap>
+        <Stack space="space.050">
+          {counted === 'no' ? <Text>This round could not be added to the totals of your site. Your score is not affected.</Text> : null}
+          {sentence ? <Text><Strong>{sentence}</Strong></Text> : null}
+          <Text size="small" color="color.text.subtle">
+            {sentence
+              ? 'ActPath counts rounds, never who played. These totals can go with your AI literacy records.'
+              : 'ActPath counts rounds, never who played. The totals of your site appear after five rounds.'}
+          </Text>
+        </Stack>
+        <Inline space="space.100">
+          <Button appearance="subtle" onClick={onClose}>Close</Button>
+          <Button appearance="primary" onClick={onAgain}>Play again</Button>
+        </Inline>
+      </Inline>
+    </Stack>
+  );
+}
