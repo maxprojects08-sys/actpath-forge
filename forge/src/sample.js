@@ -12,8 +12,10 @@ const PROJECT_KEY = /^[A-Z][A-Z0-9_]{0,9}$/;
 const ledgerKey = (project, role) => `judge-sample:v1:jira:${project}:${role}`;
 const lockKey = (project) => `judge-sample:v1:lock:${project}`;
 const markerPattern = /^actpath-attempt-[0-9a-f-]{36}$/;
+// Jira's search catches up within seconds. After this long, an attempt it cannot find did not create anything.
+const PENDING_MS = 10 * 60_000;
 const uncertainCreate = () => new ActPathError(
-  'Jira has not confirmed an earlier sample creation yet. Retry Start here once it is visible; no duplicate will be created while its outcome is uncertain.', 503,
+  'Jira has not confirmed an earlier sample creation yet. Retry Start here in ten minutes, or choose another project now; no duplicate will be created while its outcome is uncertain.', 503, 'sample_unconfirmed',
 );
 
 function validProject(projectKey) {
@@ -188,15 +190,20 @@ async function createInProject(project, classifyAndSave) {
       if (!markerPattern.test(record.pending)) throw uncertainCreate();
       const jql = `project = "${project}" AND labels = "${record.pending}"`;
       const found = await body(await jira(route`/rest/api/3/search/jql?jql=${jql}&fields=project,summary,labels&maxResults=2`), 'confirm an earlier sample creation');
-      if (found?.issues?.length !== 1 || found.nextPageToken || found.isLast === false) throw uncertainCreate();
-      const hit = found.issues[0];
-      const confirmed = { id: String(hit.id), marker: record.pending };
-      const existing = await readOwnedIssue(confirmed, project, role, jira);
-      if (!existing) throw uncertainCreate();
-      try { await kvs.set(ledger, confirmed); } catch { throw uncertainCreate(); }
-      return { key: existing.key, created: false, owned: true };
-    }
-    if (record) {
+      const complete = !found?.nextPageToken && found?.isLast !== false;
+      const nothingMade = complete && found?.issues?.length === 0 && Date.now() - record.at > PENDING_MS;
+      if (!nothingMade) {
+        if (found?.issues?.length !== 1 || !complete) throw uncertainCreate();
+        const hit = found.issues[0];
+        const confirmed = { id: String(hit.id), marker: record.pending };
+        const existing = await readOwnedIssue(confirmed, project, role, jira);
+        if (!existing) throw uncertainCreate();
+        try { await kvs.set(ledger, confirmed); } catch { throw uncertainCreate(); }
+        return { key: existing.key, created: false, owned: true };
+      }
+      // Forge stopped that run between storing the marker and creating the work item. Start this one again.
+      try { await kvs.delete(ledger); } catch { throw uncertainCreate(); }
+    } else if (record) {
       // The exact issue ID recorded at creation avoids duplicates during JQL
       // indexing delay and never adopts another issue with a similar label.
       const existing = await readOwnedIssue(record, project, role, jira);
@@ -210,7 +217,7 @@ async function createInProject(project, classifyAndSave) {
     const marker = 'actpath-attempt-' + randomUUID();
     // Never submit a create unless its recovery marker has been stored first.
     // If even this write has an uncertain outcome, the next call fails closed.
-    try { await kvs.set(ledger, { pending: marker }, { keyPolicy: 'FAIL_IF_EXISTS' }); }
+    try { await kvs.set(ledger, { pending: marker, at: Date.now() }, { keyPolicy: 'FAIL_IF_EXISTS' }); }
     catch { throw uncertainCreate(); }
     const fields = { project: { key: project }, summary: item.summary, labels: [SAMPLE_LABEL, marker], issuetype: { id: type.id }, description: adf(item.description), ...extra };
     let response;

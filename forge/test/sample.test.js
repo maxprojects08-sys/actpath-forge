@@ -304,3 +304,32 @@ test('a lock that is still valid blocks a second run, and the user reads that on
   assert.equal(storage.get(LOCK).token, 'other run', 'the lock of the other run is left alone');
   clearSamples();
 });
+
+test('a creation that was interrupted before Jira made anything is started again after ten minutes, not refused for ever', async () => {
+  const EPIC = 'judge-sample:v1:jira:AI:epic';
+  const pending = 'actpath-attempt-00000000-0000-4000-8000-000000000000';
+  const attempt = async (record) => {
+    clearSamples();
+    storage.set(EPIC, record);
+    return createSampleData('AI', { classifyAndSave });
+  };
+  // Recent, or without a time: Jira's search may still be catching up, so nothing is created twice.
+  for (const record of [{ pending, at: Date.now() - 60_000 }, { pending }]) {
+    const error = await attempt(record).then(() => assert.fail('Unexpected success'), (e) => e);
+    assert.match(shownText(error), /not confirmed an earlier sample creation/);
+    assert.match(shownText(error), /ten minutes/);
+    assert.equal(creationCalls(), 0);
+  }
+  const result = await attempt({ pending, at: Date.now() - 11 * 60_000 });
+  assert.equal(result.items.length, Object.keys(SAMPLE).length);
+  assert.equal(creationCalls(), Object.keys(SAMPLE).length);
+  assert.ok(storage.get(EPIC).id, 'the new work item replaces the unfinished record');
+});
+
+test('every new attempt records when it started', async () => {
+  clearSamples();
+  lostResponse = true;
+  await assert.rejects(createSampleData('AI', { classifyAndSave }), /earlier sample creation/);
+  assert.ok(Math.abs(Date.now() - storage.get('judge-sample:v1:jira:AI:epic').at) < 5_000);
+  clearSamples();
+});
