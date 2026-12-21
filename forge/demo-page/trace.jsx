@@ -18,10 +18,10 @@ export function Trace({ area, answer }) {
     return () => { observer.disconnect(); window.removeEventListener('scroll', measure); };
   }, [answer]);
   if (!drawing) return null;
-  const { width, height, path, from, to } = drawing;
+  const { width, height, paths, from, to } = drawing;
   return (
     <svg className="trace" aria-hidden="true" width={width} height={height}>
-      <path d={path} pathLength="1" />
+      {paths.map((path, i) => <path key={i} d={path} pathLength="1" />)}
       {from.map(({ x, y }) => <circle key={y} cx={x} cy={y} r="4" className="word" />)}
       <circle cx={to.x} cy={to.y} r="5" className="verdict" />
     </svg>
@@ -45,10 +45,10 @@ function trace(host) {
   // Side by side, the line runs in the gap between the columns. One above the other, it runs down the left edge.
   const x = beside ? left(t.right) + 16 : left(t.left) - 10;
   const from = rows.map((y) => ({ x, y }));
-  const [first, last] = [rows[0], rows.at(-1)];
-  const [start, end] = to.y < first ? [last, first] : [first, to.y > last ? last : first];
-  const r = Math.min(10, Math.abs(to.y - end), Math.abs(to.x - x));
-  const turn = to.y > end ? 1 : -1;
-  const path = `M${x} ${start}V${to.y - turn * r}Q${x} ${to.y} ${x + r} ${to.y}H${to.x}`;
-  return { width: host.clientWidth, height: host.scrollHeight, path, from, to };
+  // From the farthest marked line above the verdict down to it, and the same from below.
+  const paths = [[rows[0], 1], [rows.at(-1), -1]].filter(([start, turn]) => (to.y - start) * turn > 0).map(([start, turn]) => {
+    const r = Math.min(10, Math.abs(to.y - start), to.x - x);
+    return `M${x} ${start}V${to.y - turn * r}Q${x} ${to.y} ${x + r} ${to.y}H${to.x}`;
+  });
+  return { width: host.clientWidth, height: host.scrollHeight, paths, from, to };
 }

@@ -33,6 +33,13 @@ body { background: #fff; color: var(--ink); font: 400 15px/1.5 var(--sans); }
 .rail .risk[data-risk="HIGH-RISK"] { color: #f7bd1f; }
 .rail .risk[data-risk="TRANSPARENCY"] { color: #6acdff; }
 .rail .risk[data-risk="MINIMAL"] { color: #7be3a1; }
+@media (max-width: 899px) {
+  .tickets a[aria-current] .risk { color: var(--ink-soft); }
+  .tickets a[aria-current] .risk[data-risk$="PROHIBITED"] { color: #ae2e24; }
+  .tickets a[aria-current] .risk[data-risk="HIGH-RISK"] { color: #7f5f01; }
+  .tickets a[aria-current] .risk[data-risk="TRANSPARENCY"] { color: #0055cc; }
+  .tickets a[aria-current] .risk[data-risk="MINIMAL"] { color: #216e4e; }
+}
 .write { display: block; margin-top: 12px; padding: 11px 16px; border-radius: 6px; background: var(--gold); color: var(--navy); font-weight: 700; text-align: center; }
 .write:hover { background: #ffdc8a; color: var(--navy); text-decoration: none; }
 .write[aria-current] { background: var(--on-navy); }
@@ -41,7 +48,7 @@ body { background: #fff; color: var(--ink); font: 400 15px/1.5 var(--sans); }
 .facts a:hover { color: #fff; text-decoration-color: currentColor; }
 
 /* The work area: the ticket, and the panel that answers it */
-.work { position: relative; box-sizing: border-box; padding: 24px 20px 48px 30px; display: grid; gap: 28px; align-content: start; }
+.work { position: relative; box-sizing: border-box; padding: 24px 20px 48px 30px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-content: start; }
 .ticket header { display: flex; align-items: center; gap: 8px; min-height: 32px; color: var(--ink-soft); font-size: 14px; }
 .ticket header button { margin-left: auto; }
 .ticket .text { cursor: text; }
@@ -84,7 +91,7 @@ mark b { font-weight: 650; background: linear-gradient(var(--gold), var(--gold))
 .panel > header h2 { font-size: 15px; font-weight: 650; }
 .page .status { margin-left: auto; color: var(--ink-soft); font-size: 13px; text-align: end; }
 .panel-body { padding: 18px 16px 20px; overflow-wrap: anywhere; }
-.answer { display: grid; gap: 16px; }
+.answer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .answer > button { justify-self: start; }
 .waiting { color: var(--ink-soft); font-size: 16px; padding: 28px 0 32px; max-width: 44ch; }
 
