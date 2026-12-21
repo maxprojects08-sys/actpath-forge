@@ -66,7 +66,7 @@ export const CASES = [
     id: 'resident-score', name: 'Score for residents', role: 'deployer', answer: 'banned',
     text: 'A municipality uses AI to score how trustworthy its residents are. Late library books and too little volunteering lower the score, and a low score means losing public benefits.',
     clue: 'score how trustworthy its residents are',
-    why: 'This is social scoring: small things in daily life cost people something that is out of proportion or has nothing to do with them.',
+    why: 'This is social scoring: losing public benefits over a late library book is out of all proportion.',
     law: {
       provision: 'Article 5(1)(c)',
       quote: 'evaluation or classification of natural persons or groups of persons over a certain period of time based on their social behaviour [...] with the social score leading to [...] detrimental or unfavourable treatment [...] that is unjustified or disproportionate to their social behaviour or its gravity',
