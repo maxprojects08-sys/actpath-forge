@@ -46,13 +46,15 @@ export function defineXrayResolvers(resolver, { classify, buildRequest, readIssu
     try {
       const keys = cleanKeys(payload?.keys, CHECKS_PER_CALL);
       if (!keys.length) throw new ActPathError('There is no work item to check.', 400);
+      // An answer belongs to one work item, so facts only count when one is asked for.
+      const facts = keys.length === 1 && payload?.facts && typeof payload.facts === 'object' ? payload.facts : {};
       const items = await readWorkItems(keys);
       const results = await inParallel(keys, AT_ONCE, async (key) => {
         const item = items.get(key);
         if (!item) return { key, outcome: 'unreadable' };
         if (item.own || item.checked) return { key, outcome: 'skipped' };
         try {
-          return { key, ...await within(CHECK_BUDGET_MS - (Date.now() - startedAt), checkWorkItem(item, { classify, buildRequest })) };
+          return { key, ...await within(CHECK_BUDGET_MS - (Date.now() - startedAt), checkWorkItem(item, { classify, buildRequest }, facts)) };
         } catch (error) {
           // Too many checks in a short time: the browser waits a moment and asks for this one again.
           if (error?.status === 429) return { key, outcome: 'busy' };
@@ -64,12 +66,12 @@ export function defineXrayResolvers(resolver, { classify, buildRequest, readIssu
   });
 
   /** Save one finding like the panel does: read again, check again, and only then write as the user. */
-  async function saveOne({ key, role, answers, expected }, savedBy) {
+  async function saveOne({ key, facts, expected }, savedBy) {
     try {
       const issue = await readIssue(key);
       refusePlanItem(issue);
       if (await readSavedResult(key)) return { key, outcome: 'already' };
-      const request = buildRequest({ description: issue.text, role, answers });
+      const request = buildRequest({ description: issue.text, answers: facts });
       const result = await classifyForPlan(classify, request);
       if (result.status !== 'classified') return { key, outcome: 'open', reason: result.question?.question ?? null };
       // The person agreed to one verdict. If the text changed since, they have to see the new one first.
@@ -90,8 +92,8 @@ export function defineXrayResolvers(resolver, { classify, buildRequest, readIssu
       const keys = cleanKeys([...wanted.keys()], SAVES_PER_CALL);
       if (!keys.length) throw new ActPathError('Choose the work items to add to the register.', 400);
       const results = await inParallel(keys, SAVES_AT_ONCE, (key) => {
-        const { role, answers, expected } = wanted.get(key);
-        return saveOne({ key, role, answers, expected }, context?.accountId ?? null);
+        const { facts, expected } = wanted.get(key);
+        return saveOne({ key, facts, expected }, context?.accountId ?? null);
       });
       return { ok: true, results };
     } catch (error) { return panelFailure(error, 'save'); }

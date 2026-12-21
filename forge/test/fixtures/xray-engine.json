@@ -1,0 +1,1286 @@
+{
+ "about": "Work items and the exact answers of the ActPath engine to the requests src/xray/check.js sends for them (trimmed).",
+ "issues": [
+  {
+   "key": "HR-214",
+   "summary": "Webcam engagement analytics",
+   "body": "We buy a tool that watches employees through their webcam in calls and scores how engaged, bored or stressed they look, so managers can see who is motivated.",
+   "labels": [],
+   "updated": "2026-12-18"
+  },
+  {
+   "key": "HR-209",
+   "summary": "CV ranking for recruiters",
+   "body": "We buy a tool from a vendor that reads CVs and ranks job applicants so recruiters see the best candidates first.",
+   "labels": [],
+   "updated": "2026-12-16"
+  },
+  {
+   "key": "SHOP-431",
+   "summary": "Customer support chatbot",
+   "body": "We will build our own chatbot for our website that talks with customers and answers questions about orders and delivery times. We develop it in-house.",
+   "labels": [],
+   "updated": "2026-12-11"
+  },
+  {
+   "key": "MC-51",
+   "summary": "Develop Social Media Campaign for AI and Automation",
+   "body": "Plan and execute a social media campaign to engage with the audience about the organization's AI and automation advancements. This includes creating engaging posts, infographics, and videos to share on various platforms.",
+   "labels": [],
+   "updated": "2026-12-11"
+  },
+  {
+   "key": "SALES-8",
+   "summary": "Client Interaction Improvement via Technology",
+   "body": "Develop and implement strategies to improve client interactions using AI technologies. This could include chatbots, personalized communication, and AI-driven customer insights.",
+   "labels": [],
+   "updated": "2026-12-11"
+  },
+  {
+   "key": "SALES-28",
+   "summary": "Develop AI Chatbot for Client Interaction",
+   "body": "Create an AI-powered chatbot to handle common client inquiries and provide instant responses. This will improve client interaction by offering 24/7 support and reducing response times.",
+   "labels": [],
+   "updated": "2026-12-11"
+  },
+  {
+   "key": "SALES-11",
+   "summary": "Implement AI Tools for Sales Efficiency",
+   "body": "Select and implement AI tools that can enhance the efficiency of sales processes. This includes tools for lead scoring, customer segmentation, and sales forecasting.",
+   "labels": [],
+   "updated": "2026-12-11"
+  },
+  {
+   "key": "SHOP-402",
+   "summary": "AI-generated product images",
+   "body": "We are building a feature that generates realistic product photos and short videos with AI for our online shop, which we develop ourselves.",
+   "labels": [],
+   "updated": "2026-12-02"
+  },
+  {
+   "key": "HR-187",
+   "summary": "Performance risk flags",
+   "body": "We plan to use an AI tool bought from a vendor that analyses ticket throughput and chat activity to flag employees with low performance for possible dismissal review by their managers.",
+   "labels": [],
+   "updated": "2026-11-27"
+  },
+  {
+   "key": "MPLAT-4",
+   "summary": "Chatbots & AI agents",
+   "body": "Hypothesis\nWe believe users often need immediate answers but aren’t getting timely support through current mobile help flows.This leads to higher drop-off and unnecessary escalations.By embedding chatbots and AI agents, we can improve self-service and reduce time-to-resolution.\n Solution Definition\nIntegrate a mobile-friendly AI chatbot that can:\nAnswer common questions\nRoute users to the right resources\nCollect structured feedback or escalate to support\n Validation\nSuccess will be measured by decreased support ticket volume and improved CSAT for mobile users.",
+   "labels": [],
+   "updated": "2026-07-09"
+  },
+  {
+   "key": "CX-10",
+   "summary": "Implement Biometric Authentication for Enhanced Security",
+   "body": "Hypothesis\nWe believe requiring passwords for every login reduces usability and creates friction, especially for users managing sensitive data.Biometric login will improve convenience while boosting security.\n Solution Definition\nEnable fingerprint and facial recognition authentication where supported.\nIntegrate with OS-native biometric APIs\nMaintain fallback to password or passcode\n Validation\nWe’ll validate through biometric adoption rate, faster login times, and improved security metrics (e.g. reduced lockouts).",
+   "labels": [],
+   "updated": "2026-07-09"
+  },
+  {
+   "key": "MPLAT-23",
+   "summary": "Sentiment analysis dashboard",
+   "body": "",
+   "labels": [],
+   "updated": "2026-07-09"
+  },
+  {
+   "key": "ITO-9641",
+   "summary": "Dashloop API update to improve performance on network syncs across devices",
+   "body": "This change request proposes an update to the Dashloop API aimed at enhancing performance and reducing latency during network synchronization across devices. The current API implementation has been identified as a bottleneck, leading to delays in data synchronization, which affects user experience and operational efficiency.\nObjectives:\nOptimize API endpoints to handle requests more efficiently.\nImplement asynchronous processing where applicable to improve response times.\nEnhance data caching mechanisms to minimize redundant network calls.\nConduct thorough testing to ensure stability and performance improvements post-update.\nExpected Benefits:\nReduced latency in network syncs, leading to a smoother user experience.\nImproved overall performance of the application, facilitating better resource utilization.\nIncreased reliability in data synchronization across devices, ensuring users have access to the most current information.\nThis update is critical for maintaining the application's performance standards and meeting user expectations.",
+   "labels": [],
+   "updated": "2025-12-12"
+  },
+  {
+   "key": "LEO-47",
+   "summary": "AI Data Privacy and Security Project",
+   "body": "Implement measures to protect data privacy and security in AI model training and deployment.",
+   "labels": [
+    "one-atlassian"
+   ],
+   "updated": "2025-03-10"
+  }
+ ],
+ "answers": {
+  "{\"description\":\"Webcam engagement analytics\\n\\nWe buy a tool that watches employees through their webcam in calls and scores how engaged, bored or stressed they look, so managers can see who is motivated.\"}": {
+   "status": "classified",
+   "system": {
+    "role": "deployer",
+    "annex_iii_points": [
+     {
+      "point_code": "1(c)"
+     },
+     {
+      "point_code": "4(b)"
+     }
+    ],
+    "understood": [
+     {
+      "fact": "You use an AI built by someone else",
+      "phrase": "we buy"
+     },
+     {
+      "fact": "emotion recognition",
+      "phrase": "bored"
+     },
+     {
+      "fact": "used at workplace",
+      "phrase": "employees"
+     },
+     {
+      "fact": "deployer is employer",
+      "phrase": "employees"
+     },
+     {
+      "fact": "Annex III 1(c)",
+      "phrase": "bored"
+     },
+     {
+      "fact": "Annex III 4(b)",
+      "phrase": "employees"
+     },
+     {
+      "fact": "Article 5: emotion workplace or school",
+      "phrase": "bored"
+     },
+     {
+      "fact": "Analytics and dashboards",
+      "phrase": "analytics"
+     }
+    ]
+   },
+   "question": null,
+   "verdict": {
+    "label": "PROHIBITED",
+    "plain_label": "Potentially prohibited practice — Article 5",
+    "triggers": [
+     {
+      "quote": "how engaged, bored or stressed",
+      "phrase": "bored",
+      "provision": "Article 50(3)"
+     },
+     {
+      "quote": "how engaged, bored or stressed",
+      "phrase": "bored",
+      "provision": "Article 5(1)(f)"
+     },
+     {
+      "quote": "how engaged, bored or stressed",
+      "phrase": "bored",
+      "provision": "Annex III point 1(c)"
+     },
+     {
+      "quote": "that watches employees through their",
+      "phrase": "employees",
+      "provision": "Annex III point 4(b)"
+     }
+    ]
+   },
+   "duty_count": 2
+  },
+  "{\"description\":\"CV ranking for recruiters\\n\\nWe buy a tool from a vendor that reads CVs and ranks job applicants so recruiters see the best candidates first.\"}": {
+   "status": "classified",
+   "system": {
+    "role": "deployer",
+    "annex_iii_points": [
+     {
+      "point_code": "4(a)"
+     }
+    ],
+    "understood": [
+     {
+      "fact": "You use an AI built by someone else",
+      "phrase": "we buy"
+     },
+     {
+      "fact": "Annex III 4(a)",
+      "phrase": "job applicants"
+     },
+     {
+      "fact": "Hiring and CV screening",
+      "phrase": "cv"
+     }
+    ]
+   },
+   "question": null,
+   "verdict": {
+    "label": "HIGH-RISK",
+    "plain_label": "Potential high-risk AI system — Article 6(2) and Annex III",
+    "triggers": [
+     {
+      "quote": "and ranks job applicants so recruiters",
+      "phrase": "job applicants",
+      "provision": "Annex III point 4(a)"
+     }
+    ]
+   },
+   "duty_count": 8
+  },
+  "{\"description\":\"Customer support chatbot\\n\\nWe will build our own chatbot for our website that talks with customers and answers questions about orders and delivery times. We develop it in-house.\"}": {
+   "status": "classified",
+   "system": {
+    "role": "provider",
+    "annex_iii_points": [],
+    "understood": [
+     {
+      "fact": "You build the AI, or have it built, under your name",
+      "phrase": "we develop"
+     },
+     {
+      "fact": "direct human interaction",
+      "phrase": "chatbot"
+     },
+     {
+      "fact": "Chatbot or virtual assistant",
+      "phrase": "chatbot"
+     }
+    ]
+   },
+   "question": null,
+   "verdict": {
+    "label": "TRANSPARENCY",
+    "plain_label": "Transparency duties selected — Article 50",
+    "triggers": [
+     {
+      "quote": "Customer support chatbot\n\nWe will",
+      "phrase": "chatbot",
+      "provision": "Article 50(1)"
+     }
+    ]
+   },
+   "duty_count": 2
+  },
+  "{\"description\":\"Develop Social Media Campaign for AI and Automation\\n\\nPlan and execute a social media campaign to engage with the audience about the organization's AI and automation advancements. This includes creating engaging posts, infographics, and videos to share on various platforms.\"}": {
+   "status": "needs_input",
+   "system": {
+    "role": null,
+    "annex_iii_points": [],
+    "understood": [
+     {
+      "fact": "generates synthetic content",
+      "phrase": "creating engaging posts, infographics, and videos"
+     },
+     {
+      "fact": "Image and video generation",
+      "phrase": "creating engaging posts, infographics, and videos"
+     }
+    ]
+   },
+   "question": {
+    "id": "role",
+    "question": "Did you build or provide the AI, or do you use an AI built by someone else?",
+    "options": [
+     {
+      "value": "provider",
+      "label": "We build it, or have it built, under our name",
+      "facts": {
+       "role": "provider"
+      }
+     },
+     {
+      "value": "deployer",
+      "label": "We use an AI built by someone else",
+      "facts": {
+       "role": "deployer"
+      }
+     },
+     {
+      "value": "gpai_provider",
+      "label": "We provide the general-purpose AI model itself",
+      "facts": {
+       "role": "provider",
+       "provides_gpai_model": true
+      }
+     }
+    ]
+   },
+   "verdict": null,
+   "duty_count": 0
+  },
+  "{\"description\":\"Develop Social Media Campaign for AI and Automation\\n\\nPlan and execute a social media campaign to engage with the audience about the organization's AI and automation advancements. This includes creating engaging posts, infographics, and videos to share on various platforms.\",\"role\":\"provider\"}": {
+   "status": "classified",
+   "system": {
+    "role": "provider",
+    "annex_iii_points": [],
+    "understood": [
+     {
+      "fact": "generates synthetic content",
+      "phrase": "creating engaging posts, infographics, and videos"
+     },
+     {
+      "fact": "Image and video generation",
+      "phrase": "creating engaging posts, infographics, and videos"
+     }
+    ]
+   },
+   "question": null,
+   "verdict": {
+    "label": "TRANSPARENCY",
+    "plain_label": "Transparency duties selected — Article 50",
+    "triggers": [
+     {
+      "quote": "This includes creating engaging posts, infographics, and videos to share",
+      "phrase": "creating engaging posts, infographics, and videos",
+      "provision": "Article 50(2)"
+     }
+    ]
+   },
+   "duty_count": 2
+  },
+  "{\"description\":\"Develop Social Media Campaign for AI and Automation\\n\\nPlan and execute a social media campaign to engage with the audience about the organization's AI and automation advancements. This includes creating engaging posts, infographics, and videos to share on various platforms.\",\"role\":\"deployer\"}": {
+   "status": "classified",
+   "system": {
+    "role": "deployer",
+    "annex_iii_points": [],
+    "understood": [
+     {
+      "fact": "generates synthetic content",
+      "phrase": "creating engaging posts, infographics, and videos"
+     },
+     {
+      "fact": "Image and video generation",
+      "phrase": "creating engaging posts, infographics, and videos"
+     }
+    ]
+   },
+   "question": null,
+   "verdict": {
+    "label": "MINIMAL",
+    "plain_label": "Minimum-risk screening baseline — no higher-risk trigger selected",
+    "triggers": [
+     {
+      "quote": "This includes creating engaging posts, infographics, and videos to share",
+      "phrase": "creating engaging posts, infographics, and videos",
+      "provision": "Article 50(2)"
+     }
+    ]
+   },
+   "duty_count": 1
+  },
+  "{\"description\":\"Client Interaction Improvement via Technology\\n\\nDevelop and implement strategies to improve client interactions using AI technologies. This could include chatbots, personalized communication, and AI-driven customer insights.\"}": {
+   "status": "needs_input",
+   "system": {
+    "role": null,
+    "annex_iii_points": [],
+    "understood": [
+     {
+      "fact": "direct human interaction",
+      "phrase": "chatbots"
+     },
+     {
+      "fact": "Chatbot or virtual assistant",
+      "phrase": "chatbots"
+     }
+    ]
+   },
+   "question": {
+    "id": "role",
+    "question": "Did you build or provide the AI, or do you use an AI built by someone else?",
+    "options": [
+     {
+      "value": "provider",
+      "label": "We build it, or have it built, under our name",
+      "facts": {
+       "role": "provider"
+      }
+     },
+     {
+      "value": "deployer",
+      "label": "We use an AI built by someone else",
+      "facts": {
+       "role": "deployer"
+      }
+     },
+     {
+      "value": "gpai_provider",
+      "label": "We provide the general-purpose AI model itself",
+      "facts": {
+       "role": "provider",
+       "provides_gpai_model": true
+      }
+     }
+    ]
+   },
+   "verdict": null,
+   "duty_count": 0
+  },
+  "{\"description\":\"Client Interaction Improvement via Technology\\n\\nDevelop and implement strategies to improve client interactions using AI technologies. This could include chatbots, personalized communication, and AI-driven customer insights.\",\"role\":\"provider\"}": {
+   "status": "classified",
+   "system": {
+    "role": "provider",
+    "annex_iii_points": [],
+    "understood": [
+     {
+      "fact": "direct human interaction",
+      "phrase": "chatbots"
+     },
+     {
+      "fact": "Chatbot or virtual assistant",
+      "phrase": "chatbots"
+     }
+    ]
+   },
+   "question": null,
+   "verdict": {
+    "label": "TRANSPARENCY",
+    "plain_label": "Transparency duties selected — Article 50",
+    "triggers": [
+     {
+      "quote": "could include chatbots, personalized communication",
+      "phrase": "chatbots",
+      "provision": "Article 50(1)"
+     }
+    ]
+   },
+   "duty_count": 2
+  },
+  "{\"description\":\"Client Interaction Improvement via Technology\\n\\nDevelop and implement strategies to improve client interactions using AI technologies. This could include chatbots, personalized communication, and AI-driven customer insights.\",\"role\":\"deployer\"}": {
+   "status": "classified",
+   "system": {
+    "role": "deployer",
+    "annex_iii_points": [],
+    "understood": [
+     {
+      "fact": "direct human interaction",
+      "phrase": "chatbots"
+     },
+     {
+      "fact": "Chatbot or virtual assistant",
+      "phrase": "chatbots"
+     }
+    ]
+   },
+   "question": null,
+   "verdict": {
+    "label": "MINIMAL",
+    "plain_label": "Minimum-risk screening baseline — no higher-risk trigger selected",
+    "triggers": [
+     {
+      "quote": "could include chatbots, personalized communication",
+      "phrase": "chatbots",
+      "provision": "Article 50(1)"
+     }
+    ]
+   },
+   "duty_count": 1
+  },
+  "{\"description\":\"Develop AI Chatbot for Client Interaction\\n\\nCreate an AI-powered chatbot to handle common client inquiries and provide instant responses. This will improve client interaction by offering 24/7 support and reducing response times.\"}": {
+   "status": "needs_input",
+   "system": {
+    "role": null,
+    "annex_iii_points": [],
+    "understood": [
+     {
+      "fact": "direct human interaction",
+      "phrase": "chatbot"
+     },
+     {
+      "fact": "Chatbot or virtual assistant",
+      "phrase": "chatbot"
+     }
+    ]
+   },
+   "question": {
+    "id": "role",
+    "question": "Did you build or provide the AI, or do you use an AI built by someone else?",
+    "options": [
+     {
+      "value": "provider",
+      "label": "We build it, or have it built, under our name",
+      "facts": {
+       "role": "provider"
+      }
+     },
+     {
+      "value": "deployer",
+      "label": "We use an AI built by someone else",
+      "facts": {
+       "role": "deployer"
+      }
+     },
+     {
+      "value": "gpai_provider",
+      "label": "We provide the general-purpose AI model itself",
+      "facts": {
+       "role": "provider",
+       "provides_gpai_model": true
+      }
+     }
+    ]
+   },
+   "verdict": null,
+   "duty_count": 0
+  },
+  "{\"description\":\"Develop AI Chatbot for Client Interaction\\n\\nCreate an AI-powered chatbot to handle common client inquiries and provide instant responses. This will improve client interaction by offering 24/7 support and reducing response times.\",\"role\":\"provider\"}": {
+   "status": "classified",
+   "system": {
+    "role": "provider",
+    "annex_iii_points": [],
+    "understood": [
+     {
+      "fact": "direct human interaction",
+      "phrase": "chatbot"
+     },
+     {
+      "fact": "Chatbot or virtual assistant",
+      "phrase": "chatbot"
+     }
+    ]
+   },
+   "question": null,
+   "verdict": {
+    "label": "TRANSPARENCY",
+    "plain_label": "Transparency duties selected — Article 50",
+    "triggers": [
+     {
+      "quote": "Develop AI Chatbot for Client",
+      "phrase": "chatbot",
+      "provision": "Article 50(1)"
+     }
+    ]
+   },
+   "duty_count": 2
+  },
+  "{\"description\":\"Develop AI Chatbot for Client Interaction\\n\\nCreate an AI-powered chatbot to handle common client inquiries and provide instant responses. This will improve client interaction by offering 24/7 support and reducing response times.\",\"role\":\"deployer\"}": {
+   "status": "classified",
+   "system": {
+    "role": "deployer",
+    "annex_iii_points": [],
+    "understood": [
+     {
+      "fact": "direct human interaction",
+      "phrase": "chatbot"
+     },
+     {
+      "fact": "Chatbot or virtual assistant",
+      "phrase": "chatbot"
+     }
+    ]
+   },
+   "question": null,
+   "verdict": {
+    "label": "MINIMAL",
+    "plain_label": "Minimum-risk screening baseline — no higher-risk trigger selected",
+    "triggers": [
+     {
+      "quote": "Develop AI Chatbot for Client",
+      "phrase": "chatbot",
+      "provision": "Article 50(1)"
+     }
+    ]
+   },
+   "duty_count": 1
+  },
+  "{\"description\":\"Implement AI Tools for Sales Efficiency\\n\\nSelect and implement AI tools that can enhance the efficiency of sales processes. This includes tools for lead scoring, customer segmentation, and sales forecasting.\"}": {
+   "status": "needs_input",
+   "system": {
+    "role": null,
+    "annex_iii_points": [],
+    "understood": [
+     {
+      "fact": "Pricing and offers",
+      "phrase": "sales"
+     },
+     {
+      "fact": "Analytics and dashboards",
+      "phrase": "forecasting"
+     }
+    ]
+   },
+   "question": {
+    "id": "role",
+    "question": "Did you build or provide the AI, or do you use an AI built by someone else?",
+    "options": [
+     {
+      "value": "provider",
+      "label": "We build it, or have it built, under our name",
+      "facts": {
+       "role": "provider"
+      }
+     },
+     {
+      "value": "deployer",
+      "label": "We use an AI built by someone else",
+      "facts": {
+       "role": "deployer"
+      }
+     },
+     {
+      "value": "gpai_provider",
+      "label": "We provide the general-purpose AI model itself",
+      "facts": {
+       "role": "provider",
+       "provides_gpai_model": true
+      }
+     }
+    ]
+   },
+   "verdict": null,
+   "duty_count": 0
+  },
+  "{\"description\":\"AI-generated product images\\n\\nWe are building a feature that generates realistic product photos and short videos with AI for our online shop, which we develop ourselves.\"}": {
+   "status": "classified",
+   "system": {
+    "role": "provider",
+    "annex_iii_points": [],
+    "understood": [
+     {
+      "fact": "You build the AI, or have it built, under your name",
+      "phrase": "we develop"
+     },
+     {
+      "fact": "generates synthetic content",
+      "phrase": "generated product images"
+     },
+     {
+      "fact": "Image and video generation",
+      "phrase": "generated product images"
+     }
+    ]
+   },
+   "question": null,
+   "verdict": {
+    "label": "TRANSPARENCY",
+    "plain_label": "Transparency duties selected — Article 50",
+    "triggers": [
+     {
+      "quote": "AI-generated product images\n\nWe are",
+      "phrase": "generated product images",
+      "provision": "Article 50(2)"
+     }
+    ]
+   },
+   "duty_count": 2
+  },
+  "{\"description\":\"We are building a feature that generates realistic product photos and short videos with AI for our online shop, which we develop ourselves.\"}": {
+   "status": "classified",
+   "system": {
+    "role": "provider",
+    "annex_iii_points": [],
+    "understood": [
+     {
+      "fact": "You build the AI, or have it built, under your name",
+      "phrase": "we develop"
+     },
+     {
+      "fact": "generates synthetic content",
+      "phrase": "generates realistic product photos"
+     },
+     {
+      "fact": "Image and video generation",
+      "phrase": "generates realistic product photos"
+     }
+    ]
+   },
+   "question": null,
+   "verdict": {
+    "label": "TRANSPARENCY",
+    "plain_label": "Transparency duties selected — Article 50",
+    "triggers": [
+     {
+      "quote": "feature that generates realistic product photos and short",
+      "phrase": "generates realistic product photos",
+      "provision": "Article 50(2)"
+     }
+    ]
+   },
+   "duty_count": 2
+  },
+  "{\"description\":\"Performance risk flags\\n\\nWe plan to use an AI tool bought from a vendor that analyses ticket throughput and chat activity to flag employees with low performance for possible dismissal review by their managers.\"}": {
+   "status": "classified",
+   "system": {
+    "role": "deployer",
+    "annex_iii_points": [
+     {
+      "point_code": "4(b)"
+     }
+    ],
+    "understood": [
+     {
+      "fact": "You use an AI built by someone else",
+      "phrase": "we plan to use"
+     },
+     {
+      "fact": "used at workplace",
+      "phrase": "employees"
+     },
+     {
+      "fact": "deployer is employer",
+      "phrase": "employees"
+     },
+     {
+      "fact": "Annex III 4(b)",
+      "phrase": "employees"
+     },
+     {
+      "fact": "Managing and monitoring workers",
+      "phrase": "employees with low performance for possible dismissal"
+     }
+    ]
+   },
+   "question": null,
+   "verdict": {
+    "label": "HIGH-RISK",
+    "plain_label": "Potential high-risk AI system — Article 6(2) and Annex III",
+    "triggers": [
+     {
+      "quote": "to flag employees with low",
+      "phrase": "employees",
+      "provision": "Annex III point 4(b)"
+     }
+    ]
+   },
+   "duty_count": 9
+  },
+  "{\"description\":\"Chatbots & AI agents\\n\\nHypothesis\\nWe believe users often need immediate answers but aren’t getting timely support through current mobile help flows.This leads to higher drop-off and unnecessary escalations.By embedding chatbots and AI agents, we can improve self-service and reduce time-to-resolution.\\nSolution Definition\\nIntegrate a mobile-friendly AI chatbot that can:\\nAnswer common questions\\nRoute users to the right resources\\nCollect structured feedback or escalate to support\\nValidation\\nSuccess will be measured by decreased support ticket volume and improved CSAT for mobile users.\"}": {
+   "status": "needs_input",
+   "system": {
+    "role": null,
+    "annex_iii_points": [],
+    "understood": [
+     {
+      "fact": "direct human interaction",
+      "phrase": "chatbots"
+     },
+     {
+      "fact": "Route planning and logistics",
+      "phrase": "route"
+     },
+     {
+      "fact": "Chatbot or virtual assistant",
+      "phrase": "chatbots"
+     },
+     {
+      "fact": "Customer support and tickets",
+      "phrase": "support ticket"
+     }
+    ]
+   },
+   "question": {
+    "id": "role",
+    "question": "Did you build or provide the AI, or do you use an AI built by someone else?",
+    "options": [
+     {
+      "value": "provider",
+      "label": "We build it, or have it built, under our name",
+      "facts": {
+       "role": "provider"
+      }
+     },
+     {
+      "value": "deployer",
+      "label": "We use an AI built by someone else",
+      "facts": {
+       "role": "deployer"
+      }
+     },
+     {
+      "value": "gpai_provider",
+      "label": "We provide the general-purpose AI model itself",
+      "facts": {
+       "role": "provider",
+       "provides_gpai_model": true
+      }
+     }
+    ]
+   },
+   "verdict": null,
+   "duty_count": 0
+  },
+  "{\"description\":\"Chatbots & AI agents\\n\\nHypothesis\\nWe believe users often need immediate answers but aren’t getting timely support through current mobile help flows.This leads to higher drop-off and unnecessary escalations.By embedding chatbots and AI agents, we can improve self-service and reduce time-to-resolution.\\nSolution Definition\\nIntegrate a mobile-friendly AI chatbot that can:\\nAnswer common questions\\nRoute users to the right resources\\nCollect structured feedback or escalate to support\\nValidation\\nSuccess will be measured by decreased support ticket volume and improved CSAT for mobile users.\",\"role\":\"deployer\"}": {
+   "status": "classified",
+   "system": {
+    "role": "deployer",
+    "annex_iii_points": [],
+    "understood": [
+     {
+      "fact": "direct human interaction",
+      "phrase": "chatbots"
+     },
+     {
+      "fact": "Route planning and logistics",
+      "phrase": "route"
+     },
+     {
+      "fact": "Chatbot or virtual assistant",
+      "phrase": "chatbots"
+     },
+     {
+      "fact": "Customer support and tickets",
+      "phrase": "support ticket"
+     }
+    ]
+   },
+   "question": null,
+   "verdict": {
+    "label": "MINIMAL",
+    "plain_label": "Minimum-risk screening baseline — no higher-risk trigger selected",
+    "triggers": [
+     {
+      "quote": "Chatbots & AI",
+      "phrase": "chatbots",
+      "provision": "Article 50(1)"
+     }
+    ]
+   },
+   "duty_count": 1
+  },
+  "{\"description\":\"Chatbots & AI agents\\n\\nHypothesis\\nWe believe users often need immediate answers but aren’t getting timely support through current mobile help flows.This leads to higher drop-off and unnecessary escalations.By embedding chatbots and AI agents, we can improve self-service and reduce time-to-resolution.\\nSolution Definition\\nIntegrate a mobile-friendly AI chatbot that can:\\nAnswer common questions\\nRoute users to the right resources\\nCollect structured feedback or escalate to support\\nValidation\\nSuccess will be measured by decreased support ticket volume and improved CSAT for mobile users.\",\"role\":\"provider\"}": {
+   "status": "classified",
+   "system": {
+    "role": "provider",
+    "annex_iii_points": [],
+    "understood": [
+     {
+      "fact": "direct human interaction",
+      "phrase": "chatbots"
+     },
+     {
+      "fact": "Route planning and logistics",
+      "phrase": "route"
+     },
+     {
+      "fact": "Chatbot or virtual assistant",
+      "phrase": "chatbots"
+     },
+     {
+      "fact": "Customer support and tickets",
+      "phrase": "support ticket"
+     }
+    ]
+   },
+   "question": null,
+   "verdict": {
+    "label": "TRANSPARENCY",
+    "plain_label": "Transparency duties selected — Article 50",
+    "triggers": [
+     {
+      "quote": "Chatbots & AI",
+      "phrase": "chatbots",
+      "provision": "Article 50(1)"
+     }
+    ]
+   },
+   "duty_count": 2
+  },
+  "{\"description\":\"Implement Biometric Authentication for Enhanced Security\\n\\nHypothesis\\nWe believe requiring passwords for every login reduces usability and creates friction, especially for users managing sensitive data.Biometric login will improve convenience while boosting security.\\nSolution Definition\\nEnable fingerprint and facial recognition authentication where supported.\\nIntegrate with OS-native biometric APIs\\nMaintain fallback to password or passcode\\nValidation\\nWe’ll validate through biometric adoption rate, faster login times, and improved security metrics (e.g. reduced lockouts).\"}": {
+   "status": "needs_input",
+   "system": {
+    "role": null,
+    "annex_iii_points": [
+     {
+      "point_code": "1(a)"
+     }
+    ],
+    "understood": [
+     {
+      "fact": "Annex III 1(a)",
+      "phrase": "facial recognition"
+     },
+     {
+      "fact": "Face recognition",
+      "phrase": "facial recognition"
+     }
+    ]
+   },
+   "question": {
+    "id": "role",
+    "question": "Did you build or provide the AI, or do you use an AI built by someone else?",
+    "options": [
+     {
+      "value": "provider",
+      "label": "We build it, or have it built, under our name",
+      "facts": {
+       "role": "provider"
+      }
+     },
+     {
+      "value": "deployer",
+      "label": "We use an AI built by someone else",
+      "facts": {
+       "role": "deployer"
+      }
+     },
+     {
+      "value": "gpai_provider",
+      "label": "We provide the general-purpose AI model itself",
+      "facts": {
+       "role": "provider",
+       "provides_gpai_model": true
+      }
+     }
+    ]
+   },
+   "verdict": null,
+   "duty_count": 0
+  },
+  "{\"description\":\"Implement Biometric Authentication for Enhanced Security\\n\\nHypothesis\\nWe believe requiring passwords for every login reduces usability and creates friction, especially for users managing sensitive data.Biometric login will improve convenience while boosting security.\\nSolution Definition\\nEnable fingerprint and facial recognition authentication where supported.\\nIntegrate with OS-native biometric APIs\\nMaintain fallback to password or passcode\\nValidation\\nWe’ll validate through biometric adoption rate, faster login times, and improved security metrics (e.g. reduced lockouts).\",\"role\":\"deployer\"}": {
+   "status": "classified",
+   "system": {
+    "role": "deployer",
+    "annex_iii_points": [
+     {
+      "point_code": "1(a)"
+     }
+    ],
+    "understood": [
+     {
+      "fact": "Annex III 1(a)",
+      "phrase": "facial recognition"
+     },
+     {
+      "fact": "Face recognition",
+      "phrase": "facial recognition"
+     }
+    ]
+   },
+   "question": null,
+   "verdict": {
+    "label": "HIGH-RISK",
+    "plain_label": "Potential high-risk AI system — Article 6(2) and Annex III",
+    "triggers": [
+     {
+      "quote": "fingerprint and facial recognition authentication where",
+      "phrase": "facial recognition",
+      "provision": "Annex III point 1(a)"
+     }
+    ]
+   },
+   "duty_count": 8
+  },
+  "{\"description\":\"Implement Biometric Authentication for Enhanced Security\\n\\nHypothesis\\nWe believe requiring passwords for every login reduces usability and creates friction, especially for users managing sensitive data.Biometric login will improve convenience while boosting security.\\nSolution Definition\\nEnable fingerprint and facial recognition authentication where supported.\\nIntegrate with OS-native biometric APIs\\nMaintain fallback to password or passcode\\nValidation\\nWe’ll validate through biometric adoption rate, faster login times, and improved security metrics (e.g. reduced lockouts).\",\"role\":\"provider\"}": {
+   "status": "classified",
+   "system": {
+    "role": "provider",
+    "annex_iii_points": [
+     {
+      "point_code": "1(a)"
+     }
+    ],
+    "understood": [
+     {
+      "fact": "Annex III 1(a)",
+      "phrase": "facial recognition"
+     },
+     {
+      "fact": "Face recognition",
+      "phrase": "facial recognition"
+     }
+    ]
+   },
+   "question": null,
+   "verdict": {
+    "label": "HIGH-RISK",
+    "plain_label": "Potential high-risk AI system — Article 6(2) and Annex III",
+    "triggers": [
+     {
+      "quote": "fingerprint and facial recognition authentication where",
+      "phrase": "facial recognition",
+      "provision": "Annex III point 1(a)"
+     }
+    ]
+   },
+   "duty_count": 20
+  },
+  "{\"description\":\"Sentiment analysis dashboard\"}": {
+   "status": "needs_input",
+   "system": {
+    "role": null,
+    "annex_iii_points": [],
+    "understood": [
+     {
+      "fact": "Sentiment analysis of text",
+      "phrase": "sentiment"
+     },
+     {
+      "fact": "Analytics and dashboards",
+      "phrase": "dashboard"
+     }
+    ]
+   },
+   "question": {
+    "id": "role",
+    "question": "Did you build or provide the AI, or do you use an AI built by someone else?",
+    "options": [
+     {
+      "value": "provider",
+      "label": "We build it, or have it built, under our name",
+      "facts": {
+       "role": "provider"
+      }
+     },
+     {
+      "value": "deployer",
+      "label": "We use an AI built by someone else",
+      "facts": {
+       "role": "deployer"
+      }
+     },
+     {
+      "value": "gpai_provider",
+      "label": "We provide the general-purpose AI model itself",
+      "facts": {
+       "role": "provider",
+       "provides_gpai_model": true
+      }
+     }
+    ]
+   },
+   "verdict": null,
+   "duty_count": 0
+  },
+  "{\"description\":\"AI Data Privacy and Security Project\\n\\nImplement measures to protect data privacy and security in AI model training and deployment.\"}": {
+   "status": "needs_input",
+   "system": {
+    "role": null,
+    "annex_iii_points": [],
+    "understood": []
+   },
+   "question": {
+    "id": "role",
+    "question": "Did you build or provide the AI, or do you use an AI built by someone else?",
+    "options": [
+     {
+      "value": "provider",
+      "label": "We build it, or have it built, under our name",
+      "facts": {
+       "role": "provider"
+      }
+     },
+     {
+      "value": "deployer",
+      "label": "We use an AI built by someone else",
+      "facts": {
+       "role": "deployer"
+      }
+     },
+     {
+      "value": "gpai_provider",
+      "label": "We provide the general-purpose AI model itself",
+      "facts": {
+       "role": "provider",
+       "provides_gpai_model": true
+      }
+     }
+    ]
+   },
+   "verdict": null,
+   "duty_count": 0
+  },
+  "{\"description\":\"Implement Biometric Authentication for Enhanced Security\\n\\nHypothesis\\nWe believe requiring passwords for every login reduces usability and creates friction, especially for users managing sensitive data.Biometric login will improve convenience while boosting security.\\nSolution Definition\\nEnable fingerprint and facial recognition authentication where supported.\\nIntegrate with OS-native biometric APIs\\nMaintain fallback to password or passcode\\nValidation\\nWe’ll validate through biometric adoption rate, faster login times, and improved security metrics (e.g. reduced lockouts).\",\"annex_iii_points\":[]}": {
+   "status": "needs_input",
+   "system": {
+    "role": null,
+    "annex_iii_points": [],
+    "understood": [
+     {
+      "fact": "Annex III 1(a)",
+      "phrase": "facial recognition"
+     },
+     {
+      "fact": "Face recognition",
+      "phrase": "facial recognition"
+     }
+    ]
+   },
+   "question": {
+    "id": "role",
+    "question": "Did you build or provide the AI, or do you use an AI built by someone else?",
+    "options": [
+     {
+      "value": "provider",
+      "label": "We build it, or have it built, under our name",
+      "facts": {
+       "role": "provider"
+      }
+     },
+     {
+      "value": "deployer",
+      "label": "We use an AI built by someone else",
+      "facts": {
+       "role": "deployer"
+      }
+     },
+     {
+      "value": "gpai_provider",
+      "label": "We provide the general-purpose AI model itself",
+      "facts": {
+       "role": "provider",
+       "provides_gpai_model": true
+      }
+     }
+    ]
+   },
+   "verdict": null,
+   "duty_count": 0
+  },
+  "{\"description\":\"Implement Biometric Authentication for Enhanced Security\\n\\nHypothesis\\nWe believe requiring passwords for every login reduces usability and creates friction, especially for users managing sensitive data.Biometric login will improve convenience while boosting security.\\nSolution Definition\\nEnable fingerprint and facial recognition authentication where supported.\\nIntegrate with OS-native biometric APIs\\nMaintain fallback to password or passcode\\nValidation\\nWe’ll validate through biometric adoption rate, faster login times, and improved security metrics (e.g. reduced lockouts).\",\"annex_iii_points\":[],\"role\":\"provider\"}": {
+   "status": "classified",
+   "system": {
+    "role": "provider",
+    "annex_iii_points": [],
+    "understood": [
+     {
+      "fact": "Annex III 1(a)",
+      "phrase": "facial recognition"
+     },
+     {
+      "fact": "Face recognition",
+      "phrase": "facial recognition"
+     }
+    ]
+   },
+   "question": null,
+   "verdict": {
+    "label": "MINIMAL",
+    "plain_label": "Minimum-risk screening baseline — no higher-risk trigger selected",
+    "triggers": []
+   },
+   "duty_count": 1
+  },
+  "{\"description\":\"Implement Biometric Authentication for Enhanced Security\\n\\nHypothesis\\nWe believe requiring passwords for every login reduces usability and creates friction, especially for users managing sensitive data.Biometric login will improve convenience while boosting security.\\nSolution Definition\\nEnable fingerprint and facial recognition authentication where supported.\\nIntegrate with OS-native biometric APIs\\nMaintain fallback to password or passcode\\nValidation\\nWe’ll validate through biometric adoption rate, faster login times, and improved security metrics (e.g. reduced lockouts).\",\"annex_iii_points\":[],\"role\":\"deployer\"}": {
+   "status": "classified",
+   "system": {
+    "role": "deployer",
+    "annex_iii_points": [],
+    "understood": [
+     {
+      "fact": "Annex III 1(a)",
+      "phrase": "facial recognition"
+     },
+     {
+      "fact": "Face recognition",
+      "phrase": "facial recognition"
+     }
+    ]
+   },
+   "question": null,
+   "verdict": {
+    "label": "MINIMAL",
+    "plain_label": "Minimum-risk screening baseline — no higher-risk trigger selected",
+    "triggers": []
+   },
+   "duty_count": 1
+  },
+  "{\"description\":\"Implement Biometric Authentication for Enhanced Security\\n\\nHypothesis\\nWe believe requiring passwords for every login reduces usability and creates friction, especially for users managing sensitive data.Biometric login will improve convenience while boosting security.\\nSolution Definition\\nEnable fingerprint and facial recognition authentication where supported.\\nIntegrate with OS-native biometric APIs\\nMaintain fallback to password or passcode\\nValidation\\nWe’ll validate through biometric adoption rate, faster login times, and improved security metrics (e.g. reduced lockouts).\",\"annex_iii_points\":[\"1(a)\"]}": {
+   "status": "needs_input",
+   "system": {
+    "role": null,
+    "annex_iii_points": [
+     {
+      "point_code": "1(a)"
+     }
+    ],
+    "understood": [
+     {
+      "fact": "Annex III 1(a)",
+      "phrase": "facial recognition"
+     },
+     {
+      "fact": "Face recognition",
+      "phrase": "facial recognition"
+     }
+    ]
+   },
+   "question": {
+    "id": "role",
+    "question": "Did you build or provide the AI, or do you use an AI built by someone else?",
+    "options": [
+     {
+      "value": "provider",
+      "label": "We build it, or have it built, under our name",
+      "facts": {
+       "role": "provider"
+      }
+     },
+     {
+      "value": "deployer",
+      "label": "We use an AI built by someone else",
+      "facts": {
+       "role": "deployer"
+      }
+     },
+     {
+      "value": "gpai_provider",
+      "label": "We provide the general-purpose AI model itself",
+      "facts": {
+       "role": "provider",
+       "provides_gpai_model": true
+      }
+     }
+    ]
+   },
+   "verdict": null,
+   "duty_count": 0
+  },
+  "{\"description\":\"Implement Biometric Authentication for Enhanced Security\\n\\nHypothesis\\nWe believe requiring passwords for every login reduces usability and creates friction, especially for users managing sensitive data.Biometric login will improve convenience while boosting security.\\nSolution Definition\\nEnable fingerprint and facial recognition authentication where supported.\\nIntegrate with OS-native biometric APIs\\nMaintain fallback to password or passcode\\nValidation\\nWe’ll validate through biometric adoption rate, faster login times, and improved security metrics (e.g. reduced lockouts).\",\"annex_iii_points\":[\"1(a)\"],\"role\":\"deployer\"}": {
+   "status": "classified",
+   "system": {
+    "role": "deployer",
+    "annex_iii_points": [
+     {
+      "point_code": "1(a)"
+     }
+    ],
+    "understood": [
+     {
+      "fact": "Annex III 1(a)",
+      "phrase": "facial recognition"
+     },
+     {
+      "fact": "Face recognition",
+      "phrase": "facial recognition"
+     }
+    ]
+   },
+   "question": null,
+   "verdict": {
+    "label": "HIGH-RISK",
+    "plain_label": "Potential high-risk AI system — Article 6(2) and Annex III",
+    "triggers": [
+     {
+      "quote": "fingerprint and facial recognition authentication where",
+      "phrase": "facial recognition",
+      "provision": "Annex III point 1(a)"
+     }
+    ]
+   },
+   "duty_count": 8
+  },
+  "{\"description\":\"Implement Biometric Authentication for Enhanced Security\\n\\nHypothesis\\nWe believe requiring passwords for every login reduces usability and creates friction, especially for users managing sensitive data.Biometric login will improve convenience while boosting security.\\nSolution Definition\\nEnable fingerprint and facial recognition authentication where supported.\\nIntegrate with OS-native biometric APIs\\nMaintain fallback to password or passcode\\nValidation\\nWe’ll validate through biometric adoption rate, faster login times, and improved security metrics (e.g. reduced lockouts).\",\"annex_iii_points\":[\"1(a)\"],\"role\":\"provider\"}": {
+   "status": "classified",
+   "system": {
+    "role": "provider",
+    "annex_iii_points": [
+     {
+      "point_code": "1(a)"
+     }
+    ],
+    "understood": [
+     {
+      "fact": "Annex III 1(a)",
+      "phrase": "facial recognition"
+     },
+     {
+      "fact": "Face recognition",
+      "phrase": "facial recognition"
+     }
+    ]
+   },
+   "question": null,
+   "verdict": {
+    "label": "HIGH-RISK",
+    "plain_label": "Potential high-risk AI system — Article 6(2) and Annex III",
+    "triggers": [
+     {
+      "quote": "fingerprint and facial recognition authentication where",
+      "phrase": "facial recognition",
+      "provision": "Annex III point 1(a)"
+     }
+    ]
+   },
+   "duty_count": 20
+  }
+ }
+}

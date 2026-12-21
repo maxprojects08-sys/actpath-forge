@@ -1,7 +1,6 @@
 // Runs the law on one work item for the backlog X-ray and decides whether it is a finding: an AI system the AI Act says
 // something about, with the words in the text that show it. Every verdict comes from the ActPath engine; this file only
 // chooses what is worth a person's time. A wrong finding costs trust, so doubt never becomes a verdict: it is asked.
-import { ANNEX_III } from '../legal/annex-iii.js';
 import { saysNoAi } from '../screening.js';
 import { aiSignal } from './terms.js';
 
@@ -23,19 +22,25 @@ const MAX_QUOTE = 180;
 // in a text about logging in, so such a text gets the Act's own question instead of a high-risk verdict.
 const CONFIRMS_IDENTITY = /\b(?:authenticat\w*|log[- ]?ins?|logging in|sign[- ]?ins?|signing in|unlock\w*|verif(?:y|ies|ication)|passwords?|passcodes?|face id)\b/i;
 const FINDS_PEOPLE = /\b(?:identif(?:y|ies|ying|ication)|watch ?lists?|crowds?|cctv|passers?-?by|visitors?|shoplifters?|suspects?|surveillance|streets?|stadiums?)\b/i;
+const IDENTIFICATION = '1(a)';
 const VERIFICATION = {
-  id: 'biometric_verification', provision: 'Annex III point 1(a)', law: ANNEX_III['1(a)'],
+  questionId: 'biometric_verification',
   question: 'Does it only confirm that people are who they claim to be, for example when they log in?',
 };
 
 const holds = (text, phrase) => Boolean(phrase) && text.toLowerCase().includes(String(phrase).toLowerCase());
 const seriousness = (label) => { const at = SERIOUS.indexOf(label); return at < 0 ? SERIOUS.length : at; };
 
-/** Where the sentence around text[at..end] starts and stops. A line break ends a sentence too. */
+// A sentence ends at a line break or a full stop, also when the space after it is missing ("help flows.This leads").
+const SENTENCE_END = /(?:[.!?]+(?=\s|$)|(?<=\p{Ll})[.!?](?=\p{Lu}))|\n+/gu;
+
+/** Where the sentence around text[at..end] starts and stops, with its closing mark. */
 function sentenceBounds(text, at, end) {
-  const starts = [...text.slice(0, at).matchAll(/[.!?]\s+|\n+/g)].map((edge) => edge.index + edge[0].length);
-  const stop = /[.!?](?=\s|$)|\n/.exec(text.slice(end));
-  return { from: starts.at(-1) ?? 0, to: stop ? end + stop.index : text.length };
+  const ends = [...text.matchAll(SENTENCE_END)].map((edge) => ({ mark: edge.index, next: edge.index + edge[0].length, line: edge[0].startsWith('\n') }));
+  const before = ends.filter(({ next }) => next <= at).at(-1);
+  const after = ends.find(({ mark }) => mark >= end);
+  const from = before?.next ?? 0;
+  return { from: from + text.slice(from, at).search(/\S|$/), to: after ? (after.line ? after.mark : after.next) : text.length };
 }
 
 /**
@@ -56,9 +61,16 @@ export function quoteAround(text, phrase, max = MAX_QUOTE) {
   return { before: `${cut.left ? '… ' : ''}${text.slice(from, at)}`, phrase: text.slice(at, end), after: `${text.slice(end, to)}${cut.right ? ' …' : ''}` };
 }
 
-/** The trigger that decided a verdict, or null when the engine has no words from the text to show for it. */
-const decisive = (result, text) => (result?.verdict?.triggers ?? []).find(({ phrase, provision }) => (
-  holds(text, phrase) && DECIDED_BY[result.verdict.label]?.test(provision ?? ''))) ?? null;
+/**
+ * The trigger that decided a verdict, or null when the engine has no words from the text to show for it. The engine does
+ * not name the words for every practice of Article 5 (untargeted scraping of faces, for one); then its other words stand.
+ */
+function decisive(result, text) {
+  const { label, triggers = [] } = result?.verdict ?? {};
+  const literal = triggers.filter(({ phrase }) => holds(text, phrase));
+  return literal.find(({ provision }) => DECIDED_BY[label]?.test(provision ?? ''))
+    ?? (label === 'PROHIBITED' && literal.length ? { phrase: literal[0].phrase, provision: 'Article 5' } : null);
+}
 
 /** Making posts and videos about AI is a person's work, not a system that generates content (Article 50(2)). */
 function isPeopleWork({ provision, phrase }, text) {
@@ -70,6 +82,15 @@ function isPeopleWork({ provision, phrase }, text) {
 
 /** The part of a result the list needs. The full result stays here and is made again before anything is saved. */
 const brief = (result) => ({ label: result.verdict.label, plainLabel: result.verdict.plain_label ?? null, dutyCount: result.duty_count ?? 0 });
+
+/** Annex III points as the two answers to the verification question: without point 1(a), or confirmed with it. */
+function verificationAnswers(result) {
+  const others = (result.system?.annex_iii_points ?? []).map(({ point_code: code }) => code).filter((code) => code !== IDENTIFICATION);
+  return [
+    { answer: 'Yes, only that', facts: { annex_iii_points: others } },
+    { answer: 'No, it also finds out who someone is', facts: { annex_iii_points: [IDENTIFICATION, ...others] } },
+  ];
+}
 
 /** Answer an open question every way it offers, so the X-ray knows whether any of the answers matters. */
 async function tryAnswers(question, request, classify) {
@@ -114,13 +135,14 @@ async function wordsFor(trigger, item, { request, label }, classify) {
  * - unrelated: nothing in the text points to an AI system.
  * @param {{ summary: string, body: string, text: string }} item `text` is what the panel classifies
  * @param {{ classify: Function, buildRequest: Function }} helpers
+ * @param {Record<string, any>} [facts] what the person answered already, as in the panel (role, annex_iii_points, ...)
  */
-export async function checkWorkItem(item, { classify, buildRequest }) {
+export async function checkWorkItem(item, { classify, buildRequest }, facts = {}) {
   const signal = aiSignal(item.text);
   if (!signal) return { outcome: 'unrelated' };
   const { saysAi } = signal;
   if (saysNoAi(item.text)) return { outcome: 'no-ai' };
-  const request = buildRequest({ description: item.text });
+  const request = buildRequest({ description: item.text, answers: facts });
   const first = await classify(request);
   const question = first.question ?? null;
   if (first.status !== 'classified' && NO_SYSTEM_QUESTIONS.has(question?.id)) return { outcome: 'no-ai' };
@@ -136,13 +158,14 @@ export async function checkWorkItem(item, { classify, buildRequest }) {
   const top = cases.map((option) => ({ ...option, trigger: decisive(option.result, item.text) }))
     .filter(({ trigger }) => trigger && (roleKnown || !isPeopleWork(trigger, item.text)))
     .sort((a, b) => seriousness(a.result.verdict.label) - seriousness(b.result.verdict.label))[0];
-  if (!top) return { outcome: 'general' };
+  if (!top) return { outcome: 'general', ...(first.verdict ? { ...brief(first), role: first.system?.role ?? null } : {}) };
 
   const { label } = top.result.verdict;
   const quote = await wordsFor(top.trigger, item, { request: top.request, label }, classify);
   const found = { ...brief(top.result), role: first.system?.role ?? null, saysAi, quote };
-  if (quote.provision === VERIFICATION.provision && CONFIRMS_IDENTITY.test(item.text) && !FINDS_PEOPLE.test(item.text)) {
-    return { outcome: 'question', ...found, questionId: VERIFICATION.id, question: VERIFICATION.question, law: VERIFICATION.law };
+  if (quote.provision === `Annex III point ${IDENTIFICATION}` && !facts.annex_iii_points
+    && CONFIRMS_IDENTITY.test(item.text) && !FINDS_PEOPLE.test(item.text)) {
+    return { outcome: 'question', ...found, ...VERIFICATION, answers: verificationAnswers(top.result) };
   }
   if (first.status === 'classified') return { outcome: 'finding', ...found };
   const answers = cases.map(({ answer, facts, result }) => ({ answer, facts, ...brief(result) }));

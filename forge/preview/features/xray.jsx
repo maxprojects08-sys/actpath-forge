@@ -1,2 +1,44 @@
-// Preview screens of this feature, by the names in the .states.js file next to it.
-export const screens = {};
+// Preview screens of "X-ray my backlog", by the names in xray.states.js. The data are Atlassian's sample work items and
+// the demo texts, checked by the real code of src/xray against the real engine (test/fixtures/xray-run.json).
+import React from 'react';
+import { Xray } from '../../src/frontend/features/Xray.jsx';
+import { worstFirst } from '../../src/frontend/features/xrayModel.js';
+import fixture from '../../test/fixtures/xray-run.json';
+
+const { start, results, followUps } = fixture;
+const byKey = Object.fromEntries(results.map((item) => [item.key, item]));
+const isFinding = ({ outcome }) => outcome === 'finding' || outcome === 'question';
+const pick = (keys) => Object.fromEntries(keys.map((key) => [key, byKey[key]]));
+const all = start.candidates.map(({ key }) => key);
+const info = Object.fromEntries(start.candidates.map((candidate) => [candidate.key, candidate]));
+const ordered = (list) => worstFirst(list.map((item) => ({ ...info[item.key], ...item }))).map(({ key }) => key);
+const base = { total: start.total, candidates: start.candidates, nextPageToken: null };
+
+/** Answers like the app does, at the speed of the live site, so the run can be watched and filmed. */
+const live = async (key, payload) => {
+  await new Promise((resolve) => { setTimeout(resolve, key === 'xrayStart' ? 700 : 260 + Math.random() * 320); });
+  if (key === 'xrayStart') return start;
+  if (key === 'xraySave') return { ok: true, results: payload.items.map((item) => ({ key: item.key, outcome: 'saved' })) };
+  if (payload.facts) return { ok: true, results: [followUps[`${payload.keys[0]} ${JSON.stringify(payload.facts)}`]] };
+  return { ok: true, results: payload.keys.map((item) => byKey[item]) };
+};
+
+const firstFindings = ['HR-214', 'HR-209', 'SHOP-431'];
+const running = pick([...firstFindings, ...all.filter((key) => !isFinding(byKey[key])).slice(0, 21)]);
+const screen = (initial, invoke = live) => <Xray onReload={() => {}} invoke={invoke} initial={initial} />;
+const done = { ...base, phase: 'done', results: pick(all), order: ordered(results.filter(isFinding)), target: all.length, seconds: 9 };
+
+export const screens = {
+  'xray-closed': screen(),
+  'xray-running': screen({ ...base, phase: 'checking', results: running, target: all.length, active: all.filter((key) => !running[key]).slice(0, 8) }),
+  'xray-done': screen(done),
+  'xray-nothing': screen({ ...base, phase: 'done', candidates: start.candidates.filter(({ key }) => !isFinding(byKey[key])),
+    results: pick(all.filter((key) => !isFinding(byKey[key]))), target: 50, seconds: 8 }),
+  'xray-added': screen(done, async (key, payload) => (key !== 'xraySave' ? live(key, payload) : {
+    ok: true,
+    results: payload.items.map(({ key: item }) => (item === 'HR-187'
+      ? { key: item, outcome: 'failed', reason: 'You do not have permission to save the result on HR-187.' } : { key: item, outcome: 'saved' })),
+  })),
+  'xray-error': screen(undefined, async () => ({ ok: false, code: 'site_error', retryable: true, error: 'Jira could not search the work items (HTTP 503).' })),
+  'xray-live': screen(),
+};
