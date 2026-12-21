@@ -15,6 +15,10 @@ const REGULATED_FACT = /^(?:Annex III \d|Article 5: |direct human interaction|ge
 // Questions that say no AI system may be in use at all (api/forge.py: NO_AI_QUESTION, NOT_REAL_QUESTION).
 const NO_SYSTEM_QUESTIONS = new Set(['ai_system', 'real_system']);
 const MAX_ANSWERS = 3;
+// The engine can recognise a listed use by its meaning, without a word it could quote, and then asks which one it is
+// (api/forge.py, annex_iii_area). Only the uses it finds more likely than not are offered.
+const AREA_QUESTION = 'annex_iii_area';
+const LIKELY = 0.5;
 const MAX_QUOTE = 180;
 
 // Annex III point 1(a) leaves out biometric verification "the sole purpose of which is to confirm that a specific natural
@@ -80,6 +84,25 @@ function isPeopleWork({ provision, phrase }, text) {
   return !aiSignal(text.slice(from, to));
 }
 
+/** The sentence that made the text worth checking, for a finding without a phrase to point at. */
+function tellingSentence(item) {
+  const sentences = `${item.body ?? ''}\n${item.summary}`.split(/(?<=[.!?])\s+|\n+/).filter((sentence) => sentence.trim());
+  const sentence = sentences.find((part) => aiSignal(part)) ?? sentences[0] ?? '';
+  return sentence.length <= MAX_QUOTE ? sentence : `${sentence.slice(0, MAX_QUOTE).replace(/\S*$/, '').trimEnd()} …`;
+}
+
+/** The engine's own question about the listed use, with the likely answers. Null when none is likely. */
+function askArea(item, { question, candidate_uses: uses = [] }) {
+  const likely = uses.filter(({ confidence }) => confidence >= LIKELY).map(({ point_code: code }) => code);
+  if (!likely.length) return null;
+  return {
+    // Every use listed in Annex III is high-risk under Article 6(2), unless the exception of Article 6(3) applies.
+    outcome: 'question', label: 'HIGH-RISK', questionId: question.id, question: question.question,
+    quote: { before: tellingSentence(item), phrase: '', after: '', provision: `Annex III point ${likely[0]}` },
+    answers: question.options.filter(({ value }) => value === 'none' || likely.includes(value)).map(({ label, facts }) => ({ answer: label, facts })),
+  };
+}
+
 /** The part of a result the list needs. The full result stays here and is made again before anything is saved. */
 const brief = (result) => ({ label: result.verdict.label, plainLabel: result.verdict.plain_label ?? null, dutyCount: result.duty_count ?? 0 });
 
@@ -112,6 +135,7 @@ async function tryAnswers(question, request, classify) {
  * there, the engine reads the description by itself; its words are used if they lead to the same verdict and provision.
  */
 async function wordsFor(trigger, item, { request, label }, classify) {
+  if (!trigger.phrase) return { before: tellingSentence(item), phrase: '', after: '', provision: trigger.provision };
   const body = item.body ?? '';
   const inBody = quoteAround(body, trigger.phrase);
   if (inBody) return { ...inBody, provision: trigger.provision };
@@ -147,15 +171,20 @@ export async function checkWorkItem(item, { classify, buildRequest }, facts = {}
   const question = first.question ?? null;
   if (first.status !== 'classified' && NO_SYSTEM_QUESTIONS.has(question?.id)) return { outcome: 'no-ai' };
 
+  if (question?.id === AREA_QUESTION) return { saysAi, ...(askArea(item, first) ?? { outcome: 'general' }) };
+
   let cases = [{ request, result: first }];
+  // A use the person confirmed needs no words in the text to stand on.
+  const confirmed = facts.annex_iii_points?.length ? { phrase: '', provision: `Annex III point ${facts.annex_iii_points[0]}` } : null;
   if (first.status !== 'classified') {
     // Without a regulated fact in the text no answer can change the outcome, so asking every way would only cost time.
     const regulated = (first.system?.understood ?? []).some(({ fact, phrase }) => REGULATED_FACT.test(fact) && holds(item.text, phrase));
-    if (!regulated) return { outcome: 'general' };
+    if (!regulated && !confirmed) return { outcome: 'general' };
     cases = await tryAnswers(question, request, classify);
   }
   const roleKnown = Boolean(first.system?.role);
-  const top = cases.map((option) => ({ ...option, trigger: decisive(option.result, item.text) }))
+  const top = cases
+    .map((option) => ({ ...option, trigger: decisive(option.result, item.text) ?? (option.result.verdict.label === 'HIGH-RISK' ? confirmed : null) }))
     .filter(({ trigger }) => trigger && (roleKnown || !isPeopleWork(trigger, item.text)))
     .sort((a, b) => seriousness(a.result.verdict.label) - seriousness(b.result.verdict.label))[0];
   if (!top) return { outcome: 'general', ...(first.verdict ? { ...brief(first), role: first.system?.role ?? null } : {}) };
