@@ -12,6 +12,7 @@ import { SetupCheckLink } from './components/SetupCheck.jsx';
 import { JiraCoverage } from './components/JiraCoverage.jsx';
 import { AuditBinder } from './components/AuditBinder.jsx';
 import { GatePolicySummary } from './components/GatePolicy.jsx';
+import { RegisterFeatures } from './features/RegisterFeatures.jsx';
 import { gatePolicyFor } from '../gatePolicy.js';
 import { bridgeErrorResponse, surfaceError } from './components/model.js';
 import {
@@ -240,6 +241,8 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
 
       {data?.ok && data.home !== 'confluence' && !loading && !risk ? <RegisterRiskChart rows={data.jira?.issues ?? []} /> : null}
       {data?.ok && !loading && !risk ? <GatePolicySummary settings={data.gateSettings} /> : null}
+
+      {data?.ok && !loading ? <RegisterFeatures data={data} risk={risk} onReload={onRetry} /> : null}
 
       {data?.ok && !risk && !loading ? <LawTimeline jira={data.jira} confluence={data.confluence} today={TODAY} /> : null}
 

@@ -13,6 +13,7 @@ import { GraphContext } from '../src/frontend/components/GraphContext.jsx';
 import { JiraCoverage } from '../src/frontend/components/JiraCoverage.jsx';
 import { VerdictTrace } from '../src/frontend/components/VerdictTrace.jsx';
 import { GRAPH_CONTEXT_HEADING } from '../src/frontend/components/model.js';
+import { featureScreens } from './features.jsx';
 import highRisk from '../test/fixtures/classified-high-risk.json';
 import roleCheck from '../test/fixtures/needs-input-role.json';
 
@@ -43,6 +44,7 @@ function GraphPartialPreview() {
   }} onRecheck={() => setComplete(true)} />;
 }
 const screens = {
+  ...featureScreens,
   'verdict-trace': (
     <Stack space="space.150">
       <Text weight="medium">{highRisk.system.title}</Text>
