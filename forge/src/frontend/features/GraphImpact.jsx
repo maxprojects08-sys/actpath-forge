@@ -4,7 +4,7 @@ import { invoke as bridgeInvoke } from '@forge/bridge';
 import { Box, Button, Heading, Inline, Spinner, Stack, Text, xcss } from '@forge/react';
 import { bridgeErrorResponse, requestPayload } from '../components/model.js';
 import { GraphPicture, Marked } from './GraphPicture.jsx';
-import { consequence, headline, reasonOf, shortName } from './graphStory.js';
+import { consequence, headline, reasonOf, shortName, together } from './graphStory.js';
 import { verdictLine } from './lines.js';
 
 /** The panel's own first calls go first: the comparison starts this long after the verdict is on screen. */
@@ -78,12 +78,13 @@ function Impact({ impact }) {
   const more = consequence(impact);
   return (
     <Stack space="space.200">
-      {/* The last two words stay together, so no line holds a single word. */}
-      <Heading as="h4" size="medium">{headline(impact).replace(/ (\S+)$/, '\u00a0$1')}</Heading>
+      <Heading as="h4" size="medium">{together(headline(impact))}</Heading>
       <Sides alone={impact.alone} all={out ? out.without : impact.all} title={out ? `Without ${shortName(out)}` : undefined} />
       {more ? <Text><Marked parts={more} /></Text> : null}
       <GraphPicture impact={impact} colors={verdictLine(impact.all).colors} leftOut={leftOut} onLeaveOut={setLeftOut} />
-      <Text size="small" color="color.text.subtle">{`How we know: the same rules ran ${impact.checks} times, with and without these linked items.`}</Text>
+      <Text size="small" color="color.text.subtle">
+        {together(`How we know: the same rules ran ${impact.checks} times, with and without ${impact.linked === 1 ? 'this linked item' : 'these linked items'}.`)}
+      </Text>
     </Stack>
   );
 }
@@ -112,7 +113,7 @@ function Side({ title, result }) {
       <Stack space="space.075">
         <Text size="small" weight="medium">{title}</Text>
         <Text size="large" weight="bold" color={line ? text : undefined}>{line ? line.short : 'Not enough to decide'}</Text>
-        {line ? <Text>{line.ship}</Text> : null}
+        {line ? <Text>{together(line.ship)}</Text> : null}
         {line && reasonOf(result) ? <Text>{reasonOf(result)}</Text> : null}
         {result.question ? <Text>{`It has to ask: ${result.question.question}`}</Text> : null}
       </Stack>

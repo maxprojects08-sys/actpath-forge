@@ -6,7 +6,7 @@ import { annexPointOf, annexQuote, plural } from '../components/model.js';
 import { verdictLine } from './lines.js';
 
 const JIRA_TYPES = new Set(['epic', 'story', 'task', 'bug', 'initiative', 'feature', 'subtask', 'sub-task']);
-const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'];
+const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
 const cap = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 const joined = (parts) => (parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts.join(''));
 // A word joiner after the hyphen keeps a work item key on one line.
@@ -21,10 +21,13 @@ function short(text, max = 60) {
   return `${text.slice(0, space > max / 2 ? space : max)}…`;
 }
 
+/** The last two words stay together, so no line on screen holds a single word. */
+export const together = (text) => text.replace(/ (\S+)$/, '\u00a0$1');
+
 /** A linked item in the middle of a sentence: "its epic PLAT-7", "a comment on it", "the linked page “Model spec”". */
 export function nameOf(item) {
   const title = item.title ? ` “${short(item.title)}”` : '';
-  if (item.kind === 'rest') return `${item.count} other linked items`;
+  if (item.kind === 'rest') return `${item.items.length} other linked items`;
   if (item.kind === 'comment') return 'a comment on it';
   if (item.kind === 'goal') return `its goal${title}`;
   if (item.kind === 'page') return `the linked page${title}`;
@@ -53,42 +56,50 @@ function causesOf(impact) {
   return [...impact.items, ...rest].filter((item) => item.effect?.level === impact.change);
 }
 
+/** Several linked items as the subject of a sentence: two by name, more of them by number (a group counts as several). */
+function namesOf(causes) {
+  if (causes.length > 2) return `${causes.some(({ kind }) => kind === 'rest') ? 'several' : COUNT[causes.length]} linked items`;
+  return causes.every(({ kind }) => kind === 'comment') ? 'two comments on it' : joined(causes.map(nameOf));
+}
+
 /** The one sentence a product manager would repeat. */
 export function headline(impact) {
+  const { alone, all, change, story, linked, items, rest } = impact;
   const causes = causesOf(impact);
-  const many = COUNT[causes.length] ?? String(causes.length);
-  const words = (item) => useIn(item) ?? roleIn(item);
-  switch (impact.story) {
-    case 'same': {
-      const linked = impact.linked === 1 ? 'its linked item' : `its ${impact.linked} linked items`;
-      // Words in the work item led to a verdict with duties of its own; a verdict without them needs no such words.
-      const why = verdictLine(impact.alone)?.rank < 3 ? 'This work item says enough on its own.' : 'Nothing in its linked work changes it.';
-      return `The verdict is ${verdictName(impact.all)} with or without ${linked}. ${why}`;
-    }
-    case 'one':
-      return oneCause(impact, causes[0]);
-    case 'any':
-      return `${many} linked items lead to this verdict, each on its own: ${
-        joined(causes.map((item) => `${nameOf(item)}${words(item) ? ` (“${words(item)}”)` : ''}`))}.`;
-    case 'together':
-      return `It takes ${many.toLowerCase()} linked items together: ${
-        joined(causes.map((item) => (words(item) ? `${nameOf(item)} says “${words(item)}”` : nameOf(item))))}.`;
-    case 'several':
-      return `More than one linked item made the difference: ${joined(causes.map(nameOf))}.`;
-    default:
-      // No item is needed every time and none is enough. That can only be said when every item was tested.
-      return [...impact.items, ...(impact.rest ? [impact.rest] : [])].every(({ effect }) => effect !== undefined)
-        ? 'No single linked item explains the difference. It takes several of them together.'
-        : 'The linked work made the difference, but the check stopped before it could be traced to one item.';
+  if (story === 'same') {
+    // Words in the work item led to a verdict with duties of its own; a verdict without them needs no such words.
+    const why = verdictLine(alone)?.rank < 3 ? 'This work item says enough on its own.' : 'Nothing in its linked work changes it.';
+    return `The verdict is ${verdictName(all)} with or without ${linked === 1 ? 'its linked item' : `its ${linked} linked items`}. ${why}`;
   }
+  if (story === 'none') {
+    // No item is needed every time and none is enough. That can only be said when every item was tested.
+    return [...items, ...(rest ? [rest] : [])].every(({ effect }) => effect !== undefined)
+      ? 'No single linked item explains the difference. It takes several of them together.'
+      : 'The linked work made the difference, but the check stopped before it could be traced to one item.';
+  }
+  if (story === 'one') return oneCause(impact, causes[0]);
+  if (change !== 'verdict') {
+    const how = { any: 'each ', together: 'together ' }[story] ?? '';
+    return `The verdict is ${verdictName(all)} either way, but ${namesOf(causes)} ${how}change ${WHAT[change]}.`;
+  }
+  if (story === 'any') return `${cap(namesOf(causes))} each lead to this verdict on their own.`;
+  if (story === 'several') return `${cap(namesOf(causes))} made the difference.`;
+  const said = causes.map(sayingOf);
+  if (causes.length > 2 || said.includes(null)) return `It takes ${namesOf(causes)} together to reach this verdict.`;
+  const [one, other] = causes.every(({ kind }) => kind === 'comment') ? ['one comment on it', 'another'] : causes.map(nameOf);
+  return `It takes two linked items together: ${one} says “${said[0]}” and ${other} says “${said[1]}”.`;
 }
+
+/** The words of a linked item that the headline quotes: those behind the provision, or those on who builds the AI. */
+const sayingOf = (item) => useIn(item) ?? roleIn(item) ?? null;
+/** What changed when the verdict did not. */
+const WHAT = { uses: 'the use it rests on', duties: 'the duties' };
 
 function oneCause({ alone, all, change }, item) {
   const name = nameOf(item);
   if (useIn(item)) return `On its own, this work item never mentions “${useIn(item)}”. ${cap(name)} does.`;
   if (roleIn(item)) return `On its own, this work item does not say who builds the AI. ${cap(name)} does.`;
-  if (change === 'uses') return `The verdict is ${verdictName(all)} either way, but ${name} changes the use it rests on.`;
-  if (change === 'duties') return `The verdict is ${verdictName(all)} either way, but ${name} changes the duties.`;
+  if (change !== 'verdict') return `The verdict is ${verdictName(all)} either way, but ${name} changes ${WHAT[change]}.`;
   if (!item.effect.enough) return `Without ${name}, this check would not have said ${verdictName(all)}.`;
   if (alone.status === 'needs_input') return `On its own, this work item is not enough to decide. With ${name}, it is.`;
   return `On its own, this work item comes out as ${verdictName(alone)}. With ${name}, it comes out as ${verdictName(all)}.`;
@@ -106,7 +117,7 @@ export function consequence({ alone, all, answered, change }) {
     if (answered.same) return plain('The linked work answers that question, so nobody has to.');
     const instead = answered.duty_count === all.duty_count ? '' : ` instead of ${all.duty_count}`;
     return withBold(
-      `${answered.option ? `Answer “${answered.option}”, and` : 'With that question answered,'} this work item alone comes out as `,
+      `${answered.option ? `If you answer “${answered.option}”` : 'With that question answered'}, this work item alone comes out as `,
       `${verdictName(answered)}, with ${plural(answered.duty_count, 'duty', 'duties')}${instead}`,
     );
   }
@@ -131,10 +142,14 @@ function usesBetween(before, after) {
   return { added: minus(points(after), points(before)), removed: minus(points(before), points(after)) };
 }
 
-/** What a linked item did, in the words shown on it. @param {any} item @param {any} [all] the outcome with all linked work */
+/** The label over the linked items that are no cause. Only when the causes reach the verdict without them had they no part in it. */
+export function quietLabel(complete, count) {
+  if (complete) return 'No effect on the verdict';
+  return count === 1 ? 'Not decisive on its own' : 'Not decisive on their own';
+}
+
+/** What a linked item did, in the words shown on it. @param {any} item @param {any} all the outcome with all linked work */
 export function tagOf(item, all) {
-  if (item.effect === undefined) return 'Not checked';
-  if (item.effect === null) return 'No effect on the verdict';
   if (item.effect.level === 'verdict') return 'Changed the verdict';
   if (item.effect.level === 'duties') return 'Changed the duties';
   const added = item.without?.status === 'classified' ? usesBetween(item.without, all).added : [];

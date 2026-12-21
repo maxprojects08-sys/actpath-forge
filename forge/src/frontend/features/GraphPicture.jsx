@@ -2,20 +2,20 @@
 // items that changed the outcome takes the colour of the verdict; the words on each node say the same without colour.
 import React from 'react';
 import { Box, Button, Icon, Inline, Link, Stack, Strong, Text, xcss } from '@forge/react';
-import { lawOf, meaningOf, shortName, tagOf, typeOf } from './graphStory.js';
+import { lawOf, meaningOf, quietLabel, shortName, tagOf, together, typeOf } from './graphStory.js';
 
 const GREY = 'color.border';
-const GLYPHS = { workItem: 'issue', comment: 'comment', goal: 'flag-filled', page: 'page', pullRequest: 'bitbucket-pullrequests', rest: 'more' };
-/** Quiet nodes drawn one by one; with more of them, the others share one node. */
-const QUIET_NODES = 4;
+const GLYPHS = { workItem: 'issue', comment: 'comment', goal: 'flag-filled', page: 'page', pullRequest: 'bitbucket-pullrequests', rest: 'more', more: 'more' };
+/** Lines in one list of linked items. */
+const MAX_NODES = 4;
 
 const line = (side, color) => ({ [`border${side}Width`]: 'border.width.selected', [`border${side}Style`]: 'solid', [`border${side}Color`]: color });
 
-/** The line from the node above down to an arm at this node, and on to the next node when there is one. */
+/** The line from the row above down to an arm at this node (a label has none), and on to the next row when there is one. */
 function Rail({ height, trunk, arm, below }) {
   return (
     <Stack>
-      <Box xcss={xcss({ width: '20px', minWidth: '20px', height, ...line('Left', trunk), ...line('Bottom', arm) })} />
+      <Box xcss={xcss({ width: '20px', minWidth: '20px', height, ...line('Left', trunk), ...(arm ? line('Bottom', arm) : {}) })} />
       {below ? <Box xcss={xcss({ width: '20px', minWidth: '20px', flexGrow: 1, ...line('Left', below) })} /> : null}
     </Stack>
   );
@@ -28,14 +28,25 @@ const root = xcss({
 const tree = xcss({ paddingLeft: 'space.200' });
 const fill = xcss({ flexGrow: 1, width: '0px' });
 
-/** Items that changed the outcome first; quiet ones after them, the last ones folded into the group that was tested together. */
-function nodesOf(items, rest) {
-  const causes = items.filter((item) => item.effect);
-  const quiet = items.filter((item) => !item.effect);
-  const fold = quiet.length + (rest && !rest.effect ? 1 : 0) > QUIET_NODES ? quiet.splice(QUIET_NODES - 1) : [];
-  if (!rest && !fold.length) return [...causes, ...quiet];
-  const group = { id: 'rest', kind: 'rest', count: fold.length + (rest?.count ?? 0), effect: rest?.effect ?? fold.find(({ effect }) => effect === undefined)?.effect ?? null };
-  return group.effect ? [...causes, group, ...quiet] : [...causes, ...quiet, group];
+/**
+ * The rows under the work item: the linked items that changed the outcome, then the others under a label that says what
+ * was found about them. Items tested as one group (`rest`) take the group's effect.
+ */
+function rowsOf({ items, rest, complete }) {
+  const found = (effect) => [...items.filter((item) => item.effect === effect), ...(rest && rest.effect === effect ? rest.items : [])];
+  const under = (label, nodes) => (nodes.length ? [{ id: label, label }, ...listed(nodes)] : []);
+  const none = found(null);
+  return [
+    ...items.filter((item) => item.effect), ...(rest?.effect ? [{ id: 'rest', kind: 'rest', ...rest }] : []),
+    ...under(quietLabel(complete, none.length), none), ...under('Not checked', found(undefined)),
+  ];
+}
+
+/** A short list: the last nodes of a long one share one line. */
+function listed(nodes) {
+  if (nodes.length <= MAX_NODES) return nodes;
+  const shown = nodes.slice(0, MAX_NODES - 1);
+  return [...shown, { id: `${nodes[0].id} and more`, kind: 'more', title: `${nodes.length - shown.length} more linked items` }];
 }
 
 /**
@@ -43,21 +54,21 @@ function nodesOf(items, rest) {
  *   `leftOut` is the id of the item the reader took out to see the verdict without it.
  */
 export function GraphPicture({ impact, colors, leftOut, onLeaveOut }) {
-  const nodes = nodesOf(impact.items, impact.rest);
-  const lit = nodes.map((node) => Boolean(node.effect) && node.id !== leftOut);
+  const rows = rowsOf(impact);
+  const lit = rows.map((row) => Boolean(row.effect) && row.id !== leftOut);
   const last = lit.lastIndexOf(true);
   return (
     <Stack testId="actpath-graph-picture">
       <Box><Box xcss={root}><Text weight="medium">{`This work item, ${impact.issueKey}`}</Text></Box></Box>
       <Box xcss={tree}>
-        {nodes.map((node, index) => (
-          <Inline key={node.id} alignBlock="stretch">
-            <Rail height={node.effect ? '32px' : '19px'} trunk={index <= last ? colors.border : GREY} arm={lit[index] ? colors.border : GREY}
-              below={index === nodes.length - 1 ? null : index < last ? colors.border : GREY} />
+        {rows.map((row, index) => (
+          <Inline key={row.id} alignBlock="stretch">
+            <Rail height={row.effect ? '32px' : '19px'} trunk={index <= last ? colors.border : GREY} arm={row.label ? null : lit[index] ? colors.border : GREY}
+              below={index === rows.length - 1 ? null : index < last ? colors.border : GREY} />
             <Box xcss={fill}>
-              {node.effect
-                ? <Cause node={node} tag={tagOf(node, impact.all)} colors={colors} isOut={node.id === leftOut} onLeaveOut={onLeaveOut} />
-                : <Quiet node={node} />}
+              {row.effect ? <Cause node={row} tag={tagOf(row, impact.all)} colors={colors} isOut={row.id === leftOut} onLeaveOut={onLeaveOut} /> : null}
+              {row.label ? <Box xcss={note}><Text size="small" color="color.text.subtle">{row.label}</Text></Box> : null}
+              {row.kind && !row.effect ? <Box xcss={quiet}><Name node={row} />{row.words?.length ? <Box xcss={indent}><Words words={row.words} /></Box> : null}</Box> : null}
             </Box>
           </Inline>
         ))}
@@ -67,17 +78,10 @@ export function GraphPicture({ impact, colors, leftOut, onLeaveOut }) {
 }
 
 const quiet = xcss({ paddingLeft: 'space.100', paddingTop: 'space.100' });
+const note = xcss({ paddingLeft: 'space.100', paddingTop: 'space.150' });
+// As high as a line of text, so the icon sits in the middle of the first line, also when the name takes two.
+const firstLine = xcss({ height: '20px' });
 const indent = xcss({ paddingLeft: 'space.250' });
-
-/** A linked item that made no difference, on two quiet lines. */
-function Quiet({ node }) {
-  return (
-    <Box xcss={quiet}>
-      <Name node={node} />
-      <Box xcss={indent}><Text size="small" color="color.text.subtle">{tagOf(node, null)}</Text></Box>
-    </Box>
-  );
-}
 
 /** A linked item that changed the outcome: what it says, the words the rules matched, and the law they led to. */
 function Cause({ node, tag, colors, isOut, onLeaveOut }) {
@@ -95,7 +99,13 @@ function Cause({ node, tag, colors, isOut, onLeaveOut }) {
           <Box xcss={label}><Text size="small" weight="semibold" color={isOut ? 'color.text' : colors.onBold}>{isOut ? 'Left out' : tag}</Text></Box>
         </Inline>
         {node.quote ? <Text>{'“'}<Marked parts={node.quote} />{'”'}</Text> : null}
-        {node.words?.length ? <Stack space="space.050">{node.words.map((word) => <Word key={word.phrase} word={word} />)}</Stack> : null}
+        {node.words?.length ? <Words words={node.words} /> : null}
+        {node.kind === 'rest' ? (
+          <Stack space="space.050">
+            <Text size="small">Checked together, not one by one.</Text>
+            {listed(node.items).map((item) => <Name key={item.id} node={item} />)}
+          </Stack>
+        ) : null}
         {node.without ? (
           <Box>
             <Button spacing="compact" onClick={() => onLeaveOut(isOut ? null : node.id)}>{isOut ? `Put ${shortName(node)} back` : `Leave out ${shortName(node)}`}</Button>
@@ -106,14 +116,20 @@ function Cause({ node, tag, colors, isOut, onLeaveOut }) {
   );
 }
 
-/** A matched phrase and what it means: the provision, linked, with the first words of the official text. */
-function Word({ word }) {
-  const law = lawOf(word.provision);
+/** The matched phrases and what each one means: the provision, linked, with the first words of the official text. */
+function Words({ words }) {
   return (
-    <Text size="small">
-      {`“${word.phrase}” → `}
-      {law ? <><Link href={law.url} openNewTab>{meaningOf(word)}</Link>{`: “${law.text}”`}</> : meaningOf(word)}
-    </Text>
+    <Stack space="space.050">
+      {words.map((word) => {
+        const law = lawOf(word.provision);
+        return (
+          <Text key={`${word.phrase} ${meaningOf(word)}`} size="small">
+            {`“${word.phrase}” → `}
+            {law ? <><Link href={law.url} openNewTab>{meaningOf(word)}</Link>{`: “${together(law.text)}”`}</> : meaningOf(word)}
+          </Text>
+        );
+      })}
+    </Stack>
   );
 }
 
@@ -121,10 +137,11 @@ function Word({ word }) {
 function Name({ node, color = 'color.icon.subtle' }) {
   const title = node.marks ? <Marked parts={node.marks} /> : node.title;
   return (
-    <Inline space="space.075" alignBlock="center">
-      <Icon glyph={GLYPHS[node.kind]} label="" size="small" color={color} />
+    <Inline space="space.100">
+      <Inline alignBlock="center"><Box xcss={firstLine} /><Icon glyph={GLYPHS[node.kind]} label="" size="small" color={color} /></Inline>
       <Text>
-        {node.kind === 'rest' ? `${node.count} more linked items` : null}
+        {node.kind === 'rest' ? `${node.items.length} other linked items` : null}
+        {node.kind === 'more' ? node.title : null}
         {node.kind === 'workItem' ? <>{typeOf(node)} <Opens url={node.url}>{node.key}</Opens> {title}</> : null}
         {/* The words of a comment that changed the outcome are quoted right below, so its name is enough here. */}
         {node.kind === 'comment' ? node.effect ? <Opens url={node.url}>Comment</Opens> : <>Comment <Opens url={node.url}>{`“${node.title}”`}</Opens></> : null}
@@ -140,5 +157,13 @@ function Opens({ url, children }) {
 
 /** Text with some words in bold. @param {{ parts: { text: string, match: boolean }[] }} props */
 export function Marked({ parts }) {
-  return <>{parts.map(({ text, match }, index) => (match ? <Strong key={index}>{text}</Strong> : text))}</>;
+  const last = parts.map(({ text }) => text.includes(' ')).lastIndexOf(true);
+  return (
+    <>
+      {parts.map(({ text, match }, index) => {
+        const words = index === last ? together(text) : text;
+        return match ? <Strong key={index}>{words}</Strong> : words;
+      })}
+    </>
+  );
 }

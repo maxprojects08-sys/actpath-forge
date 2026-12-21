@@ -28,31 +28,32 @@ export function firstDifference(before, after) {
  * What one linked item (or one group of them) did, from four outcomes: the work item alone, with all its linked work,
  * with all of it but this item, and with only this item. The item is a cause when the answer falls back without it
  * (`needed`) or when it is enough to reach the answer by itself (`enough`). Null: no effect. Undefined: not checked.
+ * One of the last two outcomes can be missing. What the other one shows still counts, but "no effect" takes both.
  * @returns {{ level: string, needed: boolean, enough: boolean } | null | undefined}
  */
 export function effectOf({ alone, all, without, only }) {
-  if (!alone || !all || !without || !only) return undefined;
   for (const level of LEVELS) {
-    const needed = without[level] !== all[level];
-    const enough = alone[level] !== all[level] && only[level] === all[level];
+    if (alone[level] === all[level]) continue; // The linked work as a whole changed nothing here.
+    const needed = Boolean(without) && without[level] !== all[level];
+    const enough = Boolean(only) && only[level] === all[level];
     if (needed || enough) return { level, needed, enough };
+    if (!without || !only) return undefined;
   }
   return null;
 }
 
 /**
- * How the causes work together at the level where the outcome changed:
- * `one` item did it, `any` of several is enough, several only `together`, `several` in another way, or `none` of them
- * by itself (the change needs a combination that no single item is part of every time).
+ * How the causes work together at the level where the outcome changed: `one` item did it, `any` of several is enough,
+ * it takes several `together`, `several` in another way, or `none` of them by itself (as when any two of three will do).
  * @param {string | null} change from firstDifference(alone, all)
  * @param {({ level: string, needed: boolean, enough: boolean } | null | undefined)[]} effects
+ * @param {boolean} complete whether the causes reach the outcome without the other linked items
  */
-export function storyOf(change, effects) {
+export function storyOf(change, effects, complete) {
   if (!change) return 'same';
   const causes = effects.filter((effect) => effect?.level === change);
   if (!causes.length) return 'none';
   if (causes.length === 1) return 'one';
   if (causes.every((effect) => effect.enough)) return 'any';
-  if (causes.every((effect) => effect.needed)) return 'together';
-  return 'several';
+  return complete && causes.every((effect) => effect.needed) ? 'together' : 'several';
 }

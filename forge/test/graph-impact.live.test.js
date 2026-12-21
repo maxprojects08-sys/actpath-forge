@@ -86,6 +86,15 @@ const SCENARIOS = {
       comments: [comment(10231, 'The pilot starts in March.')],
     },
   },
+  // Who builds the AI is said twice, so neither of the two is needed and the epic is not enough alone.
+  shared: {
+    issue: story,
+    linked: {
+      workItems: [{ ...epic, description: 'An AI ranks job applicants so recruiters see the strongest CVs first.' }],
+      comments: [comment(10231, 'We build the model in our own team.'), comment(10232, 'Can we move the demo to Thursday?')],
+      goals: [{ name: 'Launch the ranking service', description: 'We build and run it ourselves.', url: 'https://home.atlassian.com/goal/PLAT-4' }],
+    },
+  },
   many: {
     issue: story,
     linked: {
@@ -150,7 +159,7 @@ async function runScenario(name, t) {
   t.diagnostic(`${name}: ${reply.checks} checks, ${seen.engine.length} engine calls, ${seen.peak} at once, ${Date.now() - started} ms`);
   assert.equal(reply.ok, true, JSON.stringify(reply).slice(0, 300));
   assert.equal(seen.graph, graphReads, 'the comparison reads no graph again');
-  assert.ok(seen.engine.length <= 14 && seen.peak <= 6, `${seen.engine.length} engine calls, ${seen.peak} at once`);
+  assert.ok(seen.engine.length <= 15 && seen.peak <= 6, `${seen.engine.length} engine calls, ${seen.peak} at once`);
   // The side "with its linked work" is the verdict that is on screen.
   assert.deepEqual([reply.all.verdict.label, reply.all.duty_count], [checked.result.verdict.label, checked.result.duty_count]);
   return reply;
@@ -158,7 +167,8 @@ async function runScenario(name, t) {
 
 const outcome = (side) => side && [side.status, side.verdict?.label ?? side.question?.id, side.system.annex_iii_points.map((point) => point.point_code).join(), side.system.role, side.duty_count];
 const essence = (reply) => ({
-  alone: outcome(reply.alone), all: outcome(reply.all), answered: outcome(reply.answered), change: reply.change, story: reply.story, checks: reply.checks, rest: reply.rest ?? null,
+  alone: outcome(reply.alone), all: outcome(reply.all), answered: outcome(reply.answered), change: reply.change, story: reply.story,
+  complete: reply.complete, checks: reply.checks, rest: reply.rest && { effect: reply.rest.effect, titles: reply.rest.items.map((item) => item.title) },
   items: reply.items.map((item) => ({ kind: item.kind, key: item.key, effect: item.effect, words: item.words })),
 });
 

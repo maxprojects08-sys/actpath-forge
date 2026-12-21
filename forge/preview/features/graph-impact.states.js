@@ -6,6 +6,7 @@ export const states = {
   'graph-impact-left-out': { action: 'Leave out this comment', ready: 'Without this comment' },
   'graph-impact-together': { ready: 'Leave out this comment' },
   'graph-impact-any': { ready: 'Leave out this goal' },
+  'graph-impact-shared': { ready: 'Not decisive on their own' },
   'graph-impact-same': { ready: 'The verdict is High-risk with or without its 2 linked items. This work item says enough on its own.' },
   'graph-impact-many': { ready: '5 more linked items' },
   'graph-impact-loading': { ready: 'Checking this work item without its linked work…' },

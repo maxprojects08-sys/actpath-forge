@@ -18,6 +18,7 @@ export const screens = {
   'graph-impact-left-out': screen(replies.comment),
   'graph-impact-together': screen(replies.together),
   'graph-impact-any': screen(replies.any),
+  'graph-impact-shared': screen(replies.shared),
   'graph-impact-same': screen(replies.same),
   'graph-impact-many': screen(replies.many),
   'graph-impact-loading': screen(replies.epic, () => new Promise(() => {})),

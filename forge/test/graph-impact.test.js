@@ -7,7 +7,7 @@ import { compareSides, findCauses, splitItems, AT_ONCE } from '../src/graphimpac
 import { effectOf, firstDifference, outcomeOf, storyOf } from '../src/graphimpact/compare.js';
 import { linkedItems, newWords, quoteOf, textWith } from '../src/graphimpact/items.js';
 import { describeWithContext } from '../src/twg/context.js';
-import { consequence, headline, lawOf, nameOf, tagOf } from '../src/frontend/features/graphStory.js';
+import { consequence, headline, lawOf, nameOf, quietLabel, tagOf } from '../src/frontend/features/graphStory.js';
 
 const replies = JSON.parse(readFileSync(new URL('./fixtures/graph-impact-replies.json', import.meta.url)));
 const result = (label, { points = [], role = 'provider', duties = ['a'], triggers = [], understood = [] } = {}) => ({
@@ -25,7 +25,7 @@ async function causes(decide, items) {
   const check = engine(decide);
   const sides = await compareSides({ base: 'Base text', items, check });
   const found = sides.change ? await findCauses({ base: 'Base text', items, ...sides, check }) : { story: 'same', items: [] };
-  return { change: sides.change, story: found.story, effects: found.items.map(({ ref, effect }) => [ref, effect && [effect.needed, effect.enough]]), found };
+  return { change: sides.change, story: found.story, complete: found.complete, effects: found.items.map(({ ref, effect }) => [ref, effect && [effect.needed, effect.enough]]), found };
 }
 
 // ---- Which item changed the outcome ---------------------------------------------------------------------------
@@ -50,15 +50,28 @@ test('two redundant causes: neither is needed, each is enough', async () => {
 });
 
 test('two causes that only work together: each is needed, neither is enough', async () => {
-  const seen = await causes((has) => (has('hiring') && has('we buy') ? high : question), [item('A-1', 'hiring'), item('A-2', 'we buy')]);
-  assert.equal(seen.story, 'together');
-  assert.deepEqual(seen.effects, [['A-1', [true, false]], ['A-2', [true, false]]]);
+  const seen = await causes((has) => (has('hiring') && has('we buy') ? high : question), [item('A-1', 'hiring'), item('A-2', 'we buy'), item('A-3', 'lunch')]);
+  assert.deepEqual([seen.story, seen.complete], ['together', true]);
+  assert.deepEqual(seen.effects, [['A-1', [true, false]], ['A-2', [true, false]], ['A-3', null]]);
+  assert.equal(seen.found.checks, 9, 'one more check shows that the two reach the verdict without the third');
+});
+
+test('a fact that two items share is needed, though neither of them is: they are not called without effect', async () => {
+  // The epic brings the use. Who builds the AI is said twice, so leaving out one of the two changes nothing.
+  const seen = await causes((has) => (has('hiring') && has('we build') ? high : question), [item('A-1', 'hiring'), item('A-2', 'we build it'), item('A-3', 'we build and run it')]);
+  assert.deepEqual([seen.story, seen.complete], ['one', false]);
+  assert.deepEqual(seen.effects, [['A-1', [true, false]], ['A-2', null], ['A-3', null]]);
+  assert.deepEqual([quietLabel(true, 2), quietLabel(false, 2), quietLabel(false, 1)], ['No effect on the verdict', 'Not decisive on their own', 'Not decisive on its own']);
+  // The same with two needed items: they alone do not reach the verdict, so it is not "these two together".
+  const more = await causes((has) => (has('hiring') && has('vendor') && has('we buy') ? high : question),
+    [item('A-1', 'hiring'), item('A-2', 'vendor'), item('A-3', 'we buy one'), item('A-4', 'we buy two')]);
+  assert.deepEqual([more.story, more.complete], ['several', false]);
 });
 
 test('any two of three: no single item is a cause, and the screen says so', async () => {
   const two = (has) => ['x1', 'x2', 'x3'].filter(has).length >= 2;
   const seen = await causes((has) => (two(has) ? high : minimal), [item('A-1', 'x1'), item('A-2', 'x2'), item('A-3', 'x3')]);
-  assert.equal(seen.story, 'none');
+  assert.deepEqual([seen.story, seen.complete], ['none', false]);
   assert.deepEqual(seen.effects.map(([, effect]) => effect), [null, null, null]);
   assert.match(headline({ story: 'none', items: seen.found.items, rest: null }), /No single linked item explains the difference/);
 });
@@ -74,7 +87,10 @@ test('an added Annex III point or a change of duties is told apart from a change
   // An item that only adds a point is no cause of the verdict: it is reported at its own level.
   const effect = effectOf({ alone: outcomeOf(question), all: outcomeOf(both), without: outcomeOf(high), only: outcomeOf(question) });
   assert.deepEqual(effect, { level: 'uses', needed: true, enough: false });
-  assert.equal(storyOf('verdict', [{ level: 'verdict', needed: true, enough: true }, effect]), 'one');
+  assert.equal(storyOf('verdict', [{ level: 'verdict', needed: true, enough: true }, effect], true), 'one');
+  // Where the verdict is the same with and without the linked work, an item is judged by what did change.
+  const without = outcomeOf(result('OUT OF SCOPE'));
+  assert.equal(effectOf({ alone: outcomeOf(high), all: outcomeOf(both), without, only: outcomeOf(high) }).level, 'uses');
   assert.equal(tagOf({ effect, without: high }, both), 'Added Annex III 5(b)');
 });
 
@@ -85,34 +101,62 @@ test('a verdict the engine hedges is not the same as a plain ban', () => {
 
 // ---- Limits ---------------------------------------------------------------------------------------------------
 
-test('thirty linked items: at most 14 checks, 6 at once, the likely ones one by one and the rest as one group', async () => {
-  const items = Array.from({ length: 30 }, (_, index) => item(`A-${index + 1}`, index === 20 ? 'We rank job applicants' : `note ${index}`));
-  const found = result('HIGH-RISK', { points: ['4(a)'], triggers: [{ phrase: 'job applicants', provision: 'Annex III point 4(a)' }] });
-  let running = 0;
-  let peak = 0;
-  let calls = 0;
+/** The comparison of `items` with a check that counts its calls: `decide(text)` answers. */
+async function compared(items, decide) {
+  const seen = { calls: 0, running: 0, peak: 0 };
   const check = async (text) => {
-    calls += 1; running += 1; peak = Math.max(peak, running);
+    seen.calls += 1; seen.running += 1; seen.peak = Math.max(seen.peak, seen.running);
     await new Promise((resolve) => { setTimeout(resolve, 1); });
-    running -= 1;
-    return text.includes('job applicants') ? found : minimal;
+    seen.running -= 1;
+    return decide(text);
   };
   const sides = await compareSides({ base: 'Base text', items, check });
-  const seen = await findCauses({ base: 'Base text', items, ...sides, check });
-  assert.ok(calls <= 14, `${calls} checks`);
-  assert.ok(peak <= AT_ONCE, `${peak} at once`);
-  assert.equal(seen.checks, calls);
-  assert.equal(seen.story, 'one');
-  assert.deepEqual(seen.items.filter(({ effect }) => effect).map(({ ref }) => ref), ['A-21']);
-  assert.deepEqual(seen.rest, { count: 25, effect: null });
+  return { ...seen, ...await findCauses({ base: 'Base text', items, ...sides, check }), get calls() { return seen.calls; }, get peak() { return seen.peak; } };
+}
+const hiringTrigger = { phrase: 'job applicants', provision: 'Annex III point 4(a)' };
+
+test('thirty linked items: the one with matched words is tested alone, the others as one group', async () => {
+  const items = Array.from({ length: 30 }, (_, index) => item(`A-${index + 1}`, index === 20 ? 'We rank job applicants' : `note ${index}`));
+  const found = result('HIGH-RISK', { points: ['4(a)'], triggers: [hiringTrigger] });
+  const seen = await compared(items, (text) => (text.includes('job applicants') ? found : minimal));
+  // Alone, with all, only this item, all but this item. The last two are the group of the others the other way round.
+  assert.deepEqual([seen.calls, seen.checks], [4, 4]);
+  assert.deepEqual([seen.story, seen.complete], ['one', true]);
+  assert.deepEqual(seen.items.map(({ ref, effect }) => [ref, effect.enough]), [['A-21', true]]);
+  assert.deepEqual([seen.rest.items.length, seen.rest.effect], [29, null]);
 });
 
-test('the items with matched words are tested one by one before the others, in reading order', () => {
-  const items = ['a', 'b', 'we build', 'c', 'd', 'e', 'f', 'job applicants'].map((text, index) => item(`A-${index}`, text));
-  const all = result('HIGH-RISK', { triggers: [{ phrase: 'job applicants', provision: 'Annex III point 4(a)' }], understood: [{ phrase: 'we build', fact: 'You build the AI' }] });
-  const { single, rest } = splitItems(items, 'Base text', all, 4);
-  assert.deepEqual(single.map(({ ref }) => ref), ['A-0', 'A-2', 'A-7']);
-  assert.equal(rest.length, 5);
+test('the most checks one comparison can take: 16, never more than 6 at once', async () => {
+  // Eight items with matched words, none of them enough or needed, and the role question open.
+  const items = Array.from({ length: 8 }, (_, index) => item(`A-${index}`, `job applicants x${index}`));
+  const found = result('HIGH-RISK', { points: ['4(a)'], triggers: [hiringTrigger] });
+  const seen = await compared(items, (text) => ((text.match(/x\d/g) ?? []).length >= 4 ? found : question));
+  assert.ok(seen.checks <= 16, `${seen.checks} checks`);
+  assert.ok(seen.peak <= AT_ONCE, `${seen.peak} at once`);
+  assert.equal(seen.items.length, 5);
+  assert.equal(seen.rest.items.length, 3);
+});
+
+test('the items with matched words are tested one by one, those behind the provision first, in reading order', () => {
+  const items = ['a', 'b', 'we build', 'c', 'd', 'job applicants'].map((text, index) => item(`A-${index}`, text));
+  const all = result('HIGH-RISK', { triggers: [hiringTrigger], understood: [{ phrase: 'we build', fact: 'You build the AI' }] });
+  const refs = ({ single, rest }) => [single.map(({ ref }) => ref), rest.length];
+  assert.deepEqual(refs(splitItems(items, 'Base text', all)), [['A-2', 'A-5'], 4]);
+  assert.deepEqual(refs(splitItems(items, 'Base text', all, 1)), [['A-5'], 5]);
+  // The rules also match by meaning. Without a matched word there is nothing to go by, so the first ones are tested.
+  assert.deepEqual(refs(splitItems(items, 'Base text', high)), [['A-0', 'A-1', 'A-2', 'A-3', 'A-4'], 1]);
+});
+
+test('a group that matters is opened when it is small, and named as a group when it is not', async () => {
+  const found = result('HIGH-RISK', { points: ['4(a)'], triggers: [hiringTrigger] });
+  // "sorting people" counts here without a word the engine reports, as a match by meaning would.
+  const decide = (text) => (text.includes('job applicants') && text.includes('sorting people') ? found : minimal);
+  const small = await compared([item('A-1', 'job applicants'), item('A-2', 'lunch'), item('A-3', 'sorting people')], decide);
+  assert.deepEqual([small.story, small.rest, small.items.map(({ effect }) => effect?.needed ?? null)], ['together', null, [true, null, true]]);
+  const large = await compared([item('A-1', 'job applicants'), ...Array.from({ length: 6 }, (_, index) => item(`B-${index}`, index ? `note ${index}` : 'sorting people'))], decide);
+  assert.deepEqual([large.story, large.items.length, large.rest.items.length, large.rest.effect.needed], ['together', 1, 6, true]);
+  assert.equal(headline({ ...large, alone: minimal, all: { ...found, basis: [] }, change: 'verdict', items: [{ kind: 'comment', words: [], effect: large.items[0].effect }] }),
+    'It takes a comment on it and 6 other linked items together to reach this verdict.');
 });
 
 test('one failed check leaves one item not checked; the time limit leaves the rest not checked', async () => {
@@ -124,13 +168,21 @@ test('one failed check leaves one item not checked; the time limit leaves the re
   const sides = await compareSides({ base: 'Base text', items, check });
   const seen = await findCauses({ base: 'Base text', items, ...sides, check });
   assert.deepEqual(seen.items.map(({ effect }) => effect === undefined), [false, true, false]);
-  assert.equal(tagOf(seen.items[1], high), 'Not checked');
   assert.equal(seen.story, 'one');
 
   const stuck = await findCauses({ base: 'Base text', items, ...sides, check: () => new Promise(() => {}), timeLimitMs: 5 });
   assert.ok(stuck.items.every(({ effect }) => effect === undefined));
-  assert.equal(stuck.checks, 2);
+  assert.deepEqual([stuck.checks, stuck.complete], [2, false]);
   assert.match(headline({ story: stuck.story, items: stuck.items, rest: null }), /stopped before it could be traced to one item/);
+});
+
+test('with one of its two checks missing, an item is a cause if the other one shows it, and never without effect', () => {
+  const [open, found] = [outcomeOf(question), outcomeOf(high)];
+  assert.deepEqual(effectOf({ alone: open, all: found, without: null, only: found }), { level: 'verdict', needed: false, enough: true });
+  assert.deepEqual(effectOf({ alone: open, all: found, without: open, only: null }), { level: 'verdict', needed: true, enough: false });
+  assert.equal(effectOf({ alone: open, all: found, without: found, only: null }), undefined);
+  assert.equal(effectOf({ alone: open, all: found, without: null, only: open }), undefined);
+  assert.equal(effectOf({ alone: open, all: found, without: found, only: open }), null);
 });
 
 test('either side of the comparison failing ends it', async () => {
@@ -188,8 +240,9 @@ test('matched words count only when the linked item has them and the work item d
 test('the quote is the sentence with most of the matched words, marked where they are', () => {
   const read = (parts) => parts?.map(({ text, match }) => (match ? `[${text}]` : text)).join('');
   assert.equal(read(quoteOf('It starts soon. We build an AI that ranks CVs. We build more.', ['we build', 'cvs'])), '[We build] an AI that ranks [CVs].');
+  assert.equal(read(quoteOf('It starts soon. We build an AI that ranks CVs.', ['we build', 'cvs'], ['we build'])), '[We build] an AI that ranks CVs.', 'only the words the screen explains are marked');
   assert.equal(quoteOf('Nothing here.', ['hiring']), null);
-  const long = quoteOf(`${'We plan the work for next year and '.repeat(8)}rank job applicants ${'with care and '.repeat(12)}`, ['job applicants'], 120);
+  const long = quoteOf(`${'We plan the work for next year and '.repeat(8)}rank job applicants ${'with care and '.repeat(12)}`, ['job applicants'], undefined, 120);
   assert.equal(long.filter(({ match }) => match).length, 1);
   assert.ok(read(long).length <= 126 && read(long).startsWith('…') && read(long).endsWith('…'), read(long));
   assert.equal(read(quoteOf('c++ (beta) reads faces', ['c++ (beta)'])), '[c++ (beta)] reads faces', 'a phrase is text, not a pattern');
@@ -203,17 +256,19 @@ const said = (impact) => consequence(impact)?.map(({ text }) => text).join('') ?
 test('the headline and the second sentence, for every real reply', () => {
   assert.deepEqual(Object.fromEntries(Object.entries(replies).map(([name, reply]) => [name, [joiner(headline(reply)), reply.change ? said(reply) : null]])), {
     sample: ['On its own, this work item never mentions “hiring”. Its epic PLAT-33510 does.',
-      'Answer “We build it, or have it built, under our name”, and this work item alone comes out as Minimal risk, with 1 duty instead of 20.'],
+      'If you answer “We build it, or have it built, under our name”, this work item alone comes out as Minimal risk, with 1 duty instead of 20.'],
     epic: ['On its own, this work item never mentions “hiring”. Its epic PLAT-33510 does.',
-      'Answer “We build it, or have it built, under our name”, and this work item alone comes out as Minimal risk, with 1 duty instead of 20.'],
+      'If you answer “We build it, or have it built, under our name”, this work item alone comes out as Minimal risk, with 1 duty instead of 20.'],
     comment: ['On its own, this work item never mentions “emotions”. A comment on it does.', 'Without the Teamwork Graph, this check would have said Minimal risk.'],
     together: ['It takes two linked items together: its epic PLAT-33510 says “hiring” and a comment on it says “we buy”.',
-      'Answer “We use an AI built by someone else”, and this work item alone comes out as Minimal risk, with 1 duty instead of 8.'],
-    any: ['Two linked items lead to this verdict, each on its own: its epic PLAT-33510 (“hiring”) and its goal “Hire faster in 2027” (“job applicants”).',
+      'If you answer “We use an AI built by someone else”, this work item alone comes out as Minimal risk, with 1 duty instead of 8.'],
+    any: ['Its epic PLAT-33510 and its goal “Hire faster in 2027” each lead to this verdict on their own.',
       'Without the Teamwork Graph, this check would have said Minimal risk.'],
+    shared: ['On its own, this work item never mentions “hiring”. Its epic PLAT-33510 does.',
+      'If you answer “We build it, or have it built, under our name”, this work item alone comes out as Minimal risk, with 1 duty instead of 20.'],
     same: ['The verdict is High-risk with or without its 2 linked items. This work item says enough on its own.', null],
     many: ['On its own, this work item never mentions “hiring”. Its epic PLAT-33510 does.',
-      'Answer “We build it, or have it built, under our name”, and this work item alone comes out as Minimal risk, with 1 duty instead of 20.'],
+      'If you answer “We build it, or have it built, under our name”, this work item alone comes out as Minimal risk, with 1 duty instead of 20.'],
   });
 });
 
@@ -232,6 +287,23 @@ test('without a matched phrase the headline falls back to what was measured', ()
     'On its own, this work item does not say who builds the AI. Its epic AI-7 does.');
   assert.equal(line(side('HIGH-RISK', { points: ['4(a)'] }), side('HIGH-RISK', { points: ['4(a)', '5(b)'] }), 'uses', cause('uses')), 'The verdict is High-risk either way, but its epic AI-7 changes the use it rests on.');
   assert.equal(line(side('HIGH-RISK'), side('HIGH-RISK'), 'duties', cause('duties')), 'The verdict is High-risk either way, but its epic AI-7 changes the duties.');
+});
+
+test('several causes: two are named, more are counted, and two comments are told apart', () => {
+  const say = (story, items, change = 'verdict', rest = null) => joiner(headline({ alone: side('MINIMAL'), all: side('HIGH-RISK'), change, story, items, rest }));
+  const epic = cause('verdict', { words: [{ phrase: 'hiring', provision: 'Annex III point 4(a)' }] });
+  const comment = (phrase) => cause('verdict', { kind: 'comment', key: undefined, words: phrase ? [{ phrase, fact: 'You use an AI built by someone else' }] : [] });
+  assert.equal(say('any', [epic, comment('we buy')]), 'Its epic AI-7 and a comment on it each lead to this verdict on their own.');
+  assert.equal(say('any', [comment('a'), comment('b')]), 'Two comments on it each lead to this verdict on their own.');
+  assert.equal(say('any', [epic, comment('a'), comment('b')]), 'Three linked items each lead to this verdict on their own.');
+  assert.equal(say('together', [epic, comment('we buy')]), 'It takes two linked items together: its epic AI-7 says “hiring” and a comment on it says “we buy”.');
+  assert.equal(say('together', [comment('a'), comment('b')]), 'It takes two linked items together: one comment on it says “a” and another says “b”.');
+  assert.equal(say('together', [epic, comment(null)]), 'It takes its epic AI-7 and a comment on it together to reach this verdict.', 'nothing is quoted when one of them has no matched words');
+  assert.equal(say('together', [epic, comment('a'), comment('b')]), 'It takes three linked items together to reach this verdict.');
+  assert.equal(say('several', [epic, comment('a')]), 'Its epic AI-7 and a comment on it made the difference.');
+  assert.equal(say('several', [epic, comment('a')], 'verdict', { items: Array(9).fill({}), effect: epic.effect }), 'Several linked items made the difference.', 'a group is not counted as one item');
+  const uses = { effect: { level: 'uses', needed: true, enough: false } };
+  assert.equal(say('together', [{ ...epic, ...uses }, { ...comment('a'), ...uses }], 'uses'), 'The verdict is High-risk either way, but its epic AI-7 and a comment on it together change the use it rests on.');
 });
 
 test('the second sentence says what is at stake, and nothing when the cards say it all', () => {
