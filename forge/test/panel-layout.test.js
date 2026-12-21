@@ -79,7 +79,7 @@ test('the header of a result that waits for a review opens the review', async (t
   calls.length = 0;
   await click('Open review');
   assert.match(openPanel(root), /Mark reviewed/);
-  assert.deepEqual(calls.map((c) => c.key), ['reviewState'], 'it reads the review once and nothing else');
+  assert.deepEqual(calls.map((c) => c.key).sort(), ['reviewState', 'verifyDecisions'], 'it reads the review and the decision log once and nothing else');
   // Coming from another tab it works again, and a new check stays on the review.
   await openTab(root, 'Why');
   await click('Open review');

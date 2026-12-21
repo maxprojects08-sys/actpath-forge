@@ -3,14 +3,15 @@
 
 /**
  * In the order to open them. `title` is the summary of the work item (src/sample.js) and `shows` what it is there for,
- * in one short line. `waiting` is the state of a sample that ActPath does not check by itself.
+ * in one short line. `waiting` is the state of a sample that ActPath does not check by itself, and `short` a name that
+ * fits on a button in a narrow panel.
  */
 export const SAMPLE_GUIDE = [
   { role: 'epic', title: 'Hiring assistant', shows: 'The full answer: risk level, duties, dates and the law behind it.' },
   { role: 'workplaceEmotion', title: 'Workplace emotion recognition', shows: 'Nobody has checked it yet. Open it to see the verdict arrive.', waiting: 'Waiting for your check' },
   { role: 'task', title: 'Customer support chatbot', shows: 'ActPath asks one question. Your answer decides the verdict.', waiting: 'Needs your answer' },
   { role: 'loanScoring', title: 'Loan approval scoring', shows: 'Turn its duties into sub-tasks, and see who has to review it.' },
-  { role: 'story', title: 'Train the scoring model for the new ranking service', shows: 'Only its epic mentions hiring. Teamwork Graph links them.', waiting: 'Waiting for your check' },
+  { role: 'story', title: 'Train the scoring model for the new ranking service', short: 'Train the scoring model', shows: 'Only its epic mentions hiring. Teamwork Graph links them.', waiting: 'Waiting for your check' },
   { role: 'modelProvider', title: 'General-purpose AI model provider', shows: 'What applies to a company that offers its own AI model.' },
   { role: 'spamFilter', title: 'Internal email spam filter', shows: 'A low-risk result, and what is still left to do.' },
   { role: 'payrollExport', title: 'Rules-only payroll export', shows: 'The text says it uses no AI, so there is nothing to check.', waiting: 'No AI to check' },
@@ -72,7 +73,7 @@ export const TOUR_STEPS = [
     role: 'task',
     title: 'Answer one question',
     todo: 'The text does not say who built this chatbot, so ActPath asks. Choose an answer, read the verdict and save it.',
-    why: 'The answer decides which duties apply. When a fact is missing, ActPath asks instead of guessing.',
+    why: 'Those who build an AI system and those who use it have different duties. Choose Change answers to compare the two.',
   },
   {
     role: 'loanScoring',
@@ -83,7 +84,7 @@ export const TOUR_STEPS = [
   {
     role: 'story',
     title: 'See what linked work adds',
-    todo: 'This story never says what the scoring model is for. With Teamwork Graph, ActPath can also read the epic above it, which is about hiring. Linked work shows what it used.',
+    todo: 'This story never says what the scoring model is for. With Teamwork Graph, ActPath also reads the epic above it, which is about hiring. Open the Linked work tab to see what it used.',
     why: 'One ticket rarely holds all the facts. ActPath names the linked work behind a verdict, and says so when it could not read it.',
   },
   {

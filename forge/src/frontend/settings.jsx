@@ -11,6 +11,8 @@ import { ErrorState, LoadingState } from './components/States.jsx';
 
 // A form is easier to read when a switch stays close to its words.
 const page = xcss({ width: '100%', maxWidth: '840px' });
+// Without this, a line of text that wraps squeezes the switch beside it.
+const switchSpace = xcss({ minWidth: '44px' });
 const saveBar = xcss({
   backgroundColor: 'elevation.surface',
   borderColor: 'color.border',
@@ -29,7 +31,7 @@ const valueOf = (settings) => JSON.stringify([policySnapshot(settings), Boolean(
 function Setting({ id, label, isChecked, isDisabled, onChange, children }) {
   return (
     <Inline space="space.100" alignBlock="start">
-      <Toggle id={id} isChecked={isChecked} isDisabled={isDisabled} onChange={onChange} label={label} />
+      <Box xcss={switchSpace}><Toggle id={id} isChecked={isChecked} isDisabled={isDisabled} onChange={onChange} label={label} /></Box>
       <Stack space="space.0">
         <Label labelFor={id}>{label}</Label>
         <Text size="small" color="color.text.subtle">{children}</Text>
