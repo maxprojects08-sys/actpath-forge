@@ -110,7 +110,7 @@ test('every switch has a name and a visible label or column, and no box is left 
   assert.equal(new Set(toggles.map((n) => n.props.label)).size, toggles.length);
   assert.equal(new Set(toggles.map((n) => n.props.id)).size, toggles.length);
   assert.ok(page.tree.root.findAll((n) => n.type === 'SectionMessage').every((n) => n.props.title));
-  assert.equal(page.tree.root.findAll((n) => ['Button', 'LoadingButton'].includes(n.type) && n.props.appearance === 'primary').length, 1);
+  assert.equal(page.tree.root.findAll((n) => n.type === 'Button' && n.props.appearance === 'primary').length, 1);
 });
 
 test('the page keeps showing the saved settings after the first save', async () => {
@@ -125,7 +125,7 @@ test('the page keeps showing the saved settings after the first save', async () 
   assert.match(textOf(tree.toJSON()), /Default settings are active/);
   const find = (type, match) => tree.root.findAll((n) => n.type === type && match(n.props))[0];
   await act(async () => find('Toggle', (p) => p.label === 'Independent reviewer').props.onChange());
-  await act(async () => { await find('LoadingButton', (p) => p.children === 'Save settings').props.onClick(); });
+  await act(async () => { await find('Button', (p) => p.children === 'Save settings').props.onClick(); });
   assert.equal(stored.requireIndependentReviewer, false);
   assert.equal(find('Toggle', (p) => p.label === 'Independent reviewer').props.isChecked, false);
   assert.doesNotMatch(textOf(tree.toJSON()), /Default settings are active/);
