@@ -21,6 +21,9 @@ function short(text, max = 60) {
   return `${text.slice(0, space > max / 2 ? space : max)}…`;
 }
 
+/** The last two words stay together, so no line on screen holds a single word. */
+export const together = (text) => text.replace(/ (\S+)$/, '\u00a0$1');
+
 /** A linked item in the middle of a sentence: "its epic PLAT-7", "a comment on it", "the linked page “Model spec”". */
 export function nameOf(item) {
   const title = item.title ? ` “${short(item.title)}”` : '';

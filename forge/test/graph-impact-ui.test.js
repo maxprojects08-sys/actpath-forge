@@ -117,7 +117,7 @@ test('a group that was tested as one is drawn as one, with the names of its item
   const { panel } = await show(t, replies.epic, async () => ({ ...replies.epic, story: 'together', items: [{ ...epic, effect }], rest: { ...replies.epic.rest, effect } }));
   const seen = text(panel.root);
   assert.match(seen, /It takes its epic PLAT-33510 and 3 other linked items together to reach this verdict\./);
-  assert.match(seen, /3 other linked itemsChanged the verdictTested together, not one by one\.Comment “The first training run finished last night…”Goal Launch/);
+  assert.match(seen, /3 other linked itemsChanged the verdictChecked together, not one by one\.Comment “The first training run finished last night…”Goal Launch/);
   assert.equal(panel.root.findAllByType('Button').length, 1, 'only an item that was tested by itself can be left out');
 });
 

@@ -2,7 +2,7 @@
 // items that changed the outcome takes the colour of the verdict; the words on each node say the same without colour.
 import React from 'react';
 import { Box, Button, Icon, Inline, Link, Stack, Strong, Text, xcss } from '@forge/react';
-import { lawOf, meaningOf, quietLabel, shortName, tagOf, typeOf } from './graphStory.js';
+import { lawOf, meaningOf, quietLabel, shortName, tagOf, together, typeOf } from './graphStory.js';
 
 const GREY = 'color.border';
 const GLYPHS = { workItem: 'issue', comment: 'comment', goal: 'flag-filled', page: 'page', pullRequest: 'bitbucket-pullrequests', rest: 'more', more: 'more' };
@@ -79,6 +79,8 @@ export function GraphPicture({ impact, colors, leftOut, onLeaveOut }) {
 
 const quiet = xcss({ paddingLeft: 'space.100', paddingTop: 'space.100' });
 const note = xcss({ paddingLeft: 'space.100', paddingTop: 'space.150' });
+// As high as a line of text, so the icon sits in the middle of the first line, also when the name takes two.
+const firstLine = xcss({ height: '20px' });
 const indent = xcss({ paddingLeft: 'space.250' });
 
 /** A linked item that changed the outcome: what it says, the words the rules matched, and the law they led to. */
@@ -123,7 +125,7 @@ function Words({ words }) {
         return (
           <Text key={`${word.phrase} ${meaningOf(word)}`} size="small">
             {`“${word.phrase}” → `}
-            {law ? <><Link href={law.url} openNewTab>{meaningOf(word)}</Link>{`: “${law.text}”`}</> : meaningOf(word)}
+            {law ? <><Link href={law.url} openNewTab>{meaningOf(word)}</Link>{`: “${together(law.text)}”`}</> : meaningOf(word)}
           </Text>
         );
       })}
@@ -135,8 +137,8 @@ function Words({ words }) {
 function Name({ node, color = 'color.icon.subtle' }) {
   const title = node.marks ? <Marked parts={node.marks} /> : node.title;
   return (
-    <Inline space="space.075" alignBlock="center">
-      <Icon glyph={GLYPHS[node.kind]} label="" size="small" color={color} />
+    <Inline space="space.100">
+      <Inline alignBlock="center"><Box xcss={firstLine} /><Icon glyph={GLYPHS[node.kind]} label="" size="small" color={color} /></Inline>
       <Text>
         {node.kind === 'rest' ? `${node.items.length} other linked items` : null}
         {node.kind === 'more' ? node.title : null}
@@ -155,5 +157,13 @@ function Opens({ url, children }) {
 
 /** Text with some words in bold. @param {{ parts: { text: string, match: boolean }[] }} props */
 export function Marked({ parts }) {
-  return <>{parts.map(({ text, match }, index) => (match ? <Strong key={index}>{text}</Strong> : text))}</>;
+  const last = parts.map(({ text }) => text.includes(' ')).lastIndexOf(true);
+  return (
+    <>
+      {parts.map(({ text, match }, index) => {
+        const words = index === last ? together(text) : text;
+        return match ? <Strong key={index}>{words}</Strong> : words;
+      })}
+    </>
+  );
 }
