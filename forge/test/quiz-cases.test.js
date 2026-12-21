@@ -67,7 +67,7 @@ test('a case is short, marks the words that decide it and is told in plain words
   for (const { id, name, text, clue, why, flip } of CASES) {
     assert.ok(text.length <= 220, `${id}: ${text.length} characters`);
     assert.equal(text.split(clue).length, 2, `${id}: the marked words must be in the text once`);
-    assert.ok(name.length <= 26 && why.length <= 140 && flip.text.length <= 100, id);
+    assert.ok(name.length <= 20 && why.length <= 140 && flip.text.length <= 100, id);
     for (const words of [name, text, why, flip.text]) {
       assert.doesNotMatch(words, /—|!|\billegal|complian|guarantee|legal advice|certif|\bissue\b|\bticket\b/i, `${id}: ${words}`);
     }

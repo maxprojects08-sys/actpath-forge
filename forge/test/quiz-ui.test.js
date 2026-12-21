@@ -95,7 +95,7 @@ test('the score: one line per case, what Article 4 asks, and that nobody is coun
   assert.match(shown(), /You beat the law 3 to 2 A close one\. Two cases got past you\./);
   assert.ok(shown().includes('Call centre staff You said Banned so does the law'));
   assert.ok(shown().includes('Angry callers You said Banned the law says High-risk'));
-  assert.ok(shown().includes('Looking for a shoplifter You said High-risk the law says Banned'));
+  assert.ok(shown().includes('The shoplifter You said High-risk the law says Banned'));
   assert.ok(shown().includes(lawText('Article 4(1)').replace(/^1\. /, '')));
   assert.match(shown(), /A round of this helps train your team\./);
   assert.match(shown(), /ActPath counts rounds, never who played\. The totals of your site appear after five rounds\./);

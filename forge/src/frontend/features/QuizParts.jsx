@@ -26,8 +26,8 @@ const side = ({ background }, size, edge) => xcss({
   minWidth: size === 'large' ? '104px' : '56px',
   textAlign: 'center',
   ...(edge === 'start'
-    ? { borderStartStartRadius: 'radius.large', borderEndStartRadius: 'radius.large' }
-    : { borderStartEndRadius: 'radius.large', borderEndEndRadius: 'radius.large' }),
+    ? { borderStartStartRadius: 'radius.medium', borderEndStartRadius: 'radius.medium' }
+    : { borderStartEndRadius: 'radius.medium', borderEndEndRadius: 'radius.medium' }),
 });
 
 /** "You 3 | The law 1". @param {{ you: number, law: number, size?: 'small' | 'large' }} props */

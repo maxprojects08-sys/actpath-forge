@@ -31,7 +31,7 @@ export function statsSentence(stats) {
 }
 
 const row = xcss({ borderBottomWidth: '1px', borderBottomStyle: 'solid', borderBottomColor: 'color.border', paddingBlock: 'space.100' });
-const caseName = xcss({ flexGrow: 1, minWidth: '150px' });
+const caseName = xcss({ flexGrow: 1, minWidth: '150px', paddingInlineEnd: 'space.100' });
 // As wide as the longest answer, so that the answers of all five cases stand in two columns.
 const yours = xcss({ width: '200px' });
 const theirs = xcss({ width: '215px' });
@@ -60,7 +60,7 @@ function CaseRow({ entry }) {
   );
 }
 
-const literacy = xcss({ backgroundColor: 'color.background.discovery', borderRadius: 'radius.large', padding: 'space.200' });
+const literacy = xcss({ backgroundColor: 'color.background.discovery', borderRadius: 'radius.medium', padding: 'space.200' });
 
 /** Article 4 applies since 2 February 2025 and has its current wording since 27 July 2026: data/ai_act.json, date_article4 and date_article4_amended. */
 function LiteracyBox() {

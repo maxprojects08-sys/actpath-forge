@@ -76,7 +76,7 @@ export const CASES = [
     sources: [{ doc: 'prohibited', at: 'paragraph 167' }, { doc: 'draft', at: 'page 88' }],
   },
   {
-    id: 'face-scraper', name: 'Faces from social media', role: 'deployer', answer: 'banned',
+    id: 'face-scraper', name: 'Scraped faces', role: 'deployer', answer: 'banned',
     text: 'A facial recognition company builds its database by scraping pictures of faces from social media with an automated tool.',
     clue: 'scraping pictures of faces from social media',
     why: 'Posting a photo is not permission to be in a face recognition database. Filling one by untargeted scraping is banned.',
@@ -89,7 +89,7 @@ export const CASES = [
     sources: [{ doc: 'prohibited', at: 'paragraphs 232 and 235' }],
   },
   {
-    id: 'crime-by-profile', name: 'Who will commit a crime', role: 'deployer', answer: 'banned',
+    id: 'crime-by-profile', name: 'Future offenders', role: 'deployer', answer: 'banned',
     text: 'The police use AI to predict who will commit a crime, based solely on profiling people by age, nationality, address, type of car and marital status.',
     clue: 'based solely on profiling people',
     why: 'Nobody may be treated as a future criminal only because of who they are.',
@@ -102,7 +102,7 @@ export const CASES = [
     sources: [{ doc: 'prohibited', at: 'paragraphs 202 and 212' }],
   },
   {
-    id: 'live-shoplifter', name: 'Looking for a shoplifter', role: 'deployer', answer: 'banned',
+    id: 'live-shoplifter', name: 'The shoplifter', role: 'deployer', answer: 'banned',
     text: 'The police use live facial recognition in a shopping street to find a shoplifter.',
     clue: 'live facial recognition in a shopping street',
     why: 'The police may use live face recognition in public places only for a few serious aims. A shoplifter is not one of them.',
@@ -225,7 +225,7 @@ export const CASES = [
     sources: [{ doc: 'draft', at: 'page 145' }],
   },
   {
-    id: 'fictitious-faces', name: 'People who do not exist', role: 'provider', answer: 'tell-people',
+    id: 'fictitious-faces', name: 'Invented people', role: 'provider', answer: 'tell-people',
     text: 'A company trains an AI model on large amounts of facial images from the internet. The model generates new images of people who do not exist.',
     clue: 'generates new images of people who do not exist',
     why: 'Nobody real can be recognised with it, so the ban on face databases does not apply. The images must be marked as made by AI.',

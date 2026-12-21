@@ -6,35 +6,41 @@ import { invoke as bridgeInvoke } from '@forge/bridge';
 import { dealRound, ROUND_SIZE } from '../../quiz/round.js';
 import { QuizCard } from './QuizCard.jsx';
 
+/** A resolver's answer, or null when it failed: the game goes on without the totals of the site. */
+async function ask(invoke, key, payload) {
+  try {
+    const answer = await invoke(key, payload);
+    return answer?.ok ? answer : null;
+  } catch { return null; }
+}
+
 /**
- * The register passes its `data` to every feature; this one does not need it. `deal` is replaced in tests and previews to
- * get known cases.
- * @param {{ data?: any, invoke?: (key: string, payload?: any) => Promise<any>, deal?: typeof dealRound }} props
+ * The register passes its `data` to every feature; this one does not need it.
+ * @param {{ data?: any, invoke?: (key: string, payload?: any) => Promise<any> }} props
  */
-export function BeatTheLaw({ invoke = bridgeInvoke, deal = dealRound }) {
+export function BeatTheLaw({ invoke = bridgeInvoke }) {
   const [round, setRound] = useState(/** @type {any} */ (null)); // see QuizCard
   const [stats, setStats] = useState(/** @type {any} */ (null));
   const seen = useRef(/** @type {string[]} */ ([]));
 
   useEffect(() => {
-    // The game works without the totals, so a failure here only leaves the line about them out.
-    invoke('quizStats').then((answer) => { if (answer?.ok) setStats(answer.stats); }, () => {});
+    ask(invoke, 'quizStats').then((answer) => { if (answer) setStats(answer.stats); });
   }, [invoke]);
 
   // The fifth answer ends the round, and its answers are sent once: the list does not change any more after that.
   const finished = round?.given.length === ROUND_SIZE ? round.given : null;
   useEffect(() => {
     if (!finished) return;
-    invoke('quizFinish', { answers: finished }).catch(() => null).then((answer) => {
-      if (answer?.ok) setStats(answer.stats);
+    ask(invoke, 'quizFinish', { answers: finished }).then((answer) => {
+      if (answer) setStats(answer.stats);
       // A slow answer may arrive when the next round is already on screen: it belongs to its own round only.
-      setRound((now) => (now?.given === finished ? { ...now, counted: answer?.ok ? 'yes' : 'no' } : now));
+      setRound((now) => (now?.given === finished ? { ...now, counted: answer ? 'yes' : 'no' } : now));
     });
   }, [finished, invoke]);
 
   const play = () => {
     // Nobody has played on this site yet: start with the round that explains the law best.
-    const dealt = deal(seen.current, { opening: stats?.rounds === 0 });
+    const dealt = dealRound(seen.current, { opening: stats?.rounds === 0 });
     seen.current = dealt.seen;
     setRound({ cases: dealt.cases, at: 0, given: [], counted: 'saving' });
   };

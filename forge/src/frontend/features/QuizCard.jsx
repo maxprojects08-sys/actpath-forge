@@ -7,7 +7,7 @@ import { CaseTiles, Scoreboard } from './QuizParts.jsx';
 import { QuizScore, statsSentence } from './QuizScore.jsx';
 
 const card = xcss({
-  backgroundColor: 'elevation.surface', borderColor: 'color.border', borderStyle: 'solid', borderWidth: '1px', borderRadius: 'radius.xlarge', padding: 'space.250',
+  backgroundColor: 'elevation.surface', borderColor: 'color.border', borderStyle: 'solid', borderWidth: '1px', borderRadius: 'radius.large', padding: 'space.250',
 });
 
 /** @param {{ stats: any, onPlay: () => void }} props */
