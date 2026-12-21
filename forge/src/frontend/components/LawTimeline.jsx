@@ -3,7 +3,8 @@
 import React, { useState } from 'react';
 import { Box, DynamicTable, Icon, Inline, Link, Lozenge, Pressable, Stack, Text, xcss } from '@forge/react';
 import { FactTile } from './FactTile.jsx';
-import { daysAway, formatDate, plural, riskRank, riskStyle } from './model.js';
+import { lawStartsOn } from './lawDates.js';
+import { daysAway, eurlexUrlFor, formatDate, plural, riskRank, riskStyle } from './model.js';
 import { lawTimeline } from './registerModel.js';
 import { Section } from './Section.jsx';
 
@@ -43,6 +44,7 @@ const startOf = (next) => `${formatDate(next.date)}: ${next.duties === null ? 'd
  */
 function Step({ step, tallest, isChosen, onChoose }) {
   const { applies, starting } = step;
+  const law = lawStartsOn(step.date);
   const height = tallest ? Math.max(4, Math.round((TALLEST * applies.duties) / tallest)) : 4;
   return (
     <Pressable xcss={isChosen ? chosen : quiet} onClick={onChoose} testId={`actpath-timeline-${step.date}`}>
@@ -59,6 +61,7 @@ function Step({ step, tallest, isChosen, onChoose }) {
                 {isChosen ? <Icon glyph="check-mark" size="small" label="Chosen day:" color="color.icon.selected" /> : null}
                 <Text weight="bold">{step.isToday ? 'Today' : formatDate(step.date)}</Text>
               </Inline>
+              {law ? <Text size="small">{law}</Text> : null}
               <Text size="small" color="color.text.subtle">{step.isToday ? formatDate(step.date) : step.isAhead ? sentence(daysAway(step.days)) : 'Applies now'}</Text>
               {step.systems ? (
                 <Text size="small" color="color.text.subtle">
@@ -132,7 +135,8 @@ export function LawTimeline({ rows, today = new Date().toISOString().slice(0, 10
           ) : <Text>No duty of a saved system applies yet on this day.</Text>}
         </Section>
         <Text size="small" color="color.text.subtle">
-          {`Dates come from each saved check, under the law as ActPath knows it.${partial ? ' Some results were saved before this view existed and show only their next date: check them again for their full timeline.' : ''}`}
+          The dates of application are set in <Link href={eurlexUrlFor('Article 111')} openNewTab>Article 111</Link> and <Link href={eurlexUrlFor('Article 113')} openNewTab>Article 113</Link> of the AI Act.
+          {` Which ones count for a system comes from its saved check.${partial ? ' Some results were saved before this view existed and show only their next date: check them again for their full timeline.' : ''}`}
         </Text>
       </Stack>
     </Section>

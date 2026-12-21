@@ -43,9 +43,11 @@ test('the register lists work items and pages in one table with links, figures a
   const page = text();
   // Jira shows the page title itself, so the Jira register has no title of its own.
   assert.doesNotMatch(page, /AI Act register/);
-  const links = r.root.findAll((n) => n.type === 'Link').map((l) => l.props.href);
+  const all = r.root.findAll((n) => n.type === 'Link').map((l) => l.props.href);
+  const links = all.filter((h) => !h.startsWith('https://eur-lex.europa.eu/'));
   assert.deepEqual(links.filter((h) => !h.includes('?')), ['/browse/AI-1', '/wiki/spaces/CS/pages/11', '/browse/AI-2']);
   assert.deepEqual(links.filter((h) => h.includes('?')).map((h) => h.split('?')[0]), ['/issues/', '/wiki/search']);
+  assert.deepEqual(all.filter((h) => !links.includes(h)).map((h) => h.split('#')[1]), ['art_111', 'art_113'], 'the timeline links the articles that set its dates');
   assert.match(page, /aiActRisk IS NOT EMPTY/);
   assert.match(page, /High-risk/);
   assert.match(page, /2 Dec 2027/);
@@ -295,7 +297,8 @@ test('the register shows the law timeline and recounts when another day is chose
   assert.match(asOf(), /Duties that apply 1 /, 'one duty applies today');
   assert.match(textOf(step(ahead)), /8 duties/, 'the step says how many duties apply by then');
   assert.match(textOf(step(ahead)), /7 duties start for AI-1/);
-  assert.match(textOf(step(today)), /Chosen day:|Today/);
+  assert.match(textOf(step('2025-02-02')), /Prohibited practices and AI literacy/, 'a date of the law says what starts to apply');
+  assert.match(textOf(step(today)), /Today/);
   await act(async () => { step(ahead).props.onClick(); });
   assert.match(asOf(), /Duties that apply 8 7 more than today/);
   assert.match(asOf(), /None saved No later date in the saved results after/);
