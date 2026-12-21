@@ -1,6 +1,7 @@
 """Article 17/18/19/26/72/74 financial-sector notes, not risk exceptions."""
 from dataclasses import replace
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -19,7 +20,7 @@ PROVIDER_NOTES = {
     "provider_quality_management": "Article 17(4)", "provider_documentation_retention": "Article 18(3)",
     "provider_logs_retention": "Article 19(2)", "provider_post_market_monitoring": "Article 72(4)",
 }
-DEPLOYER_NOTES = {"deployer_monitoring_and_notice": "Article 26(5)"}
+DEPLOYER_NOTES = {"deployer_monitoring_and_notice": "Article 26(5)", "deployer_log_retention": "Article 26(6)"}
 
 
 def classify(client, *, text=BANK, role="provider", points=("5(b)",), sector=None, rules=True, **answers):
@@ -69,16 +70,36 @@ def test_ask_once_and_keep_every_duty(client, role, expected):
     assert_exact_source(authority)
     assert "national authority" in authority["quote"] and "direct connection" in authority["quote"]
     assert "Article 74(7)" in authority["summary"]
+    derogation = NODES["text_art_74_par_7"]
+    assert authority["exception_article"] == "Article 74(7)"
+    assert (authority["exception_quote"], authority["exception_url"]) == (derogation["verbatim_text"], derogation["source_url"])
     assert "market_surveillance_authority" not in results["regulated_other"]
     if role == "provider":
         qms = notes(results["regulated_direct"])["provider_quality_management"]
         assert "points (g), (h) and (i)" in qms["quote"] and "still apply" in qms["summary"]
         pm = notes(results["regulated_direct"])["provider_post_market_monitoring"]
         assert "equivalent level of protection" in pm["quote"] and "point 5 of Annex III" in pm["quote"]
+        assert "shall have a choice of integrating" in pm["quote"] and "you may integrate" in pm["summary"]
     else:
         monitor = notes(results["regulated_direct"])["deployer_monitoring_and_notice"]
         assert "monitoring obligation set out in the first subparagraph" in monitor["quote"]
         assert "notification obligations remain" in monitor["summary"]
+        assert monitor["quote"].endswith("pursuant to the relevant financial service law.")
+        logs = notes(results["regulated_direct"])["deployer_log_retention"]
+        assert logs["quote"].startswith("Deployers that are financial institutions")
+        assert logs["quote"].endswith("pursuant to the relevant Union financial service law.")
+
+
+def test_no_provision_for_financial_institutions_is_left_out(client):
+    """Every sentence of the Act on financial institutions is quoted. Article 75(1) only keeps Article 74(6) out of the AI Office's competence."""
+    quoted = []
+    for role in ("provider", "deployer"):
+        result = classify(client, role=role, sector="regulated_direct")
+        quoted += [note["quote"] for note in [*notes(result).values(), result["market_surveillance_authority"]]]
+    sentences = {(node["article"], sentence.strip()) for node in NODES.values() if re.fullmatch(r"text_art_\d+[a-z]*", node["id"])
+                 for sentence in re.findall(r"[^.]*\bfinancial institutions\b[^.]*\.", node["verbatim_text"])}
+    assert len(sentences) == 8
+    assert {article for article, sentence in sentences if not any(sentence in quote for quote in quoted)} == {"Article 75"}
 
 
 @pytest.fixture(scope="module")
@@ -139,6 +160,11 @@ def test_setting_off_by_default_changes_nothing(client, role):
     assert off["duty_ids"] == default["duty_ids"] == answered_but_off["duty_ids"]
     on = classify(client, role=role, sector="regulated_direct")
     assert on["duty_ids"] == default["duty_ids"] and notes(on)
+
+
+def test_public_demo_profiles_do_not_mention_the_optional_fact(client):
+    profiles = [demo["profile"] for demo in client.get("/api/demos").json()["demos"]]
+    assert profiles and not any("financial_sector" in profile for profile in profiles)
 
 
 def test_finance_status_invalid_is_rejected(client):

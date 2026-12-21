@@ -236,7 +236,10 @@
     "summary": "The relevant national authority responsible for financial supervision is the market surveillance authority for this directly connected use. Check whether the Member State has designated another authority under Article 74(7).",
     "quote": "6. For high-risk AI systems placed on the market, put into service, or used by financial institutions regulated by Union financial services law, the market surveillance authority for the purposes of this Regulation shall be the relevant national authority responsible for the financial supervision of those institutions under that legislation in so far as the placing on the market, putting into service, or the use of the AI system is in direct connection with the provision of those financial services.",
     "source_node_id": "text_art_74_par_6",
-    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#art_74.par_6"
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#art_74.par_6",
+    "exception_article": "Article 74(7)",
+    "exception_quote": "7. By way of derogation from paragraph 6, in appropriate circumstances, and provided that coordination is ensured, another relevant authority may be identified by the Member State as market surveillance authority for the purposes of this Regulation.",
+    "exception_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#art_74.par_7"
   },
   "candidate_uses": [],
   "citations": [
