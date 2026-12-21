@@ -28,6 +28,15 @@ export const STATIONS = {
 /** The ids of the stations in the order of the line. */
 export const ORDER = Object.keys(STATIONS);
 
+// Below 55 px a column cannot hold the long names, and UI Kit would break them inside a word: seven stations at 520 px.
+const labelFor = (count) => (id) => (count > 6 && STATIONS[id].short) || STATIONS[id].name;
+
+/** The columns of a map with one or two lines, and the name each station has on it. */
+export function columnsOf(routes) {
+  const ids = ORDER.filter((id) => routes.some((route) => route?.stations.some((station) => station.id === id)));
+  return { ids, label: labelFor(ids.length) };
+}
+
 // The Article 50 duties of the legal graph (data/ai_act.json) by their id in `duty_ids`, with the facts that lead to them.
 const NOTICES = {
   ai_interaction_notice: { provision: 'Article 50(1)', facts: ['direct human interaction'] },
@@ -200,6 +209,7 @@ export function routeOf(result, { evidence, answers } = {}) {
   else if (label === 'GPAI') decider = 'model';
   else if (question) decider = QUESTIONS[question.id] ?? 'scope';
   const decidedAt = ids.indexOf(decider);
+  const nameOf = labelFor(ids.length);
 
   const stations = ids.map((id, index) => {
     const station = { id, ...STATIONS[id], answers: answersAt(id, answers) };
@@ -208,7 +218,7 @@ export function routeOf(result, { evidence, answers } = {}) {
       if (id === decider) return { ...station, state: 'asked', tag: 'Question', says: question.question, matches: [], quote: lawQuote(question.article ?? station.law) };
       if (after) return { ...station, state: 'skipped', tag: 'Not reached', says: 'Not reached yet. The question before it comes first.', matches: [], quote: null };
     }
-    if (outside && after) return { ...station, state: 'skipped', tag: 'Not reached', says: `Not reached. The route ends at “${STATIONS[decider].name}”.`, matches: [], quote: null };
+    if (outside && after) return { ...station, state: 'skipped', tag: 'Not reached', says: `Not reached. The route ends at “${nameOf(decider)}”.`, matches: [], quote: null };
     return { ...station, quote: null, matches: [], ...at(id) };
   });
 
@@ -259,7 +269,7 @@ export function routeOf(result, { evidence, answers } = {}) {
   }
 
   function notReached() {
-    return { state: 'skipped', tag: 'Not reached', says: `Not reached. The verdict is decided at “${STATIONS[decider].name}”, which comes first.` };
+    return { state: 'skipped', tag: 'Not reached', says: `Not reached. The verdict is decided at “${nameOf(decider)}”, which comes first.` };
   }
 
   /** The Article 5 practices: the triggers, or what the engine understood and cites when the words are in the title. */
@@ -331,17 +341,44 @@ export function routeOf(result, { evidence, answers } = {}) {
     return index >= decidedAt ? 'verdict' : 'calm';
   });
 
+  const end = endOf(result, line, stations, read);
   return {
     key: line?.key ?? 'QUESTION',
     line,
     question: question ? question.question : null,
+    words: question ? null : travelling(stations[decidedAt], end),
     stations,
     track,
     decidedAt,
     // The station whose card is open at first: where the verdict is decided, else the end of the line.
     start: decidedAt >= 0 ? decider : 'end',
-    end: endOf(result, line, stations, read),
+    end,
   };
+}
+
+/** A phrase short enough to stand on the map, cut at a word. */
+const short = (phrase, max = 32) => (phrase.length <= max ? phrase : `${phrase.slice(0, max + 1).replace(/[\s,;:]+\S*$/, '')}…`);
+
+/**
+ * What travels along the line, in quotes: the words that decide the verdict or, where nothing stops the route, what the
+ * text is about. Your answers travel when they decide it. Null when there is nothing to show.
+ */
+function travelling(decided, end) {
+  const phrases = decided ? (decided.matches[0]?.words ?? []).flatMap(({ parts }) => parts.filter((part) => part.strong).map((part) => part.text))
+    : end.facts.filter(({ isRole }) => !isRole).slice(0, 1).map(({ phrase }) => phrase);
+  const [first, second] = [...new Set(phrases)].map((phrase) => `“${short(phrase)}”`);
+  if (first) return second && first.length + second.length <= 36 ? `${first} + ${second}` : first;
+  return decided?.answers.length ? (decided.answers.length > 1 ? 'Your answers' : 'Your answer') : null;
+}
+
+// The engine names a few facts in its own short form (api/forge.py, build_profile).
+const FACT_NAMES = { 'uses gpai model': 'You use a general-purpose AI model', 'direct human interaction': 'People talk to an AI system' };
+
+/** What the engine understood, up to three phrases as they stand in the text. */
+function factsOf(understood) {
+  // A phrase matched by similarity, or across two lines, is not one quote.
+  return understood.filter(({ phrase }) => !/^similar to|\n/i.test(phrase)).slice(0, 3)
+    .map(({ fact, phrase }) => ({ phrase, fact: FACT_NAMES[fact] ?? fact, isRole: /^You (?:use|build) (?:an|the) AI\b/.test(fact) }));
 }
 
 /** The end of the line: the verdict, how many duties it brings for this role, and what they are. */
@@ -364,7 +401,7 @@ function endOf(result, line, stations, read) {
     id: 'end', name: line.short, state: 'decides', asks: line.short, says, matches: [], list,
     more: literacy ? 0 : Math.max(0, count - list.length),
     duties: [count ? plural(count, 'duty', 'duties') : 'No duties', ...(count && role ? [`as ${role}`] : [])],
-    facts: decided ? [] : read.understood.filter((u) => !/^similar to/i.test(u.phrase)).slice(0, 3),
+    facts: decided ? [] : factsOf(read.understood),
     quote: literacy ? lawQuote('Article 4(1)') : null,
   };
 }
@@ -375,8 +412,8 @@ function endOf(result, line, stations, read) {
  * @param {any} version the route of the version
  */
 export function compareRoutes(written, version) {
-  const at = (route) => route.stations[route.decidedAt]?.name;
-  const [from, to] = [at(written), at(version)];
+  const { label } = columnsOf([written, version]);
+  const [from, to] = [written, version].map((route) => (route.decidedAt < 0 ? null : label(route.stations[route.decidedAt].id)));
   if (version.question) return `As written, ${from ? `“${from}” decides` : 'no station stops the route'}. This version has an open question at “${to}”.`;
   if (from && from === to) return `Both are decided at “${from}”, so the route does not change.`;
   if (!from && !to) return 'No station stops either route.';

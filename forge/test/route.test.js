@@ -196,6 +196,23 @@ test('a passed station says what ActPath found, never that the law does not appl
   }
 });
 
+test('the words that travel are the ones that decide, or your answers, or what the text is about', () => {
+  const EXPECT = {
+    webcam: '“bored” + “employees”', 'social-score': '“Citizen score”', cv: '“job applicants”', loan: '“creditworthiness”', exam: '“proctoring”', product: '“safety component”',
+    exception: 'Your answers', transparency: '“chatbot”', gpai: '“large language model”', 'out-of-scope': 'Your answer', minimal: '“spam”',
+    // Nothing stops these: the words of the use travel to the end, never the words that say who you are ("we use").
+    'webcam-version': '“analytics”', 'chatbot-deployer': '“chatbot”', 'model-user': '“gpt-4”',
+    'open-question': null,
+  };
+  for (const [name, carried] of Object.entries(EXPECT)) assert.equal(route(name).words, carried, name);
+  // A long phrase is cut at a word, and a second one only comes along when there is room.
+  const { result } = structuredClone(cases.webcam);
+  const [first, second] = [{ phrase: 'watches how engaged, bored or stressed every employee looks', provision: 'Article 5(1)(f)' }, { phrase: 'bored', provision: 'Annex III point 1(c)' }];
+  result.verdict.triggers = [{ ...first, quote: first.phrase }, { ...second, quote: 'bored' }];
+  assert.equal(routeOf(result).words, '“watches how engaged, bored or…”');
+  assert.equal(routeOf({ status: 'classified', verdict: { label: 'MINIMAL' } }).words, null);
+});
+
 test('the end of the line says what the verdict asks for', () => {
   const cv = route('cv').end;
   assert.equal(cv.says, 'Can ship once 8 duties are met.');
@@ -205,6 +222,8 @@ test('the end of the line says what the verdict asks for', () => {
   assert.equal(minimal.quote.label, 'Article 4(1)');
   assert.ok(minimal.facts.every(({ phrase }) => textOf(cases.minimal).toLowerCase().includes(phrase.toLowerCase())));
   assert.equal(route('car').end.says, 'High-risk, under the approval rules of its own sector.');
+  // Facts in the engine's short form are written out, and a phrase that runs over two lines is no quote.
+  assert.deepEqual(route('model-user').end.facts.map(({ phrase, fact }) => `${phrase} > ${fact}`), ['we use > You use an AI built by someone else', 'gpt-4 > You use a general-purpose AI model', 'draft emails > Email writing and replies']);
   for (const [name, { result }] of Object.entries(cases)) {
     if (result.verdict) assert.equal(parseInt(route(name).end.duties[0], 10) || 0, result.duty_count, name);
   }
@@ -213,8 +232,9 @@ test('the end of the line says what the verdict asks for', () => {
 test('two routes are compared in plain words', () => {
   const written = route('webcam');
   assert.equal(compareRoutes(written, routeOf(cases['webcam-version'].result)), 'As written, “Banned practice?” decides. In this version no station stops it.');
-  assert.equal(compareRoutes(written, route('cv')), 'As written, “Banned practice?” decides. In this version “High-risk use?” decides.');
-  assert.equal(compareRoutes(route('cv'), route('loan')), 'Both are decided at “High-risk use?”, so the route does not change.');
+  // Seven stations between them: the names are the short ones of the map.
+  assert.equal(compareRoutes(written, route('cv')), 'As written, “Banned?” decides. In this version “High-risk?” decides.');
+  assert.equal(compareRoutes(route('cv'), route('loan')), 'Both are decided at “High-risk?”, so the route does not change.');
   assert.equal(compareRoutes(route('minimal'), route('chatbot-deployer')), 'No station stops either route.');
   assert.equal(compareRoutes(route('product'), route('open-question')), 'As written, “Regulated product?” decides. This version has an open question at “Regulated product?”.');
 });

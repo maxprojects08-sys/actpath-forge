@@ -66,7 +66,7 @@ const FOCUS = {
   'Article 5(1)(f)': { from: 'the use of AI systems to infer', key: ['infer emotions of a natural person', 'workplace and education institutions'] },
   'Article 5(1)(g)': { from: 'the use of biometric categorisation systems', key: ['biometric categorisation', 'race, political opinions, trade union membership, religious or philosophical beliefs, sex life or sexual orientation'] },
   'Article 5(1)(h)': { key: ['‘real-time’ remote biometric identification systems in publicly accessible spaces'] },
-  'Article 6(1)': { from: 'that AI system shall be considered', key: ['safety component of a product'] },
+  'Article 6(1)': { from: 'that AI system shall be considered', key: ['safety component of a product', 'listed in Annex I'] },
   'Article 6(2)': { key: ['AI systems referred to in Annex III shall be considered to be high-risk'] },
   'Article 6(3)': { key: ['shall not be considered to be high-risk', 'does not pose a significant risk of harm'] },
   'Article 6(3)(a)': { key: ['narrow procedural task'] },
@@ -172,12 +172,12 @@ export function lawQuote(provision, max = 250) {
   const start = focus.from ? Math.max(0, full.indexOf(focus.from)) : 0;
   const rest = full.slice(start);
   const needed = Math.max(0, ...(focus.key ?? []).map((phrase) => rest.indexOf(phrase) + phrase.length));
-  const room = Math.max(max, needed + 12);
   let end = rest.length;
-  if (rest.length > room) {
-    const window = rest.slice(0, room + 1);
+  if (rest.length > max && needed >= max) end = needed;
+  else if (rest.length > max) {
+    const window = rest.slice(0, max + 1);
     const sentence = window.lastIndexOf('. ') + 1;
-    end = sentence > Math.max(needed, room / 2) ? sentence : window.replace(/[\s,;:]+\S*$/, '').length;
+    end = Math.max(needed, sentence > max / 2 ? sentence : window.replace(/[\s,;:]+\S*$/, '').length);
   }
   const whole = end === rest.length;
   const body = rest.slice(0, end).replace(whole ? /[;,]$/ : /[;,:]$/, '');
