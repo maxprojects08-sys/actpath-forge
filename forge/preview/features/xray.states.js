@@ -3,7 +3,7 @@ export const states = {
   'xray-closed': { ready: 'Takes seconds.', wide: true },
   'xray-running': { ready: '24 done, 3 found', wide: true },
   'xray-done': { ready: '9 AI systems nobody has checked.', wide: true },
-  'xray-nothing': { ready: 'No unchecked AI system found', wide: true },
+  'xray-nothing': { ready: 'Clear X-ray', wide: true },
   'xray-confirm': { action: 'Add all 5 to the register', ready: 'Add 5 work items to the register?', wide: true },
   'xray-added': { ready: 'Added 4 of 5 to the register', wide: true },
   'xray-stopped': { ready: 'more work items could involve AI', wide: true },
