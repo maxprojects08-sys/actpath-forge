@@ -80,16 +80,23 @@ export function splitContext(description) {
   return { own, linked: linked.split('\n').filter((line) => !/^- [^:]+: EU AI Act (?:check|proposal) \(ActPath\)/.test(line)).join('\n') };
 }
 
-/** Where linked work says one of these words: { label, quote } of the first line that holds it, or null. */
+/** Where linked work says one of these words: { label, quote } with the linked item's own words, or null. */
 function linkedSource(linked, evidence) {
-  const lines = linked.split('\n').filter(Boolean);
+  const lines = linked.split('\n').map((line) => /^- ([^:]+): (.*)$/.exec(line)).filter(Boolean);
   for (const { quote, phrase } of evidence) {
     const wanted = String(phrase ?? quote ?? '').toLowerCase();
-    const line = wanted ? lines.find((one) => one.toLowerCase().includes(wanted)) : null;
-    const found = /^- ([^:]+): (.*)$/.exec(line ?? '');
-    if (found) return { label: found[1], quote: quote ?? phrase };
+    const found = wanted ? lines.find(([, , words]) => words.toLowerCase().includes(wanted)) : null;
+    if (found) return { label: found[1], quote: excerpt(found[2], found[2].toLowerCase().indexOf(wanted), wanted.length) };
   }
   return null;
+}
+
+/** The whole line when it is short, otherwise the words around the phrase. */
+function excerpt(line, at, length) {
+  if (line.length <= 90) return line;
+  const from = at > 35 ? line.indexOf(' ', at - 35) + 1 : 0;
+  const to = line.indexOf(' ', at + length + 35);
+  return `${from ? '…' : ''}${line.slice(from, to < 0 ? undefined : to)}${to < 0 ? '' : '…'}`;
 }
 
 /** "We buy an AI tool that ..." for whoever uses the system, "We build ..." for whoever makes it. */

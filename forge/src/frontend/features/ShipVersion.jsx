@@ -101,7 +101,7 @@ function Found({ data, kind, result, version, onVersion, all, showAll, look, add
   const moved = was.key !== verdictLine(result)?.key || data.before.duty_count !== (result.duty_count ?? 0);
   const shown = all ? versions : versions.slice(0, SHOWN);
   const rest = versions.length - shown.length;
-  const conflict = data.linked?.status === 'conflict' ? data.linked.source : null;
+  const conflict = data.linked?.status === 'conflict' ? data.linked : null;
   return (
     <Stack space="space.200">
       <Stack space="space.100">
@@ -126,7 +126,7 @@ function Found({ data, kind, result, version, onVersion, all, showAll, look, add
       {versions.length ? null : <Text>Take this design to a legal review, or describe a different use and check it again.</Text>}
       {conflict ? (
         <SectionMessage appearance="warning" title="Linked work still describes the old design">
-          <Text>{`“${conflict.quote}” in linked work (${conflict.label}) would bring the old verdict back. Change it there too, then check again.`}</Text>
+          <Text>{`${conflict.source ? `“${conflict.source.quote}” (${conflict.source.label})` : 'Something in the linked work'} would bring the old verdict back. Change it there too, then check again.`}</Text>
         </SectionMessage>
       ) : null}
       {noHelp.length ? <ShipMyths items={noHelp} /> : null}
