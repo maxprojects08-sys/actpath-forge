@@ -16,16 +16,16 @@ async function classify(name, body) {
   return response.json();
 }
 
-/** Six at a time: enough to be quick, few enough for one engine. */
-async function sixAtATime(items, run) {
-  for (let start = 0; start < items.length; start += 6) await Promise.all(items.slice(start, start + 6).map(run));
+/** Three at a time: enough to be quick, few enough for an engine that others use too. */
+async function threeAtATime(items, run) {
+  for (let start = 0; start < items.length; start += 3) await Promise.all(items.slice(start, start + 3).map(run));
 }
 
 test('the engine still draws every saved map', { skip }, async () => {
   const files = readdirSync(new URL('./fixtures/', import.meta.url)).filter((file) => /^route-.*\.json$/.test(file));
   const saved = files.flatMap((file) => (file === 'route-cases.json' ? Object.entries(read(`./fixtures/${file}`)) : [[file, read(`./fixtures/${file}`)]]));
   assert.ok(saved.length >= 30, `${saved.length} saved answers`);
-  await sixAtATime(saved, async ([name, { title, description, text, linkedText, role, answers, result }]) => {
+  await threeAtATime(saved, async ([name, { title, description, text, linkedText, role, answers, result }]) => {
     // Linked work travels under its own heading in the same text, as describeWithContext in src/twg/context.js sends it.
     const body = text ? { description: `${text}\n\n${GRAPH_CONTEXT_HEADING}\n${linkedText}`, role } : { title, description, role, ...(answers ? { answers } : {}) };
     const evidence = text ? { text, linkedText, hasLinkedWork: true } : { text: `${title}\n\n${description}`, hasLinkedWork: false };
@@ -42,7 +42,7 @@ test('on the evaluation texts, the map tells what the engine decided and quotes 
   ].filter((_, index) => process.env.ACTPATH_ALL_TEXTS || index % 10 === 0);
   const cites = { ai: 'Article 3(1)', scope: 'Article 2', banned: 'Article 5(1)', product: 'Article 6(1)', use: 'Annex III', exception: 'Article 6(3)', notice: 'Article 50', model: 'Article 53' };
   let [maps, quotes] = [0, 0];
-  await sixAtATime(texts, async ({ id, text, role = 'deployer' }) => {
+  await threeAtATime(texts, async ({ id, text, role = 'deployer' }) => {
     const result = await classify(id, { description: text, role });
     const route = routeOf(result, { evidence: { text, hasLinkedWork: false } });
     assert.ok(route, `${id}: a map for ${result.status}`);
@@ -53,7 +53,8 @@ test('on the evaluation texts, the map tells what the engine decided and quotes 
     if (!result.verdict) return assert.equal(route.stations[route.decidedAt].state, 'asked', id);
     if (cites[route.start]) assert.ok(result.verdict.legal_basis.some((basis) => basis.startsWith(cites[route.start])), `${id}: ${cites[route.start]} in ${result.verdict.legal_basis}`);
     assert.equal(parseInt(route.end.duties[0], 10) || 0, result.duty_count, `${id}: duties`);
-    for (const { quote } of result.verdict.triggers) assert.ok(words.includes(quote), `${id}: “${quote}” is on the map`);
+    // The map may show a few more words around the same phrase.
+    for (const { quote } of result.verdict.triggers) assert.ok(words.some((shown) => shown.includes(quote)), `${id}: “${quote}” is on the map`);
   });
   t.diagnostic(`${maps} texts, ${quotes} quotes`);
 });

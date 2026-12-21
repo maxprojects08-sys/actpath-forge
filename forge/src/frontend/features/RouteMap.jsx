@@ -55,6 +55,9 @@ const name = xcss({ paddingTop: 'space.050', textAlign: 'center' });
 const underHeight = xcss({ width: '0px', height: '60px' });
 const stem = (color) => xcss({ flexGrow: 1, width: '0px', marginTop: 'space.050', borderLeftStyle: 'solid', borderLeftWidth: 'border.width.selected', borderLeftColor: color });
 
+// A long title takes a second row of its own instead of pushing the button down.
+const versionTitle = xcss({ flexGrow: 1, width: '0px', minWidth: '200px' });
+
 const shownCard = xcss({ opacity: 1 });
 const comingCard = xcss({ opacity: 0 });
 
@@ -83,7 +86,7 @@ function Under({ children, stemColor }) {
   );
 }
 
-/** Words on two rows, so neighbours never run into one sentence: "AI / system?", "Must people / be told?", "Ruled / out". */
+/** Words on two rows, so neighbours never run into one sentence: "AI / system?", "Banned / practice?", "Ruled / out". */
 function TwoRows({ children, ...text }) {
   const words = children.split(' ');
   const half = Math.ceil(words.length / 2);
@@ -209,8 +212,8 @@ export function RouteMap({ kind, result, evidence, answers, version, onClearVers
         </Text>
       </Stack>
       {other ? (
-        <Inline spread="space-between" alignBlock="center" space="space.100" shouldWrap>
-          <Text weight="bold">{`This version: ${version.title}`}</Text>
+        <Inline alignBlock="center" space="space.200" rowSpace="space.050" shouldWrap>
+          <Box xcss={versionTitle}><Text weight="bold">{`This version: ${version.title}`}</Text></Box>
           <Button spacing="compact" onClick={onClearVersion}>Back to the real route</Button>
         </Inline>
       ) : null}
