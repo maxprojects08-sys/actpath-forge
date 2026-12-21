@@ -972,11 +972,6 @@
           "plain_label": "Potentially prohibited practice — Article 5",
           "triggers": [
             {
-              "phrase": "emotion recognition",
-              "provision": "Article 50(3)",
-              "quote": "Emotion recognition of employees"
-            },
-            {
               "phrase": "emotion",
               "provision": "Article 5(1)(f)",
               "quote": "Emotion recognition of"
@@ -984,6 +979,11 @@
             {
               "phrase": "emotion recognition",
               "provision": "Annex III point 1(c)",
+              "quote": "Emotion recognition of employees"
+            },
+            {
+              "phrase": "emotion recognition",
+              "provision": "Article 50(3)",
               "quote": "Emotion recognition of employees"
             }
           ],
