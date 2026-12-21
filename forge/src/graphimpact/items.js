@@ -1,0 +1,89 @@
+// The linked items inside the text that was checked, and the words in them that the rules matched. Pure functions.
+import { GRAPH_CONTEXT_HEADING } from '../frontend/components/model.js';
+
+/**
+ * Split a text that describeWithContext (../twg/context.js) built back into its linked items. `used` lists their
+ * sources and references in the same order. Null when the text and the list do not match line for line: a line is
+ * never credited to the wrong item.
+ * @param {string} baseText the work item's own text
+ * @param {string} description the text with its linked work, as it was checked
+ * @param {{ id: string, label: string, refs: string[], urls?: (string | null)[] }[]} used
+ */
+export function linkedItems(baseText, description, used) {
+  const base = String(baseText ?? '').trim();
+  const head = textWith(base, [{ line: '' }]);
+  const text = String(description ?? '');
+  if (!text.startsWith(head)) return null;
+  const lines = text.slice(head.length).split('\n');
+  const items = (used ?? []).flatMap((source) => (source.refs ?? []).map((ref, index) => ({
+    id: `${source.id}-${index}`, source: source.id, ref: String(ref ?? ''), url: source.urls?.[index] ?? null, prefix: `- ${source.label}: `,
+  })));
+  if (!items.length || items.length !== lines.length || !items.every((item, index) => lines[index].startsWith(item.prefix))) return null;
+  return { base, items: items.map(({ prefix, ...item }, index) => ({ ...item, line: lines[index], text: lines[index].slice(prefix.length) })) };
+}
+
+/** The work item's own text with only these linked items, written exactly as describeWithContext writes it. */
+export function textWith(base, items) {
+  if (!items.length) return base;
+  return `${base ? `${base}\n\n` : ''}${[GRAPH_CONTEXT_HEADING, ...items.map((item) => item.line)].join('\n')}`;
+}
+
+const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const wholeWords = (phrase) => new RegExp(`(?<![\\p{L}\\p{N}])${escape(phrase).replace(/ /g, '\\s+')}(?![\\p{L}\\p{N}])`, 'giu');
+
+/**
+ * What the rules matched in this linked item and nowhere in the work item itself, first the provisions behind the
+ * verdict (`verdict.triggers`), then the other facts (`system.understood`): [{ phrase, provision?, fact? }].
+ * @param {{ text: string }} item
+ * @param {string} base the work item's own text
+ * @param {any[]} results classified results that included this item, the one on screen first
+ */
+export function newWords(item, base, results) {
+  const own = base.replace(/\s+/g, ' ').toLowerCase();
+  const found = new Map();
+  const add = (phrase, about) => {
+    const words = String(phrase ?? '').trim().toLowerCase();
+    // A match by similarity quotes a rule, not the text ("similar to: ..."), so it is never found here.
+    if (!words || own.includes(words) || !wholeWords(words).test(item.text)) return;
+    const [kind, value] = Object.entries(about)[0];
+    if (value && !found.has(`${kind}:${value}`)) found.set(`${kind}:${value}`, { phrase: words, ...about });
+  };
+  for (const result of results) for (const trigger of result?.verdict?.triggers ?? []) add(trigger.phrase, { provision: trigger.provision });
+  for (const result of results) for (const known of result?.system?.understood ?? []) add(known.phrase, { fact: known.fact });
+  return [...found.values()];
+}
+
+/**
+ * The sentence of a linked item that holds most of the matched words, cut to `max` characters, as parts so the screen
+ * can mark the words: [{ text, match }]. Null when none of the words is in it.
+ * @param {string} text @param {string[]} phrases
+ */
+export function quoteOf(text, phrases, max = 180) {
+  const marks = (sentence) => phrases.flatMap((phrase) => [...sentence.matchAll(wholeWords(phrase))].map((m) => [m.index, m.index + m[0].length]))
+    .sort((a, b) => a[0] - b[0] || b[1] - a[1])
+    .filter(([start], index, all) => !all.slice(0, index).some(([, end]) => start < end));
+  const best = text.split(/(?<=[.!?])\s+|\s+—\s+/).map((sentence) => sentence.trim())
+    .map((sentence) => ({ sentence, count: marks(sentence).length }))
+    .reduce((top, next) => (next.count > top.count ? next : top), { sentence: '', count: 0 });
+  if (!best.count) return null;
+  const sentence = shorten(best.sentence, marks(best.sentence)[0], max);
+  const parts = [];
+  let at = 0;
+  for (const [start, end] of marks(sentence)) {
+    if (start > at) parts.push({ text: sentence.slice(at, start), match: false });
+    parts.push({ text: sentence.slice(start, end), match: true });
+    at = end;
+  }
+  if (at < sentence.length) parts.push({ text: sentence.slice(at), match: false });
+  return parts;
+}
+
+/** Cut a long sentence at word boundaries, keeping the first matched words in view. */
+function shorten(sentence, [first, last], max) {
+  if (sentence.length <= max) return sentence;
+  const from = last <= max ? 0 : Math.max(0, first - 40);
+  const start = from === 0 ? 0 : sentence.indexOf(' ', from) + 1;
+  const cut = sentence.slice(start, start + max);
+  const end = start + max >= sentence.length ? cut : cut.slice(0, Math.max(cut.lastIndexOf(' '), last - start)).replace(/[\s,;:]+$/, '');
+  return `${start ? '…' : ''}${end}${start + max >= sentence.length ? '' : '…'}`;
+}

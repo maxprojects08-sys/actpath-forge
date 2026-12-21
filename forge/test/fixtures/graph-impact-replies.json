@@ -1,0 +1,874 @@
+{
+ "sample": {
+  "ok": true,
+  "issueKey": "PLAT-33511",
+  "alone": {
+   "status": "needs_input",
+   "verdict": null,
+   "duty_count": 0,
+   "system": {
+    "role": null,
+    "annex_iii_points": []
+   },
+   "question": {
+    "id": "role",
+    "question": "Did you build or provide the AI, or do you use an AI built by someone else?"
+   }
+  },
+  "all": {
+   "status": "classified",
+   "verdict": {
+    "label": "HIGH-RISK",
+    "plain_label": "Potential high-risk AI system — Article 6(2) and Annex III"
+   },
+   "duty_count": 20,
+   "system": {
+    "role": "provider",
+    "annex_iii_points": [
+     {
+      "point_code": "4(a)",
+      "area": "Employment, workers management and access to self-employment"
+     }
+    ]
+   },
+   "question": null
+  },
+  "change": "verdict",
+  "answered": {
+   "status": "classified",
+   "verdict": {
+    "label": "MINIMAL",
+    "plain_label": "Minimum-risk screening baseline — no higher-risk trigger selected"
+   },
+   "duty_count": 1,
+   "system": {
+    "role": "provider",
+    "annex_iii_points": []
+   },
+   "question": null,
+   "same": false,
+   "option": "We build it, or have it built, under our name"
+  },
+  "story": "one",
+  "items": [
+   {
+    "id": "relatedWorkItems-0",
+    "title": "Hiring assistant",
+    "effect": {
+     "level": "verdict",
+     "needed": true,
+     "enough": true
+    },
+    "words": [
+     {
+      "phrase": "hiring",
+      "provision": "Annex III point 4(a)"
+     },
+     {
+      "phrase": "we build",
+      "fact": "You build the AI, or have it built, under your name"
+     }
+    ],
+    "quote": [
+     {
+      "text": "We build",
+      "match": true
+     },
+     {
+      "text": " an AI that ranks job applicants for ",
+      "match": false
+     },
+     {
+      "text": "our HR team",
+      "match": true
+     },
+     {
+      "text": ", so recruiters see the strongest ",
+      "match": false
+     },
+     {
+      "text": "CVs",
+      "match": true
+     },
+     {
+      "text": " first.",
+      "match": false
+     }
+    ],
+    "marks": [
+     {
+      "text": "Hiring",
+      "match": true
+     },
+     {
+      "text": " assistant",
+      "match": false
+     }
+    ],
+    "excerpt": "We build an AI that ranks job applicants for our HR team, so recruiters see the strongest CVs first. HR makes…",
+    "kind": "workItem",
+    "key": "PLAT-33510",
+    "type": "Epic",
+    "relation": "parent",
+    "url": "/browse/PLAT-33510"
+   }
+  ],
+  "rest": null,
+  "checks": 3
+ },
+ "epic": {
+  "ok": true,
+  "issueKey": "PLAT-33511",
+  "alone": {
+   "status": "needs_input",
+   "verdict": null,
+   "duty_count": 0,
+   "system": {
+    "role": null,
+    "annex_iii_points": []
+   },
+   "question": {
+    "id": "role",
+    "question": "Did you build or provide the AI, or do you use an AI built by someone else?"
+   }
+  },
+  "all": {
+   "status": "classified",
+   "verdict": {
+    "label": "HIGH-RISK",
+    "plain_label": "Potential high-risk AI system — Article 6(2) and Annex III"
+   },
+   "duty_count": 20,
+   "system": {
+    "role": "provider",
+    "annex_iii_points": [
+     {
+      "point_code": "4(a)",
+      "area": "Employment, workers management and access to self-employment"
+     }
+    ]
+   },
+   "question": null
+  },
+  "change": "verdict",
+  "answered": {
+   "status": "classified",
+   "verdict": {
+    "label": "MINIMAL",
+    "plain_label": "Minimum-risk screening baseline — no higher-risk trigger selected"
+   },
+   "duty_count": 1,
+   "system": {
+    "role": "provider",
+    "annex_iii_points": []
+   },
+   "question": null,
+   "same": false,
+   "option": "We build it, or have it built, under our name"
+  },
+  "story": "one",
+  "items": [
+   {
+    "id": "relatedWorkItems-0",
+    "title": "Hiring assistant",
+    "effect": {
+     "level": "verdict",
+     "needed": true,
+     "enough": true
+    },
+    "words": [
+     {
+      "phrase": "hiring",
+      "provision": "Annex III point 4(a)"
+     },
+     {
+      "phrase": "we build",
+      "fact": "You build the AI, or have it built, under your name"
+     }
+    ],
+    "quote": [
+     {
+      "text": "We build",
+      "match": true
+     },
+     {
+      "text": " an AI that ranks job applicants for ",
+      "match": false
+     },
+     {
+      "text": "our HR team",
+      "match": true
+     },
+     {
+      "text": ", so recruiters see the strongest ",
+      "match": false
+     },
+     {
+      "text": "CVs",
+      "match": true
+     },
+     {
+      "text": " first.",
+      "match": false
+     }
+    ],
+    "marks": [
+     {
+      "text": "Hiring",
+      "match": true
+     },
+     {
+      "text": " assistant",
+      "match": false
+     }
+    ],
+    "excerpt": "We build an AI that ranks job applicants for our HR team, so recruiters see the strongest CVs first. HR makes…",
+    "kind": "workItem",
+    "key": "PLAT-33510",
+    "type": "Epic",
+    "relation": "parent",
+    "url": "/browse/PLAT-33510"
+   },
+   {
+    "id": "comments-0",
+    "title": null,
+    "effect": null,
+    "words": [],
+    "quote": null,
+    "marks": null,
+    "excerpt": "The first training run finished last night, the numbers look stable.",
+    "kind": "comment",
+    "url": "/browse/PLAT-33511?focusedCommentId=10231"
+   },
+   {
+    "id": "goals-0",
+    "title": "Launch the ranking service",
+    "effect": null,
+    "words": [],
+    "quote": null,
+    "marks": null,
+    "excerpt": "Live for all teams before the summer.",
+    "kind": "goal",
+    "url": "https://home.atlassian.com/goal/PLAT-4"
+   },
+   {
+    "id": "linkedConfluencePages-0",
+    "title": "Ranking service runbook",
+    "effect": null,
+    "words": [],
+    "quote": null,
+    "marks": null,
+    "excerpt": null,
+    "kind": "page",
+    "url": "https://example.atlassian.net/wiki/spaces/PLAT/pages/3899393"
+   }
+  ],
+  "rest": null,
+  "checks": 11
+ },
+ "comment": {
+  "ok": true,
+  "issueKey": "SUP-41",
+  "alone": {
+   "status": "classified",
+   "verdict": {
+    "label": "MINIMAL",
+    "plain_label": "Minimum-risk screening baseline — no higher-risk trigger selected"
+   },
+   "duty_count": 1,
+   "system": {
+    "role": "deployer",
+    "annex_iii_points": []
+   },
+   "question": null
+  },
+  "all": {
+   "status": "classified",
+   "verdict": {
+    "label": "PROHIBITED",
+    "plain_label": "Potentially prohibited practice — Article 5"
+   },
+   "duty_count": 2,
+   "system": {
+    "role": "deployer",
+    "annex_iii_points": [
+     {
+      "point_code": "1(c)",
+      "area": "Biometrics"
+     },
+     {
+      "point_code": "4(b)",
+      "area": "Employment, workers management and access to self-employment"
+     }
+    ]
+   },
+   "question": null
+  },
+  "change": "verdict",
+  "answered": null,
+  "story": "one",
+  "items": [
+   {
+    "id": "relatedWorkItems-0",
+    "title": "Contact centre renewal",
+    "effect": null,
+    "words": [],
+    "quote": null,
+    "marks": null,
+    "excerpt": "Move the contact centre to a new phone provider this year.",
+    "kind": "workItem",
+    "key": "SUP-40",
+    "type": "Epic",
+    "relation": "parent",
+    "url": "/browse/SUP-40"
+   },
+   {
+    "id": "comments-0",
+    "title": null,
+    "effect": {
+     "level": "verdict",
+     "needed": true,
+     "enough": true
+    },
+    "words": [
+     {
+      "phrase": "emotions",
+      "provision": "Article 5(1)(f)"
+     }
+    ],
+    "quote": [
+     {
+      "text": "The vendor confirmed it also ",
+      "match": false
+     },
+     {
+      "text": "detects the emotions",
+      "match": true
+     },
+     {
+      "text": " of ",
+      "match": false
+     },
+     {
+      "text": "our agents",
+      "match": true
+     },
+     {
+      "text": " from their voice, to show who is stressed.",
+      "match": false
+     }
+    ],
+    "marks": null,
+    "excerpt": "The vendor confirmed it also detects the emotions of our agents from their voice, to show who is stressed.",
+    "kind": "comment",
+    "url": "/browse/SUP-41?focusedCommentId=10231"
+   },
+   {
+    "id": "comments-1",
+    "title": null,
+    "effect": null,
+    "words": [],
+    "quote": null,
+    "marks": null,
+    "excerpt": "Procurement needs the quote by Friday.",
+    "kind": "comment",
+    "url": "/browse/SUP-41?focusedCommentId=10240"
+   }
+  ],
+  "rest": null,
+  "checks": 8
+ },
+ "together": {
+  "ok": true,
+  "issueKey": "PLAT-33511",
+  "alone": {
+   "status": "needs_input",
+   "verdict": null,
+   "duty_count": 0,
+   "system": {
+    "role": null,
+    "annex_iii_points": []
+   },
+   "question": {
+    "id": "role",
+    "question": "Did you build or provide the AI, or do you use an AI built by someone else?"
+   }
+  },
+  "all": {
+   "status": "classified",
+   "verdict": {
+    "label": "HIGH-RISK",
+    "plain_label": "Potential high-risk AI system — Article 6(2) and Annex III"
+   },
+   "duty_count": 8,
+   "system": {
+    "role": "deployer",
+    "annex_iii_points": [
+     {
+      "point_code": "4(a)",
+      "area": "Employment, workers management and access to self-employment"
+     }
+    ]
+   },
+   "question": null
+  },
+  "change": "verdict",
+  "answered": {
+   "status": "classified",
+   "verdict": {
+    "label": "MINIMAL",
+    "plain_label": "Minimum-risk screening baseline — no higher-risk trigger selected"
+   },
+   "duty_count": 1,
+   "system": {
+    "role": "deployer",
+    "annex_iii_points": []
+   },
+   "question": null,
+   "same": false,
+   "option": "We use an AI built by someone else"
+  },
+  "story": "together",
+  "items": [
+   {
+    "id": "relatedWorkItems-0",
+    "title": "Hiring assistant",
+    "effect": {
+     "level": "verdict",
+     "needed": true,
+     "enough": false
+    },
+    "words": [
+     {
+      "phrase": "hiring",
+      "provision": "Annex III point 4(a)"
+     }
+    ],
+    "quote": [
+     {
+      "text": "An AI ranks job applicants so recruiters see the strongest ",
+      "match": false
+     },
+     {
+      "text": "CVs",
+      "match": true
+     },
+     {
+      "text": " first.",
+      "match": false
+     }
+    ],
+    "marks": [
+     {
+      "text": "Hiring",
+      "match": true
+     },
+     {
+      "text": " assistant",
+      "match": false
+     }
+    ],
+    "excerpt": "An AI ranks job applicants so recruiters see the strongest CVs first.",
+    "kind": "workItem",
+    "key": "PLAT-33510",
+    "type": "Epic",
+    "relation": "parent",
+    "url": "/browse/PLAT-33510"
+   },
+   {
+    "id": "comments-0",
+    "title": null,
+    "effect": {
+     "level": "verdict",
+     "needed": true,
+     "enough": false
+    },
+    "words": [
+     {
+      "phrase": "we buy",
+      "fact": "You use an AI built by someone else"
+     }
+    ],
+    "quote": [
+     {
+      "text": "We buy",
+      "match": true
+     },
+     {
+      "text": " the ranking model from a vendor.",
+      "match": false
+     }
+    ],
+    "marks": null,
+    "excerpt": "We buy the ranking model from a vendor.",
+    "kind": "comment",
+    "url": "/browse/PLAT-33511?focusedCommentId=10231"
+   },
+   {
+    "id": "goals-0",
+    "title": "Launch the ranking service",
+    "effect": null,
+    "words": [],
+    "quote": null,
+    "marks": null,
+    "excerpt": "Live for all teams before the summer.",
+    "kind": "goal",
+    "url": "https://home.atlassian.com/goal/PLAT-4"
+   }
+  ],
+  "rest": null,
+  "checks": 9
+ },
+ "any": {
+  "ok": true,
+  "issueKey": "PLAT-33511",
+  "alone": {
+   "status": "classified",
+   "verdict": {
+    "label": "MINIMAL",
+    "plain_label": "Minimum-risk screening baseline — no higher-risk trigger selected"
+   },
+   "duty_count": 1,
+   "system": {
+    "role": "provider",
+    "annex_iii_points": []
+   },
+   "question": null
+  },
+  "all": {
+   "status": "classified",
+   "verdict": {
+    "label": "HIGH-RISK",
+    "plain_label": "Potential high-risk AI system — Article 6(2) and Annex III"
+   },
+   "duty_count": 20,
+   "system": {
+    "role": "provider",
+    "annex_iii_points": [
+     {
+      "point_code": "4(a)",
+      "area": "Employment, workers management and access to self-employment"
+     }
+    ]
+   },
+   "question": null
+  },
+  "change": "verdict",
+  "answered": null,
+  "story": "any",
+  "items": [
+   {
+    "id": "relatedWorkItems-0",
+    "title": "Hiring assistant",
+    "effect": {
+     "level": "verdict",
+     "needed": false,
+     "enough": true
+    },
+    "words": [
+     {
+      "phrase": "hiring",
+      "provision": "Annex III point 4(a)"
+     }
+    ],
+    "quote": [
+     {
+      "text": "An AI ranks job applicants so recruiters see the strongest ",
+      "match": false
+     },
+     {
+      "text": "CVs",
+      "match": true
+     },
+     {
+      "text": " first.",
+      "match": false
+     }
+    ],
+    "marks": [
+     {
+      "text": "Hiring",
+      "match": true
+     },
+     {
+      "text": " assistant",
+      "match": false
+     }
+    ],
+    "excerpt": "An AI ranks job applicants so recruiters see the strongest CVs first.",
+    "kind": "workItem",
+    "key": "PLAT-33510",
+    "type": "Epic",
+    "relation": "parent",
+    "url": "/browse/PLAT-33510"
+   },
+   {
+    "id": "comments-0",
+    "title": null,
+    "effect": null,
+    "words": [],
+    "quote": null,
+    "marks": null,
+    "excerpt": "The first training run finished last night, the numbers look stable.",
+    "kind": "comment",
+    "url": "/browse/PLAT-33511?focusedCommentId=10231"
+   },
+   {
+    "id": "goals-0",
+    "title": "Hire faster in 2027",
+    "effect": {
+     "level": "verdict",
+     "needed": false,
+     "enough": true
+    },
+    "words": [
+     {
+      "phrase": "job applicants",
+      "provision": "Annex III point 4(a)"
+     }
+    ],
+    "quote": [
+     {
+      "text": "Recruiters",
+      "match": true
+     },
+     {
+      "text": " see the best ",
+      "match": false
+     },
+     {
+      "text": "job applicants",
+      "match": true
+     },
+     {
+      "text": " on the first day.",
+      "match": false
+     }
+    ],
+    "marks": null,
+    "excerpt": "Recruiters see the best job applicants on the first day.",
+    "kind": "goal",
+    "url": "https://home.atlassian.com/goal/HR-2"
+   }
+  ],
+  "rest": null,
+  "checks": 8
+ },
+ "same": {
+  "ok": true,
+  "issueKey": "HR-13",
+  "alone": {
+   "status": "classified",
+   "verdict": {
+    "label": "HIGH-RISK",
+    "plain_label": "Potential high-risk AI system — Article 6(2) and Annex III"
+   },
+   "duty_count": 8,
+   "system": {
+    "role": "deployer",
+    "annex_iii_points": [
+     {
+      "point_code": "4(a)",
+      "area": "Employment, workers management and access to self-employment"
+     }
+    ]
+   },
+   "question": null
+  },
+  "all": {
+   "status": "classified",
+   "verdict": {
+    "label": "HIGH-RISK",
+    "plain_label": "Potential high-risk AI system — Article 6(2) and Annex III"
+   },
+   "duty_count": 8,
+   "system": {
+    "role": "deployer",
+    "annex_iii_points": [
+     {
+      "point_code": "4(a)",
+      "area": "Employment, workers management and access to self-employment"
+     }
+    ]
+   },
+   "question": null
+  },
+  "change": null,
+  "story": "same",
+  "items": [],
+  "checks": 2
+ },
+ "many": {
+  "ok": true,
+  "issueKey": "PLAT-33511",
+  "alone": {
+   "status": "needs_input",
+   "verdict": null,
+   "duty_count": 0,
+   "system": {
+    "role": null,
+    "annex_iii_points": []
+   },
+   "question": {
+    "id": "role",
+    "question": "Did you build or provide the AI, or do you use an AI built by someone else?"
+   }
+  },
+  "all": {
+   "status": "classified",
+   "verdict": {
+    "label": "HIGH-RISK",
+    "plain_label": "Potential high-risk AI system — Article 6(2) and Annex III"
+   },
+   "duty_count": 20,
+   "system": {
+    "role": "provider",
+    "annex_iii_points": [
+     {
+      "point_code": "4(a)",
+      "area": "Employment, workers management and access to self-employment"
+     }
+    ]
+   },
+   "question": null
+  },
+  "change": "verdict",
+  "answered": {
+   "status": "classified",
+   "verdict": {
+    "label": "MINIMAL",
+    "plain_label": "Minimum-risk screening baseline — no higher-risk trigger selected"
+   },
+   "duty_count": 1,
+   "system": {
+    "role": "provider",
+    "annex_iii_points": []
+   },
+   "question": null,
+   "same": false,
+   "option": "We build it, or have it built, under our name"
+  },
+  "story": "one",
+  "items": [
+   {
+    "id": "relatedWorkItems-0",
+    "title": "Set up the feature store",
+    "effect": null,
+    "words": [],
+    "quote": null,
+    "marks": null,
+    "excerpt": "One place for the inputs of all models.",
+    "kind": "workItem",
+    "key": "PLAT-33498",
+    "type": "Story",
+    "relation": "linked",
+    "url": "/browse/PLAT-33498"
+   },
+   {
+    "id": "relatedWorkItems-1",
+    "title": "Rotate the service credentials",
+    "effect": null,
+    "words": [],
+    "quote": null,
+    "marks": null,
+    "excerpt": "Every ninety days.",
+    "kind": "workItem",
+    "key": "PLAT-33502",
+    "type": "Task",
+    "relation": "linked",
+    "url": "/browse/PLAT-33502"
+   },
+   {
+    "id": "relatedWorkItems-2",
+    "title": "Hiring assistant",
+    "effect": {
+     "level": "verdict",
+     "needed": true,
+     "enough": true
+    },
+    "words": [
+     {
+      "phrase": "hiring",
+      "provision": "Annex III point 4(a)"
+     },
+     {
+      "phrase": "we build",
+      "fact": "You build the AI, or have it built, under your name"
+     }
+    ],
+    "quote": [
+     {
+      "text": "We build",
+      "match": true
+     },
+     {
+      "text": " an AI that ranks job applicants for ",
+      "match": false
+     },
+     {
+      "text": "our HR team",
+      "match": true
+     },
+     {
+      "text": ", so recruiters see the strongest ",
+      "match": false
+     },
+     {
+      "text": "CVs",
+      "match": true
+     },
+     {
+      "text": " first.",
+      "match": false
+     }
+    ],
+    "marks": [
+     {
+      "text": "Hiring",
+      "match": true
+     },
+     {
+      "text": " assistant",
+      "match": false
+     }
+    ],
+    "excerpt": "We build an AI that ranks job applicants for our HR team, so recruiters see the strongest CVs first. HR makes…",
+    "kind": "workItem",
+    "key": "PLAT-33510",
+    "type": "Epic",
+    "relation": "parent",
+    "url": "/browse/PLAT-33510"
+   },
+   {
+    "id": "relatedWorkItems-3",
+    "title": "Ranking service times out under load",
+    "effect": null,
+    "words": [],
+    "quote": null,
+    "marks": null,
+    "excerpt": "Requests over two seconds are dropped.",
+    "kind": "workItem",
+    "key": "PLAT-33520",
+    "type": "Bug",
+    "relation": "linked",
+    "url": "/browse/PLAT-33520"
+   },
+   {
+    "id": "comments-0",
+    "title": null,
+    "effect": null,
+    "words": [],
+    "quote": null,
+    "marks": null,
+    "excerpt": "The first training run finished last night, the numbers look stable.",
+    "kind": "comment",
+    "url": "/browse/PLAT-33511?focusedCommentId=10231"
+   }
+  ],
+  "rest": {
+   "count": 4,
+   "effect": null
+  },
+  "checks": 15
+ }
+}
