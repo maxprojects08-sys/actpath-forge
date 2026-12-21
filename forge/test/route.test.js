@@ -181,7 +181,7 @@ test('an open question stops the line at its station, with the question in full'
   assert.deepEqual(toy.stations.slice(4).map(({ state }) => state), ['skipped', 'skipped']);
   assert.equal(toy.end.name, 'Needs an answer');
   const exception = route('exception-question');
-  assert.equal(drawn(exception), 'ai scope banned product use:Matched exception:Question (notice)');
+  assert.equal(drawn(exception), 'ai scope banned product use:Matched exception:Open question (notice)');
   assert.deepEqual(at(exception, 'exception').answers, ['It only prepares the assessment', 'No significant risk to people', 'No real influence on the decision']);
   // Every question the engine can ask has a station; one we do not know goes where the Act asks who and what.
   const { result } = structuredClone(cases['open-question']);

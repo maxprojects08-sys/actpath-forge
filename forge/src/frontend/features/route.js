@@ -223,7 +223,7 @@ export function routeOf(result, { evidence, answers } = {}) {
     const station = { id, ...STATIONS[id], answers: answersAt(id, answers) };
     const after = decidedAt >= 0 && index > decidedAt;
     if (question) {
-      if (id === decider) return { ...station, state: 'asked', tag: 'Question', says: question.question, matches: [], quote: lawQuote(question.article ?? station.law) };
+      if (id === decider) return { ...station, state: 'asked', tag: 'Open question', says: question.question, matches: [], quote: lawQuote(question.article ?? station.law) };
       if (after) return { ...station, state: 'skipped', tag: 'Not reached', says: 'Not reached yet. The question before it comes first.', matches: [], quote: null };
     }
     if (outside && after) return { ...station, state: 'skipped', tag: 'Not reached', says: `Not reached. The route ends at “${nameOf(decider)}”.`, matches: [], quote: null };

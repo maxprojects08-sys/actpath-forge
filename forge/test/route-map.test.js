@@ -129,7 +129,7 @@ test('a version that still has an open question shows the question at its statio
   const { whole, card, names } = await show(t, { ...issue('product'), version: { id: 'toy', title: 'A reading toy', result } });
   assert.match(whole(), /This version has an open question at “Regulated product\?”/);
   assert.ok(card().includes(result.question.question));
-  assert.ok(names().some((name) => /^Regulated product\? Art\. 6\(1\) Question$/.test(name)), names().join(' | '));
+  assert.ok(names().some((name) => /^Regulated product\? Art\. 6\(1\) Open question$/.test(name)), names().join(' | '));
   assert.match(names().at(-1), /Needs an answer/);
 });
 

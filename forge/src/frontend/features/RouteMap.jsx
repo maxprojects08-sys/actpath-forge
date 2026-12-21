@@ -48,7 +48,7 @@ const base = /** @type {const} */ ({ padding: 'space.0', borderRadius: 'radius.m
 const hover = /** @type {const} */ ({ ':hover': { backgroundColor: 'color.background.neutral.subtle.hovered' } });
 // Equal columns, never narrower than the longest word in them. In a panel narrower than about 460 px the row breaks, and
 // the verdict goes to a line of its own.
-const column = (count) => /** @type {const} */ ({ flexGrow: 1, width: '0px', minWidth: count > 6 ? '52px' : '60px' });
+const column = (count) => /** @type {const} */ ({ flexGrow: 1, width: '0px', minWidth: count > 6 ? '51px' : '59px' });
 const endColumn = xcss({ ...base, ...hover, width: END_WIDTH, minWidth: END_WIDTH });
 const name = xcss({ paddingTop: 'space.050', textAlign: 'center' });
 // Room for the article and a tag of two lines, the same under every stop, so all stops stay on one axis.
