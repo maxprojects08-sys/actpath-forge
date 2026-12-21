@@ -47,6 +47,7 @@ export function IssuePanel() {
       answers={state.answers}
       target="issue"
       onSaved={(reply) => { setSaved(reply.saved?.property ?? null); setFreshness(null); }}
+      onCheckAgain={state.retry}
     />
   );
   return (
@@ -62,9 +63,9 @@ export function IssuePanel() {
       ) : null}
       {rulesAsOf ? <Text size="small">{`Rules as of ${formatDate(rulesAsOf) ?? rulesAsOf}`}</Text> : null}
       <IssueClassification state={state} extraActions={save} />
-      {state.view.kind === 'result' ? <DateWhatIf key={JSON.stringify([state.answers, graphSnapshot])} answers={state.answers} graphSnapshot={graphSnapshot} /> : null}
+      {state.view.kind === 'result' ? <DateWhatIf key={JSON.stringify([state.answers, graphSnapshot])} answers={state.answers} graphSnapshot={graphSnapshot} onCheckAgain={state.retry} /> : null}
       {state.view.kind === 'result' && state.view.result?.verdict?.label !== 'PROHIBITED' && (state.view.result?.duties ?? []).length ? (
-        <CompliancePlan key={`plan-${JSON.stringify([state.answers, graphSnapshot])}`} answers={state.answers} graphSnapshot={graphSnapshot} />
+        <CompliancePlan key={`plan-${JSON.stringify([state.answers, graphSnapshot])}`} answers={state.answers} graphSnapshot={graphSnapshot} onCheckAgain={state.retry} />
       ) : null}
       {saved ? <IncidentClock saved={saved} /> : null}
       {saved ? <ReviewBox refreshKey={JSON.stringify(saved)} /> : null}

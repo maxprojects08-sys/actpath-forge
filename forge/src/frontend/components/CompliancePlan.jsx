@@ -9,11 +9,12 @@ const planned = (n, plan) => `${n} ${plan?.childItems ? 'child work item' : 'sub
 /**
  * "Plan the duties": previews one Jira sub-task per duty (due on its legal start date, with the article and EUR-Lex
  * link), then creates the missing ones. A second run only adds what is missing.
- * @param {{ answers: any, graphSnapshot?: string, invoke?: (key: string, payload: any) => Promise<any> }} props
+ * onCheckAgain: a fresh check, offered when the linked context of this one has expired and trying again cannot work.
+ * @param {{ answers: any, graphSnapshot?: string, invoke?: (key: string, payload: any) => Promise<any>, onCheckAgain?: () => any }} props
  */
-export function CompliancePlan({ answers, graphSnapshot, invoke = bridgeInvoke }) {
+export function CompliancePlan({ answers, graphSnapshot, invoke = bridgeInvoke, onCheckAgain }) {
   const [dates, setDates] = useState(/** @type {{kind: string, value?: any}} */ ({ kind: 'idle' }));
-  const [state, setState] = useState(/** @type {{ kind: string, plan?: any, message?: string, retryable?: boolean }} */ ({ kind: 'idle' }));
+  const [state, setState] = useState(/** @type {{ kind: string, plan?: any, message?: string, retryable?: boolean, code?: string }} */ ({ kind: 'idle' }));
 
   useEffect(() => {
     let active = true;
@@ -32,7 +33,7 @@ export function CompliancePlan({ answers, graphSnapshot, invoke = bridgeInvoke }
     try {
       const response = await invoke(key, requestPayload(answers, graphSnapshot));
       if (response?.ok) setState({ kind: done, plan: response.plan });
-      else setState({ kind: 'error', message: response?.error ?? 'ActPath could not plan the duties.', retryable: response?.retryable !== false });
+      else setState({ kind: 'error', message: response?.error ?? 'ActPath could not plan the duties.', retryable: response?.retryable !== false, code: response?.code });
     } catch {
       setState({ kind: 'error', message: 'Forge did not finish. Check the sub-tasks of this work item before trying again.', retryable: true });
     }
@@ -57,7 +58,9 @@ export function CompliancePlan({ answers, graphSnapshot, invoke = bridgeInvoke }
     );
   }
   if (state.kind === 'error') {
-    const actions = state.retryable ? [<SectionMessageAction key="retry" onClick={preview}>Try again</SectionMessageAction>] : undefined;
+    const actions = state.code === 'context_expired' && onCheckAgain
+      ? [<SectionMessageAction key="check" onClick={onCheckAgain}>Check again</SectionMessageAction>]
+      : state.retryable ? [<SectionMessageAction key="retry" onClick={preview}>Try again</SectionMessageAction>] : undefined;
     return (
       <SectionMessage appearance="error" title="No compliance plan" actions={actions} testId="actpath-plan-error">
         <Text>{state.message}</Text>

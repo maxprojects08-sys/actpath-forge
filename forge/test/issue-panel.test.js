@@ -146,6 +146,47 @@ test('while Jira creates the sub-tasks the panel keeps the plan on screen and ca
   await act(async () => r.unmount());
 });
 
+test('when the linked context has expired, saving, planning and date checks offer a fresh check, not a retry that cannot work', async () => {
+  // Same code and message as src/twg/panel-context.js, 10 minutes after the check.
+  const expired = { ok: false, code: 'context_expired', retryable: true, error: 'The linked context has expired or the work item changed. Check again to read the current context.' };
+  let snapshot = 0;
+  const calls = [];
+  globalThis.__invoke = async (key, payload) => {
+    calls.push({ key, payload });
+    if (key === 'classifyIssue' && !payload.asOf) return { ok: true, graph: { snapshot: `snapshot-${++snapshot}`, used: 0 }, result: fixture('classified-high-risk') };
+    if (payload?.graphSnapshot === 'snapshot-1') return expired;
+    if (key === 'saveIssue') return { ok: true, saved: { label: 'aiact-high-risk', property: { riskLabel: 'HIGH-RISK' } } };
+    return { ok: false };
+  };
+  let r;
+  await act(async () => { r = TestRenderer.create(React.createElement(IssuePanel, { key: 'expired' })); });
+  const text = () => textOf(r.toJSON());
+  const button = (label) => r.root.findAll((n) => n.type === 'Button' && textOf(n.children) === label)[0];
+  const actionsOf = (testId) => r.root.findAll((n) => n.type === 'SectionMessage' && n.props.testId === testId)[0].props.actions;
+
+  await act(async () => { await button('Plan the duties as sub-tasks').props.onClick(); });
+  assert.deepEqual(actionsOf('actpath-plan-error').map((action) => action.props.children), ['Check again']);
+
+  await act(async () => { button('Check on another date').props.onClick(); });
+  await act(async () => { r.root.findAll((n) => n.type === 'DatePicker')[0].props.onChange('2028-01-01'); });
+  await act(async () => { await button('Compare date').props.onClick(); });
+  const inDateBox = r.root.findAll((n) => n.type === 'SectionMessage' && n.props.testId === 'actpath-date-what-if')[0];
+  assert.ok(inDateBox.findAll((n) => n.type === 'Button' && textOf(n.children) === 'Check again').length);
+
+  await act(async () => { await button('Save to work item').props.onClick(); });
+  const [checkAgain, ...others] = actionsOf('actpath-save-error');
+  assert.equal(checkAgain.props.children, 'Check again');
+  assert.equal(others.length, 0);
+
+  // The fresh check reads new context, and the same button now saves.
+  await act(async () => { await checkAgain.props.onClick(); });
+  assert.deepEqual(calls.filter((c) => c.key === 'classifyIssue').at(-1).payload, { fresh: true });
+  await act(async () => { await button('Save to work item').props.onClick(); });
+  assert.equal(calls.filter((c) => c.key === 'saveIssue').at(-1).payload.graphSnapshot, 'snapshot-2');
+  assert.match(text(), /High-risk result saved with the label aiact-high-risk/);
+  await act(async () => r.unmount());
+});
+
 test('the first-visit tour never hides the real classification or its actions', async () => {
   globalThis.__invoke = async (key) => {
     if (key === 'tourState') return { ok: true, dismissed: false, step: 0 };
