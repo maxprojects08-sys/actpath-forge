@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Box, Button, Heading, Inline, Pressable, Stack, Text, xcss } from '@forge/react';
 import { routeOf } from './route.js';
 import { RouteCard } from './RouteCard.jsx';
-import { END_WIDTH, EndStop, RouteLine, StopRow } from './RouteLine.jsx';
+import { CALM, END_WIDTH, EndStop, RouteLine, StopRow } from './RouteLine.jsx';
 
 const DRAW_MS = 1500;
 // Results whose line has been drawn once. Weak, so a closed panel leaves nothing behind.
@@ -40,56 +40,58 @@ const endColumn = xcss({
   ':hover': { backgroundColor: 'color.background.neutral.subtle.hovered' },
 });
 const name = xcss({ paddingInline: 'space.025', paddingTop: 'space.050' });
-const under = xcss({ minHeight: '36px', paddingInline: 'space.025' });
-const stemColumn = xcss({ flexGrow: 1, width: '0px', minWidth: '0px' });
-const stemEnd = xcss({ width: END_WIDTH, minWidth: END_WIDTH });
-const stem = (backgroundColor) => xcss({ width: '2px', height: '12px', backgroundColor });
+// Room for the article and a tag of two lines, the same under every stop, so all stops stay on one axis.
+const underHeight = xcss({ width: '0px', height: '60px' });
+const stem = (backgroundColor) => xcss({ flexGrow: 1, width: '2px', marginTop: 'space.050', backgroundColor });
 
 /** The tag under a stop, in the verdict's colour when it says something about the verdict. */
 function tagColor(station, colors) {
   return ['decides', 'also', 'asked'].includes(station.state) ? (colors?.text ?? 'color.text') : 'color.text.subtle';
 }
 
+/** The colour of a station's stem and card: the verdict's where words matched, grey where the route only passed by. */
+const cardColor = (station, colors) => (['decides', 'also', 'noted'].includes(station.state) ? colors?.bold : null) ?? CALM;
+
+/** What stands under a stop. For the open station a stem fills the rest of the height, down to its card. */
+function Under({ children, stemColor }) {
+  return (
+    <Inline alignBlock="stretch" grow="fill">
+      <Box xcss={underHeight} />
+      <Stack grow="fill" alignInline="center">
+        {children}
+        {stemColor ? <Box xcss={stem(stemColor)} /> : null}
+      </Stack>
+    </Inline>
+  );
+}
+
 /** The big line: every station can be pressed, and the pressed one is joined to its card. */
 function Line({ route, selected, onSelect, lit }) {
   const colors = route.line?.colors;
+  const crowded = route.stations.length > 6;
+  const stemColor = (item) => (item.id === selected ? cardColor(item, colors) : null);
   return (
-    <Stack space="space.0">
-      <Inline alignBlock="end" grow="fill">
-        {route.stations.map((station, index) => {
-          const open = station.id === selected;
-          const muted = station.state === 'skipped';
-          return (
-            <Pressable key={station.id} xcss={stationColumn} onClick={() => onSelect(station.id)}>
-              <Box xcss={name}>
-                <Text size="small" align="center" weight={open || station.state === 'decides' ? 'bold' : 'medium'} color={muted ? 'color.text.subtlest' : 'color.text'}>{station.name}</Text>
-              </Box>
-              <StopRow route={route} index={index} lit={lit} />
-              <Box xcss={under}>
-                <Text size="small" align="center" color="color.text.subtle">{station.ref}</Text>
-                {station.tag ? <Text size="small" align="center" weight="medium" color={/** @type {any} */ (tagColor(station, colors))}>{station.tag}</Text> : null}
-              </Box>
-            </Pressable>
-          );
-        })}
-        <Pressable xcss={endColumn} onClick={() => onSelect('end')}>
-          <EndStop route={route} lit={lit} />
-          <Box xcss={under}>
-            {route.end.duties ? <Text size="small" align="center" color="color.text.subtle">{route.end.duties}</Text> : null}
+    <Inline alignBlock="end" grow="fill">
+      {route.stations.map((station, index) => (
+        <Pressable key={station.id} xcss={stationColumn} onClick={() => onSelect(station.id)}>
+          <Box xcss={name}>
+            <Text size="small" align="center" weight={station.id === selected || station.state === 'decides' ? 'bold' : 'medium'}
+              color={station.state === 'skipped' ? 'color.text.subtlest' : 'color.text'}>{(crowded && station.short) || station.name}</Text>
           </Box>
+          <StopRow route={route} index={index} lit={lit} />
+          <Under stemColor={stemColor(station)}>
+            <Text size="small" align="center" color="color.text.subtle">{station.ref}</Text>
+            {station.tag ? <Text size="small" align="center" weight="medium" color={/** @type {any} */ (tagColor(station, colors))}>{station.tag}</Text> : null}
+          </Under>
         </Pressable>
-      </Inline>
-      <Inline grow="fill">
-        {route.stations.map((station) => (
-          <Box key={station.id} xcss={stemColumn}>
-            {station.id === selected ? <Inline alignInline="center"><Box xcss={stem(colors?.bold ?? 'color.background.accent.gray.subtle')} /></Inline> : null}
-          </Box>
-        ))}
-        <Box xcss={stemEnd}>
-          {selected === 'end' ? <Inline alignInline="center"><Box xcss={stem(colors?.bold ?? 'color.background.accent.gray.subtle')} /></Inline> : null}
-        </Box>
-      </Inline>
-    </Stack>
+      ))}
+      <Pressable xcss={endColumn} onClick={() => onSelect('end')}>
+        <EndStop route={route} lit={lit} />
+        <Under stemColor={stemColor(route.end)}>
+          {route.end.duties ? <Text size="small" align="center" color="color.text.subtle">{route.end.duties}</Text> : null}
+        </Under>
+      </Pressable>
+    </Inline>
   );
 }
 
@@ -111,25 +113,27 @@ export function RouteMap({ kind, result, evidence, answers, version, onClearVers
   const written = version ? routeOf(result, { evidence, answers }) : null;
   return (
     <Stack space="space.150" testId="actpath-route">
-      <Inline spread="space-between" alignBlock="start" space="space.100" shouldWrap>
-        <Stack space="space.025">
-          <Heading as="h3" size="small">Route through the AI Act</Heading>
-          <Text size="small" color="color.text.subtle">
-            {version ? 'The same questions, two designs. Compare where each line is stopped.' : `The words of this ${thing}, taken through the Act one question at a time.`}
-          </Text>
-        </Stack>
-        {version ? <Button spacing="compact" onClick={onClearVersion}>Back to the real route</Button> : null}
-      </Inline>
+      <Stack space="space.025">
+        <Heading as="h3" size="small">Route through the AI Act</Heading>
+        <Text size="small" color="color.text.subtle">
+          {version ? 'The same questions for two designs. See where each line goes.' : `The words of this ${thing}, taken through the Act one question at a time.`}
+        </Text>
+      </Stack>
       {written ? (
-        <Stack space="space.050">
-          <Text size="small" weight="medium" color="color.text.subtle">As written</Text>
-          <RouteLine result={result} ids={route.stations.map((item) => item.id)} />
-          <Text size="small" weight="medium">{`This version: ${version.title}`}</Text>
+        <Stack space="space.100">
+          <Stack space="space.025">
+            <Text size="small" color="color.text.subtle">As written</Text>
+            <RouteLine result={result} ids={route.stations.map((item) => item.id)} />
+          </Stack>
+          <Inline spread="space-between" alignBlock="center" space="space.100" shouldWrap>
+            <Text weight="bold">{`This version: ${version.title}`}</Text>
+            <Button spacing="compact" onClick={onClearVersion}>Back to the real route</Button>
+          </Inline>
         </Stack>
       ) : null}
       <Stack space="space.0">
         <Line route={route} selected={station.id} onSelect={(id) => setChoice({ result: shown, id })} lit={lit} />
-        <RouteCard station={station} route={route} thing={version ? 'version' : thing} />
+        <RouteCard station={station} color={cardColor(station, route.line?.colors)} thing={version ? 'version' : thing} />
       </Stack>
     </Stack>
   );

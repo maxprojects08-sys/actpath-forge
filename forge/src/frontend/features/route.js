@@ -12,17 +12,17 @@ import { ANNEX_III_AREAS, annexPointOf, displayLabel, factSource, plural } from 
 import { verdictLine } from './lines.js';
 import { emphasise, lawQuote, provisionLabel } from './routeLaw.js';
 
-/** `name` and `ref` stand on the map; `asks` is the station's question in plain words. */
+/** `name` and `ref` stand on the map (`short` when the map is crowded); `asks` is the station's question in plain words. */
 export const STATIONS = {
   ai: { name: 'AI system?', ref: 'Art. 3(1)', law: 'Article 3(1)', asks: 'Is this an AI system, as the Act defines it?' },
   scope: { name: 'In scope?', ref: 'Art. 2', law: 'Article 2(1)', asks: 'Does the Act cover this use, or is it excluded?' },
-  banned: { name: 'Banned practice?', ref: 'Art. 5', law: 'Article 5(1)', asks: 'Is it one of the practices the Act bans?' },
+  banned: { name: 'Banned practice?', short: 'Banned?', ref: 'Art. 5', law: 'Article 5(1)', asks: 'Is it one of the practices the Act bans?' },
   // Lifts and toys are in Annex I (Directives 2014/33/EU and 2009/48/EC).
-  product: { name: 'Regulated product?', ref: 'Art. 6(1)', law: 'Article 6(1)', asks: 'Is it a safety part of a product that EU law already regulates, such as a lift or a toy?' },
-  use: { name: 'High-risk use?', ref: 'Annex III', law: 'Article 6(2)', asks: 'Is the use on the Act’s list of high-risk uses, such as hiring, education or credit?' },
-  exception: { name: 'Exception?', ref: 'Art. 6(3)', law: 'Article 6(3)', asks: 'Does the narrow exception take it out of high-risk?' },
-  notice: { name: 'Must people be told?', ref: 'Art. 50', law: 'Article 50(1)', asks: 'Must people be told that AI is involved?' },
-  model: { name: 'General-purpose model?', ref: 'Art. 53', law: 'Article 53(1)', asks: 'Do you provide a general-purpose AI model to others?' },
+  product: { name: 'Regulated product?', short: 'Product safety?', ref: 'Art. 6(1)', law: 'Article 6(1)', asks: 'Is it a safety part of a product that EU law already regulates, such as a lift or a toy?' },
+  use: { name: 'High-risk use?', short: 'High-risk?', ref: 'Annex III', law: 'Article 6(2)', asks: 'Is the use on the Act’s list of high-risk uses, such as hiring, education or credit?' },
+  exception: { name: 'Exception?', short: 'Exempt?', ref: 'Art. 6(3)', law: 'Article 6(3)', asks: 'Does the narrow exception take it out of high-risk?' },
+  notice: { name: 'Must people be told?', short: 'Tell people?', ref: 'Art. 50', law: 'Article 50(1)', asks: 'Must people be told that AI is involved?' },
+  model: { name: 'General-purpose model?', short: 'AI model?', ref: 'Art. 53', law: 'Article 53(1)', asks: 'Do you provide a general-purpose AI model to others?' },
 };
 
 // The Article 50 duties of the legal graph (data/ai_act.json) by their id in `duty_ids`, with the facts that lead to them.
@@ -155,6 +155,10 @@ const isProduct = (verdict, guide) => /\bAnnex I\b/.test(String(verdict?.plain_l
  * Station states: 'passed' (checked, nothing found), 'decides' (the verdict is decided here), 'also' (its duties come on
  * top of the verdict), 'noted' (words matched, but no duty follows for this verdict or role), 'skipped' (never reached),
  * 'asked' (an open question is here).
+ *
+ * `track` is the colour of the line after each station: 'calm' while it is only passing by, 'verdict' from the station
+ * that decides it (or all the way when nothing stops it), 'high-risk' between an Annex III use and the exception that
+ * lifts it, 'open' beyond an open question.
  * @param {any} result a result of POST /api/forge/classify
  * @param {{ evidence?: any, answers?: any }} [read] the text it was read from and the user's answers, when we have them
  */
@@ -314,12 +318,19 @@ export function routeOf(result, { evidence, answers } = {}) {
     return { state: 'noted', tag: 'Provider’s duty', matches, says: 'The words name a general-purpose model that you use. These duties fall on the company that provides the model.' };
   }
 
+  const heading = label === 'NOT HIGH-RISK' ? ids.indexOf('use') : -1;
+  const track = ids.map((_, index) => {
+    if (question) return index < decidedAt ? 'calm' : 'open';
+    if (heading >= 0 && index >= heading && index < decidedAt) return 'high-risk';
+    return index >= decidedAt ? 'verdict' : 'calm';
+  });
+
   return {
     key: line?.key ?? 'QUESTION',
     line,
-    role,
     question: question ? question.question : null,
     stations,
+    track,
     decidedAt,
     // The station whose card is open at first: where the verdict is decided, else the end of the line.
     start: decidedAt >= 0 ? decider : 'end',
@@ -329,11 +340,10 @@ export function routeOf(result, { evidence, answers } = {}) {
 
 /** The end of the line: the verdict, how many duties it brings for this role, and what they are. */
 function endOf(result, line, stations, read) {
-  if (!line) return { id: 'end', name: 'Needs an answer', duties: null, says: 'The verdict depends on the open question.', matches: [], list: [], more: 0, quote: null };
+  if (!line) return { id: 'end', name: 'Needs an answer', state: 'open', duties: null, asks: 'Needs an answer', says: 'The verdict depends on the open question.', matches: [], facts: [], list: [], more: 0, quote: null };
   const count = result.duty_count ?? 0;
   const role = result.system?.role;
   const decided = stations.find((station) => station.state === 'decides');
-  const list = (result.duties ?? []).slice(0, 3).map(({ title, article, eurlex_url: url }) => ({ title, article, url }));
   const ship = `${line.ship}.`;
   const says = {
     MINIMAL: `No station stopped the route. ${ship}`,
@@ -341,12 +351,15 @@ function endOf(result, line, stations, read) {
     // Section B products are high-risk with no duty listed here, so "once 0 duties are met" would be nonsense.
     'HIGH-RISK': count ? ship : 'High-risk, under the approval rules of its own sector.',
   }[line.key] ?? ship;
+  // With nothing decided on the way, the card shows what was read and the one duty that is left for everyone.
+  const literacy = !decided && (result.duties ?? []).find((duty) => /^Article 4\(1\)/.test(String(duty.article ?? '')));
+  const list = literacy ? [] : (result.duties ?? []).slice(0, 3).map(({ title, article, eurlex_url: url }) => ({ title, article, url }));
   return {
-    id: 'end', name: line.short, says, list, more: Math.max(0, count - list.length),
+    id: 'end', name: line.short, state: 'decides', asks: line.short, says, matches: [], list,
+    more: literacy ? 0 : Math.max(0, count - list.length),
     duties: `${count ? plural(count, 'duty', 'duties') : 'No duties'}${count && role ? ` as ${role}` : ''}`,
-    // With nothing decided on the way, the card shows what was read instead: the facts and the user's own phrases.
     facts: decided ? [] : read.understood.filter((u) => !/^similar to/i.test(u.phrase)).slice(0, 3),
-    matches: [], quote: null,
+    quote: literacy ? lawQuote('Article 4(1)') : null,
   };
 }
 
