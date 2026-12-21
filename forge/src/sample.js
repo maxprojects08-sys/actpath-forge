@@ -106,6 +106,7 @@ export const SAMPLE = {
     description: 'Our bank builds an AI model that evaluates individual consumers’ creditworthiness and decides whether to approve their loans. '
       + 'We are subject to internal-governance requirements under Union financial services law, and the model is directly connected to our lending service.',
     save: false, // The evaluator must confirm the financial-sector facts before the result is saved.
+    setting: 'financialSectorEnabled', // Without that admin setting it is only a second high-risk example, so it is not created.
   },
 };
 
@@ -149,14 +150,14 @@ export function pickTypes(issueTypes) {
 /**
  * Create (or find) the sample work items in `projectKey` and save ActPath results on those marked `save`, using
  * `classifyAndSave(issueKey)` from the caller so the saved result goes through the same path as the panel.
- * Returns the work items with what happened to each.
+ * A sample with a `setting` is created only when that admin setting is on. Returns the work items with what happened to each.
  */
-export async function createSampleData(projectKey, { classifyAndSave }) {
+export async function createSampleData(projectKey, { classifyAndSave, settings = {} }) {
   const project = validProject(projectKey);
-  return withSampleLock(project, () => createInProject(project, classifyAndSave));
+  return withSampleLock(project, () => createInProject(project, classifyAndSave, settings));
 }
 
-async function createInProject(project, classifyAndSave) {
+async function createInProject(project, classifyAndSave, settings) {
   const jira = jiraRequest;
   const meta = await body(await jira(route`/rest/api/3/issue/createmeta/${project}/issuetypes`), `read the work types of ${project}`);
   const types = pickTypes(meta?.issueTypes ?? meta?.values);
@@ -228,7 +229,8 @@ async function createInProject(project, classifyAndSave) {
   items.push({ role: 'story', ...story, summary: SAMPLE.story.summary });
   // Only the epic/story relationship is sequential. Wait for every independent
   // create to finish before releasing the lock, even after a partial refusal.
-  const independent = Object.entries(SAMPLE).filter(([role]) => role !== 'epic' && role !== 'story');
+  const independent = Object.entries(SAMPLE)
+    .filter(([role, { setting }]) => role !== 'epic' && role !== 'story' && (!setting || settings[setting] === true));
   const prepared = await Promise.allSettled(independent.map(async ([role, item]) => ({
     role, ...await findOrCreate(role, types.task), summary: item.summary,
   })));

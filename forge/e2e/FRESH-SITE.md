@@ -23,8 +23,8 @@ every doc link resolves. It needs no login.
 | # | Do | Must happen | Target |
 | --- | --- | --- | --- |
 | 1 | In a private window, open the installation link from the root README, pick the fresh site and approve | Consent lists Jira, Confluence and Teamwork Graph scopes and the egress to actpath-forge-api.vercel.app. One install covers both products | 20 s |
-| 2 | Jira > Apps | "AI Act register" is listed. It opens on an empty register with **Try with sample data** and deadline tiles, not an error | 10 s |
-| 3 | **Try with sample data**, pick any project | Three work items are created (epic "Hiring assistant", its story, a support chatbot) with links. Running it again creates no duplicates | 15 s |
+| 2 | Jira > Apps | "AI Act register" is listed. It opens on an empty register with **Start here** and deadline tiles, not an error | 10 s |
+| 3 | **Start here**, pick any project, **Create sample work items** | Seven work items are created with links, among them the epic "Hiring assistant", its story and a support chatbot. Running it again creates no duplicates | 15 s |
 | 4 | Open the story, **Apps** > **EU AI Act check** | The first open may show Atlassian's **Allow access** prompt: allow it. Then **High-risk**, Annex III 4(a), the Graph-checked tag and the "read from its epic" note. A cold backend answers within 25 s, a warm one within 10 s | 30 s |
 | | **Time to first value** | Stop the clock here | **≤ 90 s** |
 | 5 | **Ask Rovo** > Agents > **ActPath EU AI Act** > "Is the AI system in this work item high-risk under the EU AI Act?" | Same verdict, cites Annex III 4(a) and the duties. If Rovo is not on the site, the README says so and the panel still works | 30 s |

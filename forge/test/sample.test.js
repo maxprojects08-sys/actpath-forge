@@ -73,7 +73,10 @@ mock.module('@forge/kvs', { namedExports: { kvs: {
   },
   delete: async (key) => { storage.delete(key); },
 } } });
+class FakeResolver { constructor() { this.defs = {}; } define(name, fn) { this.defs[name] = fn; } getDefinitions() { return this.defs; } }
+mock.module('@forge/resolver', { defaultExport: FakeResolver });
 const { createSampleData, resetSampleData, pickTypes, sampleProjects, SAMPLE, SAMPLE_LABEL } = await import('../src/sample.js');
+const DEFAULT_SAMPLES = 7; // what a site with every opt-in setting off gets
 
 test('work types: epic, story and task, never a sub-task', () => {
   const t = pickTypes([{ id: '4', name: 'Sub-task', hierarchyLevel: 0, subtask: true }, { id: '1', name: 'Epic', hierarchyLevel: 1 }, { id: '3', name: 'Task', hierarchyLevel: 0 }]);
@@ -92,9 +95,9 @@ test('creates all samples once and leaves the linked story for the user to check
   const classifyAndSave = async (key) => { saved.push(key); return { verdict: key === 'AI-1' ? 'HIGH-RISK' : 'TRANSPARENCY' }; };
   const first = await createSampleData('ai', { classifyAndSave });
   assert.equal(first.projectKey, 'AI');
-  const keys = ['epic', 'story', 'task', 'workplaceEmotion', 'modelProvider', 'spamFilter', 'payrollExport', 'bankCredit'];
+  const keys = ['epic', 'story', 'task', 'workplaceEmotion', 'modelProvider', 'spamFilter', 'payrollExport'];
   assert.deepEqual(first.items.map((i) => [i.role, i.key, i.created]), keys.map((role, i) => [role, `AI-${i + 1}`, true]));
-  assert.deepEqual(created.map((i) => i.fields.issuetype.id), ['1', '2', '3', '3', '3', '3', '3', '3']);
+  assert.deepEqual(created.map((i) => i.fields.issuetype.id), ['1', '2', '3', '3', '3', '3', '3']);
   assert.deepEqual(created[1].fields.parent, { key: 'AI-1' });
   assert.ok(created.every((i) => i.fields.labels.includes(SAMPLE_LABEL)));
   assert.deepEqual(saved, ['AI-1', 'AI-3', 'AI-4', 'AI-5', 'AI-6', 'AI-7']);
@@ -221,8 +224,8 @@ test('a lost create response does not trigger a duplicate while the Jira index c
   const result = await createSampleData('AI', { classifyAndSave });
   assert.equal(result.items[0].key, created[0].key);
   assert.equal(result.items[0].created, false);
-  assert.equal(creationCalls(), Object.keys(SAMPLE).length);
-  assert.equal(created.length, Object.keys(SAMPLE).length);
+  assert.equal(creationCalls(), DEFAULT_SAMPLES);
+  assert.equal(created.length, DEFAULT_SAMPLES);
   assert.deepEqual(storage.get('judge-sample:v1:jira:AI:epic'), { id: created[0].id, marker });
 });
 
@@ -243,7 +246,7 @@ test('a failed ledger confirmation recovers by the durable marker, not a second 
   assert.equal(creationCalls(), 1);
   unrelated.length = 0;
   await createSampleData('AI', { classifyAndSave });
-  assert.equal(creationCalls(), Object.keys(SAMPLE).length);
+  assert.equal(creationCalls(), DEFAULT_SAMPLES);
   assert.ok(storage.get('judge-sample:v1:jira:AI:epic').marker === marker);
 });
 
@@ -254,7 +257,40 @@ test('a pending-write failure means no creation; a definite parent validation re
   assert.equal(creationCalls(), 0);
   rejectParent = true;
   await createSampleData('AI', { classifyAndSave });
-  assert.equal(creationCalls(), Object.keys(SAMPLE).length + 1);
-  assert.equal(created.length, Object.keys(SAMPLE).length);
+  assert.equal(creationCalls(), DEFAULT_SAMPLES + 1);
+  assert.equal(created.length, DEFAULT_SAMPLES);
   assert.equal(created.find((i) => i.fields.summary === SAMPLE.story.summary).fields.parent, undefined);
+});
+
+test('the bank sample needs the financial-sector setting, and reset still removes it after the setting is off again', async () => {
+  clearSamples();
+  const roles = ({ items }) => items.map(({ role }) => role);
+  const off = await createSampleData('AI', { classifyAndSave });
+  assert.equal(off.items.length, DEFAULT_SAMPLES);
+  assert.ok(!roles(off).includes('bankCredit'), 'without the setting it is one more unchecked high-risk item');
+  for (const settings of [{}, { financialSectorEnabled: false }, { financialSectorEnabled: 'yes' }]) {
+    assert.deepEqual(roles(await createSampleData('AI', { classifyAndSave, settings })), roles(off));
+  }
+
+  const on = await createSampleData('AI', { classifyAndSave, settings: { financialSectorEnabled: true } });
+  assert.deepEqual(roles(on), [...roles(off), 'bankCredit'], 'the usual samples first, in the same order');
+  const [bank] = on.items.filter((item) => item.created);
+  assert.equal(bank.role, 'bankCredit');
+  assert.equal(bank.verdict, undefined, 'left for the evaluator, who confirms the financial-sector facts');
+
+  assert.equal((await createSampleData('AI', { classifyAndSave })).items.length, DEFAULT_SAMPLES);
+  const reset = await resetSampleData('AI', { confirmed: true });
+  assert.ok(reset.deleted.includes(bank.key));
+  assert.deepEqual([reset.deleted.length, reset.skipped, created.length], [DEFAULT_SAMPLES + 1, [], 0]);
+});
+
+test('Start here reads the admin setting: only an opted-in site gets the bank sample', async () => {
+  const { resolver } = await import('../src/index.js');
+  for (const [stored, count] of [[undefined, DEFAULT_SAMPLES], [{ financialSectorEnabled: true }, DEFAULT_SAMPLES + 1]]) {
+    clearSamples();
+    if (stored) storage.set('actpath-settings', stored);
+    const out = await resolver.createSampleData({ payload: { projectKey: 'AI' } });
+    assert.equal(out.ok, true, out.error);
+    assert.deepEqual([out.items.length, created.length], [count, count]);
+  }
 });

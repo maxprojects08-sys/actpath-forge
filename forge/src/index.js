@@ -541,7 +541,7 @@ uiResolver.define('createSampleData', async ({ payload }) => {
       await saveResult(issue, result, request);
       return { verdict: result.verdict?.label ?? null };
     };
-    return { ok: true, ...(await createSampleData(payload?.projectKey, { classifyAndSave })) };
+    return { ok: true, ...(await createSampleData(payload?.projectKey, { classifyAndSave, settings: await readSettings(kvs) })) };
   } catch (error) { return panelFailure(error, 'save'); }
 });
 
