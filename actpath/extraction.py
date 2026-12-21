@@ -8,6 +8,7 @@ import re
 from contextvars import ContextVar
 from typing import Any
 
+from actpath.article25 import article25_signals
 from actpath.typos import repair_typos
 from actpath.use_rules import rule_points
 
@@ -969,6 +970,9 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     facts["topics"] = detect_topics(text, description, facts)
     for topic in facts["topics"]:
         facts["fact_reasons"][f"topic:{topic['id']}"] = f"Matched phrase: {topic['phrase']}"
+    signals = article25_signals(description)
+    if signals:
+        facts["article_25_signals"] = signals
     facts["open_questions"] = []
     return facts
 

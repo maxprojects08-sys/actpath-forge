@@ -5,6 +5,8 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any
 
+from actpath.article25 import QUESTION, QUESTION_ID, article25_options
+
 
 AREA_OPTIONS: tuple[dict[str, Any], ...] = (
     {"id": "employment_hiring", "label": "Choose, interview, or shortlist job candidates", "facts": {"annex_iii_points": ["4(a)"]}},
@@ -69,6 +71,12 @@ def next_question(facts: dict[str, Any], answered: set[str]) -> dict[str, Any] |
             "id": "role", "kind": "single_select", "prompt": "Who built or provides the AI?",
             "why": "Provider and deployer duties differ. A downstream user does not inherit model-provider duties.",
             "article": "Articles 3(3), 3(4), 16, and 26", "options": list(ROLE_OPTIONS),
+        }
+    if role == "deployer" and facts.get("article_25_signals") and QUESTION_ID not in answered and facts.get(QUESTION_ID) is None:
+        return {
+            "id": QUESTION_ID, "kind": "single_select", "prompt": QUESTION,
+            "why": "The specified changes can make a deployer subject to provider duties; guessing is not enough.",
+            "article": "Article 25(1)", "options": article25_options(facts["article_25_signals"], wizard=True),
         }
     limited_task = bool(facts.get("exception_task_codes")) or any(
         term in str(facts.get("description", "")).casefold()

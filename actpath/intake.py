@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from actpath.article25 import QUESTION, QUESTION_ID
 from actpath.extraction import extract_with_optional_llm, suggest_from_description
 from actpath.concepts import concepts_in
 from actpath.intent_match import classify, facts_hint
@@ -24,6 +25,10 @@ def needs_one_more_fact(facts: dict[str, Any]) -> dict[str, str] | None:
             "label": "Role",
             "question": "Did you build or provide the AI, or do you use an AI built by someone else?",
         }
+
+    if (facts.get("role") == "deployer" and facts.get("article_25_signals")
+            and facts.get(QUESTION_ID) is None):
+        return {"id": QUESTION_ID, "label": "Value chain role", "question": QUESTION}
 
     points = set(facts.get("annex_iii_points", []))
     limited_task = bool(facts.get("exception_task_codes"))

@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeCompareWhatIf } from '../../src/rovo/whatif.js';
+import { buildRequest, forAgent } from '../../src/actpath.js';
 
 const base = process.env.ACTPATH_LIVE_URL;
 const classify = async (request) => {
@@ -45,4 +46,23 @@ test('a missing role is asked before comparing', { skip: !base }, async () => {
   } else {
     assert.equal(out.status, 'compared');
   }
+});
+
+test('confirmed Article 25 rebrand answersJson survives an explicit provider what-if', { skip: !base }, async () => {
+  const description = `${CV} We rebrand it.`;
+  const request = buildRequest({ description, role: 'deployer' });
+  const first = forAgent(await classify(request), null, request);
+  assert.equal(first.question.id, 'article_25_trigger');
+  const opt = first.question.options.find((item) => item.value === 'a');
+  const confirmedRequest = buildRequest({ description, answersJson: opt.answersJson });
+  const confirmed = forAgent(await classify(confirmedRequest), null, confirmedRequest);
+  assert.equal(confirmed.system.role, 'provider');
+  assert.equal(JSON.parse(confirmed.answersJson).article_25_trigger, 'a');
+  const out = await run({ description, answersJson: confirmed.answersJson, change: 'role=provider' });
+  assert.equal(out.status, 'compared');
+  assert.equal(out.before.role, 'provider');
+  assert.equal(out.after.role, 'provider');
+  assert.equal(out.dutyCountChange, 0);
+  assert.equal(JSON.parse(out.scenarioAnswersJson).role, 'provider');
+  assert.equal(Object.hasOwn(JSON.parse(out.scenarioAnswersJson), 'article_25_trigger'), false);
 });
