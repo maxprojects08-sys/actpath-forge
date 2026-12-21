@@ -49,27 +49,36 @@ const tok = (value) => {
 const kebab = (name) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 const px = (name, value) => (typeof value === 'number' && !['opacity', 'flexGrow', 'zIndex', 'lineHeight'].includes(name) ? `${value}px` : value);
 const classes = new Map();
+const inBrowser = typeof document !== 'undefined';
 let sheet;
+let printed = '';
+function addRules(text) {
+  if (!inBrowser) { printed += text; return; }
+  if (!sheet) { sheet = document.createElement('style'); sheet.id = 'uikit-xcss'; document.head.append(sheet); }
+  sheet.append(text);
+}
+/** The rules of everything drawn in Node, for the page that is drawn there before it is served. */
+export const printedRules = () => printed;
 /** Turns an xcss object into a class, so that :hover, :focus-visible and media queries work as they do in the product. */
 function classFor(styles) {
   const key = JSON.stringify(styles);
   if (classes.has(key)) return classes.get(key);
-  const name = `x${classes.size.toString(36)}`;
+  // Two sets of names, because the page drawn in Node and the one drawn in the browser share a document for a moment.
+  const name = `${inBrowser ? 'x' : 'p'}${classes.size.toString(36)}`;
   classes.set(key, name);
   const block = (object) => Object.entries(object).filter(([, v]) => v !== undefined && v !== null && typeof v !== 'object' || (v && typeof v === 'object' && 'light' in v))
     .map(([k, v]) => `${kebab(k)}:${px(k, tok(v))}`).join(';');
-  if (!sheet) { sheet = document.createElement('style'); sheet.id = 'uikit-xcss'; document.head.append(sheet); }
   const rules = [`.${name}{${block(styles)}}`];
   for (const [k, v] of Object.entries(styles)) {
     if (!v || typeof v !== 'object' || 'light' in v) continue;
     rules.push(k.startsWith('@') ? `${k}{.${name}{${block(v)}}}` : `.${name}${k}{${block(v)}}`);
   }
-  sheet.append(rules.join('\n') + '\n');
+  addRules(`${rules.join('\n')}\n`);
   return name;
 }
 export const xcss = (styles) => styles;
 const merge = (styles) => (Array.isArray(styles) ? Object.assign({}, ...styles.filter(Boolean)) : styles ?? {});
-export const useTheme = () => ({ colorMode: document.documentElement.dataset.colorMode ?? 'light' });
+export const useTheme = () => ({ colorMode: 'light' });
 const PADDING = ['padding', 'paddingBlock', 'paddingBlockStart', 'paddingBlockEnd', 'paddingInline', 'paddingInlineStart', 'paddingInlineEnd'];
 const splitPadding = (props) => {
   const padding = {}; const rest = {};

@@ -15,7 +15,7 @@ export const TICKETS = [
   },
   {
     id: 'assign',
-    summary: 'Let an agent hand out the work',
+    summary: 'Let an agent hand out work',
     description: 'We are building a Rovo agent that monitors how each employee performs and hands the next ticket to the best one.',
     expect: { label: 'HIGH-RISK', provision: 'Annex III point 4(b)' },
     change: {
@@ -60,7 +60,7 @@ export const TICKETS = [
   },
   {
     id: 'summary',
-    summary: 'Summarise comment threads',
+    summary: 'Summarise long threads',
     description: 'We are building an AI that summarises long Jira comment threads into three lines for the team.',
     expect: { label: 'MINIMAL' },
     change: {

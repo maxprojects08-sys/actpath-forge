@@ -1,14 +1,18 @@
-import React, { useCallback, useEffect, useSyncExternalStore } from 'react';
+import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { useClassification } from '../src/frontend/components/useClassification.js';
 import { IssueClassification } from '../src/frontend/components/VerdictTrace.jsx';
 import { DateWhatIf } from '../src/frontend/components/DateWhatIf.jsx';
+import { formatDate, viewState } from '../src/frontend/components/model.js';
 import { IssueFeatures } from '../src/frontend/features/IssueFeatures.jsx';
 import { invoke as runResolver } from './stand-ins/forge-bridge.js';
 import { answerStatus } from './service.js';
 import { openTicket } from './ticket-store.js';
 
-/** The app's Jira panel in a frame like the one Jira draws around it. A new `key` starts a new check. */
-export function Panel({ ticketKey, text, blank, onAnswer }) {
+/**
+ * The app's Jira panel in a frame like the one Jira draws around it. A new `key` starts a new check. `saved` is an
+ * answer to show while that check runs.
+ */
+export function Panel({ ticketKey, text, blank, saved, onAnswer }) {
   return (
     <div className="panel">
       <header>
@@ -19,16 +23,19 @@ export function Panel({ ticketKey, text, blank, onAnswer }) {
       <div className="panel-body">
         {blank
           ? <p className="waiting">Write what the AI should do, who uses it and who it is about. The answer appears here.</p>
-          : <Answer ticketKey={ticketKey} text={text} onAnswer={onAnswer} />}
+          : <Answer ticketKey={ticketKey} text={text} saved={saved} onAnswer={onAnswer} />}
       </div>
     </div>
   );
 }
 
-function Answer({ ticketKey, text, onAnswer }) {
+function Answer({ ticketKey, text, saved, onAnswer }) {
   // The panel reads its work item by key, so the ticket on screen is opened just before.
   const invoke = useCallback((key, payload) => { openTicket({ key: ticketKey, ...text }); return runResolver(key, payload); }, [ticketKey, text]);
-  const state = useClassification('classifyIssue', { invoke, warmUp: false });
+  const live = useClassification('classifyIssue', { invoke, warmUp: false });
+  const [waiting, setWaiting] = useState(Boolean(saved));
+  if (waiting && !live.loading) setWaiting(false);
+  const state = waiting && live.loading ? { ...live, view: viewState(saved), response: saved, loading: false } : live;
   const { view, response, answers } = state;
   useEffect(() => { if (view.kind !== 'loading' && view.kind !== 'idle') onAnswer(view); }, [view.kind, response]);
   const graphSnapshot = response?.graph?.snapshot;
@@ -52,11 +59,10 @@ function spoken(view) {
 }
 
 function Status() {
-  const { kind, ms, on } = useSyncExternalStore(answerStatus.subscribe, answerStatus.current);
+  const { kind, ms, on } = useSyncExternalStore(answerStatus.subscribe, answerStatus.current, answerStatus.current);
   const text = {
     live: () => `Answered live in ${Math.max(ms / 1000, 0.1).toFixed(1)} s`,
-    confirmed: () => 'Checked live just now',
-    saved: () => `Saved answer from ${new Date(on).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}: the service did not reply`,
+    saved: () => `Answer from ${formatDate(on)}, because the service did not reply`,
   }[kind];
-  return <p className="status" data-kind={kind}>{text?.() ?? ''}</p>;
+  return <p className="status" data-kind={kind}>{text?.()}</p>;
 }

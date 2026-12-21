@@ -1,21 +1,36 @@
-import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { displayLabel, riskStyle } from '../src/frontend/components/model.js';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { displayLabel, riskStyle, viewState } from '../src/frontend/components/model.js';
 import { INSTALL, PRIVACY, SOURCE } from './links.js';
 import { Panel } from './panel.jsx';
-import { answerStatus } from './service.js';
+import { saved } from './saved.js';
 import { Ticket } from './ticket.jsx';
 import { OWN, TICKETS } from './tickets.js';
 import { Trace } from './trace.jsx';
 
 const byId = (id) => TICKETS.find((ticket) => ticket.id === id) ?? (id === OWN.id ? OWN : TICKETS[0]);
-const inAddress = () => byId(decodeURIComponent(window.location.hash.slice(1)));
+const inAddress = () => byId(typeof window === 'undefined' ? '' : decodeURIComponent(window.location.hash.slice(1)));
 const labelOf = (verdict) => displayLabel(verdict.label, verdict.plain_label);
 const textOf = ({ summary, description }) => ({ summary, description });
+
+/** What the page itself needs from the panel's answer: the verdict, and the words of the ticket to mark. */
+function answerIn({ result }) {
+  const { verdict = null, system } = result ?? {};
+  // Before a verdict, the words ActPath has understood so far are marked instead.
+  return { verdict, words: verdict?.triggers ?? (system?.understood ?? []).map(({ phrase }) => ({ quote: phrase })) };
+}
+/** The saved answer to an example, as the app's resolver would return it. */
+function savedReply({ summary, description }) {
+  const request = { description: `${summary}\n\n${description}` };
+  const result = saved.answerTo(request);
+  return result ? { ok: true, result, request } : null;
+}
 
 export function Page() {
   const [ticket, setTicket] = useState(inAddress);
   const [shown, setShown] = useState({ text: textOf(ticket), variant: 'original', run: 0 });
-  const [answer, setAnswer] = useState(null);
+  // The first ticket opens with its saved answer, while the service is asked for a new one.
+  const [first] = useState(() => savedReply(ticket));
+  const [answer, setAnswer] = useState(() => first && answerIn(viewState(first)));
   const [before, setBefore] = useState(null);
   const [labels, setLabels] = useState(() => Object.fromEntries(TICKETS.map(({ id, expect }) => [id, expect.label])));
   const workspace = useRef(null);
@@ -35,15 +50,9 @@ export function Page() {
     return () => window.removeEventListener('hashchange', follow);
   }, [open]);
 
-  // The first example shows a saved answer at once. If the service now answers differently, ask it again and show that.
-  const status = useSyncExternalStore(answerStatus.subscribe, answerStatus.current);
-  useEffect(() => { if (status.kind === 'outdated') check(shown.text, shown.variant); }, [status.kind]);
-
   const onAnswer = useCallback((view) => {
-    const { verdict = null, system } = view.result ?? {};
-    // Before a verdict, the words ActPath has understood so far are marked instead.
-    const words = verdict?.triggers ?? (system?.understood ?? []).map(({ phrase }) => ({ quote: phrase }));
-    setAnswer({ kind: view.kind, verdict, words });
+    const { verdict, words } = answerIn(view);
+    setAnswer({ verdict, words });
     if (verdict && ticket !== OWN && shown.variant === 'original') setLabels((all) => ({ ...all, [ticket.id]: labelOf(verdict) }));
   }, [ticket, shown.variant]);
 
@@ -69,7 +78,7 @@ export function Page() {
           <InstalledOnly />
         </section>
         <section className="panel-column" aria-label="The answer">
-          <Panel key={`${ticket.id}:${shown.run}`} ticketKey={ticket.key} text={shown.text} blank={blank} onAnswer={onAnswer} />
+          <Panel key={`${ticket.id}:${shown.run}`} ticketKey={ticket.key} text={shown.text} blank={blank} saved={shown.run ? null : first} onAnswer={onAnswer} />
         </section>
         <Trace area={workspace} answer={answer} />
       </main>
