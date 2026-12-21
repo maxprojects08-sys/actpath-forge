@@ -12,12 +12,12 @@ Built for Atlassian Codegeist 2026 (Apps for Business Teams).
 
 | Module | Key | What it does |
 | --- | --- | --- |
-| `jira:issuePanel` | `actpath-issue-panel` | "EU AI Act check": checks the open work item when the panel opens; "Save to work item", "Mark reviewed", "Verify decision log" |
+| `jira:issuePanel` | `actpath-issue-panel` | "EU AI Act check": checks the open work item when the panel opens; "Save to work item", "Plan the duties as sub-tasks", "Mark reviewed", "Report a serious incident", "Verify decision log" |
 | `jira:entityProperty` | `actpath-issue-property` | Saved results searchable with JQL: `aiActRisk`, `aiActRole`, `aiActNextDeadline`, `aiActAnnexIii` |
-| `confluence:contentBylineItem` | `actpath-page-byline` | "EU AI Act check" on any page; after saving, the byline shows the risk level; "Create system dossier" (Annex IV draft as a child page) |
-| `jira:globalPage`, `confluence:globalPage` | `actpath-register`, `actpath-register-wiki` | "AI Act register": every classified work item or page, searchable and sortable, deadline countdown, law timeline with an "as of" day, "Start here" and confirmed sample reset |
-| `jira:workflowValidator` | `actpath-ai-act-gate` | Blocks a transition for HIGH-RISK and PROHIBITED work items until an independent, current review exists ([docs/REVIEW_GATE.md](docs/REVIEW_GATE.md)) |
-| `jira:adminPage` | `actpath-settings` | Turns the gate and the independent-reviewer rule on or off |
+| `confluence:contentBylineItem` | `actpath-page-byline` | "EU AI Act check" on any page; after saving, the byline shows the risk level; "Create system dossier" (Annex IV draft as a child page), "Create FRIA draft" (Article 27) |
+| `jira:globalPage`, `confluence:globalPage` | `actpath-register`, `actpath-register-wiki` | "AI Act register": every classified work item or page, searchable and sortable, deadline countdown, law timeline with an "as of" day, "Start here" and confirmed sample reset, evidence CSV export |
+| `jira:workflowValidator` | `actpath-ai-act-gate` | Blocks a transition for HIGH-RISK and PROHIBITED work items until an independent, current review exists. HIGH-RISK also needs a compliance plan with its near-term duties done or waived ([docs/REVIEW_GATE.md](docs/REVIEW_GATE.md)) |
+| `jira:adminPage` | `actpath-settings` | Turns the gate and the independent-reviewer rule on or off, sets the review and plan requirements per risk level (one or two reviewers), and enables two optional features: the PDF audit binder and EU database registration drafts. "Check my setup" tests the site |
 | `trigger` | `actpath-issue-edited`, `actpath-page-edited` | Marks a saved result "Edited since" when its text changes, and re-checks it |
 | `confluence:contentProperty` | `actpath-page-property` | Saved page results searchable with CQL: `actpathRisk`, `actpathRole`, `actpathNextDeadline` |
 | `rovo:agent` | `actpath-agent` | "ActPath EU AI Act" agent, prompt in `prompts/agent.md` |
@@ -34,9 +34,10 @@ Actions: `classify-ai-system`, `classify-jira-issue`, `classify-confluence-page`
 | Prize | Requirement (Codegeist 2026 rules) | Where this app meets it |
 | --- | --- | --- |
 | Apps for Business Teams | A Forge app with a manifest and at least one Forge module, built in the submission period, that installs from the install link | `manifest.yml`: Jira, Confluence, Rovo and Teamwork Graph modules; `forge install` from the install link |
-| Best Rovo Agent | Uses the `rovo:agent` (or `rovo:agentConnector`) module | `rovo:agent` `actpath-agent` with 10 declared actions, prompt `prompts/agent.md`, 45-conversation eval in `eval/conversations.json` |
+| Best Rovo Agent | Uses the `rovo:agent` or `rovo:agentConnector` module, or reusable `rovo:skill` and `rovo:action` modules | `rovo:agent` `actpath-agent` with 10 declared actions, prompt `prompts/agent.md`, 45-conversation eval in `eval/conversations.json` |
 | Best App with Atlassian MCP | Exposes tools through the Atlassian MCP server with the `rovo:mcp` module | `rovo:mcp` `actpath-mcp` with the same 10 declared tools; `scripts/mcp-demo.mjs` calls them from an MCP client |
 | Best Teamwork Graph Integration | Connects data into the Teamwork Graph and/or consumes data from the Teamwork Graph API | Both: `classify-jira-issue-with-context` reads epics, links, comments, goals, pull requests and pages; `graph:connector` `actpath-findings` publishes findings as `atlassian:document` ([TEAMWORK_GRAPH.md](TEAMWORK_GRAPH.md)) |
+| Best Marketplace Published App | Published on the Marketplace or submitted for listing, with the listing or review ticket link | Submitted for listing as "ActPath: EU AI Act screening" under a second app id, so this app keeps its install link ([marketplace/LISTING.md](marketplace/LISTING.md#which-app-is-listed)). The review ticket link is in the Devpost entry |
 
 ## How it works
 

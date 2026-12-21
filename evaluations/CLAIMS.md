@@ -1,6 +1,6 @@
 # Claims audit
 
-**Baseline:** `main` at `a0d5320`, 16 December 2026, re-checked on `main` at `f62a132`, 18 December 2026 (README badges and links, new `forge/docs/GETTING_STARTED.md`; action count re-read from `forge/manifest.yml`: 10 actions, 10 agent actions, 10 MCP tools). Scope: the root README, the Forge docs, the Marketplace
+**Baseline:** `main` at `a0d5320`, 16 December 2026, re-checked on `main` at `f62a132`, 18 December 2026 (README badges and links, new `forge/docs/GETTING_STARTED.md`; action count re-read from `forge/manifest.yml`: 10 actions, 10 agent actions, 10 MCP tools), and on `main` at `65d7235`, 21 December 2026 (README opening and workflow table, FRIA, incident and MCP rows). Scope: the root README, the Forge docs, the Marketplace
 copy, and the Codegeist drafts under `forge/docs/drafts/`. This audits repository evidence, not the state
 of a live installation. The public listing and its submitted privacy answers have **not** been rewritten.
 
@@ -42,10 +42,10 @@ the total. A new measurement never replaces the sealed reports.
 | An unresolved decisive fact triggers a question rather than a guessed verdict. | Match | [issue-panel.test.js](../forge/test/issue-panel.test.js) |
 | The panel can save a result to the issue or page. | Match | [handlers.test.js](../forge/test/handlers.test.js) · [confluence-save.test.js](../forge/test/confluence-save.test.js) |
 | Annex IV documentation is a draft with explicit gaps. | Match | [dossier.test.js](../forge/test/dossier.test.js) |
-| Article 27 FRIA is described as next release, not deployed evidence. | Plan | [fria.test.js](../forge/test/fria.test.js) |
+| Article 27 FRIA creates a draft for human review when the saved deployer result includes that duty. | Match | [fria.test.js](../forge/test/fria.test.js) |
 | The default single reviewer cannot be the reporter or saver; admin policy can change this. | Match | [review.js](../forge/src/review.js) · [gate-policy.test.js](../forge/test/gate-policy.test.js) |
 | The validator applies only to configured transitions and can require a plan in addition to a review. | Match | [index.js](../forge/src/index.js) · [gate-plan.test.js](../forge/test/gate-plan.test.js) |
-| Article 73 report is linked in Jira; it does not itself notify the authority. | Plan | [incident.test.js](../forge/test/incident.test.js) |
+| Article 73 report is linked in Jira; it does not itself notify the authority. | Match | [incident.test.js](../forge/test/incident.test.js) |
 | Rechecking substantive edits marks stale results and invalidates previous reviews; editorial changes can be ignored. | Match | [freshness.test.js](../forge/test/freshness.test.js) |
 | The register aggregates accessible saved items and their duty dates. | Match | [register.test.js](../forge/test/register.test.js) |
 | A CSV row carries the system result, fingerprint, review and decision log. | Match | [evidence.test.js](../forge/test/evidence.test.js) · [decisions.test.js](../forge/test/decisions.test.js) |
@@ -71,6 +71,11 @@ the total. A new measurement never replaces the sealed reports.
 | 2 skips and 138 expected failures excluded. | Historical | [TEST_COUNT.md](../evaluations/TEST_COUNT.md) |
 | 13,476 metamorphic variants. | Match | [metamorphic_variants.manifest.json](../evaluations/scale_eval/metamorphic_variants.manifest.json) |
 | 17,776 profiles compared between engines. | Match | [exhaustive_parity.json](../evaluations/exhaustive_parity.json) |
+| Article 50 duties from 2 August 2026; Annex III duties from 2 December 2027. | Match | [ai_act.json](../data/ai_act.json) · [DATES.md](../forge/docs/DATES.md) |
+| Maximum fines: €15,000,000 or 3% under Article 99(4); €35,000,000 or 7% under Article 99(3). | Match | [penalties.js](../forge/src/legal/penalties.js) |
+| The audit binder and EU database registration drafts are off by default. | Match | [review.js](../forge/src/review.js) · [settings.jsx](../forge/src/frontend/settings.jsx) |
+| Jira does not support sub-tasks directly under an epic. | External | [Atlassian support](https://support.atlassian.com/jira/kb/stop-sub-tasks-from-being-parented-to-epics-with-jira-cloud-automation/) |
+| Local engine: 6,259 of 6,259 responses identical to the native engine on 16 December 2026; not deployed. | Historical | [forge_local_parity.md](../evaluations/forge_local_parity.md) |
 | Codegeist submission period (27 Oct 09:00 PT through 22 Dec 12:00 PT) and reuse rules require the contest rules. | External | [README.md](../README.md) |
 | The first repository commit is dated 14 December 2026. | Historical | `git log --reverse --format=%aI` |
 | Prior ActPath publication on 8 December and first Atlassian integration are author history, not proven by this repository. | External | [README.md](../README.md) |
@@ -166,7 +171,7 @@ the total. A new measurement never replaces the sealed reports.
 | The Commission corpus contains 388 guideline examples. | Historical | [commission_blind_all.json](../evaluations/commission_blind_all.json) |
 | The intake evaluation distinguishes two sealed sets. | Historical | [intake_understanding.md](../evaluations/intake_understanding.md) |
 | The legal audit contains 89 systems. | Historical | [legal-audit.json](../forge/eval/legal-audit.json) |
-| Article 73 report is listed as a next-release workflow. | Plan | [incident.test.js](../forge/test/incident.test.js) |
+| Article 73 report is linked in Jira and does not notify the authority. | Match | [incident.test.js](../forge/test/incident.test.js) |
 | The Article 27 FRIA draft is for human review, not a completed assessment. | Match | [fria.test.js](../forge/test/fria.test.js) · [ai_act.json](../data/ai_act.json) |
 
 ## [forge/docs/DATES.md](../forge/docs/DATES.md)
@@ -207,7 +212,7 @@ the total. A new measurement never replaces the sealed reports.
 | The endpoint path uses the app id declared in the manifest. | Match | [manifest.yml](../forge/manifest.yml) · [mcp-demo.mjs](../forge/scripts/mcp-demo.mjs) |
 | Streamable HTTP, OAuth 2.1, compatible clients and Preview workaround 103670 depend on current Atlassian behaviour. | External | [MCP.md](../forge/docs/MCP.md) |
 | Discovery, dynamic registration and PKCE have client-side tests. | Match | [mcpClient.test.js](../forge/test/rovo/mcpClient.test.js) |
-| The signed-in verification table has empty sign-off cells. An enabled connector and actual OAuth consent are not proven. | External | [MCP.md](../forge/docs/MCP.md) |
+| The signed-in checklist has no recorded run. An enabled connector and actual OAuth consent are not proven. | External | [MCP.md](../forge/docs/MCP.md) |
 | Text, Jira, Confluence and enriched-context classification use the same backend model. | Match | [actpath.test.js](../forge/test/actpath.test.js) · [twg-handlers.test.js](../forge/test/twg-handlers.test.js) |
 | Saving and compliance plans are explicit actions, not side effects of answering a question. | Match | [handlers.test.js](../forge/test/handlers.test.js) · [plan.test.js](../forge/test/plan.test.js) |
 | The action set supports saved-system listing and what-if comparisons. | Match | [portfolio.test.js](../forge/test/rovo/portfolio.test.js) · [whatif.test.js](../forge/test/rovo/whatif.test.js) |
@@ -267,7 +272,7 @@ the total. A new measurement never replaces the sealed reports.
 | Relate native and WASM versions are pinned at 1.5.0 in the design. | Match | [build-engine.mjs](../forge/scripts/build-engine.mjs) · [pyproject.toml](../pyproject.toml) |
 | Estimated port effort 75–117 hours; not measured development time. | Plan | [RUNS-ON-ATLASSIAN.md](../forge/docs/RUNS-ON-ATLASSIAN.md) |
 | Forge Containers estimate 14–22 hours, approximately $64 per month per region; not a current pricing quote. | External | [RUNS-ON-ATLASSIAN.md](../forge/docs/RUNS-ON-ATLASSIAN.md) |
-| Estimated twin effort 23–38 agent-hours, the sum of the seven task ranges; not 25–38. | Fixed | [RUNS-ON-ATLASSIAN.md](../forge/docs/RUNS-ON-ATLASSIAN.md) |
+| Estimated twin effort 23–38 hours, the sum of the seven ranges; not 25–38. | Fixed | [RUNS-ON-ATLASSIAN.md](../forge/docs/RUNS-ON-ATLASSIAN.md) |
 | 863/863 matching Cypher results refer to the earlier query benchmark, not full classifier parity. | Historical | [parity_wasm.json](../evaluations/parity_wasm.json) · [docs-claims.test.js](../forge/test/docs-claims.test.js) |
 | Node 22 prototype: 10/10 classify responses, not the release corpus. | Historical | [pyodide_classify.mjs](../forge/engine/spike/pyodide_classify.mjs) · [cases.json](../forge/engine/spike/cases.json) |
 | Prototype search comparison: 10 texts × two searches = 20/20 id and score results, reported maximum difference zero. | Historical | [pyodide_classify.mjs](../forge/engine/spike/pyodide_classify.mjs) |
@@ -282,8 +287,8 @@ the total. A new measurement never replaces the sealed reports.
 | Bundled Python is copied at build time, pinned wheels verified, local test forbids network fetch. | Match | [build-engine.mjs](../forge/scripts/build-engine.mjs) · [engine-local.test.js](../forge/test/engine-local.test.js) |
 | The overlay removes external classifier fetch and dynamic download trigger from the twin, not the judged app. | Match | [twin-overlay.mjs](../forge/marketplace/twin-overlay.mjs) · [twin-overlay.test.js](../forge/test/twin-overlay.test.js) |
 | Eligibility is a pending post-deployment check. Neither the overlay nor source inspection grants a badge. | Fixed | [twin-overlay.test.js](../forge/test/twin-overlay.test.js) |
-| T40 engine 8–12 h; T41 overlay 3–5 h; T42 CSV 2–4 h, all estimates. | Plan | [RUNS-ON-ATLASSIAN.md](../forge/docs/RUNS-ON-ATLASSIAN.md) |
-| T43 cold start 3–6 h; T44 parity 4–6 h; T45 docs 2–3 h; T46 CI 1–2 h, all estimates. | Plan | [RUNS-ON-ATLASSIAN.md](../forge/docs/RUNS-ON-ATLASSIAN.md) |
+| Engine 8–12 h; overlay 3–5 h; CSV 2–4 h, all estimates. | Plan | [RUNS-ON-ATLASSIAN.md](../forge/docs/RUNS-ON-ATLASSIAN.md) |
+| Cold start 3–6 h; parity 4–6 h; docs 2–3 h; CI 1–2 h, all estimates. | Plan | [RUNS-ON-ATLASSIAN.md](../forge/docs/RUNS-ON-ATLASSIAN.md) |
 | Release gate requires 100% matching status, verdict, points, duties and dates; use the report for the measured corpus. | Plan | [forge_local_parity.md](../evaluations/forge_local_parity.md) |
 | 25 s cold / 2.5 s warm release budget and under-8 s optimisation target are not observed Forge performance. | Plan | [RUNS-ON-ATLASSIAN.md](../forge/docs/RUNS-ON-ATLASSIAN.md) |
 | Approximately 35 MB package and approximately 13 s pre-optimisation cold start are historical planning assumptions. | Plan | [RUNS-ON-ATLASSIAN.md](../forge/docs/RUNS-ON-ATLASSIAN.md) |

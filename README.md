@@ -198,7 +198,8 @@ What ActPath does not do yet, stated plainly:
 Next:
 
 1. Move the rule engine and legal graph into Forge functions, so no data leaves Atlassian and the app qualifies
-   for Runs on Atlassian.
+   for Runs on Atlassian. The local build exists and gave the same answer as the backend's
+   engine on 6,259 of 6,259 requests ([parity report](evaluations/forge_local_parity.md)); no installed version uses it yet.
 2. Read Spanish, French, German and Italian work items directly.
 3. Re-check saved results automatically when the law or the graph changes (edits to the work item or page
    already trigger a re-check), and notify owners when a deadline on the timeline is near.

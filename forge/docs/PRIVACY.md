@@ -4,7 +4,7 @@ Unless explicitly marked Marketplace edition, this page describes the judged/dem
 
 ActPath screens a description of an AI system against the EU AI Act (Regulation (EU) 2024/1689) and shows the
 risk class, the duties, their dates and the exact articles. This page says what data the Forge app reads, where it
-goes, what it keeps and for how long. It describes the app in this repository as of 14 December 2026.
+goes, what it keeps and for how long. It describes the app in this repository as of 21 December 2026.
 
 ActPath gives legal information, not legal advice.
 
@@ -66,6 +66,9 @@ A health check (`GET /api/health`) is sent when a panel opens, to wake the backe
 | Sample creation ledger | Forge storage (project and sample-role keys) and a unique Jira sample-attempt label | A pre-create random marker and its time, then the confirmed Jira issue ID and marker; a short-lived per-project operation lock. No issue text | Confirmed sample record removed on successful reset; an unresolved attempt is kept for at least ten minutes to prevent duplicate creation, and the next run then replaces it; app storage is deleted on uninstall |
 | Compliance plan (only when a person clicks Create plan or asks the agent) | Jira sub-tasks under the work item (child work items under an epic), labels `actpath-plan` and `actpath-duty-<id>` | One sub-task per duty: the duty title and summary, article and EUR-Lex link, and the date it applies from as due date where the project allows it | Deleting the sub-tasks |
 | System dossier (only when a person clicks Create system dossier) | A Confluence child page "AI Act dossier: <page title>" | Annex IV headings, the verdict, duties and articles, a SHA-256 fingerprint of the source text | Deleting the page |
+| FRIA draft (only when a person clicks Create FRIA draft) | A Confluence child page "AI Act FRIA: <page title>" | The Article 27 elements, the Annex III use, the purpose and affected groups stated on the source page (its description when no purpose is stated), the duty's date and a SHA-256 fingerprint | Deleting the page |
+| EU database registration draft (when enabled, only when a person clicks Create EU database registration draft) | A Confluence child page "AI Act registration: <page title>" | The Article 49 and Annex VIII fields, filled only with labelled facts from the source page, such as a deployer name or contact details; the rest marked *To complete* | Deleting the page |
+| Serious incident report (only when a person submits the form) | A linked Jira work item with the label `actpath-incident`, and Forge storage (`storage:app`), key `incident-request:<SHA-256>` | Work item: the system's key and summary, incident type, awareness date, Article 73 due date and the quoted law. Storage: the dates, incident type and report key, to prevent duplicates; no summary or description | Deleting the work item; Forge KVS TTL requests deletion of the storage record after 7 days |
 | Evidence export | Forge storage (`storage:app`), key `export:<random token>` | The CSV a user asked for from the AI Act register: the register rows they could see (names of work items and pages, verdicts, dates, fingerprints, decision logs) | Expires after 10 minutes |
 | Audit binder export (when enabled) | Forge storage (`storage:app`), keys under `audit-binder:<random token>` | The requested PDF with the selected visible results, compliance plan counts, recorded dossier links and a verifiable evidence CSV attachment | Expires after 10 minutes |
 
