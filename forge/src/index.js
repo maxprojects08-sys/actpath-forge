@@ -3,7 +3,7 @@ import * as resolverModule from '@forge/resolver';
 import { ActPathError, ERROR_CODES, userInputs, buildRequest, classify, warmUp } from './actpath.js';
 import { surfaceError } from './frontend/components/model.js';
 import { asUserJira, listClassified, readIssue, readSavedResult, saveResult, writeSavedResult } from './jira.js';
-import { panelClassifyWithGraph, panelGraphContext, panelPublishFinding, panelWithdrawFinding } from './twg/index.js';
+import { issueTextWithGraph, panelClassifyWithGraph, panelGraphContext, panelPublishFinding, panelWithdrawFinding } from './twg/index.js';
 import { graphForPanel, panelIssueText } from './twg/panel-context.js';
 import { readPage } from './confluence.js';
 import { incidentState, incidentSubmit } from './incident.js';
@@ -20,7 +20,7 @@ import { makeCompareWhatIf } from './rovo/whatif.js';
 import { makeExportChecklist } from './rovo/checklist.js';
 import { listPortfolio } from './rovo/portfolio.js';
 import { forRovo } from './rovo/answer.js';
-import { callerAccountId, needsConsent } from './rovo/caller.js';
+import { callerAccountId, callerCloudId, needsConsent } from './rovo/caller.js';
 import { legalCitation, verdictCitations } from './rovo/citations.js';
 import { prepareAuditBinder, serveAuditBinder } from './binder/export.js';
 import { classifyForPlan, createPlan, previewPlan, readPlanTasks, refusePlanItem, updatePlanDates } from './plan.js';
@@ -93,6 +93,16 @@ async function readSystemIssue(key) {
   return issue;
 }
 
+/**
+ * The same text the panel and classify-jira-issue-with-context screen: the work item plus its Teamwork Graph context.
+ * Every follow-up (save, plan, what-if, checklist) must use it. On the bare story the verdict can differ: the agent
+ * showed HIGH-RISK with 20 duties and "save it" then stored MINIMAL. Graph trouble leaves the work item's own text.
+ */
+async function withGraphContext(issue, payload, context) {
+  const { description, graphContext } = await issueTextWithGraph(issue, callerCloudId(payload, context), payload?.context?.siteUrl, { panelOnly: true });
+  return { description, teamworkGraph: { summary: graphContext.summary } };
+}
+
 export async function classifyAiSystem(payload) {
   try {
     const request = buildRequest(payload ?? {});
@@ -126,9 +136,10 @@ export async function saveClassificationToIssue(payload, context) {
     if (payload?.asOf) throw new ActPathError('A what-if date check cannot be saved to the work item.', 400);
     if (!key) throw new ActPathError('Which work item should I save the result on?', 400);
     const issue = await readSystemIssue(key);
-    const request = buildRequest({ ...userInputs(payload), description: issue.text });
+    const { description, teamworkGraph } = await withGraphContext(issue, payload, context);
+    const request = buildRequest({ ...userInputs(payload), description });
     const result = await classifyForPlan(classify, request);
-    if (result.status !== 'classified') return forRovo(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, request);
+    if (result.status !== 'classified') return { ...forRovo(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, request, { text: issue.text }), teamworkGraph };
     // Who asked the agent to save counts as the saver: the human review must come from someone else.
     const saved = await saveResult(issue, result, request, { savedBy: callerAccountId(context) });
     const citations = verdictCitations(result);
@@ -139,7 +150,9 @@ export async function saveClassificationToIssue(payload, context) {
       verdict: result.verdict?.label,
       ...(citations.length ? { citations } : {}),
       nextDeadline: result.next_deadline,
+      dutyCount: result.duty_count,
       searchWithJql: `aiActRisk = "${result.verdict?.label}"`,
+      teamworkGraph,
       disclaimer: result.disclaimer,
     };
   } catch (error) { return failure(error); }
@@ -151,31 +164,32 @@ export async function listClassifiedIssues(payload) {
   } catch (error) { return failure(error); }
 }
 
-const runWhatIf = makeCompareWhatIf({ classify, readIssue: readSystemIssue, readPage: (id) => readRegistrationSafePage(id, readFriaSourcePage) });
+const runWhatIf = makeCompareWhatIf({ classify, readIssue: readSystemIssue, readPage: (id) => readRegistrationSafePage(id, readFriaSourcePage), withContext: withGraphContext });
 
-export async function compareWhatIf(payload) {
+export async function compareWhatIf(payload, context) {
   try {
-    return await runWhatIf(payload ?? {});
+    return await runWhatIf(payload ?? {}, context);
   } catch (error) { return failure(error); }
 }
 
-const runExportChecklist = makeExportChecklist({ classify, readIssue: readSystemIssue, readPage: (id) => readRegistrationSafePage(id, readFriaSourcePage) });
+const runExportChecklist = makeExportChecklist({ classify, readIssue: readSystemIssue, readPage: (id) => readRegistrationSafePage(id, readFriaSourcePage), withContext: withGraphContext });
 
-export async function exportObligationsChecklist(payload) {
+export async function exportObligationsChecklist(payload, context) {
   try {
-    return await runExportChecklist(payload ?? {});
+    return await runExportChecklist(payload ?? {}, context);
   } catch (error) { return failure(error); }
 }
 
 /** Rovo/MCP: preview the compliance plan, or create its sub-tasks once the user confirmed. */
-export async function createCompliancePlan(payload) {
+export async function createCompliancePlan(payload, context) {
   try {
     const key = issueKeyFrom(payload);
     if (!key) throw new ActPathError('Which work item should the plan go on? Give a key such as AI-12.', 400);
     const issue = await readSystemIssue(key);
-    const request = buildRequest({ ...userInputs(payload), description: issue.text });
+    const { description, teamworkGraph } = await withGraphContext(issue, payload, context);
+    const request = buildRequest({ ...userInputs(payload), description });
     const result = await classifyForPlan(classify, request);
-    if (result.status !== 'classified') return forRovo(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, request);
+    if (result.status !== 'classified') return { ...forRovo(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, request, { text: issue.text }), teamworkGraph };
     const confirmed = payload?.confirm === true || String(payload?.confirm).toLowerCase() === 'true';
     const plan = confirmed ? await createPlan(issue, result) : await previewPlan(issue, result);
     const citations = verdictCitations(result);
@@ -196,6 +210,7 @@ export async function createCompliancePlan(payload) {
           ...(quote ? { quote } : {}),
         };
       }),
+      teamworkGraph,
       disclaimer: result.disclaimer,
     };
   } catch (error) { return failure(error); }
