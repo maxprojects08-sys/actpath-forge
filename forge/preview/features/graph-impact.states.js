@@ -1,7 +1,7 @@
 // How the browser runner reaches each preview screen: { action?: button to press, ready: text to wait for, wide?: register width }.
 export const states = {
   'graph-impact-sample': { ready: 'Changed the verdict' },
-  'graph-impact-unseen': { ready: 'No AI system described' },
+  'graph-impact-unseen': { ready: 'The check would stop here' },
   'graph-impact-asked': { ready: 'Changed the verdict' },
   'graph-impact-epic': { ready: 'Changed the verdict' },
   'graph-impact-answers': { ready: 'Answered the question' },
