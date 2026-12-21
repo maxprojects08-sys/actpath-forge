@@ -45,7 +45,7 @@ export function VerdictHeader({ result, evidence, saved, review, thing = 'work i
   // Only when the words are in the linked work and nowhere in the item itself.
   const linked = trigger && evidence?.linkedText?.includes(trigger.quote) && !evidence.text?.includes(trigger.quote);
   const facts = verdictFacts(result, today);
-  const stored = savedSummary(saved, verdict, thing);
+  const stored = savedSummary(saved, result, thing);
   const reviewed = stored ? REVIEW[review ?? ''] : null;
   return (
     <Box xcss={surface(style)} testId="actpath-verdict">

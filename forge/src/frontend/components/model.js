@@ -217,18 +217,29 @@ export function savedResult(saved) {
   };
 }
 
+/** What a saved record says that the result on screen does not: another role, or another number of duties. */
+function savedOtherwise(saved, result) {
+  const role = result?.system?.role;
+  if (saved.role && role && saved.role !== role) return ` (${saved.role})`;
+  const [before, now] = [saved.dutyCount, result?.duty_count];
+  if (typeof before !== 'number' || typeof now !== 'number' || before === now) return '';
+  return ` (${before} ${before === 1 ? 'duty' : 'duties'})`;
+}
+
 /**
- * One short line about the saved result, for the verdict's header. `verdict` is the one on screen: when what is saved
- * says something else, the line names it (`differs`). Null when nothing is saved.
- * @param {any} saved @param {any} [verdict] @param {string} [thing]
+ * One short line about the saved result, for the verdict's header. `result` is the one on screen: when the saved one
+ * has another risk level, role or number of duties, the line says which (`differs`). Null when nothing is saved.
+ * @param {any} saved @param {any} [result] @param {string} [thing]
  */
-export function savedSummary(saved, verdict, thing = 'work item') {
+export function savedSummary(saved, result, thing = 'work item') {
   if (!saved?.riskLabel) return null;
+  const verdict = result?.verdict;
   const short = riskStyle(displayLabel(saved.riskLabel, saved.plainLabel)).short;
   const shown = verdict ? riskStyle(displayLabel(verdict.label, verdict.plain_label)).short : null;
   const on = formatDate(saved.classifiedOn) ?? saved.classifiedOn;
-  if (shown === short) return { differs: false, text: `Saved on this ${thing}${on ? ` on ${on}` : ''}` };
-  return { differs: Boolean(shown), text: `Saved on this ${thing}: ${short}${on ? `, ${on}` : ''}${shown ? '. Save again to update it.' : ''}` };
+  const otherwise = shown === short ? savedOtherwise(saved, result) : '';
+  if (shown === short && !otherwise) return { differs: false, text: `Saved on this ${thing}${on ? ` on ${on}` : ''}` };
+  return { differs: Boolean(shown), text: `Saved on this ${thing}: ${short}${otherwise}${on ? `, ${on}` : ''}${shown ? '. Save again to update it.' : ''}` };
 }
 
 /**

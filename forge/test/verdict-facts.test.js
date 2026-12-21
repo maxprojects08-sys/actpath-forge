@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  answeredSummary, daysBetween, daysLeft, factText, fineFigures, leadTrigger, legalLabel, optionNote, RISK_STYLES, savedSummary, verdictFacts,
+  answeredSummary, daysBetween, daysLeft, factText, fineFigures, leadTrigger, legalLabel, optionNote, RISK_STYLES, savedResult, savedSummary, verdictFacts,
 } from '../src/frontend/components/model.js';
 import { penaltyFor } from '../src/legal/penalties.js';
 
@@ -118,12 +118,32 @@ test('the legal label reads as one line and keeps every word of its hedging', ()
 
 test('the saved line is short when nothing changed and names the saved level when the check says something else', () => {
   const saved = { riskLabel: 'HIGH-RISK', classifiedOn: '2026-12-01' };
-  assert.deepEqual(savedSummary(saved, { label: 'HIGH-RISK' }), { differs: false, text: 'Saved on this work item on 1 Dec 2026' });
-  assert.deepEqual(savedSummary(saved, { label: 'MINIMAL' }, 'page'), { differs: true, text: 'Saved on this page: High-risk, 1 Dec 2026. Save again to update it.' });
-  assert.deepEqual(savedSummary({ riskLabel: 'PROHIBITED', plainLabel: 'Potentially prohibited practice' }, { label: 'PROHIBITED' }).text,
+  const says = (label) => ({ verdict: { label } });
+  assert.deepEqual(savedSummary(saved, says('HIGH-RISK')), { differs: false, text: 'Saved on this work item on 1 Dec 2026' });
+  assert.deepEqual(savedSummary(saved, says('MINIMAL'), 'page'), { differs: true, text: 'Saved on this page: High-risk, 1 Dec 2026. Save again to update it.' });
+  assert.deepEqual(savedSummary({ riskLabel: 'PROHIBITED', plainLabel: 'Potentially prohibited practice' }, says('PROHIBITED')).text,
     'Saved on this work item: Possibly prohibited. Save again to update it.');
-  assert.equal(savedSummary(null, { label: 'MINIMAL' }), null);
-  assert.equal(savedSummary({}, { label: 'MINIMAL' }), null);
+  assert.equal(savedSummary(null, says('MINIMAL')), null);
+  assert.equal(savedSummary({}, says('MINIMAL')), null);
+});
+
+test('the saved line also names another role or number of duties for the same risk level', () => {
+  const saved = { riskLabel: 'HIGH-RISK', role: 'deployer', dutyCount: 8, classifiedOn: '2026-12-01' };
+  const shown = (role, count) => ({ verdict: { label: 'HIGH-RISK' }, system: { role }, duty_count: count });
+  assert.deepEqual(savedSummary(saved, shown('deployer', 8)), { differs: false, text: 'Saved on this work item on 1 Dec 2026' });
+  assert.deepEqual(savedSummary(saved, shown('provider', 20)), { differs: true, text: 'Saved on this work item: High-risk (deployer), 1 Dec 2026. Save again to update it.' });
+  assert.deepEqual(savedSummary(saved, shown('deployer', 9)), { differs: true, text: 'Saved on this work item: High-risk (8 duties), 1 Dec 2026. Save again to update it.' });
+  assert.equal(savedSummary({ ...saved, dutyCount: 1 }, shown('deployer', 0)).text, 'Saved on this work item: High-risk (1 duty), 1 Dec 2026. Save again to update it.');
+  // A record from an older version may lack the role or the count: that alone is not a difference.
+  assert.equal(savedSummary({ ...saved, role: null, dutyCount: null }, shown('provider', 20)).differs, false);
+  // The record itself as the result on screen (while the text is read again) never differs from itself.
+  for (const { result } of cases) {
+    const answer = result.body ?? result;
+    if (!answer.verdict?.label) continue;
+    const record = { riskLabel: answer.verdict.label, plainLabel: answer.verdict.plain_label, role: answer.system?.role ?? null, dutyCount: answer.duty_count ?? 0 };
+    assert.equal(savedSummary(record, savedResult(record)).differs, false, answer.verdict.plain_label);
+    assert.equal(savedSummary(record, answer).differs, false, answer.verdict.plain_label);
+  }
 });
 
 test('days are counted between calendar days and said the way people do', () => {
