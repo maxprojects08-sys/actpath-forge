@@ -281,3 +281,26 @@ test('a project whose create screen refuses a field: the user reads why and what
     assert.equal(storage.size, 0, 'a refused creation leaves no ledger entry or lock behind');
   } finally { jiraOverride = undefined; clearSamples(); }
 });
+
+const LOCK = 'judge-sample:v1:lock:AI';
+const shownText = (error) => surfaceError({ error: error.message, code: error.code }).message;
+
+test('a lock left by an interrupted run stops blocking once its minute is over, even if Forge still holds the key', async () => {
+  clearSamples();
+  // Forge ends a resolver at 25 s without running `finally`, and may keep an expired key for up to 48 hours.
+  storage.set(LOCK, { token: 'interrupted run', expires: Date.now() - 1 });
+  const result = await createSampleData('AI', { classifyAndSave });
+  assert.equal(result.items.length, Object.keys(SAMPLE).length);
+  assert.equal(storage.has(LOCK), false, 'the new run releases its own lock');
+});
+
+test('a lock that is still valid blocks a second run, and the user reads that one is running', async () => {
+  clearSamples();
+  storage.set(LOCK, { token: 'other run', expires: Date.now() + 60_000 });
+  const error = await createSampleData('AI', { classifyAndSave }).then(() => assert.fail('Unexpected success'), (e) => e);
+  assert.match(shownText(error), /Another sample operation is running/);
+  assert.match(shownText(error), /minute/);
+  assert.equal(creationCalls(), 0);
+  assert.equal(storage.get(LOCK).token, 'other run', 'the lock of the other run is left alone');
+  clearSamples();
+});

@@ -22,20 +22,29 @@ function validProject(projectKey) {
   return project;
 }
 
+const LOCK_MS = 60_000;
+const sampleBusy = () => new ActPathError('Another sample operation is running in this project, or storage is unavailable. Wait a minute, then try again.', 503, 'sample_busy');
+
 async function withSampleLock(project, run) {
   const key = lockKey(project);
-  const token = randomUUID();
+  const lock = { token: randomUUID(), expires: Date.now() + LOCK_MS };
+  const take = () => kvs.set(key, lock, { keyPolicy: 'FAIL_IF_EXISTS', ttl: { value: 1, unit: 'MINUTES' } });
   try {
-    // A Forge invocation is limited to 25 s. Nominal TTL is one minute, but
-    // Forge may remove expired KVS records asynchronously. Fail closed if a
-    // prior invocation was interrupted; never start creation/reset without the lock.
-    await kvs.set(key, token, { keyPolicy: 'FAIL_IF_EXISTS', ttl: { value: 1, unit: 'MINUTES' } });
+    await take();
   } catch {
-    throw new ActPathError('Another sample operation is running, or storage is unavailable. Try again shortly.', 503);
+    // A Forge invocation is limited to 25 s and ends without running `finally`, and Forge may keep an expired key for
+    // up to 48 hours. So the lock carries its own end time: take over one that has run out. A lock that is still
+    // valid, one without an end time, or storage that does not answer all block. Never create or reset without it.
+    try {
+      const held = await kvs.get(key);
+      if (held && !(held.expires <= Date.now())) throw sampleBusy();
+      await kvs.delete(key);
+      await take();
+    } catch { throw sampleBusy(); }
   }
   try { return await run(); }
   finally {
-    try { if (await kvs.get(key) === token) await kvs.delete(key); } catch { /* TTL will eventually clean up the lock */ }
+    try { if ((await kvs.get(key))?.token === lock.token) await kvs.delete(key); } catch { /* it runs out by itself */ }
   }
 }
 
