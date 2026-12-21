@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { importBundled } from './support/bundle.js';
+import { openPanel, openTab, tabLabels } from './support/tabs.js';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url)));
@@ -16,6 +17,11 @@ const textOf = (node) => {
   if (Array.isArray(node)) return node.map(textOf).join(' ');
   return textOf(node.children);
 };
+
+const badgeOf = (renderer) => renderer.root.findAll((n) => n.type === 'Heading' && n.props.testId === 'actpath-risk-badge');
+const surfaceOf = (renderer) => renderer.root.findAll((n) => n.type === 'Box' && n.props.testId === 'actpath-verdict')[0].props.xcss;
+const fact = (renderer, id) => textOf(renderer.root.findAll((n) => typeof n.type === 'string' && n.props.testId === `actpath-fact-${id}`)[0]?.children);
+const choice = (renderer, label) => renderer.root.findAll((n) => n.type === 'Pressable' && textOf(n.children).trim().startsWith(label))[0];
 
 async function renderWith(answer) {
   const calls = [];
@@ -37,21 +43,26 @@ test('a high-risk page shows the badge, the next date, duties by date and EUR-Le
   const { renderer, calls, text } = await renderWith({ ok: true, pageId: '1', title: 'CV ranking design', result });
   assert.deepEqual(calls.map((c) => c.key).sort(), ['classifyPage', 'pageState', 'warmUp']);
   assert.deepEqual(calls.find((c) => c.key === 'classifyPage').payload, {});
-  const badge = renderer.root.findAll((n) => n.type === 'Lozenge' && n.props.testId === 'actpath-risk-badge');
+  const badge = badgeOf(renderer);
   assert.equal(badge.length, 1);
-  assert.equal(badge[0].props.appearance, 'moved');
   assert.equal(textOf(badge[0].children), 'High-risk');
+  assert.equal(surfaceOf(renderer).backgroundColor, 'color.background.warning');
   const page = text();
-  assert.match(page, /Page: CV ranking design/);
-  assert.match(page, /Next date: 7 duties start on 2 Dec 2027, in 353 days\./);
+  assert.match(page, /CV ranking design/);
+  // The four key facts, each with its value and its note.
+  assert.match(fact(renderer, 'role'), /Your role Deployer You use it/);
+  assert.match(fact(renderer, 'duties'), /Duties 8 1 in force now/);
+  assert.match(fact(renderer, 'date'), /Next date 2 Dec 2027 353 days left/);
+  assert.match(fact(renderer, 'fine'), /Maximum fine €15 million or 3% of turnover/);
   assert.match(page, /In force now/);
   assert.match(page, /From 2 Dec 2027/);
   assert.match(page, /Legal information, not legal advice/);
   assert.match(page, /not stored/);
-  const links = renderer.root.findAll((n) => n.type === 'Link');
-  assert.ok(links.length >= result.duties.length);
+  assert.ok(renderer.root.findAll((n) => n.type === 'Link').length >= result.duties.length, 'every duty links its article');
   // The phrases ActPath used are folded away until asked for.
-  assert.doesNotMatch(page, /from “job applicants”/);
+  await openTab(renderer.root, 'Why');
+  assert.doesNotMatch(text(), /from “job applicants”/);
+  const links = renderer.root.findAll((n) => n.type === 'Link');
   const show = renderer.root.findAll((n) => n.type === 'Button' && /^Show the \d+ phrases/.test(textOf(n.children)))[0];
   await act(async () => { show.props.onClick(); });
   assert.match(text(), /from “job applicants”/);
@@ -68,9 +79,8 @@ test('a missing fact becomes a question; answering resends the facts and shows t
   const answered = fixture('classified-high-risk');
   const { renderer, calls, text } = await renderWith((payload) => ({ ok: true, title: 'CV ranking', result: payload.role ? answered : question }));
   assert.match(text(), /One question before the verdict/);
-  const buttons = renderer.root.findAll((n) => n.type === 'Button');
-  const deployer = buttons.find((b) => textOf(b.children) === 'We use an AI built by someone else');
-  assert.ok(deployer, 'deployer option rendered as a button');
+  const deployer = choice(renderer, 'We use an AI built by someone else');
+  assert.ok(deployer, 'deployer option rendered as a choice');
   await act(async () => { await deployer.props.onClick(); });
   const last = calls.filter((c) => c.key === 'classifyPage').at(-1);
   assert.deepEqual(last.payload, { role: 'deployer' });
@@ -125,8 +135,7 @@ test('a refused request has no retry button, since retrying cannot help', async 
 test('transparency and minimal results render with their own badge text', async () => {
   for (const [name, label] of [['classified-chatbot', 'Transparency duties'], ['classified-minimal', 'Minimal risk']]) {
     const { renderer } = await renderWith({ ok: true, result: fixture(name) });
-    const badge = renderer.root.findAll((n) => n.type === 'Lozenge' && n.props.testId === 'actpath-risk-badge')[0];
-    assert.equal(textOf(badge.children), label);
+    assert.equal(textOf(badgeOf(renderer)[0].children), label);
   }
 });
 
@@ -139,8 +148,7 @@ test('saving to the page sends the same answers and says how to find the page ag
   };
   const question = fixture('needs-input-role');
   const { renderer, text } = await renderWith((payload) => ({ ok: true, result: payload.role ? result : question }));
-  const deployer = renderer.root.findAll((n) => n.type === 'Button' && textOf(n.children) === 'We use an AI built by someone else')[0];
-  await act(async () => { await deployer.props.onClick(); });
+  await act(async () => { await choice(renderer, 'We use an AI built by someone else').props.onClick(); });
   const save = renderer.root.findAll((n) => n.type === 'Button' && textOf(n.children) === 'Save to page')[0];
   assert.ok(save, 'save button shown with a result');
   await act(async () => { await save.props.onClick(); });
@@ -148,14 +156,24 @@ test('saving to the page sends the same answers and says how to find the page ag
   assert.match(text(), /Saved on this page/);
   assert.match(text(), /aiact-high-risk/);
   assert.match(text(), /actpathRisk = "HIGH-RISK"/);
-  assert.match(text(), /Saved on this page: HIGH-RISK|Saved on this page: High-risk/);
+  const line = renderer.root.findAll((n) => typeof n.type === 'string' && n.props.testId === 'actpath-saved-line');
+  assert.equal(line.length, 1, 'the header says once that the result is saved');
+  assert.match(textOf(line[0].children), /Saved on this page on 14 Dec 2026/);
 });
 
 test('a result saved earlier is shown in the header when the panel opens', async () => {
   globalThis.__pageState = { ok: true, saved: { riskLabel: 'TRANSPARENCY', classifiedOn: '2026-12-01' } };
   const { text } = await renderWith({ ok: true, result: fixture('classified-chatbot') });
+  assert.match(text(), /Saved on this page on 1 Dec 2026/);
+  assert.doesNotMatch(text(), /This check gives a different result/);
+  // Another answer than the saved one is said in the same line, with both levels.
+  const other = await renderWith({ ok: true, result: fixture('classified-high-risk') });
+  assert.match(other.text(), /Transparency duties/);
+  assert.match(other.text(), /1 Dec 2026/);
+  // Without a verdict on screen (here: an open question) the line stands on its own and names the saved level.
+  const asking = await renderWith({ ok: true, result: fixture('needs-input-role') });
   globalThis.__pageState = undefined;
-  assert.match(text(), /Saved on this page: Transparency duties on 1 Dec 2026/);
+  assert.match(asking.text(), /Saved on this page: Transparency duties on 1 Dec 2026/);
 });
 
 test('a page edited after its result was saved says so, and saving again clears the warning', async () => {
@@ -276,7 +294,7 @@ test('non-English text with a serious verdict still shows it directly', async ()
 
 test('an out-of-scope result names the Article 2 exclusion and lists no duties', async () => {
   const { renderer, text } = await renderWith({ ok: true, pageId: '1', title: 'Targeting aid', result: fixture('classified-out-of-scope') });
-  const badge = renderer.root.findAll((n) => n.type === 'Lozenge' && n.props.testId === 'actpath-risk-badge');
+  const badge = badgeOf(renderer);
   assert.equal(badge.length, 1);
   assert.match(textOf(badge[0].children), /Outside the AI Act/);
   assert.match(text(), /Article 2\(3\)/);
@@ -293,6 +311,8 @@ test('the page panel creates the system dossier with the same answers and says w
       required: true, points: 23, prefilled: 1, related: 6, toComplete: 16 };
   };
   const { renderer, text } = await renderWith({ ok: true, pageId: '1', title: 'CV ranking', result });
+  assert.deepEqual(tabLabels(renderer.root), ['To do', 'Why', 'Documents', 'Log']);
+  await openTab(renderer.root, 'Documents');
   const button = renderer.root.findAll((n) => n.type === 'Button' && textOf(n.children) === 'Create system dossier')[0];
   assert.ok(button, 'dossier button shown with a result');
   await act(async () => { await button.props.onClick(); });
@@ -305,13 +325,19 @@ test('the page panel creates the system dossier with the same answers and says w
 
 test('a high-risk result says whether Article 6(3) could apply, as a hypothetical', async () => {
   const open = fixture('classified-high-risk');
-  const { text } = await renderWith({ ok: true, pageId: '1', title: 'CV converter', result: open });
+  const { renderer, text } = await renderWith({ ok: true, pageId: '1', title: 'CV converter', result: open });
+  await openTab(renderer.root, 'Why');
   assert.match(text(), /Could Article 6\(3\) take this out of high-risk\?/);
+  // The four tasks and the conditions are one click away.
+  assert.doesNotMatch(text(), /Perform a preparatory task/);
+  const more = renderer.root.findAll((n) => n.type === 'Button' && /^Show the \d+ tasks and the conditions$/.test(textOf(n.children)))[0];
+  await act(async () => { more.props.onClick(); });
   assert.match(text(), /Article 6\(3\)\(d\): Perform a preparatory task/);
   assert.match(text(), /document the assessment first \(Article 6\(4\)\) and register the system \(Article 49\(2\)\)/);
   assert.match(text(), /not a finding that the exception applies/);
   const closed = { ...open, article_6_3: fixture('article-6-3-closed') };
   const second = await renderWith({ ok: true, pageId: '2', title: 'CV ranking', result: closed });
+  await openTab(second.renderer.root, 'Why');
   assert.match(second.text(), /Article 6\(3\) exception: not available here/);
   assert.match(second.text(), /"ranks job applicants"/);
 });

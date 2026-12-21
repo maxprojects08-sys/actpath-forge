@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { penaltyFor } from '../src/legal/penalties.js';
 import { factSource } from '../src/frontend/components/model.js';
 import { importBundled } from './support/bundle.js';
+import { openTab } from './support/tabs.js';
 
 mock.module('@forge/api', { namedExports: { fetch: async () => { throw new Error('Offline test'); } } });
 const { forAgent } = await import('../src/actpath.js');
@@ -58,7 +59,10 @@ test('panel, agent and checklist share the same high-risk penalty sentence', asy
   assert.ok(checklistMarkdown(result).includes(`${penalty.text} [${penalty.article}](${penalty.url})`));
   let panel;
   await act(async () => { panel = TestRenderer.create(React.createElement(ClassifiedResult, { result, evidence: { text: result.system.understood[0].phrase } })); });
-  const button = panel.root.findAllByType('Button').find((node) => String(node.props.children).includes('phrases ActPath used'));
+  // The header shows the figures; the full sentence with the caps for smaller companies is in the Why tab.
+  assert.ok(!JSON.stringify(panel.toJSON()).includes(penalty.text));
+  await openTab(panel.root, 'Why');
+  const button = panel.root.findAllByType('Button').find((node) => /^Show the \d+ phrases? ActPath used$/.test(String(node.props.children)));
   await act(async () => { button.props.onClick(); });
   const output = JSON.stringify(panel.toJSON());
   assert.ok(output.includes(penalty.text));

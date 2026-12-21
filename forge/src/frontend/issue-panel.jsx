@@ -1,86 +1,104 @@
 // Jira issue panel: classify the AI system the work item describes and save the result on it
 // (searchable issue property, aiact-* label and a comment with the duties and articles).
-import React, { useEffect, useState } from 'react';
-import ForgeReconciler, { Inline, SectionMessage, Stack, Text } from '@forge/react';
+import React, { useCallback, useEffect, useState } from 'react';
+import ForgeReconciler, { SectionMessage, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { GuidedTour } from './components/GuidedTour.jsx';
 import { DateWhatIf } from './components/DateWhatIf.jsx';
 import { IncidentClock } from './components/IncidentClock.jsx';
-import { IssueClassification } from './components/VerdictTrace.jsx';
+import { SavedLine } from './components/SavedLine.jsx';
 import { IssueFeatures } from './features/IssueFeatures.jsx';
-import { CompliancePlan, DecisionLog, GraphContext, ReviewBox, RiskLozenge, SaveResult, StaleNotice, formatDate, roleText, useClassification } from './components/index.js';
-
-/** @param {{ saved: any }} props */
-function SavedLine({ saved }) {
-  if (!saved?.riskLabel) return null;
-  const parts = [
-    saved.role ? roleText(saved.role) : null,
-    saved.nextDeadline ? `next duties start ${formatDate(saved.nextDeadline) ?? saved.nextDeadline}` : null,
-    saved.classifiedOn ? `saved ${formatDate(saved.classifiedOn) ?? saved.classifiedOn}` : null,
-  ].filter(Boolean);
-  return (
-    <Inline space="space.075" alignBlock="center" shouldWrap>
-      <Text size="small" color="color.text.subtle">Saved on this work item:</Text>
-      <RiskLozenge label={saved.riskLabel} plainLabel={saved.plainLabel} />
-      {parts.length ? <Text size="small" color="color.text.subtle">{parts.join(' · ')}</Text> : null}
-    </Inline>
-  );
-}
+import { ClassificationView, CompliancePlan, DecisionLog, GraphContext, ReviewBox, SaveResult, StaleNotice, isProhibited, useClassification } from './components/index.js';
 
 export function IssuePanel() {
   const state = useClassification('classifyIssue');
   const [saved, setSaved] = useState(/** @type {any} */ (null));
   const [freshness, setFreshness] = useState(/** @type {any} */ (null));
+  const [review, setReview] = useState(/** @type {string | null} */ (null));
+  const store = (/** @type {any} */ property, /** @type {any} */ fresh) => {
+    setSaved(property);
+    setFreshness(fresh);
+    setReview(property?.reviewState ?? null);
+  };
 
   useEffect(() => {
     invoke('issueState')
-      .then((/** @type {any} */ reply) => { if (reply?.ok && reply.saved) { setSaved(reply.saved); setFreshness(reply.freshness ?? null); } })
+      .then((/** @type {any} */ reply) => { if (reply?.ok && reply.saved) store(reply.saved, reply.freshness ?? null); })
       .catch(() => {});
   }, []);
 
+  // The review box asks for the current state itself; the header and the tab label follow its answer.
+  const reviewInvoke = useCallback(async (/** @type {string} */ key, /** @type {any} */ payload) => {
+    const reply = /** @type {any} */ (await invoke(key, payload));
+    if (key === 'reviewState' && reply?.ok) {
+      const now = reply.status?.state;
+      setReview(now === 'reviewed' ? 'current' : now === 'stale' ? 'stale' : now === 'unreviewed' && reply.gated ? 'needed' : null);
+    }
+    return reply;
+  }, []);
+
   const graphSnapshot = state.response?.graph?.snapshot;
-  const rulesAsOf = state.response?.result?.provenance?.as_of;
-  const save = (
-    <SaveResult
-      key={JSON.stringify([state.answers, graphSnapshot])}
-      graphSnapshot={graphSnapshot}
-      resolverKey="saveIssue"
+  const checked = JSON.stringify([state.answers, graphSnapshot]);
+  const result = state.view.kind === 'result' ? state.view.result : null;
+  const actions = (
+    <>
+      <SaveResult
+        key={checked}
+        graphSnapshot={graphSnapshot}
+        resolverKey="saveIssue"
+        answers={state.answers}
+        target="issue"
+        onSaved={(reply) => store(reply.saved?.property ?? null, null)}
+      />
+      {/* Outside the tabs: it opens by itself when the dates of an existing plan have moved. */}
+      {result && !isProhibited(result.verdict?.label) && (result.duties ?? []).length
+        ? <CompliancePlan key={`plan-${checked}`} answers={state.answers} graphSnapshot={graphSnapshot} /> : null}
+    </>
+  );
+  const graph = (canPublish) => (
+    <GraphContext
       answers={state.answers}
-      target="issue"
-      onSaved={(reply) => { setSaved(reply.saved?.property ?? null); setFreshness(null); }}
+      canPublish={canPublish}
+      inCheck={Number(state.response?.graph?.used) > 0}
+      initial={state.response?.graph?.context ?? null}
+      onRecheck={state.retry}
     />
   );
+  const waiting = review === 'needed' || review === 'stale';
+  const tabs = [
+    { id: 'review', label: 'Review', count: saved && waiting ? 1 : 0, lazy: true, content: saved ? (
+      <Stack space="space.300">
+        <ReviewBox invoke={reviewInvoke} refreshKey={JSON.stringify(saved)} />
+        {saved.riskLabel ? <DecisionLog /> : null}
+        <IncidentClock saved={saved} />
+      </Stack>
+    ) : <Text color="color.text.subtle">Save the result to this work item first. Then a second person can review it, and every decision is kept in a log anyone can verify.</Text> },
+    { id: 'linked', label: 'Linked work', lazy: true, content: graph(true) },
+  ];
   return (
     <Stack space="space.200">
       {/* Jira already titles the panel "EU AI Act check", so no heading of our own. */}
       <GuidedTour />
-      <SavedLine saved={saved} />
+      {result ? null : <SavedLine saved={saved} thing="work item" />}
       <StaleNotice freshness={freshness} saved={saved} target="issue" />
       {!state.loading && state.response?.textTruncated ? (
         <SectionMessage appearance="warning" title="Part of the description was left out">
           <Text>This work item was too long to check in full. Move the AI system’s purpose, users and affected people to the top, then check again.</Text>
         </SectionMessage>
       ) : null}
-      {rulesAsOf ? <Text size="small">{`Rules as of ${formatDate(rulesAsOf) ?? rulesAsOf}`}</Text> : null}
-      <IssueClassification state={state} extraActions={save} features={({ result, evidence }) => (
-        <IssueFeatures state={state} result={result} evidence={evidence} saved={saved} answers={state.answers} graphSnapshot={graphSnapshot} />
-      )} />
-      {state.view.kind === 'result' ? <DateWhatIf key={JSON.stringify([state.answers, graphSnapshot])} answers={state.answers} graphSnapshot={graphSnapshot} /> : null}
-      {state.view.kind === 'result' && state.view.result?.verdict?.label !== 'PROHIBITED' && (state.view.result?.duties ?? []).length ? (
-        <CompliancePlan key={`plan-${JSON.stringify([state.answers, graphSnapshot])}`} answers={state.answers} graphSnapshot={graphSnapshot} />
-      ) : null}
-      {saved ? <IncidentClock saved={saved} /> : null}
-      {saved ? <ReviewBox refreshKey={JSON.stringify(saved)} /> : null}
-      {state.view.kind === 'result' || state.view.kind === 'question' ? (
-        <GraphContext
-          answers={state.answers}
-          canPublish={state.view.kind === 'result'}
-          inCheck={Number(state.response?.graph?.used) > 0}
-          initial={state.response?.graph?.context ?? null}
-          onRecheck={state.retry}
-        />
-      ) : null}
-      {saved?.riskLabel ? <DecisionLog /> : null}
+      <ClassificationView
+        state={state}
+        kind="issue"
+        saved={freshness?.stale ? null : saved}
+        review={review}
+        extraActions={actions}
+        features={(shown) => (
+          <IssueFeatures state={state} result={shown.result} evidence={shown.evidence} saved={saved} answers={state.answers} graphSnapshot={graphSnapshot} />
+        )}
+        todo={result ? <DateWhatIf key={checked} answers={state.answers} graphSnapshot={graphSnapshot} /> : null}
+        tabs={tabs}
+        questionExtra={graph(false)}
+      />
     </Stack>
   );
 }

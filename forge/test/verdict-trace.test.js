@@ -4,12 +4,12 @@ import { readFileSync } from 'node:fs';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { importBundled } from './support/bundle.js';
+import { openTab, tabLabels } from './support/tabs.js';
 import { GRAPH_CONTEXT_HEADING } from '../src/frontend/components/model.js';
 
 const { IssuePanel } = await importBundled('src/frontend/issue-panel.jsx');
 const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url)));
 const text = (node) => typeof node === 'string' ? node : (node?.children ?? []).map(text).join(' ');
-const open = 'How we got this verdict';
 
 async function panel(t, reply) {
   const calls = [];
@@ -23,36 +23,35 @@ async function panel(t, reply) {
     await act(async () => view.unmount());
     delete globalThis.__invoke;
   });
-  const button = (label) => view.root.findAllByType('Button').find((item) => text(item) === label);
+  const button = (label) => view.root.findAll((item) => item.type === 'Button' || item.type === 'Pressable').find((item) => text(item).trim().startsWith(label));
+  const why = () => openTab(view.root, 'Why');
   const click = async (label) => {
     const item = button(label);
     assert.ok(item, `missing button: ${label}`);
     await act(async () => { await item.props.onClick(); });
   };
   const details = () => text(view.root.findAllByType('Stack').find((node) => node.props.testId === 'actpath-verdict-trace'));
-  return { button, calls, click, details };
+  return { button, calls, click, details, tabs: () => tabLabels(view.root), why };
 }
 
-test('the issue trace is closed by default, preserves literal quotes and order, and makes no extra calls', async (t) => {
+test('the issue trace is in the Why tab, preserves literal quotes and order, and makes no extra calls', async (t) => {
   const result = fixture('classified-high-risk');
-  const { calls, click, details } = await panel(t, () => ({ result }));
+  const { calls, details, why } = await panel(t, () => ({ result }));
   assert.equal(details(), '');
   const previous = calls.length;
-  await click(open);
+  await why();
   const { quote, provision } = result.verdict.triggers[0];
-  assert.ok(details().includes(`“${quote}”`));
+  assert.ok(details().includes(`“…${quote}…”`), 'the words of the text, marked as an excerpt');
   assert.ok(details().includes(provision));
   assert.match(details(), /Rules as of 14 Dec 2026/);
   assert.ok(details().indexOf(quote) < details().indexOf('Rules as of'));
-  await click('Hide details');
-  assert.equal(details(), '');
   assert.equal(calls.length, previous);
 });
 
 test('a verdict without triggers shows only the returned basis and date, not a made-up quote', async (t) => {
   const result = fixture('classified-chatbot');
-  const { click, details } = await panel(t, () => ({ result }));
-  await click(open);
+  const { details, why } = await panel(t, () => ({ result }));
+  await why();
   assert.ok(details().includes(result.verdict.legal_basis[0]));
   assert.match(details(), /Rules as of 14 Dec 2026/);
   assert.doesNotMatch(details(), /“|Teamwork Graph|Your answer|undefined/);
@@ -61,21 +60,21 @@ test('a verdict without triggers shows only the returned basis and date, not a m
 test('a real answer retains its question and definition; changing it removes the stale answer', async (t) => {
   const question = fixture('needs-input-role');
   const result = fixture('classified-high-risk');
-  const { button, click, details } = await panel(t, ({ role }) => ({
+  const { click, details, tabs, why } = await panel(t, ({ role }) => ({
     result: role ? (role === 'deployer' ? result : fixture('classified-chatbot')) : question,
     graph: { snapshot: 'opaque', context: { status: 'ok', sources: [], used: [] } },
   }));
-  assert.equal(button(open), undefined);
+  assert.deepEqual(tabs(), [], 'no tabs before there is a verdict');
   const [provider, deployer] = question.question.options;
   await click(deployer.label);
-  await click(open);
+  await why();
   assert.ok(details().includes(question.question.question));
   assert.ok(details().includes(deployer.label));
   assert.match(details(), /Article 3\(4\)/);
   assert.ok(details().indexOf(result.verdict.triggers[0].quote) < details().indexOf(deployer.label));
   await click('Change answers');
   await click(provider.label);
-  await click(open);
+  await why();
   assert.ok(details().includes(provider.label));
   assert.ok(!details().includes(deployer.label));
   assert.match(details(), /Article 3\(3\)/);
@@ -89,12 +88,12 @@ test('multiple questions stay in order and cite only the confirmed Annex point, 
   const point = result.system.annex_iii_points[1];
   const option = { value: point.point_code, label: point.area, facts: { annex_iii_points: [point.point_code] } };
   const followup = { ...role, question: { id: 'use', question: 'Which use applies?', options: [option] } };
-  const { click, details, calls } = await panel(t, (input) => ({
+  const { click, details, calls, why } = await panel(t, (input) => ({
     result: !input.role ? role : input.annexIiiPoints ? result : followup,
   }));
   await click(role.question.options[1].label);
   await click(option.label);
-  await click(open);
+  await why();
   assert.ok(details().includes(role.question.question));
   assert.ok(details().indexOf(role.question.question) < details().indexOf(followup.question.question));
   assert.ok(details().includes(`${option.label} → ${point.title}`));
@@ -112,8 +111,8 @@ for (const ambiguous of [false, true]) {
       used: [{ id: 'comments', label: 'Comments', count: 1, refs: ['private-id'] }],
       sources: [{ id: 'goals', label: 'Goals', status: 'empty' }],
     } };
-    const { click, details } = await panel(t, () => ({ result, request: { description }, graph }));
-    await click(open);
+    const { details, why } = await panel(t, () => ({ result, request: { description }, graph }));
+    await why();
     assert.match(details(), /Teamwork Graph: Comments \(1\)/);
     assert.doesNotMatch(details(), /Goals|private-id|private text/);
     const graphRow = details().split('Teamwork Graph:')[1].split('Rules as of')[0];

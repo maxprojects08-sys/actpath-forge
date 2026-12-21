@@ -3,10 +3,11 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, { Heading, Inline, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { ClassificationView, DossierButton, SaveResult, RiskLozenge, StaleNotice, DecisionLog, formatDate, useClassification } from './components/index.js';
+import { ClassificationView, DossierButton, SaveResult, StaleNotice, DecisionLog, useClassification } from './components/index.js';
 import { PageFeatures } from './features/PageFeatures.jsx';
 import { FriaButton } from './components/FriaButton.jsx';
 import { RegistrationButton } from './components/RegistrationButton.jsx';
+import { SavedLine } from './components/SavedLine.jsx';
 
 export function PagePanel() {
   const state = useClassification('classifyPage');
@@ -25,11 +26,12 @@ export function PagePanel() {
   }, []);
 
   const title = state.response?.title;
+  const checked = JSON.stringify(state.answers);
+  const hasResult = state.view.kind === 'result';
   const fria = <FriaButton key={`fria-${JSON.stringify(saved)}`} saved={(freshness?.stale ?? saved?.stale) ? null : saved} />;
-  const showActionsWithVerdict = state.view.kind === 'result';
   const save = (
     <SaveResult
-      key={JSON.stringify(state.answers)}
+      key={checked}
       resolverKey="savePage"
       answers={state.answers}
       target="page"
@@ -40,34 +42,39 @@ export function PagePanel() {
       }}
     />
   );
-  const actions = (
-    <Stack space="space.100">
-      {save}
-      <DossierButton key={`dossier-${JSON.stringify(state.answers)}`} answers={state.answers} />
-      {state.response?.registrationDraft === true ? <RegistrationButton key={`registration-${JSON.stringify(state.answers)}`} answers={state.answers} /> : null}
-      {showActionsWithVerdict ? fria : null}
-    </Stack>
-  );
+  const tabs = [
+    { id: 'documents', label: 'Documents', content: (
+      <Stack space="space.200">
+        <DossierButton key={`dossier-${checked}`} answers={state.answers} />
+        {state.response?.registrationDraft === true ? <RegistrationButton key={`registration-${checked}`} answers={state.answers} /> : null}
+        {fria}
+      </Stack>
+    ) },
+    { id: 'log', label: 'Log', lazy: true, content: saved?.riskLabel ? <DecisionLog />
+      : <Text color="color.text.subtle">Save the result to this page first. From then on, every decision is kept in a log anyone can verify.</Text> },
+  ];
   return (
     <Stack space="space.200">
-      <Stack space="space.050">
-        <Heading as="h1" size="medium">EU AI Act check</Heading>
-        {title ? <Text color="color.text.subtle">{`Page: ${title}`}</Text> : null}
-        {saved?.riskLabel ? (
-          <Inline space="space.075" alignBlock="center" shouldWrap>
-            <Text size="small" color="color.text.subtle">Saved on this page:</Text>
-            <RiskLozenge label={saved.riskLabel} plainLabel={saved.plainLabel} />
-            {saved.classifiedOn ? <Text size="small" color="color.text.subtle">{`on ${formatDate(saved.classifiedOn) ?? saved.classifiedOn}`}</Text> : null}
-          </Inline>
-        ) : null}
-      </Stack>
+      <Inline space="space.100" rowSpace="space.0" alignBlock="baseline" shouldWrap>
+        <Heading as="h1" size="small">EU AI Act check</Heading>
+        {title ? <Text as="span" size="small" color="color.text.subtle">{`Page: ${title}`}</Text> : null}
+        {hasResult ? null : <SavedLine saved={saved} thing="page" />}
+      </Inline>
       <StaleNotice freshness={freshness} saved={saved} target="page" />
-      {showActionsWithVerdict ? null : fria}
-      {!showActionsWithVerdict && savedRegistration ? <RegistrationButton /> : null}
-      <ClassificationView state={state} kind="page" extraActions={actions} features={({ result, evidence }) => (
-        <PageFeatures state={state} result={result} evidence={evidence} saved={saved} answers={state.answers} />
-      )} />
-      {saved?.riskLabel ? <DecisionLog /> : null}
+      {hasResult ? null : fria}
+      {!hasResult && savedRegistration ? <RegistrationButton /> : null}
+      <ClassificationView
+        state={state}
+        kind="page"
+        saved={freshness?.stale ? null : saved}
+        extraActions={save}
+        features={({ result, evidence }) => (
+          <PageFeatures state={state} result={result} evidence={evidence} saved={saved} answers={state.answers} />
+        )}
+        tabs={tabs}
+      />
+      {/* Without a verdict there are no tabs, but a saved result keeps its log within reach. */}
+      {!hasResult && !state.loading && saved?.riskLabel ? <DecisionLog /> : null}
     </Stack>
   );
 }

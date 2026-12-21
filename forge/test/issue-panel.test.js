@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { importBundled } from './support/bundle.js';
+import { openPanel, openTab, tabLabels } from './support/tabs.js';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url)));
@@ -25,9 +26,12 @@ test('the Jira panel answers the question, saves with the same answers and confi
   let r;
   await act(async () => { r = TestRenderer.create(React.createElement(IssuePanel)); });
   const text = () => textOf(r.toJSON());
-  assert.match(text(), /Saved on this work item: Minimal risk Deployer \(you use it\) · saved 1 Dec 2026/);
-  const deployer = r.root.findAll((n) => n.type === 'Button' && textOf(n.children) === 'We use an AI built by someone else')[0];
+  assert.match(text(), /Saved on this work item: Minimal risk on 1 Dec 2026/);
+  const deployer = r.root.findAll((n) => n.type === 'Pressable' && textOf(n.children).trim().startsWith('We use an AI built by someone else'))[0];
   await act(async () => { await deployer.props.onClick(); });
+  // The new answer differs from the saved one, and the header says so before anything is overwritten.
+  const saved = () => textOf(r.root.findAll((n) => typeof n.type === 'string' && n.props.testId === 'actpath-saved-line')[0].children);
+  assert.match(saved(), /Saved on this work item: Minimal risk, 1 Dec 2026\. Save again to update it\./);
   const save = r.root.findAll((n) => n.type === 'Button' && textOf(n.children) === 'Save to work item')[0];
   await act(async () => { await save.props.onClick(); });
   assert.deepEqual(calls.filter((c) => c.key === 'classifyIssue').at(-1).payload, { role: 'deployer', graphSnapshot: 'demo-snapshot' });
@@ -36,7 +40,7 @@ test('the Jira panel answers the question, saves with the same answers and confi
   assert.match(text(), /Saved on this work item/);
   assert.match(text(), /aiact-high-risk, and a comment lists the duties and articles/);
   assert.match(text(), /aiActRisk = "HIGH-RISK"/);
-  assert.match(text(), /Saved on this work item: High-risk/);
+  assert.equal(saved().trim(), 'Saved on this work item');
 });
 
 test('the Jira panel shows Teamwork Graph context and explains how to connect before publishing', async () => {
@@ -52,7 +56,10 @@ test('the Jira panel shows Teamwork Graph context and explains how to connect be
   let r;
   await act(async () => { r = TestRenderer.create(React.createElement(IssuePanel, { key: 'graph' })); });
   const text = () => textOf(r.toJSON());
-  assert.match(text(), /Used 2 comments and 1 linked Confluence page from Teamwork Graph\./);
+  assert.deepEqual(tabLabels(r.root), ['To do', 'Why', 'Review', 'Linked work']);
+  assert.ok(calls.every((c) => c.key !== 'graphContext'), 'a closed tab reads nothing');
+  await openTab(r.root, 'Linked work');
+  assert.match(openPanel(r.root), /Used 2 comments and 1 linked Confluence page from Teamwork Graph\./);
   const publish = r.root.findAll((n) => n.type === 'Button' && textOf(n.children) === 'Publish to Teamwork Graph')[0];
   await act(async () => { await publish.props.onClick(); });
   assert.deepEqual(calls.find((c) => c.key === 'publishFinding').payload, { answers: {} });
@@ -68,9 +75,9 @@ test('when Teamwork Graph is unavailable the panel says so quietly and the check
   };
   let r;
   await act(async () => { r = TestRenderer.create(React.createElement(IssuePanel)); });
-  const text = textOf(r.toJSON());
-  assert.match(text, /Minimal risk/);
-  assert.match(text, /Context not read: scopes not granted/);
+  assert.match(textOf(r.toJSON()), /Minimal risk/);
+  assert.doesNotMatch(textOf(r.toJSON()), /scopes not granted/);
+  assert.match(await openTab(r.root, 'Linked work'), /Context not read: scopes not granted/);
 });
 
 test('the Jira panel previews the compliance plan and creates only the missing sub-tasks', async () => {

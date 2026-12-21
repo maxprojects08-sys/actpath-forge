@@ -1,78 +1,121 @@
-import React from 'react';
-import { Box, Heading, Inline, Link, List, ListItem, Lozenge, Stack, Strong, Text, xcss } from '@forge/react';
-import { groupDuties, plural } from './model.js';
+import React, { useState } from 'react';
+import { Box, Button, Heading, Icon, Inline, Link, Lozenge, Pressable, Stack, Text, xcss } from '@forge/react';
+import { Section } from './Section.jsx';
+import { daysLeft, groupDuties, plural } from './model.js';
 import { dutyCrosswalk } from '../../legal/crosswalk.js';
 
-const groupStyle = xcss({
-  borderLeftWidth: 'border.width.selected',
-  borderLeftStyle: 'solid',
-  borderLeftColor: 'color.border',
-  paddingLeft: 'space.150',
-});
+const card = {
+  borderWidth: 'border.width',
+  borderStyle: /** @type {const} */ ('solid'),
+  borderColor: 'color.border',
+  borderRadius: 'radius.large',
+  overflow: /** @type {const} */ ('hidden'),
+};
+const upcoming = xcss(card);
+const inForce = xcss({ ...card, borderColor: 'color.border.warning' });
+const headUpcoming = xcss({ backgroundColor: 'elevation.surface.sunken', paddingInline: 'space.150', paddingBlock: 'space.100' });
+const headInForce = xcss({ backgroundColor: 'color.background.warning', paddingInline: 'space.150', paddingBlock: 'space.100' });
+const row = xcss({ borderTopWidth: 'border.width', borderTopStyle: 'solid', borderTopColor: 'color.border', paddingInline: 'space.050', paddingBlock: 'space.050' });
+const opener = xcss({ width: '100%', padding: 'space.050', borderRadius: 'radius.small', backgroundColor: 'color.background.neutral.subtle', ':hover': { backgroundColor: 'color.background.neutral.subtle.hovered' } });
+const wide = xcss({ width: '100%' });
+const article = xcss({ minWidth: '96px', textAlign: 'end', paddingBlock: 'space.050', paddingInlineEnd: 'space.100' });
+const details = xcss({ paddingInlineStart: 'space.300', paddingInlineEnd: 'space.100', paddingBlockEnd: 'space.100' });
+const more = xcss({ borderTopWidth: 'border.width', borderTopStyle: 'solid', borderTopColor: 'color.border', paddingInline: 'space.100', paddingBlock: 'space.050' });
 
-const inForceStyle = xcss({
-  borderLeftWidth: 'border.width.selected',
-  borderLeftStyle: 'solid',
-  borderLeftColor: 'color.border.warning',
-  paddingLeft: 'space.150',
-});
+// A group longer than this shows its first duties and a button for the rest.
+const FIRST = 5;
+const LONG = 7;
 
-/** One duty: what to do, in plain words, then the exact article as a EUR-Lex link that opens in a new tab. */
-export function DutyItem({ duty }) {
+/** One duty on one line: what to do and the exact article on EUR-Lex. Opening it shows the plain-language details. */
+/** @param {{ duty: any, isOpen?: boolean }} props */
+export function DutyItem({ duty, isOpen = false }) {
+  const [open, setOpen] = useState(isOpen);
+  const related = dutyCrosswalk(duty.id);
   return (
-    <ListItem>
-      <Stack space="space.025">
-        <Text><Strong>{duty.title}</Strong></Text>
-        {duty.summary ? <Text>{duty.summary}</Text> : null}
-        <Inline space="space.075" alignBlock="center" shouldWrap>
+    <Box role="listitem" xcss={row} testId="actpath-duty">
+      <Inline space="space.050" alignBlock="start">
+        <Box xcss={wide}>
+          <Pressable xcss={opener} onClick={() => setOpen(!open)}>
+            <Inline space="space.075" alignBlock="center">
+              <Icon glyph={open ? 'chevron-down' : 'chevron-right'} size="small" label={open ? 'Hide details:' : 'Show details:'} color="color.icon.subtle" />
+              <Text as="span" weight="medium">{duty.title}</Text>
+            </Inline>
+          </Pressable>
+        </Box>
+        <Box xcss={article}>
           {duty.eurlex_url
-            ? <Link href={duty.eurlex_url} openNewTab>{`${duty.article} (EUR-Lex)`}</Link>
-            : <Text color="color.text.subtle">{duty.article}</Text>}
-          {duty.verified ? null : <Lozenge appearance="default">Not re-checked</Lozenge>}
-        </Inline>
-        {dutyCrosswalk(duty.id).length ? (
-          <Inline space="space.075" alignBlock="center" shouldWrap>
-            <Text size="small">Related references to review</Text>
-            {dutyCrosswalk(duty.id).map((tag) => (
-              <Link key={tag.label} href={tag.source} openNewTab><Lozenge appearance="default">{tag.label}</Lozenge></Link>
-            ))}
+            ? <Text as="span" size="small"><Link href={duty.eurlex_url} openNewTab>{duty.article}</Link></Text>
+            : <Text as="span" size="small" color="color.text.subtle">{duty.article}</Text>}
+        </Box>
+      </Inline>
+      {open ? (
+        <Box xcss={details}>
+          <Stack space="space.050">
+            {duty.summary ? <Text as="span" size="small">{duty.summary}</Text> : null}
+            {related.length ? (
+              <Text as="span" size="small" color="color.text.subtle">
+                {'Related references to review: '}
+                {related.map((tag, index) => <React.Fragment key={tag.label}>{index ? ', ' : ''}<Link href={tag.source} openNewTab>{tag.label}</Link></React.Fragment>)}
+              </Text>
+            ) : null}
+            {duty.verified ? null : <Inline><Lozenge appearance="default">Not re-checked</Lozenge></Inline>}
+          </Stack>
+        </Box>
+      ) : null}
+    </Box>
+  );
+}
+
+/** @param {{ group: any, days?: number | null }} props */
+function DutyGroup({ group, days }) {
+  const [all, setAll] = useState(false);
+  const now = group.status === 'in_force';
+  const shown = all || group.duties.length <= LONG ? group.duties : group.duties.slice(0, FIRST);
+  const left = daysLeft(days);
+  return (
+    <Box xcss={now ? inForce : upcoming}>
+      <Box xcss={now ? headInForce : headUpcoming}>
+        <Inline space="space.100" alignBlock="center" spread="space-between">
+          <Inline space="space.100" alignBlock="center" shouldWrap>
+            <Heading as="h4" size="xsmall">{group.heading}</Heading>
+            {left ? <Text as="span" size="small" color="color.text.subtle">{left}</Text> : null}
           </Inline>
-        ) : null}
-      </Stack>
-    </ListItem>
+          <Text as="span" size="small" color="color.text.subtle">{plural(group.duties.length, 'duty', 'duties')}</Text>
+        </Inline>
+      </Box>
+      <Box role="list">
+        {/* What applies today is explained right away; the rest opens one by one. */}
+        {shown.map((duty) => <DutyItem key={duty.id} duty={duty} isOpen={now && group.duties.length <= 2} />)}
+      </Box>
+      {shown.length < group.duties.length ? (
+        <Box xcss={more}>
+          <Button appearance="subtle" spacing="compact" onClick={() => setAll(true)}>{`Show all ${group.duties.length}`}</Button>
+        </Box>
+      ) : null}
+    </Box>
   );
 }
 
 /** Duties grouped by the date they apply: in force now, then each upcoming date. */
-/** @param {{ duties: any[], dutyCount?: number, webAppUrl?: string, role?: string }} props */
-export function DutyList({ duties, dutyCount, webAppUrl, role }) {
+/** @param {{ duties: any[], dutyCount?: number, webAppUrl?: string, role?: string, nextDeadline?: any }} props */
+export function DutyList({ duties, dutyCount, webAppUrl, role, nextDeadline }) {
   const groups = groupDuties(duties);
   if (!groups.length) {
     return <Text>No specific duties were found for this role and use. General duties, such as AI literacy, may still apply.</Text>;
   }
   const hidden = Math.max(0, (dutyCount ?? 0) - (duties?.length ?? 0));
   return (
-    <Stack space="space.200">
-      <Heading as="h3" size="xsmall">{`${role === 'provider' ? 'Provider duties' : role === 'deployer' ? 'Deployer duties' : 'What you must do'} (${plural(dutyCount ?? duties.length, 'duty', 'duties')})`}</Heading>
-      {groups.map((group) => (
-        <Box key={group.id} xcss={group.status === 'in_force' ? inForceStyle : groupStyle}>
-          <Stack space="space.100">
-            <Inline space="space.100" alignBlock="center">
-              <Heading as="h4" size="xxsmall">{group.heading}</Heading>
-              <Lozenge appearance={group.status === 'in_force' ? 'moved' : 'default'}>{plural(group.duties.length, 'duty', 'duties')}</Lozenge>
-            </Inline>
-            <List type="unordered">
-              {group.duties.map((duty) => <DutyItem key={duty.id} duty={duty} />)}
-            </List>
-          </Stack>
-        </Box>
-      ))}
+    <Section
+      title={`${role === 'provider' ? 'Provider duties' : role === 'deployer' ? 'Deployer duties' : 'What you must do'} (${dutyCount ?? duties.length})`}
+      hint="Open a duty for the details. Its article opens in the official text on EUR-Lex."
+    >
+      {groups.map((group) => <DutyGroup key={group.id} group={group} days={group.date && group.date === nextDeadline?.date ? nextDeadline.days : null} />)}
       {hidden > 0 ? (
-        <Text>
+        <Text as="span">
           {`${plural(hidden, 'more duty', 'more duties')} not shown here. `}
           {webAppUrl ? <Link href={webAppUrl} openNewTab>See the full list in ActPath</Link> : null}
         </Text>
       ) : null}
-    </Stack>
+    </Section>
   );
 }

@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { importBundled } from './support/bundle.js';
+import { openTab, tabLabels } from './support/tabs.js';
 
 const source = { id: '42', title: 'Credit assessment', spaceId: '98', body: 'Intended purpose: Score <new> loan applications.\nAffected persons: people applying for a loan & guarantors.' };
 source.text = source.title + '\n\n' + source.body;
@@ -105,6 +106,9 @@ test('only an eligible saved Annex III deployer result exposes the action in the
     globalThis.__invoke = async (key) => key === 'pageState' ? { ok: true, saved: property } : { ok: true, result: liveResult };
     let panel;
     await act(async () => { panel = TestRenderer.create(React.createElement(PagePanel)); });
+    // With a verdict on screen the drafts are in the Documents tab; under an open question the button stands on its own.
+    assert.equal(tabLabels(panel.root).length > 0, liveResult === result, label);
+    if (liveResult === result) await openTab(panel.root, 'Documents');
     const buttons = panel.root.findAllByType('Button');
     assert.equal(buttons.some(({ children }) => children.includes('Create FRIA draft')), expected, label);
     await act(async () => panel.unmount());

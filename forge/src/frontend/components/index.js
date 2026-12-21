@@ -1,5 +1,7 @@
 // Shared ActPath UI for the Jira issue panel and the Confluence page panel.
 export { RiskBadge, RiskLozenge } from './RiskBadge.jsx';
+export { VerdictHeader } from './VerdictHeader.jsx';
+export { PanelTabs } from './PanelTabs.jsx';
 export { ReviewBox } from './ReviewBox.jsx';
 export { DutyList, DutyItem } from './DutyList.jsx';
 export { Citations } from './Citations.jsx';

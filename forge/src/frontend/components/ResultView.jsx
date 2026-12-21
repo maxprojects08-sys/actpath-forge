@@ -1,36 +1,14 @@
 import React, { useState } from 'react';
-import { Article63 } from './Article63.jsx';
-import { Box, Button, Inline, Link, SectionMessage, Stack, Text, xcss } from '@forge/react';
-import { RiskBadge } from './RiskBadge.jsx';
+import { Button, Inline, Stack, Text } from '@forge/react';
+import { VerdictHeader } from './VerdictHeader.jsx';
+import { PanelTabs } from './PanelTabs.jsx';
 import { DutyList } from './DutyList.jsx';
-import { Citations } from './Citations.jsx';
+import { WhyTab } from './WhyTab.jsx';
 import { UnderstoodList } from './UnderstoodList.jsx';
 import { QuestionCard } from './QuestionCard.jsx';
 import { ProvenanceFooter } from './ProvenanceFooter.jsx';
 import { EmptyPageState, ErrorState, LanguageUnsureState, LoadingState, NoVerdictState, NotAiState, Notices } from './States.jsx';
-import { answeredSummary, deadlineSentence, GRAPH_CONTEXT_HEADING, isProhibited } from './model.js';
-import { penaltyFor } from '../../legal/penalties.js';
-
-const deadlineStyle = xcss({
-  backgroundColor: 'color.background.warning',
-  borderRadius: 'radius.medium',
-  padding: 'space.100',
-});
-
-const divider = xcss({
-  borderTopWidth: 'border.width',
-  borderTopStyle: 'solid',
-  borderTopColor: 'color.border',
-  paddingTop: 'space.150',
-});
-
-/** The Article 5 banner text. When the verdict itself is hedged ("potentially", "possibly"), so is the banner. */
-function prohibitionNotice(verdict) {
-  const hedged = /POSSIBLY/.test(String(verdict?.label ?? '').toUpperCase()) || /potential|possibl|may /i.test(String(verdict?.plain_label ?? ''));
-  return hedged
-    ? 'Article 5 of the AI Act prohibits practices like this, with narrow exceptions. Do not use the system until a lawyer has checked whether an exception applies.'
-    : 'Article 5 of the AI Act prohibits this practice. Stop or redesign the system before anyone uses it, and get legal advice.';
-}
+import { answeredSummary, GRAPH_CONTEXT_HEADING } from './model.js';
 
 /** The answers the user gave, with a way to undo them. */
 /** @param {{ answers: any, onStartOver?: () => any, isBusy?: boolean }} props */
@@ -38,64 +16,60 @@ function AnsweredBar({ answers, onStartOver, isBusy }) {
   const lines = answeredSummary(answers);
   if (!lines.length) return null;
   return (
-    <Inline space="space.100" alignBlock="center" shouldWrap>
-      <Text size="small" color="color.text.subtle">{`You told us: ${lines.join(' · ')}`}</Text>
+    <Inline space="space.050" alignBlock="center" shouldWrap testId="actpath-answers">
+      <Text as="span" size="small" color="color.text.subtle">{`You told us: ${lines.join(' · ')}`}</Text>
       <Button appearance="subtle" spacing="compact" isDisabled={isBusy} onClick={onStartOver}>Change answers</Button>
     </Inline>
   );
 }
 
 /**
- * A classified result: verdict, next date, duties by date, sources, what was read, and provenance.
- * `features` draws the panel's extra features (features/) right under the verdict; it gets the result and the text
- * that was read.
- * @param {{ result: any, answers?: any, evidence?: any, onStartOver?: () => any, onRecheck?: () => any, extraActions?: any,
- *   features?: (shown: { result: any, evidence: any }) => any, isBusy?: boolean }} props
+ * A classified result: the verdict's header, the panel's extra features, one row of actions, the tabs and a quiet
+ * footer. `extraActions` are the panel's own buttons (the first one is the primary action), `features` draws the extra
+ * features (features/) right under the verdict from the result and the text that was read, `todo` follows the duties in
+ * the first tab, and `tabs` are the panel's own tabs after "To do" and "Why".
+ * @param {{ result: any, answers?: any, evidence?: any, history?: any[], graph?: any, description?: string, saved?: any, review?: string | null,
+ *   kind?: 'page' | 'issue', onStartOver?: () => any, onRecheck?: () => any, extraActions?: any,
+ *   features?: (shown: { result: any, evidence: any }) => any, todo?: any,
+ *   tabs?: { id: string, label: string, content: any, count?: number, lazy?: boolean }[], tab?: number, onTab?: (index: number) => void, isBusy?: boolean }} props
  */
-export function ClassifiedResult({ result, answers, evidence, onStartOver, onRecheck, extraActions, features, isBusy }) {
-  const deadline = deadlineSentence(result.next_deadline);
-  const penalty = result.penalty ?? penaltyFor(result.verdict);
+export function ClassifiedResult({ result, answers, evidence, history, graph, description, saved, review, kind = 'page', onStartOver, onRecheck, extraActions, features, todo, tabs = [], tab, onTab, isBusy }) {
+  const thing = kind === 'issue' ? 'work item' : 'page';
+  const all = [
+    { id: 'todo', label: 'To do', content: (
+      <Stack space="space.300">
+        <DutyList duties={result.duties} dutyCount={result.duty_count} webAppUrl={result.web_app_url} role={result.system?.role} nextDeadline={result.next_deadline} />
+        {todo}
+      </Stack>
+    ) },
+    { id: 'why', label: 'Why', content: <WhyTab result={result} answers={answers} evidence={evidence} history={history} graph={graph} description={description} /> },
+    ...tabs,
+  ];
   return (
-    <Stack space="space.250">
-      <RiskBadge verdict={result.verdict} />
-      {penalty ? <Text size="small" color="color.text.subtle">{penalty.text}{' '}<Link href={penalty.url} openNewTab>{penalty.article}</Link></Text> : null}
-      {isProhibited(result.verdict?.label) ? (
-        <SectionMessage appearance="error" title="Stop before anyone uses this in the EU" testId="actpath-prohibited">
-          <Text>{prohibitionNotice(result.verdict)}</Text>
-        </SectionMessage>
-      ) : null}
+    <Stack space="space.300">
+      <VerdictHeader result={result} saved={saved} review={review} thing={thing}>
+        <AnsweredBar answers={answers} onStartOver={onStartOver} isBusy={isBusy} />
+      </VerdictHeader>
       {features?.({ result, evidence })}
-      {deadline ? (
-        <Box xcss={deadlineStyle}>
-          <Text>{`Next date: ${deadline}`}</Text>
-        </Box>
-      ) : null}
-      <AnsweredBar answers={answers} onStartOver={onStartOver} isBusy={isBusy} />
-      <Inline space="space.100" shouldWrap>
+      <Inline space="space.100" rowSpace="space.100" alignBlock="center" shouldWrap testId="actpath-actions">
         {extraActions}
         {onRecheck ? <Button appearance="subtle" iconBefore="refresh" isDisabled={isBusy} onClick={onRecheck}>Check again</Button> : null}
       </Inline>
-      <DutyList duties={result.duties} dutyCount={result.duty_count} webAppUrl={result.web_app_url} role={result.system?.role} />
-      <Article63 guide={result.article_6_3} />
-      <Citations result={result} />
-      <Box xcss={divider}>
-        <UnderstoodList system={result.system} evidence={evidence} answers={answers} collapsible />
-      </Box>
-      <Box xcss={divider}>
+      <PanelTabs tabs={all} selected={tab} onSelect={onTab} />
       <ProvenanceFooter provenance={result.provenance} disclaimer={result.disclaimer} webAppUrl={result.web_app_url} />
-      </Box>
     </Stack>
   );
 }
 
 /**
  * Renders whichever state the classification is in. Both panels use this, so Jira and Confluence look identical.
- * `kind` is 'page' or 'issue' and only changes wording.
+ * `kind` is 'page' or 'issue' and only changes wording. `saved` and `review` go to the verdict's header, `todo` and
+ * `tabs` to its tabs, `questionExtra` under an open question.
  * @param {{ state: any, kind?: 'page' | 'issue', extraActions?: any, features?: (shown: { result: any, evidence: any }) => any,
- *   loadingDetail?: string }} props
+ *   loadingDetail?: string, saved?: any, review?: string | null, todo?: any, tabs?: any[], questionExtra?: any }} props
  */
-export function ClassificationView({ state, kind = 'page', extraActions, features, loadingDetail }) {
-  const { view, answers, answer, retry, startOver, checkAnyway, loading } = state;
+export function ClassificationView({ state, kind = 'page', extraActions, features, loadingDetail, saved, review, todo, tabs, questionExtra }) {
+  const { view, answers, retry, checkAnyway, loading } = state;
   const description = state.response?.request?.description;
   const hasLinkedWork = Number(state.response?.graph?.used) > 0;
   const delimiter = `\n\n${GRAPH_CONTEXT_HEADING}\n`;
@@ -104,6 +78,19 @@ export function ClassificationView({ state, kind = 'page', extraActions, feature
     ? { text: description.slice(0, split), linkedText: description.slice(split + delimiter.length), hasLinkedWork }
     : { text: hasLinkedWork ? undefined : description, hasLinkedWork };
   const [showLowAnyway, setShowLowAnyway] = useState(false);
+  // The open tab, so that "Check again" comes back to it.
+  const [tab, setTab] = useState(0);
+  // The questions and the chosen options exactly as shown, for the "Why" tab. Only the option's facts go to Forge.
+  const [history, setHistory] = useState([]);
+  const answer = (option) => {
+    const { id, question } = view.result.question;
+    setHistory((previous) => [...previous.filter((item) => item.id !== id), { id, question, option }]);
+    return state.answer(option);
+  };
+  const startOver = () => { setHistory([]); return state.startOver(); };
+  const current = history.filter(({ option }) => Object.entries(option.facts ?? {}).every(([key, value]) =>
+    JSON.stringify(answers[key]) === JSON.stringify(value)));
+
   const body = renderView();
   const notices = view.notices?.length ? <Notices notices={view.notices} /> : null;
   return notices ? <Stack space="space.200">{notices}{body}</Stack> : body;
@@ -125,7 +112,8 @@ export function ClassificationView({ state, kind = 'page', extraActions, feature
         <Stack space="space.250">
           <QuestionCard question={view.result.question} onAnswer={answer} isBusy={loading} />
           <AnsweredBar answers={answers} onStartOver={startOver} isBusy={loading} />
-          <UnderstoodList system={view.result.system} evidence={evidence} answers={answers} />
+          <UnderstoodList system={view.result.system} evidence={evidence} answers={answers} folded />
+          {questionExtra}
           <ProvenanceFooter disclaimer={view.result.disclaimer} webAppUrl={view.result.web_app_url} />
         </Stack>
       );
@@ -140,10 +128,20 @@ export function ClassificationView({ state, kind = 'page', extraActions, feature
           result={view.result}
           answers={answers}
           evidence={evidence}
+          history={current}
+          graph={state.response?.graph}
+          description={description}
+          saved={saved}
+          review={review}
+          kind={kind}
           onStartOver={startOver}
           onRecheck={retry}
           extraActions={extraActions}
           features={features}
+          todo={todo}
+          tabs={tabs}
+          tab={tab}
+          onTab={setTab}
           isBusy={loading}
         />
       );
