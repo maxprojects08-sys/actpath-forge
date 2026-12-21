@@ -70,7 +70,8 @@ function LiteracyBox() {
         <Stack space="space.050">
           <Heading as="h4" size="small">This is AI literacy, and the EU AI Act already asks for it</Heading>
           <Text>
-            Article 4 has applied since 2 February 2025 to every organisation that provides or uses AI. Every round helps train your team.
+            Article 4 has applied since 2 February 2025 to every organisation that provides or uses AI in the EU. Every round helps train
+            your team.
           </Text>
         </Stack>
         <LawQuote quote={lawText('Article 4(1)').replace(/^1\. /, '')} provision="Article 4(1)" url={lawUrl('Article 4(1)')}
@@ -81,10 +82,10 @@ function LiteracyBox() {
 }
 
 /**
- * @param {{ score: any, stats: any, counted: 'saving' | 'yes' | 'no', onAgain: () => void, onClose: () => void }} props
+ * @param {{ score: any, stats: any, counted: 'saving' | 'yes' | 'no', onAgain: () => void }} props
  *   `counted`: whether this round is in the totals of the site yet
  */
-export function QuizScore({ score, stats, counted, onAgain, onClose }) {
+export function QuizScore({ score, stats, counted, onAgain }) {
   const sentence = statsSentence(stats);
   return (
     <Stack space="space.300" testId="actpath-quiz-score">
@@ -109,10 +110,7 @@ export function QuizScore({ score, stats, counted, onAgain, onClose }) {
               : 'ActPath counts rounds, never who played. The totals of your site appear after five rounds.'}
           </Text>
         </Stack>
-        <Inline space="space.100">
-          <Button appearance="subtle" onClick={onClose}>Close</Button>
-          <Button appearance="primary" onClick={onAgain}>Play again</Button>
-        </Inline>
+        <Button appearance="primary" onClick={onAgain}>Play again</Button>
       </Inline>
     </Stack>
   );

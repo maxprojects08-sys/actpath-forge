@@ -39,8 +39,8 @@ export function BeatTheLaw({ invoke = bridgeInvoke }) {
   }, [finished, invoke]);
 
   const play = () => {
-    // Nobody has played on this site yet: start with the round that explains the law best.
-    const dealt = dealRound(seen.current, { opening: stats?.rounds === 0 });
+    // Nobody has played on this site yet, or its totals are still on their way: start with the round that explains the law best.
+    const dealt = dealRound(seen.current, { opening: !stats?.rounds });
     seen.current = dealt.seen;
     setRound({ cases: dealt.cases, at: 0, given: [], counted: 'saving' });
   };
