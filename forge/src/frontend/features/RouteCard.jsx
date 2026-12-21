@@ -1,7 +1,7 @@
 // The card of one station of "Route through the AI Act": the words of the text on the left, the words of the law on the
 // right, and one plain sentence that joins them.
 import React from 'react';
-import { Box, Heading, Inline, Link, Stack, Strong, Text, xcss } from '@forge/react';
+import { Box, Heading, Inline, Link, Lozenge, Stack, Strong, Text, xcss } from '@forge/react';
 import { HIGH_RISK_AREAS } from './route.js';
 import { BANNED_WORDS } from './routeLaw.js';
 
@@ -15,7 +15,7 @@ const Quote = ({ parts }) => parts.map((part, index) => (part.strong ? <Strong k
 /** Where the quoted words stand, said in the heading above them. */
 function placeText(word, thing) {
   if (thing === 'version') return 'Words in this version';
-  if (word.place === 'graph') return `Words in linked work${word.linked ? ` (${word.linked})` : ''}`;
+  if (word.place === 'graph') return 'Words in linked work';
   if (word.place === 'text') return thing === 'page' ? 'Words on this page' : 'Words in this work item';
   return `Words in this ${thing} or its linked work`;
 }
@@ -35,7 +35,10 @@ function Words({ match, answers, thing }) {
   if (match.words.length) {
     return (
       <Stack space="space.050">
-        <Text size="small" color="color.text.subtle">{placeText(match.words[0], thing)}</Text>
+        <Inline space="space.075" alignBlock="center" shouldWrap>
+          <Text size="small" color="color.text.subtle">{placeText(match.words[0], thing)}</Text>
+          {match.words[0].place === 'graph' ? <Lozenge appearance="new">{`Teamwork Graph${match.words[0].linked ? `: ${match.words[0].linked}` : ''}`}</Lozenge> : null}
+        </Inline>
         {match.words.map((word, index) => <Text key={index} size="large">“<Quote parts={word.parts} />”</Text>)}
       </Stack>
     );
@@ -49,9 +52,20 @@ function Words({ match, answers, thing }) {
   );
 }
 
+/** A further provision at the same station, on one line: its words, where they lead, and the deciding phrase of the law. */
+function Also({ match }) {
+  const words = match.words[0];
+  return (
+    <Text>
+      Also: {words ? <>“<Quote parts={words.parts} />” → </> : null}<Link href={match.law.url} openNewTab>{match.provision}</Link>{match.law.key ? `, “… ${match.law.key} …”` : ''}
+    </Text>
+  );
+}
+
 /** @param {{ station: any, color: string, thing: 'work item' | 'page' | 'version' }} props */
 export function RouteCard({ station, color, thing }) {
-  const { asks, says, matches, quote, facts = [], list = [], more = 0, answers = [] } = station;
+  const { asks, says, quote, facts = [], list = [], more = 0, answers = [] } = station;
+  const [first, ...others] = station.matches;
   return (
     <Box xcss={card(color)} testId="actpath-route-card">
       <Stack space="space.200">
@@ -59,19 +73,19 @@ export function RouteCard({ station, color, thing }) {
           <Heading as="h4" size="xsmall">{asks}</Heading>
           <Text>{says}</Text>
         </Stack>
-        {matches.map((match, index) => (
-          <Inline key={match.provision} space="space.200" rowSpace="space.150" shouldWrap>
-            {/* Two provisions for the same facts (Article 6(3) and its task): the answers stand once, on the left. */}
-            <Box xcss={side}>{index === 0 || match.words.length ? <Words match={match} answers={answers} thing={thing} /> : null}</Box>
-            {match.law ? <Box xcss={side}><Law law={match.law} /></Box> : null}
+        {first ? (
+          <Inline space="space.200" rowSpace="space.150" shouldWrap>
+            <Box xcss={side}><Words match={first} answers={answers} thing={thing} /></Box>
+            {first.law ? <Box xcss={side}><Law law={first.law} /></Box> : null}
           </Inline>
-        ))}
+        ) : null}
+        {others.filter((match) => match.law).map((match) => <Also key={match.provision} match={match} />)}
         {facts.length && quote ? (
           <Inline space="space.200" rowSpace="space.150" shouldWrap>
             <Box xcss={side}>
               <Stack space="space.050">
                 <Text size="small" color="color.text.subtle">What ActPath read</Text>
-                {facts.map((item) => <Text key={item.fact}><Strong>{`“${item.phrase}”`}</Strong>{` ${item.fact}`}</Text>)}
+                {facts.map((item) => <Text key={item.fact}><Strong>{`“${item.phrase}”`}</Strong>{` → ${item.fact}`}</Text>)}
               </Stack>
             </Box>
             <Box xcss={side}><Law law={quote} /></Box>

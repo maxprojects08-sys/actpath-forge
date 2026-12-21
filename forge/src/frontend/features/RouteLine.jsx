@@ -71,7 +71,7 @@ export function EndStop({ route, lit = Infinity, isSmall = false }) {
   const reached = lit > route.stations.length;
   const colors = reached ? route.line?.colors : null;
   const plate = xcss({
-    flexGrow: 1, paddingInline: 'space.050', paddingBlock: isSmall ? 'space.025' : 'space.050', borderRadius: 'radius.medium',
+    flexGrow: 1, paddingInline: 'space.050', paddingBlock: 'space.025', borderRadius: 'radius.medium',
     backgroundColor: (isSmall ? colors?.soft : colors?.bold) ?? FAINT,
   });
   return (

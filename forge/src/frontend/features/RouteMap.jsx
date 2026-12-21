@@ -142,7 +142,7 @@ export function RouteMap({ kind, result, evidence, answers, version, onClearVers
       <Stack space="space.025">
         <Heading as="h3" size="small">Route through the AI Act</Heading>
         <Text size="small" color="color.text.subtle">
-          {written ? compareRoutes(written, route) : `The words of this ${thing}, taken through the Act one question at a time.`}
+          {written ? compareRoutes(written, route) : `${evidence?.hasLinkedWork ? `This ${thing} and its linked work` : `The words of this ${thing}`}, taken through the AI Act one question at a time.`}
         </Text>
       </Stack>
       {version ? (

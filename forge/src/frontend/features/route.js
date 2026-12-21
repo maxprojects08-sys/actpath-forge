@@ -14,12 +14,12 @@ import { emphasise, lawQuote, provisionLabel } from './routeLaw.js';
 
 /** `name` and `ref` stand on the map (`short` when the map is crowded); `asks` is the station's question in plain words. */
 export const STATIONS = {
-  ai: { name: 'AI system?', ref: 'Art. 3(1)', law: 'Article 3(1)', asks: 'Is this an AI system, as the Act defines it?' },
-  scope: { name: 'In scope?', ref: 'Art. 2', law: 'Article 2(1)', asks: 'Does the Act cover this use, or is it excluded?' },
-  banned: { name: 'Banned practice?', short: 'Banned?', ref: 'Art. 5', law: 'Article 5(1)', asks: 'Is it one of the practices the Act bans?' },
+  ai: { name: 'AI system?', ref: 'Art. 3(1)', law: 'Article 3(1)', asks: 'Is this an AI system, as the AI Act defines it?' },
+  scope: { name: 'In scope?', ref: 'Art. 2', law: 'Article 2(1)', asks: 'Does the AI Act cover this use, or is it excluded?' },
+  banned: { name: 'Banned practice?', short: 'Banned?', ref: 'Art. 5', law: 'Article 5(1)', asks: 'Is it one of the practices the AI Act bans?' },
   // Lifts and toys are in Annex I (Directives 2014/33/EU and 2009/48/EC).
   product: { name: 'Regulated product?', short: 'Product safety?', ref: 'Art. 6(1)', law: 'Article 6(1)', asks: 'Is it a safety part of a product that EU law already regulates, such as a lift or a toy?' },
-  use: { name: 'High-risk use?', short: 'High-risk?', ref: 'Annex III', law: 'Article 6(2)', asks: 'Is the use on the Act’s list of high-risk uses, such as hiring, education or credit?' },
+  use: { name: 'High-risk use?', short: 'High-risk?', ref: 'Annex III', law: 'Article 6(2)', asks: 'Is the use on the AI Act’s high-risk list, such as hiring, education or credit?' },
   exception: { name: 'Exception?', short: 'Exempt?', ref: 'Art. 6(3)', law: 'Article 6(3)', asks: 'Does the narrow exception take it out of high-risk?' },
   notice: { name: 'Must people be told?', short: 'Tell people?', ref: 'Art. 50', law: 'Article 50(1)', asks: 'Must people be told that AI is involved?' },
   model: { name: 'General-purpose model?', short: 'AI model?', ref: 'Art. 53', law: 'Article 53(1)', asks: 'Do you provide a general-purpose AI model to others?' },
@@ -186,7 +186,7 @@ export function routeOf(result, { evidence, answers } = {}) {
   const outside = label === 'OUT OF SCOPE';
   const lifted = label === 'NOT HIGH-RISK' || dutyIds.includes('article_6_4_assessment_record');
   const product = !question && !banned && !outside && isProduct(verdict, guide);
-  const hasException = Boolean(guide) || lifted || question?.id === 'human_final_decision';
+  const hasException = !banned && (Boolean(guide) || lifted || question?.id === 'human_final_decision');
   const providesModel = label === 'GPAI' || MODEL_DUTIES.some((id) => dutyIds.includes(id));
   // Using someone else's model brings no duty here, so it only gets a station where the exception does not need the room.
   const hasModel = providesModel || (!hasException && read.understands('uses gpai model'));
@@ -209,27 +209,28 @@ export function routeOf(result, { evidence, answers } = {}) {
       if (after) return { ...station, state: 'skipped', tag: 'Not reached', says: 'Not reached yet. The question before it comes first.', matches: [], quote: null };
     }
     if (outside && after) return { ...station, state: 'skipped', tag: 'Not reached', says: `Not reached. The route ends at “${STATIONS[decider].name}”.`, matches: [], quote: null };
-    return { quote: null, matches: [], ...station, ...at(id) };
+    return { ...station, quote: null, matches: [], ...at(id) };
   });
 
   /** What happened at one station: its state, the tag on the map, one plain sentence and the words on both sides. */
   function at(id) {
     const decides = id === decider;
     if (id === 'ai') {
-      if (decides) return { state: 'decides', tag: 'Decides', says: 'On your answer it only runs rules that people wrote. The Act does not count that as AI, so the route ends here.', matches: [read.match('Article 3(1)')] };
+      if (decides) return { state: 'decides', tag: 'Decides', says: 'On your answer it only runs rules that people wrote. The AI Act does not count that as AI, so the route ends here.', matches: [read.match('Article 3(1)')] };
       return passed(id, answers?.ai_system ? 'On your answer it is an AI system, so the route goes on.' : 'ActPath found nothing in the text that says this is not AI, so the route goes on.');
     }
     if (id === 'scope') {
       const exclusion = basis.find((b) => /^Article 2\(\d+\)/.test(b));
       if (decides && exclusion === 'Article 2(1)') return { state: 'decides', tag: 'Decides', says: 'On your answer no AI system is used, built or planned here, so there is nothing to check.', matches: [read.match(exclusion)] };
-      if (decides) return { state: 'decides', tag: 'Decides', says: 'On your answer this use is excluded from the Act, so the route ends here. If the system is also used for something else, check it again.', matches: [read.match(exclusion ?? 'Article 2(1)')] };
+      if (decides) return { state: 'decides', tag: 'Decides', says: 'On your answer this use is excluded from the AI Act, so the route ends here. If the system is also used for something else, check it again.', matches: [read.match(exclusion ?? 'Article 2(1)')] };
       return passed(id, answers?.scope_exclusion ? 'On your answer it also has other purposes, so the route goes on.' : 'ActPath found nothing in the text that points to an exclusion, such as only military, research or private use.');
     }
     if (id === 'banned') {
       if (!decides) return { ...passed(id, 'ActPath found nothing in the text that points to a banned practice.') };
       const hedged = label === 'POSSIBLY PROHIBITED';
-      return { state: 'decides', tag: 'Decides', matches: practices(),
-        says: `The words match a practice that the Act ${hedged ? 'may ban' : 'bans'}. A ban comes before every other question, so the verdict is decided here.` };
+      const matches = practices();
+      return { state: 'decides', tag: 'Decides', matches, quote: matches.length ? null : lawQuote('Article 5(1)'),
+        says: `The words match a practice that the AI Act ${hedged ? 'may ban' : 'bans'}. A ban comes before every other question, so the verdict is decided here.` };
     }
     if (id === 'product') {
       const matched = read.triggers.some((t) => /^Article 6\(1\)/.test(t.provision));
@@ -239,7 +240,7 @@ export function routeOf(result, { evidence, answers } = {}) {
       // Article 2(2) and Annex I, Section B: cars, aircraft, trains, ships (api/forge.py, SECTION_B_WHY).
       if (basis.some((b) => /^Article 2\(2\)/.test(b))) {
         return { state: 'decides', tag: 'Decides', matches: [read.match('Article 6(1)', ['annex i product']), read.match('Article 2(2)')],
-          says: 'The words point to a safety part of a product such as a vehicle, aircraft or train. These products follow the approval rules of their own sector, so the duties of the Act are not listed here.' };
+          says: 'The words point to a safety part of a product such as a vehicle, aircraft or train. These products follow the approval rules of their own sector, so the duties of the AI Act are not listed here.' };
       }
       return { state: decides ? 'decides' : 'also', tag: decides ? 'Decides' : 'Also applies', matches,
         says: 'The words point to a safety part of a product that an outside body has to assess. That makes the AI in it high-risk.' };
@@ -250,7 +251,7 @@ export function routeOf(result, { evidence, answers } = {}) {
       if (!points.length) return passed(id, Array.isArray(answers?.annex_iii_points) ? 'On your answer it is none of the high-risk uses, so the route goes on.' : 'ActPath found nothing in the text that points to a use on the high-risk list.');
       if (lifted) return { state: 'noted', tag: 'Matched', matches, says: 'The words match a use on the high-risk list, so the next question is whether the exception applies.' };
       return { state: decides ? 'decides' : 'also', tag: decides ? 'Decides' : 'Also applies', matches,
-        says: `The words match ${points.length > 1 ? 'uses' : 'a use'} on the Act’s high-risk list.${decides ? ' That decides the verdict.' : ''}` };
+        says: `The words match ${points.length > 1 ? 'uses' : 'a use'} on the high-risk list.${decides ? ' That decides the verdict.' : ''}` };
     }
     if (id === 'exception') return exception(decides);
     if (id === 'notice') return notice(decides);
