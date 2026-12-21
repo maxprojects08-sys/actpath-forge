@@ -118,6 +118,12 @@ test('a version is drawn under the route as written, and one button leads back',
   assert.equal(root().findAll((node) => node.type === 'Button').length, 0);
 });
 
+test('a version that cannot be drawn leaves the real route on screen', async (t) => {
+  const { whole, card } = await show(t, { ...issue('cv'), version: { id: 'x', title: 'Something else', result: null } });
+  assert.doesNotMatch(whole(), /This version|Back to the real route/);
+  assert.match(card(), /^Is the use on the AI Act’s high-risk list/);
+});
+
 test('a version that still has an open question shows the question at its station', async (t) => {
   const { result } = load('open-question');
   const { whole, card, names } = await show(t, { ...issue('product'), version: { id: 'toy', title: 'A reading toy', result } });
@@ -201,6 +207,26 @@ test('the words travel with the line and stop where the law catches them', async
       seen.push(place());
     }
     assert.deepEqual(seen, [0, 0, 1, 2, 2, 2, 2, 2, 2]);
+  });
+});
+
+test('a version draws its own line, also when the panel re-renders on the way', async (t) => {
+  await inBrowser(quiet, async (tick) => {
+    const written = issue('webcam');
+    const map = await show(t, written);
+    for (let step = 0; step < 8; step += 1) await tick(215);
+    const version = { id: 'speaking-time', title: 'Show speaking time per team', result: load('webcam-version').result };
+    const isGreen = () => map.colors().includes('color.background.success.bold');
+    await map.update({ ...written, version });
+    await map.update({ ...written, version, answers: {} });
+    await tick(215);
+    assert.equal(isGreen(), true, 'the first stop of the version is lit');
+    assert.equal(cardIsThere(map), false, 'the verdict of the version is still to come');
+    for (let step = 0; step < 8; step += 1) await tick(215);
+    assert.equal(cardIsThere(map), true);
+    // Back to the route as written: seen before, so it is simply there.
+    await map.update(written);
+    assert.equal(cardIsThere(map), true);
   });
 });
 
