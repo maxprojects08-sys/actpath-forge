@@ -254,17 +254,18 @@ export async function findVersions({ title = '', description, result, request, o
   const failed = outcomes.filter(({ error }) => error);
   if (outcomes.length && failed.length === outcomes.length) throw failed[0].error;
 
-  const order = [...plan.redesigns, ...(plan.role ? [plan.role] : []), ...plan.beliefs].map(({ id }) => id);
+  const order = [...plan.redesigns, ...plan.beliefs, ...(plan.role ? [plan.role] : [])].map(({ id }) => id);
   const done = outcomes.filter((outcome) => outcome.result);
   const versions = done.filter(({ result: after }) => isBetter(result, after)).map(({ change, text: wording, parts, request: asked, result: after }) => ({
     id: change.id, kind: change.kind, title: change.title, givesUp: change.givesUp ?? null, text: wording, parts, request: asked, result: after,
+    summary: hasTitle ? wording.split('\n')[0] : null,
     because: change.kind === 'role' ? roleReason(change.role, true) : change.kind === 'belief' ? change.because(plan.main, after) : change.because,
     law: change.kind === 'redesign' ? lawFor(change, plan.main) : change.kind === 'role' ? { provision: 'Article 3(3)', words: null, url: provisionText('Article 3(3)').url, leavesOut: false } : null,
     example: change.example ?? null, task: change.task ?? null, duties: dutyChange(result, after),
   })).sort((a, b) => verdictLine(b.result).rank - verdictLine(a.result).rank || a.duties.after - b.duties.after
     || a.parts.filter(({ kind }) => kind === 'removed').length - b.parts.filter(({ kind }) => kind === 'removed').length || order.indexOf(a.id) - order.indexOf(b.id));
   const noHelp = done.filter(({ change, result: after }) => !isBetter(result, after) && change.kind !== 'redesign').map(({ change, result: after }) => ({
-    id: change.id, kind: change.kind, title: change.title, adds: change.adds ?? null, result: summary(after),
+    id: change.id, kind: change.kind, title: change.title, adds: change.adds ?? null, cites: change.cites ?? null, result: summary(after),
     because: change.kind === 'belief' ? change.because(plan.main, after) : unhelpfulRole(result, after),
   })).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 
