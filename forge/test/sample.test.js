@@ -333,3 +333,19 @@ test('every new attempt records when it started', async () => {
   assert.ok(Math.abs(Date.now() - storage.get('judge-sample:v1:jira:AI:epic').at) < 5_000);
   clearSamples();
 });
+
+test('a save that hangs is reported before Forge stops the run, and the other samples keep their verdict', async (t) => {
+  clearSamples();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const running = createSampleData('AI', {
+    classifyAndSave: (key) => key === 'AI-3' ? new Promise(() => {}) : Promise.resolve({ verdict: 'MINIMAL' }),
+  });
+  await new Promise(setImmediate);
+  t.mock.timers.tick(22_000);
+  const result = await Promise.race([running, new Promise((resolve) => setImmediate(resolve))]);
+  assert.ok(result, 'Forge stops a resolver at 25 seconds: the answer must come before that');
+  assert.match(result.items.find(({ key }) => key === 'AI-3').saveError, /too long.*EU AI Act check/);
+  assert.equal(result.items.find(({ key }) => key === 'AI-1').verdict, 'MINIMAL');
+  assert.equal(storage.has(LOCK), false, 'the lock is released, so the user can start again at once');
+  clearSamples();
+});

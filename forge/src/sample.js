@@ -24,6 +24,8 @@ function validProject(projectKey) {
   return project;
 }
 
+// Forge stops a resolver at 25 s and the page then learns nothing. Answer before that with what is done.
+const BUDGET_MS = 21_000;
 const LOCK_MS = 60_000;
 const sampleBusy = () => new ActPathError('Another sample operation is running in this project, or storage is unavailable. Wait a minute, then try again.', 503, 'sample_busy');
 
@@ -175,6 +177,7 @@ export async function createSampleData(projectKey, { classifyAndSave }) {
 }
 
 async function createInProject(project, classifyAndSave) {
+  const started = Date.now();
   const jira = jiraRequest;
   const meta = await body(await jira(route`/rest/api/3/issue/createmeta/${project}/issuetypes`), `read the work types of ${project}`);
   const types = pickTypes(meta?.issueTypes ?? meta?.values);
@@ -260,7 +263,12 @@ async function createInProject(project, classifyAndSave) {
   for (const result of prepared) items.push(result.value);
 
   const toSave = items.filter((item) => item.owned && SAMPLE[item.role].save);
-  const results = await Promise.allSettled(toSave.map(async (item) => classifyAndSave(item.key)));
+  let timer;
+  const late = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error('This took too long. Open it and run "EU AI Act check".')), Math.max(started + BUDGET_MS - Date.now(), 0));
+  });
+  const results = await Promise.allSettled(toSave.map((item) => Promise.race([classifyAndSave(item.key), late])));
+  clearTimeout(timer);
   for (const [index, result] of results.entries()) {
     const item = toSave[index];
     if (result.status === 'fulfilled') {
