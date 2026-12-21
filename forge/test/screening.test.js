@@ -67,6 +67,7 @@ test('the same words in a routine ticket do not count', () => {
     'Dependabot alerts for three npm packages',
     'Virus detected on the laptop of a colleague',
     'Analyse why the nightly build is slow',
+    'Create prototype for new video for overwatch\n\nplease provide new launch video',
   ]);
 });
 
