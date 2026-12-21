@@ -20,6 +20,8 @@ export function GraphImpact({ state, result, answers, graphSnapshot, invoke = br
   return <Comparison result={result} answers={answers} graphSnapshot={graphSnapshot} invoke={invoke} />;
 }
 
+const isSameVerdict = (one, other) => one.verdict?.label === other.verdict?.label && one.duty_count === other.duty_count;
+
 function Comparison({ result, answers, graphSnapshot, invoke }) {
   const [impact, setImpact] = useState(/** @type {any} */ (null));
   const latest = useRef(0);
@@ -28,8 +30,12 @@ function Comparison({ result, answers, graphSnapshot, invoke }) {
     setImpact(null);
     let reply;
     try { reply = await invoke('graphImpact', requestPayload(answers, graphSnapshot)); } catch (error) { reply = bridgeErrorResponse(error); }
-    if (ticket === latest.current) setImpact(reply ?? { ok: false });
-  }, [invoke, answers, graphSnapshot]);
+    if (ticket !== latest.current) return;
+    // Anything but a complete comparison is a failure of this block only.
+    if (!reply?.ok || !reply.story) setImpact({ ok: false, code: reply?.code });
+    // It explains the verdict on screen, so it must have reached that same verdict.
+    else setImpact(isSameVerdict(reply.all, result) ? reply : { ok: false, code: 'context_expired' });
+  }, [invoke, answers, graphSnapshot, result]);
   useEffect(() => {
     const timer = setTimeout(run, START_AFTER_MS);
     return () => { clearTimeout(timer); latest.current += 1; };
@@ -72,7 +78,8 @@ function Impact({ impact }) {
   const more = consequence(impact);
   return (
     <Stack space="space.200">
-      <Heading as="h4" size="medium">{headline(impact)}</Heading>
+      {/* The last two words stay together, so no line holds a single word. */}
+      <Heading as="h4" size="medium">{headline(impact).replace(/ (\S+)$/, '\u00a0$1')}</Heading>
       <Sides alone={impact.alone} all={out ? out.without : impact.all} title={out ? `Without ${shortName(out)}` : undefined} />
       {more ? <Text><Marked parts={more} /></Text> : null}
       <GraphPicture impact={impact} colors={verdictLine(impact.all).colors} leftOut={leftOut} onLeaveOut={setLeftOut} />
