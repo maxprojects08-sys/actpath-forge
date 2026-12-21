@@ -1,0 +1,90 @@
+// The sample work items as a newcomer meets them, shared by "Start here" in the register and the guided tour in the
+// panel. Pure data and helpers: no React and no Forge imports, so both are unit-tested as they are.
+
+/** In the order to open them. `title` is the summary of the work item (src/sample.js), `shows` what it is there for. */
+export const SAMPLE_GUIDE = [
+  { role: 'epic', title: 'Hiring assistant', shows: 'A verdict with its duties, its dates and the words of the law behind it.' },
+  { role: 'workplaceEmotion', title: 'Workplace emotion recognition', shows: 'Nobody has checked it yet. Open it and see the verdict arrive.', waiting: 'Waiting for your check' },
+  { role: 'task', title: 'Customer support chatbot', shows: 'ActPath asks one question instead of guessing. Your answer changes the verdict.', waiting: 'Needs your answer' },
+  { role: 'loanScoring', title: 'Loan approval scoring', shows: 'Turn its duties into sub-tasks with due dates, and see who has to review it.' },
+  { role: 'story', title: 'Train the scoring model for the new ranking service', shows: 'Its own text says nothing about hiring. ActPath reads the epic above it through Teamwork Graph.', waiting: 'Not checked yet' },
+  { role: 'modelProvider', title: 'General-purpose AI model provider', shows: 'What applies to a company that puts its own AI model on the market.' },
+  { role: 'spamFilter', title: 'Internal email spam filter', shows: 'A low-risk result, and what is still left to do.' },
+  { role: 'payrollExport', title: 'Rules-only payroll export', shows: 'The text says it uses no AI, so ActPath gives no verdict.', waiting: 'No AI to check' },
+];
+export const SAMPLE_COUNT = SAMPLE_GUIDE.length;
+/** The samples ActPath leaves for the user to check, in the order of the tour. */
+const YOUR_TURN = ['workplaceEmotion', 'task'];
+
+/** The samples that exist, in guide order, each with its guide text. */
+export function sampleRows(items) {
+  return SAMPLE_GUIDE.flatMap((guide) => {
+    const item = (items ?? []).find(({ role }) => role === guide.role);
+    return item ? [{ ...guide, ...item }] : [];
+  });
+}
+
+/**
+ * Where to go next: the first sample until one of the user's own checks is saved, then the next one that waits for
+ * them, then nothing (all done).
+ */
+export function nextSample(items) {
+  const rows = sampleRows(items);
+  const waiting = rows.filter(({ role, verdict }) => YOUR_TURN.includes(role) && !verdict);
+  const started = rows.some(({ role, verdict }) => YOUR_TURN.includes(role) && verdict);
+  return started ? waiting[0] ?? null : rows[0] ?? null;
+}
+
+/** "4 checked, 2 waiting for you": what the register's block says about the samples in one line. */
+export function sampleCounts(items) {
+  const rows = sampleRows(items);
+  return {
+    total: rows.length,
+    checked: rows.filter(({ verdict }) => verdict).length,
+    waiting: rows.filter(({ role, verdict }) => YOUR_TURN.includes(role) && !verdict).length,
+  };
+}
+
+/**
+ * The guided tour: one step per work item, then the register. Each step says what to do now and why it matters. The
+ * controls are named as the panel names them (action row, then the tabs To do, Why, Review and Linked work).
+ */
+export const TOUR_STEPS = [
+  {
+    role: 'epic',
+    title: 'Read the verdict',
+    todo: 'The card below says how risky this system is, what your role is and when its duties start. Open the Why tab to see the words in this work item next to the words of the law.',
+    why: 'Every claim links to its article on EUR-Lex, so you can check it yourself.',
+    tip: 'Jira admins: open the ••• menu of this panel and choose Show for all work items. The check is then already open on the next samples.',
+  },
+  {
+    role: 'workplaceEmotion',
+    title: 'Check a system nobody has checked',
+    todo: 'This work item had no verdict until you opened this panel. Read it, then choose Save to work item.',
+    why: 'The verdict is then on the work item, in Jira search and in the AI Act register, while the feature is still a ticket.',
+  },
+  {
+    role: 'task',
+    title: 'Answer one question',
+    todo: 'The text does not say who built this chatbot, so ActPath asks. Choose an answer, read the verdict and save it.',
+    why: 'The answer decides which duties apply. When a fact is missing, ActPath asks instead of guessing.',
+  },
+  {
+    role: 'loanScoring',
+    title: 'Turn the duties into work',
+    todo: 'Choose Plan the duties as sub-tasks to see one sub-task per duty, with its due date and its article. Then open the Review tab to see who has to sign off.',
+    why: 'An admin can add the ActPath rule to the workflow. This work item then stays out of Done until the review is there.',
+  },
+  {
+    role: 'register',
+    title: 'See every system in one place',
+    todo: 'Open the AI Act register. What you saved is there, most serious first, with the date each duty starts. Export evidence (CSV) gives you a file an auditor can check.',
+    why: 'It covers Jira and Confluence. To try Confluence, open a page that describes an AI system and choose EU AI Act check under its title.',
+  },
+];
+
+/** The step for a sample, or -1 for one the tour does not stop at. */
+export const tourStepFor = (role) => TOUR_STEPS.findIndex((step) => step.role === role);
+
+/** The page of a work item in Jira. */
+export const issueUrl = (key) => (/^[A-Z][A-Z0-9_]+-\d+$/.test(String(key ?? '')) ? `/browse/${key}` : null);

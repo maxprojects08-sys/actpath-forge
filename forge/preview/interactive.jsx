@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Heading, Stack, Text } from '@forge/react';
-import { GuidedTour } from '../src/frontend/components/GuidedTour.jsx';
 import { ReviewBox } from '../src/frontend/components/ReviewBox.jsx';
 import { IncidentClock } from '../src/frontend/components/IncidentClock.jsx';
 import { CompliancePlan } from '../src/frontend/components/CompliancePlan.jsx';
@@ -14,6 +13,7 @@ import { JiraCoverage } from '../src/frontend/components/JiraCoverage.jsx';
 import { VerdictTrace } from '../src/frontend/components/VerdictTrace.jsx';
 import { GRAPH_CONTEXT_HEADING } from '../src/frontend/components/model.js';
 import { featureScreens } from './features.jsx';
+import { sampleScreens, tourScreens } from './first-run.jsx';
 import highRisk from '../test/fixtures/classified-high-risk.json';
 import roleCheck from '../test/fixtures/needs-input-role.json';
 
@@ -56,7 +56,8 @@ const screens = {
       <Text size="small">{highRisk.disclaimer}</Text>
     </Stack>
   ),
-  'guided-tour': <GuidedTour invoke={ok({ dismissed: false, step: 0 })} />,
+  ...tourScreens,
+  ...sampleScreens,
   'graph-partial': <GraphPartialPreview />,
   stale: review({ state: 'stale', reason: 'The work item changed after the review.' }),
   reviewed: review({ state: 'reviewed' }, { review: { reviewer: 'demo', reviewedAt: '2026-12-14', independent: true } }),

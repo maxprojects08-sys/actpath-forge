@@ -148,38 +148,44 @@ test('the register shows when the next duties start and which results to check a
 });
 
 test('the Jira register offers sample data, creates it in the chosen project and reloads', async () => {
+  const sample = (role, key, summary, fields = {}) => ({ role, key, summary, verdict: null, check: false, ...fields });
   const replies = {
     registerList: () => ({ ok: true, home: 'jira', jira: { ...jira, issues: [], counts: {}, total: 0 }, confluence }),
-    sampleProjects: () => ({ ok: true, projects: [{ key: 'AI', name: 'AI systems' }] }),
-    resetSampleData: (payload) => { assert.deepEqual(payload, { projectKey: 'AI', confirmed: true }); return { ok: true, projectKey: 'AI', deleted: ['AI-2'], skipped: [{ key: 'AI-1', reason: 'Has subtasks; left untouched.' }] }; },
-    createSampleData: () => ({ ok: true, projectKey: 'AI', items: [
-      { role: 'epic', key: 'AI-1', summary: 'Hiring assistant', verdict: 'HIGH-RISK' },
-      { role: 'story', key: 'AI-2', summary: 'Train the scoring model for the new ranking service' },
-      { role: 'task', key: 'AI-3', summary: 'Customer support chatbot', verdict: 'TRANSPARENCY' },
-    ] }),
+    sampleProjects: () => ({ ok: true, projects: [{ key: 'AI', name: 'AI systems' }], samples: null }),
+    resetSampleData: (payload) => { assert.deepEqual(payload, { projectKey: 'AI', confirmed: true }); return { ok: true, projectKey: 'AI', deleted: ['AI-2'], skipped: [{ role: 'epic', key: 'AI-1', summary: 'Hiring assistant', reason: 'It has sub-tasks, so ActPath left it and them alone.' }] }; },
+    createSampleData: (payload) => (payload.role ? { ok: true, role: payload.role, key: 'AI-1', verdict: 'HIGH-RISK' } : {
+      ok: true, projectKey: 'AI', failed: [], items: [
+        sample('epic', 'AI-1', 'Hiring assistant', { check: true }),
+        sample('story', 'AI-2', 'Train the scoring model for the new ranking service'),
+        sample('task', 'AI-3', 'Customer support chatbot'),
+      ],
+    }),
   };
   const calls = [];
-  globalThis.__invoke = async (key, payload) => { calls.push(key); return replies[key](payload); };
+  globalThis.__invoke = async (key, payload) => { calls.push([key, payload]); return replies[key](payload); };
   let r;
   await act(async () => { r = TestRenderer.create(React.createElement(Register)); });
   const button = (label) => r.root.findAll((n) => n.type === 'Button' && textOf(n.props.children).includes(label))[0];
-  await act(async () => { await button('Start here').props.onClick(); });
+  assert.match(textOf(r.toJSON()), /Start here/);
   await act(async () => { await button('Create sample work items').props.onClick(); });
   const page = textOf(r.toJSON());
-  assert.match(page, /Sample work items ready in AI/);
-  assert.match(page, /open AI-2/);
-  assert.match(page, /Start with AI-1/);
-  assert.deepEqual(calls, ['registerList', 'sampleProjects', 'createSampleData', 'registerList']);
-  await act(async () => { await button('Reset sample data').props.onClick(); });
-  assert.match(textOf(r.toJSON()), /Only work items this app recorded creating/);
-  assert.ok(!calls.includes('resetSampleData'));
-  await act(async () => { await button('Cancel').props.onClick(); });
-  assert.ok(!calls.includes('resetSampleData'));
-  await act(async () => { await button('Reset sample data').props.onClick(); });
-  await act(async () => { await button('Confirm reset').props.onClick(); });
-  assert.equal(calls.at(-2), 'resetSampleData');
-  assert.match(textOf(r.toJSON()), /Reset: 1 sample work items removed/);
-  assert.match(textOf(r.toJSON()), /Has subtasks; left untouched/);
+  assert.match(page, /Your sample work items are in AI systems \(AI\) 1 checked 1 waiting for you/);
+  assert.match(page, /Next: Hiring assistant.*Open AI-1/);
+  assert.match(page, /AI-3 Customer support chatbot Needs your answer/);
+  assert.deepEqual(calls.map(([key]) => key), ['registerList', 'sampleProjects', 'createSampleData', 'createSampleData', 'registerList']);
+  assert.deepEqual(calls.filter(([key]) => key === 'createSampleData').map(([, payload]) => payload), [{ projectKey: 'AI' }, { projectKey: 'AI', role: 'epic' }]);
+  const removals = () => calls.filter(([key]) => key === 'resetSampleData').length;
+  await act(async () => { await button('Remove the samples').props.onClick(); });
+  assert.match(textOf(r.toJSON()), /ActPath deletes only the work items it created here/);
+  assert.equal(removals(), 0);
+  await act(async () => { await button('Keep them').props.onClick(); });
+  assert.equal(removals(), 0);
+  await act(async () => { await button('Remove the samples').props.onClick(); });
+  await act(async () => { await button('Remove the samples').props.onClick(); });
+  assert.equal(removals(), 1);
+  assert.deepEqual(calls.at(-1), ['registerList', {}]);
+  assert.match(textOf(r.toJSON()), /1 sample work item removed/);
+  assert.match(textOf(r.toJSON()), /Hiring assistant: It has sub-tasks/);
 });
 
 test('law timeline: every saved date with its systems and duties, and the register as of a chosen day', () => {

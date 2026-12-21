@@ -1,3 +1,4 @@
+// The guided tour: only on the app's own sample work items, one step per item, quiet everywhere else.
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -5,8 +6,9 @@ import TestRenderer, { act } from 'react-test-renderer';
 import { importBundled } from './support/bundle.js';
 
 const stored = new Map();
+const reads = [];
 const store = {
-  get: async (key) => stored.get(key),
+  get: async (key) => { reads.push(key); return stored.get(key); },
   set: async (key, value) => { stored.set(key, value); },
 };
 mock.module('@forge/kvs', { namedExports: { kvs: store } });
@@ -17,56 +19,98 @@ class FakeResolver {
 }
 mock.module('@forge/resolver', { defaultExport: FakeResolver });
 
-const { tourState, dismissTour, restartTour, saveTourStep } = await import('../src/tour.js');
+const { tourState, dismissTour, restartTour } = await import('../src/tour.js');
+const { SAMPLE } = await import('../src/sample.js');
+const { SAMPLE_GUIDE, TOUR_STEPS, nextSample, sampleCounts, sampleRows, issueUrl } = await import('../src/frontend/components/sampleGuide.js');
 const { resolver } = await import('../src/index.js');
 const { GuidedTour } = await importBundled('src/frontend/components/GuidedTour.jsx');
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-test('tour dismissal and progress are installation-local, account-specific and contain no raw account ID', async () => {
+const INDEX = 'judge-sample:v1:index';
+const roles = Object.keys(SAMPLE);
+const items = Object.fromEntries(roles.map((role, i) => [role, { id: String(10001 + i), key: `AI-${i + 1}` }]));
+const keys = Object.fromEntries(roles.map((role) => [role, items[role].key]));
+const seed = (fields = items) => { stored.clear(); reads.length = 0; stored.set(INDEX, { projects: { AI: { at: 1, items: fields } } }); };
+
+test('only a sample work item has a tour, and an ordinary one costs a single storage read', async () => {
+  seed();
+  assert.deepEqual(await tourState('first-user', '99999'), { ok: true, sample: null });
+  assert.deepEqual(reads, [INDEX]);
+  // A work item whose key or ID only looks similar is not a sample either.
+  for (const id of [undefined, null, '', 'AI-1', '1000', '100011']) assert.equal((await tourState('first-user', id)).sample, null);
+  assert.deepEqual(await tourState('first-user', items.task.id, '/jira/apps/a/e'), {
+    ok: true, dismissed: false, registerUrl: '/jira/apps/a/e', sample: { role: 'task', projectKey: 'AI', keys },
+  });
   stored.clear();
-  assert.deepEqual(await tourState('first-user'), { ok: true, dismissed: false, step: 0 });
-  assert.deepEqual(await saveTourStep('first-user', 2), { ok: true });
-  assert.deepEqual(await tourState('first-user'), { ok: true, dismissed: false, step: 2 });
-  assert.deepEqual(await dismissTour('first-user'), { ok: true });
-  // A delayed progress write cannot overwrite dismissal.
-  await saveTourStep('first-user', 4);
-  assert.deepEqual(await tourState('first-user'), { ok: true, dismissed: true });
-  assert.deepEqual(await tourState('second-user'), { ok: true, dismissed: false, step: 0 });
-  assert.ok([...stored.keys()].every((key) => /^tour:v1:[0-9a-f]{64}(:step)?$/.test(key)));
-  assert.deepEqual([...stored.values()], [4, true]);
+  assert.deepEqual(await tourState('first-user', items.task.id), { ok: true, sample: null });
 });
 
-test('missing identity and invalid step never write, and storage failure never forces a tour', async () => {
-  stored.clear();
+test('closing the tour is remembered per account and installation, without the raw account ID', async () => {
+  seed();
+  assert.deepEqual(await dismissTour('first-user'), { ok: true });
+  assert.equal((await tourState('first-user', items.epic.id)).dismissed, true);
+  assert.equal((await tourState('second-user', items.epic.id)).dismissed, false);
+  assert.ok([...stored.keys()].filter((key) => key !== INDEX).every((key) => /^tour:v1:[0-9a-f]{64}$/.test(key)));
+  assert.deepEqual(await restartTour('first-user'), { ok: true });
+  assert.equal((await tourState('first-user', items.epic.id)).dismissed, false);
+});
+
+test('missing identity never writes, and a storage failure never forces a tour', async () => {
+  seed();
+  const before = stored.size;
   for (const bad of [null, undefined, '', ' ']) {
-    assert.deepEqual(await tourState(bad), { ok: false });
+    assert.deepEqual(await tourState(bad, items.epic.id), { ok: false });
     assert.deepEqual(await dismissTour(bad), { ok: false });
     assert.deepEqual(await restartTour(bad), { ok: false });
-    assert.deepEqual(await saveTourStep(bad, 2), { ok: false });
   }
-  for (const bad of [-1, 5, 1.5, '2', null, {}]) {
-    assert.deepEqual(await saveTourStep('first-user', bad), { ok: false });
-  }
-  assert.equal(stored.size, 0);
+  assert.equal(stored.size, before);
   const broken = { get: async () => { throw Error('unavailable'); }, set: async () => { throw Error('unavailable'); } };
-  assert.deepEqual(await tourState('first-user', broken), { ok: false });
+  assert.deepEqual(await tourState('first-user', items.epic.id, null, broken), { ok: false });
   assert.deepEqual(await dismissTour('first-user', broken), { ok: false });
   assert.deepEqual(await restartTour('first-user', broken), { ok: false });
-  assert.deepEqual(await saveTourStep('first-user', 2, broken), { ok: false });
 });
 
-test('resolver uses authenticated context, not a forged account in the payload', async () => {
-  stored.clear();
-  const context = { accountId: 'actual' };
-  const payload = { accountId: 'forged', step: 3 };
-  assert.deepEqual(await resolver.saveTourStep({ context, payload }), { ok: true });
-  assert.deepEqual(await resolver.tourState({ context, payload }), { ok: true, dismissed: false, step: 3 });
-  assert.deepEqual(await resolver.dismissTour({ context, payload }), { ok: true });
-  assert.deepEqual(await tourState('actual'), { ok: true, dismissed: true });
-  assert.deepEqual(await tourState('forged'), { ok: true, dismissed: false, step: 0 });
-  assert.deepEqual(await resolver.restartTour({ context, payload }), { ok: true });
-  assert.deepEqual(await tourState('actual'), { ok: true, dismissed: false, step: 0 });
-  assert.deepEqual(await tourState('forged'), { ok: true, dismissed: false, step: 0 });
+const localId = 'ari:cloud:ecosystem::extension/fd6b7919-80d6-43ce-a303-01f0496311c2/084fcad1-aabb-47a7-b1b0-4ac60fc8bc50/static/actpath-issue-panel';
+const contextOf = (accountId, role) => ({ accountId, localId, extension: { issue: { id: items[role]?.id ?? '99999', key: items[role]?.key ?? 'OPS-7' } } });
+
+test('the resolver takes the account and the work item from the trusted context, not from the payload', async () => {
+  seed();
+  const payload = { accountId: 'forged', issueId: items.epic.id, extension: { issue: { id: items.epic.id } } };
+  assert.deepEqual(await resolver.tourState({ context: contextOf('actual', 'ordinary'), payload }), { ok: true, sample: null });
+  const state = await resolver.tourState({ context: contextOf('actual', 'task'), payload });
+  assert.equal(state.sample.role, 'task');
+  assert.equal(state.registerUrl, '/jira/apps/fd6b7919-80d6-43ce-a303-01f0496311c2/084fcad1-aabb-47a7-b1b0-4ac60fc8bc50');
+  assert.deepEqual(await resolver.dismissTour({ context: contextOf('actual', 'task'), payload }), { ok: true });
+  assert.equal((await tourState('actual', items.epic.id)).dismissed, true);
+  assert.equal((await tourState('forged', items.epic.id)).dismissed, false);
+  assert.deepEqual(await resolver.restartTour({ context: contextOf('actual', 'task'), payload }), { ok: true });
+  assert.equal((await tourState('actual', items.epic.id)).dismissed, false);
+});
+
+test('the guide names every sample with its real title, and the tour stops only at samples and the register', () => {
+  assert.deepEqual(new Set(SAMPLE_GUIDE.map(({ role }) => role)), new Set(roles));
+  for (const { role, title, shows, waiting } of SAMPLE_GUIDE) {
+    assert.equal(title, SAMPLE[role].summary);
+    assert.ok(shows.length <= 110, `${role}: keep the line short`);
+    // A sample without a saved verdict must say so before anyone opens it.
+    assert.equal(Boolean(waiting), !SAMPLE[role].save, role);
+  }
+  assert.deepEqual(TOUR_STEPS.map(({ role }) => role), ['epic', 'workplaceEmotion', 'task', 'loanScoring', 'register']);
+  for (const step of TOUR_STEPS) assert.ok(step.title && step.todo && step.why, `${step.role} says what to do and why`);
+});
+
+test('the next sample is the first one until the user checks one, then the one that still waits, then none', () => {
+  const list = (saved) => roles.map((role) => ({ role, key: keys[role], verdict: saved.includes(role) ? 'HIGH-RISK' : null }));
+  const seeded = ['epic', 'loanScoring', 'modelProvider', 'spamFilter'];
+  assert.equal(nextSample(list(seeded)).role, 'epic');
+  assert.equal(nextSample(list([...seeded, 'workplaceEmotion'])).role, 'task');
+  assert.equal(nextSample(list([...seeded, 'task'])).role, 'workplaceEmotion');
+  assert.equal(nextSample(list([...seeded, 'workplaceEmotion', 'task'])), null);
+  assert.equal(nextSample([]), null);
+  assert.deepEqual(sampleCounts(list(seeded)), { total: 8, checked: 4, waiting: 2 });
+  assert.equal(sampleRows(list(seeded).slice(3)).length, 5, 'a set with missing samples still lists the rest');
+  assert.equal(issueUrl('AI-12'), '/browse/AI-12');
+  for (const bad of [null, '', 'javascript:alert(1)', 'AI-1/../x']) assert.equal(issueUrl(bad), null);
 });
 
 const textOf = (n) => n == null ? '' : typeof n === 'string' ? n : Array.isArray(n) ? n.map(textOf).join(' ') : textOf(n.children);
@@ -75,78 +119,71 @@ async function render(invoke) {
   await act(async () => { tree = TestRenderer.create(React.createElement(GuidedTour, { invoke })); });
   const button = (label) => tree.root.findAll((n) => n.type === 'Button' && textOf(n.children) === label)[0];
   const click = async (label) => { await act(async () => { await button(label).props.onClick(); }); };
-  return { tree, click, text: () => textOf(tree.toJSON()) };
+  const links = () => tree.root.findAll((n) => n.type === 'LinkButton').map((n) => [textOf(n.children), n.props.href]);
+  return { tree, click, links, text: () => textOf(tree.toJSON()) };
 }
+const panel = (role, accountId = 'judge') => render((key, payload) => resolver[key]({ context: contextOf(accountId, role), payload }));
 
-test('five ordered steps, progress across issues, dismissal and manual reopening', async () => {
-  stored.clear();
-  const context = { accountId: 'judge' };
-  const invoke = (key, payload) => resolver[key]({ context, payload });
-  const first = await render(invoke);
-  assert.match(first.text(), /Guided tour · 1 of 5.*Hiring assistant.*cited article/);
-  await first.click('Next');
-  assert.match(first.text(), /2 of 5.*Customer support chatbot.*role question/);
-  await act(async () => first.tree.unmount());
-  const second = await render(invoke);
-  assert.match(second.text(), /2 of 5.*Customer support chatbot/);
-  await second.click('Next');
-  assert.match(second.text(), /3 of 5.*configured ActPath gate blocks Done/);
-  await second.click('Back');
-  assert.match(second.text(), /2 of 5/);
-  await second.click('Next');
-  await second.click('Next');
-  assert.match(second.text(), /4 of 5.*Plan the duties as sub-tasks/);
-  await second.click('Next');
-  assert.match(second.text(), /5 of 5.*Confluence.*export evidence/);
-  await second.click('Finish');
-  assert.doesNotMatch(second.text(), /Guided tour ·/);
-  await act(async () => second.tree.unmount());
-  const third = await render(invoke);
-  assert.doesNotMatch(third.text(), /Guided tour ·/);
-  await third.click('Panel menu');
-  await third.click('Show tour again');
-  assert.match(third.text(), /Guided tour · 1 of 5/);
-  await third.click('Next');
-  assert.match(third.text(), /2 of 5.*Customer support chatbot/);
-  // A different issue mounts a new panel after the explicit restart.
-  await act(async () => third.tree.unmount());
-  const fourth = await render(invoke);
-  assert.match(fourth.text(), /2 of 5.*Customer support chatbot/);
-  await fourth.click('Next');
-  assert.match(fourth.text(), /3 of 5.*configured ActPath gate/);
-  await fourth.click('Dismiss');
-  assert.doesNotMatch(fourth.text(), /Guided tour ·/);
-  await saveTourStep('judge', 4);
-  assert.deepEqual(await tourState('judge'), { ok: true, dismissed: true });
-  await act(async () => fourth.tree.unmount());
+test('each sample opens its own step, with what to do, why, and a link to the next one', async () => {
+  seed();
+  const expected = [
+    ['epic', 1, 'Read the verdict', ['Next: Workplace emotion recognition', '/browse/AI-4']],
+    ['workplaceEmotion', 2, 'Check a system nobody has checked', ['Next: Customer support chatbot', '/browse/AI-3']],
+    ['task', 3, 'Answer one question', ['Next: Loan approval scoring', '/browse/AI-5']],
+  ];
+  for (const [role, number, title, link] of expected) {
+    const view = await panel(role);
+    assert.match(view.text(), new RegExp(`Guided tour, step ${number} of 5.*${title}`));
+    assert.deepEqual(view.links(), [link]);
+    await act(async () => view.tree.unmount());
+  }
+  const last = await panel('loanScoring');
+  assert.match(last.text(), /step 4 of 5.*Turn the duties into work.*Review tab/);
+  await last.click('Next: the AI Act register');
+  assert.match(last.text(), /step 5 of 5.*See every system in one place.*Export evidence \(CSV\)/);
+  assert.deepEqual(last.links(), [['Open the AI Act register', '/jira/apps/fd6b7919-80d6-43ce-a303-01f0496311c2/084fcad1-aabb-47a7-b1b0-4ac60fc8bc50']]);
+  await last.click('Finish');
+  assert.doesNotMatch(last.text(), /Guided tour, step/);
+  await act(async () => last.tree.unmount());
+  // Closed on one sample means closed on all of them, until the user asks for it again.
+  const closed = await panel('epic');
+  assert.equal(closed.text(), 'Show the guided tour');
+  await closed.click('Show the guided tour');
+  assert.match(closed.text(), /step 1 of 5/);
+  await act(async () => closed.tree.unmount());
+  const again = await panel('task');
+  assert.match(again.text(), /step 3 of 5/);
+  await again.click('End tour');
+  assert.equal(again.text(), 'Show the guided tour');
+  assert.equal((await tourState('judge', items.epic.id)).dismissed, true);
 });
 
-test('unavailable preferences leave panel controls usable, and failed dismissal remains local', async () => {
+test('an ordinary work item shows nothing at all, and a sample outside the tour says what it is for', async () => {
+  seed();
+  const ordinary = await panel('ordinary');
+  assert.equal(ordinary.tree.toJSON(), null);
+  const story = await panel('story');
+  assert.match(story.text(), /Sample work item.*reads the epic above it through Teamwork Graph/);
+  assert.deepEqual(story.links(), [['Start the guided tour', '/browse/AI-1']]);
+});
+
+test('a missing next sample is named instead of linked', async () => {
+  seed({ epic: items.epic });
+  const view = await panel('epic');
+  assert.deepEqual(view.links(), []);
+  assert.match(view.text(), /Next: open the sample work item "Workplace emotion recognition"/);
+});
+
+test('a failing backend never opens a tour, and closing it works even when it cannot be stored', async () => {
   const failed = await render(async () => { throw Error('storage unavailable'); });
-  assert.doesNotMatch(failed.text(), /Guided tour ·/);
-  await failed.click('Panel menu');
-  await failed.click('Show tour again');
-  assert.match(failed.text(), /Guided tour · 1 of 5/);
-  assert.match(failed.text(), /Could not remember the restart/);
-  await failed.click('Dismiss');
-  assert.doesNotMatch(failed.text(), /Guided tour ·/);
-  assert.match(failed.text(), /Could not remember the dismissal/);
-  await act(async () => failed.tree.unmount());
-});
-
-test('a partial explicit restart cannot clear a previous dismissal', async () => {
-  stored.clear();
-  await dismissTour('judge');
-  await saveTourStep('judge', 3);
-  const partlyBroken = {
-    ...store,
-    set: async (key, value) => {
-      if (!key.endsWith(':step')) throw Error('dismissal unavailable');
-      await store.set(key, value);
-    },
-  };
-  assert.deepEqual(await restartTour('judge', partlyBroken), { ok: false });
-  assert.deepEqual(await tourState('judge'), { ok: true, dismissed: true });
-  assert.deepEqual(await restartTour('judge'), { ok: true });
-  assert.deepEqual(await tourState('judge'), { ok: true, dismissed: false, step: 0 });
+  assert.equal(failed.tree.toJSON(), null);
+  const flaky = await render(async (key) => {
+    if (key !== 'tourState') throw Error('storage unavailable');
+    return { ok: true, dismissed: false, sample: { role: 'epic', projectKey: 'AI', keys } };
+  });
+  await flaky.click('End tour');
+  assert.doesNotMatch(flaky.text(), /Guided tour, step/);
+  assert.match(flaky.text(), /could not remember this, so the tour may open again/);
+  await flaky.click('Show the guided tour');
+  assert.match(flaky.text(), /step 1 of 5/);
 });
