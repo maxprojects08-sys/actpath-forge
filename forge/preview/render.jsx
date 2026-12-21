@@ -34,6 +34,9 @@ const states = {
   'out-of-scope': state({ kind: 'result', result: fixture('classified-out-of-scope') }),
   'long-question': state({ kind: 'question', result: recorded('cv-sorter-no-ai') }),
   error: state({ kind: 'error', message: 'The ActPath API did not answer in time. Try again in a moment.', retryable: true }),
+  permission: state({ kind: 'permission', title: 'You do not have permission', message: 'Ask your Jira or Confluence admin for access, then try again.', retryable: false }),
+  'no-verdict': state({ kind: 'no-verdict' }),
+  'not-real-use': state({ kind: 'result', result: fixture('classified-minimal'), notices: ['not_real_use'] }),
 };
 const out = `${process.cwd()}/preview/out/`;
 mkdirSync(out, { recursive: true });
@@ -51,7 +54,7 @@ for (const [name, s] of Object.entries(states)) {
   writeFileSync(`${out}${name}.html`, previewDocument(name, body));
 }
 for (const name of Object.keys(interactiveStates)) {
-  writeFileSync(`${out}${name}.html`, previewDocument(name, '', { interactive: true }));
+  writeFileSync(`${out}${name}.html`, previewDocument(name, '', { interactive: true, wide: /^(register|settings|setup)/.test(name) }));
 }
 
 // The Jira "AI Act register" global page, filled with the five Confluence demo pages and three work items.

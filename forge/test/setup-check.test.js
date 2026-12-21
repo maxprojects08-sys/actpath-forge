@@ -58,14 +58,36 @@ test('missing graph key and connection, an empty Jira and Confluence, and the cu
   assert.deepEqual(report.rows.filter(({ status }) => status === 'warning').map(({ id }) => id), ['graph', 'jira', 'confluence']);
   assert.match(row(report, 'graph').message, /query key.*org admin connects ActPath findings/);
   assert.equal(row(report, 'graph').href, 'https://admin.atlassian.com/');
+  assert.match(row(report, 'jira').message, /AI Act register and choose Create sample work items/);
+  assert.equal(row(report, 'jira').href, '/issues/');
+  const linked = await setupCheck({ registerUrl: '/jira/apps/a/e' }, { dependencies: { ...healthy, jira: async () => null } });
+  assert.deepEqual([row(linked, 'jira').href, row(linked, 'jira').link, linked.registerUrl], ['/jira/apps/a/e', 'Open the AI Act register', '/jira/apps/a/e']);
 
   const authored = await setupCheck({ accountId: 'reporter' }, { dependencies: healthy });
   assert.equal(row(authored, 'review').status, 'warning');
-  assert.match(row(authored, 'review').message, /second account.*one-account demo site/);
+  assert.match(row(authored, 'review').message, /cannot review its result yourself.*second person.*turn off Independent reviewer below.*one account/);
   const disabled = await setupCheck({ accountId: 'reporter' }, { dependencies: {
     ...healthy, review: async () => ({ gateEnabled: false, requireIndependentReviewer: true }),
   } });
   assert.match(row(disabled, 'review').message, /Turn on the workflow gate/);
+});
+
+test('the findings connector is an extra: without it the site is still ready, and the row says what it adds', async () => {
+  const report = await setupCheck({}, { dependencies: { ...healthy, graph: async () => ({ keyConfigured: true, connected: false }) } });
+  assert.equal(row(report, 'graph').status, 'info');
+  assert.match(row(report, 'graph').message, /^Optional: .*org admin connects ActPath findings/);
+  assert.equal(report.fixCount, 0);
+  const noKey = await setupCheck({}, { dependencies: { ...healthy, graph: async () => ({ keyConfigured: false, connected: true }) } });
+  assert.equal(row(noKey, 'graph').status, 'warning');
+  assert.doesNotMatch(row(noKey, 'graph').message, /org admin/);
+});
+
+test('every check names its link by where it goes, and never tells a person to read a status code', async () => {
+  const report = await setupCheck({}, { dependencies: healthy });
+  const links = report.rows.map(({ link }) => link);
+  assert.ok(links.every(Boolean));
+  assert.equal(new Set(links).size, links.length);
+  assert.doesNotMatch(JSON.stringify(report.rows), /HTTP|endpoint|backend health/);
 });
 
 test('slow dependencies are started in parallel and receive a separate deadline', async (t) => {
@@ -86,25 +108,64 @@ test('slow dependencies are started in parallel and receive a separate deadline'
     .every(({ status, message }) => status === 'error' && message.startsWith('This check timed out.')));
 });
 
-test('the setup button displays the result and per-check help link, and the empty register resolves the admin route', async () => {
+const textOf = (n) => n == null ? '' : typeof n === 'string' ? n : Array.isArray(n) ? n.map(textOf).join(' ') : textOf(n.children);
+const reply = (dependencies, context = {}) => setupCheck(context, { dependencies: { ...healthy, ...dependencies } }).then((report) => ({ ok: true, ...report }));
+async function openSettings(checkSetup) {
   const { SettingsView } = await importBundled('src/frontend/settings.jsx');
-  const { RegisterView } = await importBundled('src/frontend/register.jsx');
-  const report = await setupCheck({}, { dependencies: healthy });
-  const calls = [];
   let view;
   await act(async () => {
     view = TestRenderer.create(React.createElement(SettingsView, {
       settings: { gateEnabled: true, requireIndependentReviewer: true },
       onSave: async () => { throw new Error('The setup check must not save settings.'); },
-      checkSetup: async (key) => { calls.push(key); return { ok: true, ...report }; },
+      checkSetup,
     }));
   });
-  const setupButton = view.root.findAllByType('Button').find(({ children }) => children.includes('Check my setup'));
-  await act(async () => setupButton.props.onClick());
-  assert.deepEqual(calls, ['setupCheck']);
-  assert.match(JSON.stringify(view.toJSON()), /Ready for the 3-click judge path/);
-  assert.ok(view.root.findAllByType('Link').some(({ props }) => props.href === 'https://admin.atlassian.com/'));
+  const setup = () => view.root.findAll((n) => typeof n.type === 'string' && n.props.testId === 'actpath-setup')[0];
+  return {
+    setup, text: () => textOf(view.toJSON()),
+    button: (label) => setup().findAll((n) => ['Button', 'LoadingButton'].includes(n.type) && textOf(n.children.map((c) => (typeof c === 'string' ? c : c.children))) === label)[0],
+    rows: () => setup().findAll((n) => typeof n.type === 'string' && /^actpath-setup-/.test(n.props.testId ?? '')).map((n) => n.props.testId.slice('actpath-setup-'.length)),
+    unmount: () => act(async () => view.unmount()),
+  };
+}
 
+test('the setup check runs by itself, says Ready when nothing is missing and folds the checks that passed', async () => {
+  const calls = [];
+  const page = await openSettings(async (key) => { calls.push(key); return reply({}, { registerUrl: '/jira/apps/a/e' }); });
+  assert.deepEqual(calls, ['setupCheck']);
+  assert.match(page.text(), /Ready 5 checks passed\. ActPath works on this site\./);
+  assert.deepEqual(page.rows(), []);
+  assert.ok(page.setup().findAllByType('LinkButton').some(({ props }) => props.href === '/jira/apps/a/e'));
+  await act(async () => page.button('Show all checks').props.onClick());
+  assert.deepEqual(page.rows(), ['review', 'rovo', 'backend', 'classification', 'graph', 'jira', 'confluence']);
+  assert.ok(page.setup().findAllByType('Link').some(({ props }) => props.href === 'https://admin.atlassian.com/'));
+  await act(async () => page.button('Check again').props.onClick());
+  assert.deepEqual(calls, ['setupCheck', 'setupCheck']);
+  await page.unmount();
+});
+
+test('problems come first with their fix, the rest waits behind one click', async () => {
+  const page = await openSettings(async () => reply({ backend: async () => false, jira: async () => null }));
+  assert.match(page.text(), /2 things to fix 3 other checks passed\./);
+  assert.deepEqual(page.rows(), ['backend', 'jira']);
+  await act(async () => page.button('Show the other checks').props.onClick());
+  assert.equal(page.rows().length, 7);
+  await page.unmount();
+});
+
+test('a setup check that fails or never answers does not block the settings', async () => {
+  const failed = await openSettings(async () => { throw new Error('HTTP 503 at internal'); });
+  assert.match(failed.text(), /The setup check did not finish.*settings below still work/);
+  assert.doesNotMatch(failed.text(), /HTTP|internal/);
+  assert.ok(failed.button('Check again'));
+  await failed.unmount();
+  const waiting = await openSettings(() => new Promise(() => {}));
+  assert.match(waiting.text(), /Checking your setup….*Save settings.*Workflow gate/);
+  await waiting.unmount();
+});
+
+test('the empty register links to the setup check through the admin page', async () => {
+  const { RegisterView } = await importBundled('src/frontend/register.jsx');
   const url = 'https://demo.atlassian.net/jira/settings/apps/actpath';
   globalThis.__moduleUrl = (location) => {
     assert.deepEqual(location, { target: 'module', moduleKey: 'actpath-settings' });

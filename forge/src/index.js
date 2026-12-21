@@ -9,8 +9,8 @@ import { readPage } from './confluence.js';
 import { incidentState, incidentSubmit } from './incident.js';
 import { mentionsAiSystem, saysNoAi, screeningNotices } from './screening.js';
 import { bylineProperties, listClassifiedPages, readSavedPageResult, savePageResult } from './confluenceSave.js';
-import { createSampleData, resetSampleData, sampleProjects } from './sample.js';
-import { dismissTour, restartTour, saveTourStep, tourState } from './tour.js';
+import { SAMPLE_LABEL, checkSample, createSampleData, resetSampleData, sampleStart } from './sample.js';
+import { dismissTour, restartTour, tourState } from './tour.js';
 import { DOSSIER_PREFIX, buildDossier } from './dossier/build.js';
 import { publishDossier } from './dossier/publish.js';
 import { createFria, readFriaSourcePage, refuseFriaPage } from './fria/publish.js';
@@ -204,10 +204,10 @@ const uiResolver = new Resolver();
 uiResolver.define('warmUp', async () => ({ ok: await warmUp() }));
 uiResolver.define('incidentState', async (req) => { try { return await incidentState(req); } catch (error) { return panelFailure(error); } });
 uiResolver.define('incidentSubmit', async (req) => { try { return await incidentSubmit(req); } catch (error) { return panelFailure(error, 'save'); } });
-uiResolver.define('tourState', async ({ context }) => tourState(context?.accountId));
+// The tour belongs to the sample work items: on any other item this is one storage read and the panel shows no tour.
+uiResolver.define('tourState', async ({ context }) => tourState(context?.accountId, context?.extension?.issue?.id, registerLinks(context?.localId).jira));
 uiResolver.define('dismissTour', async ({ context }) => dismissTour(context?.accountId));
 uiResolver.define('restartTour', async ({ context }) => restartTour(context?.accountId));
-uiResolver.define('saveTourStep', async ({ context, payload }) => saveTourStep(context?.accountId, payload?.step));
 
 uiResolver.define('issueState', async ({ context }) => {
   try {
@@ -323,7 +323,7 @@ uiResolver.define('getSettings', async ({ context }) => {
 });
 
 uiResolver.define('setupCheck', async ({ context }) => ({
-  ok: true, ...await setupCheck({ accountId: context?.accountId }),
+  ok: true, ...await setupCheck({ accountId: context?.accountId, registerUrl: registerLinks(context?.localId).jira }),
 }));
 
 uiResolver.define('saveSettings', async ({ payload, context }) => {
@@ -528,21 +528,27 @@ uiResolver.define('exportEvidence', async ({ payload, context }) => {
   } catch (error) { return panelFailure(error); }
 });
 
-// "Try with sample data" on the register: projects the user can create in, then the samples, saved like the panel saves.
+// "Start here" on the register: projects the user can create in, then the samples, each checked and saved like the panel saves.
 uiResolver.define('sampleProjects', async () => {
-  try { return { ok: true, projects: await sampleProjects() }; } catch (error) { return panelFailure(error); }
+  try { return { ok: true, ...await sampleStart() }; } catch (error) { return panelFailure(error); }
 });
 uiResolver.define('createSampleData', async ({ payload }) => {
   try {
+    if (!payload?.role) {
+      // Not awaited: it wakes the classifier while Jira creates the work items, because the checks come right after.
+      warmUp();
+      return { ok: true, ...await createSampleData(payload?.projectKey) };
+    }
     const classifyAndSave = async (key) => {
       const issue = await readIssue(key);
+      if (!issue.labels.includes(SAMPLE_LABEL)) throw new ActPathError(`${key} is no longer an ActPath sample, so it was left alone.`, 400);
       const request = buildRequest({ description: issue.text });
       const result = await classifyForPlan(classify, request);
       if (result.status !== 'classified') return { verdict: null, question: result.question?.question ?? null };
       await saveResult(issue, result, request);
-      return { verdict: result.verdict?.label ?? null };
+      return { verdict: result.verdict?.label ?? null, plainLabel: result.verdict?.plain_label ?? null };
     };
-    return { ok: true, ...(await createSampleData(payload?.projectKey, { classifyAndSave })) };
+    return { ok: true, ...await checkSample(payload.projectKey, payload.role, { classifyAndSave }) };
   } catch (error) { return panelFailure(error, 'save'); }
 });
 

@@ -167,7 +167,7 @@ export const Select = ({ inputId, value, options, onChange, isDisabled }) => (
   </select>
 );
 export const User = ({ accountId }) => <span style={{ fontWeight: 653 }}>{accountId ? 'User' : 'Unknown user'}</span>;
-export const Toggle = ({ id, isChecked, label, onChange }) => <input id={id} type="checkbox" checked={isChecked} aria-label={label} onChange={onChange} />;
+export const Toggle = ({ id, isChecked, isDisabled, label, onChange }) => <input id={id} type="checkbox" checked={isChecked} disabled={isDisabled} aria-label={label} onChange={onChange} />;
 
 export const DatePicker = ({ id, name, value, maxDate, isDisabled, onChange }) =>
   <input id={id} name={name} type="date" value={value} max={maxDate} disabled={isDisabled} onChange={(event) => onChange?.(event.target.value)} />;

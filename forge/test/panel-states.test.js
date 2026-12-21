@@ -46,9 +46,10 @@ for (const { name, component, key, empty, emptyCopy } of cases) {
     await act(async () => { respond(error); });
     assert.match(text(tree.toJSON()), /actpath-error/);
     assert.doesNotMatch(text(tree.toJSON()), /HTTP 503|at internal/);
-    const message = tree.root.find((node) => node.type === 'SectionMessage' && node.props.testId === 'actpath-error');
-    const retry = message.props.actions[0];
-    assert.equal(retry.props.children, 'Try again');
+    const message = tree.root.find((node) => node.type === 'Box' && node.props.testId === 'actpath-error');
+    const buttons = message.findAll((node) => node.type === 'Button');
+    assert.deepEqual(buttons.map((node) => node.props.children), ['Try again']);
+    const [retry] = buttons;
     await act(async () => { void retry.props.onClick(); });
     assert.match(text(tree.toJSON()), /actpath-loading/);
     await act(async () => { respond(empty); });
