@@ -1,0 +1,1024 @@
+{
+ "title": "Webcam engagement analytics",
+ "body": "We buy a tool that watches employees through their webcam in calls and scores how engaged, bored or stressed they look, so managers can see who is motivated.",
+ "request": {
+  "description": "Webcam engagement analytics\n\nWe buy a tool that watches employees through their webcam in calls and scores how engaged, bored or stressed they look, so managers can see who is motivated.",
+  "role": "deployer"
+ },
+ "result": {
+  "status": "classified",
+  "question": null,
+  "duty_count": 2,
+  "duty_ids": [
+   "ai_literacy",
+   "emotion_biometric_notice"
+  ],
+  "next_deadline": null,
+  "disclaimer": "Legal information, not legal advice. Check the cited articles before relying on this result.",
+  "system": {
+   "role": "deployer",
+   "annex_iii_points": [
+    {
+     "point_code": "1(c)",
+     "title": "Annex III point 1(c)",
+     "area": "Biometrics"
+    },
+    {
+     "point_code": "4(b)",
+     "title": "Annex III point 4(b)",
+     "area": "Employment, workers management and access to self-employment"
+    }
+   ],
+   "understood": [
+    {
+     "fact": "You use an AI built by someone else",
+     "phrase": "we buy"
+    },
+    {
+     "fact": "emotion recognition",
+     "phrase": "bored"
+    },
+    {
+     "fact": "used at workplace",
+     "phrase": "employees"
+    },
+    {
+     "fact": "deployer is employer",
+     "phrase": "employees"
+    },
+    {
+     "fact": "Annex III 1(c)",
+     "phrase": "bored"
+    },
+    {
+     "fact": "Annex III 4(b)",
+     "phrase": "employees"
+    },
+    {
+     "fact": "Article 5: emotion workplace or school",
+     "phrase": "bored"
+    },
+    {
+     "fact": "Analytics and dashboards",
+     "phrase": "analytics"
+    }
+   ]
+  },
+  "verdict": {
+   "label": "PROHIBITED",
+   "plain_label": "Potentially prohibited practice — Article 5",
+   "why": "The confirmed facts match a practice that may be prohibited under Article 5.",
+   "triggers": [
+    {
+     "quote": "how engaged, bored or stressed",
+     "phrase": "bored",
+     "provision": "Article 50(3)"
+    },
+    {
+     "quote": "how engaged, bored or stressed",
+     "phrase": "bored",
+     "provision": "Article 5(1)(f)"
+    },
+    {
+     "quote": "how engaged, bored or stressed",
+     "phrase": "bored",
+     "provision": "Annex III point 1(c)"
+    },
+    {
+     "quote": "that watches employees through their",
+     "phrase": "employees",
+     "provision": "Annex III point 4(b)"
+    }
+   ],
+   "legal_basis": [
+    "Article 5",
+    "Article 5(1)(f)",
+    "Article 50",
+    "Article 50(3)",
+    "Article 1(5) and Article 4, Regulation (EU) 2026/1744",
+    "Article 3(4)",
+    "Article 4",
+    "Article 4(1)"
+   ]
+  },
+  "duties": [
+   {
+    "id": "ai_literacy",
+    "title": "Help your staff understand the AI they use",
+    "article": "Article 4(1)",
+    "applies_from": "2025-02-02",
+    "in_force": true,
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+   },
+   {
+    "id": "emotion_biometric_notice",
+    "title": "Tell people when AI reads emotions or traits",
+    "article": "Article 50(3)",
+    "applies_from": "2026-08-02",
+    "in_force": true,
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_50"
+   }
+  ]
+ },
+ "answers": [
+  {
+   "request": {
+    "description": "Webcam engagement analytics\n\nWe buy a tool that watches employees through their webcam in calls and scores how engaged, bored or stressed they look, so managers can see who is motivated. A person checks every result and decides.",
+    "role": "deployer",
+    "answers": {
+     "human_final_decision": true
+    }
+   },
+   "result": {
+    "status": "classified",
+    "question": null,
+    "duty_count": 2,
+    "duty_ids": [
+     "ai_literacy",
+     "emotion_biometric_notice"
+    ],
+    "next_deadline": null,
+    "disclaimer": "Legal information, not legal advice. Check the cited articles before relying on this result.",
+    "system": {
+     "role": "deployer",
+     "annex_iii_points": [
+      {
+       "point_code": "1(c)",
+       "title": "Annex III point 1(c)",
+       "area": "Biometrics"
+      },
+      {
+       "point_code": "4(b)",
+       "title": "Annex III point 4(b)",
+       "area": "Employment, workers management and access to self-employment"
+      }
+     ],
+     "understood": [
+      {
+       "fact": "You use an AI built by someone else",
+       "phrase": "we buy"
+      },
+      {
+       "fact": "emotion recognition",
+       "phrase": "bored"
+      },
+      {
+       "fact": "used at workplace",
+       "phrase": "employees"
+      },
+      {
+       "fact": "deployer is employer",
+       "phrase": "employees"
+      },
+      {
+       "fact": "Annex III 1(c)",
+       "phrase": "bored"
+      },
+      {
+       "fact": "Annex III 4(b)",
+       "phrase": "employees"
+      },
+      {
+       "fact": "Article 5: emotion workplace or school",
+       "phrase": "bored"
+      },
+      {
+       "fact": "Analytics and dashboards",
+       "phrase": "analytics"
+      }
+     ]
+    },
+    "verdict": {
+     "label": "PROHIBITED",
+     "plain_label": "Potentially prohibited practice — Article 5",
+     "why": "The confirmed facts match a practice that may be prohibited under Article 5.",
+     "triggers": [
+      {
+       "quote": "how engaged, bored or stressed",
+       "phrase": "bored",
+       "provision": "Article 50(3)"
+      },
+      {
+       "quote": "how engaged, bored or stressed",
+       "phrase": "bored",
+       "provision": "Article 5(1)(f)"
+      },
+      {
+       "quote": "how engaged, bored or stressed",
+       "phrase": "bored",
+       "provision": "Annex III point 1(c)"
+      },
+      {
+       "quote": "that watches employees through their",
+       "phrase": "employees",
+       "provision": "Annex III point 4(b)"
+      }
+     ],
+     "legal_basis": [
+      "Article 5",
+      "Article 5(1)(f)",
+      "Article 50",
+      "Article 50(3)",
+      "Article 1(5) and Article 4, Regulation (EU) 2026/1744",
+      "Article 3(4)",
+      "Article 4",
+      "Article 4(1)"
+     ]
+    },
+    "duties": [
+     {
+      "id": "ai_literacy",
+      "title": "Help your staff understand the AI they use",
+      "article": "Article 4(1)",
+      "applies_from": "2025-02-02",
+      "in_force": true,
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+     },
+     {
+      "id": "emotion_biometric_notice",
+      "title": "Tell people when AI reads emotions or traits",
+      "article": "Article 50(3)",
+      "applies_from": "2026-08-02",
+      "in_force": true,
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_50"
+     }
+    ]
+   }
+  },
+  {
+   "request": {
+    "description": "Webcam engagement analytics\n\nWe buy a tool that watches employees through their webcam in calls and scores how engaged, bored or stressed they look, so managers can see who is motivated. Everyone is asked for consent first.",
+    "role": "deployer"
+   },
+   "result": {
+    "status": "classified",
+    "question": null,
+    "duty_count": 2,
+    "duty_ids": [
+     "ai_literacy",
+     "emotion_biometric_notice"
+    ],
+    "next_deadline": null,
+    "disclaimer": "Legal information, not legal advice. Check the cited articles before relying on this result.",
+    "system": {
+     "role": "deployer",
+     "annex_iii_points": [
+      {
+       "point_code": "1(c)",
+       "title": "Annex III point 1(c)",
+       "area": "Biometrics"
+      },
+      {
+       "point_code": "4(b)",
+       "title": "Annex III point 4(b)",
+       "area": "Employment, workers management and access to self-employment"
+      }
+     ],
+     "understood": [
+      {
+       "fact": "You use an AI built by someone else",
+       "phrase": "we buy"
+      },
+      {
+       "fact": "emotion recognition",
+       "phrase": "bored"
+      },
+      {
+       "fact": "used at workplace",
+       "phrase": "employees"
+      },
+      {
+       "fact": "deployer is employer",
+       "phrase": "employees"
+      },
+      {
+       "fact": "Annex III 1(c)",
+       "phrase": "bored"
+      },
+      {
+       "fact": "Annex III 4(b)",
+       "phrase": "employees"
+      },
+      {
+       "fact": "Article 5: emotion workplace or school",
+       "phrase": "bored"
+      },
+      {
+       "fact": "Analytics and dashboards",
+       "phrase": "analytics"
+      }
+     ]
+    },
+    "verdict": {
+     "label": "PROHIBITED",
+     "plain_label": "Potentially prohibited practice — Article 5",
+     "why": "The confirmed facts match a practice that may be prohibited under Article 5.",
+     "triggers": [
+      {
+       "quote": "how engaged, bored or stressed",
+       "phrase": "bored",
+       "provision": "Article 50(3)"
+      },
+      {
+       "quote": "how engaged, bored or stressed",
+       "phrase": "bored",
+       "provision": "Article 5(1)(f)"
+      },
+      {
+       "quote": "how engaged, bored or stressed",
+       "phrase": "bored",
+       "provision": "Annex III point 1(c)"
+      },
+      {
+       "quote": "that watches employees through their",
+       "phrase": "employees",
+       "provision": "Annex III point 4(b)"
+      }
+     ],
+     "legal_basis": [
+      "Article 5",
+      "Article 5(1)(f)",
+      "Article 50",
+      "Article 50(3)",
+      "Article 1(5) and Article 4, Regulation (EU) 2026/1744",
+      "Article 3(4)",
+      "Article 4",
+      "Article 4(1)"
+     ]
+    },
+    "duties": [
+     {
+      "id": "ai_literacy",
+      "title": "Help your staff understand the AI they use",
+      "article": "Article 4(1)",
+      "applies_from": "2025-02-02",
+      "in_force": true,
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+     },
+     {
+      "id": "emotion_biometric_notice",
+      "title": "Tell people when AI reads emotions or traits",
+      "article": "Article 50(3)",
+      "applies_from": "2026-08-02",
+      "in_force": true,
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_50"
+     }
+    ]
+   }
+  },
+  {
+   "request": {
+    "description": "Webcam engagement analytics\n\nWe buy a tool that watches employees through their webcam in calls and scores how engaged, bored or stressed they look, so managers can see who is motivated. People are told about it in advance.",
+    "role": "deployer"
+   },
+   "result": {
+    "status": "classified",
+    "question": null,
+    "duty_count": 2,
+    "duty_ids": [
+     "ai_literacy",
+     "emotion_biometric_notice"
+    ],
+    "next_deadline": null,
+    "disclaimer": "Legal information, not legal advice. Check the cited articles before relying on this result.",
+    "system": {
+     "role": "deployer",
+     "annex_iii_points": [
+      {
+       "point_code": "1(c)",
+       "title": "Annex III point 1(c)",
+       "area": "Biometrics"
+      },
+      {
+       "point_code": "4(b)",
+       "title": "Annex III point 4(b)",
+       "area": "Employment, workers management and access to self-employment"
+      }
+     ],
+     "understood": [
+      {
+       "fact": "You use an AI built by someone else",
+       "phrase": "we buy"
+      },
+      {
+       "fact": "emotion recognition",
+       "phrase": "bored"
+      },
+      {
+       "fact": "used at workplace",
+       "phrase": "employees"
+      },
+      {
+       "fact": "deployer is employer",
+       "phrase": "employees"
+      },
+      {
+       "fact": "Annex III 1(c)",
+       "phrase": "bored"
+      },
+      {
+       "fact": "Annex III 4(b)",
+       "phrase": "employees"
+      },
+      {
+       "fact": "Article 5: emotion workplace or school",
+       "phrase": "bored"
+      },
+      {
+       "fact": "Analytics and dashboards",
+       "phrase": "analytics"
+      }
+     ]
+    },
+    "verdict": {
+     "label": "PROHIBITED",
+     "plain_label": "Potentially prohibited practice — Article 5",
+     "why": "The confirmed facts match a practice that may be prohibited under Article 5.",
+     "triggers": [
+      {
+       "quote": "how engaged, bored or stressed",
+       "phrase": "bored",
+       "provision": "Article 50(3)"
+      },
+      {
+       "quote": "how engaged, bored or stressed",
+       "phrase": "bored",
+       "provision": "Article 5(1)(f)"
+      },
+      {
+       "quote": "how engaged, bored or stressed",
+       "phrase": "bored",
+       "provision": "Annex III point 1(c)"
+      },
+      {
+       "quote": "that watches employees through their",
+       "phrase": "employees",
+       "provision": "Annex III point 4(b)"
+      }
+     ],
+     "legal_basis": [
+      "Article 5",
+      "Article 5(1)(f)",
+      "Article 50",
+      "Article 50(3)",
+      "Article 1(5) and Article 4, Regulation (EU) 2026/1744",
+      "Article 3(4)",
+      "Article 4",
+      "Article 4(1)"
+     ]
+    },
+    "duties": [
+     {
+      "id": "ai_literacy",
+      "title": "Help your staff understand the AI they use",
+      "article": "Article 4(1)",
+      "applies_from": "2025-02-02",
+      "in_force": true,
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+     },
+     {
+      "id": "emotion_biometric_notice",
+      "title": "Tell people when AI reads emotions or traits",
+      "article": "Article 50(3)",
+      "applies_from": "2026-08-02",
+      "in_force": true,
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_50"
+     }
+    ]
+   }
+  },
+  {
+   "request": {
+    "description": "Webcam engagement analytics\n\nWe buy a tool that watches employees through their webcam in calls and scores how engaged, bored or stressed they look, so managers can see who is motivated. We start with a small pilot.",
+    "role": "deployer"
+   },
+   "result": {
+    "status": "classified",
+    "question": null,
+    "duty_count": 2,
+    "duty_ids": [
+     "ai_literacy",
+     "emotion_biometric_notice"
+    ],
+    "next_deadline": null,
+    "disclaimer": "Legal information, not legal advice. Check the cited articles before relying on this result.",
+    "system": {
+     "role": "deployer",
+     "annex_iii_points": [
+      {
+       "point_code": "1(c)",
+       "title": "Annex III point 1(c)",
+       "area": "Biometrics"
+      },
+      {
+       "point_code": "4(b)",
+       "title": "Annex III point 4(b)",
+       "area": "Employment, workers management and access to self-employment"
+      }
+     ],
+     "understood": [
+      {
+       "fact": "You use an AI built by someone else",
+       "phrase": "we buy"
+      },
+      {
+       "fact": "emotion recognition",
+       "phrase": "bored"
+      },
+      {
+       "fact": "used at workplace",
+       "phrase": "employees"
+      },
+      {
+       "fact": "deployer is employer",
+       "phrase": "employees"
+      },
+      {
+       "fact": "Annex III 1(c)",
+       "phrase": "bored"
+      },
+      {
+       "fact": "Annex III 4(b)",
+       "phrase": "employees"
+      },
+      {
+       "fact": "Article 5: emotion workplace or school",
+       "phrase": "bored"
+      },
+      {
+       "fact": "Analytics and dashboards",
+       "phrase": "analytics"
+      }
+     ]
+    },
+    "verdict": {
+     "label": "PROHIBITED",
+     "plain_label": "Potentially prohibited practice — Article 5",
+     "why": "The confirmed facts match a practice that may be prohibited under Article 5.",
+     "triggers": [
+      {
+       "quote": "how engaged, bored or stressed",
+       "phrase": "bored",
+       "provision": "Article 50(3)"
+      },
+      {
+       "quote": "how engaged, bored or stressed",
+       "phrase": "bored",
+       "provision": "Article 5(1)(f)"
+      },
+      {
+       "quote": "how engaged, bored or stressed",
+       "phrase": "bored",
+       "provision": "Annex III point 1(c)"
+      },
+      {
+       "quote": "that watches employees through their",
+       "phrase": "employees",
+       "provision": "Annex III point 4(b)"
+      }
+     ],
+     "legal_basis": [
+      "Article 5",
+      "Article 5(1)(f)",
+      "Article 50",
+      "Article 50(3)",
+      "Article 1(5) and Article 4, Regulation (EU) 2026/1744",
+      "Article 3(4)",
+      "Article 4",
+      "Article 4(1)"
+     ]
+    },
+    "duties": [
+     {
+      "id": "ai_literacy",
+      "title": "Help your staff understand the AI they use",
+      "article": "Article 4(1)",
+      "applies_from": "2025-02-02",
+      "in_force": true,
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+     },
+     {
+      "id": "emotion_biometric_notice",
+      "title": "Tell people when AI reads emotions or traits",
+      "article": "Article 50(3)",
+      "applies_from": "2026-08-02",
+      "in_force": true,
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_50"
+     }
+    ]
+   }
+  },
+  {
+   "request": {
+    "description": "Webcam engagement analytics\n\nWe buy a tool that watches employees through their webcam in calls and scores how engaged, bored or stressed they look, so managers can see who is motivated.",
+    "role": "provider"
+   },
+   "result": {
+    "status": "classified",
+    "question": null,
+    "duty_count": 1,
+    "duty_ids": [
+     "ai_literacy"
+    ],
+    "next_deadline": null,
+    "disclaimer": "Legal information, not legal advice. Check the cited articles before relying on this result.",
+    "system": {
+     "role": "provider",
+     "annex_iii_points": [
+      {
+       "point_code": "1(c)",
+       "title": "Annex III point 1(c)",
+       "area": "Biometrics"
+      },
+      {
+       "point_code": "4(b)",
+       "title": "Annex III point 4(b)",
+       "area": "Employment, workers management and access to self-employment"
+      }
+     ],
+     "understood": [
+      {
+       "fact": "You use an AI built by someone else",
+       "phrase": "we buy"
+      },
+      {
+       "fact": "emotion recognition",
+       "phrase": "bored"
+      },
+      {
+       "fact": "used at workplace",
+       "phrase": "employees"
+      },
+      {
+       "fact": "deployer is employer",
+       "phrase": "employees"
+      },
+      {
+       "fact": "Annex III 1(c)",
+       "phrase": "bored"
+      },
+      {
+       "fact": "Annex III 4(b)",
+       "phrase": "employees"
+      },
+      {
+       "fact": "Article 5: emotion workplace or school",
+       "phrase": "bored"
+      },
+      {
+       "fact": "Analytics and dashboards",
+       "phrase": "analytics"
+      }
+     ]
+    },
+    "verdict": {
+     "label": "PROHIBITED",
+     "plain_label": "Potentially prohibited practice — Article 5",
+     "why": "The confirmed facts match a practice that may be prohibited under Article 5.",
+     "triggers": [
+      {
+       "quote": "how engaged, bored or stressed",
+       "phrase": "bored",
+       "provision": "Article 50(3)"
+      },
+      {
+       "quote": "how engaged, bored or stressed",
+       "phrase": "bored",
+       "provision": "Article 5(1)(f)"
+      },
+      {
+       "quote": "how engaged, bored or stressed",
+       "phrase": "bored",
+       "provision": "Annex III point 1(c)"
+      },
+      {
+       "quote": "that watches employees through their",
+       "phrase": "employees",
+       "provision": "Annex III point 4(b)"
+      }
+     ],
+     "legal_basis": [
+      "Article 5",
+      "Article 5(1)(f)",
+      "Article 1(5) and Article 4, Regulation (EU) 2026/1744",
+      "Article 3(3)",
+      "Article 4",
+      "Article 4(1)",
+      "Article 95",
+      "Article 95(1)-(3)"
+     ]
+    },
+    "duties": [
+     {
+      "id": "ai_literacy",
+      "title": "Help your staff understand the AI they use",
+      "article": "Article 4(1)",
+      "applies_from": "2025-02-02",
+      "in_force": true,
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+     }
+    ]
+   }
+  },
+  {
+   "request": {
+    "description": "Webcam engagement analytics\n\nWe buy an AI tool that shows each team how long its calls last and how speaking time is split across the call.",
+    "role": "deployer"
+   },
+   "result": {
+    "status": "classified",
+    "question": null,
+    "duty_count": 1,
+    "duty_ids": [
+     "ai_literacy"
+    ],
+    "next_deadline": null,
+    "disclaimer": "Legal information, not legal advice. Check the cited articles before relying on this result.",
+    "system": {
+     "role": "deployer",
+     "annex_iii_points": [],
+     "understood": [
+      {
+       "fact": "You use an AI built by someone else",
+       "phrase": "we buy"
+      },
+      {
+       "fact": "Analytics and dashboards",
+       "phrase": "analytics"
+      }
+     ]
+    },
+    "verdict": {
+     "label": "MINIMAL",
+     "plain_label": "Minimum-risk screening baseline — no higher-risk trigger selected",
+     "why": "No higher-risk trigger was selected from the supplied facts. Other Act requirements may still apply.",
+     "triggers": [],
+     "legal_basis": [
+      "Article 1(5) and Article 4, Regulation (EU) 2026/1744",
+      "Article 3(4)",
+      "Article 3(65)",
+      "Article 4",
+      "Article 4(1)",
+      "Article 95",
+      "Article 95(1)-(3)",
+      "Article 113 and relevant provision"
+     ]
+    },
+    "duties": [
+     {
+      "id": "ai_literacy",
+      "title": "Help your staff understand the AI they use",
+      "article": "Article 4(1)",
+      "applies_from": "2025-02-02",
+      "in_force": true,
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+     }
+    ]
+   }
+  },
+  {
+   "request": {
+    "description": "Webcam engagement analytics\n\nWe buy an AI tool that shows how many requests are open and how long customers wait.",
+    "role": "deployer"
+   },
+   "result": {
+    "status": "classified",
+    "question": null,
+    "duty_count": 1,
+    "duty_ids": [
+     "ai_literacy"
+    ],
+    "next_deadline": null,
+    "disclaimer": "Legal information, not legal advice. Check the cited articles before relying on this result.",
+    "system": {
+     "role": "deployer",
+     "annex_iii_points": [],
+     "understood": [
+      {
+       "fact": "You use an AI built by someone else",
+       "phrase": "we buy"
+      },
+      {
+       "fact": "Analytics and dashboards",
+       "phrase": "analytics"
+      }
+     ]
+    },
+    "verdict": {
+     "label": "MINIMAL",
+     "plain_label": "Minimum-risk screening baseline — no higher-risk trigger selected",
+     "why": "No higher-risk trigger was selected from the supplied facts. Other Act requirements may still apply.",
+     "triggers": [],
+     "legal_basis": [
+      "Article 1(5) and Article 4, Regulation (EU) 2026/1744",
+      "Article 3(4)",
+      "Article 4",
+      "Article 4(1)",
+      "Article 54(1), point e",
+      "Article 58(2), point a",
+      "Article 95",
+      "Article 95(1)-(3)"
+     ]
+    },
+    "duties": [
+     {
+      "id": "ai_literacy",
+      "title": "Help your staff understand the AI they use",
+      "article": "Article 4(1)",
+      "applies_from": "2025-02-02",
+      "in_force": true,
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+     }
+    ]
+   }
+  },
+  {
+   "request": {
+    "description": "Webcam engagement analytics\n\nWe buy an AI tool that suggests training courses that employees can look at themselves.",
+    "role": "deployer"
+   },
+   "result": {
+    "status": "classified",
+    "question": null,
+    "duty_count": 1,
+    "duty_ids": [
+     "ai_literacy"
+    ],
+    "next_deadline": null,
+    "disclaimer": "Legal information, not legal advice. Check the cited articles before relying on this result.",
+    "system": {
+     "role": "deployer",
+     "annex_iii_points": [],
+     "understood": [
+      {
+       "fact": "You use an AI built by someone else",
+       "phrase": "we buy"
+      },
+      {
+       "fact": "used at workplace",
+       "phrase": "employees"
+      },
+      {
+       "fact": "deployer is employer",
+       "phrase": "employees"
+      },
+      {
+       "fact": "Tutoring and learning help",
+       "phrase": "courses"
+      },
+      {
+       "fact": "Recommendations",
+       "phrase": "suggests training courses"
+      },
+      {
+       "fact": "Analytics and dashboards",
+       "phrase": "analytics"
+      }
+     ]
+    },
+    "verdict": {
+     "label": "MINIMAL",
+     "plain_label": "Minimum-risk screening baseline — no higher-risk trigger selected",
+     "why": "No higher-risk trigger was selected from the supplied facts. Other Act requirements may still apply.",
+     "triggers": [],
+     "legal_basis": [
+      "Article 1(5) and Article 4, Regulation (EU) 2026/1744",
+      "Article 3(4)",
+      "Article 4",
+      "Article 4(1)",
+      "Article 95",
+      "Article 95(1)-(3)",
+      "Article 113 and relevant provision",
+      "Article 113, third paragraph, point (c)(i), as amended by Regulation (EU) 2026/1744"
+     ]
+    },
+    "duties": [
+     {
+      "id": "ai_literacy",
+      "title": "Help your staff understand the AI they use",
+      "article": "Article 4(1)",
+      "applies_from": "2025-02-02",
+      "in_force": true,
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+     }
+    ]
+   }
+  },
+  {
+   "request": {
+    "description": "Webcam engagement analytics\n\nWe buy an AI tool that sums up the answers people type in a short anonymous survey.",
+    "role": "deployer"
+   },
+   "result": {
+    "status": "classified",
+    "question": null,
+    "duty_count": 1,
+    "duty_ids": [
+     "ai_literacy"
+    ],
+    "next_deadline": null,
+    "disclaimer": "Legal information, not legal advice. Check the cited articles before relying on this result.",
+    "system": {
+     "role": "deployer",
+     "annex_iii_points": [],
+     "understood": [
+      {
+       "fact": "You use an AI built by someone else",
+       "phrase": "we buy"
+      },
+      {
+       "fact": "Analytics and dashboards",
+       "phrase": "analytics"
+      }
+     ]
+    },
+    "verdict": {
+     "label": "MINIMAL",
+     "plain_label": "Minimum-risk screening baseline — no higher-risk trigger selected",
+     "why": "No higher-risk trigger was selected from the supplied facts. Other Act requirements may still apply.",
+     "triggers": [],
+     "legal_basis": [
+      "Article 1(5) and Article 4, Regulation (EU) 2026/1744",
+      "Article 3(4)",
+      "Article 4",
+      "Article 4(1)",
+      "Article 95",
+      "Article 95(1)-(3)",
+      "Article 113 and relevant provision",
+      "Article 113, third paragraph, point (c)(i), as amended by Regulation (EU) 2026/1744"
+     ]
+    },
+    "duties": [
+     {
+      "id": "ai_literacy",
+      "title": "Help your staff understand the AI they use",
+      "article": "Article 4(1)",
+      "applies_from": "2025-02-02",
+      "in_force": true,
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+     }
+    ]
+   }
+  },
+  {
+   "request": {
+    "description": "Webcam engagement analytics\n\nWe buy an AI tool that writes a short summary of each call and lists the next steps that were agreed.",
+    "role": "deployer"
+   },
+   "result": {
+    "status": "classified",
+    "question": null,
+    "duty_count": 1,
+    "duty_ids": [
+     "ai_literacy"
+    ],
+    "next_deadline": null,
+    "disclaimer": "Legal information, not legal advice. Check the cited articles before relying on this result.",
+    "system": {
+     "role": "deployer",
+     "annex_iii_points": [],
+     "understood": [
+      {
+       "fact": "You use an AI built by someone else",
+       "phrase": "we buy"
+      },
+      {
+       "fact": "Document summarisation",
+       "phrase": "summary"
+      },
+      {
+       "fact": "Analytics and dashboards",
+       "phrase": "analytics"
+      }
+     ]
+    },
+    "verdict": {
+     "label": "MINIMAL",
+     "plain_label": "Minimum-risk screening baseline — no higher-risk trigger selected",
+     "why": "No higher-risk trigger was selected from the supplied facts. Other Act requirements may still apply.",
+     "triggers": [],
+     "legal_basis": [
+      "Article 1(5) and Article 4, Regulation (EU) 2026/1744",
+      "Article 3(4)",
+      "Article 4",
+      "Article 4(1)",
+      "Article 35",
+      "Article 59(1), point j",
+      "Article 95",
+      "Article 95(1)-(3)"
+     ]
+    },
+    "duties": [
+     {
+      "id": "ai_literacy",
+      "title": "Help your staff understand the AI they use",
+      "article": "Article 4(1)",
+      "applies_from": "2025-02-02",
+      "in_force": true,
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+     }
+    ]
+   }
+  }
+ ]
+}

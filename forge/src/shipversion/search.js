@@ -200,9 +200,11 @@ export async function findVersions({ title = '', description, result, request, o
     calls += 1;
     try { return { change, ...made, result: await run(made.request) }; } catch (error) { return { change, error }; }
   };
+  // "HR makes the final decision on every candidate": a design that no longer decides about people has no use for it.
+  const decision = sentencesWith(pieces, text, (result.system?.understood ?? []).filter(({ fact }) => fact === 'human final decision'));
   const redesign = (change, dropped) => {
     const point = change.task ? pointCode(change.provision) : null;
-    const written = rewrite(pieces, dropped, { wording: wordingFor(change, role), name: change.name, hasTitle });
+    const written = rewrite(pieces, change.task ? dropped : new Set([...dropped, ...decision]), { wording: wordingFor(change, role), name: change.name, hasTitle });
     return ask(change, {
       ...written,
       request: {
@@ -223,7 +225,7 @@ export async function findVersions({ title = '', description, result, request, o
     for (let round = 1; round < MAX_ROUNDS && calls < MAX_CALLS && outcome.result && !change.task && !((verdictLine(outcome.result)?.rank ?? 0) > 1); round += 1) {
       const wording = wordingFor(change, role).toLowerCase();
       const still = evidenceOf(outcome.result).map(({ phrase }) => String(phrase).toLowerCase()).filter((phrase) => !wording.includes(phrase));
-      const stayed = pieces.map((_, index) => index).filter((index) => !dropped.has(index));
+      const stayed = pieces.map((_, index) => index).filter((index) => !dropped.has(index) && !decision.has(index));
       if (!stayed.length) break;
       const guilty = stayed.filter((index) => still.some((phrase) => pieces[index].text.toLowerCase().includes(phrase)));
       (guilty.length ? guilty : hasTitle && stayed[0] === 0 ? [0] : stayed).forEach((index) => dropped.add(index));
@@ -254,17 +256,18 @@ export async function findVersions({ title = '', description, result, request, o
   const failed = outcomes.filter(({ error }) => error);
   if (outcomes.length && failed.length === outcomes.length) throw failed[0].error;
 
-  const order = [...plan.redesigns, ...(plan.role ? [plan.role] : []), ...plan.beliefs].map(({ id }) => id);
+  const order = [...plan.redesigns, ...plan.beliefs, ...(plan.role ? [plan.role] : [])].map(({ id }) => id);
   const done = outcomes.filter((outcome) => outcome.result);
   const versions = done.filter(({ result: after }) => isBetter(result, after)).map(({ change, text: wording, parts, request: asked, result: after }) => ({
     id: change.id, kind: change.kind, title: change.title, givesUp: change.givesUp ?? null, text: wording, parts, request: asked, result: after,
+    summary: hasTitle ? wording.split('\n')[0] : null,
     because: change.kind === 'role' ? roleReason(change.role, true) : change.kind === 'belief' ? change.because(plan.main, after) : change.because,
     law: change.kind === 'redesign' ? lawFor(change, plan.main) : change.kind === 'role' ? { provision: 'Article 3(3)', words: null, url: provisionText('Article 3(3)').url, leavesOut: false } : null,
     example: change.example ?? null, task: change.task ?? null, duties: dutyChange(result, after),
   })).sort((a, b) => verdictLine(b.result).rank - verdictLine(a.result).rank || a.duties.after - b.duties.after
     || a.parts.filter(({ kind }) => kind === 'removed').length - b.parts.filter(({ kind }) => kind === 'removed').length || order.indexOf(a.id) - order.indexOf(b.id));
   const noHelp = done.filter(({ change, result: after }) => !isBetter(result, after) && change.kind !== 'redesign').map(({ change, result: after }) => ({
-    id: change.id, kind: change.kind, title: change.title, adds: change.adds ?? null, result: summary(after),
+    id: change.id, kind: change.kind, title: change.title, adds: change.adds ?? null, cites: change.cites ?? null, result: summary(after),
     because: change.kind === 'belief' ? change.because(plan.main, after) : unhelpfulRole(result, after),
   })).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 
