@@ -120,14 +120,24 @@ async function body(response, what) {
   return text ? JSON.parse(text) : null;
 }
 
-/** Projects where the current user can create work items, for the project picker (first 50, by name). */
+// The register preselects the first project. Software projects come with the epic that gives the hiring story its
+// context, service desks do not. Product discovery comes last: Atlassian documents the issue panel for Jira and
+// Jira Service Management only.
+const PROJECT_TYPES = ['software', 'service_desk', 'business'];
+const projectRank = ({ projectTypeKey: type }) => {
+  if (type === 'product_discovery') return PROJECT_TYPES.length + 1;
+  const rank = PROJECT_TYPES.indexOf(type);
+  return rank < 0 ? PROJECT_TYPES.length : rank;
+};
+
+/** Projects where the current user can create work items, for the project picker (first 50; software first, then by name). */
 export async function sampleProjects() {
   const response = await api.asUser().requestJira(
     route`/rest/api/3/project/search?action=create&maxResults=50&orderBy=name`,
     { headers: { Accept: 'application/json' } },
   );
   const data = await body(response, 'list projects');
-  return (data?.values ?? []).map((p) => ({ key: p.key, name: p.name }));
+  return (data?.values ?? []).sort((a, b) => projectRank(a) - projectRank(b)).map((p) => ({ key: p.key, name: p.name }));
 }
 
 /** Pick the epic and the standard work type (story, else task) a project offers. */

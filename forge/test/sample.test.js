@@ -87,6 +87,16 @@ test('projects come from the create-permission search', async () => {
   assert.match(calls.at(-1).path, /action=create/);
 });
 
+test('the picker offers software projects first: the first one is preselected and needs epics and sub-tasks', async () => {
+  const original = jiraOverride;
+  // Names and types of the projects Atlassian seeds on a Forge demo site, in the order Jira returns them.
+  const seeded = [['CLSD', 'service_desk'], ['CX', 'product_discovery'], ['DESIGN', 'business'], ['MSD', 'software'], ['PLAT', 'software'], ['NEW', undefined]];
+  jiraOverride = () => reply(200, { values: seeded.map(([key, projectTypeKey]) => ({ key, name: key, projectTypeKey })) });
+  try {
+    assert.deepEqual((await sampleProjects()).map(({ key }) => key), ['MSD', 'PLAT', 'CLSD', 'DESIGN', 'NEW', 'CX']);
+  } finally { jiraOverride = original; }
+});
+
 test('creates all samples once and leaves the linked story for the user to check', async () => {
   const saved = [];
   const classifyAndSave = async (key) => { saved.push(key); return { verdict: key === 'AI-1' ? 'HIGH-RISK' : 'TRANSPARENCY' }; };
