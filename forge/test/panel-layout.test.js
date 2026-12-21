@@ -72,6 +72,30 @@ test('a closed tab calls no resolver on load, also when the app builds every tab
   assert.deepEqual(page.keys().sort(), ['classifyPage', 'pageState', 'warmUp']);
 });
 
+test('the header of a result that waits for a review opens the review', async (t) => {
+  const waiting = { issueState: { ok: true, saved }, classifyIssue: { ok: true, result: highRisk }, reviewState: { ok: true, gated: true, status: { state: 'unreviewed' } } };
+  const { root, calls, button, click } = await mount(t, IssuePanel, waiting);
+  assert.match(openPanel(root), /Deployer duties/);
+  calls.length = 0;
+  await click('Open review');
+  assert.match(openPanel(root), /Mark reviewed/);
+  assert.deepEqual(calls.map((c) => c.key), ['reviewState'], 'it reads the review once and nothing else');
+  // Coming from another tab it works again, and a new check stays on the review.
+  await openTab(root, 'Why');
+  await click('Open review');
+  assert.match(openPanel(root), /Mark reviewed/);
+  await click('Check again');
+  assert.match(openPanel(root), /Mark reviewed/);
+
+  // Nothing to open without a review that waits: reviewed, no review asked for, nothing saved yet, or a saved result
+  // that says something else and has to be saved again first.
+  for (const record of [{ ...saved, reviewState: 'current' }, { ...saved, reviewState: 'not-required' }, null, { ...saved, role: 'provider' }]) {
+    const other = await mount(t, IssuePanel, { ...waiting, issueState: { ok: true, saved: record } });
+    assert.equal(other.button('Open review'), undefined, String(record?.reviewState));
+  }
+  assert.ok(button('Mark reviewed'));
+});
+
 test('a saved verdict is on screen at once, while the text is still being checked', async (t) => {
   const check = held();
   const { host, root, text } = await mount(t, IssuePanel, { issueState: { ok: true, saved }, classifyIssue: check.reply });

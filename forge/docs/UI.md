@@ -15,8 +15,9 @@ The panel answers one question per screen part, from top to bottom:
    of duties and how many apply now, the next date with the days left, and the maximum fine. A fact without data has
    no tile. A banned practice shows only the role and the fine under a red "Stop before anyone uses this in the EU" bar;
    outside the AI Act there are no tiles. Four tiles are four in a row or two and two, never three and one.
-3. **Is it on record?** One line in the header: when the result was saved, or what is saved when this check says
-   something else, and whether a person has reviewed it.
+3. **Is it on record?** One line in the header: when the result was saved, or what is saved when this check has another
+   level, role or number of duties, and whether a person has reviewed it. While a review is waiting, "Open review" next
+   to it opens the Review tab, so the gate's "click Mark reviewed" is one click away.
 4. **What can I do now?** One row of actions with one primary button: save, plan the duties (Jira), "Check again".
 5. **Tabs** for the rest. Jira: To do, Why, Review, Linked work. Confluence: To do, Why, Documents, Log.
 6. A quiet footer, outside the tabs: the disclaimer, what was re-checked, and what leaves Atlassian.

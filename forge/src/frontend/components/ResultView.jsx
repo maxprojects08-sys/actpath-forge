@@ -78,9 +78,14 @@ export function ClassifiedResult({ result, answers, evidence, history, graph, de
     { id: 'why', label: 'Why', content: <WhyTab result={result} answers={answers} evidence={evidence} history={history} graph={graph} description={description} /> },
     ...tabs,
   ];
+  // The gate asks people to review "in the panel": one click in the header brings them to it. The tabs choose by
+  // themselves which one is open, so they start again at the review.
+  const [jumps, setJumps] = useState(0);
+  const at = all.findIndex(({ id }) => id === 'review');
+  const openReview = at < 0 ? null : () => { onTab?.(at); setJumps(jumps + 1); };
   return (
     <Stack space="space.300">
-      <VerdictHeader result={result} evidence={evidence} saved={saved} review={review} thing={thing}>
+      <VerdictHeader result={result} evidence={evidence} saved={saved} review={review} onReview={openReview} thing={thing}>
         <AnsweredBar answers={answers} onStartOver={onStartOver} isBusy={isBusy} />
       </VerdictHeader>
       {features?.({ result, evidence })}
@@ -88,7 +93,7 @@ export function ClassifiedResult({ result, answers, evidence, history, graph, de
         {extraActions}
         {onRecheck ? <Button appearance="subtle" iconBefore="refresh" isDisabled={isBusy} onClick={onRecheck}>{isBusy ? 'Checking again…' : 'Check again'}</Button> : null}
       </Inline>
-      <PanelTabs tabs={all} selected={tab} onSelect={onTab} />
+      <PanelTabs key={jumps} tabs={all} selected={tab} onSelect={onTab} />
       <ProvenanceFooter provenance={result.provenance} disclaimer={result.disclaimer} webAppUrl={result.web_app_url} />
     </Stack>
   );
