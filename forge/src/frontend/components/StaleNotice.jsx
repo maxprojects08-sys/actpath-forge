@@ -1,6 +1,8 @@
 import React from 'react';
-import { SectionMessage, Text } from '@forge/react';
-import { formatDate, riskStyle } from './model.js';
+import { SectionMessage, Stack, Text } from '@forge/react';
+import { displayLabel, formatDate, riskStyle } from './model.js';
+
+const shortLabel = (label, plainLabel) => riskStyle(displayLabel(label, plainLabel)).short;
 
 /**
  * Shown when the text was edited after the result was saved: the saved verdict (and any review of it) was for an
@@ -14,13 +16,14 @@ export function StaleNotice({ freshness, saved, target }) {
   const recheck = freshness.recheck;
   // What the automatic re-check of the new text said: a different verdict, or the same one (then saving again only
   // records that the edit did not change the outcome).
-  const changed = recheck?.status !== 'classified' ? ''
-    : recheck.changed
-      ? ` A re-check of the new text says ${riskStyle(recheck.riskLabel).short} instead.`
-      : ` A re-check of the new text gives the same verdict (${riskStyle(recheck.riskLabel).short}).`;
+  const now = recheck?.status === 'classified' ? shortLabel(recheck.riskLabel, recheck.plainLabel) : null;
   return (
     <SectionMessage appearance="warning" title={`This ${thing} changed after the result was saved`} testId="actpath-stale">
-      <Text>{`The saved ${riskStyle(saved.riskLabel).short} result${savedOn ? ` from ${savedOn}` : ''} was for an earlier version of the text, so it no longer counts as evidence.${changed} The check below reads the text as it is now: save it again to update the record.`}</Text>
+      <Stack space="space.075">
+        <Text>{`The saved ${shortLabel(saved.riskLabel, saved.plainLabel)} result${savedOn ? ` from ${savedOn}` : ''} was for an earlier version of the text, so it no longer counts as evidence.`}</Text>
+        {now ? <Text>{recheck.changed ? `A re-check of the new text says ${now} instead.` : `A re-check of the new text gives the same verdict (${now}).`}</Text> : null}
+        <Text weight="medium">Next: read the check below, then save it again.</Text>
+      </Stack>
     </SectionMessage>
   );
 }

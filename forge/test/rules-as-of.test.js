@@ -27,14 +27,24 @@ test('the date comparison calls classification only and shows the engine date', 
   const calls = [];
   const invoke = async (name, payload) => {
     calls.push({ name, payload });
-    return { ok: true, result: { status: 'classified', verdict: { label: 'HIGH-RISK', plain_label: 'High-risk' }, provenance: { as_of: '2027-12-02' }, duties: [] } };
+    return { ok: true, result: { status: 'classified', verdict: { label: 'HIGH-RISK', plain_label: 'High-risk' }, provenance: { as_of: payload.asOf ?? '2026-12-20' }, duties: [] } };
   };
   let tree;
   await act(async () => { tree = TestRenderer.create(React.createElement(DateWhatIf, { answers: {}, invoke })); });
-  await act(async () => tree.root.findByType('Button').props.onClick());
+  assert.deepEqual(calls, [], 'the closed card asks nothing, so the panel makes no extra call on load');
+  const press = async (label) => {
+    const button = tree.root.findAll((node) => node.type === 'Button' && node.props.children === label)[0];
+    assert.ok(button, label);
+    await act(async () => button.props.onClick());
+  };
+  await press('Check on another date');
   await act(async () => tree.root.findByType('DatePicker').props.onChange('2027-12-02'));
-  await act(async () => tree.root.findAllByType('Button')[0].props.onClick());
-  assert.deepEqual(calls, [{ name: 'classifyIssue', payload: { asOf: '2027-12-02' } }]);
+  await press('Compare with today');
+  // Today's answer and the chosen day, both read-only. force: the check on screen already settled that this is an AI system.
+  assert.deepEqual(calls, [
+    { name: 'classifyIssue', payload: { force: true } },
+    { name: 'classifyIssue', payload: { force: true, asOf: '2027-12-02' } },
+  ]);
   assert.match(JSON.stringify(tree.toJSON()), /Rules as of 2 Dec 2027/);
   assert.doesNotMatch(JSON.stringify(tree.toJSON()), /Save to work item/);
 });

@@ -7,12 +7,8 @@ export const interactiveStates = {
   ...actionStates,
   'verdict-trace': { action: 'How we got this verdict', ready: 'Hide details' },
   'guided-tour': { ready: 'Guided tour · 1 of 5' },
-  'graph-partial': { action: 'Check again for context', ready: 'Used 1 related work item and 1 linked Confluence page from Teamwork Graph.' },
-  dossier: { action: 'Create system dossier', ready: 'System dossier created' },
-  fria: { action: 'Create FRIA draft', ready: 'FRIA draft created' },
   settings: { ready: 'Save settings' },
   'setup-check': { action: 'Check my setup', ready: '1 thing to fix' },
-  'incident-clock': { action: 'Report a serious incident', ready: 'Practice run, the duty applies from 2 Dec 2027.' },
   'jira-coverage': { action: 'Find unchecked work items', ready: 'About 12 more matches in Jira' },
 };
 

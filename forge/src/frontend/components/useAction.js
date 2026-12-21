@@ -16,7 +16,8 @@ export function actionProblem(reply, fallback) {
   const plain = raw && !TECHNICAL.test(raw) ? raw : known.message;
   const message = known.code === 'forbidden' && plain === raw && !/\bask\b/i.test(raw)
     ? `${raw} Ask a Jira or Confluence admin for access, then try again.` : plain;
-  return { message, retryable: reply?.retryable !== false };
+  // The linked text is kept for ten minutes. After that the same call fails again until the person checks again.
+  return { message, retryable: reply?.retryable !== false && known.code !== 'context_expired' };
 }
 
 /**
