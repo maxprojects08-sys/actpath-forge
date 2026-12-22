@@ -1,31 +1,36 @@
 /* The way from one screen to the next, the question, and the phone's menu. Loaded after page.css and motion.css, whose names it uses. */
 
-/* The change of a screen. With view transitions (moves.js) the last screen fades out under the next one, the bar stays, and
-   the box with the visitor's words becomes the ticket. Other browsers let the next screen fade in (`arrive` in page.css). */
-[data-way="on"] { --from-x: 28px; --from-y: 0px; }
-[data-way="back"] { --from-x: -28px; --from-y: 0px; }
-[data-moves] main > :is(.verdict, .question, .wide, .home) { animation: none; }
-[data-moves] .top { view-transition-name: bar; }
-[data-moves] :is(.home .box, main > .wide > .ticket) { view-transition-name: words; }
-/* The new screen is there from the first moment: a click goes to it, not to the pictures of the change. */
-::view-transition { pointer-events: none; }
+/* The change of a screen (moves.js). The next screen is there at once, with the entrance of its own part. Where the browser has view
+   transitions, a picture of the last one leaves over it, and the box with the visitor's words becomes the ticket. */
+:root { view-transition-name: none; }
+[data-way="on"] { --from-x: 28px; --from-y: 0px; --to-x: -20px; }
+[data-way="back"] { --from-x: -28px; --from-y: 0px; --to-x: 20px; }
+[data-leaving] main { view-transition-name: screen; }
+[data-leaving] .site-foot { view-transition-name: foot; }
+:is([data-leaving]:not([data-leaving="side"]), [data-arriving]) :is(.home .box, main > .wide > .ticket) { view-transition-name: words; }
+/* Under the bar at the top, and never in the way of a click */
+::view-transition { clip-path: inset(calc(var(--bar) + 1px) 0 0); pointer-events: none; }
 ::view-transition-group(*) { animation-duration: var(--screen); animation-timing-function: var(--settle); }
-::view-transition-group(bar) { z-index: 2; animation: none; }
-::view-transition-old(root), ::view-transition-old(words) { animation: leave .14s ease-out both; mix-blend-mode: normal; }
-::view-transition-new(root) { animation: fade .24s .06s ease-out both; mix-blend-mode: normal; }
-::view-transition-new(words) { animation: fade .2s .1s ease-out both; mix-blend-mode: normal; }
+::view-transition-old(*) { mix-blend-mode: normal; animation: leave .12s ease-out both; }
+::view-transition-old(screen) { animation-name: leave-aside; }
+::view-transition-new(words) { mix-blend-mode: normal; animation: fade .18s .08s ease-out both; }
 /* The card changes its size and place while its words keep theirs, so no letter is stretched. */
-::view-transition-group(words) { z-index: 1; overflow: clip; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px var(--line), var(--high); }
+::view-transition-group(words) { z-index: 1; overflow: clip; border-radius: 15px; background: #fff; box-shadow: 0 0 0 1px var(--line), var(--high); }
 ::view-transition-old(words), ::view-transition-new(words) { width: 100%; height: 100%; object-fit: none; object-position: 0 0; }
 @media (prefers-reduced-motion: no-preference) {
-  [data-way] main > .home > *, [data-way] main > .full > :is(.xray, .cases) { animation: step-in var(--screen) var(--settle) backwards; }
+  /* The card arrives by travelling. */
+  [data-moves] main > .wide, [data-moves] main > .wide > .ticket { animation: none; }
+  [data-way] main > .full > :is(.xray, .cases) { animation: step-in var(--screen) var(--settle) backwards; }
+  [data-way] .site-foot { animation: fade var(--screen) ease-out; }
 }
 @keyframes leave { to { opacity: 0; } }
+@keyframes leave-aside { to { opacity: 0; translate: var(--to-x, 0) 0; } }
 
 /* A question, when a fact is missing */
 .question { padding: 22px 0 0; }
 .question h1 { max-width: 19em; margin-top: 26px; font-size: clamp(27px, 3.6vw, 40px); font-weight: 700; line-height: 1.15; letter-spacing: -.021em; text-wrap: balance; }
 .question .lead { max-width: 760px; margin: 12px 0 0; }
+.question .fuller { max-width: 640px; font-size: 16px; text-wrap: pretty; }
 .question .help { max-width: 640px; margin-top: 14px; color: var(--soft); font-size: 15px; line-height: 1.5; text-wrap: pretty; }
 .question .given { margin-top: 14px; color: var(--soft); font-size: 15px; }
 .question .given .quiet { margin-inline: -10px; color: var(--accent-dark); }
@@ -102,13 +107,14 @@
   /* The parts of the screen arrive one after the other, instead of the screen as a whole. */
   main > .question { animation: none; }
   .question :is(h1, .lead, .next li, .help, .given, .ways) { animation: step-in var(--in) var(--settle) backwards; }
-  .question .lead { animation-delay: .04s; }
-  .question :is(.next li, .ways) { animation-delay: .08s; }
-  .question .next li:nth-child(2) { animation-delay: .115s; }
-  .question .next li:nth-child(3) { animation-delay: .15s; }
-  .question .next li:nth-child(4) { animation-delay: .185s; }
-  .question .next li:nth-child(5) { animation-delay: .22s; }
-  .question .next li:nth-child(n + 6) { animation-delay: .255s; }
+  .question h1 { animation-delay: .05s; }
+  .question .lead { animation-delay: .08s; }
+  .question :is(.next li, .ways) { animation-delay: .115s; }
+  .question .next li:nth-child(2) { animation-delay: .15s; }
+  .question .next li:nth-child(3) { animation-delay: .185s; }
+  .question .next li:nth-child(4) { animation-delay: .22s; }
+  .question .next li:nth-child(5) { animation-delay: .255s; }
+  .question .next li:nth-child(n + 6) { animation-delay: .29s; }
   .question :is(.help, .given) { animation-delay: .2s; }
 }
 @keyframes step-in { from { opacity: 0; translate: var(--from-x, 0) var(--from-y, var(--rise)); } }

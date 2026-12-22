@@ -4,7 +4,7 @@ import { mentionsAiSystem } from '../src/screening.js';
 import { BACKLOG } from './backlog.js';
 import { Home } from './home.jsx';
 import { focusHeading, useKeptFocus } from './kept-focus.js';
-import { inOrder, move } from './moves.js';
+import { inOrder, move, passClicksOn } from './moves.js';
 import { Panel, RECORDED } from './panel.jsx';
 import { ANSWER, inAddress, placeAt, PLACES, QUIZ, XRAY } from './places.js';
 import { Quiz } from './quiz.jsx';
@@ -75,6 +75,7 @@ export function Page({ early = {} }) {
   const [checks, setChecks] = useState(() => ({ own: null, ticket: isTicket(place) ? checkOf(place) : null }));
   const press = { own: useRef(null), ticket: useRef(null) };
   const [main, full] = [useRef(null), useRef(null)];
+  useEffect(passClicksOn, []);
 
   const which = place === ANSWER ? 'own' : 'ticket';
   const shown = place === ANSWER || isTicket(place) ? checks[which] : null;
@@ -119,7 +120,7 @@ export function Page({ early = {} }) {
     const from = step.current;
     step.current = visitedBefore ? history.state.step ?? 0 : from + 1;
     history.replaceState({ known: true, step: step.current }, '', next === wanted ? undefined : '#own');
-    const way = visitedBefore ? (step.current < from ? 'back' : 'on') : next.feature && !known || (place.feature && next === OWN) ? 'side' : known || next === OWN ? 'back' : 'on';
+    const way = next.feature || (place.feature && next === OWN) ? 'side' : (visitedBefore ? step.current < from : next === OWN) ? 'back' : 'on';
     move(way, () => open(next, known), () => window.scrollTo(0, known ? scrolled.current.get(next) ?? 0 : 0));
   };
   useEffect(() => {
