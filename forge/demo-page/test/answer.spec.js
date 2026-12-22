@@ -70,6 +70,24 @@ for (const [size, viewport] of Object.entries({ 'a laptop': { width: 1280, heigh
   });
 }
 
+test('while a new answer to a question is on its way, the last one is faded and cannot be pressed', async ({ page }) => {
+  const { release, reply } = hold(({ role }) => role === 'provider');
+  await service(page, async (request) => (await reply(request)) ?? verdictOf('MINIMAL'));
+  await page.goto('/#summary');
+  await expect(status(page)).toHaveText(LIVE);
+  const [missing] = [page.getByRole('button', { name: /Is something missing/ })];
+  await missing.click();
+  let go;
+  const held = new Promise((resolve) => { go = resolve; });
+  await page.context().route('**/api/forge/classify', async (route) => { await held; await route.fulfill({ json: verdictOf('HIGH-RISK') }); });
+  await page.getByRole('button', { name: /^It helps choose who gets a job/ }).click();
+  await expect(page.locator('.answer[data-faded]')).toHaveAttribute('inert', '');
+  go(); release();
+  await expect(word(page)).toHaveText('High-risk');
+  await expect(page.locator('.answer[data-faded]')).toHaveCount(0);
+  await expect(page.getByText(/^You told us:/)).toBeVisible();
+});
+
 test('a work item without a recorded answer says that it is being checked', async ({ page }) => {
   const { release, reply } = hold();
   await service(page, async (request) => { await reply(request); return verdictOf('HIGH-RISK'); });
