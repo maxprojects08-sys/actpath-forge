@@ -242,7 +242,7 @@ LEXICON: dict[str, tuple[str, ...]] = {
         "frustrated", "frustration", "stressed", "stress", "bored", "boredom", "engaged", "engagement",
         "attention", "attentive", "anxious", "anxiety", "nervous", "upset", "fear", "joy", "smile", "frown",
         "facial expression", "tone of voice", "enthusiasm", "motivated", "burnout", "morale", "satisfied",
-        "satisfaction", "excited", "calm", "tired",
+        "satisfaction", "excited", "calm",
         "thrilled", "interested", "irritated", "irritation", "delight", "reaction", "reactions", "sound upset", "sounds angry",
         "enthusiastic", "unhappy", "depressed", "miserable", "furious", "scared", "stressed out",
         "vibe", "vibes", "feel", "feels", "grumpy", "cheerful", "bored stiff", "fed up", "distracted", "focus", "concentration", "wellbeing",
