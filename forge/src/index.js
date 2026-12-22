@@ -210,6 +210,8 @@ export async function createCompliancePlan(payload, context) {
       dutyCount: plan.dutyCount,
       notListed: plan.notListed,
       created: plan.created ?? [],
+      ...(plan.failed ? { refusedNote: `Jira refused ${plan.failed} of ${plan.toCreate}. Running the plan again adds only what is missing.` } : {}),
+      ...(plan.withoutDueDates ? { dueDateNote: 'This project does not accept a due date on new work items, so they were created without due dates. Each one names the day its duty applies from in its description.' } : {}),
       items: plan.items.map((i) => {
         const quote = legalCitation(i.article, i.url, result.provenance?.graph_version)?.quote;
         return { summary: i.summary, article: i.article, url: i.url, dueDate: i.appliesFrom, existingKey: i.existingKey,

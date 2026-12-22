@@ -9,11 +9,19 @@ const MAX_ITEMS = 50; // Jira's bulk create limit; the largest role (provider of
 
 const dutyLabel = (id) => `actpath-duty-${String(id).toLowerCase().replace(/[^a-z0-9_-]+/g, '-')}`.slice(0, 255);
 
+/** The body of a Jira answer, or null. An outage answers with a web page: then the HTTP status says what happened. */
+async function read(response) {
+  const text = typeof response.text === 'function' ? await response.text() : JSON.stringify(await response.json());
+  try { return text ? JSON.parse(text) : null; } catch (error) {
+    if (response.ok) throw error;
+    return null;
+  }
+}
+
 async function json(response, what) {
   if (response.status === 404) throw new ActPathError(`${what} was not found, or you do not have permission to see it.`, 404);
   if (response.status === 403 || response.status === 401) throw new ActPathError(`You do not have permission to ${what.toLowerCase()}.`, 403);
-  const text = typeof response.text === 'function' ? await response.text() : JSON.stringify(await response.json());
-  const body = text ? JSON.parse(text) : null;
+  const body = await read(response);
   if (!response.ok) {
     const detail = [...(body?.errorMessages ?? []), ...Object.values(body?.errors ?? {})].join(' ');
     throw new ActPathError(`Jira refused to ${what.toLowerCase()}${detail ? `: ${detail}` : ` (HTTP ${response.status})`}.`, response.status);
@@ -190,28 +198,39 @@ export async function createPlan(issue, result) {
     labels: [PLAN_LABEL, item.label],
     ...(withDue && item.appliesFrom ? { duedate: item.appliesFrom } : {}),
   });
-  const send = (withDue) => api.asUser().requestJira(route`/rest/api/3/issue/bulk`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ issueUpdates: missing.map((item) => ({ fields: fields(item, withDue) })) }),
-  });
-  let response = await send(true);
-  let body = typeof response.text === 'function' ? await response.text() : JSON.stringify(await response.json());
-  let data = body ? JSON.parse(body) : {};
-  // A project whose create screen has no due date rejects the whole batch: retry once without it.
-  if (/duedate/i.test(JSON.stringify(data?.errors ?? []))) {
-    response = await send(false);
-    body = typeof response.text === 'function' ? await response.text() : JSON.stringify(await response.json());
-    data = body ? JSON.parse(body) : {};
+  /**
+   * Send one batch. Jira creates what it can and answers per element: `issues` holds the created ones in the order they
+   * were sent, and each error names its element, so a key is matched to its duty by leaving out the refused ones.
+   */
+  const send = async (items, withDue) => {
+    const response = await api.asUser().requestJira(route`/rest/api/3/issue/bulk`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ issueUpdates: items.map((item) => ({ fields: fields(item, withDue) })) }),
+    });
+    const data = await read(response);
+    const errors = data?.errors ?? [];
+    const issues = data?.issues ?? [];
+    const refusedAt = new Set(errors.map((error) => error.failedElementNumber));
+    // Nothing created: every element was refused, whatever the errors name.
+    const refused = issues.length ? items.filter((_, i) => refusedAt.has(i)) : items;
+    const accepted = items.filter((item) => !refused.includes(item));
+    return { status: response.status, errors, refused, created: issues.map(({ key }, i) => ({ key, dutyId: accepted[i]?.dutyId, summary: accepted[i]?.summary })) };
+  };
+  let outcome = await send(missing, true);
+  const created = [...outcome.created];
+  // A project whose create screen has no due date refuses every duty that has one: send those once more without it.
+  const withoutDueDates = /duedate/i.test(JSON.stringify(outcome.errors));
+  if (withoutDueDates) {
+    outcome = await send(outcome.refused, false);
+    created.push(...outcome.created);
   }
-  if (response.status === 401 || response.status === 403) throw new ActPathError(`You do not have permission to create ${noun} in ${issue.projectKey}.`, 403);
-  const createdIssues = data?.issues ?? [];
-  if (!createdIssues.length) {
-    const detail = (data?.errors ?? []).map((e) => [...(e.elementErrors?.errorMessages ?? []), ...Object.values(e.elementErrors?.errors ?? {})].join(' ')).find(Boolean);
-    throw new ActPathError(`Jira did not create the ${noun}${detail ? `: ${detail}` : ` (HTTP ${response.status})`}.`, response.status >= 400 ? response.status : 502);
+  if (!created.length) {
+    if (outcome.status === 401 || outcome.status === 403) throw new ActPathError(`You do not have permission to create ${noun} in ${issue.projectKey}.`, 403);
+    const detail = outcome.errors.map((e) => [...(e.elementErrors?.errorMessages ?? []), ...Object.values(e.elementErrors?.errors ?? {})].join(' ')).find(Boolean);
+    throw new ActPathError(`Jira did not create the ${noun}${detail ? `: ${detail}` : ` (HTTP ${outcome.status})`}.`, outcome.status >= 400 ? outcome.status : 502);
   }
-  const created = createdIssues.map((c, i) => ({ key: c.key, dutyId: missing[i]?.dutyId, summary: missing[i]?.summary }));
-  return { ...preview, created, failed: (data?.errors ?? []).length };
+  return { ...preview, created, failed: missing.length - created.length, withoutDueDates };
 }
 
 

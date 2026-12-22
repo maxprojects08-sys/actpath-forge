@@ -244,6 +244,24 @@ test('no agent action treats a sub-task of the compliance plan as an AI system',
   assert.equal(calls.filter((c) => c.method !== 'GET').length, 0, 'nothing was classified or written');
 });
 
+test('the plan action says when Jira set no due dates or refused a duty, so the agent does not promise them', async () => {
+  const second = { ...classified().duties[0], id: 'human_oversight', title: 'Oversight', article: 'Article 26(2)', applies_from: '2027-12-02' };
+  fetchReply = () => reply(200, { ...classified(), duties: [...classified().duties, second], duty_count: 2 });
+  jiraRoutes['POST /rest/api/3/search/jql'] = () => reply(200, { issues: [] });
+  jiraRoutes['GET /rest/api/3/issue/createmeta/AI/issuetypes'] = () => reply(200, { issueTypes: [{ id: '3', name: 'Sub-task', subtask: true }] });
+  const refusal = (field, failedElementNumber) => ({ status: 400, elementErrors: { errors: { [field]: 'No.' } }, failedElementNumber });
+  const replies = [() => reply(400, { issues: [], errors: [refusal('duedate', 0), refusal('duedate', 1)] }), () => reply(201, { issues: [{ key: 'AI-9' }], errors: [refusal('summary', 0)] })];
+  jiraRoutes['POST /rest/api/3/issue/bulk'] = (body) => (replies.shift() ?? (() => reply(201, { issues: body.issueUpdates.map((_, i) => ({ key: `AI-${20 + i}` })), errors: [] })))();
+  const out = await handlers.createCompliancePlan({ issueKey: 'AI-7', confirm: true });
+  assert.equal(out.status, 'plan_created');
+  assert.deepEqual(out.created.map(({ key, dutyId }) => [key, dutyId]), [['AI-9', 'human_oversight']], 'the key belongs to the duty Jira accepted');
+  assert.match(out.dueDateNote, /without due dates/);
+  assert.match(out.refusedNote, /1 of 2/);
+  const fine = await handlers.createCompliancePlan({ issueKey: 'AI-7', confirm: true });
+  assert.equal(fine.status, 'plan_created');
+  assert.ok(!('dueDateNote' in fine) && !('refusedNote' in fine));
+});
+
 test('saveClassificationToIssue asks the open question instead of saving', async () => {
   fetchReply = () => reply(200, { status: 'needs_input', system: {}, question: { id: 'role', question: 'Who built it?', options: [] }, candidate_uses: [], disclaimer: 'd' });
   const out = await handlers.saveClassificationToIssue({ issueKey: 'AI-7' });
