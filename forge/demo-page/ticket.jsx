@@ -71,7 +71,8 @@ function asTicket({ summary, description }) {
 
 function Editor({ draft, onDraft, onCheck, onCancel }) {
   const first = useRef(null);
-  useEffect(() => { first.current?.focus({ preventScroll: true }); }, []);
+  // On a touch screen the keyboard would cover the ready-made tickets, so an empty form waits for a tap.
+  useEffect(() => { if (!draft.blank || window.matchMedia('(hover: hover)').matches) first.current?.focus({ preventScroll: true }); }, []);
   const set = (field) => (event) => onDraft({ ...draft, [field]: event.target.value });
   const ready = Boolean(asTicket(draft));
   const submit = (event) => { event.preventDefault(); if (ready) onCheck(); };

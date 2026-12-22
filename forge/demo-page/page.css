@@ -14,7 +14,7 @@
 [data-level="transparency"] { --flood: #0057b8; }
 [data-level="minimal"] { --flood: #1f8048; }
 [data-level="open"] { --flood: #d8dade; --tint: #e6e8ec; }
-[data-level="dark"] { --flood: var(--ink); }
+[data-level="dark"] { --flood: #1b1b1d; }
 :is([data-level="high"], [data-level="open"]) { --button: var(--ink); --on-button: #fff; --on: var(--ink); }
 
 html { scrollbar-gutter: stable; background: #fff; }
@@ -24,8 +24,7 @@ body { color: var(--ink); font: 450 18px/1.4 var(--page-type); }
 .page :is(a, button, input, textarea, h2):focus-visible { outline: 3px solid #1868db; outline-offset: 2px; }
 .page :is(.stand, .facts) > :not(.ticket) :is(a, button):focus-visible { outline-color: var(--on); }
 .hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-/* The names under the signs and in the backlog: read out, but not shown where there is no room for them. */
-@media (max-width: 639px) { .board a > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+/* The names in the backlog: read out, but not shown where there is no room for them. */
 @media (max-width: 1099px) { .wall .title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 .sign { display: block; flex: none; }
 .button { display: inline-block; padding: 11px 16px 10px; border: 0; border-radius: 6px; background: var(--button); color: var(--on-button); font-size: 18px; font-weight: 700; line-height: 1.2; text-align: start; text-decoration: none; cursor: pointer; }
@@ -36,7 +35,7 @@ body { color: var(--ink); font: 450 18px/1.4 var(--page-type); }
 [data-opening] body { background: linear-gradient(90deg, var(--flood) var(--stand, 100%), #fff 0); }
 
 /* The stand: the question, the ticket and its sign, on the colour of the verdict */
-.stand { position: relative; z-index: 1; isolation: isolate; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px; padding: 18px 20px 28px; color: var(--on); }
+.stand { position: relative; z-index: 1; isolation: isolate; box-sizing: border-box; display: flex; flex-direction: column; gap: clamp(12px, 2.2svh, 20px); padding: 10px var(--edge) 22px; color: var(--on); }
 .flood, .wave { position: absolute; inset: 0; background: var(--flood); }
 .flood { z-index: -1; overflow: hidden; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 8px 20px; flex-wrap: wrap; }
@@ -46,16 +45,16 @@ body { color: var(--ink); font: 450 18px/1.4 var(--page-type); }
 .top nav a { padding: 4px 0; color: inherit; font-weight: 650; border-bottom: 3px solid transparent; }
 .top nav a:hover { color: inherit; text-decoration: none; border-color: currentColor; }
 .top nav a[aria-current] { border-color: currentColor; }
-.stand h1 { max-width: 11em; font: 800 min(10.2vw, 62px)/.94 var(--page-type); letter-spacing: -.014em; text-wrap: balance; color: inherit; }
+.stand h1 { max-width: 11em; font: 800 min(10.2vw, 5.5svh)/.94 var(--page-type); letter-spacing: -.014em; text-wrap: balance; color: inherit; }
 .lead { max-width: 34em; font-size: 20px; line-height: 1.35; text-wrap: pretty; }
 
 /* The ticket, on a white plate, in Jira's typeface */
-.ticket { padding: 14px 18px 20px; border-radius: 8px; background: #fff; color: var(--ink); font-family: var(--app-type); font-weight: 400; }
+.ticket { padding: 8px 16px 15px; border-radius: 8px; background: #fff; color: var(--ink); font-family: var(--app-type); font-weight: 400; }
 .ticket header { display: flex; align-items: center; gap: 8px; min-height: 32px; color: var(--ink-soft); font-size: 14px; }
 .ticket header button { margin: 0 -10px 0 auto; }
 .ticket .text { cursor: text; }
-.ticket .text h2 { margin-top: 4px; font: 650 20px/1.3 var(--app-type); letter-spacing: -.01em; text-wrap: balance; }
-.ticket .text p { margin-top: 8px; font-size: 18px; line-height: 1.62; }
+.ticket .text h2 { margin-top: 4px; font: 650 18px/1.3 var(--app-type); letter-spacing: -.01em; text-wrap: balance; }
+.ticket .text p { margin-top: 8px; font-size: 16.5px; line-height: 1.52; }
 mark { color: inherit; padding: 2px 3px; margin: 0 -3px; border-radius: 3px; background: var(--tint); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(--flood); color: var(--on); font-weight: 650; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .linked { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
@@ -79,10 +78,10 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
 .actions { display: flex; gap: 8px; }
 
 /* The answer at a glance */
-.verdict { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: center; }
-.verdict .large { width: clamp(104px, 29vw, 132px); }
-.word { font-size: clamp(33px, 9vw, 44px); font-weight: 800; line-height: .98; letter-spacing: -.01em; }
-.because { margin-top: 6px; font-size: 19px; font-weight: 500; line-height: 1.3; }
+.verdict { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; }
+.verdict .large { width: min(33vw, 17.5svh); }
+.word { font-size: min(9.6vw, 42px); font-weight: 800; line-height: .98; letter-spacing: -.01em; }
+.because { margin-top: 6px; font-size: 18px; font-weight: 500; line-height: 1.3; }
 .because:empty { display: none; }
 .moved { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-weight: 600; }
 .moved .sign { width: 30px; }
@@ -90,17 +89,17 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
 .status { font-size: 16px; font-weight: 500; line-height: 1.25; font-variant-numeric: tabular-nums; }
 
 /* The board of tickets. On a small screen it stays at the bottom edge, in reach of a thumb. */
-.board { position: fixed; z-index: 5; inset: auto 0 0; display: flex; justify-content: center; padding: 8px max(8px, env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom)); background: var(--ink); color: #fff; }
+.board { position: fixed; z-index: 5; inset: auto 0 0; display: flex; justify-content: center; padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); background: var(--ink); color: #fff; }
 .board ul { display: flex; flex: 7 1 0; max-width: 560px; padding: 0; list-style: none; }
 .board li { flex: 1 1 0; margin: 0; }
 .board a { display: grid; justify-items: center; gap: 4px; padding: 5px 0; border-radius: 6px; color: inherit; font-size: 14px; font-weight: 600; line-height: 1.1; text-align: center; text-decoration: none; }
-.board .sign { width: 36px; }
+.board .sign { width: 34px; }
 .board a[aria-current] { background: #fff; color: var(--ink); }
 .board .write { flex: 1 1 0; max-width: 80px; }
 .board .write:not([aria-current]) { background: none; }
 
 /* The side: the app's own panel, or a feature of its register */
-.side { isolation: isolate; box-sizing: border-box; padding: 20px 20px 40px; font-family: var(--app-type); font-weight: 400; }
+.side { isolation: isolate; box-sizing: border-box; padding: 18px var(--edge) 40px; font-family: var(--app-type); font-weight: 400; }
 .panel { max-width: 640px; margin-inline: auto; }
 .panel > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .panel > header img { align-self: center; }
@@ -137,7 +136,7 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
 .banned li { margin: 0; }
 .banned .sign { width: min(100%, 150px); margin-bottom: 8px; }
 
-.facts { display: grid; gap: 32px; padding: 36px 20px 96px; background: var(--ink); color: #fff; --on: #fff; --button: #fff; --on-button: var(--ink); }
+.facts { display: grid; gap: 32px; padding: 36px var(--edge) calc(100px + env(safe-area-inset-bottom)); background: var(--ink); color: #fff; --on: #fff; --button: #fff; --on-button: var(--ink); }
 .facts h2 { font: 800 24px/1.1 var(--page-type); color: inherit; }
 .facts :is(p, ul) { margin-top: 8px; max-width: 36em; }
 .facts ul { padding-left: 20px; }
@@ -150,6 +149,92 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
 @media (min-width: 480px) { .brand span { display: inline; } }
 @media (min-width: 640px) {
   .wall { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+}
+/* Small screens. Sizes follow the window's smallest height (svh), so nothing moves when the phone's address bar folds away. */
+@media (max-width: 1099px) {
+  :root { --edge: max(16px, env(safe-area-inset-left), env(safe-area-inset-right)); -webkit-tap-highlight-color: transparent; }
+  /* The colour goes on around the page: behind it when a phone pulls it down, and in the browser's own bars. */
+  html, body { background: var(--flood); }
+  .side { background: #fff; }
+  .top { column-gap: 12px; }
+  /* A finger needs more room than the words take. */
+  .top nav a { position: relative; }
+  .top nav a::after { content: ""; position: absolute; inset: -8px; }
+  .ticket header button { padding-block: 12px; margin-block: -6px; }
+  .lead { font-size: 18px; }
+  .button { text-wrap: balance; }
+  .board { transition: translate 0s .2s; }
+  .board ul { display: contents; }
+  .board li, .board .write { flex: 1 1 auto; max-width: none; }
+  .board a, .board .write { box-sizing: border-box; gap: 3px; padding: 5px 2px 4px; font-size: clamp(11px, 3.25vw, 12.5px); line-height: 1.1; text-align: center; touch-action: manipulation; }
+  /* While the visitor types, the keyboard needs the room. The bar is back when the tap that ended the typing is over. */
+  .page:has(:is(input, textarea):focus) .board { translate: 0 100%; transition-delay: 0s; }
+  .board .sign { width: min(34px, 9.4vw); }
+  /* Only the first word of "Write your own ticket" has room. */
+  .board .write span { width: 3em; height: 1.1em; overflow: hidden; }
+  .panel, .feature { max-width: none; margin-inline: 0; }
+}
+@media (hover: none) { .button:hover { text-decoration: none; } }
+/* Where the sign and the words share a narrow column, the button stands under both. */
+@media (max-width: 639px), (max-width: 1099px) and (max-height: 500px) {
+  .verdict { row-gap: 0; grid-template-rows: 1fr auto auto auto 1fr auto; }
+  .verdict > div { display: contents; }
+  .verdict .large { grid-area: 1 / 1 / 6; }
+  .word { grid-area: 2 / 2; }
+  /* So narrow that the quoted words go to a line of their own */
+  .because { grid-area: 3 / 2; max-width: 10.4em; }
+  .moved { grid-area: 4 / 2; gap: 7px; font-size: 16px; }
+  .moved .sign { width: 26px; }
+  .next { grid-area: 6 / 1 / auto / -1; display: grid; gap: 9px; margin-top: 14px; }
+  .next .button { padding: 13px 14px 12px; font-size: 17px; }
+}
+/* Tablets */
+@media (min-width: 640px) and (max-width: 1099px) and (min-height: 501px) {
+  :root { --edge: 32px; }
+  .stand { gap: clamp(14px, 2.4svh, 28px); padding-block: 20px 34px; }
+  .stand h1 { font-size: min(10.2vw, 8.2svh); }
+  .lead { font-size: 22px; }
+  .ticket { padding: 14px 24px 24px; }
+  .ticket .text h2 { font-size: 23px; }
+  .ticket .text p { font-size: 20px; }
+  .verdict { gap: 28px; }
+  .verdict .large { width: min(27vw, 20svh); }
+  .word { font-size: min(7.6vw, 6svh); }
+  .because { font-size: 22px; }
+  .next .button { font-size: 20px; }
+  .board { padding-inline: var(--edge); }
+  .board a, .board .write { gap: 4px; padding-block: 7px 6px; font-size: 15px; }
+  .board .sign { width: 42px; }
+  .side { padding-top: 28px; }
+}
+/* Tablets on their side: the ticket and the app's panel side by side */
+@media (min-width: 900px) and (max-width: 1099px) and (min-height: 501px) {
+  :root { --edge: 28px; --stand: 50%; }
+  html { background: #fff; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .stand { position: sticky; bottom: 0; align-self: end; min-height: 100vh; padding-bottom: 0; }
+  .brand span { display: none; }
+  .stand h1 { font-size: min(4.7vw, 6.6svh); }
+  .ticket .text h2 { font-size: 20px; }
+  .ticket .text p { font-size: 18px; }
+  .verdict { gap: 22px; }
+  .verdict .large { width: clamp(120px, 100svh - 560px, 190px); }
+  .word { font-size: 42px; }
+  .because { font-size: 20px; }
+  .next .button { font-size: 18px; }
+  .board { position: sticky; bottom: 0; z-index: 1; margin: auto calc(-1 * var(--edge)) 0; padding-inline: 14px; }
+  .board a, .board .write { font-size: 13.5px; }
+  .board .sign { width: 38px; }
+}
+/* Phones on their side: the ticket and its verdict side by side, and the signs after them */
+@media (min-width: 560px) and (max-width: 1099px) and (max-height: 500px) {
+  .stand { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 24px; padding-block: 8px 0; }
+  .stand > :not(.flood, .ticket:has(+ .verdict), .verdict) { grid-column: 1 / -1; }
+  .stand h1 { max-width: none; font-size: min(4.8vw, 34px); }
+  .verdict .large { width: 112px; }
+  .word { font-size: 34px; }
+  .board { position: static; margin: 6px calc(-1 * var(--edge)) 0; padding-inline: var(--edge); }
+  .wall { grid-template-columns: repeat(16, minmax(0, 1fr)); }
 }
 @media (min-width: 1100px) {
   :root { --stand: 54%; }
