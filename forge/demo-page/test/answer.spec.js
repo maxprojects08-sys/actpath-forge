@@ -72,14 +72,14 @@ for (const [size, viewport] of Object.entries({ 'a laptop': { width: 1280, heigh
 
 test('a work item without a recorded answer says that it is being checked', async ({ page }) => {
   const { release, reply } = hold();
-  await service(page, async (request) => { await reply(request); return verdictOf('POSSIBLY PROHIBITED'); });
+  await service(page, async (request) => { await reply(request); return verdictOf('HIGH-RISK'); });
   await page.goto('/#HR-83');
   await expect(word(page)).toHaveText('Checking…');
   await expect(screen(page)).toHaveAttribute('data-level', 'open');
   await expect(page.locator('.ticket mark')).toHaveCount(0);
   await expect(page.locator('.panel')).toBeHidden();
   release();
-  await expect(word(page)).toHaveText('Possibly prohibited');
+  await expect(word(page)).toHaveText('High-risk');
   await expect(status(page)).toHaveText(LIVE);
 });
 

@@ -189,7 +189,7 @@ summary::-webkit-details-marker { display: none; }
 [data-part="date"] [data-testid="actpath-date-what-if"] { padding: 0; border: 0; }
 :is(.answer, .feature) span > a { text-decoration: underline; text-underline-offset: 2px; }
 .onward { margin-top: 32px; }
-@media (pointer: coarse) { .answer button:not(.uikit-pressable) { min-height: 44px; } }
+@media (pointer: coarse) { .answer button:not(.uikit-pressable) { align-items: center; min-height: 44px; } }
 @media (max-width: 480px) { :is(.panel-body, .feature) [role="group"] { flex-wrap: wrap; } }
 
 /* The X-ray and the quiz: a headline, and the app's own card */
@@ -238,6 +238,7 @@ details > :not(summary) { padding-bottom: 20px; }
   /* Two lines, as long as the answer is a recorded one: the ticket stays where it is when the live one comes. */
   .verdict { padding-bottom: 16px; }
   .verdict .status { min-height: 2.8em; }
+  [data-waiting] .words { min-height: 180px; }
   .ticket { margin-top: 20px; }
   .ticket > header { padding: 10px 18px 0; }
   .ticket .text { padding: 0 18px 18px; }
