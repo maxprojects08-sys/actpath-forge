@@ -560,6 +560,12 @@ test('on a phone, nothing is wider than the screen when everything is open', asy
     while (await more.count()) await more.first().click();
     expect(await tooWide(), id).toBeLessThanOrEqual(0);
   }
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const { id } of TICKETS) {
+    await page.goto(`/#${id}`);
+    await expect(status(page)).toHaveText(LIVE);
+    expect(await tooWide(), `${id} on a narrow phone`).toBeLessThanOrEqual(0);
+  }
 });
 
 test.describe('on a phone', () => {

@@ -222,6 +222,8 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
 @media (min-width: 360px) and (max-width: 479px) { [data-testid="actpath-route"] > :last-child > :first-child:not(:has(> * > :nth-child(8))) { margin-inline: -11px; zoom: .825; } }
 @media (min-width: 390px) and (max-width: 479px) { [data-testid="actpath-route"] > :last-child > :first-child:not(:has(> * > :nth-child(8))) { zoom: .895; } }
 @media (min-width: 412px) and (max-width: 479px) { [data-testid="actpath-route"] > :last-child > :first-child:not(:has(> * > :nth-child(8))) { zoom: .945; } }
+/* The app is made for 360 px. On the few phones that are narrower it is drawn a little smaller, so that nothing is cut off. */
+@media (max-width: 359px) { :is(.panel-body, .feature) { zoom: .85; } .panel > header .note { margin-left: 26px; } }
 /* Tablets */
 @media (min-width: 640px) and (max-width: 1099px) and (min-height: 501px) {
   :root { --edge: 32px; }
