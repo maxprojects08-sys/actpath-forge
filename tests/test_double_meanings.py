@@ -26,6 +26,9 @@ def _label(text: str) -> str | None:
     "AI that helps me decide which visa I need for my trip to Japan",
     "IA qui reconnaît la race d'un chien à partir d'une photo",
     "IA qui renvoie un résumé et propose une réponse",
+    # Recital 18: fatigue, "including … professional pilots or drivers", is a physical state and no emotion.
+    "AI that detects tired drivers",
+    "AI that detects tired students",
 ])
 def test_a_second_meaning_raises_no_alarm(text: str) -> None:
     assert _label(text) not in ("PROHIBITED", "HIGH-RISK")
