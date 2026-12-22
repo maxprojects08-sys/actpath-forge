@@ -46,15 +46,16 @@ const screenOf = ({ phase, items }) => {
 function sortFinds(section, change) {
   const list = section.querySelector('.backlog');
   const { top, bottom } = list.getBoundingClientRect();
-  const found = [...list.querySelectorAll('[data-level] a')].filter((link) => {
+  const found = [...list.querySelectorAll('li[data-level] a')].filter((link) => {
     const box = link.getBoundingClientRect();
     return box.top >= top && box.bottom <= Math.min(bottom, window.innerHeight);
   }).map((link) => link.getAttribute('href'));
-  const name = (link, href) => { if (link) { link.style.viewTransitionName = `find-${href.slice(1)}`; link.style.viewTransitionClass = 'find'; } };
+  const name = (words, href) => { if (words) { words.style.viewTransitionName = `find-${href.slice(1)}`; words.style.viewTransitionClass = 'find'; } };
   for (const href of found) name(list.querySelector(`a[href="${href}"] b`), href);
-  const places = () => found.map((href) => section.querySelector(`.group a[href="${href}"]`));
-  morph('xray', change, () => places().forEach((link, i) => name(link, found[i])));
-  setTimeout(() => places().forEach((link) => link?.style.removeProperty('view-transition-name')), 900);
+  // The words get the name and not the link: what has a name takes no click while it moves.
+  const places = () => found.map((href) => section.querySelector(`.group a[href="${href}"] b`));
+  morph('xray', change, () => places().forEach((words, i) => name(words, found[i])));
+  setTimeout(() => places().forEach((words) => words?.style.removeProperty('view-transition-name')), 900);
 }
 
 function Before({ xray: { start } }) {
@@ -189,7 +190,7 @@ function Group({ id, at, name, says, items }) {
           const law = lawOf(item);
           return (
             <li key={item.key} data-testid="xray-finding" ref={markInView}>
-              <h3><a href={`#${item.key}`}>{item.summary}</a> <span className="key">{item.key}</span>{item.saysAi === false ? <span className="unsaid">Never says “AI”</span> : null}</h3>
+              <h3><a href={`#${item.key}`}><b>{item.summary}</b></a> <span className="key">{item.key}</span>{item.saysAi === false ? <span className="unsaid">Never says “AI”</span> : null}</h3>
               {item.quote ? <p className="quote">“{item.quote.before}{/\s/.test(item.quote.phrase.trim()) ? <mark>{item.quote.phrase}</mark> : item.quote.phrase}{item.quote.after}”</p> : null}
               {law ? <p className="law">{law.provision}{id === 'prohibited' && law.text ? <>: “{law.text}”</> : null}</p> : null}
             </li>

@@ -87,6 +87,26 @@ test('a found ticket opens with a click anywhere on its row, and the link and Ba
   expect(page.context().pages()).toHaveLength(1);
 });
 
+test('a find takes a click from its first moment, also while it moves from the list to its place', async ({ page }) => {
+  await service(page);
+  await page.goto('/#xray');
+  await start(page);
+  const under = await page.evaluate(() => new Promise((done) => {
+    const seen = [];
+    (function look() {
+      const row = document.querySelector('.group li');
+      if (row && document.documentElement.dataset.morph !== 'xray') { done(seen); return; }
+      if (row) {
+        const { left, top, height } = row.getBoundingClientRect();
+        seen.push(document.elementFromPoint(left + 20, top + height / 2)?.closest('a')?.hash);
+      }
+      requestAnimationFrame(look);
+    }());
+  }));
+  expect(under.length).toBeGreaterThan(3);
+  expect([...new Set(under)]).toEqual([await page.locator('.group a').first().getAttribute('href')]);
+});
+
 test('a found ticket still opens in a new tab for a visitor who asks for one', async ({ page }) => {
   await service(page);
   await runXray(page);

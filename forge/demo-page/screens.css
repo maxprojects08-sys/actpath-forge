@@ -22,7 +22,7 @@
 .xray .backlog ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; font-size: 15.5px; line-height: 1.4; }
 .xray .backlog li { display: flex; align-items: center; gap: 10px; min-height: 38px; break-inside: avoid; border-bottom: 1px solid #eef0f4; }
 .xray .backlog a { display: flex; flex: 1; gap: 8px; min-width: 0; padding: 6px 0; color: var(--ink); text-decoration: none; }
-.xray .backlog b { font-weight: inherit; }
+.xray :is(.backlog, .group) a b { font-weight: inherit; }
 .xray .backlog a:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .xray .backlog a span { flex: none; min-width: 4.6em; color: var(--soft); font-size: 14px; line-height: 21.7px; }
 .xray .backlog .sign { width: 26px; }
