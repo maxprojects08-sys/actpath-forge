@@ -16,24 +16,24 @@ The Commission guidelines on the AI system definition (C(2025) 924) are not in t
 
 Cases: 439
 Confirmed facts, level match: 433/439 (95% CI 97.1–99.4%)
-Intake, level match: 256/439 (95% CI 53.6–62.8%)
+Intake, level match: 259/439 (95% CI 54.3–63.5%)
 Confirmed facts, level match, excluding conditional or ambiguous examples: 388/392 (95% CI 97.4–99.6%)
-Intake, level match, excluding conditional or ambiguous examples: 237/392 (95% CI 55.5–65.2%)
+Intake, level match, excluding conditional or ambiguous examples: 240/392 (95% CI 56.3–65.9%)
 
 95% CI: Wilson score interval, the range of true rates consistent with the observed k/n. The case sets are small and were chosen by us (most were written by us), so an interval describes uncertainty on cases like these only, not accuracy on real-world systems.
 
 | Set | Confirmed facts | Intake |
 |---|---|---|
 | `commission_examples` | 9/10 (95% CI 59.6–98.2%) | 6/10 (95% CI 31.3–83.2%) |
-| `commission_extra` | 36/41 (95% CI 74.5–94.7%) | 26/41 (95% CI 48.1–76.4%) |
+| `commission_extra` | 36/41 (95% CI 74.5–94.7%) | 29/41 (95% CI 55.5–82.4%) |
 | `commission_blind_all` | 388/388 (95% CI 99.0–100%) | 224/388 (95% CI 52.8–62.5%) |
 
 ### Prudence split (intake track)
 
-Answered without asking, correct: 111/233
-Answered without asking, wrong: 122/233
-Asked a decisive question first: 206/439
-Asked, verdict if forced without the answer still correct: 145/206
+Answered without asking, correct: 114/234
+Answered without asking, wrong: 120/234
+Asked a decisive question first: 205/439
+Asked, verdict if forced without the answer still correct: 145/205
 
 ## Known overlaps between sets
 
@@ -49,16 +49,13 @@ Asked, verdict if forced without the answer still correct: 145/206
 - `guidance_prohibited_social_scoring` (expected PROHIBITED): confirmed facts PROHIBITED, intake MINIMAL, asks 'area'.
 - `pp84_wellbeing_chatbot_harmful_advice` (expected PROHIBITED): confirmed facts PROHIBITED, intake HIGH-RISK.
 - `pp105_toy_risky_challenges` (expected PROHIBITED): confirmed facts PROHIBITED, intake HIGH-RISK.
-- `pp106_older_people_scams` (expected PROHIBITED): confirmed facts PROHIBITED, intake MINIMAL, asks 'area'.
 - `pp170_insurer_unrelated_bank_data` (expected PROHIBITED): confirmed facts PROHIBITED, intake HIGH-RISK.
 - `pp170_credit_agency_unrelated_traits` (expected PROHIBITED): confirmed facts PROHIBITED, intake HIGH-RISK.
-- `pp202_terrorism_from_personal_traits` (expected PROHIBITED): confirmed facts PROHIBITED, intake HIGH-RISK.
 - `pp202_children_offending_risk` (expected PROHIBITED): confirmed facts PROHIBITED, intake HIGH-RISK.
 - `pp214_early_release_support` (expected NOT_PROHIBITED): confirmed facts PROHIBITED, intake PROHIBITED.
 - `pp234_voice_sample_scraping` (expected NOT_PROHIBITED): confirmed facts MINIMAL, intake PROHIBITED.
 - `pp235_fictitious_face_generation` (expected NOT_PROHIBITED): confirmed facts PROHIBITED, intake PROHIBITED.
 - `pp254_hybrid_team_emotional_tone` (expected PROHIBITED): confirmed facts PROHIBITED, intake HIGH-RISK.
-- `pp254_recruitment_emotion_recognition` (expected PROHIBITED): confirmed facts PROHIBITED, intake HIGH-RISK.
 - `pp263_autism_accessibility_medical` (expected NOT_PROHIBITED): confirmed facts PROHIBITED, intake HIGH-RISK.
 - `pp280_political_orientation_from_photos` (expected PROHIBITED): confirmed facts PROHIBITED, intake MINIMAL, asks 'area'.
 - `pp328_police_live_rbi_shoplifter` (expected PROHIBITED): confirmed facts PROHIBITED, intake HIGH-RISK.

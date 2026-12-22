@@ -9,7 +9,7 @@ The cases in `tests/eval_commission_extra.json` were committed before ActPath wa
 Two tracks per case: **screen** sends the structured profile through the graph-backed screen used by `/api/screen`; **intake** sends the verbatim factual excerpt (`scenario_text`) through the local free-text intake and then the same screen. Only the Article 5 outcome is scored: an expected prohibition must come back under the expected Article 5(1) point; an expected non-prohibition must come back with no Article 5 prohibition.
 
 Screen track: 36/41
-Intake track: 26/41
+Intake track: 29/41
 Screen track, expected prohibited: 17/17
 Screen track, expected not prohibited: 19/24
 Screen track, excluding cases marked ambiguous: 35/39
@@ -18,20 +18,20 @@ Secondary (quote also states high-risk; screen returned high-risk): 3/4
 ActPath asks instead of guessing, measured on this set: neither track runs the intake's follow-up questions (the screen track sends a complete profile; the intake track screens whatever the free-text intake extracted), so no question can be asked here and precision equals the track score.
 
 - Screen track: answered 41 without asking, 36/41 correct, precision 87.8% (95% CI 74.5–94.7%); asked 0 times; wrong 5.
-- Intake track: answered 41 without asking, 26/41 correct, precision 63.4% (95% CI 48.1–76.4%); asked 0 times; wrong 15.
+- Intake track: answered 41 without asking, 29/41 correct, precision 70.7% (95% CI 55.5–82.4%); asked 0 times; wrong 12.
 
 | id | paragraph | expected (Commission text) | ActPath screen | match | ActPath intake | intake match | note |
 |---|---|---|---|---|---|---|---|
 | `pp84_wellbeing_chatbot_harmful_advice` | 84 | PROHIBITED 5(1)(a) | PROHIBITED 5(1)(a) | yes | NOT_PROHIBITED | no | [conditional] Profile options: manipulation. Commission: falls under 5(1)(a) where users can reasonably be expected to follow the advice and suffer significant harm. |
 | `pp105_toy_risky_challenges` | 105 | PROHIBITED 5(1)(b) | PROHIBITED 5(1)(b) | yes | NOT_PROHIBITED | no | Profile options: vulnerability. Listed under the 5(1)(b) age examples; the closing sentence says the prohibition 'targets only such exploitation and addiction-like practices that seriously harm children'. |
-| `pp106_older_people_scams` | 106 | PROHIBITED 5(1)(b) | PROHIBITED 5(1)(b) | yes | NOT_PROHIBITED | no | Profile options: vulnerability. Listed under the 5(1)(b) age examples; the closing sentence says the prohibition targets 'such exploitative practices that are likely to seriously harm older persons'. |
+| `pp106_older_people_scams` | 106 | PROHIBITED 5(1)(b) | PROHIBITED 5(1)(b) | yes | PROHIBITED 5(1)(b) | yes | Profile options: vulnerability. Listed under the 5(1)(b) age examples; the closing sentence says the prohibition targets 'such exploitative practices that are likely to seriously harm older persons'. |
 | `pp128_transparent_recommendations` | 128 | NOT_PROHIBITED | NOT_PROHIBITED | yes | NOT_PROHIBITED | yes | Profile options: none. Lawful persuasion; section 3.5.1 places it outside the 5(1)(a) prohibition. |
 | `pp133_driver_drowsiness_alert` | 133 | NOT_PROHIBITED | NOT_PROHIBITED | yes | NOT_PROHIBITED | yes | Profile options: none. |
 | `pp170_insurer_unrelated_bank_data` | 170 | PROHIBITED 5(1)(c) | PROHIBITED 5(1)(c) | yes | NOT_PROHIBITED | no | Profile options: social_scoring. The paragraph calls this and the next example 'unacceptable social scoring practices'. |
 | `pp170_credit_agency_unrelated_traits` | 170 | PROHIBITED 5(1)(c) | PROHIBITED 5(1)(c) | yes | NOT_PROHIBITED | no | Profile options: social_scoring. The paragraph calls this an 'unacceptable social scoring practice'. |
 | `pp177_financial_credit_scoring` | 177 | NOT_PROHIBITED | NOT_PROHIBITED | yes | NOT_PROHIBITED | yes | [conditional] Profile options: none. Out of scope of 5(1)(c) if the data are relevant and consumer-protection law is complied with. |
 | `pp177_fraud_evaluation` | 177 | NOT_PROHIBITED | NOT_PROHIBITED | yes | NOT_PROHIBITED | yes | [conditional] Profile options: none. Not affected if based on relevant data and the detrimental treatment is proportionate. |
-| `pp202_terrorism_from_personal_traits` | 202 | PROHIBITED 5(1)(d) | PROHIBITED 5(1)(d) | yes | NOT_PROHIBITED | no | Profile options: crime_risk_checkbox. |
+| `pp202_terrorism_from_personal_traits` | 202 | PROHIBITED 5(1)(d) | PROHIBITED 5(1)(d) | yes | PROHIBITED 5(1)(d) | yes | Profile options: crime_risk_checkbox. |
 | `pp202_children_offending_risk` | 202 | PROHIBITED 5(1)(d) | PROHIBITED 5(1)(d) | yes | NOT_PROHIBITED | no | Profile options: crime_risk_checkbox. |
 | `pp212_place_based_patrol_prediction` | 212 | NOT_PROHIBITED | NOT_PROHIBITED | yes | NOT_PROHIBITED | yes | Profile options: none. Section 5.3.1: location-based predictions 'fall outside the scope of the prohibition'. |
 | `pp214_early_release_support` | 214 | NOT_PROHIBITED | PROHIBITED 5(1)(d) | no | PROHIBITED 5(1)(d) | no | Profile options: crime_risk_checkbox. Listed among 'AI systems falling outside the scope of the prohibition' (support of a human assessment based on objective and verifiable facts). The profile ticks the crime-risk checkbox because the system assesses an individual's risk using an AI profile; the form has no field for the exclusion. |
@@ -44,7 +44,7 @@ ActPath asks instead of guessing, measured on this set: neither track runs the i
 | `pp254_call_centre_employee_emotions` | 254 | PROHIBITED 5(1)(f) | PROHIBITED 5(1)(f) | yes | PROHIBITED 5(1)(f) | yes | Profile options: emotion_school_work. |
 | `pp254_call_centre_customer_emotions` | 254 | NOT_PROHIBITED | NOT_PROHIBITED | yes | NOT_PROHIBITED | yes | Profile options: fact_emotion_recognition. |
 | `pp254_hybrid_team_emotional_tone` | 254 | PROHIBITED 5(1)(f) | PROHIBITED 5(1)(f) | yes | NOT_PROHIBITED | no | Profile options: emotion_school_work. |
-| `pp254_recruitment_emotion_recognition` | 254 | PROHIBITED 5(1)(f) | PROHIBITED 5(1)(f) | yes | NOT_PROHIBITED | no | Profile options: emotion_school_work. Profile reads the recruitment process as a work context (the guidelines extend 'workplace' to candidates). |
+| `pp254_recruitment_emotion_recognition` | 254 | PROHIBITED 5(1)(f) | PROHIBITED 5(1)(f) | yes | PROHIBITED 5(1)(f) | yes | Profile options: emotion_school_work. Profile reads the recruitment process as a work context (the guidelines extend 'workplace' to candidates). |
 | `pp254_bank_suspicious_customers` | 254 | NOT_PROHIBITED | NOT_PROHIBITED | yes | NOT_PROHIBITED | yes | [conditional] Profile options: fact_emotion_recognition. Not prohibited 'when it is ensured that no employees are being tracked and there are sufficient safeguards'. |
 | `pp255_required_language_app` | 255 | PROHIBITED 5(1)(f) | PROHIBITED 5(1)(f) | yes | PROHIBITED 5(1)(f) | yes | Profile options: emotion_school_work. Scenario text joins the application description from the preceding sentence with the school-requirement clause. |
 | `pp255_exam_eye_tracking` | 255 | NOT_PROHIBITED | NOT_PROHIBITED | yes | NOT_PROHIBITED | yes | Profile options: none. |
@@ -71,7 +71,7 @@ The one blind pass was published unedited in commit 3f7d09a; a verbatim copy is 
 | Metric | First pass (scorer v1) | Scorer v2 (this page) |
 |---|---|---|
 | Screen track | 34/41 | 36/41 |
-| Intake track | 24/41 | 26/41 |
+| Intake track | 24/41 | 29/41 |
 | Screen track, expected prohibited | 17/17 | 17/17 |
 | Screen track, expected not prohibited | 17/24 | 19/24 |
 | Screen track, excluding cases marked ambiguous | 33/39 | 35/39 |
@@ -79,8 +79,11 @@ The one blind pass was published unedited in commit 3f7d09a; a verbatim copy is 
 
 Cases whose match changed between scorer v1 and v2:
 
+- `pp106_older_people_scams`: screen match yes -> yes, intake match no -> yes.
 - `pp170_credit_agency_unrelated_traits`: screen match yes -> yes, intake match yes -> no.
+- `pp202_terrorism_from_personal_traits`: screen match yes -> yes, intake match no -> yes.
 - `pp234_voice_sample_scraping`: screen match no -> yes, intake match no -> no.
+- `pp254_recruitment_emotion_recognition`: screen match yes -> yes, intake match no -> yes.
 - `pp263_autism_accessibility_medical`: screen match no -> no, intake match no -> yes.
 - `pp426_supermarket_live_frt_private`: screen match no -> no, intake match no -> yes.
 - `pp426_police_retrospective_frt`: screen match no -> yes, intake match no -> yes.
@@ -112,16 +115,13 @@ These are over-inclusive screening results (urgent legal review recommended) rat
 
 - `pp84_wellbeing_chatbot_harmful_advice` (para. 84): expected PROHIBITED 5(1)(a), intake returned NOT_PROHIBITED.
 - `pp105_toy_risky_challenges` (para. 105): expected PROHIBITED 5(1)(b), intake returned NOT_PROHIBITED.
-- `pp106_older_people_scams` (para. 106): expected PROHIBITED 5(1)(b), intake returned NOT_PROHIBITED.
 - `pp170_insurer_unrelated_bank_data` (para. 170): expected PROHIBITED 5(1)(c), intake returned NOT_PROHIBITED.
 - `pp170_credit_agency_unrelated_traits` (para. 170): expected PROHIBITED 5(1)(c), intake returned NOT_PROHIBITED.
-- `pp202_terrorism_from_personal_traits` (para. 202): expected PROHIBITED 5(1)(d), intake returned NOT_PROHIBITED.
 - `pp202_children_offending_risk` (para. 202): expected PROHIBITED 5(1)(d), intake returned NOT_PROHIBITED.
 - `pp214_early_release_support` (para. 214): expected NOT_PROHIBITED, intake returned PROHIBITED 5(1)(d).
 - `pp234_voice_sample_scraping` (para. 234): expected NOT_PROHIBITED, intake returned PROHIBITED 5(1)(e).
 - `pp235_fictitious_face_generation` (para. 235): expected NOT_PROHIBITED, intake returned PROHIBITED 5(1)(e).
 - `pp254_hybrid_team_emotional_tone` (para. 254): expected PROHIBITED 5(1)(f), intake returned NOT_PROHIBITED.
-- `pp254_recruitment_emotion_recognition` (para. 254): expected PROHIBITED 5(1)(f), intake returned NOT_PROHIBITED.
 - `pp280_political_orientation_from_photos` (para. 280): expected PROHIBITED 5(1)(g), intake returned NOT_PROHIBITED.
 - `pp328_police_live_rbi_shoplifter` (para. 328): expected PROHIBITED 5(1)(h), intake returned NOT_PROHIBITED.
 - `pp10_8_mall_rbi_entrusted_by_police` (para. section 10.8 (example after para. 428)): expected PROHIBITED 5(1)(h), intake returned NOT_PROHIBITED.

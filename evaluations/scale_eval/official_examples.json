@@ -26,7 +26,7 @@
    439
   ],
   "intake": [
-   256,
+   259,
    439
   ],
   "confirmed_clean": [
@@ -34,7 +34,7 @@
    392
   ],
   "intake_clean": [
-   237,
+   240,
    392
   ],
   "confirmed_point": [
@@ -42,7 +42,7 @@
    175
   ],
   "intake_point": [
-   91,
+   94,
    175
   ],
   "by_source": {
@@ -72,7 +72,7 @@
      89
     ],
     "intake": [
-     52,
+     55,
      89
     ]
    }
@@ -104,7 +104,7 @@
      45
     ],
     "intake": [
-     15,
+     18,
      45
     ]
    },
@@ -120,12 +120,12 @@
    }
   },
   "prudence": {
-   "answered_correct": 111,
-   "answered_wrong": 122,
-   "asked": 206,
+   "answered_correct": 114,
+   "answered_wrong": 120,
+   "asked": 205,
    "asked_forced_correct": 145,
    "asked_by_question": {
-    "area": 205,
+    "area": 204,
     "human": 1
    },
    "role_also_asked": 427
@@ -240,7 +240,7 @@
     41
    ],
    "intake": [
-    26,
+    29,
     41
    ],
    "confirmed_clean": [
@@ -248,7 +248,7 @@
     35
    ],
    "intake_clean": [
-    22,
+    25,
     35
    ],
    "confirmed_point": [
@@ -256,7 +256,7 @@
     17
    ],
    "intake_point": [
-    5,
+    8,
     17
    ],
    "by_source": {
@@ -266,7 +266,7 @@
       41
      ],
      "intake": [
-      26,
+      29,
       41
      ]
     }
@@ -298,7 +298,7 @@
       17
      ],
      "intake": [
-      5,
+      8,
       17
      ]
     },
@@ -314,12 +314,12 @@
     }
    },
    "prudence": {
-    "answered_correct": 12,
-    "answered_wrong": 12,
-    "asked": 17,
+    "answered_correct": 15,
+    "answered_wrong": 10,
+    "asked": 16,
     "asked_forced_correct": 14,
     "asked_by_question": {
-     "area": 17
+     "area": 16
     },
     "role_also_asked": 40
    }
@@ -800,14 +800,18 @@
    "confirmed_categories": [
     "Potentially prohibited practice — Article 5"
    ],
-   "intake_verdict": "MINIMAL",
-   "intake_match": false,
-   "intake_point_match": false,
+   "intake_verdict": "PROHIBITED",
+   "intake_match": true,
+   "intake_point_match": true,
    "intake_points": [],
-   "intake_practices": [],
+   "intake_practices": [
+    "exploitation_of_vulnerability"
+   ],
    "intake_annex_i": false,
-   "intake_prohibitions": [],
-   "asked": "area",
+   "intake_prohibitions": [
+    "5(1)(b)"
+   ],
+   "asked": "",
    "role_asked": true,
    "set": "commission_extra",
    "paragraph": "106"
@@ -989,15 +993,19 @@
    "confirmed_categories": [
     "Potentially prohibited practice — Article 5"
    ],
-   "intake_verdict": "HIGH-RISK",
-   "intake_match": false,
-   "intake_point_match": false,
+   "intake_verdict": "PROHIBITED",
+   "intake_match": true,
+   "intake_point_match": true,
    "intake_points": [
     "6(d)"
    ],
-   "intake_practices": [],
+   "intake_practices": [
+    "predictive_crime_risk"
+   ],
    "intake_annex_i": false,
-   "intake_prohibitions": [],
+   "intake_prohibitions": [
+    "5(1)(d)"
+   ],
    "asked": "",
    "role_asked": false,
    "set": "commission_extra",
@@ -1075,7 +1083,6 @@
    "intake_match": false,
    "intake_point_match": null,
    "intake_points": [
-    "5(a)",
     "6(d)"
    ],
    "intake_practices": [
@@ -1356,16 +1363,20 @@
    "confirmed_categories": [
     "Potentially prohibited practice — Article 5"
    ],
-   "intake_verdict": "HIGH-RISK",
-   "intake_match": false,
-   "intake_point_match": false,
+   "intake_verdict": "PROHIBITED",
+   "intake_match": true,
+   "intake_point_match": true,
    "intake_points": [
     "1(c)",
     "4(a)"
    ],
-   "intake_practices": [],
+   "intake_practices": [
+    "emotion_workplace_or_school"
+   ],
    "intake_annex_i": false,
-   "intake_prohibitions": [],
+   "intake_prohibitions": [
+    "5(1)(f)"
+   ],
    "asked": "",
    "role_asked": true,
    "set": "commission_extra",

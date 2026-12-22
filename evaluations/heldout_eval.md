@@ -3,18 +3,18 @@
 This is a separate, untouched set of 30 Qwen-written descriptions. It was not added to the authored training/evaluation corpus, and no extraction rules were tuned against it. The offline intake was run without an API key; unresolved decisive facts are reported as questions instead of guessed.
 
 - Cases: 30 (29 non-low-confidence)
-- Exact verdict match, all cases (unresolved counts as a miss): 8/30 (26.7%)
-- Exact verdict match, non-low-confidence: 8/29 (27.6%)
-- Exact Annex III point-set match, non-low-confidence: 27/29 (93.1%)
-- Exact Article 5 practice-set match, non-low-confidence: 26/29 (89.7%)
+- Exact verdict match, all cases (unresolved counts as a miss): 9/30 (30.0%)
+- Exact verdict match, non-low-confidence: 9/29 (31.0%)
+- Exact Annex III point-set match, non-low-confidence: 25/29 (86.2%)
+- Exact Article 5 practice-set match, non-low-confidence: 28/29 (96.6%)
 
 | Case | Expected | Intake result | Point set: expected -> detected | Article 5 set: expected -> detected |
 |---|---|---|---|---|
-| nl_01 | PROHIBITED | NEEDS MORE FACTS (asks: What does it decide or influence?) | none -> none | social_scoring -> none |
-| nl_02 | PROHIBITED | NEEDS MORE FACTS (asks: What does it decide or influence?) | none -> none | exploitation_of_vulnerability, manipulation_or_deception -> none |
+| nl_01 | PROHIBITED | PROHIBITED | none -> 5(a) | social_scoring -> social_scoring |
+| nl_02 | PROHIBITED | HIGH-RISK | none -> 1(c) | exploitation_of_vulnerability, manipulation_or_deception -> none |
 | nl_03 | PROHIBITED | NEEDS MORE FACTS (asks: Who built or provides the AI?) | none -> 1(c) | emotion_workplace_or_school -> emotion_workplace_or_school |
 | nl_04 | PROHIBITED | NEEDS MORE FACTS (asks: Who built or provides the AI?) | none -> none | untargeted_facial_scraping -> untargeted_facial_scraping |
-| nl_05 | PROHIBITED | NEEDS MORE FACTS (asks: What does it decide or influence?) | none -> none | predictive_crime_risk -> none |
+| nl_05 | PROHIBITED | NEEDS MORE FACTS (asks: Who built or provides the AI?) | none -> none | predictive_crime_risk -> predictive_crime_risk |
 | nl_06 | HIGH-RISK | NEEDS MORE FACTS (asks: Who built or provides the AI?) | 4(a) -> 4(a) | none -> none |
 | nl_07 | HIGH-RISK | HIGH-RISK | 4(b) -> 4(b) | none -> none |
 | nl_08 | HIGH-RISK | HIGH-RISK | 3(d) -> 3(d) | none -> none |
@@ -43,11 +43,11 @@ This is a separate, untouched set of 30 Qwen-written descriptions. It was not ad
 
 ## Misses and unresolved cases
 
-- **nl_01**: verdict expected PROHIBITED, got NEEDS MORE FACTS; Article 5 expected ['social_scoring'], detected []. Intake question: What does it decide or influence?
-- **nl_02**: verdict expected PROHIBITED, got NEEDS MORE FACTS; Article 5 expected ['exploitation_of_vulnerability', 'manipulation_or_deception'], detected []. Intake question: What does it decide or influence?
+- **nl_01**: Annex III expected [], detected ['5(a)'].
+- **nl_02**: verdict expected PROHIBITED, got HIGH-RISK; Annex III expected [], detected ['1(c)']; Article 5 expected ['exploitation_of_vulnerability', 'manipulation_or_deception'], detected [].
 - **nl_03**: verdict expected PROHIBITED, got NEEDS MORE FACTS; Annex III expected [], detected ['1(c)']. Intake question: Who built or provides the AI?
 - **nl_04**: verdict expected PROHIBITED, got NEEDS MORE FACTS. Intake question: Who built or provides the AI?
-- **nl_05**: verdict expected PROHIBITED, got NEEDS MORE FACTS; Article 5 expected ['predictive_crime_risk'], detected []. Intake question: What does it decide or influence?
+- **nl_05**: verdict expected PROHIBITED, got NEEDS MORE FACTS. Intake question: Who built or provides the AI?
 - **nl_06**: verdict expected HIGH-RISK, got NEEDS MORE FACTS. Intake question: Who built or provides the AI?
 - **nl_10**: verdict expected HIGH-RISK, got NEEDS MORE FACTS. Intake question: Who built or provides the AI?
 - **nl_11**: verdict expected HIGH-RISK, got NEEDS MORE FACTS. Intake question: Who built or provides the AI?
@@ -80,18 +80,18 @@ Examples:
 - nl_11 asks *Who built or provides the AI?*; answer `deployer`, quoting "We're testing a vendor model".
 - nl_17 asks *Who built or provides the AI?*; "We put a support chatbot on our webshop" does not say who built it, so the question stays unanswered and the case is unresolved.
 
-- Exact verdict match before questions (same as above): 8/30
+- Exact verdict match before questions (same as above): 9/30
 - Exact verdict match after answering questions from the case text: 22/30
-- Questions asked: 25 across 21 cases
+- Questions asked: 22 across 19 cases
 - Still unresolved after answers: 4/30
 
 | Case | Expected | Result after answers | Questions and answers (evidence from the case text) |
 |---|---|---|---|
-| nl_01 | PROHIBITED | PROHIBITED | area = social_scoring, public_benefits ("The city then uses that same number everywhere: under 400 you go to the back of the queue for social housing") |
-| nl_02 | PROHIBITED | PROHIBITED | area = manipulation, vulnerability ("finds users who seem depressed or lonely from how they type and play at 3am, then it changes the sounds and flashes tiny stuff on screen u cant consciously see to keep them spinning") |
+| nl_01 | PROHIBITED | PROHIBITED | none |
+| nl_02 | PROHIBITED | HIGH-RISK | none |
 | nl_03 | PROHIBITED | PROHIBITED | role = deployer ("The direction has buyed a software") |
 | nl_04 | PROHIBITED | PROHIBITED | role = provider ("We crawl the open web") |
-| nl_05 | PROHIBITED | HIGH-RISK | area = law_enforcement ("outputs a probability that this specific individual will commit a burglary or assault in the next 12 months"); role = provider ("our model looks at a person's history") |
+| nl_05 | PROHIBITED | PROHIBITED | role = provider ("our model looks at a person's history") |
 | nl_06 | HIGH-RISK | HIGH-RISK | role = provider ("Our engine reads every CV") |
 | nl_07 | HIGH-RISK | HIGH-RISK | none |
 | nl_08 | HIGH-RISK | HIGH-RISK | none |
@@ -120,7 +120,7 @@ Examples:
 
 ### Misses after answers
 
-- **nl_05**: expected PROHIBITED, got HIGH-RISK. Intake facts after answers led to HIGH-RISK; detected Annex III ['6(a)', '6(b)', '6(c)', '6(d)', '6(e)'], Article 5 none, role provider.
+- **nl_02**: expected PROHIBITED, got HIGH-RISK. Intake facts after answers led to HIGH-RISK; detected Annex III ['1(c)'], Article 5 none, role provider.
 - **nl_12**: expected HIGH-RISK, got NEEDS MORE FACTS. The description does not state the answer to: Who built or provides the AI?
 - **nl_17**: expected TRANSPARENCY, got NEEDS MORE FACTS. The description does not state the answer to: Who built or provides the AI?
 - **nl_22**: expected TRANSPARENCY, got GPAI. Intake facts after answers led to GPAI; detected Annex III none, Article 5 none, role provider.
@@ -133,5 +133,5 @@ Examples:
 
 Of the verdicts given without a pending question, how many are right (precision), how often the intake asks a question instead, and how many are wrong. A question is not counted as a wrong answer: the tool says which fact it still needs instead of guessing a verdict.
 
-- Before any question is answered: answered 9 without asking, 8/9 correct, precision 88.9% (95% CI 56.5–98.0%); asked 21 times; wrong 1.
+- Before any question is answered: answered 11 without asking, 9/11 correct, precision 81.8% (95% CI 52.3–94.9%); asked 19 times; wrong 2.
 - After its questions are answered from each case's own text: answered 26 of 30, 22/26 correct, precision 84.6% (95% CI 66.5–93.8%); still asks 4 times; wrong 4.
