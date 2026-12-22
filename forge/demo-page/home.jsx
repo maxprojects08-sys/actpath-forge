@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { PICTURES } from './pictures.jsx';
+import { Showcase } from './showcase.jsx';
 import { Sign } from './signs.jsx';
 import { IDEAS, TICKETS } from './tickets.js';
 
@@ -70,6 +71,7 @@ export function Home({ draft, onDraft, onCheck, busy, focus }) {
         <h2 id="answers">You get one of four answers</h2>
         <ul>{ANSWERS.map(([level, picture, name, meaning]) => <li key={level}><Sign level={level} picture={picture} /><div><h3>{name}</h3><p>{meaning}</p></div></li>)}</ul>
       </section>
+      <Showcase />
     </>
   );
 }

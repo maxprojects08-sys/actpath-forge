@@ -3,3 +3,4 @@ export const INSTALL = 'https://developer.atlassian.com/console/install/fd6b7919
 export const SOURCE = 'https://github.com/maxprojects08-sys/actpath-forge';
 export const MEASURED = `${SOURCE}#measured-not-claimed`;
 export const PRIVACY = `${SOURCE}/blob/main/forge/docs/PRIVACY.md`;
+export const CONTACT = `${SOURCE}/issues`;
