@@ -19,7 +19,7 @@ const ANSWERS = [['prohibited', 'mood', 'Possibly prohibited', 'It may be banned
   ['transparency', 'chatbot', 'Transparency duties', 'Allowed, if people know it is AI.'], ['minimal', 'summary', 'Minimal risk', 'Only the general duties apply.']];
 
 /** The first screen: say what the AI should do, and check it. */
-export function Home({ draft, onDraft, onCheck, busy, focus }) {
+export function Home({ draft, onDraft, onCheck, busy, note, focus }) {
   const [form, box, check] = [useRef(null), useRef(null), useRef(null)];
   const [more, setMore] = useState(false);
   const [tried, setTried] = useState(false);
@@ -54,13 +54,13 @@ export function Home({ draft, onDraft, onCheck, busy, focus }) {
         <p className="lead">Describe it, or paste a Jira ticket. See what the EU AI Act asks of you.</p>
         <form className="box" ref={form} onSubmit={submit} aria-busy={busy || undefined} data-chosen={chosen || undefined}>
           <label className="hidden" htmlFor="own-words">What should the AI do?</label>
-          <textarea ref={box} id="own-words" value={draft} onChange={(event) => onDraft(event.target.value)} rows={4} maxLength={9000}
+          <textarea ref={box} id="own-words" value={draft} onChange={(event) => onDraft(event.target.value)} rows={4} maxLength={9000} readOnly={busy}
             onKeyDown={(event) => { if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) submit(event); }}
             aria-invalid={missing || undefined} aria-describedby="what-next"
             placeholder="For example: We want to buy an AI that reads job applications and ranks them." />
           <div className="under">
             {missing ? <p key="missing" id="what-next" className="problem" role="alert">Describe what the AI should do. One sentence is enough.</p>
-              : <p key="next" id="what-next">{chosen ? 'Change it if you like, then check it.' : 'No account needed. Your text is not stored.'}</p>}
+              : <p key="next" id="what-next">{note ?? (chosen ? 'Change it if you like, then check it.' : 'No account needed. Your text is not stored.')}</p>}
             <button type="submit" className="button" ref={check} aria-describedby={chosen ? 'what-next' : undefined}>{busy ? 'Checking…' : 'Check this ticket'}</button>
           </div>
         </form>

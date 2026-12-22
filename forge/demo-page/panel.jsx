@@ -69,7 +69,7 @@ function Answer({ ticketKey, text, recorded: first, picture, reply, onAnswer, on
     const timer = setTimeout(() => setFaded(null), FADED_MS);
     return () => clearTimeout(timer);
   }, [fading]);
-  useEffect(() => { if (view.kind !== 'loading' && view.kind !== 'idle') onAnswer(view); }, [view.kind, response]);
+  useEffect(() => { if (view.kind !== 'loading' && view.kind !== 'idle') onAnswer(view, answers); }, [view.kind, response]);
   useEffect(() => { onStatus(early || (live.loading && checks.current < 2 && saved.replyTo(text)) ? `${RECORDED} Checking live…` : live.loading ? 'Checking…' : howAnswered(live.response)); }, [early, live.loading, live.response]);
   // While the visitor reads a question, the service is asked about each answer to it, so that the next verdict is there at
   // once. The answers to the examples are recorded and need no head start.

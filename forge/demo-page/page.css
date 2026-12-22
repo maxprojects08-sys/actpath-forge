@@ -26,8 +26,9 @@ body { color: var(--ink); font: 400 17px/1.55 var(--type); }
 .skip:not(:focus) { width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .sign { display: block; flex: none; }
 .note { color: var(--soft); font-size: 14px; line-height: 1.5; }
-/* While app.js is on its way, an address with a screen of its own shows nothing of the first one (early.js) */
-[data-opening] #page { visibility: hidden; }
+/* While app.js is on its way, an address with a screen of its own shows only the bar, and nothing of the first screen (early.js) */
+[data-opening] :is(main, .facts) { visibility: hidden; }
+[data-opening] .top nav a[aria-current] { color: var(--soft); font-weight: 500; }
 
 .button { display: inline-block; box-sizing: border-box; padding: 12px 20px; border: 1px solid transparent; border-radius: 10px; background: var(--accent); color: #fff; font-size: 16px; font-weight: 600; line-height: 1.25; text-align: center; text-decoration: none; cursor: pointer; }
 .button:hover { background: var(--accent-dark); color: #fff; text-decoration: none; }
@@ -84,7 +85,7 @@ body { color: var(--ink); font: 400 17px/1.55 var(--type); }
 .under p { color: var(--soft); font-size: 15px; line-height: 1.4; text-wrap: pretty; }
 .under .problem { color: #ae141a; font-weight: 500; }
 .under .button { flex: none; min-width: 172px; }
-.box[aria-busy] .button { opacity: .7; }
+:is(.box[aria-busy], .question[aria-busy] .ways) .button:not(.second) { background: var(--soft); cursor: default; }
 /* The text of an example is in the box: the button is next */
 .box[data-chosen] .under p { color: var(--ink); font-weight: 500; }
 .box[data-chosen] .button { box-shadow: 0 0 0 4px rgb(24 104 219 / 20%); }
@@ -140,11 +141,27 @@ body { color: var(--ink); font: 400 17px/1.55 var(--type); }
 .back a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .back a::before { content: ""; width: 8px; height: 8px; margin-left: 2px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(45deg); }
 .question { padding: 22px 0 0; }
-.question h1 { margin-top: 26px; font-size: clamp(27px, 3.6vw, 40px); font-weight: 700; line-height: 1.15; letter-spacing: -.028em; text-wrap: balance; }
-.question .lead { margin: 12px 0 0; }
-.question .next { display: grid; gap: 10px; margin-top: 26px; }
+.question h1 { max-width: 19em; margin-top: 26px; font-size: clamp(27px, 3.6vw, 40px); font-weight: 700; line-height: 1.15; letter-spacing: -.028em; text-wrap: balance; }
+.question .lead { max-width: 760px; margin: 12px 0 0; }
+.question .next { display: grid; gap: 10px; max-width: 640px; margin-top: 26px; }
 .question .next button { width: 100%; padding: 17px 20px; border: 1px solid #c5ccd8; border-radius: 12px; background: #fff; color: var(--ink); font-size: 17px; font-weight: 600; line-height: 1.35; text-align: left; cursor: pointer; }
 .question .next button:hover { border-color: var(--accent); background: #f4f8fe; }
+/* While the next answer is on its way: the pressed button keeps its colour, and the others step back */
+.question [aria-disabled] { cursor: default; }
+.question .next [aria-disabled]:not([data-pressed]) { border-color: var(--line); background: #fff; color: var(--soft); }
+.question .next [data-pressed] { border-color: var(--accent); background: #eef4fd; box-shadow: 0 0 0 1px var(--accent); }
+.question .ways { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+.question .given { margin-top: 14px; color: var(--soft); font-size: 15px; }
+.question .given .quiet { margin-inline: -10px; color: var(--accent-dark); }
+/* The ticket in small below it, and air above the foot */
+.question + .wide { padding-bottom: clamp(56px, 10vh, 96px); }
+.question + .wide .ticket { max-width: 640px; box-sizing: border-box; margin-top: 36px; padding: 8px 20px 16px; background: var(--ground); }
+.question + .wide .ticket h2 { font-size: 16px; }
+.question + .wide .ticket .text p { font-size: 15px; line-height: 1.55; }
+.question + .wide mark { background: #e6ebf3; }
+/* Without a verdict, the way back to the text is one of the two buttons above */
+.question:has(.ways) + .wide .ticket header button { display: none; }
+@media (pointer: coarse) { :is(.back a, .question .quiet, .question + .wide .quiet) { min-height: 44px; } }
 .status { color: var(--soft); font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums; }
 .question .status { margin-top: 14px; }
 
