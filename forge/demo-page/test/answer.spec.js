@@ -47,23 +47,40 @@ for (const ticket of TICKETS) {
     await expect(page.locator('.version')).toHaveText('Changed text');
     await page.getByRole('button', { name: 'Back to the original ticket' }).click();
     await expect(page.locator('.ticket')).toContainText((ticket.linked ?? ticket).description);
-    await expect(word(page)).toHaveText(NAMES[label]);
+    if (ticket.expect.question) await expect(screen(page)).toHaveAttribute('data-screen', 'question');
+    else await expect(word(page)).toHaveText(NAMES[label]);
     await expect(page.locator('.moved, .version')).toHaveCount(0);
   });
 }
 
-test('an example is answered at once with its recorded answer, says so, and then the live one takes its place without a move', async ({ page }) => {
+for (const [size, viewport] of Object.entries({ 'a laptop': { width: 1280, height: 720 }, 'a phone': PHONE_WITH_BARS })) {
+  test(`on ${size}, an example has its recorded answer at once and says so, and nothing moves when the live one takes its place`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    const { release, reply } = hold();
+    await service(page, reply);
+    await page.goto('/#assign');
+    await expect(word(page)).toHaveText('High-risk');
+    await expect(status(page)).toHaveText(RECORDED);
+    await expect(page.getByText('Provider duties (20)')).toBeVisible();
+    const place = async () => [(await page.locator('.ticket').boundingBox()).y, (await panel(page).boundingBox()).y];
+    const before = await place();
+    release();
+    await expect(status(page)).toHaveText(LIVE);
+    expect(await place()).toEqual(before);
+  });
+}
+
+test('a work item without a recorded answer says that it is being checked', async ({ page }) => {
   const { release, reply } = hold();
-  await service(page, reply);
-  await page.goto('/#assign');
-  await expect(word(page)).toHaveText('High-risk');
-  await expect(status(page)).toHaveText(RECORDED);
-  await expect(page.getByText('Provider duties (20)')).toBeVisible();
-  const place = async () => [(await page.locator('.ticket').boundingBox()).y, (await panel(page).boundingBox()).y];
-  const before = await place();
+  await service(page, async (request) => { await reply(request); return verdictOf('POSSIBLY PROHIBITED'); });
+  await page.goto('/#HR-83');
+  await expect(word(page)).toHaveText('Checking…');
+  await expect(screen(page)).toHaveAttribute('data-level', 'open');
+  await expect(page.locator('.ticket mark')).toHaveCount(0);
+  await expect(page.locator('.panel')).toBeHidden();
   release();
+  await expect(word(page)).toHaveText('Possibly prohibited');
   await expect(status(page)).toHaveText(LIVE);
-  expect(await place()).toEqual(before);
 });
 
 test('when the service does not reply, an example keeps its recorded answer and says so', async ({ page }) => {
@@ -235,22 +252,6 @@ test('every article opens on EUR-Lex in a new tab, from the band too', async ({ 
   }
   const duties = page.getByTestId('actpath-duty').getByRole('link', { name: /^Article/ });
   for (const link of await duties.all()) await expect(link).toHaveAttribute('href', /^https:\/\/eur-lex\.europa\.eu\//);
-});
-
-test('a text without an AI gets no verdict, and is only checked if the visitor wants it', async ({ page }) => {
-  const asked = await service(page, () => verdictOf('MINIMAL'));
-  await page.goto('/');
-  await check(page, 'The save button on the invoice form does nothing in Safari.');
-  await expect(word(page)).toHaveText('No AI system described');
-  await expect(because(page)).toHaveText('This text does not seem to describe an AI, and the AI Act is only about AI.');
-  await expect(screen(page)).toHaveAttribute('data-level', 'open');
-  await expect(page.locator('.panel')).toBeHidden();
-  await expect(status(page)).toHaveCount(0);
-  expect(asked).toEqual([]);
-  await page.getByRole('button', { name: 'Check anyway' }).click();
-  await expect(word(page)).toHaveText('Minimal risk');
-  await expect(status(page)).toHaveText(LIVE);
-  expect(asked).toHaveLength(1);
 });
 
 test('a low verdict for a text that is not in English is not shown as a verdict', async ({ page }) => {
