@@ -1,6 +1,7 @@
 // Forge entry points: the UI resolver for the Jira and Confluence panels, and one handler per Rovo/MCP action.
 import * as resolverModule from '@forge/resolver';
 import { ActPathError, ERROR_CODES, userInputs, buildRequest, classify, warmUp, withTimeLimit } from './actpath.js';
+import { ENGINE_MODE } from './engine/mode.js';
 import { surfaceError } from './frontend/components/model.js';
 import { asUserJira, listClassified, readIssue, readSavedResult, saveResult, writeSavedResult } from './jira.js';
 import { issueTextWithGraph, panelClassifyWithGraph, panelGraphContext, panelPublishFinding, panelWithdrawFinding } from './twg/index.js';
@@ -562,8 +563,9 @@ uiResolver.define('confluenceCoverage', async ({ payload }) => {
 });
 
 uiResolver.define('registerList', async ({ payload, context }) => {
-  // Not awaited: the samples and other checks start from here, and a service that slept needs a moment to wake.
-  if (!payload?.riskLabel) warmUp();
+  // Not awaited: the samples and other checks start from here, and a service that slept needs a moment to wake. The
+  // local engine would load inside this very call and hold the list up.
+  if (ENGINE_MODE === 'remote' && !payload?.riskLabel) warmUp();
   return loadRegister(payload, context);
 });
 
