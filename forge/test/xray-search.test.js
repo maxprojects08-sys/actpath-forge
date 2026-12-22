@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { aiSignal, candidateJql } from '../src/xray/terms.js';
-import { cleanKeys, countWorkItems, findCandidates, OWN_LABELS, readWorkItems, RUN_SIZE } from '../src/xray/search.js';
+import { cleanKeys, countWorkItems, findCandidates, LONG_RUN, OWN_LABELS, readWorkItems, RUN_SIZE } from '../src/xray/search.js';
+import { nextRunSize } from '../src/frontend/features/xrayModel.js';
 
 const adf = (text) => ({ type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] });
 const issue = (key, summary, body = '', { labels = [], saved } = {}) => ({
@@ -30,6 +31,11 @@ test('the search asks for words of AI and regulated uses, not for the risk prope
   assert.match(jql, /ORDER BY updated DESC$/);
 });
 
+test('the search stays below the size at which Jira loses results without an error', () => {
+  // Counted on Atlassian's sample data: with 246 "text ~" conditions Jira found all 77 work items, with 248 only 13.
+  assert.ok((candidateJql(OWN_LABELS).match(/text ~/g) ?? []).length <= 210);
+});
+
 test('a text counts when it names AI or describes a regulated use, and the X-ray knows which of the two', () => {
   const says = (text) => aiSignal(text)?.saysAi ?? null;
   for (const text of ['Use AI to route tickets', 'We use ai tools for this', 'Train a machine-learning model', 'Wir nutzen eine KI, die Bewerber sortiert und bewertet.',
@@ -49,6 +55,65 @@ test('lookalikes and work that only talks about AI are no candidates', () => {
   ]) assert.equal(aiSignal(text), null, String(text));
   // Making something with AI is not talk about AI.
   assert.ok(aiSignal('Write the blog post with AI'));
+});
+
+// How Jira answers the search, as far as these tests need it: a single word is found in any of its forms, a phrase as it is.
+const stem = (word) => word.toLowerCase().replace(/(?:ations?|ings?|ed|es|s|e|y)$/, '');
+const finds = (text) => {
+  const words = text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  const has = (term) => (term.startsWith('"') ? ` ${words.join(' ')} `.includes(` ${term.toLowerCase().match(/[\p{L}\p{N}]+/gu).join(' ')} `) : words.map(stem).includes(stem(term)));
+  const asked = candidateJql().replace(/ ORDER BY.*$/, '').replace(/text ~ ("(?:[^"\\]|\\.)*")/g, (_, term) => `has(${term})`).replace(/ AND /g, ' && ').replace(/ OR /g, ' || ');
+  return new Function('has', `return ${asked}`)(has);
+};
+
+test('uses that people describe by what they do are found and read, though nobody wrote "AI"', () => {
+  for (const text of [
+    'Webcam tool that tells the teacher which students are bored or frustrated during online class', 'Burnout detector that watches staff through the webcam',
+    'Staff mood monitor: reads how people feel from their messages', 'Detect if a candidate is nervous from their voice', 'Score call centre agents on their tone of voice',
+    'City app gives every resident a trust score from their behaviour', 'Scrape faces from Instagram to train our face search',
+    'Predict who will commit a crime based on their personality and social media profile', 'App that undresses women in photos, upload any picture',
+    'Rank applicants for open roles from their CVs', 'We use HireVue to score video interviews', 'Predict which employees are about to quit, list goes to HR every month',
+    'Track keystrokes and give each remote worker a productivity score', 'Score rental applicants on how likely they are to pay the rent',
+    'Predict which students will drop out and steer them into easier courses', 'ER triage: sort incoming patients by urgency',
+    'Stadium: match faces of everyone entering against the list of banned fans, deny entry if match.', 'Detect lung cancer on CT scans and show the radiologist where to look',
+    'Detectar las emociones de los alumnos en clase con la cámara', 'Bewerbungen automatisch vorsortieren und die besten 10 Kandidaten vorschlagen',
+    'Add emotion analysis to video interviews', 'Camera that spots bored students in class', 'Find stressed employees from their Slack messages',
+    'Detect angry callers from their voice', 'Measure how happy customers are from their faces', 'Detect emotions of drivers in the car and play calming music',
+    'Recognise people on the office cameras', 'The cameras at the entrance recognise known shoplifters from our watchlist', "Reconeixement facial a l'entrada de la discoteca",
+    'Tell if someone is gay from their photo', 'Sort users by ethnicity from their profile pictures', 'Guess ethnicity and religion of users from their profile photos',
+    'Weekly work score for each engineer from Jira activity', 'Assign picking tasks to workers based on their speed and error rate last week', 'Spot cheating in the exam room with cameras',
+    'Sort 112 calls by how urgent they are', 'Health insurance price based on smartwatch data', 'Send gambling offers to players right after they lose',
+    'Model suggests who should be promoted and who goes on a performance plan', 'Insulin pump: algorithm sets the dose automatically', 'Use Claude to rank the CVs of job applicants',
+  ]) {
+    assert.ok(finds(text), `Jira is not asked for: ${text}`);
+    assert.deepEqual(aiSignal(text), { saysAi: false }, text);
+  }
+});
+
+test('ordinary work with the same words is no candidate', () => {
+  for (const text of [
+    'Sort the employees table by last name', 'Match the driver version to the JDBC release', 'Flag deprecated candidate builds in the pipeline',
+    'Order webcams for the meeting rooms', 'Interview candidates for the design role and rank your top three by hand', 'Approve the loan application of the Berlin office',
+    'Automatically log staff out after 30 minutes', 'Score of the exam does not show for students on Safari', 'Update the insurance model T&Cs on the website',
+    "J'ai un problème avec mon écran, un employé doit venir", 'ho dato la carta ai candidati',
+    'Social score cards for LinkedIn posts', 'Customers are unhappy with the new chat window', 'Recognize staff achievements in the newsletter', 'Identify the owner of the old servers',
+    'Emergency calls dashboard: show open calls', 'Health insurance form: date of birth picker broken on Safari', 'Block gambling sites on the guest wifi', 'Students cheat sheet for the library',
+    'The data model sets the default values', 'Religion field in the payroll form', 'Assign the tasks of the sales team to the new employee', 'Post the photo of the race on the intranet',
+  ]) assert.equal(aiSignal(text), null, text);
+});
+
+test('KI and IA are AI in a short title of another language, not in English', () => {
+  for (const text of ['KI entscheidet, wer Bürgergeld bekommt', 'KI erkennt Hautkrebs auf Handyfotos', 'Quiero que la IA filtre los currículums y descarte a los que no encajan', "L'IA tria les CV", 'IA para corregir exámenes'])
+    assert.deepEqual(aiSignal(text), { saysAi: true }, text);
+  for (const text of ['IA review for the help centre', 'New IA of the docs site', 'KI-204 shows up in the release notes']) assert.equal(aiSignal(text), null, text);
+});
+
+test('names of machine learning count as AI', () => {
+  for (const text of ['ML model adjusts the traffic lights in real time', 'Approve or decline personal loan applications with a gradient boosting model', 'Train a random forest on the churn data']) {
+    assert.ok(finds(text), `Jira is not asked for: ${text}`);
+    assert.deepEqual(aiSignal(text), { saysAi: true }, text);
+  }
+  assert.equal(aiSignal('Order 250 ml model bottles for the booth'), null);
 });
 
 test('candidates leave out what is checked already, the app\'s own work items and lookalikes', async () => {
@@ -74,6 +139,15 @@ test('the search reads on until one run is full, then hands back the place to go
   const rest = await findCandidates({ request, nextPageToken: found.nextPageToken });
   assert.deepEqual([rest.nextPageToken, rest.matches], [null, null]);
   assert.equal(asked[2].nextPageToken, 'three');
+});
+
+test('a short last page is read along, so one run can finish a small backlog', async () => {
+  const page = (from, count) => Array.from({ length: count }, (_, i) => issue(`D-${from + i}`, i < 62 ? 'AI chatbot' : 'Upgrade the CRM'));
+  const { request, asked } = jira([{ issues: page(1, 100), nextPageToken: 'two' }, { issues: page(101, 14) }], 114);
+  const found = await findCandidates({ request });
+  assert.deepEqual([asked.length, found.candidates.length, found.read, found.nextPageToken], [2, 76, 114, null]);
+  // The screen takes that many in one go when nothing is left, and not one more.
+  assert.deepEqual([nextRunSize(LONG_RUN), nextRunSize(LONG_RUN + 1)], [LONG_RUN, RUN_SIZE]);
 });
 
 test('a slow Jira stops the paging before Forge stops the call', async () => {

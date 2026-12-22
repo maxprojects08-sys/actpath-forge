@@ -10,8 +10,9 @@ import { aiSignal, candidateJql } from './terms.js';
 
 // The app's own compliance sub-tasks and incident reports describe duties, not AI systems.
 export const OWN_LABELS = [PLAN_LABEL, INCIDENT_LABEL];
-/** How many work items one run checks before it asks the person to go on. */
+/** How many work items one run checks before it asks the person to go on, and how many when that finishes the job. */
 export const RUN_SIZE = 60;
+export const LONG_RUN = 80;
 const PAGE_SIZE = 100;
 const MAX_PAGES = 5;
 // Forge stops a resolver after 25 seconds; reading stops well before, and the next page waits for the next click.
@@ -76,7 +77,7 @@ export async function findCandidates({ request = asUserJira, nextPageToken, now 
       if (signal) candidates.push({ key: issue.key, summary: issue.summary, updated: issue.updated });
     }
     token = found?.nextPageToken || undefined;
-    if (!token || candidates.length >= RUN_SIZE || now() >= stopAt) break;
+    if (!token || candidates.length >= LONG_RUN || now() >= stopAt) break;
   }
   return { candidates, read, checked, nextPageToken: token ?? null, matches: token ? await countWorkItems(request, jql) : null };
 }
