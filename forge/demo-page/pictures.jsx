@@ -43,7 +43,7 @@ export const PICTURES = {
       <circle cx="32" cy="32" r="22" {...line(5.5)} /><path d="M6.5 29a25.7 25.7 0 0 1 51 0" {...line(7.5)} strokeLinecap="butt" />
       <rect x="0" y="22" width="11" height="20" rx="4" /><rect x="53" y="22" width="11" height="20" rx="4" />
       <g className="fine"><path d="M5.5 41c0 10 5 17 14 18.5" {...line(4.5)} /><circle cx="21.5" cy="59.5" r="4.5" /></g>
-      <circle cx="19.5" cy="31.5" r="3.7" /><circle cx="44.5" cy="31.5" r="3.7" /><path d="M23.5 43c3-7 14-7 17 0" {...line(5)} />
+      <circle cx="19.5" cy="31.5" r="3.7" /><circle cx="44.5" cy="31.5" r="3.7" /><path d="M22.5 43.4c3.5-7.5 15.5-7.5 19 0" {...line(5)} />
     </>
   ),
   // People in an order
@@ -58,7 +58,7 @@ export const PICTURES = {
   assign: (
     <>
       <rect x="19.5" y="6" width="25" height="18" rx="5" /><circle cx="26.5" cy="15" r="3" fill={hole} /><circle cx="37.5" cy="15" r="3" fill={hole} />
-      <path className="fine" d="M32 7V3.5M17.5 13v5M46.5 13v5" {...line(5)} /><path className="fine" d="M32 24v14M10 38v-6.5h44V38" {...line(4.5)} strokeLinecap="butt" />
+      <path className="fine" d="M32 7V3.5M17.5 13v5M46.5 13v5" {...line(5)} /><path className="fine" d="M32 20v18M10 38v-6.5h44V38" {...line(4.5)} strokeLinecap="butt" />
       {[10, 32, 54].map((x) => <Person key={x} x={x} y={40.5} r={4.6} />)}
     </>
   ),
@@ -194,7 +194,7 @@ export const PICTURES = {
 /** What stands in another order on a prohibition sign, so that the bar runs between the parts and hides none of them. */
 export const BESIDE_THE_BAR = {
   camera: <>{CAMERA}<Person x={19.5} y={31.5} r={6} /></>,
-  police: <g transform="translate(32 32) rotate(-45)"><g transform="translate(-20.5)">{CUFF}</g><g transform="translate(20.5) rotate(180)">{CUFF}</g><path d="M-8 0H8" {...line(5)} /></g>,
+  police: <g transform="translate(32 32) rotate(-45)"><g transform="translate(-20.5)">{CUFF}</g><g transform="translate(20.5) rotate(180)">{CUFF}</g><path d="M-7 0H7" {...line(5)} strokeLinecap="butt" /></g>,
   score: (
     <>
       <Person x={19.5} y={31} r={6} />
