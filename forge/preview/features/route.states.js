@@ -14,6 +14,7 @@ export const states = {
   'route-closest-example': { ready: 'No single phrase. By its meaning, the text is closest to this example:' },
   'route-version': { ready: 'Back to the real route' },
   'route-version-question': { ready: 'Does a person make the final decision after reviewing the AI output?' },
-  'route-drawing': { ready: 'Is the use on the AI Act’s high-risk list, such as hiring, education or credit?' },
+  // Drawn by itself in a second and a half: ready once the line has reached the verdict and its duties.
+  'route-drawing': { ready: 'as deployer' },
   'route-lines': { ready: 'One line per work item' },
 };

@@ -1,14 +1,16 @@
 // "Add all N to the register": asks first, says what will be written, and tells afterwards what was added and what not.
 import React, { useState } from 'react';
-import { Button, Inline, SectionMessage, SectionMessageAction, Text } from '@forge/react';
+import { Button, Inline, SectionMessage, SectionMessageAction, Stack, Text } from '@forge/react';
 import { plural } from '../components/model.js';
 
 /** What was added to the register, and why the rest was not. @param {{ summary: any }} props */
 function Added({ summary }) {
   return (
     <SectionMessage appearance={summary.problems.length ? 'warning' : 'success'} title={summary.title}>
-      {[...summary.problems, ...summary.notes].map((line) => <Text key={line}>{line}</Text>)}
-      {summary.added ? <Text>Each work item added now carries the verdict, a label and a comment with the articles.</Text> : null}
+      <Stack space="space.050">
+        {[...summary.problems, ...summary.notes].map((line) => <Text key={line}>{line}</Text>)}
+        {summary.added ? <Text>Each work item added now carries the verdict, a label and a comment with the articles.</Text> : null}
+      </Stack>
     </SectionMessage>
   );
 }

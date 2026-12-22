@@ -4,7 +4,7 @@ Unless explicitly marked Marketplace edition, this page describes the judged/dem
 
 ActPath screens a description of an AI system against the EU AI Act (Regulation (EU) 2024/1689) and shows the
 risk class, the duties, their dates and the exact articles. This page says what data the Forge app reads, where it
-goes, what it keeps and for how long. It describes the app in this repository as of 21 December 2026.
+goes, what it keeps and for how long. It describes the app in this repository as of 22 December 2026.
 
 ActPath gives legal information, not legal advice.
 
@@ -24,6 +24,7 @@ Reads that a person starts run as that person (`asUser`), so the app never sees 
 | Confluence page | Title and body | Someone opens the byline item or asks the agent about the page |
 | Teamwork Graph | For one work item: parent, child and linked work items (key, summary, description), comments from the last 90 days, goals, pull requests, linked Confluence page titles | Only the "with context" check, the panel's Teamwork Graph box and publishing |
 | Jira and Confluence search | Work items and pages that already carry a saved ActPath result | The AI Act register page and the "list classified" action |
+| "X-ray my backlog" on the AI Act register | How many work items the person can see, and the key, summary, description, labels, last change and saved ActPath result of the work items whose text names AI or a use the Act regulates, 60 checked per run | Only when someone clicks **X-ray my backlog** |
 | Edited work item or page (as the app) | The same fields as above, and the saved ActPath result | Only when an item that already carries a saved result is edited (automatic re-check) |
 
 ## What leaves Atlassian
@@ -35,6 +36,10 @@ fetch (`permissions.external.fetch.backend`, marked `inScopeEUD`). It carries:
   context" check a marked block of Teamwork Graph context capped at 6,000 characters (10,000 characters in total);
 - the answers the person gave to ActPath's follow-up questions (role, Annex III points, yes/no facts) and
   an optional evaluation date.
+
+Three features send this same request more than once for one click or view: "X-ray my backlog" once or a few times per work
+item it checks, "Find a version you can ship" for each changed wording of the same text, and "What the Teamwork Graph
+changed" for the same text with parts of its linked context left out.
 
 Names, account ids, email addresses, the site URL and work item keys are not separate classification fields.
 Jira mentions are replaced by a neutral placeholder. Ordinary text can still contain personal information or
@@ -69,6 +74,8 @@ A health check (`GET /api/health`) is sent when a panel opens, to wake the backe
 | FRIA draft (only when a person clicks Create FRIA draft) | A Confluence child page "AI Act FRIA: <page title>" | The Article 27 elements, the Annex III use, the purpose and affected groups stated on the source page (its description when no purpose is stated), the duty's date and a SHA-256 fingerprint | Deleting the page |
 | EU database registration draft (when enabled, only when a person clicks Create EU database registration draft) | A Confluence child page "AI Act registration: <page title>" | The Article 49 and Annex VIII fields, filled only with labelled facts from the source page, such as a deployer name or contact details; the rest marked *To complete* | Deleting the page |
 | Serious incident report (only when a person submits the form) | A linked Jira work item with the label `actpath-incident`, and Forge storage (`storage:app`), key `incident-request:<SHA-256>` | Work item: the system's key and summary, incident type, awareness date, Article 73 due date and the quoted law. Storage: the dates, incident type and report key, to prevent duplicates; no summary or description | Deleting the work item; Forge KVS TTL requests deletion of the storage record after 7 days |
+| Version to ship (only when a person clicks **Add this version to the work item**) | One Jira comment, and Forge storage (`storage:app`), key `ship-version:<SHA-256>` | Comment: the proposed wording, the verdict before and after, and the articles. Storage: the comment's id for ten minutes, so a second click posts nothing | Deleting the comment |
+| Totals of "Beat the law" | Forge storage (`storage:app`), key `quiz:v1:totals` | For the whole site: rounds played, right answers, how often each case was missed, first and last day. No account ID, no name, no single round and no time of day; nobody can read from it who played | Uninstalling the app deletes all Forge storage |
 | Evidence export | Forge storage (`storage:app`), key `export:<random token>` | The CSV a user asked for from the AI Act register: the register rows they could see (names of work items and pages, verdicts, dates, fingerprints, decision logs) | Expires after 10 minutes |
 | Audit binder export (when enabled) | Forge storage (`storage:app`), keys under `audit-binder:<random token>` | The requested PDF with the selected visible results, compliance plan counts, recorded dossier links and a verifiable evidence CSV attachment | Expires after 10 minutes |
 

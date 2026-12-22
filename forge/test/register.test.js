@@ -188,7 +188,7 @@ test('the Jira register offers sample data, creates it in the chosen project and
   assert.match(page, /open AI-2/);
   assert.match(page, /Start with AI-1/);
   assert.match(page, /AI-4 Workplace emotion recognition\s+· saved as Possibly prohibited/, 'the same words as on the badge and the tile');
-  assert.deepEqual(calls, ['registerList', 'sampleProjects', 'createSampleData', 'registerList']);
+  assert.deepEqual(calls, ['registerList', 'quizStats', 'sampleProjects', 'createSampleData', 'registerList']);
   await act(async () => { await button('Reset sample data').props.onClick(); });
   assert.match(textOf(r.toJSON()), /Only work items this app recorded creating/);
   assert.ok(!calls.includes('resetSampleData'));

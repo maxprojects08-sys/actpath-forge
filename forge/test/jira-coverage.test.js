@@ -102,9 +102,10 @@ test('the Jira register lets a user request keyword discovery and open the candi
     });
     const find = view.root.findAllByType('Button').find(({ children }) => children.includes('Find unchecked work items'));
     assert.ok(find);
-    assert.deepEqual(calls, [], 'register load alone does not search for candidates');
+    // The totals of "Beat the law" are the only thing the page asks for besides its own list.
+    assert.deepEqual(calls, ['quizStats'], 'register load alone does not search for candidates');
     await act(async () => find.props.onClick());
-    assert.deepEqual(calls, ['jiraCoverage']);
+    assert.deepEqual(calls, ['quizStats', 'jiraCoverage']);
     const links = view.root.findAllByType('Link');
     assert.ok(links.some(({ props, children }) => props.href === '/browse/AI-12' && children.includes('Check now for AI-12')));
     assert.ok(links.some(({ props, children }) => props.href === '/issues/?jql=some-query' && children.includes('See more matches in Jira')));
