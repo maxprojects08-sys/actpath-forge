@@ -23,7 +23,7 @@ const browseUrl = (key) => `/browse/${encodeURIComponent(key)}`;
 /** What a person can do with a finding: answer the open question here, or add the result to the register. */
 function Actions({ item, busy, adding, onAnswer, onAdd }) {
   if (item.saved) return <Lozenge appearance="success">In the register</Lozenge>;
-  if (canAdd(item)) return <Button spacing="compact" isDisabled={busy || adding} onClick={onAdd}>{adding ? 'Adding…' : 'Add to the register'}</Button>;
+  if (canAdd(item)) return onAdd && <Button spacing="compact" isDisabled={busy || adding} onClick={onAdd}>{adding ? 'Adding…' : 'Add to the register'}</Button>;
   const answers = answerButtons(item);
   if (!answers.length) return item.outcome === 'question' ? <Link href={browseUrl(item.key)} openNewTab>Answer in the work item</Link> : null;
   return (
@@ -35,7 +35,7 @@ function Actions({ item, busy, adding, onAnswer, onAdd }) {
 
 /**
  * One finding: the verdict, the work item's own words with the ones that decided in bold, and the law's words.
- * @param {{ item: any, busy: boolean, adding: boolean, live: boolean, onAnswer: (facts: any) => void, onAdd: () => void }} props
+ * @param {{ item: any, busy: boolean, adding: boolean, live: boolean, onAnswer: (facts: any) => void, onAdd: (() => void) | null }} props
  */
 function Finding({ item, busy, adding, live, onAnswer, onAdd }) {
   const line = lineOf(item);
@@ -77,7 +77,8 @@ function Finding({ item, busy, adding, live, onAnswer, onAdd }) {
 
 /**
  * The findings, eight at a time. While a run is going (`live`) rows only appear at the end, so nothing jumps.
- * @param {{ items: any[], active: string[], adding: string[], live: boolean, onAnswer: (key: string, facts: any) => void, onAdd: (key: string) => void }} props
+ * Without `onAdd` there is no register to add a finding to.
+ * @param {{ items: any[], active: string[], adding: string[], live: boolean, onAnswer: (key: string, facts: any) => void, onAdd: ((key: string) => void) | null }} props
  */
 export function XrayList({ items, active, adding, live, onAnswer, onAdd }) {
   const [all, setAll] = useState(false);
@@ -86,7 +87,7 @@ export function XrayList({ items, active, adding, live, onAnswer, onAdd }) {
     <Stack space="space.100">
       {shown.map((item) => (
         <Finding key={item.key} item={item} live={live} busy={active.includes(item.key)} adding={adding.includes(item.key)}
-          onAnswer={(facts) => onAnswer(item.key, facts)} onAdd={() => onAdd(item.key)} />
+          onAnswer={(facts) => onAnswer(item.key, facts)} onAdd={onAdd && (() => onAdd(item.key))} />
       ))}
       {items.length > SHOWN ? (
         <Inline><Button appearance="subtle" spacing="compact" onClick={() => setAll(!all)}>{all ? `Show the first ${SHOWN}` : `Show all ${items.length}`}</Button></Inline>

@@ -17,9 +17,9 @@ const SHOWN = 3;
 /**
  * Selecting a version calls `onVersion({ id, title, result })`, which draws its route on the map above; null takes it back.
  * @param {{ kind: 'issue' | 'page', state?: any, result: any, evidence?: any, saved?: any, answers?: any, graphSnapshot?: string,
- *   version?: any, onVersion?: (version: any) => void, invoke?: (key: string, payload: any) => Promise<any> }} props
+ *   version?: any, onVersion?: (version: any) => void, canComment?: boolean, invoke?: (key: string, payload: any) => Promise<any> }} props
  */
-export function ShipVersion({ kind, result, evidence, answers, graphSnapshot, version, onVersion, invoke = bridgeInvoke }) {
+export function ShipVersion({ kind, result, evidence, answers, graphSnapshot, version, onVersion, canComment = kind === 'issue', invoke = bridgeInvoke }) {
   const plan = useMemo(() => planChanges(result, evidence?.text ?? ''), [result, evidence?.text]);
   const [search, setSearch] = useState(/** @type {any} */ ({ step: 'closed' }));
   const [all, setAll] = useState(false);
@@ -73,7 +73,7 @@ export function ShipVersion({ kind, result, evidence, answers, graphSnapshot, ve
       ) : null}
       {search.step === 'done' ? (
         <Found data={search.data} {...{ kind, result, version, onVersion, all, look }} showAll={() => setAll(true)}
-          add={kind === 'issue' ? (one) => invoke('shipVersionSave', { ...requestPayload(answers, search.data.snapshot ?? graphSnapshot), id: one.id, seen: one.seen }) : null} />
+          add={canComment ? (one) => invoke('shipVersionSave', { ...requestPayload(answers, search.data.snapshot ?? graphSnapshot), id: one.id, seen: one.seen }) : null} />
       ) : null}
     </Stack>
   );

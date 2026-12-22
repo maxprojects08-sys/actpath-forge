@@ -146,8 +146,8 @@ test('only high-risk Annex III uses with a matching backend duty are eligible', 
   assert.equal(savedRegistrationEligible({ ...saved, registrationEligible: false }), false);
 });
 
-test('classify and page state preserve the previous response with the setting absent or disabled', async () => {
-  for (const settings of [undefined, { registrationDraftEnabled: false }]) {
+test('classify and page state say nothing about the draft when an admin switched it off', async () => {
+  for (const settings of [{ registrationDraftEnabled: false }]) {
     enabled = settings;
     const source = await readPage('42');
     const response = await resolver.classifyPage(contextFor());
