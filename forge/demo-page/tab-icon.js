@@ -7,6 +7,7 @@ const ICONS = {
   high: `<path d="M16 4.5 28.8 27H3.2z" fill="${YELLOW}" stroke="${WHITE}" stroke-width="6.4" stroke-linejoin="round"/><path d="M16 4.5 28.8 27H3.2z" fill="${YELLOW}" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"/>`,
   transparency: `<circle cx="16" cy="16" r="16" fill="${WHITE}"/><circle cx="16" cy="16" r="14.6" fill="${BLUE}"/>`,
   minimal: `<rect width="32" height="32" rx="5" fill="${WHITE}"/><rect x="1.4" y="1.4" width="29.2" height="29.2" rx="4" fill="${GREEN}"/>`,
+  stop: `<circle cx="16" cy="16" r="16" fill="${WHITE}"/><circle cx="16" cy="16" r="14.6" fill="${RED}"/><rect x="6.5" y="13" width="19" height="6" fill="${WHITE}"/>`,
   open: `<circle cx="16" cy="16" r="16" fill="${WHITE}"/><circle cx="16" cy="16" r="12.9" fill="none" stroke="${INK}" stroke-width="3.8" stroke-dasharray="6.2 3.93"/>`,
 };
 

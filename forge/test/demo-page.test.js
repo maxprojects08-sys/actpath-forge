@@ -105,7 +105,10 @@ test('every sign has a picture, and there is one for every use that the AI Act n
   const subjects = [...source('signs.jsx').matchAll(/\['((?:Article|Annex)[^']+)', '(\w+)'\]/g)].map(([, provision, picture]) => ({ provision, picture }));
   for (const { provision, picture } of subjects) assert.ok(drawn.has(picture), `${provision}: no picture "${picture}"`);
   const named = [...TICKETS.flatMap((ticket) => [ticket, changed(ticket)]), ...IDEAS].map(({ picture }) => picture);
-  for (const picture of [...named, ...[...source('quiz.jsx').matchAll(/\['(\w+)', '[A-Z]/g)].map(([, name]) => name)]) assert.ok(drawn.has(picture), `no picture "${picture}"`);
+  const inQuiz = [...source('quiz.jsx').matchAll(/\['(\w+)', '[A-Z]/g)].map(([, name]) => name);
+  const onHome = [...source('home.jsx').matchAll(/\['(?:prohibited|high|transparency|minimal)', '(\w+)', '[A-Z]/g)].map(([, name]) => name);
+  assert.deepEqual([inQuiz.length > 5, onHome.length], [true, 4]);
+  for (const picture of [...named, ...inQuiz, ...onHome]) assert.ok(drawn.has(picture), `no picture "${picture}"`);
   const uses = [...'abcdefgh'].map((letter) => `Article 5(1)(${letter})`)
     .concat(Object.entries({ 1: 'abc', 2: '', 3: 'abcd', 4: 'ab', 5: 'abcd', 6: 'abcde', 7: 'abcd', 8: 'ab' }).flatMap(([point, letters]) => (letters ? [...letters].map((letter) => `Annex III point ${point}(${letter})`) : [`Annex III point ${point}`])));
   for (const use of uses) assert.ok(subjects.some(({ provision }) => use.startsWith(provision)), `no picture for ${use}`);
@@ -119,7 +122,7 @@ test('a link to the page has a picture, of the size and weight that Slack and ot
   const tags = Object.fromEntries([...page.matchAll(/<meta (?:property|name)="((?:og|twitter):[^"]+)" content="([^"]+)">/g)].map(([, name, content]) => [name, content]));
   for (const name of ['og:image', 'twitter:image']) assert.equal(tags[name], `${tags['og:url']}demo/share.png`);
   assert.deepEqual([tags['og:image:width'], tags['og:image:height'], tags['twitter:card']], ['1200', '630', 'summary_large_image']);
-  assert.ok(page.includes(`${tags['og:title']}</h1>`), 'the title of a shared link is the question on the page');
+  assert.ok(page.includes(`${tags['og:title']}</h1>`) && page.includes(`<title>${tags['og:title']} | ActPath</title>`), 'the title of a shared link is the question on the page');
   assert.ok(existsSync(new URL('../../demo/share.png', import.meta.url)), 'run npm run build:demo-page');
 });
 
@@ -133,12 +136,16 @@ test('the X-ray picks the work items of the example backlog that could involve A
   }
 });
 
-test('the built page has the current tickets and lets nothing in from other addresses', () => {
+test('the built page has the current texts and lets nothing in from other addresses', () => {
   const page = read('../../index.html');
   const script = read('../../demo/app.js');
-  for (const { summary } of TICKETS) assert.ok(page.includes(summary), `run npm run build:demo-page: "${summary}" is not in index.html`);
-  for (const ticket of TICKETS) for (const text of [ticket, changed(ticket)].flatMap(({ description, linked }) => [description, ...(linked ? [linked.description] : [])])) assert.ok(script.includes(JSON.stringify(text).slice(1, -1)) || script.includes(text), `run npm run build:demo-page: "${text}" is not in demo/app.js`);
-  for (const { description } of BACKLOG) assert.ok(script.includes(description), `run npm run build:demo-page: "${description}" is not in demo/app.js`);
+  // The first screen is in the page itself: the question, the box with its button, and what the answers can be.
+  for (const text of ['legal in the EU?</h1>', 'id="own-words"', '>Check this ticket</button>', ...['Possibly prohibited', 'High-risk', 'Transparency duties', 'Minimal risk'].map((name) => `<h3>${name}</h3>`)]) {
+    assert.ok(page.includes(text), `run npm run build:demo-page: "${text}" is not in index.html`);
+  }
+  const has = (text) => assert.ok(script.includes(JSON.stringify(text).slice(1, -1)) || script.includes(text), `run npm run build:demo-page: "${text}" is not in demo/app.js`);
+  for (const ticket of TICKETS) for (const { description, linked } of [ticket, changed(ticket)]) for (const text of [description, linked?.description]) if (text) has(text);
+  for (const { description } of [...IDEAS, ...BACKLOG]) has(description);
   assert.ok(!page.includes(OWN.key));
   // The one script inside the page is allowed by its hash.
   const [inside, ...more] = [...page.matchAll(/<script>(.*?)<\/script>/gs)].map(([, code]) => code);
@@ -147,12 +154,24 @@ test('the built page has the current tickets and lets nothing in from other addr
   assert.deepEqual([...page.matchAll(/<(?:script|link|img)[^>]*(?:src|href)="([^"]+)"/g)].map(([, address]) => address).filter((address) => !address.startsWith('/')), []);
 });
 
-test('the ticket and the panel are drawn in the font that comes with the page, not in one that a visitor may have installed', () => {
-  const faces = read('../../demo/app.css').match(/@font-face\s*{[^}]*}/g);
-  for (const family of ['Atlassian Sans', 'Sofia Sans Semi Condensed']) {
-    const own = faces.filter((face) => face.includes(family));
-    // A second rule for some of the weights would win over this one, and the browser would go on to its system font.
-    assert.equal(own.length, 1, family);
-    assert.match(own[0], /url\("?\/demo\/[\w-]+\.woff2/, family);
-  }
+test('the page is drawn in the font that comes with it, not in one that a visitor may have installed', () => {
+  const css = read('../../demo/app.css');
+  const own = css.match(/@font-face\s*{[^}]*}/g).filter((face) => face.includes('Atlassian Sans'));
+  // A second rule for some of the weights would win over this one, and the browser would go on to its system font.
+  assert.equal(own.length, 1);
+  assert.match(own[0], /url\("?\/demo\/[\w-]+\.woff2/);
+  assert.ok(!own[0].includes('local('));
+  const files = [...css.matchAll(/url\("?(\/demo\/[^")]+)/g), ...read('../../index.html').matchAll(/(?:href|src)="(\/demo\/[^"]+)"/g)].map(([, address]) => address);
+  for (const file of files) assert.ok(existsSync(new URL(`../..${file}`, import.meta.url)), `${file} is not there`);
+});
+
+test('the open source packages and the typeface are named with their licences', () => {
+  const licences = read('../../demo/THIRD-PARTY.txt');
+  for (const name of [/^react [\d.]+ \(MIT\)$/m, /^react-dom [\d.]+ \(MIT\)$/m, /^@atlaskit\/button [\d.]+ \(Apache-2\.0\)$/m, /^Inter, the typeface of the page \(OFL-1\.1\)$/m]) assert.match(licences, name);
+  for (const text of [/Permission is hereby granted, free of charge/, /Licensed under the Apache License, Version 2\.0/, /SIL OPEN FONT LICENSE Version 1\.1/i]) assert.match(licences, text);
+});
+
+test('nothing in the built page looks like a key or a password', () => {
+  const secrets = /\b(?:sk-[\w-]{20,}|AKIA[A-Z\d]{16}|ATATT\w{20,}|gh[pousr]_\w{30,}|xox[abprs]-[\w-]{10,})|-----BEGIN [A-Z ]*PRIVATE KEY-----(?:\\n|\s)*[\w+/=]{40}/g;
+  for (const file of ['../../index.html', '../../demo/app.js', '../../demo/app.css']) assert.deepEqual(read(file).match(secrets), null, file);
 });

@@ -6,15 +6,14 @@ export const [INK, WHITE, RED, YELLOW, BLUE, GREEN] = ['#1b1b1d', '#fff', '#c416
 /**
  * The signs of this page. Shape and colour are those of the EU's safety signs at work (Directive 92/58/EEC, Annex II): a
  * red ring with a diagonal line forbids, a yellow triangle warns, a blue disc says what you must do, a green square shows
- * the safe way. `open` is ours: a sign that is not decided yet, so nothing holds it on the wall. `place` is where the
- * picture goes, as [x, y, size] on the sign's own 100 by 100, `over` is drawn on top of it, and `screws` are where they are.
+ * the safe way. `open` is ours: a sign that is not decided yet. `place` is where the picture goes, as [x, y, size] on the
+ * sign's own 100 by 100 (null: it has none), and `over` is drawn on top of it.
  */
 const SIGNS = {
   prohibited: {
     under: <><circle cx="50" cy="50" r="49" fill={WHITE} /><circle cx="50" cy="50" r="41.8" fill="none" stroke={RED} strokeWidth="9.4" /></>,
     place: [20.5, 20.5, 59], ink: INK, ground: WHITE,
     over: <path d="M20.7 20.7 79.3 79.3" stroke={RED} strokeWidth="7.5" />,
-    screws: [[50, 8], [50, 92]],
   },
   high: {
     under: (
@@ -23,16 +22,18 @@ const SIGNS = {
         <path d="M50 8.5 94.5 86H5.5z" fill={YELLOW} stroke={INK} strokeWidth="5.5" strokeLinejoin="round" />
       </>
     ),
-    place: [30.5, 40, 39], ink: INK, ground: YELLOW, screws: [[50, 10.2], [7, 85.15], [93, 85.15]],
+    place: [30.5, 40, 39], ink: INK, ground: YELLOW,
   },
   transparency: {
     under: <><circle cx="50" cy="50" r="49" fill={WHITE} /><circle cx="50" cy="50" r="46.5" fill={BLUE} /></>,
-    place: [16, 16, 68], ink: WHITE, ground: BLUE, screws: [[50, 9], [50, 91]],
+    place: [16, 16, 68], ink: WHITE, ground: BLUE,
   },
   minimal: {
     under: <><rect x="4.5" y="4.5" width="91" height="91" rx="7" fill={WHITE} /><rect x="7" y="7" width="86" height="86" rx="4.5" fill={GREEN} /></>,
-    place: [16.5, 16.5, 67], ink: WHITE, ground: GREEN, screws: [[12.5, 12.5], [87.5, 12.5], [12.5, 87.5], [87.5, 87.5]],
+    place: [16.5, 16.5, 67], ink: WHITE, ground: GREEN,
   },
+  // For a use that another law forbids: the sign "no entry", which needs no picture.
+  stop: { under: <><circle cx="50" cy="50" r="49" fill={WHITE} /><circle cx="50" cy="50" r="46.5" fill={RED} /><rect x="19" y="41.5" width="62" height="17" rx="1.5" fill={WHITE} /></>, place: null },
   open: {
     under: <><circle cx="50" cy="50" r="49" fill={WHITE} /><circle className="undecided" cx="50" cy="50" r="44" fill="none" stroke={INK} strokeWidth="4.5" strokeDasharray="11.43 7" /></>,
     place: [21, 21, 58], ink: INK, ground: WHITE,
@@ -70,18 +71,15 @@ export function pictureOf(provisions, level) {
   return subjectOf(own ?? (level === 'open' ? provisions[0] : null));
 }
 
-const Screw = ({ x, y }) => <g transform={`translate(${x} ${y}) rotate(${(x + y) % 77})`}><circle r="1.9" fill="#d8dade" /><path d="M-1.2 0h2.4M0-1.2v2.4" stroke={INK} strokeWidth=".6" /></g>;
-
-/** A sign is a picture of a word that stands next to it, so a screen reader skips it. Only a large one shows its screws. */
+/** A sign is a picture of a word that stands next to it, so a screen reader skips it. */
 export function Sign({ level = 'open', picture = 'ai', className = '' }) {
-  const { under, place, ink, ground, over, screws = [] } = SIGNS[level];
-  const [x, y, size] = (level === 'high' && ON_TRIANGLE[picture]) || place;
+  const { under, place, ink, ground, over } = SIGNS[level];
+  const [x, y, size] = (level === 'high' && ON_TRIANGLE[picture]) || place || [];
   return (
     <svg className={`sign ${className}`.trim()} viewBox="0 0 100 100" aria-hidden="true">
       {under}
-      <g transform={`translate(${x} ${y}) scale(${size / 64})`} fill="currentColor" style={{ color: ink, '--ground': ground }}>{(level === 'prohibited' && BESIDE_THE_BAR[picture]) || PICTURES[picture]}</g>
+      {place ? <g transform={`translate(${x} ${y}) scale(${size / 64})`} fill="currentColor" style={{ color: ink, '--ground': ground }}>{(level === 'prohibited' && BESIDE_THE_BAR[picture]) || PICTURES[picture]}</g> : null}
       {over}
-      {className === 'large' ? <g className="screws">{screws.map(([x, y]) => <Screw key={`${x} ${y}`} x={x} y={y} />)}</g> : null}
     </svg>
   );
 }
