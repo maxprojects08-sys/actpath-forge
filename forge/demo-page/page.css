@@ -189,7 +189,12 @@ summary::-webkit-details-marker { display: none; }
 [data-part="date"] [data-testid="actpath-date-what-if"] { padding: 0; border: 0; }
 :is(.answer, .feature) span > a { text-decoration: underline; text-underline-offset: 2px; }
 .onward { margin-top: 32px; }
-@media (pointer: coarse) { .answer button:not(.uikit-pressable) { align-items: center; min-height: 44px; } }
+/* The app's own buttons, not its rows and not the closed parts */
+.answer :not(h3) > button:not(.uikit-pressable) { font-weight: 500; }
+@media (pointer: coarse) {
+  .answer :not(h3) > button:not(.uikit-pressable) { align-items: center; min-height: 44px; }
+  .ticket header button, .back a { min-height: 44px; }
+}
 @media (max-width: 480px) { :is(.panel-body, .feature) [role="group"] { flex-wrap: wrap; } }
 
 /* The X-ray and the quiz: a headline, and the app's own card */
