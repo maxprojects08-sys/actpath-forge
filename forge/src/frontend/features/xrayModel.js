@@ -221,7 +221,7 @@ export const canAdd = (item) => Boolean(item?.label && !item.answers?.length && 
 export function savedSummary(results) {
   const added = results.filter(({ outcome }) => outcome === 'saved' || outcome === 'already');
   const why = {
-    changed: ({ label }) => `its text changed and the verdict is now ${lineOf({ label })?.short ?? 'different'}. X-ray again to see it`,
+    changed: ({ label }) => `with its current text and linked work the verdict is ${lineOf({ label })?.short ?? 'different'}. Open the work item to see it`,
     open: () => 'one answer is missing. Open the work item to give it',
     failed: ({ reason }) => String(reason ?? 'Jira did not save it').replace(/\.$/, ''),
   };

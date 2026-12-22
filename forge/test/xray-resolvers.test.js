@@ -14,7 +14,7 @@ const PROPERTY = 'actpath-classification';
 const ISSUE_PATH = /^\/rest\/api\/3\/issue\/([^/?]+)(\/[^?]*)?/;
 const asJira = (item) => ({
   id: item.id, key: item.key, properties: item.saved ? { [PROPERTY]: item.saved } : {},
-  fields: { summary: item.summary, description: adf(item.body), labels: item.labels, updated: '2026-12-01T09:00:00.000+0000', project: { key: item.key.split('-')[0] } },
+  fields: { summary: item.summary, description: adf(item.body), labels: item.labels, updated: '2026-12-01T09:00:00.000+0000', project: { key: item.key.split('-')[0] }, ...(item.parent ? { parent: { key: item.parent } } : {}) },
 });
 
 async function requestJira(path, init = {}) {
@@ -23,6 +23,7 @@ async function requestJira(path, init = {}) {
   if (path.endsWith('/search/approximate-count')) return reply(200, { count: 48234 });
   if (path.endsWith('/search/jql')) {
     site.searches.push(body.jql);
+    if (body.jql.includes('linkedIssues')) return reply(200, { issues: [] });
     if (site.searchStatus) return reply(site.searchStatus, {});
     const keys = /^key IN \((.*)\)$/.exec(body.jql)?.[1].split(', ');
     return reply(200, { issues: Object.values(site.items).filter(({ key, hidden }) => !hidden && (!keys || keys.includes(key))).map(asJira) });
@@ -50,10 +51,10 @@ async function engine(url, init) {
   site.open -= 1;
   const status = site.engineStatus?.(request);
   if (status) return reply(status, { detail: 'no' });
-  // The screen sends the role the engine read from the text back with a save, which cannot change the answer.
+  // A role the engine reads from the text itself cannot change the answer when a person gives it too.
   const { role, ...withoutRole } = request;
   const same = answers[JSON.stringify(withoutRole)];
-  const recorded = answers[JSON.stringify(request)] ?? (same?.system.role === role ? same : undefined);
+  const recorded = answers[JSON.stringify(request)] ?? (same?.system.role === role ? same : undefined) ?? site.withLinkedWork?.(request);
   assert.ok(recorded, `not recorded: ${init.body.slice(0, 120)}`);
   return reply(200, { duties: [], disclaimer: 'Legal information, not legal advice.', ...recorded, verdict: recorded.verdict && { why: 'w', legal_basis: [], ...recorded.verdict } });
 }
@@ -153,6 +154,16 @@ test('xraySave reads and checks again, then writes the result, the label and the
   // The same click again finds the saved result and writes nothing.
   assert.equal((await call('xraySave', { items: [{ key: 'HR-214', expected: 'PROHIBITED' }] })).results[0].outcome, 'already');
   assert.equal(site.writes.length, 3);
+});
+
+test('xraySave reads the linked work, as the panel does: a verdict its epic changes is shown first, not saved', async () => {
+  site.items['SHOP-431'].parent = 'HR-209';
+  const epic = `${site.items['HR-209'].summary}\n\n${site.items['HR-209'].body}`;
+  site.withLinkedWork = ({ description }) => (description.includes('ranks job applicants') ? answers[JSON.stringify({ description: epic })] : undefined);
+  const save = () => resolver.xraySave({ payload: { items: [{ key: 'SHOP-431', expected: 'TRANSPARENCY' }] }, context: { accountId: 'me', cloudId: '780ea2eb-0000-4000-8000-000000000000' } });
+  assert.deepEqual((await save()).results, [{ key: 'SHOP-431', outcome: 'changed', label: 'HIGH-RISK' }]);
+  assert.match(site.asked[0].description, /^Customer support chatbot[^]*Related work items: CV ranking for recruiters/);
+  assert.equal(site.writes.length, 0);
 });
 
 test('nothing is written for an open question, a changed verdict, or what the browser claims', async () => {

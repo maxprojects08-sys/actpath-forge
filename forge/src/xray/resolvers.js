@@ -32,7 +32,7 @@ function within(ms, promise) {
 }
 
 /** @param {{ define: (key: string, handler: (request: any) => Promise<any>) => any }} resolver @param {any} helpers */
-export function defineXrayResolvers(resolver, { classify, buildRequest, readIssue, refusePlanItem, panelFailure }) {
+export function defineXrayResolvers(resolver, { classify, buildRequest, readIssue, panelIssueText, refusePlanItem, panelFailure }) {
   resolver.define('xrayStart', async ({ payload }) => {
     try {
       const nextPageToken = payload?.nextPageToken ?? null;
@@ -66,18 +66,19 @@ export function defineXrayResolvers(resolver, { classify, buildRequest, readIssu
     } catch (error) { return panelFailure(error); }
   });
 
-  /** Save one finding like the panel does: read again, check again, and only then write as the user. */
-  async function saveOne({ key, facts, expected }, savedBy) {
+  /** Save one finding like the panel does: read again with its linked work, check again, and only then write as the user. */
+  async function saveOne({ key, facts, expected }, context) {
     try {
       const issue = await readIssue(key);
       refusePlanItem(issue);
       if (await readSavedResult(key)) return { key, outcome: 'already' };
-      const request = buildRequest({ description: issue.text, answers: facts });
+      const { description } = await panelIssueText(issue, context, {});
+      const request = buildRequest({ description, answers: facts });
       const result = await classifyForPlan(classify, request);
       if (result.status !== 'classified') return { key, outcome: 'open', reason: result.question?.question ?? null };
-      // The person agreed to one verdict. If the text changed since, they have to see the new one first.
+      // The person agreed to one verdict. If the text changed since, or linked work changes it, they see the new one first.
       if (result.verdict?.label !== expected) return { key, outcome: 'changed', label: result.verdict?.label ?? null };
-      await saveResult(issue, result, request, { savedBy });
+      await saveResult(issue, result, request, { savedBy: context?.accountId ?? null });
       return { key, outcome: 'saved' };
     } catch (error) {
       const { error: reason } = panelFailure(error, 'save');
@@ -94,7 +95,7 @@ export function defineXrayResolvers(resolver, { classify, buildRequest, readIssu
       if (!keys.length) throw new ActPathError('Choose the work items to add to the register.', 400);
       const results = await inParallel(keys, SAVES_AT_ONCE, (key) => {
         const { facts, expected } = wanted.get(key);
-        return saveOne({ key, facts, expected }, context?.accountId ?? null);
+        return saveOne({ key, facts, expected }, context);
       });
       return { ok: true, results };
     } catch (error) { return panelFailure(error, 'save'); }

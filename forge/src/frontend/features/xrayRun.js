@@ -11,7 +11,7 @@ const BUSY_WAIT_MS = 2500;
 const MAX_TRIES = 4;
 // Whole calls in a row without a single check: the service is down, so the run ends instead of failing on and on.
 const MAX_LOST_CALLS = 2;
-const SAVES_PER_CALL = 6;
+const SAVES_PER_CALL = 3;
 
 /** `read` and `unread` count what the search found in Jira: read so far, and still waiting by Jira's own estimate. */
 const EMPTY = {
@@ -140,8 +140,8 @@ export function useXray({ invoke, initial, busyWaitMs = BUSY_WAIT_MS }) {
     setState((now) => ({ ...now, added: null, adding: { keys, done: 0 } }));
     for (let at = 0; at < keys.length; at += SAVES_PER_CALL) {
       const items = keys.slice(at, at + SAVES_PER_CALL).map((key) => {
-        const { facts, label, role } = latest.current.results[key];
-        return { key, facts: { role, ...facts }, expected: label };
+        const { facts, label } = latest.current.results[key];
+        return { key, facts: { ...facts }, expected: label };
       });
       const response = await ask('xraySave', { items });
       const results = response?.ok ? response.results : items.map(({ key }) => ({ key, outcome: 'failed', reason: surfaceError(response).message }));

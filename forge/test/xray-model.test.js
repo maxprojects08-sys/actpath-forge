@@ -146,7 +146,7 @@ test('the summary after adding names every work item that was not added, and why
   assert.equal(partly.title, 'Added 3 of 6 to the register');
   assert.deepEqual(partly.problems, [
     'A-3 was not added: You do not have permission.',
-    'A-4 was not added: its text changed and the verdict is now High-risk. X-ray again to see it.',
+    'A-4 was not added: with its current text and linked work the verdict is High-risk. Open the work item to see it.',
     'A-5 was not added: one answer is missing. Open the work item to give it.',
   ]);
   assert.deepEqual(partly.notes, ['A-6 is in the register, but not everything was written: The comment could not be written.']);

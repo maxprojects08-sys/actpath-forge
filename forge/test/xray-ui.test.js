@@ -215,7 +215,7 @@ test('"Add to the register" sends the verdict the person saw, once, even on a do
   await settle();
   const [button] = card.row('HR-214').findAll((node) => node.type === 'Button');
   await act(async () => { button.props.onClick(); button.props.onClick(); await tick(); });
-  assert.deepEqual(card.calls.filter(({ key }) => key === 'xraySave').map(({ items }) => items), [[{ key: 'HR-214', facts: { role: 'deployer' }, expected: 'PROHIBITED' }]]);
+  assert.deepEqual(card.calls.filter(({ key }) => key === 'xraySave').map(({ items }) => items), [[{ key: 'HR-214', facts: {}, expected: 'PROHIBITED' }]]);
   gate.release();
   await settle();
   assert.match(card.text(), /Added HR-214 to the register/);
