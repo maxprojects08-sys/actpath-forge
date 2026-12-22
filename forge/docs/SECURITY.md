@@ -57,7 +57,7 @@ There are no admin, user-management or account scopes, and no `manage:*` scopes.
 - **Strict validation.** Role must be `provider` or `deployer`; risk labels used in JQL and CQL come from a fixed
   list, so search strings cannot be injected. Paths to Atlassian APIs are built with Forge's `route` template,
   which encodes every value.
-- **Timeouts and fallbacks.** Backend calls time out after 12 s (one retry of 10 s). A Teamwork Graph failure (401,
+- **Timeouts and fallbacks.** Backend calls time out after 12 s (one retry of up to 10 s). A Teamwork Graph failure (401,
   empty, schema error, timeout) never blocks a classification; the app classifies the work item's own text.
 - **No content in logs.** The app logs error messages and counts, never work item or page text. Unexpected errors
   are shown to the user as a generic message.
