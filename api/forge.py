@@ -988,6 +988,9 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
     found = other_laws.found(f"{request.title or ''}\n{request.description}")
     if found is None or (answer["status"] == "needs_input" and not found.private):
         return answer
+    # A killer robot may be a weapon of an army, which the Act leaves out. That question comes first, and a "yes" ends there.
+    if found.words.startswith("killer ") and ((answer.get("question") or {}).get("id") == "scope_exclusion" or request.answers.get("scope_exclusion", "none") != "none"):
+        return answer
     # The Act comes first. "Undress my classmates in their photos" is banned by Article 5(1)(ba), so it is not "no risk level"
     # while only the role is still open: the question about the role stays, and the ban is the answer to it.
     if (answer.get("question") or {}).get("id") == "role":
