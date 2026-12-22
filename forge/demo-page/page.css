@@ -207,6 +207,7 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
 @media (max-width: 899px) and (min-height: 501px) {
   /* A little lower than the stand, so that no line of its colour shows between the two */
   .stand::after { content: ""; position: absolute; inset: auto 0 -2px; height: 16px; border-radius: 14px 14px 0 0; background: #fff; }
+  .stand:not(:has(.board)) { padding-bottom: 34px; }
   .side { padding-top: 0; }
 }
 @media (max-width: 639px) and (min-height: 501px) {
