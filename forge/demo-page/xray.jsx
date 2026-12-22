@@ -82,13 +82,13 @@ function Backlog({ results, cut, reading, candidates }) {
   const list = useRef(null);
   const last = reading ? BACKLOG.findLastIndex(({ key }) => results[key]) : -1;
   useLayoutEffect(() => {
-    if (!reading) return;
+    if (last < 0) return;
     const [box, row] = [list.current.parentElement, list.current.children[last]];
-    const at = row ? row.offsetTop + row.offsetHeight : 0;
+    const at = row.offsetTop + row.offsetHeight;
     const up = Math.max(0, Math.min(at - box.clientHeight * .55, list.current.offsetHeight + 24 - box.clientHeight));
     box.style.setProperty('--up', `${-up}px`);
     box.style.setProperty('--at', `${at - up}px`);
-  }, [reading, last]);
+  }, [last]);
   const could = candidates?.length ? new Set(candidates.map(({ key }) => key)) : null;
   return (
     <div className="backlog" data-cut={cut ? '' : undefined} data-reading={reading ? '' : undefined}>

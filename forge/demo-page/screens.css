@@ -21,7 +21,7 @@
 .xray .backlog { position: relative; margin-top: clamp(28px, 5vh, 44px); padding: 12px 24px; border: 1px solid #c5ccd8; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgb(26 33 48 / 5%), 0 14px 36px -14px rgb(26 33 48 / 16%); }
 .xray .backlog ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; font-size: 15.5px; line-height: 1.4; }
 .xray .backlog li { display: flex; align-items: center; gap: 10px; min-height: 38px; break-inside: avoid; border-bottom: 1px solid #eef0f4; }
-.xray .backlog a { display: flex; flex: 1; gap: 8px; min-width: 0; padding: 6px 0; color: var(--ink); text-decoration: none; }
+.xray .backlog a { display: flex; flex: 1; gap: 8px; min-width: 0; margin-inline: -10px; padding: 6px 10px; border-radius: 8px; color: var(--ink); text-decoration: none; }
 .xray :is(.backlog, .group) a b { font-weight: inherit; }
 .xray .backlog a:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .xray .backlog a span { flex: none; min-width: 4.6em; color: var(--soft); font-size: 14px; line-height: 21.7px; }
@@ -33,7 +33,7 @@
 .xray .all .button { pointer-events: auto; }
 
 /* --- What it found: the colour of the worst find is a band under the bar, as on the answer to a ticket --- */
-.xray .outcome { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 20px 28px; padding: 34px 0 38px; background: var(--tint); box-shadow: 0 0 0 100vmax var(--tint); clip-path: inset(0 -100vmax); }
+.xray .outcome { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 20px 28px; padding: 34px 0 38px; border-image: conic-gradient(var(--tint) 0 0) fill 0 / 0 / 0 100vmax; }
 .xray .outcome .large { width: clamp(76px, 11vw, 120px); }
 .xray .outcome h1 { font-size: clamp(27px, 3.9vw, 42px); font-weight: 700; line-height: 1.1; letter-spacing: -.026em; text-wrap: balance; }
 .xray .outcome h1 span { display: block; }
@@ -92,16 +92,22 @@
 @media (hover: hover) {
   .xray .group li:hover::after { border-color: var(--accent); transform: translateX(4px) rotate(45deg); }
   .xray .group li:hover h3 a, .xray .backlog a:hover { color: var(--accent-dark); }
+  .xray .backlog a:hover { background: var(--ground); }
 }
+.xray .backlog a { transition: background-color var(--fast), color var(--fast); }
+.xray .backlog a:active { background: #eef1f6; }
 .xray .group mark { background: linear-gradient(var(--tint) 0 0) no-repeat 0 0 / 100% 100%; transition: background-size .36s cubic-bezier(.45, .05, .3, 1) .16s; }
 .xray .group mark[data-waits] { background-size: 0 100%; }
 .xray .progress span { transition: transform .32s ease-out; }
 .xray .backlog { interpolate-size: allow-keywords; overflow: clip; transition: height .42s var(--settle); }
 .xray .backlog li > * { transition: opacity .3s; }
 .xray .backlog [data-out] > * { opacity: .42; }
-/* The light goes down the list as far as the X-ray has read. Then it stays, and the list moves on under it. */
+/* The light comes to the first row when the button is about to be pressed. From there it goes down the list as far as the X-ray
+   has read. Then it stays, and the list moves on under it. */
 .xray .backlog[data-reading] ul { transform: translateY(var(--up, 0)); transition: transform .34s cubic-bezier(.3, .3, .4, 1); }
-.xray .backlog[data-reading]::before { content: ""; position: absolute; z-index: 1; inset: -56px 0 auto; height: 56px; border-bottom: 2px solid var(--accent); background: linear-gradient(rgb(24 104 219 / 0%), rgb(24 104 219 / 11%)); pointer-events: none; transform: translateY(var(--at, 0)); transition: transform .34s cubic-bezier(.3, .3, .4, 1); }
+.xray .backlog::before { content: ""; position: absolute; z-index: 1; inset: -56px 0 auto; height: 56px; border-bottom: 2px solid var(--accent); background: linear-gradient(rgb(24 104 219 / 0%), rgb(24 104 219 / 11%)); pointer-events: none; transform: translateY(var(--at, -4px)); transition: transform .34s cubic-bezier(.3, .3, .4, 1); }
+.xray:has(.intro .button:is(:hover, :focus-visible)) .backlog, .xray .backlog[data-reading] { --at: 50px; }
+@media (hover: none) { .xray .backlog[data-reading]::before { animation: fade .2s ease-out; } }
 @media (prefers-reduced-motion: no-preference) {
   .xray .backlog .sign { animation: stamp var(--in) var(--spring) backwards; }
   .xray .reading > * { animation: fade .2s ease-out backwards; }
