@@ -181,7 +181,7 @@ export function Page({ early = {} }) {
     const { run, place: { key }, text } = checks[kind];
     return (
       <div key={kind} data-check={kind} hidden={kind !== which || !explained}>
-        <Panel check={run} ticketKey={key} text={text} recorded={text.linked ? null : recordedReply(text)} reply={press[kind]}
+        <Panel check={run} ticketKey={key} text={text} recorded={text.linked ? null : recordedReply(text)} reply={press[kind]} unsure={checks[kind].answer?.unsure}
           onAnswer={(next, answers) => learn(kind, run, { given: answeredSummary(answers), ...(kind === 'own' ? answerToOwn(next, text) : { answer: answerIn(next) }) })} onStatus={(said) => learn(kind, run, { status: said })} />
       </div>
     );
