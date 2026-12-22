@@ -104,6 +104,9 @@ export const TICKETS = [
   },
 ].map((ticket, index) => ({ ...ticket, key: `DEMO-${index + 1}` }));
 
+/** What a check needs to know of a ticket. */
+export const textOf = ({ summary, description, linked }) => ({ summary, description, linked });
+
 /** The changed version of an example: what does not change stays as it was. */
 export const changed = ({ change, ...ticket }) => ({ ...ticket, ...change });
 

@@ -75,7 +75,7 @@ test('every sign has a picture, and there is one for every use that the AI Act n
   const subjects = [...source('signs.jsx').matchAll(/\['((?:Article|Annex)[^']+)', '(\w+)'\]/g)].map(([, provision, picture]) => ({ provision, picture }));
   for (const { provision, picture } of subjects) assert.ok(drawn.has(picture), `${provision}: no picture "${picture}"`);
   const named = [...TICKETS.flatMap((ticket) => [ticket, changed(ticket)]), ...IDEAS].map(({ picture }) => picture);
-  for (const picture of [...named, ...[...source('page.jsx').matchAll(/\['(\w+)', '[A-Z]/g)].map(([, name]) => name)]) assert.ok(drawn.has(picture), `no picture "${picture}"`);
+  for (const picture of [...named, ...[...source('quiz.jsx').matchAll(/\['(\w+)', '[A-Z]/g)].map(([, name]) => name)]) assert.ok(drawn.has(picture), `no picture "${picture}"`);
   const uses = [...'abcdefgh'].map((letter) => `Article 5(1)(${letter})`)
     .concat(Object.entries({ 1: 'abc', 2: '', 3: 'abcd', 4: 'ab', 5: 'abcd', 6: 'abcde', 7: 'abcd', 8: 'ab' }).flatMap(([point, letters]) => (letters ? [...letters].map((letter) => `Annex III point ${point}(${letter})`) : [`Annex III point ${point}`])));
   for (const use of uses) assert.ok(subjects.some(({ provision }) => use.startsWith(provision)), `no picture for ${use}`);
