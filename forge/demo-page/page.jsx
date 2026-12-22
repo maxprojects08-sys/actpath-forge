@@ -183,8 +183,8 @@ export function Page() {
         {screen === 'result' && (explained || !answer) ? <Verdict sign={sign} answer={answer} status={status} before={before} onReply={pressed.onReply}>{back}</Verdict> : null}
         {screen === 'question' || screen === 'result' ? (
           <div className="wide">
-            <Ticket ticketKey={place.key} type={place.type} text={shown.text} was={before?.text} words={answer?.words} onEdit={edit}>
-              {explained && place.change ? <footer><button type="button" className="button second" onClick={change}>{variant === 'original' ? place.change.ask : 'Back to the original ticket'}</button></footer> : null}
+            <Ticket ticketKey={place.key} type={place.type} text={shown.text} was={shown.variant === 'original' ? null : before?.text} words={answer?.words} onEdit={edit}>
+              {screen === 'result' && place.change ? <footer><p>{shown.variant === 'original' ? 'See what one change does to the verdict.' : 'The new words are underlined.'}</p><button type="button" className="button second" onClick={change}>{shown.variant === 'original' ? place.change.ask : 'Back to the original ticket'}</button></footer> : null}
             </Ticket>
           </div>
         ) : null}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { displayLabel, leadTrigger, riskStyle, tidyQuote } from '../src/frontend/components/model.js';
 import { decidingWords } from './marks.js';
 import { levelOf, pictureOf, Sign } from './signs.jsx';
@@ -51,7 +51,7 @@ export function Verdict({ sign, answer, status, before, onReply, children }) {
 }
 /** Buttons that stay where they are while the next answer is on its way: the pressed one says so, and no other one counts. */
 function useOnePress(asking, onReply) {
-  const [pressed, setPressed] = useState(null);
+  const [pressed, setPressed] = React.useState(null);
   return (i) => ({
     'data-pressed': asking && pressed === i ? '' : undefined, 'aria-disabled': asking || undefined,
     // The next question can be there before the second click of a double click, which is no answer to it.
