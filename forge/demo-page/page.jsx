@@ -194,7 +194,7 @@ export function Page({ early = {} }) {
         {screen === 'home' ? <Home draft={busy ? shown.text.description : draft} onDraft={busy ? () => {} : setDraft} onCheck={checkDraft} busy={busy} note={slow ? 'Still checking. The first check can take a few seconds.' : emptied && !draft ? 'Your text is not stored, so a reload empties the box.' : undefined} focus={!first.current} caret={first.current ? early.caret : null} /> : null}
         {screen === 'question' ? <Question key={view} {...pressed} given={given} onTakeBack={takeBack}>{back}</Question> : null}
         {screen === 'result' && answer && !explained && !forbidden ? <NoVerdict {...pressed} onEdit={edit}>{back}</NoVerdict> : null}
-        {screen === 'result' && (explained || forbidden || !answer) ? <Verdict sign={sign} answer={answer} status={forbidden ? null : status} before={before} onReply={pressed.onReply} onEdit={edit}>{back}</Verdict> : null}
+        {screen === 'result' && (explained || forbidden || !answer) ? <Verdict turn={shown.run} sign={sign} answer={answer} status={forbidden ? null : status} before={before} onReply={pressed.onReply} onEdit={edit}>{back}</Verdict> : null}
         {screen === 'question' || screen === 'result' ? (
           <div className="wide">
             <Ticket ticketKey={place.key} type={place.type} text={shown.text} was={before?.text} words={explained ? answer.words : undefined} onEdit={edit}>

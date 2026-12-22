@@ -168,7 +168,7 @@ test('a text in which nothing was found gets no green sign, but a way to say mor
     await page.goto('/');
     await check(page, text);
     await expect(word(page)).toHaveText('Nothing found yet');
-    await expect(means(page)).toHaveText('Nothing in this text is on the AI Act’s lists. Say who the AI affects and what it decides, and check again.');
+    await expect(means(page)).toHaveText('ActPath found nothing in this text that is on the AI Act’s lists. Say who the AI affects and what it decides, and check again.');
     await expect(screen(page)).toHaveAttribute('data-level', 'open');
     await expect(page).toHaveTitle('Nothing found yet: your own ticket | ActPath');
     await page.getByRole('button', { name: 'Add a detail' }).click();
@@ -369,8 +369,8 @@ test('on a touch screen, every button of the answer is easy to hit', async ({ br
   await expect(status(page)).toHaveText(LIVE);
   for (const name of Object.keys(PARTS)) await openPart(page, name);
   await expect(page.getByText(/^Tried|^The deciding words are not in/)).toBeVisible();
-  const low = await page.locator('main').getByRole('button').evaluateAll((all) => all.filter((node) => node.getClientRects().length && !node.classList.contains('skip')).map((node) => [node.textContent, node.getBoundingClientRect().height]).filter(([, height]) => height < 40));
-  // The rows of the app's lists fill their lines, which leaves room around them.
+  const low = await page.locator('main').getByRole('button').evaluateAll((all) => all.filter((node) => node.getClientRects().length && !node.matches('.skip, .because *')).map((node) => [node.textContent, node.getBoundingClientRect().height]).filter(([, height]) => height < 40));
+  // The quoted words are a part of their sentence. The rows of the app's lists fill their lines, which leaves room around them.
   expect(low.filter(([text]) => !/^(Show|Hide)|details/.test(text)).map(([text]) => text)).toEqual([]);
   await context.close();
 });
@@ -409,3 +409,44 @@ for (const [size, viewport] of Object.entries({ 'a laptop': { width: 1280, heigh
     }
   });
 }
+
+test('the quoted words show themselves in the ticket, with the mouse and with the keyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 420 });
+  await service(page);
+  await page.goto('/#mood');
+  await expect(status(page)).toHaveText(LIVE);
+  // Counts how often the marked words light up, which is over too soon to look for.
+  await page.locator('.ticket mark b').first().evaluate((node) => {
+    window.lit = 0;
+    new MutationObserver(() => { if (node.hasAttribute('data-shown')) window.lit += 1; }).observe(node, { attributeFilter: ['data-shown'] });
+  });
+  const quoted = page.getByRole('button', { name: '“agents sound stressed”: show these words in the ticket' });
+  await expect(quoted).toHaveText('“agents sound stressed”');
+  await expect(page.locator('.ticket mark b').first()).not.toBeInViewport();
+  await quoted.click();
+  await expect(page.locator('.ticket mark b').first()).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => page.evaluate(() => window.lit)).toBe(1);
+  await quoted.press('Enter');
+  await expect.poll(() => page.evaluate(() => window.lit)).toBe(2);
+  await expect(page.locator('[data-shown]')).toHaveCount(0);
+});
+
+test('the sign and the word are put up once for each verdict, and not again for the live answer', async ({ page }) => {
+  const { release, reply } = hold();
+  await service(page, reply);
+  await page.addInitScript(() => { window.started = []; document.addEventListener('animationstart', ({ animationName }) => window.started.push(animationName)); });
+  await page.goto('/#mood');
+  await expect(status(page)).toHaveText(RECORDED);
+  const times = (name) => page.evaluate((wanted) => window.started.filter((each) => each === wanted).length, name);
+  await expect.poll(() => times('verdict-strike')).toBe(1);
+  await page.waitForTimeout(600);
+  const rises = await times('verdict-rise');
+  release();
+  await expect(status(page)).toHaveText(LIVE);
+  await page.waitForTimeout(300);
+  expect([await times('verdict-strike'), await times('verdict-rise')]).toEqual([1, rises]);
+  await page.getByRole('button', { name: example('mood').change.ask }).click();
+  await expect(word(page)).toBeFocused();
+  await expect.poll(() => times('verdict-rise')).toBeGreaterThan(rises);
+  await expect.poll(() => times('verdict-drop')).toBe(2);
+});

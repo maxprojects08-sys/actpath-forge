@@ -3,6 +3,88 @@
 :root { --ease-out: cubic-bezier(.2, .7, .2, 1); }
 
 /* == Verdict == */
+/* The band. Its colour (`ground`) spreads from the sign, over white or over the colour of the verdict before. */
+.verdict { --sign: calc(max(var(--edge), 50vw - 440px) + 70px) 58%; --edge-of-tint: color-mix(in srgb, var(--flood) 20%, var(--tint)); position: relative; isolation: isolate; padding: 24px 0 44px; box-shadow: inset 0 -1px var(--edge-of-tint, transparent); }
+.verdict .ground { position: absolute; z-index: -1; inset: 0 0 1px; background: var(--tint); }
+.verdict .word > span { display: block; }
+.verdict .means { max-width: 34em; }
+.verdict .because { max-width: 44em; margin-top: 12px; font-size: 17px; }
+.verdict .reason { max-width: 40em; margin-top: 12px; font-size: 17px; line-height: 1.6; text-wrap: pretty; }
+.verdict .status { margin-top: 12px; }
+.verdict .moved { box-shadow: 0 0 0 1px var(--edge-of-tint, var(--line)); }
+/* Another law forbids it: a headline of a whole sentence, and a paragraph that has to be read */
+[data-level="stop"] .verdict .word { font-size: clamp(24px, 3.4vw, 37px); line-height: 1.14; letter-spacing: -.022em; }
+[data-level="stop"] .verdict .means { font-weight: 600; }
+/* The words of the ticket. Under the mouse they look the way they do in the ticket. */
+.quoted { border-radius: 4px; font-weight: 600; text-decoration: underline dotted 2px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); text-underline-offset: 4px; cursor: pointer; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.quoted:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.article .out { width: .58em; height: .58em; margin-left: .22em; }
+.add::before { content: ""; display: inline-block; width: 14px; height: 14px; margin-right: 9px; vertical-align: -1.5px; background: linear-gradient(currentColor 0 0) center / 100% 2px no-repeat, linear-gradient(currentColor 0 0) center / 2px 100% no-repeat; }
+@media (hover: hover) {
+  .quoted:hover { background: var(--flood); box-shadow: 0 0 0 1.5px var(--flood); color: var(--on); text-decoration-color: transparent; }
+  .verdict .back a:hover::before { transform: translateX(-3px) rotate(45deg); }
+  .article:hover { color: inherit; }
+  .article:hover .out { transform: translate(1.5px, -1.5px); }
+  .add:hover::before { transform: rotate(90deg); }
+}
+.quoted:active { background: var(--flood); box-shadow: 0 0 0 1.5px var(--flood); color: var(--on); }
+.verdict .button:active { transform: scale(.98); }
+@media (min-width: 800px) {
+  .verdict > .wide { gap: 22px 36px; }
+  .verdict .large { width: 148px; }
+  [data-level="stop"] .verdict .large { align-self: start; margin-top: 4px; }
+}
+@media (max-width: 599px) {
+  .verdict { --sign: calc(var(--edge) + 38px) 92px; padding: 12px 0 16px; }
+  .verdict .words > * { margin: 0; }
+  .verdict :is(.because, .reason) { font-size: 16px; }
+}
+@media (forced-colors: active) { .add::before { display: none; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The parts of the band have their own times, so the band as a whole does not fade in. */
+  main > .verdict { animation: verdict-clear .42s step-end; transition: background-color 0s .42s; }
+  .verdict .ground { transform-origin: 0 0; animation: verdict-spread .42s cubic-bezier(.3, .3, .2, 1) backwards; }
+  .verdict:not([data-waiting]) :is(.word > span, .means, .because, .reason, .next, .status) { animation: verdict-rise .26s var(--at) var(--ease-out) backwards; }
+  .verdict .word > span { --at: .09s; }
+  .verdict .means { --at: .17s; }
+  .verdict :is(.because, .reason) { --at: .25s; }
+  .verdict :is(.next, .status) { --at: .33s; }
+  .verdict .status > span { animation: verdict-fade .2s; }
+  /* What it was before: its sign shrinks into the small one */
+  .verdict .moved { animation: verdict-fade .2s .33s backwards; }
+  .verdict .moved .sign { transform-origin: 30% 50%; animation: verdict-shrink .32s .33s var(--ease-out) backwards; }
+
+  /* Each sign is put up in the way of its kind. All are done after 380 ms, but for the ring that is not decided. */
+  .verdict .large { overflow: visible; }
+  .verdict .large :is(.plate, .subject, .slot) { transform-origin: 50px 50px; }
+  .verdict:not([data-waiting]) .large .plate { animation: verdict-settle .26s var(--ease-out) backwards; }
+  .verdict:not([data-waiting]) .large .subject { animation: verdict-picture .22s .1s var(--ease-out) backwards; }
+  /* Prohibited: struck through, from the upper left to the lower right */
+  .verdict .large .bar { animation: verdict-strike .18s .2s cubic-bezier(.5, 0, .2, 1) backwards; }
+  /* High-risk: the triangle drops the last bit and comes to rest on its base */
+  .verdict:not([data-waiting]) .large[data-sign="high"] > g { animation: verdict-drop .38s backwards; }
+  /* No entry: the bar slides open */
+  .verdict .large .slot { animation: verdict-open .24s .14s cubic-bezier(.4, 0, .1, 1) backwards; }
+  /* Not decided: the dashes are drawn once around */
+  .verdict:not([data-waiting]) .large .cover { animation: verdict-draw .62s .08s cubic-bezier(.4, 0, .3, 1) backwards; }
+
+  .quoted { transition: background-color .12s, box-shadow .12s, color .12s, text-decoration-color .12s; }
+  .verdict .back a::before, .article .out, .add::before { transition: transform .12s var(--ease-out); }
+  .article { transition: text-decoration-thickness .12s; }
+  .verdict .button { transition: transform .08s, background-color .12s, border-color .12s; }
+}
+@keyframes verdict-clear { from { background-color: #fff; } }
+@keyframes verdict-spread { from { clip-path: circle(0 at var(--sign)); } to { clip-path: circle(125% at var(--sign)); } }
+@keyframes verdict-rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes verdict-fade { from { opacity: 0; } }
+@keyframes verdict-shrink { from { transform: scale(1.7); } }
+@keyframes verdict-settle { from { opacity: 0; transform: scale(1.14); } 60% { opacity: 1; } }
+@keyframes verdict-picture { from { opacity: 0; transform: scale(.8); } }
+@keyframes verdict-strike { from { stroke-dasharray: 1 2; stroke-dashoffset: 1; } to { stroke-dasharray: 1 2; stroke-dashoffset: 0; } }
+@keyframes verdict-drop { from { opacity: 0; transform: translateY(-16px); animation-timing-function: cubic-bezier(.5, 0, .9, .6); } 25% { opacity: 1; } 45% { transform: none; animation-timing-function: ease-out; } 68% { transform: translateY(-2.2px); animation-timing-function: ease-in; } }
+@keyframes verdict-open { from { transform: scaleX(0); } }
+@keyframes verdict-draw { from { stroke: #fff; stroke-dasharray: 1 2; stroke-dashoffset: 0; } to { stroke: #fff; stroke-dasharray: 1 2; stroke-dashoffset: -1; } }
 
 /* == Ticket == */
 
