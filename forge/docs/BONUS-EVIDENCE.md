@@ -4,7 +4,8 @@ One section per bonus prize, for judges: what the app does, the module that does
 
 Before the checks, install the app and make the sample work items: in Jira open **Apps** > **AI Act register**, choose a
 project under **Start here** and select **Create sample work items**. Then open the story **Train the scoring model for the
-new ranking service**, choose the apps icon under its title and **EU AI Act check**.
+new ranking service** and scroll down to **EU AI Act check**. If you do not see it, choose the apps icon under the title, then
+**EU AI Act check**.
 
 ## Best Marketplace Published App
 

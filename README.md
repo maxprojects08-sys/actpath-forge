@@ -23,11 +23,12 @@ verdict is "Minimal risk".
 
 | From words to law | A version you can ship | What does not help |
 | --- | --- | --- |
-| <a href="forge/docs/gallery/02-route.png"><img src="forge/docs/gallery/02-route.png" width="250" alt="Route through the AI Act: six questions on one line, stopping at Article 5, with the words of the ticket next to the sentence of the law"></a> | <a href="forge/docs/gallery/03-version.png"><img src="forge/docs/gallery/03-version.png" width="250" alt="Find a version you can ship: eight design changes tried, three lead to a version with a minimal risk"></a> | <a href="forge/docs/gallery/04-no-help.png"><img src="forge/docs/gallery/04-no-help.png" width="250" alt="What does not help: a person in the loop, consent, a pilot, telling people and building it yourself all stay possibly prohibited"></a> |
+| <a href="forge/docs/gallery/02-route.png"><img src="forge/docs/gallery/02-route.png" width="250" alt="Route through the AI Act: six questions on one line, stopping at Article 5, with the words of the ticket next to the sentence of the law"></a> | <a href="forge/docs/gallery/03-version.png"><img src="forge/docs/gallery/03-version.png" width="250" alt="The version Ask people how it went: the ticket as written in red, possibly prohibited, and the new wording in green, minimal risk with one duty"></a> | <a href="forge/docs/gallery/13-no-help.png"><img src="forge/docs/gallery/13-no-help.png" width="250" alt="What does not help: a person in the loop, consent, a pilot, telling people and building it yourself all stay possibly prohibited, each with its reason"></a> |
 | The words of the ticket, next to the sentence of the law they match. | ActPath tries other designs, runs the law again on each one and shows those that work. | It also tests what teams often reach for, and says which changes leave the verdict as it was. |
 
 | What the Teamwork Graph changed | X-ray my backlog | Beat the law | Audit binder |
 | --- | --- | --- | --- |
+| <a href="forge/docs/gallery/04-context.png"><img src="forge/docs/gallery/04-context.png" width="185" alt="The same story alone, minimal risk, and with its linked work, high-risk, with the epic that changed the verdict"></a> | <a href="forge/docs/gallery/06-xray.png"><img src="forge/docs/gallery/06-xray.png" width="185" alt="The X-ray of a backlog of 48 work items: the AI systems nobody has checked, most serious first"></a> | <a href="forge/docs/gallery/11-quiz.png"><img src="forge/docs/gallery/11-quiz.png" width="185" alt="The quiz Beat the law: a case from the European Commission and four answers"></a> | <a href="forge/docs/gallery/08-binder.png"><img src="forge/docs/gallery/08-binder.png" width="185" alt="Two pages of the audit binder: its cover and the section of a high-risk system"></a> |
 | The same story alone and with its linked work, and the linked item that made the difference. | The AI systems in Jira that nobody has checked, most serious first, also where nobody wrote "AI". | A one-minute quiz: five cases from the European Commission's guidelines. | One PDF for an auditor: every checked system, its duties by date and the law behind them. |
 
 [How each one works](#the-features-behind-it)
@@ -64,11 +65,11 @@ what the AI does, who uses it and who it is about: customers, applicants or empl
 3. **The ones nobody checked** (1 min). In the register choose **X-ray my backlog**. ActPath searches the work items you can see,
    finds the AI systems nobody has checked and lists the most serious first. "Help team leads look after support agents" should be
    on top as "Possibly prohibited". If it is not there yet, wait a few seconds and choose **X-ray again**. Open it.
-4. **A kind idea that may be banned** (2 min). Choose the apps icon under the title, then **EU AI Act check**. You should see
-   "Possibly prohibited", Article 5(1)(f), because the text says "agents sound stressed". **Route through the AI Act** shows how
-   those words lead to the article. **Find a version you can ship** shows three designs that become "Minimal risk", and what does
-   not help. On "Ask people how it went" choose **Choose this version** and scroll up to the route: the red line is the ticket as
-   written, the green line is the new version.
+4. **A kind idea that may be banned** (2 min). Scroll down to **EU AI Act check**. If you do not see it, choose the apps icon
+   under the title, then **EU AI Act check**. You should see "Possibly prohibited", Article 5(1)(f), because the text says
+   "agents sound stressed". **Route through the AI Act** shows how those words lead to the article. **Find a version you can
+   ship** shows three designs that become "Minimal risk", and what does not help. On "Ask people how it went" choose **Choose
+   this version** and scroll up to the route: the red line is the ticket as written, the green line is the new version.
 5. **Context from Teamwork Graph** (2 min). Back in the register, open the sample "Train the scoring model for the new ranking
    service" and its **EU AI Act check**. You should see "High-risk", Annex III point 4(a), 20 duties. The story never mentions
    hiring. Its epic does. Two boxes show the difference: "This work item alone" is "Minimal risk", "With its linked work" is
