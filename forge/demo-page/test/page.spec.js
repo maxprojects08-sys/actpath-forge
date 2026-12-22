@@ -428,7 +428,7 @@ test('the X-ray finds what the law is about in the example backlog, and a findin
 });
 
 test('a ticket opened from the end of the list is shown from its top, and Back returns to the finished X-ray', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.setViewportSize({ width: 1280, height: 480 }); // too low for the whole list
   const asked = await service(page, answerToBacklog);
   await page.goto('/#xray');
   await runXray(page);

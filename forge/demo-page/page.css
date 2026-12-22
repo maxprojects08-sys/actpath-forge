@@ -199,7 +199,8 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
   .word { margin-left: -.05em; font-size: min(var(--beside) / var(--wide), 52cqh / var(--lines)); line-height: .92; }
   .verdict:has(.moved) .word { font-size: min(var(--beside) / var(--wide), 42cqh / var(--lines), 100cqh - 125 * var(--x)); }
   .because { margin-top: calc(8 * var(--x)); font-size: calc(20 * var(--x)); line-height: 1.22; text-wrap: balance; }
-  .moved { font-size: calc(17 * var(--x)); }
+  .moved { gap: calc(8 * var(--x)); margin-top: calc(8 * var(--x)); font-size: calc(17 * var(--x)); }
+  .moved .sign { width: calc(30 * var(--x)); }
   .next { gap: calc(6 * var(--x)) calc(14 * var(--x)); margin-top: calc(12 * var(--x)); }
   .next .button { padding: calc(11 * var(--x)) calc(15 * var(--x)) calc(10 * var(--x)); font-size: calc(17 * var(--x)); text-wrap: balance; }
   .status { flex-basis: 100%; font-size: calc(16 * var(--x)); text-wrap: balance; } /* a line of its own, so that nothing moves when the live answer comes */
@@ -218,7 +219,7 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
   .board .write[aria-current] { background: none; box-shadow: inset 0 0 0 3px var(--button); color: inherit; }
   .board .write .sign { display: none; }
 
-  .side { padding: 2vh 3.2vw 72px; text-wrap: pretty; }
+  .side { padding: 2vh 3.2vw 72px; background: linear-gradient(var(--ink) 0 0) no-repeat 0 0 / 0 100%; text-wrap: pretty; }
   .panel, .feature { zoom: var(--zoom); max-width: 680px; margin-inline: 0; }
   /* The line under the panel's title goes on from the one under the open part of the page. */
   .panel > header { align-items: center; flex-wrap: nowrap; box-sizing: border-box; height: calc((11px + 25.2 * var(--x)) / var(--zoom)); padding: 0; }
@@ -244,9 +245,9 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
   /* The X-ray is a dark room. The app's own card hangs in it like a light box, level with the backlog, and goes up as soon as
      it has something to show. The note under it ends level with the last row of the backlog. */
   :root[data-level="dark"] { --stand: 100%; }
-  .side:has(> .xray:not([hidden])) { display: flex; flex-direction: column; padding-block: calc(4vh + var(--above) + 63 * var(--x) + .0785 * (100vw - 15px - var(--side) - 2 * var(--edge))) 2.6vh; background: var(--ink); }
-  .side:has(> .xray:not([hidden]) [data-testid="xray-finding"]) { padding-top: calc(2vh + 7 * var(--x)); }
-  .side > .xray:not([hidden]) { flex: 1; display: flex; flex-direction: column; zoom: calc(1.07 * var(--zoom)); }
+  .side:has(> .xray:not([hidden])) { display: flex; flex-direction: column; padding-bottom: 2.6vh; background-size: 100% 100%; }
+  .side > .xray:not([hidden]) { --larger: calc(1.07 * var(--zoom)); flex: 1; display: flex; flex-direction: column; margin-top: calc((2vh + var(--above) + 63 * var(--x) + .0785 * (100vw - 15px - var(--side) - 2 * var(--edge))) / var(--larger)); zoom: var(--larger); }
+  .side > .xray:has([data-testid="xray-finding"]):not([hidden]) { margin-top: calc(7 * var(--x) / var(--larger)); }
   .side:has(> .xray:not([hidden])) .note { margin-top: auto; padding-top: 14px; color: var(--line); }
 
   .banned { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: auto; padding-bottom: 10px; }
@@ -266,10 +267,14 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
   .facts .five { display: flex; gap: calc(12 * var(--x)); margin-top: auto; padding-top: calc(14 * var(--x)); }
   .facts .sign { width: calc(48 * var(--x)); }
 }
-@media (min-width: 1100px) and (prefers-reduced-motion: no-preference) { .side { transition: padding-top .5s cubic-bezier(.2, .8, .2, 1), background-color .3s; } }
+@media (min-width: 1100px) and (prefers-reduced-motion: no-preference) {
+  /* The ink runs on from the stand into the side. On the way back the panel is there at once. */
+  .side:has(> .xray:not([hidden])) { transition: background-size .4s .06s cubic-bezier(.3, 0, .1, 1); }
+  .xray { transition: margin-top .5s cubic-bezier(.2, .8, .2, 1); }
+}
 /* What Windows leaves of a full HD laptop's screen at 150 %. */
 @media (min-width: 1100px) and (max-height: 620px) { .because { font-size: 17px; } .moved { margin-top: 4px; } .moved .sign { width: 24px; } }
-@media (min-width: 1100px) and (max-width: 1199px) { .top nav { gap: 12px; } .brand span, .status { font-size: 15px; } .verdict { --sign: min(100cqh, 41cqw); } }
+@media (min-width: 1100px) and (max-width: 1199px) { .top nav { gap: 12px; } .brand span, .status { font-size: 15px; } .verdict { --sign: min(100cqh, 41cqw); } .board li a > span:not(.hidden) { padding-inline: 4px; } }
 @media (min-width: 1700px) { :root { --zoom: 1.1; } }
 @media (min-width: 2200px) { :root { --zoom: 1.2; } }
 @media (min-width: 2500px) { :root { --zoom: 1.3; } }
