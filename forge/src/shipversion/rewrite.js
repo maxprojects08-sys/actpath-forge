@@ -70,7 +70,7 @@ const SYSTEM = /\b(?:AI|artificial intelligence|machine learning|systems?|tools?
 // "It flags noise" goes on about the old system; "It runs in Frankfurt" is true of the new one as well.
 const GOES_ON = /^\W*(?:it|they|this|these|that)\b(?!\s+(?:runs?|works?|costs?|lives?|starts?|launch(?:es)?|(?:is|are) (?:hosted|stored|paid|due|live))\b)/i;
 // What a line can be about and still be true of the new design: where it runs, what is stored, when it is due, who pays.
-const STILL_TRUE = new RegExp(`(?:\\b(?:${['runs? (?:on|in)\\b', 'host(?:s|ed|ing)?\\b', 'stor(?:es?|ed|age|ing)\\b', 'delet', 'retention', 'encrypt', 'backups?\\b', 'servers?\\b', 'cloud\\b', 'on-?prem', 'data cent(?:re|er)',
+const STILL_TRUE = new RegExp(`(?:\\b(?:${['(?:runs?|works?) (?:on|in|with)\\b', 'host(?:s|ed|ing)?\\b', 'stor(?:es?|ed|age|ing)\\b', 'delet', 'retention', 'encrypt', 'backups?\\b', 'servers?\\b', 'cloud\\b', 'on-?prem', 'data cent(?:re|er)',
   'EU region', 'GDPR', 'DPIA', 'deadline', 'due\\b', 'launch', 'roll-?out', 'go[- ]live', 'releases?\\b', 'sprint', 'quarter', 'Q[1-4]\\b',
   'budget', 'costs?\\b', 'licen[cs]e', 'pays? for', 'paid (?:by|from)', 'owners?\\b', 'API\\b', 'SSO\\b', 'browsers?\\b', 'dark mode', 'WCAG', 'translat'].join('|')})|[€$£])`, 'i');
 const MONTH = /\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\b/;

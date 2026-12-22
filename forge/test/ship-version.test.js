@@ -61,7 +61,7 @@ test('every sentence about the old system goes, also one the engine did not reac
   assert.deepEqual(pieces.filter((_, index) => !gone.has(index)).map((piece) => piece.text), ['It runs in Frankfurt.', 'Calls are deleted after 30 days.']);
   // A line can describe the old use in any words, so only what is clearly about something else stays.
   const stays = (line) => !oldDesign([{ text: line, gap: '' }], new Set()).has(0);
-  for (const line of ['Launch is in May.', 'Oslo pays for the pilot.', 'Data is stored in the EU region.', 'Deadline: 3 March', 'It costs €900 a month.']) assert.equal(stays(line), true, line);
+  for (const line of ['- Works in Chrome and Firefox.', 'Launch is in May.', 'Oslo pays for the pilot.', 'Data is stored in the EU region.', 'Deadline: 3 March', 'It costs €900 a month.']) assert.equal(stays(line), true, line);
   for (const line of ['Below 500 we say no.', 'The lowest 30 go home first.', 'Team leads see how each person is doing.', 'The ten best are invited in May.', 'Customers under the limit pay for it.', 'We may drop the slowest five.']) assert.equal(stays(line), false, line);
   // A title goes when it names what the system does to people, not because it holds the word "assistant".
   const titled = (title) => oldDesign([{ text: title, gap: '\n\n' }], new Set(), true).has(0);
