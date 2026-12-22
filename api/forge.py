@@ -16,6 +16,7 @@ import re
 from typing import Any, Literal
 
 from fastapi import APIRouter
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from actpath.api_models import AuditProfilePayload
@@ -712,6 +713,12 @@ def fill_article_6_3(guide: dict[str, Any], nodes: dict[str, dict[str, Any]]) ->
 
 
 @router.post("/api/forge/classify")
+def classify_answer(request: ForgeClassifyRequest) -> JSONResponse:
+    """The answer as it is sent. FastAPI would check a dict in a second turn of the worker thread, and that turn comes
+    after all the checks already waiting: ten people asking at once would all get their answer at the very end."""
+    return JSONResponse(forge_classify(request))
+
+
 def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
     # Imported lazily to avoid a circular import with api.index, which includes this router.
     from api.index import _screen_payload, legal_graph_snapshot

@@ -3,11 +3,16 @@
 from __future__ import annotations
 
 import re
+import time
+from typing import Any
 
+import anyio
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
 from actpath import extraction, intent_match
+import api.forge
 from api.index import _warm_up, app
 
 # Words that are in no word list, next to words that set off many rules and topics.
@@ -49,3 +54,32 @@ def test_the_health_call_prepares_the_first_check() -> None:
     extraction._pattern.cache_clear()
     assert client.get("/api/health").status_code == 200
     assert extraction._pattern.cache_info().currsize == 0
+
+
+def test_people_who_ask_at_once_get_their_answers_one_by_one(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[str] = []
+
+    def check(request: Any) -> dict[str, Any]:
+        seen.append(f"start {len(seen)}")
+        time.sleep(0.05)
+        return {"status": "classified"}
+
+    monkeypatch.setattr(api.forge, "forge_classify", check)
+
+    async def ask(client: httpx.AsyncClient) -> None:
+        answer = await client.post("/api/forge/classify", json={"description": "A chatbot answers customers."})
+        assert answer.json() == {"status": "classified"}
+        seen.append("answer")
+
+    async def four_people() -> None:
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+            async with anyio.create_task_group() as people:
+                for _ in range(4):
+                    people.start_soon(ask, client)
+
+    anyio.run(four_people)
+    kinds = [event.split()[0] for event in seen]
+    assert kinds.count("start") == kinds.count("answer") == 4
+    # The first answer leaves before the last check begins: nobody waits for all the others.
+    last_start = len(kinds) - 1 - kinds[::-1].index("start")
+    assert kinds.index("answer") < last_start
