@@ -406,6 +406,20 @@ test('a missing user consent is thrown on, so Atlassian can show its "Allow acce
   await assert.rejects(handlers.resolver.classifyIssue({ payload: {}, context: { extension: { issue: { key: 'AI-30' } } } }), { name: 'NEEDS_AUTHENTICATION_ERR' });
 });
 
+test('every panel, register and settings call that reads Jira or Confluence lets the "Allow access" prompt through', async () => {
+  const denied = () => { throw Object.assign(new Error('Authentication Required'), { name: 'NEEDS_AUTHENTICATION_ERR', status: 401 }); };
+  jiraRoutes = new Proxy({}, { get: () => denied });
+  confluenceRoutes = new Proxy({}, { get: () => denied });
+  const jira = { accountId: 'me', extension: { type: 'jira:issuePanel', issue: { key: 'AI-30', id: '30' } } };
+  const page = { accountId: 'me', extension: { type: 'confluence:contentBylineItem', content: { id: '30' } } };
+  const calls = [
+    ...['issueState', 'classifyIssue', 'saveIssue', 'reviewState', 'markReviewed', 'planPreview', 'planCreate', 'planUpdateDates', 'verifyDecisions', 'incidentState', 'incidentSubmit',
+      'graphContext', 'registerList', 'exportEvidence', 'sampleProjects', 'setupCheck'].map((key) => [key, jira]),
+    ...['pageState', 'classifyPage', 'savePage', 'createDossier', 'createFria', 'verifyDecisions', 'registerList', 'exportEvidence'].map((key) => [key, page]),
+  ];
+  for (const [key, context] of calls) await assert.rejects(handlers.resolver[key]({ payload: {}, context }), { name: 'NEEDS_AUTHENTICATION_ERR' }, key);
+});
+
 test('every Rovo and MCP action throws a missing consent on too: a first-time user gets the prompt, not "try again"', async () => {
   const denied = () => { const e = new Error('Authentication Required'); e.name = 'NEEDS_AUTHENTICATION_ERR'; e.status = 401; throw e; };
   jiraRoutes['GET /rest/api/3/issue/AI-30'] = denied;

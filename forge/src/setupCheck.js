@@ -3,6 +3,7 @@ import { kvs } from '@forge/kvs';
 import { buildRequest, classify, warmUp } from './actpath.js';
 import { asUserJira } from './jira.js';
 import { normaliseSettings, SETTINGS_KEY } from './review.js';
+import { needsConsent } from './rovo/caller.js';
 import { connectionIds } from './twg/findings.js';
 import { PERSISTED_QUERIES } from './twg/queries.js';
 
@@ -61,7 +62,9 @@ async function bounded({ fix, ...check }, probe, timeoutMs) {
       }),
     ]);
     return { ...check, ...outcome };
-  } catch {
+  } catch (error) {
+    // This page can be the first one a new admin opens. Atlassian shows its "Allow access" prompt only when this gets out.
+    if (needsConsent(error)) throw error;
     return { ...check, ...fail(fix) };
   } finally {
     clearTimeout(timer);
