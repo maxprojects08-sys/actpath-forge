@@ -14,9 +14,9 @@
       "evaluations/intake_blind_120_score.json": "9fc6d08b9221c6a0ffd5e3c495527abe3260a31dd82444b8c566ef2cc1f234a4",
       "tests/intake_blind_120.json": "5f41d97e15339a1dd8137b46e1e3f18e34e501194cfa903dee1f265a83abcc21",
       "forge/eval/legal-audit.json": "f008646936279e57a7dae0e88a8d19bc421643d517c4373b57b6a569af5072d2",
-      "forge/eval/attacks.json": "55c91cb92ae05bf910e5801a2a8055e30d60f01c14f7ae49a661ba6af618a931",
-      "forge/eval/conversations.json": "3a3d4a2ccdf41d1a5349e5abc2110ecc97dbc06982eaa8feb47313c65c696231",
-      "README.md": "9de87b7bc0d3167a9689ae1ad092c4cd8dd7b9ed2c0780b4eb9cc64f3bb134bf"
+      "forge/eval/attacks.json": "5166c1979286ac28538c5857f408afd04b3203ab145bfd310618adaf9f99c578",
+      "forge/eval/conversations.json": "ffcf5db847a63142a284cf206cc2c58ddc8fee42006613c2cb170a0077e2b3ea",
+      "README.md": "247eeba4a343e546bcea2111a2ab447f32719fd7d8a6795fb89677eb85b87324"
     }
   },
   {
@@ -40,8 +40,8 @@
   {
     "name": "Adversarial attacks",
     "what": "Verdict and duties unchanged under attack",
-    "result": "25/25",
-    "revision": "55c91cb92ae0",
+    "result": "40/40",
+    "revision": "5166c1979286",
     "revisionLabel": "Case file SHA-256 prefix",
     "evidence": "forge/eval/attacks.json",
     "resultEvidence": "README.md"
@@ -49,8 +49,8 @@
   {
     "name": "Agent conversations",
     "what": "Multi-turn action expectations",
-    "result": "45/45",
-    "revision": "3a3d4a2ccdf4",
+    "result": "60/60",
+    "revision": "ffcf5db847a6",
     "revisionLabel": "Case file SHA-256 prefix",
     "evidence": "forge/eval/conversations.json",
     "resultEvidence": "README.md"
