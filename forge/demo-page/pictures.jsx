@@ -77,7 +77,7 @@ export const PICTURES = {
   ),
   card: (
     <>
-      <rect x="0" y="11" width="64" height="42" rx="4" /><path d="M0 24.5h64" {...cut(7)} strokeLinecap="butt" /><path d="M8 42h18" {...cut(5)} strokeLinecap="butt" />
+      <rect x="0" y="11" width="64" height="42" rx="4" /><path d="M-1 24.5h66" {...cut(7)} strokeLinecap="butt" /><path d="M8 42h18" {...cut(5)} strokeLinecap="butt" />
       <circle cx="50" cy="42" r="5" fill={hole} />
     </>
   ),
