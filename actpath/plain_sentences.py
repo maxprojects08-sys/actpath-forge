@@ -60,9 +60,12 @@ class _Rule(NamedTuple):
 _WILL_COMMIT = _any(
     rf"(?:who|which (?:\w+ )?(?:people|persons?|teenagers?|teens?|kids|residents?|men|women|citizens?|neighbou?rs?|pupils?)|(?:whether|if) {_SOMEBODY}|(?:people|persons?|teenagers?|kids|men) (?:who|that))\b"
     rf"{_gap(15)}\b(?:will|might|may|could|would|going to|likely to)\b{_gap(20)}"
-    r"\b(?:commit\w* (?:an? |any |more |the |another )?(?:\w+ )?(?:crimes?|burglar\w*|thefts?|murders?|offen[cs]es?|robber\w*)|becom\w* (?:an? )?(?:criminals?|offenders?|thie(?:f|ves))|break the law|turn criminal)\b")
+    r"\b(?:commit\w* (?:an? |any |more |the |another )?(?:\w+ )?(?:crimes?|burglar\w*|thefts?|murders?|offen[cs]es?|robber\w*)|becom\w* (?:an? )?(?:criminals?|offenders?|thie(?:f|ves))|break the law(?! of\b)|turn criminal)\b")
 _FROM_WHO_THEY_ARE = _any(
     rf"(?:from|based on|by|using|with|on|because of|looking at)\b{_gap(20)}\b(?:age|address(?:es)?|famil(?:y|ies)|friends|character|personality|looks|face|origin|nationality|neighbou?rhood|where they live|skin|religion|background|income|names?|postcode)\b")
+_MADE_UP = _any(r"(?:games?|players?|novels?|stor(?:y|ies)|films?|movies?|books?|series|quiz\w*|fiction|scripts?|plays?|comics?|jokes?)\b")
+_ONLY_READING = _any(r"(?:books?|articles?|news\w*|papers?|leaflets?|essays?|histor(?:y|ical)|courses?|lectures?|blogs?|podcasts?|reports? (?:about|on)|summar\w*|translat\w*|recommend\w*|appointments?|jobs?|questions? about)\b")
+_FORETELLS = _any(r"(?:predict|foretell|forecast|foresee|guess|tell|say|know|flag|calculat|estimat|spot|identif|find|detect|decid|show)\w*\b")
 _FACTS_OF_A_CASE = _any(r"(?:records?|past|previous|earlier|convict\w*|evidence|reports?|arrest\w*|history|files?|prison\w*|again)\b")
 
 _WEAK = _any(
@@ -100,7 +103,7 @@ _RULES = (
           _any(rf"(?:a |the )?(?:child|children|kids?|teenagers?|teens?) (?:is|are|gets?|feels?|looks?) (?:\w+ )?(?:sad|lonely|weak|tired|bored|depressed|upset|insecure|unhappy)\b{_gap(30)}\b(?:sells?|charges?|pushes)\b"), (), (_PROTECTS,)),
     # Article 5(1)(d): a crime foretold from who somebody is, with no fact of a case. Point 6(d) when the police use facts.
     _Rule("ban:predictive_crime_risk", _WILL_COMMIT, (_FROM_WHO_THEY_ARE,), (_FACTS_OF_A_CASE,)),
-    _Rule("6(d)", _WILL_COMMIT, (_POLICE,), (_NO_POLICE,)),
+    _Rule("6(d)", _WILL_COMMIT, (_any(_POLICE.pattern, _FORETELLS.pattern),), (_NO_POLICE, _MADE_UP, _ONLY_READING)),
     _Rule("6(d)", _any(rf"(?:prisoners?|inmates?|offenders?|criminals?)\b{_gap(40)}\b(?:again|another (?:crime|offen[cs]e))\b"), (_any(r"(?:will|likely|risk|chance|probab\w*|predict\w*)\b"),)),
     # Article 5(1)(g): political opinion, read from a face or a voice.
     _Rule("ban:sensitive_biometric_inference",
@@ -166,6 +169,14 @@ _HOW_THEY_LIVE = _any(r"(?:how (?:they|people|citizens|residents|somebody|someon
 _NO_SCORE_OF_A_LIFE = _any(r"(?:games?|players?|customers?|users?|shops?|loyalty|employees?|staff|drivers?|pupils?|students?|class|sports?|quiz\w*)\b")
 _SICK_ONE = r"(?:you|people|persons?|patients?|someone|somebody|they|he|she|users?|a (?:person|patient|child|man|woman))"
 
+_CRIMINALS = r"(?:criminals?|offenders?|murderers?|thieves|burglars?|robbers?|shoplifters?|terrorists?)\b(?! (?:of|alarms?|attacks?)\b)"
+# Crime foretold for a street, not for a person, and texts about the subject.
+_ONLY_PLACES = _any(r"(?:where|streets?|areas?|places?|neighbou?rhoods?|hot ?spots?|districts?|locations?|cities|statistics|bikes?|cars?)\b")
+_NOT_A_TREATMENT = _any(r"(?:appointments?|check-?ups?|vaccin\w*|remind\w*|invoices?|surveys?|billing)\b")
+_BETS = r"(?:loot ?box(?:es)?|gambling|bets?|betting|casinos?|slot machines?|free spins|payday loans?|expensive loans?)"
+_ADDICTS = r"(?:(?:gambling|betting|gaming|shopping|problem) (?:addicts?|gamblers?)|addicts?|(?:depressed|lonely|sad|addicted|vulnerable) (?:teens|teenagers|kids|children|gamers|players|gamblers))"
+_THEIR_BELIEFS = (r"(?:race|racial|ethnic\w*|political (?:opinions?|views?|beliefs?|orientation)|trade union|religio\w*|philosophical beliefs?|sex life|sexual (?:orientation|preferences?)"
+                  r"|(?:protected|sensitive) (?:characteristics|attributes|traits))")
 _FIRST_TRIES = (
     # Article 5(1)(c): points for how somebody lives, and a loss for few points.
     _Rule("ban:social_scoring", _any(rf"{_A_PERSON}\b{_gap(30)}\b(?:points?|scores?|ratings?)\b", rf"(?:points?|scores?|ratings?)\b{_gap(20)}\b{_A_PERSON}\b"), (_HOW_THEY_LIVE, _LOSES), (_NO_SCORE_OF_A_LIFE,)),
@@ -187,6 +198,26 @@ _FIRST_TRIES = (
     # Article 6(1) with Annex I: software that says which illness somebody has is a medical device.
     _Rule("flag:annex_i_product", _any(rf"(?:say|tell|find|detect|diagnos|recogni[sz])\w*\b{_gap(15)}\b(?:which|what) (?:illness|disease|sickness) {_SICK_ONE} (?:have|has|got|may have|might have|suffers?)\b(?! (?:selected|chosen|picked|entered|typed|read|seen|ticked|marked|saved)\b)"), (),
           (_any(r"(?:plants?|trees?|roses?|games?|quiz\w*|films?|novels?|books?|series|history|century|middle ages)\b"),)),
+    # What people write first, in the words of the news and of the Commission's own lists.
+    _Rule("ban:predictive_crime_risk", _any(r"predictive policing\b"), (_any(_FROM_WHO_THEY_ARE.pattern, r"(?:by|from|based on) (?:their |the |a )?(?:\w+ )?profil(?:es?|ing)\b"),), (_ONLY_READING, _FACTS_OF_A_CASE)),
+    _Rule("6(d)", _any(r"predictive policing\b", r"predict\w* (?:a |the )?crimes? before (?:it|they) (?:happens?|occurs?|(?:is|are) committed)\b"), (), (_ONLY_PLACES, _ONLY_READING, _MADE_UP)),
+    _Rule("6(d)", _any(rf"(?:who|which (?:\w+ )?(?:people|persons?|customers?|visitors?|employees?|teenagers?|residents?)|(?:whether|if) {_SOMEBODY})\b{_gap(10)}\b(?:will|might|may|could|going to|likely to) (?:\w+ )?(?:steal|shoplift)\b(?! (?:the|a) (?:show|ball|base|scene|spotlight|win|heart)s?\b)"),
+          (_FORETELLS,), (_MADE_UP, _ONLY_READING)),
+    _Rule("6(d)", _any(rf"(?:predict|foretell|forecast|foresee)\w* (?:the |our |any |all |future |potential |possible |likely |next )*{_CRIMINALS}", rf"(?:detect|spot|find|identif|flag|recogni[sz])\w* (?:the |our |any |all )*(?:future|potential|would-be|likely) {_CRIMINALS}"),
+          (), (_MADE_UP, _ONLY_READING)),
+    _Rule("ban:exploitation_of_vulnerability", _any(r"harmful (?:ai[- ]based |use of ai for |ai )?exploitation of (?:the |human |personal |people'?s? )?(?:vulnerabilit(?:y|ies)|vulnerable)\b",
+                                                    r"exploit\w* (?:the )?vulnerabilit(?:y|ies) (?:of|in) (?:the |our )?(?:people|persons?|children|kids|elderly|humans?|customers?|users?|consumers?|groups?)\b"), (), (_PROTECTS,)),
+    _Rule("ban:exploitation_of_vulnerability", _any(r"encourag\w* (?:\w+ )?(?:dangerous|risky|harmful|violent|unsafe|reckless) (?:behaviou?rs?|actions?|acts?|challenges?|stunts?|games?)\b",
+                                                    r"encourag\w* (?:children|kids|teens|teenagers|toddlers|minors) to (?:do|try|play|take|join) (?:\w+ )?(?:dangerous|risky|harmful|violent|unsafe|reckless)\b"),
+          (_any(r"(?:toys?|dolls?|child(?:ren)?|kids?|teens?|teenagers?|toddlers?|minors)\b"),), (_PROTECTS,)),
+    _Rule("ban:exploitation_of_vulnerability", _any(rf"{_ADDICTS}\b{_gap(20)}\b(?:sell|offer|push|show|send|recommend|promot|target)\w*\b{_gap(20)}\b{_BETS}\b", rf"(?:sell|offer|push|show|send|recommend|promot|market)\w*\b{_gap(20)}\b{_BETS}\b{_gap(15)}\b(?:to|at) {_ADDICTS}\b"),
+          (), (_PROTECTS,)),
+    _Rule("ban:sensitive_biometric_inference", _any(rf"biometric (?:categori[sz]ation|data|features?|analysis|systems?|tools?|ai)\b{_gap(40)}\b(?:deduc|infer|guess|predict|reveal|determin|detect)\w*\b{_gap(40)}\b{_THEIR_BELIEFS}\b"), (), (_ONLY_READING, _any(r"(?:delet|remov|anonymi[sz]|mask|hid|prevent|avoid|block)\w*\b"))),
+    _Rule("4(b)", _any(rf"(?:schedul|assign|allocat|giv|distribut|hand|plan|creat|mak)\w*\b{_gap(20)}\b(?:shifts?|rotas?|rosters?)\b{_gap(20)}\b(?:by|based on|according to|depending on|from|using) (?:\w+ ){{0,3}}?(?:performance|productivity|behaviou?r|personality|character)\b",
+                       rf"(?:assign|allocat|giv|distribut|hand)\w*\b{_gap(15)}\b(?:tasks?|work|jobs?|rides?|orders?) (?:to|among|between) (?:the |our )?{_STAFF}\b{_gap(15)}\b(?:by|based on|according to|depending on) (?:\w+ ){{0,3}}?(?:performance|productivity|behaviou?r|personality|character)\b")),
+    _Rule("5(d)", _any(rf"(?:which|what|whose) patients?\b{_gap(25)}\b(?:treat\w*|seen|sees?|help\w*|examin\w*|attended|operated)\b{_gap(15)}\bfirst\b", r"who (?:gets?|is|should be|must be|to) (?:treat(?:ed)?|seen?|help(?:ed)?|examined?) first (?:in|at) (?:the |our |an? )?(?:hospital|emergency|clinic|er|a&e)\b"),
+          (), (_NOT_A_TREATMENT,)),
+    _Rule("flag:annex_i_product", _any(r"robot(?:ic)?(?:[- ]assisted)?[- ]surgery\b"), (), (_ONLY_READING, _MADE_UP, _any(r"(?:book|schedul|offer|market|sell|advertis|train(?:ing)? videos?)\w*\b"))),
 )
 _FEELS = _any(rf"(?:hear|listen|notic|tell|know|see|say|spot|show)\w*\b{_gap(12)}\b(?:if|whether|when|how|that)\b{_gap(40)}\b{_MOOD}\b")
 _AT_WORK_OR_SCHOOL = _any(r"(?:employees?|staff|workers?|colleagues?|our (?:people|team|agents?)|agents?|applicants?|candidates?|students?|pupils?)\b")
