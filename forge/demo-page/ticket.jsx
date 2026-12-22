@@ -54,7 +54,7 @@ function Linked({ item: { key, type, summary, description }, words }) {
         <span>{type} {key}</span> <a href={`#${key}`}><Marked text={summary} words={words} /></a>
       </h3>
       <p><Marked text={description} words={words} /></p>
-      <p className="note">In Jira, ActPath reads linked work through Teamwork Graph. Here it is part of the example.</p>
+      <p className="note">Example data. In Jira, ActPath reads linked work through Teamwork Graph.</p>
     </section>
   );
 }

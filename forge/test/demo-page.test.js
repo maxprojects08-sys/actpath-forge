@@ -9,7 +9,7 @@ import { BACKLOG } from '../demo-page/backlog.js';
 import { markedGroups, markedPieces } from '../demo-page/marks.js';
 import { createHash as pageHash } from '../demo-page/stand-ins/node-crypto.js';
 import { token } from '../demo-page/stand-ins/atlaskit-tokens.js';
-import { changed, OWN, TICKETS } from '../demo-page/tickets.js';
+import { changed, IDEAS, OWN, TICKETS } from '../demo-page/tickets.js';
 
 const read = (file) => readFileSync(new URL(file, import.meta.url), 'utf8');
 const { on, answers } = JSON.parse(read('../demo-page/saved-answers.json'));
@@ -54,9 +54,9 @@ test('a design token becomes the CSS variable that Atlassian gives it', () => {
   assert.equal(token('elevation.surface.raised'), 'var(--ds-surface-raised)');
 });
 
-test('every example has a saved answer, and it is the expected one', () => {
+test('every example and every ready-made ticket has a saved answer, and it is the expected one', () => {
   assert.match(on, /^\d{4}-\d{2}-\d{2}$/);
-  for (const ticket of TICKETS) for (const version of [ticket, changed(ticket)]) {
+  for (const version of [...TICKETS.flatMap((ticket) => [ticket, changed(ticket)]), ...IDEAS]) {
     const { label, provision, question, then, alone } = version.expect;
     const answer = savedAnswer(version);
     assert.ok(answer, `no saved answer for: ${version.description}`);
@@ -66,6 +66,19 @@ test('every example has a saved answer, and it is the expected one', () => {
     if (provision ?? then?.provision) assert.ok(verdict.triggers.some((trigger) => trigger.provision === (provision ?? then.provision)), version.description);
     if (version.linked) assert.equal(savedAnswer({ ...version, linked: null }).verdict.label, alone, `${version.description} without its linked work`);
   }
+});
+
+test('every sign has a picture, and there is one for every use that the AI Act names', () => {
+  const source = (file) => read(`../demo-page/${file}`);
+  const drawn = new Set([...source('pictures.jsx').matchAll(/^ {2}(\w+): /gm)].map(([, name]) => name));
+  assert.ok(drawn.size > 30, `found ${drawn.size} pictures`);
+  const subjects = [...source('signs.jsx').matchAll(/\['((?:Article|Annex)[^']+)', '(\w+)'\]/g)].map(([, provision, picture]) => ({ provision, picture }));
+  for (const { provision, picture } of subjects) assert.ok(drawn.has(picture), `${provision}: no picture "${picture}"`);
+  const named = [...TICKETS.flatMap((ticket) => [ticket, changed(ticket)]), ...IDEAS].map(({ picture }) => picture);
+  for (const picture of [...named, ...[...source('page.jsx').matchAll(/\['(\w+)', '[A-Z]/g)].map(([, name]) => name)]) assert.ok(drawn.has(picture), `no picture "${picture}"`);
+  const uses = [...'abcdefgh'].map((letter) => `Article 5(1)(${letter})`)
+    .concat(Object.entries({ 1: 'abc', 2: '', 3: 'abcd', 4: 'ab', 5: 'abcd', 6: 'abcde', 7: 'abcd', 8: 'ab' }).flatMap(([point, letters]) => (letters ? [...letters].map((letter) => `Annex III point ${point}(${letter})`) : [`Annex III point ${point}`])));
+  for (const use of uses) assert.ok(subjects.some(({ provision }) => use.startsWith(provision)), `no picture for ${use}`);
 });
 
 test('the X-ray picks the work items of the example backlog that could involve AI, and no others', () => {
@@ -85,6 +98,9 @@ test('the built page has the current tickets and lets nothing in from other addr
   for (const ticket of TICKETS) for (const text of [ticket, changed(ticket)].flatMap(({ description, linked }) => [description, ...(linked ? [linked.description] : [])])) assert.ok(script.includes(JSON.stringify(text).slice(1, -1)) || script.includes(text), `run npm run build:demo-page: "${text}" is not in demo/app.js`);
   for (const { description } of BACKLOG) assert.ok(script.includes(description), `run npm run build:demo-page: "${description}" is not in demo/app.js`);
   assert.ok(!page.includes(OWN.key));
-  assert.match(page, /Content-Security-Policy" content="default-src 'none'; script-src 'self'; /);
+  // The one script inside the page is allowed by its hash.
+  const [inside, ...more] = [...page.matchAll(/<script>(.*?)<\/script>/gs)].map(([, code]) => code);
+  assert.equal(more.length, 0);
+  assert.ok(page.includes(`Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-${createHash('sha256').update(inside).digest('base64')}'; `));
   assert.deepEqual([...page.matchAll(/<(?:script|link|img)[^>]*(?:src|href)="([^"]+)"/g)].map(([, address]) => address).filter((address) => !address.startsWith('/')), []);
 });

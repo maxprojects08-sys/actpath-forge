@@ -4,7 +4,7 @@ import { displayLabel, mergeAnswers, requestPayload } from '../src/frontend/comp
 import { BACKLOG } from './backlog.js';
 import { invoke } from './stand-ins/forge-bridge.js';
 import { openTicket } from './ticket-store.js';
-import { changed, EPICS, TICKETS } from './tickets.js';
+import { changed, EPICS, IDEAS, OWN, TICKETS } from './tickets.js';
 
 const check = (answers = {}) => invoke('classifyIssue', requestPayload(answers));
 const seen = (reply) => {
@@ -14,6 +14,16 @@ const seen = (reply) => {
 };
 const matches = (expected, found) => found.label === expected.label && found.question === expected.question
   && (!expected.provision || found.provisions.includes(expected.provision));
+
+/** One line for every answer to the question that the open ticket got. */
+async function answersTo(reply, { expect: { then } }, name) {
+  const lines = [];
+  for (const option of reply.result?.question?.options ?? []) {
+    const found = seen(await check(mergeAnswers({}, option)));
+    lines.push({ name: `${name}: ${option.label}`, ok: option.value !== then.role || matches(then, found), found });
+  }
+  return lines;
+}
 
 /** @returns {Promise<{ name: string, ok: boolean, found: any }[]>} one line for every text and every answer to a question */
 export async function runExamples() {
@@ -28,12 +38,14 @@ export async function runExamples() {
         const { alone, checks } = await invoke('graphImpact', { graphSnapshot: reply.graph.snapshot });
         lines.push({ name: `${ticket.id}${name}: without its linked work`, ok: alone?.verdict?.label === version.expect.alone, found: { label: alone?.verdict?.label, checks } });
       }
-      for (const option of reply.result?.question?.options ?? []) {
-        const next = seen(await check(mergeAnswers({}, option)));
-        const then = version.expect.then;
-        lines.push({ name: `${ticket.id}${name}: ${option.label}`, ok: option.value !== then.role || matches(then, next), found: next });
-      }
+      lines.push(...await answersTo(reply, version, ticket.id + name));
     }
+  }
+  for (const idea of IDEAS) {
+    openTicket({ ...idea, key: OWN.key });
+    const reply = await check();
+    const found = seen(reply);
+    lines.push({ name: idea.description, ok: matches(idea.expect, found), found }, ...await answersTo(reply, idea, idea.picture));
   }
   for (const epic of EPICS) {
     openTicket(epic);

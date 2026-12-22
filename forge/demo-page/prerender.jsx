@@ -3,7 +3,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import '../src/index.js';
-import { Page } from './page.jsx';
+import { LEVELS_AT_ONCE, Page } from './page.jsx';
 import { printedRules } from './ui/forge-react.jsx';
 
-export const drawn = { html: renderToStaticMarkup(<Page />), css: printedRules() };
+export const drawn = { html: renderToStaticMarkup(<Page />), css: printedRules(), levels: LEVELS_AT_ONCE };

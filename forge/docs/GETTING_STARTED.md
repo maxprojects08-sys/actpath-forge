@@ -1,6 +1,8 @@
 # Get your first ActPath verdict
 
-Allow about five minutes for the first verdict once you have a Jira Cloud site and a project where you can create work items. The guided tour after it has six short steps. An Atlassian admin may have to approve the installation.
+You need a Jira Cloud site and a project where you can create work items. The guided tour has six short steps. An Atlassian admin may have to approve the installation.
+
+To see a verdict first, without installing anything, [open the panel in your browser](https://actpath-forge-api.vercel.app/).
 
 ## 1. Install the app
 

@@ -1,8 +1,11 @@
 // "What does not help": the changes many teams believe in. The engine ran on each of them like on every other version.
 import React, { useState } from 'react';
-import { Box, Button, Heading, Icon, Inline, Link, Stack, Text } from '@forge/react';
+import { Box, Button, Heading, Icon, Inline, Link, Stack, Text, xcss } from '@forge/react';
 import { eurlexUrlFor, plural } from '../components/model.js';
 import { verdictLine } from './lines.js';
+
+// In a narrow window every answer goes under its change, also under a short one.
+const change = xcss({ flexGrow: 1, width: '0px', minWidth: '200px' });
 
 /** @param {{ items: { id: string, title: string, because: string, cites?: string, result: any }[] }} props */
 export function ShipMyths({ items }) {
@@ -20,8 +23,8 @@ export function ShipMyths({ items }) {
               </Box>
               <Box xcss={{ flexGrow: 1, width: '0px' }}>
                 <Stack space="space.025">
-                  <Inline space="space.100" rowSpace="space.025" alignBlock="center" spread="space-between" shouldWrap>
-                    <Text weight="medium">{item.title}</Text>
+                  <Inline space="space.100" rowSpace="space.025" alignBlock="center" shouldWrap>
+                    <Box xcss={change}><Text weight="medium">{item.title}</Text></Box>
                     <Text size="small" weight="bold" color={line?.colors.text}>{`Still ${line?.short.toLowerCase()}${line?.rank ? `, ${plural(item.result.duty_count, 'duty', 'duties')}` : ''}`}</Text>
                   </Inline>
                   {why ? (

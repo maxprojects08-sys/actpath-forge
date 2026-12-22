@@ -40,14 +40,29 @@ const bySeriousness = (cases) => [...cases].sort((a, b) => seriousness(a) - seri
 // team", the risk of a cloud migration. On these points a finding needs one of the words that settle it, anywhere in the text.
 const SETTLES = {
   '4(a)': /\b(?:applicants?|applications?|applying|cvs?|r[eé]sum[eé]s?|recruit\w*|hir(?:e|es|ed|ing)|interview\w*|vacanc\w+|shortlist\w*|talent|jobs?)\b/i,
-  '4(b)': /\b(?:perform\w*|productiv\w*|promot(?:e|es|ed|ion|ions)|terminat\w*|dismiss\w*|monitor\w*|track\w*|watch\w*|surveil\w*|evaluat\w*|apprais\w*|rat(?:e|es|ed|ing|ings)|scor(?:e|es|ed|ing)|rank\w*|shifts?|allocat\w*|assign\w*|behaviou?r\w*|attendance|pay|salar\w+|bonus\w*)\b/i,
+  '4(b)': /\b(?:perform\w*|productiv\w*|promot(?:e|es|ed|ion|ions)|terminat\w*(?! (?:clauses?|notices?|fees?|dates?))|dismiss\w*|monitor\w*|track\w*|watch\w*|surveil\w*|evaluat\w*|apprais\w*|rat(?:e|es|ed|ing|ings)|scor(?:e|es|ed|ing)|rank\w*|shifts?|allocat\w*|assign\w*|behaviou?r\w*|attendance|pay|salar\w+|bonus\w*)\b/i,
   '7(b)': /\b(?:borders?|visas?|asylum|migrants?|refugees?|immigra\w+|travell?ers?|passengers?|passports?|entry|irregular)\b/i,
 };
 // A use the engine only knows by its meaning, without a word it could quote, has to show what it is about: "triage support
-// tickets by urgency" is no emergency call, and "monitor the performance of the AI agent" no watch on staff.
+// tickets by urgency" is no emergency call, "add the AI servers to our insurance" no life insurance, and "legal risks of the
+// AI rollout" no court. Points of the same kind share their words.
+const PEOPLE_SEEN = /\b(?:biometric\w*|fac(?:e|es|ial)|fingerprints?|iris|voices?|gait|emotion\w*|moods?|feel\w*|cameras?|cctv|webcams?|photos?|video\w*|recogni[sz]\w*|stress\w*|smil\w*|expressions?)\b/i;
+const LEARNING = /\b(?:students?|pupils?|learners?|trainees?|apprentices?|teachers?|schools?|universit\w*|colleges?|courses?|essays?|homework|grad(?:e|es|ing)|cheat\w*|proctor\w*|admissions?)\b/i;
+const POLICE = /\b(?:police|crim\w+|offenders?|offen[cs]es?|suspects?|victims?|law enforcement|polygraphs?|lie detect\w*|prosecut\w*|detectives?|forensic\w*)\b/i;
+const BORDERS = /\b(?:borders?|visas?|asylum|migrants?|refugees?|immigra\w+|travell?ers?|passengers?|passports?|residence permits?|customs)\b/i;
 const ABOUT = {
+  '1(a)': PEOPLE_SEEN, '1(b)': PEOPLE_SEEN, '1(c)': PEOPLE_SEEN,
+  '2': /\b(?:critical|electricity|power (?:grids?|plants?|stations?)|grids?|gas|water|heating|traffic|roads?|rail\w*|trains?|dams?|substations?|utilit(?:y|ies)|telecom\w*)\b/i,
+  '3(a)': LEARNING, '3(b)': LEARNING, '3(c)': LEARNING, '3(d)': LEARNING,
   '4(b)': /\b(?:employees?|staff|workers?|workforce|personnel|colleagues?|engineers?|drivers?|salar\w+|bonus\w*|pay|shifts?|sick)\b/i,
+  '5(a)': /\b(?:benefits?|welfare|social|public|allowances?|pensions?|housing|subsid\w+|claimants?|eligib\w*|citizens?|healthcare|disab\w+)\b/i,
+  '5(b)': /\b(?:loans?|mortgages?|creditworth\w*|credit (?:scor\w*|risks?|ratings?|limits?|checks?|applications?|decisions?|histor\w*|lines?)|(?:gets?|gives?|grant\w*|offer\w*|refus\w*|extend\w*|on) credit|lend\w*|borrow\w*|overdrafts?|instal?lments?|pay(?:ing)? later|repay\w*|affordability|debts?|debtors?)\b/i,
+  '5(c)': /\b(?:life|health|medical|patients?|disab\w+|illness\w*|premiums?|policyholders?|insured|underwrit\w*)\b/i,
   '5(d)': /\b(?:112|911|999|emergency (?:calls?|services?|rooms?|departments?|care)|ambulances?|fire ?(?:fighters?|brigades?|departments?)|police|patients?|rescue|first aid|hospitals?)\b/i,
+  '6(a)': POLICE, '6(b)': POLICE, '6(c)': POLICE, '6(d)': POLICE, '6(e)': POLICE,
+  '7(a)': BORDERS, '7(b)': BORDERS, '7(c)': BORDERS, '7(d)': BORDERS,
+  '8(a)': /\b(?:courts?|judges?|judicia\w*|tribunals?|magistrates?|arbitrat\w*|mediat(?:ors?|ion)|case law|rulings?|lawsuits?|dispute resolution|justice)\b/i,
+  '8(b)': /\b(?:elections?|electoral|referend\w*|voters?|voting|politic\w*|ballots?)\b/i,
 };
 const pointOf = (words) => /^Annex III (?:point )?(\d\([a-z]\))/.exec(words ?? '')?.[1];
 const fits = (point, text) => (ABOUT[point] ?? SETTLES[point])?.test(text) ?? true;
@@ -98,7 +113,7 @@ function tellingSentence(item) {
 
 /** The engine's own question about the listed use, with the likely answers. Null when none is likely. */
 function askArea(item, { question, candidate_uses: uses = [] }, about) {
-  const likely = uses.filter(({ confidence }) => confidence >= LIKELY).map(({ point_code: code }) => code);
+  const likely = uses.filter(({ confidence, point_code: point }) => confidence >= LIKELY && fits(point, item.text)).map(({ point_code: point }) => point);
   if (!likely.length) return null;
   return {
     // Every use listed in Annex III is high-risk under Article 6(2), unless the exception of Article 6(3) applies.
