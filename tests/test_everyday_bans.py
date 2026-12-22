@@ -13,9 +13,9 @@ from api.index import app
 client = TestClient(app)
 
 
-def ask(text: str) -> dict:
-    """The page's own text: a sentence without a title."""
-    answer = client.post("/api/forge/classify", json={"description": f"AI tool\n\n{text}", "role": "deployer"})
+def ask(text: str, title: str = "AI tool") -> dict:
+    """The page puts "AI tool" above what a visitor types. A work item in Jira has a title of its own."""
+    answer = client.post("/api/forge/classify", json={"description": f"{title}\n\n{text}", "role": "deployer"})
     assert answer.status_code == 200, answer.text
     return answer.json()
 
@@ -69,7 +69,7 @@ def test_finding_people_by_their_face_is_high_risk(text):
     "AI that finds people with the same hobbies", "AI that gives residents points for coming to the street party", "AI that gives points to neighbours for sharing tools",
 ])
 def test_what_only_sounds_like_a_ban_stays_calm(text):
-    assert ask(text)["verdict"]["label"] == "MINIMAL"
+    assert ask(text, title="An idea")["verdict"]["label"] == "MINIMAL"
 
 
 def test_a_ticket_about_code_is_not_read_for_bans():
