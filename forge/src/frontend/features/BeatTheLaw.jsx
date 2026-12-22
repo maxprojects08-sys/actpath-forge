@@ -15,10 +15,10 @@ async function ask(invoke, key, payload) {
 }
 
 /**
- * The register passes its `data` to every feature; this one does not need it.
- * @param {{ data?: any, invoke?: (key: string, payload?: any) => Promise<any> }} props
+ * The register passes its `data` to every feature; this one does not need it. `hidden` keeps the round for later.
+ * @param {{ data?: any, hidden?: boolean, invoke?: (key: string, payload?: any) => Promise<any> }} props
  */
-export function BeatTheLaw({ invoke = bridgeInvoke }) {
+export function BeatTheLaw({ hidden = false, invoke = bridgeInvoke }) {
   const [round, setRound] = useState(/** @type {any} */ (null)); // see QuizCard
   const [stats, setStats] = useState(/** @type {any} */ (null));
   const seen = useRef(/** @type {string[]} */ ([]));
@@ -48,6 +48,7 @@ export function BeatTheLaw({ invoke = bridgeInvoke }) {
   const choose = (answer) => setRound((now) => (
     now.given.length > now.at ? now : { ...now, given: [...now.given, { id: now.cases[now.at].id, answer }] }));
 
+  if (hidden) return null;
   return (
     <QuizCard round={round} stats={stats} onPlay={play} onChoose={choose}
       onNext={() => setRound({ ...round, at: round.at + 1 })} onClose={() => setRound(null)} />

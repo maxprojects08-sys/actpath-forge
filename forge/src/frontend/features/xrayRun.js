@@ -12,6 +12,8 @@ const MAX_TRIES = 4;
 // Whole calls in a row without a single check: the service is down, so the run ends instead of failing on and on.
 const MAX_LOST_CALLS = 2;
 const SAVES_PER_CALL = 3;
+// How a call ends that Forge or the connection cut off: what it wrote before that is unknown (components/model.js).
+const CUT_OFF = new Set(['forge_timeout', 'forge_error']);
 
 /** `read` and `unread` count what the search found in Jira: read so far, and still waiting by Jira's own estimate. */
 const EMPTY = {
@@ -131,7 +133,7 @@ export function useXray({ invoke, initial, busyWaitMs = BUSY_WAIT_MS }) {
     });
   }, [ask]);
 
-  /** Add findings to the register, a few per call. Resolves to true when at least one is in it now. */
+  /** Add findings to the register, a few per call. Resolves to true when the register may have changed. */
   const save = useCallback(async (keys) => {
     // A second click must not write a second comment, also before the disabled button is drawn.
     if (saving.current || !keys.length) return false;
@@ -144,7 +146,8 @@ export function useXray({ invoke, initial, busyWaitMs = BUSY_WAIT_MS }) {
         return { key, facts: { ...facts }, expected: label };
       });
       const response = await ask('xraySave', { items });
-      const results = response?.ok ? response.results : items.map(({ key }) => ({ key, outcome: 'failed', reason: surfaceError(response).message }));
+      const results = response?.ok ? response.results
+        : items.map(({ key }) => ({ key, ...(CUT_OFF.has(response?.code) ? { outcome: 'unanswered' } : { outcome: 'failed', reason: surfaceError(response).message }) }));
       done.push(...results);
       const saved = results.filter(({ outcome }) => outcome === 'saved' || outcome === 'already').map(({ key }) => key);
       setState((now) => ({
@@ -155,7 +158,7 @@ export function useXray({ invoke, initial, busyWaitMs = BUSY_WAIT_MS }) {
     saving.current = false;
     const added = savedSummary(done);
     setState((now) => ({ ...now, adding: null, added }));
-    return added.added > 0;
+    return added.added > 0 || added.unsure;
   }, [ask]);
 
   const items = checkedItems(state);

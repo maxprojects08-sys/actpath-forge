@@ -199,7 +199,7 @@ export function RegisterView({ data, loading, openOn = 'all', problem = null, le
         <Text>Every AI system your teams have checked with ActPath, across Jira work items and Confluence design pages.</Text>
       </Stack>
 
-      {ready ? <RegisterFeatures data={data} risk={riskLevel} onReload={onRetry} /> : null}
+      {ready ? <RegisterFeatures data={data} risk={riskLevel} startHere={startHere} onReload={onRetry} /> : null}
       {startHere ? <SampleData onCreated={onRetry} /> : null}
 
       {!ready && loading ? <RegisterLoading /> : null}

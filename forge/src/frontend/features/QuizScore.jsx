@@ -35,7 +35,7 @@ export function statsSentence(stats) {
 
 // Beside the scoreboard where 280px are left for it, below it on a narrow screen.
 const result = xcss({ flexGrow: 1, width: '280px' });
-const row = xcss({ borderBottomWidth: '1px', borderBottomStyle: 'solid', borderBottomColor: 'color.border', paddingBlock: 'space.100' });
+const row = xcss({ borderBottomWidth: 'border.width', borderBottomStyle: 'solid', borderBottomColor: 'color.border', paddingBlock: 'space.100' });
 const caseName = xcss({ flexGrow: 1, minWidth: '150px', paddingInlineEnd: 'space.100' });
 // As wide as the longest answer, so that the answers of all five cases stand in two columns.
 const yours = xcss({ width: '200px' });

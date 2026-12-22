@@ -1,5 +1,5 @@
 // "X-ray my backlog": finds the AI systems in Jira that nobody has checked and runs the AI Act on them live.
-import React from 'react';
+import React, { useRef } from 'react';
 import { invoke as bridgeInvoke } from '@forge/bridge';
 import { Box, Button, Heading, Inline, ProgressBar, SectionMessage, SectionMessageAction, Stack, Text, xcss } from '@forge/react';
 import { ErrorState } from '../components/States.jsx';
@@ -53,12 +53,17 @@ function Outcome({ xray, counts, complete }) {
 }
 
 /**
- * @param {{ data?: any, onReload: () => void, invoke?: (key: string, payload?: any) => Promise<any>, initial?: any, busyWaitMs?: number }} props
+ * `startHere`: the page offers sample work items below. `hidden`: another part of the page has the stage.
+ * @param {{ data?: any, hidden?: boolean, startHere?: boolean, onReload: () => void, invoke?: (key: string, payload?: any) => Promise<any>, initial?: any, busyWaitMs?: number }} props
  */
-export function Xray({ onReload, invoke = bridgeInvoke, initial, busyWaitMs }) {
+export function Xray({ hidden = false, startHere = false, onReload, invoke = bridgeInvoke, initial, busyWaitMs }) {
   const xray = useXray({ invoke, initial, busyWaitMs });
   const { phase, items, found, waiting, more, adding } = xray;
   const add = async (keys) => { if (await xray.save(keys)) onReload(); };
+  // While results are being written the card stays, and then until the filter goes: the person has to see what was added.
+  const writing = useRef(false);
+  writing.current = hidden && (writing.current || Boolean(adding));
+  if (hidden && !writing.current) return null;
 
   if (phase === 'closed') return <Box xcss={frame} testId="xray"><Closed onStart={xray.start} /></Box>;
 
@@ -90,7 +95,7 @@ export function Xray({ onReload, invoke = bridgeInvoke, initial, busyWaitMs }) {
         {xray.candidates.length && (live || finished) ? <XrayFilm candidates={xray.candidates} results={xray.results} active={xray.active} /> : null}
         {finished && found.length ? <XrayTiles counts={counts} /> : null}
         {finished && restLine(counts) ? <Text size="small">{restLine(counts)}</Text> : null}
-        {finished && !found.length ? <Text>Want to see a verdict? “Start here” below on this page adds sample work items.</Text> : null}
+        {finished && !found.length && startHere ? <Text>Want to see a verdict? “Start here” below on this page adds sample work items.</Text> : null}
 
         {finished ? <XrayAdd ready={ready} unanswered={found.filter((item) => !item.saved).length - ready.length} adding={adding} added={xray.added} onAdd={add} /> : null}
         {found.length ? <XrayList items={found} active={xray.active} adding={adding?.keys ?? []} live={live} onAnswer={xray.answer} onAdd={(key) => add([key])} /> : null}
@@ -101,7 +106,7 @@ export function Xray({ onReload, invoke = bridgeInvoke, initial, busyWaitMs }) {
             {next.line ? <Text>{next.line}</Text> : null}
           </Inline>
         ) : null}
-        {finished ? <Text size="small" color="color.text.subtle">The X-ray reads titles and descriptions. AI that nobody wrote down stays invisible. Legal information, not legal advice.</Text> : null}
+        {finished ? <Text size="small" color="color.text.subtle">The X-ray reads the title and description of each work item. Its linked work, which can change a verdict, is read when you open it or add it to the register. AI that nobody wrote down stays invisible. Legal information, not legal advice.</Text> : null}
       </Stack>
     </Box>
   );

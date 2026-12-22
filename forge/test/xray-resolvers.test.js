@@ -65,7 +65,14 @@ mock.module('@forge/api', {
   namedExports: { route: (strings, ...values) => strings.reduce((out, s, i) => out + s + (i < values.length ? encodeURIComponent(values[i]) : ''), ''), fetch: engine },
 });
 const store = new Map();
-mock.module('@forge/kvs', { namedExports: { kvs: { get: async (key) => store.get(key), set: async (key, value) => { store.set(key, value); }, delete: async (key) => { store.delete(key); } } } });
+mock.module('@forge/kvs', { namedExports: { kvs: {
+  get: async (key) => store.get(key),
+  set: async (key, value, { keyPolicy } = {}) => {
+    if (site?.storageDown || (keyPolicy === 'FAIL_IF_EXISTS' && store.has(key))) throw new Error('not set');
+    store.set(key, value);
+  },
+  delete: async (key) => { store.delete(key); },
+} } });
 class FakeResolver {
   constructor() { this.definitions = {}; }
   define(key, handler) { this.definitions[key] = handler; }
@@ -190,6 +197,24 @@ test('one denied write does not stop the others, and a missing comment is told a
   assert.equal(response.results[1].reason, undefined);
   assert.equal(site.items['HR-209'].saved, undefined);
   assert.equal(site.items['SHOP-431'].saved.riskLabel, 'TRANSPARENCY');
+});
+
+test('two people who add the same work item at the same moment write one result and one comment', async () => {
+  const add = () => call('xraySave', { items: [{ key: 'HR-214', facts: { role: 'deployer' }, expected: 'PROHIBITED' }] });
+  const both = (await Promise.all([add(), add()])).map(({ results: [result] }) => result);
+  assert.deepEqual(both.map(({ outcome }) => outcome).sort(), ['failed', 'saved']);
+  assert.match(both.find(({ outcome }) => outcome === 'failed').reason, /Somebody else is adding it right now/);
+  assert.equal(site.writes.filter(([, , what]) => what === '/comment').length, 1);
+  assert.deepEqual([...store.keys()].filter((key) => key.startsWith('xray-save:')), []);
+  assert.equal((await add()).results[0].outcome, 'already');
+});
+
+test('a lock left behind by a call that Forge stopped does not block the work item, nor does app storage that fails', async () => {
+  const add = (key, expected) => call('xraySave', { items: [{ key, facts: { role: 'deployer' }, expected }] });
+  store.set(`xray-save:${site.items['HR-214'].id}`, { until: Date.now() - 1 });
+  assert.equal((await add('HR-214', 'PROHIBITED')).results[0].outcome, 'saved');
+  site.storageDown = true;
+  assert.equal((await add('HR-209', 'HIGH-RISK')).results[0].outcome, 'saved');
 });
 
 test('a call without work items is refused', async () => {

@@ -43,6 +43,22 @@ const SETTLES = {
   '4(b)': /\b(?:perform\w*|productiv\w*|promot(?:e|es|ed|ion|ions)|terminat\w*|dismiss\w*|monitor\w*|track\w*|watch\w*|surveil\w*|evaluat\w*|apprais\w*|rat(?:e|es|ed|ing|ings)|scor(?:e|es|ed|ing)|rank\w*|shifts?|allocat\w*|assign\w*|behaviou?r\w*|attendance|pay|salar\w+|bonus\w*)\b/i,
   '7(b)': /\b(?:borders?|visas?|asylum|migrants?|refugees?|immigra\w+|travell?ers?|passengers?|passports?|entry|irregular)\b/i,
 };
+// A use the engine only knows by its meaning, without a word it could quote, has to show what it is about: "triage support
+// tickets by urgency" is no emergency call, and "monitor the performance of the AI agent" no watch on staff.
+const ABOUT = {
+  '4(b)': /\b(?:employees?|staff|workers?|workforce|personnel|colleagues?|engineers?|drivers?|salar\w+|bonus\w*|pay|shifts?|sick)\b/i,
+  '5(d)': /\b(?:112|911|999|emergency (?:calls?|services?|rooms?|departments?|care)|ambulances?|fire ?(?:fighters?|brigades?|departments?)|police|patients?|rescue|first aid|hospitals?)\b/i,
+};
+const pointOf = (words) => /^Annex III (?:point )?(\d\([a-z]\))/.exec(words ?? '')?.[1];
+const fits = (point, text) => (ABOUT[point] ?? SETTLES[point])?.test(text) ?? true;
+
+/** Whether the first answer of the engine points to a rule beyond the general duties, by words or by meaning. */
+function hasHint({ candidate_uses: uses = [], system }, text) {
+  return uses.some(({ confidence, point_code: point }) => confidence >= LIKELY && fits(point, text))
+    || (system?.understood ?? []).some(({ fact, phrase }) => REGULATED_FACT.test(fact)
+      && (holds(text, phrase) || /^Article 5: /.test(fact) || (pointOf(fact) && fits(pointOf(fact), text))));
+}
+
 const settled = ({ provision }, text) => SETTLES[/^Annex III point (\S+)/.exec(provision ?? '')?.[1]]?.test(text) ?? true;
 
 /**
@@ -81,12 +97,12 @@ function tellingSentence(item) {
 }
 
 /** The engine's own question about the listed use, with the likely answers. Null when none is likely. */
-function askArea(item, { question, candidate_uses: uses = [] }, saysAi) {
+function askArea(item, { question, candidate_uses: uses = [] }, about) {
   const likely = uses.filter(({ confidence }) => confidence >= LIKELY).map(({ point_code: code }) => code);
   if (!likely.length) return null;
   return {
     // Every use listed in Annex III is high-risk under Article 6(2), unless the exception of Article 6(3) applies.
-    outcome: 'question', label: 'HIGH-RISK', saysAi, questionId: question.id, question: question.question,
+    outcome: 'question', label: 'HIGH-RISK', ...about, questionId: question.id, question: question.question,
     quote: { before: tellingSentence(item), phrase: '', after: '', provision: `Annex III point ${likely[0]}` },
     answers: question.options.filter(({ value }) => value === 'none' || likely.includes(value)).map(({ label, facts }) => ({ answer: label, facts })),
   };
@@ -144,9 +160,10 @@ async function wordsFor(trigger, item, { known, result }, ask) {
  * - finding: a verdict beyond the general duties, with the `quote` that decided it. When the text does not say who builds
  *   the AI, `answers` holds the verdict for each role and the most serious one is on top.
  * - question: one of the possible `answers` would bring such a verdict, so a person has to answer `question` first.
- * - general: AI, but nothing in the text leads beyond the general duties. `titleOnly` when there is no description.
+ * - general: AI, but nothing in the text leads beyond the general duties.
  * - no-ai: the text says there is no AI system, or none in use.
  * - unrelated: nothing in the text points to an AI system.
+ * The first three carry `titleOnly` when there is no description.
  * @param {{ summary: string, body: string, text: string }} item `text` is what the panel classifies
  * @param {{ classify: Function, buildRequest: Function }} helpers
  * @param {Record<string, any>} [facts] what the person answered already, as in the panel (role, annex_iii_points, ...)
@@ -156,8 +173,9 @@ export async function checkWorkItem(item, { classify, buildRequest }, facts = {}
   if (!signal) return { outcome: 'unrelated' };
   const { saysAi } = signal;
   if (saysNoAi(item.text)) return { outcome: 'no-ai' };
-  // A title alone says little, so the list of work items without a finding tells which ones had no more than that.
-  const general = { outcome: 'general', ...(item.body?.trim() ? {} : { titleOnly: true }) };
+  // A title alone says little, so every result tells when there was no more than that.
+  const titleOnly = item.body?.trim() ? {} : { titleOnly: true };
+  const general = { outcome: 'general', ...titleOnly };
   const ask = (known, description = item.text) => classify(buildRequest({ description, answers: known }));
   const first = await ask(facts);
   const role = first.system?.role ?? null;
@@ -166,12 +184,10 @@ export async function checkWorkItem(item, { classify, buildRequest }, facts = {}
   let options = null;
   if (first.status !== 'classified') {
     if (NO_SYSTEM_QUESTIONS.has(question?.id)) return { outcome: 'no-ai' };
-    if (question?.id === AREA_QUESTION) return askArea(item, first, saysAi) ?? general;
-    // Without a regulated fact, in the text or confirmed by the person, no answer can change the outcome, so asking every
-    // way would only cost time. A question about the scope of the Act comes before the engine names any fact.
-    const regulated = facts.annex_iii_points?.length || question?.id === SCOPE_QUESTION
-      || (first.system?.understood ?? []).some(({ fact, phrase }) => REGULATED_FACT.test(fact) && holds(item.text, phrase));
-    if (!regulated) return general;
+    if (question?.id === AREA_QUESTION) return askArea(item, first, { saysAi, ...titleOnly }) ?? general;
+    // Without a hint at a rule, from the engine or confirmed by the person, no answer can change the outcome, so asking
+    // every way would only cost time. A question about the scope of the Act comes before the engine names any fact.
+    if (!facts.annex_iii_points?.length && question?.id !== SCOPE_QUESTION && !hasHint(first, item.text)) return general;
     options = await tryAnswers(question, facts, ask);
   }
 
@@ -186,7 +202,7 @@ export async function checkWorkItem(item, { classify, buildRequest }, facts = {}
   }
 
   const quote = await wordsFor(top.trigger, item, top, ask);
-  const found = { ...brief(top.result), role, saysAi, quote };
+  const found = { ...brief(top.result), role, saysAi, ...titleOnly, quote };
   if (quote.provision === `Annex III point ${IDENTIFICATION}` && !facts.annex_iii_points
     && CONFIRMS_IDENTITY.test(item.text) && !FINDS_PEOPLE.test(item.text)) {
     return { outcome: 'question', ...found, ...VERIFICATION, answers: verificationAnswers(top.result) };
