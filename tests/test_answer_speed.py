@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 
 from actpath import extraction, intent_match
 import api.forge
+import api.index
 from api.index import _warm_up, app
 
 # Words that are in no word list, next to words that set off many rules and topics.
@@ -40,6 +41,36 @@ def test_a_second_text_compiles_no_pattern_again() -> None:
     compiled = extraction._pattern.cache_info().misses
     extraction.suggest_from_description(TEXT)
     assert extraction._pattern.cache_info().misses == compiled
+
+
+def test_a_failed_head_start_leaves_the_health_answer_alone(monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken() -> None:
+        raise RuntimeError("no words today")
+
+    monkeypatch.setattr(api.index, "_warm_up", broken)
+    answer = TestClient(app).get("/api/health")
+    assert answer.status_code == 200
+    assert answer.json()["ok"] is True
+
+
+def test_the_health_answer_does_not_wait_for_the_head_start(monkeypatch: pytest.MonkeyPatch) -> None:
+    events: list[str] = []
+    monkeypatch.setattr(api.index, "_warm_up", lambda: events.append("head start"))
+
+    async def ask() -> None:
+        async def receive() -> dict[str, Any]:
+            return {"type": "http.request", "body": b"", "more_body": False}
+
+        async def send(message: Any) -> None:
+            if message["type"] == "http.response.body" and message.get("body"):
+                events.append("answer")
+
+        await app({"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "GET", "scheme": "http",
+                   "path": "/api/health", "raw_path": b"/api/health", "root_path": "", "query_string": b"", "headers": [],
+                   "client": ("127.0.0.1", 1), "server": ("test", 80)}, receive, send)
+
+    anyio.run(ask)
+    assert events == ["answer", "head start"]
 
 
 def test_the_health_call_prepares_the_first_check() -> None:

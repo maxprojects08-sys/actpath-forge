@@ -7,6 +7,7 @@ from datetime import date
 from hashlib import sha256
 from importlib.metadata import PackageNotFoundError, version
 import json
+import logging
 import os
 from pathlib import Path
 import re
@@ -17,7 +18,7 @@ from typing import Any
 
 import relate
 from anyio import to_thread
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse
@@ -441,9 +442,8 @@ async def unexpected_error_handler(_request: Request, _exc: Exception) -> JSONRe
 def _warm_up() -> None:
     """Prepare what every check needs and only the first one of a process has to wait for.
 
-    That is the words of the law, the patterns that read a text and the index of examples. A panel asks for the health when
-    it opens, so a server that just started does this while the person still reads. The sentence is fixed: no text of a
-    person.
+    That is the words of the law, the patterns that read a text and the index of examples. The sentence is fixed: no text
+    of a person.
     """
     database, _ = legal_graph_snapshot()
     words_of(database)
@@ -451,9 +451,24 @@ def _warm_up() -> None:
     apply_intent_matcher(suggest_analysis_facts(text, database), text)
 
 
+def _prepare_first_check() -> None:
+    try:
+        _warm_up()
+    except Exception:  # Only a head start: the first check does this work itself, and reports what is wrong.
+        logging.getLogger(__name__).warning("The first check could not be prepared", exc_info=True)
+
+
 @app.get("/api/health", response_model=HealthResponse)
+def health_answer(after_the_answer: BackgroundTasks) -> HealthResponse:
+    """The health and, once it is sent, a head start for the first check of a server that just started.
+
+    A panel and the demo page ask for the health when they open, so this happens while the person still reads.
+    """
+    after_the_answer.add_task(_prepare_first_check)
+    return health()
+
+
 def health() -> HealthResponse:
-    _warm_up()
     database, _ = legal_graph_snapshot()
     graph = _graph_metadata(database)
     return HealthResponse(ok=True, **graph, relate_version=_relate_version(), api_version=API_VERSION,
