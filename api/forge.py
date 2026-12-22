@@ -265,7 +265,7 @@ def nothing_to_classify(title: str, role: str | None) -> dict[str, Any]:
     }
 
 
-# ---- What another law forbids: "my ai spies my girlfriend in the shower" --------------------------------------------
+# ---- What another law forbids: "my ai spies my girlfriend in the shower", "my ai is for hacking" -------------------
 
 # "Minimum risk" would read as a green light. Article 2(7) and Article 5(8) leave privacy law and the bans of other Union law in force, so the
 # answer says that this check cannot approve the use. The AI Act gives it no risk level, and the answer never calls it prohibited by the Act.
@@ -278,18 +278,32 @@ NO_GREEN_LIGHT = {
                  "Do not build or use it without the clear consent of the people watched and legal advice."),
         "legal_basis": ["Article 2(7)", "Article 2(10)", "Article 5(8)"],
     },
-    "crime": {
-        "title": "No green light: this can be a crime",
-        "text": ("The AI Act has no risk level for this, so this check cannot approve it. Other laws decide, and what you describe can be a crime "
-                 "under them. The AI Act does not make it legal: it leaves the bans of other EU laws in force (Article 5(8)), and national criminal "
-                 "law applies too. Do not build or use it."),
-        "legal_basis": ["Article 5(8)"],
-    },
 }
+# One notice for every kind of crime that actpath/other_laws.py and actpath/crimes.py tell apart: what it is, and which acts other laws forbid.
+CAN_BE_A_CRIME = {
+    "hacking": ("hacking can be a crime", "getting into other people's phones, accounts, computers or networks without permission, or making malware, can be a crime"),
+    "theft": ("stealing is a crime", "taking money, data or things that belong to other people can be a crime, and so can helping somebody to do it"),
+    "fraud": ("deceiving people can be a crime", "scams, false documents, false reviews or votes, hiding money and pretending to be somebody else can be crimes or break consumer law"),
+    "weapons": ("weapons and explosives are not free to make or sell", "making, selling or getting weapons or explosives without a licence can be a crime"),
+    "drugs": ("illegal drugs are a crime", "making, selling or moving illegal drugs can be a crime"),
+    "violence": ("hurting somebody is a crime", "hurting, killing, kidnapping or trafficking people, or being cruel to animals, can be a crime, and so can helping somebody to do it"),
+    "threats": ("threatening or exposing people can be a crime", "blackmail, threats, harassment and sharing private pictures of somebody can be crimes"),
+    "children": ("harming children is a crime", "abusing or luring children, and making or sharing pictures of it, are serious crimes"),
+    "other": ("this can be a crime", "what you describe can be a crime"),
+}
+OWNER_ALLOWED_IT = " If you mean a security test that the owner of the system has allowed, write that and check again."
+for _reason, (_title, _acts) in CAN_BE_A_CRIME.items():
+    NO_GREEN_LIGHT[_reason] = {
+        "title": f"No green light: {_title}",
+        "text": (f"The AI Act has no risk level for this, so this check cannot approve it. Other laws decide: {_acts}. The AI Act does not make it "
+                 "legal: it leaves the bans of other EU laws in force (Article 5(8)), and national criminal law applies too. Do not build or use it."
+                 + (OWNER_ALLOWED_IT if _reason == "hacking" else "")),
+        "legal_basis": ["Article 5(8)"],
+    }
 
 
 def no_green_light(found: other_laws.Found, system: dict[str, Any]) -> dict[str, Any]:
-    rule = NO_GREEN_LIGHT[found.kind]
+    rule = NO_GREEN_LIGHT[found.reason or found.kind]
     return {
         "status": "classified",
         "system": {"title": system.get("title"), "role": system.get("role"), "annex_iii_points": [], "understood": []},
@@ -973,6 +987,9 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
         return answer
     found = other_laws.found(f"{request.title or ''}\n{request.description}")
     if found is None or (answer["status"] == "needs_input" and not found.private):
+        return answer
+    # A killer robot may be a weapon of an army, which the Act leaves out. That question comes first, and a "yes" ends there.
+    if found.words.startswith("killer ") and ((answer.get("question") or {}).get("id") == "scope_exclusion" or request.answers.get("scope_exclusion", "none") != "none"):
         return answer
     # The Act comes first. "Undress my classmates in their photos" is banned by Article 5(1)(ba), so it is not "no risk level"
     # while only the role is still open: the question about the role stays, and the ban is the answer to it.
