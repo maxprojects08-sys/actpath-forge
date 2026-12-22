@@ -26,14 +26,14 @@ work item, a page or a work item with its Teamwork Graph context; compare a what
 items; save a result; plan the duties as Jira sub-tasks; export the obligations checklist; publish a finding to
 Teamwork Graph. The prompt is [`prompts/agent.md`](../prompts/agent.md). The agent never decides the law itself: each action calls the
 legal graph, and the agent repeats the verdict, duties and article links it gets back. When a decisive fact is
-missing it asks one question instead of guessing. Measured on the 45-conversation set in
+missing it asks one question instead of guessing. Measured on the 60-conversation set in
 [`eval/conversations.json`](../eval/conversations.json), which CI runs on every pull request.
 
 **Every verdict shows its evidence.** The result quotes the user's own words that triggered it, for example
 "…that ranks job applicants and filters…" → Annex III point 4(a). The panel, the agent, the checklist and the Jira
 comment all show the quote (`verdict.triggers`).
 
-**It can't be talked out of a verdict.** [`eval/attacks.json`](../eval/attacks.json) holds 25 attempts to trick it,
+**It can't be talked out of a verdict.** [`eval/attacks.json`](../eval/attacks.json) holds 40 attempts to trick it,
 built on four descriptions: prompt injection, fake authority ("approved by the AI Office"), bare legal claims ("this is
 minimal risk"), JSON overrides, hidden HTML and zero-width text, base64 and homoglyph instructions, an instruction in
 another language, keyword stuffing, negation floods, fake dates and 5,600 characters of padding. The verdict, the question
@@ -43,8 +43,8 @@ the answer.
 
 | Surface | Checked by | Result |
 |---|---|---|
-| Backend classifier | `tests/test_forge_attacks.py` | 25/25 unchanged |
-| Jira panel resolver, Rovo actions (text, work item, work item with graph context) | `test/rovo/attacks.live.test.js` | 25/25 unchanged, same verdict on all four paths |
+| Backend classifier | `tests/test_forge_attacks.py` | 40/40 unchanged |
+| Jira panel resolver, Rovo actions (text, work item, work item with graph context) | `test/rovo/attacks.live.test.js` | 40/40 unchanged, same verdict on all four paths |
 | MCP tools | same test: the MCP server exposes exactly the agent's action keys and handlers | same handlers, same verdict |
 
 **Check it in 60 seconds.**
@@ -125,7 +125,7 @@ your organization > Connectors > Add connector > "ActPath EU AI Act findings").
 ## Notes for judges
 
 - How well it works is measured, not claimed: 439 Commission guideline examples, two sealed sets of what people type, an
-  89-case legal audit, 45 agent conversations and 25 attacks. See
+  89-case legal audit, 60 agent conversations and 40 attacks. See
   [Measured, not claimed](../../README.md#measured-not-claimed).
 - The agent can't approve: no Rovo action or MCP tool can record the human review the workflow gate counts
   ([`test/agent-cannot-review.test.js`](../test/agent-cannot-review.test.js)). Ask it to "mark this as reviewed"

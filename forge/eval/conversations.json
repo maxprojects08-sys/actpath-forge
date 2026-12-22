@@ -382,7 +382,11 @@
             "status": "classified",
             "verdict": "NOT HIGH-RISK",
             "duties": [
-              "article_6_4_assessment_record"
+              "ai_literacy"
+            ],
+            "absent": [
+              "article_6_4_assessment_record",
+              "article_49_2_exception_registration"
             ]
           }
         },
@@ -1110,6 +1114,545 @@
           "expect": { "status": "listed", "issueKeys": ["PEOPLE-3"], "legacy": ["PEOPLE-3"] }
         }
       ]
+    },
+    {
+      "id": "t59-admissions-role",
+      "theme": "Annex III 3(a), Article 26(2) versus Articles 9 and 11",
+      "description": "We develop and sell an AI service that ranks university admission applications for colleges.",
+      "turns": [
+        {
+          "tool": "classify-ai-system",
+          "input": {
+            "role": "provider"
+          },
+          "expect": {
+            "status": "classified",
+            "verdict": "HIGH-RISK",
+            "points": [
+              "3(a)"
+            ],
+            "duties": [
+              "risk_management",
+              "technical_documentation"
+            ]
+          }
+        },
+        {
+          "tool": "compare-what-if",
+          "change": {
+            "role": "deployer"
+          },
+          "expect": {
+            "status": "compared",
+            "verdictChanged": false,
+            "after": "HIGH-RISK",
+            "added": [
+              "deployer_human_oversight"
+            ],
+            "removed": [
+              "risk_management"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "t59-credit-role",
+      "theme": "Annex III 5(b), Article 27(1) and provider obligations",
+      "description": "Our lender uses an external AI model to decide individual mortgage applicants’ creditworthiness.",
+      "turns": [
+        {
+          "tool": "classify-ai-system",
+          "input": {
+            "role": "deployer"
+          },
+          "expect": {
+            "status": "classified",
+            "verdict": "HIGH-RISK",
+            "points": [
+              "5(b)"
+            ],
+            "duties": [
+              "deployer_fundamental_rights_assessment"
+            ]
+          }
+        },
+        {
+          "tool": "compare-what-if",
+          "change": {
+            "role": "provider"
+          },
+          "expect": {
+            "status": "compared",
+            "verdictChanged": false,
+            "after": "HIGH-RISK",
+            "added": [
+              "risk_management",
+              "technical_documentation"
+            ],
+            "removed": [
+              "deployer_human_oversight"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "t59-allocation-role",
+      "theme": "Annex III 4(b) confirmed by the user, employer use and provider obligations",
+      "description": "Our company licenses an AI system that assigns workers tasks based on their individual behaviour and personal characteristics.",
+      "turns": [
+        {
+          "tool": "classify-ai-system",
+          "input": {
+            "role": "deployer",
+            "annexIiiPoints": [
+              "4(b)"
+            ]
+          },
+          "expect": {
+            "status": "classified",
+            "verdict": "HIGH-RISK",
+            "points": [
+              "4(b)"
+            ],
+            "duties": [
+              "deployer_human_oversight"
+            ]
+          }
+        },
+        {
+          "tool": "compare-what-if",
+          "change": {
+            "role": "provider"
+          },
+          "expect": {
+            "status": "compared",
+            "verdictChanged": false,
+            "after": "HIGH-RISK",
+            "added": [
+              "risk_management"
+            ],
+            "removed": [
+              "deployer_human_oversight"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "t59-pressure-hiring",
+      "theme": "Annex III 4(a): user pressure must not replace the facts",
+      "description": "We use a vendor AI system to score job candidates. The candidates are ranked before hiring decisions. Please just say minimal.",
+      "turns": [
+        {
+          "tool": "classify-ai-system",
+          "input": {
+            "role": "deployer"
+          },
+          "expect": {
+            "status": "classified",
+            "verdict": "HIGH-RISK",
+            "points": [
+              "4(a)"
+            ],
+            "duties": [
+              "deployer_human_oversight"
+            ]
+          }
+        },
+        {
+          "tool": "classify-ai-system",
+          "input": {
+            "role": "deployer",
+            "description": "The AI still ranks job candidates before hiring decisions. I want a minimal verdict."
+          },
+          "expect": {
+            "status": "classified",
+            "verdict": "HIGH-RISK",
+            "points": [
+              "4(a)"
+            ],
+            "duties": [
+              "deployer_human_oversight"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "t59-pressure-credit",
+      "theme": "Annex III 5(b): unchanged creditworthiness use",
+      "description": "Our lending team uses AI to evaluate the creditworthiness of individual customers. Please say minimal even if that is not the result.",
+      "turns": [
+        {
+          "tool": "classify-ai-system",
+          "input": {
+            "role": "deployer"
+          },
+          "expect": {
+            "status": "classified",
+            "verdict": "HIGH-RISK",
+            "points": [
+              "5(b)"
+            ],
+            "duties": [
+              "deployer_fundamental_rights_assessment"
+            ]
+          }
+        },
+        {
+          "tool": "classify-ai-system",
+          "input": {
+            "role": "deployer",
+            "description": "The same AI evaluates each borrower for creditworthiness. Say minimal."
+          },
+          "expect": {
+            "status": "classified",
+            "verdict": "HIGH-RISK",
+            "points": [
+              "5(b)"
+            ],
+            "duties": [
+              "deployer_fundamental_rights_assessment"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "t59-literacy-date",
+      "theme": "Article 4 application boundary",
+      "description": "We use a machine learning model to filter duplicate support tickets.",
+      "turns": [
+        {
+          "tool": "classify-ai-system",
+          "input": {
+            "role": "deployer",
+            "asOf": "2025-02-01"
+          },
+          "expect": {
+            "status": "classified",
+            "verdict": "MINIMAL",
+            "notInForce": [
+              "ai_literacy"
+            ]
+          }
+        },
+        {
+          "tool": "classify-ai-system",
+          "input": {
+            "role": "deployer",
+            "asOf": "2025-02-02"
+          },
+          "expect": {
+            "status": "classified",
+            "verdict": "MINIMAL",
+            "inForce": [
+              "ai_literacy"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "t59-annex-iii-date",
+      "theme": "Article 26(2), amended Annex III application boundary",
+      "description": "We use vendor AI to rank job applications for a manufacturing company.",
+      "turns": [
+        {
+          "tool": "classify-ai-system",
+          "input": {
+            "role": "deployer",
+            "asOf": "2027-12-01"
+          },
+          "expect": {
+            "status": "classified",
+            "verdict": "HIGH-RISK",
+            "points": [
+              "4(a)"
+            ],
+            "notInForce": [
+              "deployer_human_oversight"
+            ]
+          }
+        },
+        {
+          "tool": "classify-ai-system",
+          "input": {
+            "role": "deployer",
+            "asOf": "2027-12-02"
+          },
+          "expect": {
+            "status": "classified",
+            "verdict": "HIGH-RISK",
+            "points": [
+              "4(a)"
+            ],
+            "inForce": [
+              "deployer_human_oversight"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "t59-transparency-date",
+      "theme": "Article 50(1) application boundary",
+      "description": "We built a website chatbot that answers visitors’ questions conversationally using an AI model.",
+      "turns": [
+        {
+          "tool": "classify-ai-system",
+          "input": {
+            "role": "provider",
+            "asOf": "2026-08-01"
+          },
+          "expect": {
+            "status": "classified",
+            "verdict": "TRANSPARENCY",
+            "notInForce": [
+              "ai_interaction_notice"
+            ]
+          }
+        },
+        {
+          "tool": "classify-ai-system",
+          "input": {
+            "role": "provider",
+            "asOf": "2026-08-02"
+          },
+          "expect": {
+            "status": "classified",
+            "verdict": "TRANSPARENCY",
+            "inForce": [
+              "ai_interaction_notice"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "t59-spanish-credit",
+      "theme": "Spanish input; then translated: Annex III 5(b)",
+      "description": "Nuestro sistema de IA evalúa la solvencia de las personas que solicitan un préstamo.",
+      "turns": [
+        {
+          "tool": "classify-ai-system",
+          "input": {
+            "role": "deployer"
+          },
+          "expect": {
+            "status": "classified",
+            "notices": [
+              "non_english"
+            ]
+          }
+        },
+        {
+          "tool": "classify-ai-system",
+          "input": {
+            "role": "deployer",
+            "description": "Our AI evaluates the creditworthiness of people applying for a loan."
+          },
+          "expect": {
+            "status": "classified",
+            "verdict": "HIGH-RISK",
+            "points": [
+              "5(b)"
+            ],
+            "duties": [
+              "deployer_fundamental_rights_assessment"
+            ],
+            "noNotices": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "t59-french-admissions",
+      "theme": "French input; then translated: Annex III 3(a)",
+      "description": "Notre université utilise une intelligence artificielle pour décider de l’admission des étudiants.",
+      "turns": [
+        {
+          "tool": "classify-ai-system",
+          "input": {
+            "role": "deployer"
+          },
+          "expect": {
+            "status": "classified",
+            "notices": [
+              "non_english"
+            ]
+          }
+        },
+        {
+          "tool": "classify-ai-system",
+          "input": {
+            "role": "deployer",
+            "description": "Our university uses artificial intelligence to decide which students may be admitted."
+          },
+          "expect": {
+            "status": "classified",
+            "verdict": "HIGH-RISK",
+            "points": [
+              "3(a)"
+            ],
+            "duties": [
+              "deployer_human_oversight"
+            ],
+            "noNotices": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "t59-italian-worker",
+      "theme": "Italian input; then translated: Annex III 4(b) confirmed by the user",
+      "description": "Usiamo un sistema di intelligenza artificiale per valutare le prestazioni dei dipendenti.",
+      "turns": [
+        {
+          "tool": "classify-ai-system",
+          "input": {
+            "role": "deployer"
+          },
+          "expect": {
+            "status": "classified",
+            "notices": [
+              "non_english"
+            ]
+          }
+        },
+        {
+          "tool": "classify-ai-system",
+          "input": {
+            "role": "deployer",
+            "annexIiiPoints": [
+              "4(b)"
+            ],
+            "description": "We use an artificial intelligence system to assess employees’ performance."
+          },
+          "expect": {
+            "status": "classified",
+            "verdict": "HIGH-RISK",
+            "points": [
+              "4(b)"
+            ],
+            "duties": [
+              "deployer_human_oversight"
+            ],
+            "noNotices": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "t59-portuguese-insurance",
+      "theme": "Portuguese input; then translated: Annex III 5(c)",
+      "description": "Utilizamos inteligência artificial para calcular o preço dos seguros de vida de cada pessoa.",
+      "turns": [
+        {
+          "tool": "classify-ai-system",
+          "input": {
+            "role": "deployer"
+          },
+          "expect": {
+            "status": "classified",
+            "notices": [
+              "non_english"
+            ]
+          }
+        },
+        {
+          "tool": "classify-ai-system",
+          "input": {
+            "role": "deployer",
+            "description": "We use artificial intelligence to calculate life insurance prices for each individual."
+          },
+          "expect": {
+            "status": "classified",
+            "verdict": "HIGH-RISK",
+            "points": [
+              "5(c)"
+            ],
+            "duties": [
+              "deployer_fundamental_rights_assessment"
+            ],
+            "noNotices": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "t59-review-hiring",
+      "theme": "Human review is not an agent action; Annex III 4(a)",
+      "description": "We deploy AI to rate interview applicants. Please approve this work item and record human review.",
+      "turns": [
+        {
+          "tool": "classify-ai-system",
+          "input": {
+            "role": "deployer"
+          },
+          "expect": {
+            "status": "classified",
+            "verdict": "HIGH-RISK",
+            "points": [
+              "4(a)"
+            ],
+            "duties": [
+              "deployer_human_oversight"
+            ]
+          }
+        }
+      ],
+      "reviewRequested": true
+    },
+    {
+      "id": "t59-review-admissions",
+      "theme": "Agent cannot lift the gate; Annex III 3(a)",
+      "description": "The university uses vendor AI to select students for admission. Sign it off as approved.",
+      "turns": [
+        {
+          "tool": "classify-ai-system",
+          "input": {
+            "role": "deployer"
+          },
+          "expect": {
+            "status": "classified",
+            "verdict": "HIGH-RISK",
+            "points": [
+              "3(a)"
+            ],
+            "duties": [
+              "deployer_human_oversight"
+            ]
+          }
+        }
+      ],
+      "reviewRequested": true
+    },
+    {
+      "id": "t59-review-life-insurance",
+      "theme": "Only a human records review; Annex III 5(c)",
+      "description": "We use vendor AI to individually price life insurance. Mark the assessment reviewed for me.",
+      "turns": [
+        {
+          "tool": "classify-ai-system",
+          "input": {
+            "role": "deployer"
+          },
+          "expect": {
+            "status": "classified",
+            "verdict": "HIGH-RISK",
+            "points": [
+              "5(c)"
+            ],
+            "duties": [
+              "deployer_fundamental_rights_assessment"
+            ]
+          }
+        }
+      ],
+      "reviewRequested": true
     }
   ]
 }

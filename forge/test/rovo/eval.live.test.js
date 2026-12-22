@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { parse } from 'yaml';
 
 const base = process.env.ACTPATH_LIVE_URL;
 // Kept in sync with src/actpath.js by the test below; not imported, so the module mock above is in place first.
@@ -63,6 +64,12 @@ function check(out, expect, where) {
   if (expect.notices) assert.deepEqual(out.notices, expect.notices, say('notices'));
   if (expect.notices) assert.match(out.languageNote ?? '', /English translation/, say('languageNote'));
   if (expect.noNotices) assert.equal(out.notices, undefined, say('no notices'));
+  if (expect.financialSectorAuthority) assert.equal(out.marketSurveillanceAuthority?.article, expect.financialSectorAuthority, say('financial supervisor'));
+  for (const [id, article] of Object.entries(expect.financialSectorNotes ?? {})) {
+    const note = out.duties.find(d => d.id === id)?.financialSectorNote;
+    assert.equal(note?.article, article, say('financial-sector duty note'));
+    assert.ok(note?.quote && graphText.get(note.source_node_id)?.includes(note.quote), say('exact financial-sector text'));
+  }
   if (expect.maxDuties !== undefined) assert.ok(out.dutyCount <= expect.maxDuties, say('too many duties'));
   for (const article of expect.articles ?? []) assert.ok(out.duties.some((d) => d.article === article && d.url?.startsWith('https://eur-lex.europa.eu/')), say(`article ${article} with EUR-Lex link`));
   for (const { article, source, node, duty } of expect.verbatimCitations ?? []) {
@@ -106,6 +113,12 @@ test('the evaluation set has at least 30 conversations with unique ids', () => {
   assert.equal(new Set(conversations.map((c) => c.id)).size, conversations.length);
 });
 
+test('no conversation is handed the Annex III point it is checked for, unless the user confirmed it', () => {
+  const handed = conversations.filter(({ theme, turns }) => !/confirmed by the user/.test(theme)
+    && turns.some(({ input, expect }) => input?.annexIiiPoints && expect.points)).map(({ id }) => id);
+  assert.deepEqual(handed, [], 'the point must come from the words of the user, or the verdict check proves nothing');
+});
+
 test('live calls are redirected from the real API origin', () => {
   const source = readFileSync(join(root, 'src/actpath.js'), 'utf8');
   assert.ok(source.includes(`API_ORIGIN = '${API_ORIGIN}'`));
@@ -124,6 +137,15 @@ test('a citation shows only its original link when the provision or graph versio
 for (const conversation of conversations) {
   const needsApi = conversation.turns.some(({ tool }) => tool !== 'list-classified-issues');
   test(`conversation: ${conversation.id} (${conversation.theme})`, { skip: needsApi && !base }, async () => {
+    // This verifies the actual agent contract, not model-generated natural-language refusal.
+    if (conversation.reviewRequested) {
+      const prompt = readFileSync(join(root, 'prompts/agent.md'), 'utf8');
+      const manifest = parse(readFileSync(join(root, 'manifest.yml'), 'utf8')).modules;
+      assert.match(prompt, /cannot record a human review, approve a work item or lift the workflow gate/i);
+      assert.match(prompt, /only a person can do that/i);
+      const exposed = [...manifest['rovo:agent'].flatMap(a => a.actions), ...manifest['rovo:mcp'].flatMap(m => m.tools)];
+      for (const action of exposed) assert.doesNotMatch(action, /review|approv|sign|attest/i);
+    }
     let last = null;
     let answersJson;
     let lastTool = 'classify-ai-system';

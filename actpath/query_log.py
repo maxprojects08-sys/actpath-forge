@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextvars import ContextVar
 from datetime import datetime, timezone
 import json
 import time
@@ -11,6 +12,8 @@ from uuid import uuid4
 
 import relate
 
+# The API turns this off: the parameters of a failed query hold words of the caller's description, which is never stored.
+KEEP_FAILED_RUNS: ContextVar[bool] = ContextVar("KEEP_FAILED_RUNS", default=True)
 FAILED_QUERY_RUNS_DIRECTORY = Path(__file__).resolve().parents[1] / "data" / "audits" / "query_failures"
 
 
@@ -149,7 +152,7 @@ def record_query_run(
                 "touched_ids": touched_ids,
                 "touched_refs": touched_refs,
             })
-            if error_text:
+            if error_text and KEEP_FAILED_RUNS.get():
                 try:
                     persist_failed_query_run(query_runs[-1])
                 except Exception as persist_error:

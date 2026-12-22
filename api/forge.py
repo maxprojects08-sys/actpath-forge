@@ -19,9 +19,15 @@ from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from actpath import annex_i_route
 from actpath.api_models import AuditProfilePayload
+from actpath.financial_sector import FINANCIAL_QUESTION, financial_signal
 from actpath.presentation import official_article_url
+from actpath.profiling import profiling_phrase
 from actpath.intake import apply_intent_matcher, needs_one_more_fact, suggest_analysis_facts
+from actpath.intent_match import load_bank
+from actpath.query_log import KEEP_FAILED_RUNS
+from actpath.software_terms import mask_software_terms
 
 router = APIRouter()
 
@@ -40,6 +46,7 @@ ANSWERABLE_FACTS = (
     "gpai_systemic_risk", "exception_no_significant_risk", "exception_no_material_influence", "exception_task_codes",
     "profiles_natural_persons", "deployer_is_public_body", "deployer_is_employer", "used_at_workplace",
     "deployer_provides_public_services", "affected_person_explanation_trigger", "human_final_decision",
+    "financial_sector",
 )
 PROFILE_FACTS = ("annex_iii_areas",) + ANSWERABLE_FACTS
 # Answers read before the profile is validated, so their type is checked with the request.
@@ -62,7 +69,8 @@ YES_NO = [
 # of scope, so a stray word ("defence lawyer", "research team") never removes duties on its own.
 SCOPE_EXCLUSIONS = {
     "2(3)": {
-        "signal": re.compile(r"\b(?:military|armed forces|national security|ministry of defen[cs]e|defen[cs]e (?:ministry|forces|purposes|sector))\b"),
+        "signal": re.compile(r"\b(?:military|armed forces|national security|ministry of defen[cs]e|defen[cs]e (?:ministry|forces|purposes|sector)|for the (?:army|navy|air force)|missiles?"
+                             r"|weapons? (?:systems?|control|guidance|targeting)|battlefields?|combat (?:drones?|vehicles?|aircraft|operations?)|(?:navy|army|air force)(?! (?:blue|green|knife|of\b))|infantry|troops|soldiers|warships?|frigates?|submarines?|battalions?|nato(?! (?:nel|il|a|ad|in|prima|dopo|dal|per|come|da)\b)|bundeswehr|ejército|exèrcit|esercito)\b"),
         "question": "Is the AI system placed on the market, put into service or used only for military, defence or national security purposes?",
         "why": ("Article 2(3): the AI Act does not apply to AI systems placed on the market, put into service or used exclusively "
                 "for military, defence or national security purposes. If the system is also used for other purposes, such as "
@@ -70,7 +78,8 @@ SCOPE_EXCLUSIONS = {
         "plain": "Outside the AI Act: exclusively military, defence or national security use (Article 2(3))",
     },
     "2(6)": {
-        "signal": re.compile(r"\b(?:purely|solely|only|exclusively)\s+(?:for\s+|used\s+for\s+)?(?:scientific\s+)?research\b|\bscientific research and development\b|\bnever placed on the market\b"),
+        "signal": re.compile(r"\b(?:purely|solely|only|exclusively)\s+(?:for\s+|used\s+for\s+)?(?:scientific\s+)?research\b|\bscientific research and development\b|\bnever placed on the market\b"
+                             r"|\b(?:never|not) (?:leaves?|used outside|goes? outside|leaving)(?: of)? (?:the|our) (?:lab|laboratory|university)\b"),
         "question": "Is the AI system developed and put into service only for scientific research and development?",
         "why": ("Article 2(6): the AI Act does not apply to AI systems or models, including their output, specifically developed "
                 "and put into service for the sole purpose of scientific research and development. It applies once the system "
@@ -78,7 +87,8 @@ SCOPE_EXCLUSIONS = {
         "plain": "Outside the AI Act: sole purpose of scientific research and development (Article 2(6))",
     },
     "2(10)": {
-        "signal": re.compile(r"\bpersonal,?\s+non-professional\b|\bpurely personal\b|\b(?:my|our) own family\b|\bas a private person\b|\bfor (?:my|our) (?:own )?(?:personal|private) use\b"),
+        "signal": re.compile(r"\bpersonal,?\s+non-professional\b|\bpurely personal\b|\b(?:my|our) own family\b|\bas a private person\b|\bfor (?:my|our) (?:own )?(?:personal|private) use\b"
+                             r"|\bi use\b[^.;!?\n]{0,60}?\bat home\b"),
         "question": "Do you use the AI only as a private person, in a purely personal, non-professional activity?",
         "why": ("Article 2(10): the AI Act's obligations do not apply to deployers who are natural persons using AI systems in "
                 "a purely personal, non-professional activity. The provider of the system still has its own duties."),
@@ -256,32 +266,90 @@ def nothing_to_classify(title: str, role: str | None) -> dict[str, Any]:
 
 # Annex I Section B: vehicles, aviation, rail and marine equipment are regulated through their own type-approval laws.
 _SECTION_B = re.compile(
-    r"\b(?:cars?|vehicles?|trucks?|lorr(?:y|ies)|buses|coaches|motorcycles?|tractors?|trailers?|aircraft|aeroplanes?|"
+    r"\b(?:cars?|vehicles?|trucks?|lorr(?:y|ies)|(?:mini)?buses|coaches|motorcycles?|tractors?|trailers?|aircraft|aeroplanes?|"
     r"airplanes?|drones?|unmanned aircraft|helicopters?|(?:passenger|freight|high-speed) trains?|railways?|rail systems?|"
     r"rolling stock|locomotives?|trams?|ships?|vessels?|"
-    r"marine equipment|self-driving|autonomous driving|driver assistance)\b")
+    r"marine equipment|self-driving|autonomous driving|driver assistance|"
+    r"fahrzeug\w*|lkw|pkw|selbstfahrend\w*|autonome\w* auto\w*|spurhalte\w*|notbrems\w*|flugzeug\w*|drohnen?|voitures?|véhicules?|camions?|freinage d['’]urgence|coches?|vehículos?|camiones|frenada d['’e ]+emerg[eè]nci\w*|cotxes?|"
+    r"veicol[oi]|guida autonoma|frenata d['’]emergenza)\b")
 SECTION_B_WHY = (
     "Article 2(2): for high-risk AI in products covered by the Union harmonisation legislation listed in Section B of "
     "Annex I (such as motor vehicles, agricultural vehicles, civil aviation, rail and marine equipment), only Article "
     "6(1), Article 60a and Articles 102 to 112 of the AI Act apply. The high-risk requirements reach these products "
-    "through the sector's own type-approval rules, which Articles 102 to 110 amend, so the AI Act duties are not listed "
+    "through the sector's own type-approval rules, which Articles 102 to 109 amend, so the AI Act duties are not listed "
     "here. Check the type-approval rules for your product.")
+# Article 1(41) of Regulation (EU) 2026/1744 deleted machinery from Section A of Annex I and listed the Machinery
+# Regulation as point 21 of Section B. Its Article 3 lets the Commission add the matching requirements to the Machinery Regulation.
+MACHINERY_IN_SECTION_B_FROM = date(2026, 7, 27)
+MACHINERY_WHY = (
+    "Article 2(2): machinery under Regulation (EU) 2023/1230 is listed in Section B of Annex I (point 21) since the "
+    "Digital Omnibus on AI, Regulation (EU) 2026/1744, so only Article 6(1), Article 60a and Articles 102 to 112 of the "
+    "AI Act apply. The matching requirements come through delegated acts under the Machinery Regulation, which must "
+    "apply by 2 August 2028, so the AI Act duties are not listed here. Check the Machinery Regulation for your product.")
 
 
-def section_b(result: dict[str, Any], text: str) -> dict[str, Any]:
+def section_b(result: dict[str, Any], text: str, as_of: date | None = None) -> dict[str, Any]:
     """Article 2(2): an Annex I high-risk result for a Section B product carries no direct AI Act duties."""
     verdict = result.get("verdict") or {}
     lowered = text.lower()
     # "Annex I" must not match inside "Annex III" (an Annex III verdict is never a Section B product).
-    if not re.search(r"\bAnnex I\b", str(verdict.get("plain_label", ""))) or not _SECTION_B.search(lowered) or re.search(r"\btoys?\b", lowered):
+    if not re.search(r"\bAnnex I\b", str(verdict.get("plain_label", ""))) or annex_i_route.section_a_product(lowered):
         return result
+    if (as_of or date.today()) >= MACHINERY_IN_SECTION_B_FROM and annex_i_route.machinery(lowered):
+        return _as_section_b(result, machinery=True)
+    if not _SECTION_B.search(annex_i_route.mask_everyday_words(lowered)):
+        return result
+    return _as_section_b(result)
+
+
+def _as_section_b(result: dict[str, Any], machinery: bool = False) -> dict[str, Any]:
+    verdict = result.get("verdict") or {}
     article = "Article 2(2)"
+    law = "the Machinery Regulation" if machinery else "sector type-approval law"
+    return {
+        **{key: value for key, value in result.items() if key != "market_surveillance_authority"},
+        "verdict": {**verdict, "plain_label": f"High-risk product AI regulated through {law} (Article 2(2) and Annex I, Section B)",
+                    "why": MACHINERY_WHY if machinery else SECTION_B_WHY,
+                    "legal_basis": [article, "Article 6(1)", "Annex I, Section B", "Articles 102 to 112"]},
+        "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None, "deadlines": [],
+        "citations": [{"article": article, "eurlex_url": official_article_url(article)}],
+    }
+
+
+# Article 50(1) binds the provider of a system that talks to people. Whoever buys the chatbot gets no duty from it, but should know.
+CHATBOT_DEPLOYER_WHY = (
+    "No higher-risk trigger was selected from the supplied facts. People talk to this AI, and it is the provider who must build it so that "
+    "they are told (Article 50(1)): ask the provider how that notice is shown. Other Act requirements may still apply.")
+# Both duties of the Article 6(3) route bind "a provider who considers" its system not high-risk, never the deployer.
+PROVIDER_ONLY_EXCEPTION_DUTIES = ("article_6_4_assessment_record", "article_49_2_exception_registration")
+DEPLOYER_EXCEPTION_LABEL = "Not high-risk under Article 6(3), if the provider has documented and registered that (Articles 6(4) and 49(2))"
+DEPLOYER_EXCEPTION_WHY = (
+    "The confirmed facts fit an Article 6(3) exception, but only the provider can rely on it. Ask the provider for its "
+    "documented assessment (Article 6(4)) and for its entry in the EU database (Article 49(2)). Until you have both, "
+    "plan for the high-risk duties of a deployer.")
+
+
+def deployer_exception(result: dict[str, Any], screen: dict[str, Any]) -> dict[str, Any]:
+    """An Article 6(3) result for a deployer: what to ask the provider, without the provider's own two duties."""
+    ids = list(result.get("duty_ids") or [])
+    if (result.get("system") or {}).get("role") != "deployer" or not set(ids) & set(PROVIDER_ONLY_EXCEPTION_DUTIES):
+        return result
+    kept = [i for i in ids if i not in PROVIDER_ONLY_EXCEPTION_DUTIES]
+    groups = [(g, [i for i in g.get("duty_ids") or [] if i not in PROVIDER_ONLY_EXCEPTION_DUTIES])
+              for g in screen.get("duties_by_deadline") or [] if g.get("date")]
+    groups = [(g, own) for g, own in groups if own]
+    upcoming = next(((g, own) for g, own in groups if g.get("status") == "upcoming"), None)
+    verdict = result.get("verdict") or {}
+    if verdict.get("label") != "HIGH-RISK":  # a regulated product stays high-risk under Article 6(1) whatever Article 6(3) says
+        verdict = {**verdict, "plain_label": DEPLOYER_EXCEPTION_LABEL, "why": DEPLOYER_EXCEPTION_WHY}
     return {
         **result,
-        "verdict": {**verdict, "plain_label": "High-risk product AI regulated through sector type-approval law (Article 2(2) and Annex I, Section B)",
-                    "why": SECTION_B_WHY, "legal_basis": [article, "Article 6(1)", "Annex I, Section B", "Articles 102 to 112"]},
-        "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None,
-        "citations": [{"article": article, "eurlex_url": official_article_url(article)}],
+        "verdict": verdict,
+        "duties": [d for d in result["duties"] if d["id"] not in PROVIDER_ONLY_EXCEPTION_DUTIES],
+        "duty_ids": kept, "duty_count": len(kept),
+        "deadlines": [{"date": g["date"], "duty_count": len(own)} for g, own in groups],
+        "next_deadline": {"date": upcoming[0]["date"], "days": upcoming[0]["countdown_days"],
+                          "duty_count": len(upcoming[1])} if upcoming else None,
     }
 
 
@@ -296,6 +364,12 @@ class ForgeClassifyRequest(BaseModel):
     as_of: date | None = None
     # The compliance plan needs every duty; panels and the agent get the first MAX_DUTIES.
     all_duties: bool = False
+    # The Annex I product route (which product act, Article 43(3), Article 11(2), Section B scope) is an admin opt-in,
+    # off by default: only then can an Article 6(1) result ask which Annex I act applies.
+    annex_i_route: bool = False
+    # Financial-sector notes (Articles 17(4), 18(3), 19(2), 26(5), 72(4), 74(6)) are an admin opt-in, off by default:
+    # only then does a bank or insurer text get the one confirming question.
+    financial_sector_rules: bool = False
 
     @field_validator("answers")
     @classmethod
@@ -341,6 +415,7 @@ _PRACTICE_ARTICLE = {
     "social_scoring": "Article 5(1)(c)", "predictive_crime_risk": "Article 5(1)(d)", "untargeted_facial_scraping": "Article 5(1)(e)",
     "emotion_workplace_or_school": "Article 5(1)(f)", "sensitive_biometric_inference": "Article 5(1)(g)",
     "real_time_remote_biometric": "Article 5(1)(h)",
+    "nonconsensual_intimate_material": "Article 5(1)(ba)", "child_sexual_abuse_material_generation": "Article 5(1)(bb)",
 }
 _FLAG_PROVISION = {
     "annex_i_product": "Article 6(1) and Annex I", "direct_human_interaction": "Article 50(1)",
@@ -350,11 +425,14 @@ _FLAG_PROVISION = {
 
 
 def quote(description: str, phrase: str, around: int = 2) -> str | None:
-    """The user's own words around a matched phrase, as written (case kept), a couple of words either side."""
+    """The user's own words around a matched phrase, as written (case kept), a couple of words either side.
+    The extra words come from the same line, so a title never runs into the first words of the description."""
     found = re.search(re.escape(phrase), description, re.IGNORECASE) if phrase else None
     if not found:
         return None
-    words = list(re.finditer(r"\S+", description))
+    line_start = description.rfind("\n", 0, found.start()) + 1
+    line_end = description.find("\n", found.end())
+    words = list(re.compile(r"\S+").finditer(description, line_start, line_end if line_end >= 0 else len(description)))
     first = next((i for i, w in enumerate(words) if w.end() > found.start()), 0)
     last = next((i for i, w in enumerate(words) if w.end() >= found.end()), len(words) - 1)
     lo, hi = max(0, first - around), min(len(words) - 1, last + around)
@@ -366,6 +444,9 @@ def triggers(facts: dict[str, Any], payload: AuditProfilePayload, description: s
     """Which words in the text led to each decisive provision: Article 5 practices, Annex III and I, Article 50, GPAI.
     Only provisions the final profile still holds are listed, so an answered question never leaves a stale quote."""
     out: list[dict[str, str]] = []
+    # Marking what the AI makes binds its provider (Article 50(2)). Whoever uses it for a deep fake or for news on public
+    # matters has another duty for the same words: to say so (Article 50(4)).
+    discloses = payload.role == "deployer" and payload.public_interest_text is True
     for key, reason in (facts.get("fact_reasons") or {}).items():
         phrase = str(reason).removeprefix("Matched phrase: ").strip()
         provision = None
@@ -373,6 +454,8 @@ def triggers(facts: dict[str, Any], payload: AuditProfilePayload, description: s
             provision = f"Annex III point {key.removeprefix('Annex III ')}"
         elif key.startswith("Article 5: ") and key.removeprefix("Article 5: ") in (payload.possible_prohibited_practices or []):
             provision = _PRACTICE_ARTICLE.get(key.removeprefix("Article 5: "), "Article 5")
+        elif discloses and key in ("generates_synthetic_content", "public_interest_text"):
+            provision = "Article 50(4)"
         elif key in _FLAG_PROVISION and getattr(payload, key, False) is True:
             provision = _FLAG_PROVISION[key]
         words = quote(description, phrase) if provision else None
@@ -381,17 +464,20 @@ def triggers(facts: dict[str, Any], payload: AuditProfilePayload, description: s
     order = ("Article 5", "Annex III", "Article 6(1)", "Article 50", "Article 53")
 
     def rank(t: dict) -> int:
-        return next((i for i, p in enumerate(order) if t["provision"].startswith(p)), 9)
+        # "Article 5" must not match "Article 50(3)".
+        return next((i for i, p in enumerate(order) if re.match(re.escape(p) + r"(?!\d)", t["provision"])), 9)
 
     return sorted(out, key=rank)[:5]
 
 
 def _candidate_uses(facts: dict[str, Any]) -> list[dict[str, Any]]:
-    """Annex III uses the intent matcher considered, for the caller to confirm when none was certain."""
-    out = []
+    """Annex III uses for the caller to confirm when none was certain: the ones the words name, then the matcher's."""
+    names = load_bank()["categories"]
+    out = [{"point_code": code, "label": str(names[f"annex_iii:{code}"]["label"]), "confidence": SURE}
+           for code in facts.get("area_to_confirm") or [] if f"annex_iii:{code}" in names]
     for choice in (facts.get("intent_match") or {}).get("choices") or []:
         category = str(choice.get("category", ""))
-        if category.startswith("annex_iii:"):
+        if category.startswith("annex_iii:") and category.removeprefix("annex_iii:") not in {use["point_code"] for use in out}:
             out.append({"point_code": category.removeprefix("annex_iii:"), "label": str(choice.get("label", "")),
                         "confidence": round(float(choice.get("confidence") or 0.0), 3)})
     return out[:3]
@@ -415,8 +501,8 @@ _ANNEX_I_STRONG = re.compile(r"notified body|third-party conformity|third party 
 
 
 def _annex_i_unconfirmed(payload: AuditProfilePayload, request: ForgeClassifyRequest, text: str) -> bool:
-    """True when Annex I was read only from a toy word, so the decisive Article 6(1)(b) condition is unknown."""
-    return (bool(payload.annex_i_product) and "annex_i_product" not in request.answers
+    """True when Annex I was read only from a toy word, so the decisive Article 6(1)(b) condition is unknown. A ban is decided without it."""
+    return (bool(payload.annex_i_product) and "annex_i_product" not in request.answers and not payload.possible_prohibited_practices
             and bool(_TOY_ONLY.search(text)) and not _ANNEX_I_STRONG.search(text))
 
 
@@ -462,7 +548,12 @@ def build_profile(request: ForgeClassifyRequest, facts: dict[str, Any],
             points = [code for code in points if code in rule_points]
             area_unclear = bool(guessed) and not points
     values: dict[str, Any] = {key: facts[key] for key in PROFILE_FACTS if key in facts}
+    # Financial status is never inferred from text or an optional language model.
+    values.pop("financial_sector", None)
     values.update(answers)
+    # With the setting off, an answer from an earlier opt-in (or a what-if) changes nothing.
+    if not request.financial_sector_rules:
+        values.pop("financial_sector", None)
     # Annex III 1(b) and 1(c) are, by definition, biometric categorisation and emotion recognition systems, so the
     # Article 50(3) notice applies to their deployers even when the text never set the transparency fact.
     for code, fact in (("1(b)", "biometric_categorisation"), ("1(c)", "emotion_recognition")):
@@ -505,10 +596,16 @@ def build_profile(request: ForgeClassifyRequest, facts: dict[str, Any],
 # Provisions that decide the risk tier (prohibitions, high-risk classification, transparency, GPAI): listed first,
 # so the short list a panel or an agent shows still names the reason for the verdict.
 _DECISIVE = re.compile(r"\b(?:Annex\s+I{1,3}\b|Articles?\s+(?:5|6|50|51|52|53|55)\b)")
+_FIRST_FOR = {  # the provision that makes the verdict goes before the ones next to it
+    "HIGH-RISK": re.compile(r"\bAnnex\s+I{1,3}\b|\bArticles?\s+(?:6\(|2\(2\))"),
+    "PROHIBITED": re.compile(r"\bArticles?\s+5\b"),
+    "TRANSPARENCY": re.compile(r"\bArticles?\s+50\b"),
+}
 
 
-def decisive_first(legal_basis: list[str]) -> list[str]:
-    return sorted(legal_basis, key=lambda entry: 0 if _DECISIVE.search(str(entry)) else 1)
+def decisive_first(legal_basis: list[str], label: str = "") -> list[str]:
+    first = _FIRST_FOR.get(label, _DECISIVE)
+    return sorted(legal_basis, key=lambda entry: 0 if first.search(str(entry)) else 1 if _DECISIVE.search(str(entry)) else 2)
 
 
 # Article 5(1) point per prohibited practice the profile names.
@@ -521,19 +618,67 @@ _ART5_POINT = re.compile(r"^Article 5\(1\)(?:\(([a-h])\)|, point ([a-h]))")
 _ANNEX_III_POINT = re.compile(r"^Annex III, point (\d+(?:\([a-z]\))?)$")
 
 
-def relevant_basis(legal_basis: list[str], payload: AuditProfilePayload) -> list[str]:
+# Articles these verdicts can rest on. The graph paths also reach neighbouring provisions (a spam filter reached
+# Article 90, a parcel forecast Annex III point 3(c)), and a reader would take them for the sources of the verdict.
+_VERDICT_ARTICLES = {
+    "MINIMAL": {3, 4, 50, 95, 113},
+    "TRANSPARENCY": {3, 4, 5, 50, 95, 113},
+    "PROHIBITED": {3, 4, 5, 50, 95, 113},
+}
+# A high-risk system rests on the other tiers only when the profile names them.
+_TRANSPARENCY_FACTS = ("direct_human_interaction", "generates_synthetic_content", "emotion_recognition", "biometric_categorisation", "public_interest_text")
+_LEADING_ARTICLE = re.compile(r"^Articles?\s+(\d+)\b(?!.*, Regulation \(EU\) (?!2024/1689))")
+_GDPR_POINT = re.compile(r"^Article 4, point \d+$")  # GDPR Article 4(4), profiling: Article 4 of the AI Act has no points
+# A minimal-risk result can rest on the exception that these points name, when the text is about it.
+_POINTS_WITH_EXCEPTION = {
+    "1(a)": re.compile(r"biometr|\bfac(?:e|es|ial)\b|fingerprint|iris|voice|identit|unlock|\blog ?in|gesicht|visage|rostro|\bcara|empremt|huella|volto", re.IGNORECASE),
+    "5(b)": re.compile(r"credit|kredit|crédit|crèdit|fraud|frau|betrug|frod|loan|lend|financ|bank|banc", re.IGNORECASE),
+    "7(d)": re.compile(r"travel|passport|visa|border|migra|asyl", re.IGNORECASE),
+    "8(b)": re.compile(r"elect|élect|elecc|elett|\bvot|\bwahl|wähler|campaign|politic|referend|\bpart(?:y|ies)\b", re.IGNORECASE),
+}
+
+
+def _tier_applies(article: int, entry: str, payload: AuditProfilePayload) -> bool:
+    if article == 5:
+        return bool(payload.possible_prohibited_practices)
+    if article == 6:  # "Article 6, point c" is GDPR Article 6(1)(c)
+        return not re.match(r"Article 6, point", entry)
+    if article == 50:
+        return any(getattr(payload, fact) for fact in _TRANSPARENCY_FACTS)
+    if 51 <= article <= 56:
+        return payload.provides_gpai_model or payload.gpai_systemic_risk
+    return article != 7  # the Commission's power to amend Annex III
+
+
+def relevant_basis(legal_basis: list[str], payload: AuditProfilePayload, label: str = "") -> list[str]:
     """The graph paths also pass through neighbouring provisions. Keep only the Article 5 points of the practices the
     profile names and the Annex III points it confirmed, so an agent quoting the first entries cites the right ones."""
     letters = {_PRACTICE_POINT[p] for p in payload.possible_prohibited_practices or [] if p in _PRACTICE_POINT}
     points = set(payload.annex_iii_points or [])
+    allowed = _VERDICT_ARTICLES.get(label)
     kept = []
     for entry in legal_basis:
+        if str(entry).startswith("Original Article") or _GDPR_POINT.match(str(entry)):
+            continue
+        if re.match(r"Annex X", str(entry)) and not (payload.provides_gpai_model or payload.gpai_systemic_risk):
+            continue  # Annexes XI to XIII: the papers of general-purpose models
+        leading = _LEADING_ARTICLE.match(str(entry))
+        if allowed and (leading and int(leading.group(1)) not in allowed or "Article 6(1)" in str(entry)):
+            continue
+        if label == "HIGH-RISK" and leading and "Annex" not in str(entry) and not _tier_applies(int(leading.group(1)), str(entry), payload):
+            continue
         art5 = _ART5_POINT.match(str(entry))
         if art5 and letters and (art5.group(1) or art5.group(2)) not in letters:
             continue
+        if art5 and not letters and label == "TRANSPARENCY" and not (payload.emotion_recognition or payload.biometric_categorisation):
+            continue  # the search also reads the text, so "Annex III" in a comment brings up a neighbour
         annex = _ANNEX_III_POINT.match(str(entry))
         if annex and points and annex.group(1) not in points:
             continue
+        if annex and not points and label in {"MINIMAL", "TRANSPARENCY", "PROHIBITED"}:
+            exception = _POINTS_WITH_EXCEPTION.get(annex.group(1))
+            if exception is None or not exception.search(payload.system_description):
+                continue
         kept.append(entry)
     return kept
 
@@ -560,7 +705,8 @@ def compact(screen: dict[str, Any], payload: AuditProfilePayload, facts: dict[st
     duties = screen.get("duties") or []
     citations: dict[str, str | None] = {}
     # The verdict's own legal basis comes first, so the decisive article is always linked, not only the duties.
-    basis = decisive_first(relevant_basis((verdict or {}).get("legal_basis") or [], payload))[:8]
+    label = str((verdict or {}).get("label") or "").upper()
+    basis = decisive_first(relevant_basis((verdict or {}).get("legal_basis") or [], payload, label), label)[:8]
     for article in basis:
         url = basis_url(str(article))
         if url:
@@ -582,7 +728,7 @@ def compact(screen: dict[str, Any], payload: AuditProfilePayload, facts: dict[st
         "verdict": {
             "label": verdict["label"],
             "plain_label": verdict["plain_label"],
-            "why": verdict["why"],
+            "why": CHATBOT_DEPLOYER_WHY if verdict["label"] == "MINIMAL" and payload.role == "deployer" and payload.direct_human_interaction else verdict["why"],
             "legal_basis": basis,
             "triggers": triggers(facts, payload, payload.system_description),
             "verified": bool(verdict.get("verified")),
@@ -591,6 +737,7 @@ def compact(screen: dict[str, Any], payload: AuditProfilePayload, facts: dict[st
             "id": d["id"], "title": d["plain_title"], "summary": d["plain_summary"], "article": d["article"],
             "eurlex_url": d.get("eurlex_url"), "applies_from": d.get("applies_from"),
             "in_force": bool(d.get("in_force_on_as_of")), "verified": bool(d.get("verified")),
+            **({"financial_sector_note": d["financial_sector_note"]} if d.get("financial_sector_note") else {}),
         } for d in duties[:max_duties]],
         "duty_count": len(duties),
         # Every duty id, also those cut from "duties", so the what-if tool can diff complete sets.
@@ -603,6 +750,8 @@ def compact(screen: dict[str, Any], payload: AuditProfilePayload, facts: dict[st
         "deadlines": [{"date": g["date"], "duty_count": len(g.get("duty_ids") or [])}
                       for g in screen.get("duties_by_deadline") or [] if g.get("date")],
         "omnibus_changes": len(screen.get("omnibus_changes") or []),
+        **({"market_surveillance_authority": screen["market_surveillance_authority"]}
+           if screen.get("market_surveillance_authority") else {}),
         "candidate_uses": [] if payload.annex_iii_points else _candidate_uses(facts),
         "citations": [{"article": a, "eurlex_url": u} for a, u in list(citations.items())[:12]],
         "provenance": {
@@ -634,18 +783,9 @@ ARTICLE_6_3_CAVEAT = (
 
 # Ranking, scoring or assessing people is profiling (GDPR Article 4(4)): the intake only sets the fact on explicit
 # wording, so the guide also reads it here and treats the route as closed rather than suggest an exception.
-_PROFILING_VERB = (r"\b(?:rank\w*|scor\w*|rate[sd]?|rating|evaluat\w*|assess\w*|predict\w*|profil\w*|shortlist\w*|"
-                   r"filter\w*|select\w*|match\w*|recommend\w*|monitor\w*|track\w*)")
-_PERSON = (r"\b(?:applicants?|candidates?|people|persons?|students?|pupils?|learners?|employees?|workers?|staff|"
-           r"customers?|borrowers?|tenants?|patients?|individuals?|citizens?|claimants?|beneficiaries|drivers?|"
-           r"job seekers?|CVs?|résumés?|resumes?)\b")
-_PROFILING = re.compile(rf"{_PROFILING_VERB}(?:\W+\w+){{0,5}}?\W+{_PERSON}|{_PERSON}(?:\W+\w+){{0,3}}?\W+(?:are|is|get|gets)\W+{_PROFILING_VERB}",
-                        re.IGNORECASE)
-
-
 def profiling_words(description: str) -> str | None:
-    found = _PROFILING.search(description or "")
-    return quote(description, found.group(0), around=0) if found else None
+    found = profiling_phrase(description or "")
+    return quote(description, found, around=0) if found else None
 
 
 def article_6_3_guide(result: dict[str, Any], payload: AuditProfilePayload) -> dict[str, Any] | None:
@@ -681,7 +821,8 @@ def fill_article_6_3(guide: dict[str, Any], nodes: dict[str, dict[str, Any]]) ->
     }
     if guide["blocked_by"] == "profiling":
         said = f' ("{guide["profiling_quote"]}")' if guide.get("profiling_quote") else ""
-        out["why_closed"] = (f"{node('profiling_natural_persons').get('summary') or 'Profiling of natural persons is always high-risk.'} "
+        out["why_closed"] = ("An AI system listed in Annex III that performs profiling of natural persons (GDPR Article 4(4)) "
+                             "is always considered high-risk, so none of the exceptions applies (Article 6(3), last subparagraph). "
                              f"The description says the system evaluates people{said}. Evaluating people's "
                              "personal aspects, such as ranking or scoring them, is profiling, so the exception cannot "
                              "apply while the system does that. If it does not evaluate people, describe what it does "
@@ -712,6 +853,58 @@ def fill_article_6_3(guide: dict[str, Any], nodes: dict[str, dict[str, Any]]) ->
     return out
 
 
+def product_route(result: dict[str, Any], text: str, answer: Any, payload: AuditProfilePayload,
+                  as_of: date | None, database: Any) -> dict[str, Any]:
+    """Article 6(1) results: add the Annex I product route, or ask which Annex I act applies. Never changes duties,
+    except that a confirmed Section B product gets the Article 2(2) treatment that section_b() gives cars."""
+    from actpath.db import read_connection
+    from actpath.graph_audit import APPLICATION_VERSION_QUERY
+
+    verdict = result.get("verdict") or {}
+    if verdict.get("label") != "HIGH-RISK" or not re.search(r"\bAnnex I\b", str(verdict.get("plain_label", ""))):
+        return result
+    day = as_of or date.today()
+    known_on = payload.as_known_on or day
+    with read_connection(database) as connection:
+        rows = connection.execute("MATCH (n:LegalNode) WHERE n.id IN $ids RETURN n",
+                                  {"ids": annex_i_route.ROUTE_NODE_IDS}).fetchall()
+        dates = connection.execute(APPLICATION_VERSION_QUERY, {"schedule": "annex_i", "as_of": day.isoformat(),
+                                                               "as_known_on": known_on.isoformat()}).fetchall()
+    nodes = {str(row["n"]["id"]): dict(row["n"].properties) for row in rows}
+    application = dict(dates[0]["application"].properties) if dates else None
+    entries = annex_i_route.annex_i_entries(str((nodes.get(annex_i_route.ANNEX_I_NODE) or {}).get("verbatim_text") or ""))
+    if not entries:
+        return result
+    if answer is not None:
+        if answer == annex_i_route.NONE_LISTED:
+            entry = None
+        elif str(answer).isdigit() and int(answer) in entries:
+            entry = int(answer)
+        else:
+            raise ValueError("annex_i_act must be an Annex I point number or 'none'.")
+        found = [entry] if entry else []
+    else:
+        found = annex_i_route.candidates(text, entries)
+        entry = found[0] if len(found) == 1 else None
+    already_b = "Section B" in str(verdict.get("plain_label", ""))
+    in_b = already_b or (bool(found) and all(annex_i_route.section_of(e) == "B" for e in found))
+    if answer is None and entry is None and not in_b:
+        return {
+            "status": "needs_input", "system": result["system"], "question": annex_i_route.question(found, entries),
+            "verdict": None, "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None,
+            "deadlines": [], "omnibus_changes": 0, "candidate_uses": result.get("candidate_uses", []),
+            "citations": [], "provenance": None, "disclaimer": DISCLAIMER, "web_app_url": WEB_APP_URL,
+        }
+    route = annex_i_route.route(entry, nodes, entries, application, section="B" if in_b else None)
+    if route is None:
+        return result
+    if in_b and not already_b:
+        result = _as_section_b(result, machinery=entry == annex_i_route.MACHINERY_ENTRY)
+    if route["section"] == "B" and len(found) > 1:
+        route = {**route, "candidates": [{"point": e, "title": entries[e]} for e in found]}
+    return {**result, "product_route": route}
+
+
 @router.post("/api/forge/classify")
 def classify_answer(request: ForgeClassifyRequest) -> JSONResponse:
     """The answer as it is sent. FastAPI would check a dict in a second turn of the worker thread, and that turn comes
@@ -724,8 +917,14 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
     from api.index import _screen_payload, legal_graph_snapshot
     from actpath.db import read_connection
 
+    KEEP_FAILED_RUNS.set(False)
     database, _ = legal_graph_snapshot()
-    text = "\n".join(part for part in (request.title, request.description) if part)
+    # The app sends the title twice: on its own and as the first line of the description.
+    title = (request.title or "").strip()
+    text = request.description if request.description.lstrip().startswith(title) else f"{title}\n{request.description}"
+    annex_act = request.answers.get("annex_i_act")
+    if annex_act is not None:
+        request = request.model_copy(update={"answers": {k: v for k, v in request.answers.items() if k != "annex_i_act"}})
     scope = request.answers.get("scope_exclusion")
     is_ai = request.answers.get("ai_system")
     is_real = request.answers.get("real_system")
@@ -760,7 +959,7 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
             "verdict": None, "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None, "omnibus_changes": 0,
             "candidate_uses": [], "citations": [], "provenance": None, "disclaimer": DISCLAIMER, "web_app_url": WEB_APP_URL,
         }
-    read = mask_denied_practices(text)
+    read = mask_software_terms(mask_denied_practices(text))
     rule_facts = suggest_analysis_facts(read, database)
     rule_points = {str(code) for code in rule_facts.get("annex_iii_points") or []}
     facts = apply_intent_matcher(copy.deepcopy(rule_facts), read)
@@ -794,7 +993,22 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
             item = dict(row)
             point_titles[str(item["code"])] = {"title": str(item["title"]), "area": str(item["area"] or "")}
     limit = None if request.all_duties else MAX_DUTIES
-    result = section_b(compact(screen, payload, facts, point_titles, limit), text)
+    result = deployer_exception(section_b(compact(screen, payload, facts, point_titles, limit), text, request.as_of), screen)
+    if request.annex_i_route:
+        routed = product_route(result, text, annex_act, payload, request.as_of, database)
+        if routed.get("status") == "needs_input":
+            return routed
+        result = routed
+    # Only regulated financial institutions with a high-risk system need these special notes.
+    # Ask once; a negative or unsure answer leaves every ordinary duty unchanged.
+    if (request.financial_sector_rules and payload.financial_sector is None and (result.get("verdict") or {}).get("label") == "HIGH-RISK"
+            and result.get("duty_count") and financial_signal(text)):
+        return {
+            "status": "needs_input", "system": result["system"], "question": FINANCIAL_QUESTION,
+            "verdict": None, "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None,
+            "deadlines": [], "omnibus_changes": 0, "candidate_uses": result["candidate_uses"],
+            "citations": [], "provenance": None, "disclaimer": DISCLAIMER, "web_app_url": WEB_APP_URL,
+        }
     guide = article_6_3_guide(result, payload)
     if guide is not None:
         with read_connection(database) as connection:

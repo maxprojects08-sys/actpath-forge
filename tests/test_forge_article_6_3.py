@@ -50,3 +50,37 @@ def test_trying_a_task_gives_the_article_6_3_result_with_its_own_duties() -> Non
 
 def test_no_guide_outside_annex_iii_high_risk() -> None:
     assert "article_6_3" not in classify("A customer support chatbot that answers questions about our products.", "provider")
+
+
+SCHEDULER = ("We use an AI scheduling assistant from our calendar provider that finds free slots and books interviews between "
+             "candidates and hiring managers. It does not look at CVs or rate anyone.")
+PROVIDER_ONLY = {"article_6_4_assessment_record", "article_49_2_exception_registration"}
+
+
+def test_a_denied_evaluation_leaves_the_route_open() -> None:
+    guide = classify("We buy a tool that converts CVs into one common format. It does not score, rank or filter applicants. "
+                     "A recruiter reads every CV and decides.", "deployer")["article_6_3"]
+    assert guide["open"] is True and guide["blocked_by"] is None
+    assert len(guide["tasks"]) == 4
+
+
+def test_a_deployer_is_never_given_the_two_provider_duties_of_the_exception() -> None:
+    result = classify(SCHEDULER, "deployer", {"human_final_decision": True})
+    assert result["verdict"]["label"] == "NOT HIGH-RISK"
+    assert not PROVIDER_ONLY & set(result["duty_ids"]) and not PROVIDER_ONLY & {d["id"] for d in result["duties"]}
+    assert result["duty_count"] == len(result["duty_ids"]) == sum(g["duty_count"] for g in result["deadlines"])
+    assert "Ask the provider" in result["verdict"]["why"] and "only the provider can rely on it" in result["verdict"]["why"]
+    assert all(g["duty_count"] for g in result["deadlines"])
+
+
+def test_a_regulated_product_keeps_its_high_risk_headline_next_to_the_exception() -> None:
+    result = classify("We use an AI assistant for hiring: it books interview slots with job applicants for our medical device "
+                      "factory. It does not score anyone. A human makes the final decision.", "deployer")
+    assert result["verdict"]["label"] == "HIGH-RISK"
+    assert "Article 6(1)" in result["verdict"]["plain_label"] and "Article 6(3)" not in result["verdict"]["plain_label"]
+    assert not PROVIDER_ONLY & set(result["duty_ids"])
+
+
+def test_the_provider_keeps_both_duties_of_the_exception() -> None:
+    result = classify(SCHEDULER, "provider", {"human_final_decision": True})
+    assert result["verdict"]["label"] == "NOT HIGH-RISK" and PROVIDER_ONLY <= set(result["duty_ids"])

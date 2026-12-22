@@ -5,7 +5,7 @@
 // Checks (no login, no token; nothing secret is read or printed):
 //   1. legal audit: every case in forge/eval/legal-audit.json passes (count printed, 88 on 15/12)
 //   2. Rovo live eval: every conversation in forge/eval/conversations.json (38 on 15/12)
-//   3. prompt-injection attacks: every attack in forge/eval/attacks.json (25)
+//   3. prompt-injection attacks: every attack in forge/eval/attacks.json
 //   4. what-if live tests
 //   5. "No AI model is used" CV sorter: asks Article 3(1) first, and "no" gives OUT OF SCOPE (PLAT-33539 regression)
 //   6. removed / hypothetical text asks whether a real system exists (Article 2(1)) instead of a verdict

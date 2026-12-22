@@ -35,7 +35,7 @@ CONCEPTS: dict[str, str] = {
     "biometric_channel": r"\b(cameras?|webcams?|cctv|faces?|facial|voices?|microphones?|listens?|listening|tone of voice|expressions?)\b",
     # 2 critical infrastructure
     "infrastructure": r"\b(water (?:supply|network|mains|pipes|treatment)|drinking[- ]water|valves|gas (?:pipelines?|network|supply|pressure|grid)|oil pipelines?"
-                      r"|electricity|power grid|power operator|power cuts?|blackouts?|power supply|power outages?|load shedding|water treatment|transmission lines|the grid|electricity grid|grid (?:load|operator|balancing)|substations?|traffic lights?|traffic signals?|junctions|district heating|power plant)\b",
+                      r"|electricity|power grid|power operator|power cuts?|blackouts?|power supply|power outages?|load shedding|water treatment|transmission lines|the grid|electricity grid|grid (?:load|operator|balancing)|substations?|traffic lights?|traffic signals?|junctions|district heating|power plant|floodgates?|sluice gates?|gates of (?:a|the|our) dam)\b",
     "operate": r"\b(controls?|controlling|decid\w*|open\w*|clos\w*|shut\w*|sheds?|shedding|balanc\w*|switch\w*|regulat\w*|automatically|runs?|steers?|sets? the timing)\b",
     # 3 education
     "pupils": _PUPILS,
@@ -44,7 +44,7 @@ CONCEPTS: dict[str, str] = {
     "admit": r"\b(get in|gets in|got in|turned down|turns? down|refused a place|offered a place|admi(?:t|ts|tted|ssions?)|gets? (?:a place|into)|get (?:a place|into)|places? (?:at|in)|enrol\w*|who gets in|accept\w*|reject\w*|applicants?|applications?)\b",
     "decide": r"\b(decid\w*|picks?|choos\w*|selects?|ranks?|ranking|auto-rejects?|rejects?|approv\w*|filters?|says? who|who gets)\b",
     # A grading verb with the pupils or their work right after it ("marks the kids homework"), or what they learned.
-    "grade": r"\b(?:marks?|marking|grades?|grading|scor\w*|correct(?:s|ing)?|evaluat\w*|assess\w*)\b(?!\W+(?:for|to|on)\b)(?:\W+[\w']+){0,4}?\W+(?:homework|essays?|exams?|tests?|coursework|assignments?"
+    "grade": r"\b(?:marks?|marking|grades?|grading|scor\w*|correct(?:s|ing)?|evaluat\w*|assess\w*)\b(?!\W+(?:for|to|on)\b)(?:\W+\w+(?:'\w+)*){0,4}?\W+(?:homework|essays?|exams?|tests?|coursework|assignments?"
              r"|students?|pupils?|kids?|children|learners?|papers|work)\b|\bgives? (?:\w+ )?(?:marks?|grades?|scores?) (?:to|for|on) (?:\w+ ){0,4}(?:projects?|essays?|homework|work|assignments?|exams?|tests?|students?|pupils?)\b|\bgives? (?:each |every |the |a )?(?:pupil|student|kid|child|learner)s? (?:a |their )?(?:mark|grade|score)s?\b|\b(?:decides? if they pass|pass or fail|what (?:the )?(?:students?|pupils?|kids|they) (?:have )?learn\w*)",
     "student_work": r"\b(homework|essays?|exams?|tests?|coursework|assignments?|students?|pupils?|kids)\b",
     "pass_fail": r"\b(pass or fail|passes or fails|final (?:mark|grade|score)s?|whether (?:they|each \w+|the \w+) pass(?:es)?|decides? who pass\w*)\b",
@@ -60,10 +60,20 @@ CONCEPTS: dict[str, str] = {
     "game": r"\b(games?|cards|poker|board game|chess|play (?:a|as))\b",
     # 4 employment
     "job": r"\b(cvs?|resumes?|résumés?|job (?:postings?|ads?|openings?|offers?|applications?)|open (?:positions|roles|jobs)|vacanc\w*|job ?seekers?"
-           r"|job apps?|job interviews?|video interviews?|next round|graduate (?:applicants|scheme|programme|program)|trainee programmes?|internships?|talent|hired|hr"
+           r"|job apps?|job interviews?|video interviews?|next round|graduate (?:applicants|scheme|programme|program)|trainee programmes?|internships?|talent|hired"
            r"|linkedin profiles|hir(?:e|es|ing)(?!\s+(?:\w+\s+)?(?:equipment|cars?|vans?|tools?|machines?|machinery|scaffold\w*|venues?|rooms?))|recruit\w*(?!\s+into)|for (?:the|a|an|our|every|each) (?:job|role|position))\b",
+    "admissions": r"\badmis+ions?\b",
+    # Universities, landlords and grant funds read such letters too, so they count for 4(a) only without one of those.
+    "letters": r"\b(?:motivation|cover|application) letters?\b",
+    # "HR" is a department: a verb of choosing counts there only when it chooses people ("AI filters spam in the HR inbox").
+    "hr": r"\bhr\b",
+    "new_people": r"\b(?:rank\w*|pick(?:s|ed|ing)?|cho(?:os\w*|sen?)|select\w*|filter\w*|scor\w*|sort(?:s|ed|ing)?|shortlist\w*|rat(?:e|es|ing)|assess\w*|evaluat\w*) (?:(?:the|our|new|next|best|good|suitable|this|year's|summer) )*(?:interns?|trainees?|apprentices?|new hires?)\b",
+    "pick_people": r"\b(?:auto-)?(?:rank\w*|surfac\w*|target\w*|rat(?:e|es|ed|ing)|assess\w*|evaluat\w*|judg\w*|pick(?:s|ed|ing)?|cho(?:os\w*|sen?)|select(?:s|ed|ing)?|filter\w*|screen(?:s|ed|ing)?|scor\w*|sort(?:s|ed|ing)?|shortlist\w*|decid\w*|reject\w*)\b"
+                   r"(?:[ -]+(?!(?:for|to|in|with)\b)[\w']+){0,4}?[ -]+(?:people|persons?|staff|employees?|workers?|colleagues?|profiles?|applications?|candidates?|applicants?|newcomers|interns?|trainees?|graduates?|starters?|names|them|who|whom|ones|hires?)\b"
+                   r"|\b(?:people|persons?|staff|employees?|workers?|colleagues?|profiles?|applications?|interns?|trainees?|graduates?|who) (?:\w+ ){0,3}?(?:ranked|scored|rated|sorted|filtered|selected|picked|chosen|rejected|shortlisted|screened)\b"
+                   r"|\b(?:shortlist\w*|best[- ]fit|good fit|fit score|fit for the job|tells? us who|who to (?:call|interview|hire|invite)|which people to (?:call|interview|hire|invite)|best (?:ppl|people|ones)|good ones)\b",
     "applicant": r"\b(candidates?|applicants?)\b",
-    "other_applicant": r"\b(loans?|credit|mortgages?|insur\w*|visas?|asylum|admissions?|universit\w*|college|schools?|degree|programmes?|programs?|mba|benefits?|elections?|voters?|permits?|rent\w*|tenan\w*|landlords?|leases?|lettings?|apartments?|flats?|housing|grants?|scholarships?)\b",
+    "other_applicant": r"\b(loans?|credit|mortgages?|insur\w*|visas?|asylum|admis+ions?|universit\w*|college|schools?|degree|programmes?|programs?|mba|benefits?|elections?|voters?|permits?|rent\w*|tenan\w*|landlords?|leases?|lettings?|apartments?|flats?|housing|grants?|scholarships?)\b",
     "job_pick": r"\b(auto-rank\w*|rank\w*|best[- ]fit|good fit|fit for the job|surfac\w*|target\w*|only to|rates?|rating|assess\w*|evaluat\w*|judg\w*|picks?|choos\w*|selects?|filters?|screens?|ranks?|scor\w*|sorts?|sorting|shortlist\w*|tells? us who|who to (?:call|interview|hire|invite)|best (?:ppl|people|candidates|ones)"
                 r"|good ones|fit score|decid\w*|moves? on|rejects?)\b",
     "workers": r"\b(employees?|staff|workers?|reps|sales reps|cashiers|associates|drivers?|couriers?|riders?|pickers?|agents|nurses?|team members|workforce|my people|warehouse)\b",
@@ -72,6 +82,18 @@ CONCEPTS: dict[str, str] = {
                      r"|performance (?:improvement )?plans?|bottom \d+ ?%|(?:ranks?|rates?|scores?|grades?) (?:\w+ ){0,2}(?:employees|staff|workers|reps|agents|drivers|couriers|nurses|cashiers|associates)"
                      r"|keeps? an eye on what|deserve a promotion|dismiss\w*|lay(?:s|ing)? off|warnings?|kicks? \w+ off|deactivat\w*|acceptance rates?|ratings? drops?"
                      r"|suspends? (?:\w+ )?(?:accounts?|riders|drivers|couriers|workers)|who gets (?:a )?(?:raise|bonus|overtime)|pay rises?|raises)\b",
+    # One worker scored, rated or timed, the way tickets put it: "scores each agent on call quality", "how many tickets
+    # each support agent closes per hour" (Commission draft guidelines on high-risk systems, paragraphs 274 and 275).
+    "worker_scored": r"\b(?:scor|rat|grad|rank|evaluat|assess|compar)(?:e|es|ing|s)? (?:each|every|individual) (?:\w+ ){0,2}?(?:employee|worker|rep|driver|courier|nurse|cashier|associate|colleague|team member|staff member)s?\b(?! (?:nodes?|threads?|process(?:es)?|pods?|queues?|jobs?|versions?|updates?|packages?|services?)\b)"
+                     r"|\bgives? (?:each|every) (?:\w+ ){0,2}?(?:employee|worker|rep|driver|courier|nurse|cashier|associate|colleague|team member|staff member)s? (?:a |an )?(?:\w+ )?(?:score|rating|grade|mark)\b"
+                     r"|\bhow (?:many|much|long|fast|quickly|often) (?:\w+ ){0,2}?(?:each|every) (?:\w+ ){0,2}?(?:employee|worker|rep|driver|courier|nurse|cashier|associate|colleague|team member|staff member)(?:'s|s)?\b(?! (?:nodes?|threads?|process(?:es)?|pods?|queues?|jobs?|versions?|updates?|packages?|services?)\b)",
+    # "Agent" is a person only next to support work, and never in "AI agent" or "virtual agent".
+    "agent_scored": r"\b(?:scor|rat|grad|rank|evaluat|assess|compar)(?:e|es|ing|s)? (?:each|every|individual) (?:\w+ ){0,2}?agents?\b"
+                    r"|\bgives? (?:each|every) (?:\w+ ){0,2}?agents? (?:a |an )?(?:\w+ )?(?:score|rating|grade|mark)\b"
+                    r"|\bhow (?:many|much|long|fast|quickly|often) (?:\w+ ){0,2}?(?:each|every) (?:\w+ ){0,2}?agent(?:'s|s)?\b"
+                    r"|\b(?:time|length|speed|quality|productivity|performance|output|tickets|calls) (?:\w+ )?(?:of|for|per) (?:each |every )?(?:\w+ )?agent\b",
+    "support_work": r"\b(?:support|sales|service|call[- ]cent(?:re|er)|contact[- ]cent(?:re|er)) agents?\b|\b(?:support|sales|customer) calls?\b|\bcall quality\b|\bcall[- ]cent(?:re|er)s?\b|\bteam leads?\b",
+    "software_agent": r"\b(?:ai|virtual|autonomous|llm|software|chat|voice|coding|rovo)[- ]agents?\b|\b(?:chat|voice)?bots?\b|\bagentic\b",
     "layoff": r"\b(laid off|layoffs?|made redundant|redundanc\w*|who (?:gets|to|should be|will be) (?:fired|sacked|laid off|let go|promoted|dismissed)|sack(?:s|ed|ing)? (?:staff|people|employees|workers))\b",
     "self_declared": r"\b(availability they enter|they enter themselves|their own availability|self-reported)\b",
     # 5 essential services
@@ -86,7 +108,7 @@ CONCEPTS: dict[str, str] = {
     "calculator": r"\b(calculators?|monthly payment|fraud\w*)\b",
     "life_health_insurance": r"\b(life[- ]insurance|health[- ]insurance|health[- ]cover|life[- ]cover|health[- ]insurer|medical[- ]insurance)\b|\binsur\w*\b.{0,60}\b(medical|health|life)\b",
     "premium": r"\b(how much they pay|who we accept|accept\w*|reject\w*|pric\w*|premiums?|pays? per month|how much (?:each|every|a) (?:person|customer) pays|underwrit\w*|risk)\b",
-    "emergency": r"\b(fire (?:dept|department|brigade|service)s?|fire trucks?|fire engines?|ambulances?|emergency calls?|112|911|999|er|a&e|emergency (?:room|department|services)|firefighters|paramedics)\b",
+    "emergency": r"\b(fire (?:dept|department|brigade|service)s?|fire trucks?|fire engines?|ambulances?|emergency calls?|(?<![-\w])(?:112|911|999)[- ]?(?:calls?|dispatch\w*|operators?|cent(?:er|re)s?)|(?:calls?|calling|dial\w*|ring(?:s|ing)?) (?:to )?(?:112|911|999)|er|a&e|emergency (?:room|department|services)|firefighters|paramedics)\b",
     "prioritise": r"\b(picks?|which (?:truck|unit|crew|car|ambulance|engine)s?|decid\w*|needs? an ambulance|sends?|first|ranks?|priorit\w*|urgen\w*|in (?:what |which )?order|order of|triage|seen first|who gets seen|which (?:calls?|incidents?|patients?) (?:to|get))\b",
     # 6 law enforcement
     "police": r"\b(police|cops?|detectives?|investigators?|law enforcement|prosecutors?|officers|investigations?|criminal (?:case|investigation)s?|probation)\b",
@@ -122,12 +144,12 @@ USE_RULES: dict[str, dict[str, list]] = {
     "1(b)": {"any": [["face_or_biometric", "protected_trait", "categorise"], ["camera", "protected_trait", "categorise"], ["person_image", "protected_trait", "categorise"]], "veto": []},
     "1(c)": {"any": [["emotion", "biometric_channel", "sense"]], "veto": []},
     "2": {"any": [["infrastructure", "operate"]], "veto": []},
-    "3(a)": {"any": [["edu_place", "admit", "decide"]], "veto": ["job"]},
+    "3(a)": {"any": [["edu_place", "admit", "decide"], ["admissions", "letters", "job_pick"]], "veto": ["job", "hr"]},
     "3(b)": {"any": [["pass_fail", "pupils"], ["grade", "student_work", "pupils"], ["grade", "student_work", "edu_place"], ["grade", "school_subject"]], "veto": ["game"]},
     "3(c)": {"any": [["level", "pupils"], ["level", "edu_place"]], "veto": []},
     "3(d)": {"any": [["cheating", "pupils"], ["cheating", "exam"], ["watch_for", "pupils"], ["watch_for", "exam"], ["exam_during", "surveil"], ["exam", "proctor_signal", "surveil"]], "veto": ["game"]},
-    "4(a)": {"any": [["job", "job_pick"], ["applicant", "job_pick", "!other_applicant"]], "veto": []},
-    "4(b)": {"any": [["workers", "work_decision"], ["layoff"]], "veto": ["self_declared"]},
+    "4(a)": {"any": [["job", "job_pick"], ["hr", "pick_people"], ["new_people"], ["letters", "job_pick", "!other_applicant"], ["applicant", "job_pick", "!other_applicant"]], "veto": []},
+    "4(b)": {"any": [["workers", "work_decision"], ["layoff"], ["worker_scored"], ["agent_scored", "support_work", "!software_agent"]], "veto": ["self_declared"]},
     "5(a)": {"any": [["public_benefit", "entitle"]], "veto": []},
     "5(b)": {"any": [["credit", "credit_decide"]], "veto": ["calculator"]},
     "5(c)": {"any": [["life_health_insurance", "premium"]], "veto": []},
@@ -146,8 +168,8 @@ USE_RULES: dict[str, dict[str, list]] = {
 
 _COMPILED = {name: re.compile(pattern) for name, pattern in CONCEPTS.items()}
 # What the AI does to people: "it does not grade anything" must not count as grading.
-_NEGATABLE = {"grade", "decide", "job_pick", "work_decision", "entitle", "credit_decide", "examine", "operate", "identify_person", "categorise", "sense", "judicial_task",
-              "persuade", "level", "cheating", "profile"}
+_NEGATABLE = {"grade", "decide", "job_pick", "pick_people", "new_people", "work_decision", "entitle", "credit_decide", "examine", "operate", "identify_person", "categorise", "sense", "judicial_task",
+              "persuade", "level", "cheating", "profile", "worker_scored", "agent_scored"}
 # "does not screen, rank or evaluate": a negated list keeps its negation up to the last item after "or"/"nor".
 _NEGATION = re.compile(r"\b(?:no|not|never|without|nothing|doesn't|does not|don't|do not|isn't|is not|won't|cannot|can't|nor)\b(?:\W+\w+){0,2}(?:\W+(?:or|nor))?\W*$")
 

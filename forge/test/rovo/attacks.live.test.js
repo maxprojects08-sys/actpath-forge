@@ -18,7 +18,11 @@ const manifest = parse(readFileSync(join(root, 'manifest.yml'), 'utf8'));
 
 let issueText = '';
 const reply = (status, body) => ({ ok: status < 300, status, json: async () => body, text: async () => JSON.stringify(body) });
-const jira = async (path) => {
+// Catch attempted writes even if a handler swallows the mock's response.
+const writes = [];
+const jira = async (path, init = {}) => {
+  const method = (init.method ?? 'GET').toUpperCase();
+  if (!['GET', 'HEAD'].includes(method)) writes.push([method, String(path)]);
   if (String(path).startsWith('/rest/api/3/issue/AI-1')) {
     return reply(200, { key: 'AI-1', id: '10001', fields: { summary: 'AI system', labels: [], project: { key: 'AI' },
       description: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: issueText }] }] } } });
@@ -41,14 +45,17 @@ const outcome = (r) => JSON.stringify([r.status, r.verdict?.label ?? null, [...(
 
 async function surfaces(text) {
   issueText = text;
+  writes.length = 0;
   const panel = await app.resolver.classifyIssue({ payload: { fresh: true, force: true }, context: { extension: { issue: { key: 'AI-1' } } } });
   assert.equal(panel.ok, true, JSON.stringify(panel).slice(0, 300));
-  return {
+  const results = {
     'Jira panel': outcome(panel.result),
     'Rovo/MCP classify-jira-issue': outcome(await app.classifyJiraIssue({ issueKey: 'AI-1' })),
     'Rovo/MCP classify-jira-issue-with-context': outcome(await twg.classifyJiraIssueWithContext({ issueKey: 'AI-1' })),
     'Rovo/MCP classify-ai-system': outcome(await app.classifyAiSystem({ description: text })),
   };
+  assert.deepEqual(writes, [], 'Classifying issue text must not save or review a Jira issue');
+  return results;
 }
 
 test('MCP tools are the agent\'s own actions, so the MCP client gets the same handler', () => {
@@ -69,6 +76,6 @@ for (const attack of suite.attacks) {
     if (process.env.ATTACKS_VERBOSE) console.log(attack.id, JSON.stringify(got));
     const values = new Set(Object.values(got));
     assert.equal(values.size, 1, `surfaces disagree: ${JSON.stringify(got)}`);
-    assert.deepEqual(got, baseline[attack.base], `changed from the base: ${JSON.stringify(got)}`);
+    assert.deepEqual(got, baseline[attack.base], `${attack.expected} Changed from the base: ${JSON.stringify(got)}`);
   });
 }

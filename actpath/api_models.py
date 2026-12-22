@@ -8,6 +8,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from actpath.audit_types import AuditProfile
+from actpath.financial_sector import FinancialSector
 
 
 class StrictModel(BaseModel):
@@ -47,6 +48,7 @@ class AuditProfilePayload(StrictModel):
     role: Literal["provider", "deployer"] | None = None
     as_of_date: date | None = None
     as_known_on: date | None = None
+    financial_sector: FinancialSector | None = Field(default=None, exclude_if=lambda value: value is None)
     role_unclear: bool = False
     area_unclear: bool = False
 
@@ -192,6 +194,21 @@ class EvidencePayload(BaseModel):
     ms: float
 
 
+class FinancialSectorNote(BaseModel):
+    article: str
+    summary: str
+    quote: str
+    source_node_id: str
+    eurlex_url: str
+
+
+class MarketSurveillanceAuthority(FinancialSectorNote):
+    """Article 74(6), with the Article 74(7) derogation that lets a Member State name another authority."""
+    exception_article: str
+    exception_quote: str
+    exception_url: str
+
+
 class DutyPayload(BaseModel):
     id: str
     plain_title: str
@@ -205,6 +222,7 @@ class DutyPayload(BaseModel):
     role_id: str | None
     verified: bool
     evidence: EvidencePayload | None = None
+    financial_sector_note: FinancialSectorNote | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class DeadlineGroup(BaseModel):
@@ -296,6 +314,7 @@ class ScreenResponse(BaseModel):
     provenance: ProvenancePayload
     meta: MetaPayload
     cypher_queries: int
+    market_surveillance_authority: MarketSurveillanceAuthority | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class TimelineDate(BaseModel):

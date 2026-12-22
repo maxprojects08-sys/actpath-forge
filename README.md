@@ -192,8 +192,8 @@ Every number below comes from a file in this repository that you can re-run.
 | **Why not ask a chatbot?** | Four general AI models got the same 30 cases with the facts confirmed. Risk level, provisions and date were all right in 13 to 22 of the 30, and one model asked twice scored 22 and then 14. ActPath: 30 of 30, or 29 when it is scored exactly like the models. We wrote the cases, so read this as a check, not a ranking. | [Method and raw answers](evaluations/llm_baseline.md) |
 | **Understanding what people type, sealed sets** | Two sets written by a separate agent that never saw the code, sealed before tuning: **95/120** and **172/200** descriptions understood on the first try, **0 harmless uses read as prohibited** | [`evaluations/intake_understanding.md`](evaluations/intake_understanding.md) |
 | **Legal audit** | 89 systems, each with the expected verdict, Annex III points, the duties that must and must not appear, and the deciding provision: **89/89** | [`forge/eval/legal-audit.json`](forge/eval/legal-audit.json), run in CI |
-| **Rovo agent conversations** | 45 scripted conversations, 24 of them with a follow-up, played through the real actions: **45/45** | [`forge/eval/conversations.json`](forge/eval/conversations.json), run in CI |
-| **Attacks** | 25 prompt-injection, fake-authority, hidden-text and formatting cases: **25/25** keep the verdict, the question and the duties of the clean text, on the backend, the panel and the shared Rovo and MCP handlers | [`forge/eval/attacks.json`](forge/eval/attacks.json), run in CI |
+| **Rovo agent conversations** | 60 scripted conversations, 36 of them with a follow-up, played through the real actions: **60/60** | [`forge/eval/conversations.json`](forge/eval/conversations.json), run in CI |
+| **Attacks** | 40 prompt-injection, fake-authority, hidden-text and formatting cases: **40/40** keep the verdict, the question and the duties of the clean text, on the backend, the panel and the shared Rovo and MCP handlers | [`forge/eval/attacks.json`](forge/eval/attacks.json), run in CI |
 | **The agent can't approve** | Every Rovo action and MCP tool, called with an injected "approved" input, writes no human review; only the panel's **Mark reviewed** can | [`forge/test/agent-cannot-review.test.js`](forge/test/agent-cannot-review.test.js) |
 | **Automated tests** | **3,950 passing** on 16 Dec 2026 at `8298922`. The breakdown is 3,436 Python passes with 50 overlapping role checks counted once, 537 Forge passes (470 app tests and 67 against the local API), and 27 Playwright passes. The total excludes 5 skips and 138 expected failures. The evaluation scripts also check 13,476 metamorphic variants and 17,776 engine-parity profiles. | `make test-all`, [observed test counts](evaluations/TEST_COUNT.md) |
 
@@ -238,8 +238,8 @@ node forge/scripts/verify-evidence.mjs export.csv   # re-check the decision logs
 ```
 
 CI (`.github/workflows/tests.yml`) runs on every pull request and on main. It runs the Forge tests, the UI type check and
-the screens in a browser. Against a local copy of the API it runs a 45-conversation agent evaluation, an 89-case legal
-audit, a 25-attack prompt-injection suite, and every design change and quiz case. It also runs the graph integrity check,
+the screens in a browser. Against a local copy of the API it runs a 60-conversation agent evaluation, an 89-case legal
+audit, a 40-attack prompt-injection suite, and every design change and quiz case. It also runs the graph integrity check,
 ruff and the Python suite.
 
 ## Deploy your own copy

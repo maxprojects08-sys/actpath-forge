@@ -79,7 +79,7 @@ jobs:
         run: npm test
       - name: UI type check against @forge/react
         run: npm run check:ui
-      - name: What-if tool and the 15-conversation evaluation against the real classify endpoint
+      - name: What-if tool and the conversation and attack evaluations against the real classify endpoint
         run: |
           (cd .. && ACTPATH_RATE_PER_MINUTE=0 python -m uvicorn api.index:app --port 8765 --workers 2 > /tmp/actpath-api.log 2>&1 &)
           for i in $(seq 1 30); do curl -sf localhost:8765/api/health > /dev/null && break; sleep 1; done
