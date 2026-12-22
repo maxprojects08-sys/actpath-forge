@@ -229,7 +229,7 @@ test('the first answer to a case counts, and another click changes nothing', asy
 });
 
 /** How many parts of the quiz are moving, or still will. */
-const movements = (page) => page.evaluate(() => document.getAnimations().filter(({ playState, effect }) => playState === 'running' && effect.target.closest('.cases')).length);
+const movements = (page) => page.evaluate(() => document.getAnimations().filter(({ playState, effect }) => playState === 'running' && effect.target.parentElement?.closest('.cases')).length);
 /** Answers all five cases with "Banned". What is left is the button "See the score". */
 async function answerAll(page) {
   for (let at = 1; at <= 5; at += 1) {
