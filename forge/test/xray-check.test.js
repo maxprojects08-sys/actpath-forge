@@ -184,6 +184,37 @@ test('a listed or banned use the engine knows by its meaning is not lost, unless
   }
 });
 
+test('a general-purpose model of one\'s own and an AI that answers questions are found by their meaning too', async () => {
+  const roles = { id: 'role', options: [{ label: 'We build it', facts: { role: 'provider' } }, { label: 'Someone else does', facts: { role: 'deployer' } },
+    { label: 'We provide the general-purpose AI model itself', facts: { role: 'provider', provides_gpai_model: true } }] };
+  const read = (role, fact) => ({ role, understood: [{ fact, phrase: 'Similar to: words of another text' }] });
+  const engine = (fact, label, { knowsRole = false, use = label } = {}) => async ({ role = knowsRole ? 'provider' : undefined }) => (!role ? { status: 'needs_input', question: roles, system: read(null, fact) }
+    : { status: 'classified', system: read(role, fact), duty_count: 2, verdict: { label: role === 'deployer' ? use : label, plain_label: label, triggers: [] } });
+  const check = (summary, body, classify) => checkWorkItem({ summary, body, text: [summary, body].filter(Boolean).join('\n\n') }, { buildRequest, classify });
+
+  // The sample of "Start here": the engine knows it by its meaning and names no words.
+  const model = await check('General-purpose AI model provider', 'We train and place our own general-purpose AI model on the EU market for others to integrate.', engine('provides gpai model', 'GPAI', { knowsRole: true }));
+  assert.deepEqual([model.outcome, model.label, model.quote.provision], ['finding', 'GPAI', 'Article 53 (general-purpose AI model)']);
+  assert.equal(words(model.quote), 'We train and place our own general-purpose AI model on the EU market for others to integrate.[]');
+  // Without "we", only the role is open, and the short answers of the list settle it.
+  const open = await check('Release our own open-weight AI model', '', engine('provides gpai model', 'GPAI'));
+  assert.deepEqual([open.outcome, open.label, open.answers.map(({ facts }) => facts.role)], ['finding', 'GPAI', ['provider', 'deployer']]);
+
+  // Whoever only uses such a model is no provider of one, whatever the engine finds similar.
+  for (const text of ['Use an LLM as a judge in our evaluation pipeline', 'Python worker crashes during LLM batch inference', 'LLM that ranks search results in our help center', 'Rovo should not use LLM training data for these prompts',
+    'Evaluate foundation models for our search', 'Copilot licence renewal for 40 developers'])
+    assert.equal((await check(text, '', engine('provides gpai model', 'GPAI'))).outcome, 'general', text);
+
+  const answers = engine('direct human interaction', 'TRANSPARENCY', { use: 'MINIMAL' });
+  for (const text of ['AI answers questions about our products on the website', 'AI agent for IT support that answers password questions from employees', 'Questions of customers are answered by an AI at night']) {
+    const found = await check(text, '', answers);
+    assert.deepEqual([found.outcome, found.label, found.quote.provision], ['finding', 'TRANSPARENCY', 'Article 50(1)'], text);
+  }
+  // The engine gives the same reading to these, but no person talks to that AI.
+  for (const text of ['Database migration assistant with AI', 'AI suggests replies to customer emails, an agent sends them', 'AI turns live chat transcripts into help articles', 'Answer the open questions about our AI budget'])
+    assert.equal((await check(text, '', answers)).outcome, 'general', text);
+});
+
 test('a failed check is an error of this work item, never a quiet "nothing found"', async () => {
   await assert.rejects(checkWorkItem(item('HR-209'), { classify: async () => { throw new Error('service down'); }, buildRequest }), /service down/);
 });

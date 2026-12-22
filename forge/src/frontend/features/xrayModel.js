@@ -149,9 +149,12 @@ export function meaningOf(item) {
   const [build, use] = [by('provider'), by('deployer')];
   if (!build || !use) return `${line?.ship ?? 'Only general duties apply'}.`;
   if (build.label === use.label && groupOf(item) === 'general') return 'Only general duties apply, whoever builds it.';
-  if (build.label !== use.label) return `If you build it, ${consequence(build)}. If someone else does, ${consequence(use)}.`;
-  if (groupOf(item) === 'high' && !build.dutyCount && !use.dutyCount) return `High-risk whoever builds it, ${OWN_SECTOR}.`;
-  return groupOf(item) === 'prohibited' ? `${line.ship}, whoever builds it.`
+  // Article 50 can ask the two for different things: a mark on the output from who builds it, a notice from who uses it.
+  if (build.label !== use.label || (groupOf(item) === 'transparency' && String(build.dutyIds) !== String(use.dutyIds))) {
+    return `If you build it, ${consequence(build)}. If someone else does, ${consequence(use)}.`;
+  }
+  if (groupOf(item) !== 'high') return `${line.ship}, whoever builds it.`;
+  return !build.dutyCount && !use.dutyCount ? `High-risk whoever builds it, ${OWN_SECTOR}.`
     : `${line.short} whoever builds it: ${plural(build.dutyCount, 'duty', 'duties')} if you do, ${use.dutyCount} if someone else does.`;
 }
 
