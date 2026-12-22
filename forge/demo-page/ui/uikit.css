@@ -1,11 +1,4 @@
 /* Close to @atlaskit/css-reset, which UI Kit pages load. */
-@font-face { font-family: "Atlassian Sans"; font-weight: 100 449; font-style: normal; src: local("Inter Regular"), local("Inter-Regular"), local("Inter"); }
-@font-face { font-family: "Atlassian Sans"; font-weight: 450 549; font-style: normal; src: local("Inter Medium"), local("Inter-Medium"); }
-@font-face { font-family: "Atlassian Sans"; font-weight: 550 650; font-style: normal; src: local("Inter SemiBold"), local("Inter-SemiBold"), local("Inter Semi Bold"); }
-@font-face { font-family: "Atlassian Sans"; font-weight: 651 900; font-style: normal; src: local("Inter Bold"), local("Inter-Bold"); }
-@font-face { font-family: "Atlassian Sans"; font-weight: 100 449; font-style: italic; src: local("Inter Italic"), local("Inter-Italic"); }
-@font-face { font-family: "Atlassian Sans"; font-weight: 450 549; font-style: italic; src: local("Inter Medium Italic"), local("Inter-MediumItalic"); }
-@font-face { font-family: "Atlassian Sans"; font-weight: 550 900; font-style: italic; src: local("Inter Bold Italic"), local("Inter-BoldItalic"); }
 @font-face { font-family: "Atlassian Mono"; font-weight: 100 900; src: local("JetBrains Mono"), local("JetBrainsMono-Regular"), local("DejaVu Sans Mono"); }
 html, body, p, div, h1, h2, h3, h4, h5, h6, ul, ol, dl, img, pre, form, fieldset { margin: 0; padding: 0; }
 img, fieldset { border: 0; }

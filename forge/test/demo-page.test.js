@@ -1,12 +1,13 @@
 // The parts of the demo page (demo-page/) that need no browser. The page itself is tested by npm run test:demo-page.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { displayLabel, GRAPH_CONTEXT_HEADING } from '../src/frontend/components/model.js';
+import { displayLabel, GRAPH_CONTEXT_HEADING, tidyQuote } from '../src/frontend/components/model.js';
 import { aiSignal } from '../src/xray/terms.js';
 import { BACKLOG } from '../demo-page/backlog.js';
-import { markedGroups, markedPieces } from '../demo-page/marks.js';
+import { newLetters } from '../demo-page/changes.js';
+import { decidingWords, markedGroups, markedPieces } from '../demo-page/marks.js';
 import { createHash as pageHash } from '../demo-page/stand-ins/node-crypto.js';
 import { token } from '../demo-page/stand-ins/atlaskit-tokens.js';
 import { changed, IDEAS, OWN, TICKETS } from '../demo-page/tickets.js';
@@ -37,6 +38,35 @@ test('finds words whatever their case, spacing and special characters, and marks
 test('whatever is marked, the text stays the same', () => {
   for (const ticket of TICKETS) for (const { description } of [ticket, changed(ticket)]) for (const { response } of answers) {
     assert.equal(markedPieces(description, response.verdict?.triggers).map(({ text }) => text).join(''), description);
+  }
+});
+
+test('shows which words of a changed ticket are new', () => {
+  const added = (text, was) => markedPieces(text, [], newLetters(text, was)).filter((piece) => piece.added).map((piece) => piece.text);
+  assert.deepEqual(added('It ranks our customers, weekly.', 'It ranks our agents, weekly.'), ['customers']);
+  assert.deepEqual(added('It ranks agents and scores them.', 'It ranks agents.'), ['and scores them']);
+  assert.deepEqual(added('It ranks agents.', 'It ranks agents and scores them.'), []);
+  assert.deepEqual(added('One small new thing', 'One old thing'), ['small new']);
+  assert.deepEqual(added('the red and the green sign', 'the blue and the yellow sign'), ['red and the green'], 'few old words between new ones belong to them');
+  assert.deepEqual(added('It scores every card payment.', 'The model turns down risky loans.'), [], 'another text');
+  assert.deepEqual([added('The first text', null), added('The same text', 'The same text')], [[], []]);
+  const whole = TICKETS.filter((ticket) => !added((changed(ticket).linked ?? changed(ticket)).description, (ticket.linked ?? ticket).description).length);
+  assert.deepEqual(whole.map(({ id }) => id), ['loan'], 'the change of every other example is a part of its text');
+});
+
+test('the words that decide are the phrase of the service with what belongs to it, as the ticket has them', () => {
+  for (const [quote, phrase, words] of [
+    ['agents sound stressed, so they', 'stressed', 'agents sound stressed'],
+    ['that ranks job applicants for our', 'job applicants', 'ranks job applicants'],
+    ['how each employee performs and', 'employee', 'how each employee performs'],
+    ['commit a crime, from their', 'personality', 'personality'],
+    ['of life insurance for each', 'insurance', 'life insurance'],
+    [undefined, 'chatbot', 'chatbot'],
+    ['reads the CVs', undefined, 'reads the CVs'],
+  ]) assert.equal(decidingWords({ quote, phrase }), words);
+  for (const { request, response } of answers) for (const { quote, phrase } of response.verdict?.triggers ?? []) {
+    const words = decidingWords({ quote: tidyQuote({ quote, phrase }, true), phrase });
+    assert.ok(words.toLowerCase().includes(phrase) && request.description.includes(words), `“${words}” from “${quote}”`);
   }
 });
 
@@ -75,10 +105,22 @@ test('every sign has a picture, and there is one for every use that the AI Act n
   const subjects = [...source('signs.jsx').matchAll(/\['((?:Article|Annex)[^']+)', '(\w+)'\]/g)].map(([, provision, picture]) => ({ provision, picture }));
   for (const { provision, picture } of subjects) assert.ok(drawn.has(picture), `${provision}: no picture "${picture}"`);
   const named = [...TICKETS.flatMap((ticket) => [ticket, changed(ticket)]), ...IDEAS].map(({ picture }) => picture);
-  for (const picture of [...named, ...[...source('page.jsx').matchAll(/\['(\w+)', '[A-Z]/g)].map(([, name]) => name)]) assert.ok(drawn.has(picture), `no picture "${picture}"`);
+  for (const picture of [...named, ...[...source('quiz.jsx').matchAll(/\['(\w+)', '[A-Z]/g)].map(([, name]) => name)]) assert.ok(drawn.has(picture), `no picture "${picture}"`);
   const uses = [...'abcdefgh'].map((letter) => `Article 5(1)(${letter})`)
     .concat(Object.entries({ 1: 'abc', 2: '', 3: 'abcd', 4: 'ab', 5: 'abcd', 6: 'abcde', 7: 'abcd', 8: 'ab' }).flatMap(([point, letters]) => (letters ? [...letters].map((letter) => `Annex III point ${point}(${letter})`) : [`Annex III point ${point}`])));
   for (const use of uses) assert.ok(subjects.some(({ provision }) => use.startsWith(provision)), `no picture for ${use}`);
+});
+
+test('a link to the page has a picture, of the size and weight that Slack and others show large', () => {
+  const page = read('../../index.html');
+  const png = readFileSync(new URL('../demo-page/share.png', import.meta.url));
+  assert.deepEqual([png.toString('latin1', 1, 4), png.readUInt32BE(16), png.readUInt32BE(20)], ['PNG', 1200, 630]);
+  assert.ok(png.length < 200_000, `share.png has ${png.length} bytes`);
+  const tags = Object.fromEntries([...page.matchAll(/<meta (?:property|name)="((?:og|twitter):[^"]+)" content="([^"]+)">/g)].map(([, name, content]) => [name, content]));
+  for (const name of ['og:image', 'twitter:image']) assert.equal(tags[name], `${tags['og:url']}demo/share.png`);
+  assert.deepEqual([tags['og:image:width'], tags['og:image:height'], tags['twitter:card']], ['1200', '630', 'summary_large_image']);
+  assert.ok(page.includes(`${tags['og:title']}</h1>`), 'the title of a shared link is the question on the page');
+  assert.ok(existsSync(new URL('../../demo/share.png', import.meta.url)), 'run npm run build:demo-page');
 });
 
 test('the X-ray picks the work items of the example backlog that could involve AI, and no others', () => {
@@ -103,4 +145,14 @@ test('the built page has the current tickets and lets nothing in from other addr
   assert.equal(more.length, 0);
   assert.ok(page.includes(`Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-${createHash('sha256').update(inside).digest('base64')}'; `));
   assert.deepEqual([...page.matchAll(/<(?:script|link|img)[^>]*(?:src|href)="([^"]+)"/g)].map(([, address]) => address).filter((address) => !address.startsWith('/')), []);
+});
+
+test('the ticket and the panel are drawn in the font that comes with the page, not in one that a visitor may have installed', () => {
+  const faces = read('../../demo/app.css').match(/@font-face\s*{[^}]*}/g);
+  for (const family of ['Atlassian Sans', 'Sofia Sans Semi Condensed']) {
+    const own = faces.filter((face) => face.includes(family));
+    // A second rule for some of the weights would win over this one, and the browser would go on to its system font.
+    assert.equal(own.length, 1, family);
+    assert.match(own[0], /url\("?\/demo\/[\w-]+\.woff2/, family);
+  }
 });

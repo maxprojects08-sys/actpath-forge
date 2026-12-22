@@ -11,7 +11,9 @@ import { themeCss } from './ui/theme.mjs';
 const read = (file) => readFileSync(path.join(here, file), 'utf8');
 const [result, { drawn }] = await Promise.all([bundle('main.jsx'), importBundled('prerender.jsx')]);
 const minify = async (css) => (await esbuild.transform(css, { loader: 'css', minify: true, legalComments: 'none', target: BROWSERS })).code.trim();
-const early = (await esbuild.transform(read('early.js'), { minify: true, format: 'iife', target: BROWSERS, define: { LEVELS: JSON.stringify(drawn.levels) } })).code.trim();
+/** The colour of each verdict. early.js runs before page.css is there, so it gets them from here. */
+const colours = Object.fromEntries([...read('page.css').matchAll(/^\[data-level="(\w+)"\] \{ --flood: (#\w+);/gm)].map(([, level, colour]) => [level, colour]));
+const early = (await esbuild.transform(read('early.js'), { minify: true, format: 'iife', target: BROWSERS, define: { LEVELS: JSON.stringify(drawn.levels), COLOURS: JSON.stringify(colours) } })).code.trim();
 const files = {
   'demo/app.js': outputText(result, '.js'),
   'demo/app.css': await minify([themeCss(modules), read('ui/uikit.css'), sortAtomicCss(outputText(result, '.css')), read('page.css')].join('\n')),
@@ -29,6 +31,7 @@ for (const [file, text] of Object.entries(files)) {
   console.log(`${file}  ${(text.length / 1024).toFixed(0)} KB, ${(gzipSync(text).length / 1024).toFixed(0)} KB compressed`);
 }
 for (const font of ['inter-latin.woff2', 'sofia-sans-latin.woff2']) copyFileSync(path.join(here, 'fonts', font), path.join(root, 'demo', font));
+copyFileSync(path.join(here, 'share.png'), path.join(root, 'demo/share.png'));
 if (process.argv.includes('--report')) report(result.metafile);
 
 /** The folder of the npm package a bundled file belongs to, or null for our own files. */

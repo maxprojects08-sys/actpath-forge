@@ -1,12 +1,13 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { newLetters } from './changes.js';
 import { markedGroups } from './marks.js';
 import { OWN } from './tickets.js';
 
 /**
  * The ticket on screen: read it with the deciding words marked, or edit it (`draft` is the text in the form) and check it
- * again. Without a `text` there is nothing to go back to, so the form has no Cancel.
+ * again. Without a `text` there is nothing to go back to, so the form has no Cancel. After a change, `was` is the text before.
  */
-export function Ticket({ ticketKey, type = 'Task', text, words, draft, onDraft, onCheck }) {
+export function Ticket({ ticketKey, type = 'Task', text, was, words, draft, onDraft, onCheck }) {
   const edit = useRef(null);
   const wasEditing = useRef(false);
   useEffect(() => {
@@ -27,11 +28,11 @@ export function Ticket({ ticketKey, type = 'Task', text, words, draft, onDraft, 
         : (
           // Clicking the text edits it, as in Jira. The button above does the same for the keyboard.
           <div className="text" onClick={() => { if (!String(window.getSelection())) start(); }}>
-            <h2><Marked text={text.summary} words={words} /></h2>
-            {text.description === text.summary ? null : text.description.split('\n').filter((line) => line.trim()).map((line, i) => <p key={i}><Marked text={line} words={words} /></p>)}
+            <h2><Marked text={text.summary} was={was?.summary} words={words} /></h2>
+            {text.description === text.summary ? null : text.description.split('\n').filter((line) => line.trim()).map((line, i) => <p key={i}><Marked text={line} was={was?.description} words={words} /></p>)}
           </div>
         )}
-      {text?.linked ? <Linked item={text.linked} words={words} /> : null}
+      {text?.linked ? <Linked item={text.linked} was={was?.linked} words={words} /> : null}
     </article>
   );
 }
@@ -46,14 +47,14 @@ const TypeIcon = ({ type }) => (
 );
 
 /** The work item this one belongs to. ActPath reads it too, and the words that decide can be in there. */
-function Linked({ item: { key, type, summary, description }, words }) {
+function Linked({ item: { key, type, summary, description }, was, words }) {
   return (
     <section className="linked">
       <h3>
         <TypeIcon type={type} />
         <span>{type} {key}</span> <a href={`#${key}`}><Marked text={summary} words={words} /></a>
       </h3>
-      <p><Marked text={description} words={words} /></p>
+      <p><Marked text={description} was={was?.description} words={words} /></p>
       <p className="note">Example data. In Jira, ActPath reads linked work through Teamwork Graph.</p>
     </section>
   );
@@ -69,12 +70,29 @@ function asTicket({ summary, description }) {
   return title && title !== OWN.summary ? { summary: title, description: title } : null;
 }
 
+/** The window gets this much lower at once only when the keyboard of a phone opens. */
+const KEYBOARD_PX = 150;
 function Editor({ draft, onDraft, onCheck, onCancel }) {
   const first = useRef(null);
-  useEffect(() => { first.current?.focus({ preventScroll: true }); }, []);
+  // On a touch screen the keyboard would cover the ready-made tickets, so an empty form waits for a tap.
+  useEffect(() => { if (!draft.blank || window.matchMedia('(hover: hover)').matches) first.current?.focus({ preventScroll: true }); }, []);
+  // What the keyboard leaves of the window is just enough for the fields and the button.
+  useEffect(() => {
+    const seen = window.visualViewport;
+    let { height } = seen;
+    const resized = () => {
+      const { form } = first.current;
+      if (height - seen.height > KEYBOARD_PX && form.contains(document.activeElement)) window.scrollBy(0, form.getBoundingClientRect().top - seen.offsetTop - 8);
+      ({ height } = seen);
+    };
+    seen.addEventListener('resize', resized);
+    return () => seen.removeEventListener('resize', resized);
+  }, []);
   const set = (field) => (event) => onDraft({ ...draft, [field]: event.target.value });
   const ready = Boolean(asTicket(draft));
-  const submit = (event) => { event.preventDefault(); if (ready) onCheck(); };
+  const [tried, setTried] = useState(false);
+  const missing = tried && !ready;
+  const submit = (event) => { event.preventDefault(); if (ready) { onCheck(); return; } setTried(true); first.current?.focus(); };
   const keys = (event) => {
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) submit(event);
     if (event.key === 'Escape') onCancel?.();
@@ -83,18 +101,24 @@ function Editor({ draft, onDraft, onCheck, onCancel }) {
     <form onSubmit={submit} onKeyDown={keys}>
       <label>Title<input value={draft.summary} onChange={set('summary')} maxLength={255} /></label>
       <label>Description<textarea ref={first} id="own-words" value={draft.description} onChange={set('description')} rows={6} maxLength={9000}
+        aria-invalid={missing || undefined} aria-describedby={missing ? 'nothing-yet' : undefined}
         placeholder="What should the AI do? Who will use it, and who is it about? Are you building it or buying it?" /></label>
+      {missing ? <p className="problem" id="nothing-yet">Describe what the AI should do. One sentence is enough.</p> : null}
       <div className="actions">
-        <button type="submit" className="primary" disabled={!ready}>Check this ticket</button>
+        <button type="submit" className="primary">Check this ticket</button>
         {onCancel ? <button type="button" className="quiet" onClick={onCancel}>Cancel</button> : null}
       </div>
     </form>
   );
 }
 
-function Marked({ text, words }) {
-  return markedGroups(text, words).map(({ marked, pieces }, i) => {
-    const words = pieces.map(({ text: piece, level }, j) => (level === 2 ? <b key={j}>{piece}</b> : piece));
+function Marked({ text, was, words }) {
+  const added = useMemo(() => newLetters(text, was), [text, was]);
+  return markedGroups(text, words, added).map(({ marked, pieces }, i) => {
+    const words = pieces.map(({ text: piece, level, added: isNew }, j) => {
+      const shown = isNew ? <ins key={j}>{piece}</ins> : piece;
+      return level === 2 ? <b key={j}>{shown}</b> : shown;
+    });
     return marked ? <mark key={i}>{words}</mark> : <React.Fragment key={i}>{words}</React.Fragment>;
   });
 }
