@@ -30,7 +30,9 @@ for (const [file, text] of Object.entries(files)) {
 }
 copyFileSync(path.join(here, 'fonts/inter-latin.woff2'), path.join(root, 'demo/inter-latin.woff2'));
 cpSync(path.join(here, 'showcase'), path.join(root, 'demo/showcase'), { recursive: true });
-copyFileSync(path.join(here, 'share.png'), path.join(root, 'demo/share.png'));
+for (const file of ['share.png', 'icon.svg', 'touch-icon.png']) copyFileSync(path.join(here, file), path.join(root, 'demo', file));
+// Vercel shows this page for an address that leads nowhere.
+copyFileSync(path.join(here, '404.html'), path.join(root, '404.html'));
 if (process.argv.includes('--report')) report(result.metafile);
 
 /** The folder of the npm package a bundled file belongs to, or null for our own files. */

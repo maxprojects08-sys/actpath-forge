@@ -33,6 +33,47 @@ function useComingIn() {
   return screen;
 }
 
+const HINT = ['For example: ', 'We want to buy an AI that reads job applications and ranks them.'];
+const LETTER = 30;
+/** Whether the example has been written before. It is once, on the first visit. */
+let written = false;
+/**
+ * Writes the example in the empty box letter by letter, so that it shows as a place to write. It is there at once as soon as
+ * the visitor turns to the box or chooses an example. The letters go straight to the element: nothing else has to be drawn.
+ */
+function useWrittenHint(box, draft) {
+  const finish = useRef(() => {});
+  useLayoutEffect(() => {
+    const field = box.current;
+    // Who has had the whole sentence in view for long may be reading it.
+    const late = performance.now() - (performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? performance.now()) > 2500;
+    if (written || late || calm() || field.value || document.activeElement === field) { written = true; return undefined; }
+    written = true;
+    let frame;
+    // An empty box is as high as the hint in it, and must not grow with each line.
+    field.style.minHeight = `${field.offsetHeight}px`;
+    [field.placeholder] = HINT;
+    const from = performance.now() + 350;
+    const end = () => {
+      cancelAnimationFrame(frame);
+      field.removeEventListener('focus', end);
+      field.placeholder = HINT.join('');
+      field.style.minHeight = '';
+    };
+    const write = (now) => {
+      const letters = Math.max(0, Math.floor((now - from) / LETTER));
+      if (letters >= HINT[1].length) { end(); return; }
+      field.placeholder = HINT[0] + HINT[1].slice(0, letters);
+      frame = requestAnimationFrame(write);
+    };
+    frame = requestAnimationFrame(write);
+    field.addEventListener('focus', end);
+    finish.current = end;
+    return end;
+  }, []);
+  useLayoutEffect(() => { if (draft) finish.current(); }, [draft]);
+}
+
 /** The first screen: say what the AI should do, and check it. */
 export function Home({ draft, onDraft, onCheck, busy, note, focus, caret }) {
   const [form, box, check] = [useRef(null), useRef(null), useRef(null)];
@@ -41,6 +82,7 @@ export function Home({ draft, onDraft, onCheck, busy, note, focus, caret }) {
   const [filled, setFilled] = useState(0);
   const signs = useDrawnSigns();
   const screen = useComingIn();
+  useWrittenHint(box, draft);
   const missing = tried && !draft.trim();
   const chosen = [...TICKETS, ...IDEAS].some(({ description }) => description === draft);
   // On a touch screen the keyboard would cover half of the page, so the box waits for a tap.
@@ -73,14 +115,14 @@ export function Home({ draft, onDraft, onCheck, busy, note, focus, caret }) {
   return (
     <>
       <section className="home" ref={screen}>
-        <h1>{TITLE.map((word, i) => <React.Fragment key={word}><span style={{ '--i': i }}>{word}</span>{' '}</React.Fragment>)}</h1>
+        <h1>{TITLE.map((word, i) => <React.Fragment key={word}><span style={{ '--i': i }}>{word}</span>{i < TITLE.length - 1 ? ' ' : null}</React.Fragment>)}</h1>
         <p className="lead">Say in one sentence what the AI does and who it affects. ActPath shows what the EU AI Act asks of you.</p>
         <form className="box" ref={form} onSubmit={submit} aria-busy={busy || undefined} data-chosen={chosen || undefined}>
           <label className="hidden" htmlFor="own-words">What should the AI do?</label>
           <textarea ref={box} id="own-words" value={draft} onChange={(event) => onDraft(event.target.value)} rows={4} maxLength={9000} readOnly={busy}
             onKeyDown={(event) => { if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) submit(event); }}
             aria-invalid={missing || undefined} aria-describedby="what-next"
-            placeholder="For example: We want to buy an AI that reads job applications and ranks them." />
+            placeholder={HINT.join('')} />
           <div className="under">
             {missing ? <p key="missing" id="what-next" className="problem" role="alert">Describe what the AI should do. One sentence is enough.</p>
               : <p key={note ?? (chosen ? 'chosen' : 'next')} id="what-next">{note ?? (chosen ? 'Change it if you like, then check it.' : <><Icon name="lock" />No account needed. Your text is not stored.</>)}</p>}

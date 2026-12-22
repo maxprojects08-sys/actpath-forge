@@ -11,7 +11,7 @@
 /* --- The X-ray: before it, and while it reads --- */
 .xray { padding-top: 0; }
 .xray .intro { padding-top: clamp(36px, 7.5vh, 76px); text-align: center; }
-.xray .intro h1 { font-size: clamp(34px, 5vw, 54px); font-weight: 700; line-height: 1.06; letter-spacing: -.036em; text-wrap: balance; }
+.xray .intro h1 { font-size: clamp(34px, 5vw, 54px); font-weight: 700; line-height: 1.06; letter-spacing: -.028em; text-wrap: balance; }
 .xray .intro .lead { max-width: 40em; }
 .xray .intro .next { justify-content: center; margin-top: 26px; }
 /* As high as the button that was here, so that the tickets below stay in their place */
@@ -21,21 +21,20 @@
 .xray .backlog { position: relative; margin-top: clamp(28px, 5vh, 44px); padding: 12px 24px; border: 1px solid #c5ccd8; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgb(26 33 48 / 5%), 0 14px 36px -14px rgb(26 33 48 / 16%); }
 .xray .backlog ul { columns: 2; column-gap: 40px; font-size: 15.5px; line-height: 1.4; }
 .xray .backlog li { display: flex; align-items: center; gap: 10px; min-height: 38px; break-inside: avoid; border-bottom: 1px solid #eef0f4; }
-.xray .backlog a { display: flex; flex: 1; align-items: baseline; min-width: 0; padding-block: 8px; color: var(--ink); text-decoration: none; }
+.xray .backlog a { display: flex; flex: 1; gap: 8px; min-width: 0; padding: 6px 0; color: var(--ink); text-decoration: none; }
 .xray .backlog a:hover { text-decoration: underline; text-underline-offset: 3px; }
-.xray .backlog a span { flex: none; min-width: 5.2em; color: var(--soft); font-size: 14px; }
+.xray .backlog a span { flex: none; min-width: 4.6em; color: var(--soft); font-size: 14px; line-height: 21.7px; }
 .xray .backlog .sign { width: 26px; }
 .xray .backlog[data-cut] { height: 330px; padding-bottom: 0; overflow: hidden; }
 .xray .backlog[data-cut]::after { content: ""; position: absolute; inset: auto 0 0; height: 130px; border-radius: 0 0 15px 15px; background: linear-gradient(rgb(255 255 255 / 0%), #fff 78%); pointer-events: none; }
 /* The button lies over the last rows, which can still be pressed beside it. */
 .xray .all { margin-top: -34px; position: relative; text-align: center; pointer-events: none; }
 .xray .all .button { pointer-events: auto; }
-@media (pointer: coarse) { .xray .backlog a { padding-block: 12px; } .cases details p:not(.note) > a { display: inline-block; padding-block: 12px; } }
 
 /* --- What it found: the colour of the worst find is a band under the bar, as on the answer to a ticket --- */
 .xray .outcome { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 20px 28px; padding: 34px 0 38px; background: var(--tint); box-shadow: 0 0 0 100vmax var(--tint); clip-path: inset(0 -100vmax); }
 .xray .outcome .large { width: clamp(76px, 11vw, 120px); }
-.xray .outcome h1 { font-size: clamp(27px, 3.9vw, 42px); font-weight: 700; line-height: 1.1; letter-spacing: -.032em; text-wrap: balance; }
+.xray .outcome h1 { font-size: clamp(27px, 3.9vw, 42px); font-weight: 700; line-height: 1.1; letter-spacing: -.026em; text-wrap: balance; }
 .xray .outcome h1 span { display: block; }
 .xray .outcome .status { margin-top: 8px; }
 .xray .outcome .next { margin-top: 14px; }
@@ -62,11 +61,29 @@
 .xray .law { margin-top: 5px; color: var(--soft); font-size: 14.5px; line-height: 1.45; }
 .xray .ordinary { margin-top: 40px; }
 .xray .ordinary h3 { margin: 6px 0 6px; font-size: 15px; font-weight: 600; }
+.xray .tickets { columns: 2; column-gap: 32px; font-size: 15px; }
+.xray .tickets li { break-inside: avoid; }
+.xray .tickets a { display: flex; gap: 8px; padding: 5px 0; color: var(--ink); text-decoration: none; }
+.xray .tickets a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.xray .tickets span { flex: none; min-width: 4.4em; color: var(--soft); }
 .xray .own-backlog { margin: 40px 0; padding: 28px 28px 30px; border-radius: 16px; background: var(--ground); }
 .xray .own-backlog p { margin-top: 6px; color: var(--soft); }
 .xray .own-backlog .next { margin-top: 18px; }
 .xray > .note { margin-top: 20px; }
 .xray .feature { margin-top: 8px; }
+
+/* The app's own card, as Jira draws it */
+.xray .feature { font: var(--ds-font-body); color: var(--ds-text); }
+@media (pointer: coarse) {
+  .xray .feature button { align-items: center; min-height: 44px; }
+  .xray .feature [data-testid="xray-finding"] a:has(strong) { padding-block: 12px; margin-block: -9px; }
+  .xray .tickets a { padding-block: 11px; }
+  .xray .backlog a, .xray .group h3 a, .cases details a { box-sizing: border-box; min-height: 44px; align-items: center; }
+  .xray .group h3 a { display: inline-flex; margin-block: -10px; }
+  .cases details a { display: inline-flex; }
+}
+/* Every title is readable to its end, also in a narrow window. */
+@media (max-width: 799px) { .xray .backlog ul { columns: 1; } }
 
 /* --- The quiz: one case per screen --- */
 .cases { max-width: 800px; margin-inline: auto; padding-top: clamp(24px, 4.6vh, 44px); }
@@ -77,7 +94,7 @@
 .cases .steps [data-now] { background: #a9c6ef; }
 .cases .steps [data-right="true"] { background: var(--accent); }
 .cases .steps [data-right="false"] { background: #97a1b3; }
-.cases > .case > h1 { margin-top: 24px; font-size: clamp(25px, 3.3vw, 36px); font-weight: 700; line-height: 1.22; letter-spacing: -.024em; text-align: left; text-wrap: pretty; }
+.cases > .case > h1 { margin-top: 24px; font-size: clamp(25px, 3.3vw, 36px); font-weight: 700; line-height: 1.22; letter-spacing: -.021em; text-align: left; text-wrap: pretty; }
 .cases .case h1 mark { margin: 0 -.1em; padding: .02em .1em; font-weight: inherit; }
 .cases .case .lead { margin: 12px 0 0; text-align: left; }
 .cases .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 24px; }
@@ -106,11 +123,12 @@
 .cases details a, .cases .after a { color: var(--accent-dark); text-decoration: underline; text-underline-offset: 3px; }
 .cases details blockquote { padding-bottom: 10px; }
 .cases details p { padding-bottom: 10px; }
-.cases .score details .banned { padding: 8px 0 24px; }
+.cases .banned { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 16px; padding: 8px 0 24px; font-size: 14.5px; font-weight: 500; line-height: 1.3; }
+.cases .banned .sign { width: 60px; margin-bottom: 8px; }
 
 /* --- The end of a round --- */
 .cases .score { padding-top: clamp(8px, 2.4vh, 26px); text-align: center; }
-.cases .score h1 { font-size: clamp(36px, 5.4vw, 60px); font-weight: 700; line-height: 1.05; letter-spacing: -.036em; text-wrap: balance; }
+.cases .score h1 { font-size: clamp(36px, 5.4vw, 60px); font-weight: 700; line-height: 1.05; letter-spacing: -.028em; text-wrap: balance; }
 .cases .score ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 38px 0 0; padding: 0; list-style: none; }
 .cases .score ol > li { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .cases .score ol .sign { width: 92px; }
@@ -131,7 +149,7 @@
   .xray .intro { padding-top: 32px; }
   :is(.xray, .cases) .next .button.big { flex: 1 1 100%; }
   .xray .backlog { padding: 6px 18px; }
-  .xray .backlog ul { columns: 1; }
+  .xray .tickets { columns: 1; }
   .xray .backlog[data-cut] { height: 300px; }
   .xray .outcome { gap: 14px 18px; padding: 20px 0 26px; }
   .xray .outcome .large { align-self: start; width: 66px; }
@@ -142,7 +160,6 @@
   .xray .own-backlog .button { flex: 1 1 100%; }
   .cases { padding-top: 18px; }
   .cases > .case > h1 { margin-top: 18px; }
-  .cases .case h1 mark { margin: 0 -.1em; padding: .02em .1em; font-weight: inherit; }
   .cases .case .lead { margin-top: 8px; }
   .cases .choices { grid-template-columns: minmax(0, 1fr); gap: 9px; margin-top: 18px; }
   .cases .choices button { min-height: 68px; padding: 10px 14px; gap: 14px; }
@@ -157,6 +174,7 @@
   .cases .score ol .sign { width: 62px; }
   .cases .score ol .mine { margin-top: 2px; }
   .cases .after { grid-template-columns: minmax(0, 1fr); padding: 22px 20px 24px; }
+  .cases .banned { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
