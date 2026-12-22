@@ -252,7 +252,7 @@ test('two routes are compared in plain words', () => {
   assert.equal(compareRoutes(written, route('cv')), 'As written, “Banned?” decides. In this version “High-risk?” decides.');
   assert.equal(compareRoutes(route('cv'), route('loan')), 'Both are decided at “High-risk?”, so the route does not change.');
   assert.equal(compareRoutes(route('minimal'), route('chatbot-deployer')), 'No station stops either route.');
-  assert.equal(compareRoutes(route('product'), route('open-question')), 'As written, “Regulated product?” decides. This version has an open question at “Regulated product?”.');
+  assert.equal(compareRoutes(route('product'), route('open-question')), 'As written, “Product safety?” decides. This version has an open question at “Product safety?”.');
 });
 
 test('the stations follow the order of the Act', () => {

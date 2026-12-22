@@ -18,7 +18,7 @@ export const STATIONS = {
   scope: { name: 'In scope?', ref: 'Art. 2', law: 'Article 2(1)', asks: 'Does the AI Act cover this use, or is it excluded?' },
   banned: { name: 'Banned practice?', short: 'Banned?', ref: 'Art. 5', law: 'Article 5(1)', asks: 'Is it one of the practices the AI Act bans?' },
   // Lifts and toys are in Annex I (Directives 2014/33/EU and 2009/48/EC).
-  product: { name: 'Regulated product?', short: 'Product safety?', ref: 'Art. 6(1)', law: 'Article 6(1)', asks: 'Is it a safety part of a product that EU law already regulates, such as a lift or a toy?' },
+  product: { name: 'Product safety?', ref: 'Art. 6(1)', law: 'Article 6(1)', asks: 'Is it a safety part of a product that EU law already regulates, such as a lift or a toy?' },
   use: { name: 'High-risk use?', short: 'High-risk?', ref: 'Annex III', law: 'Article 6(2)', asks: 'Is the use on the AI Act’s high-risk list, such as hiring, education or credit?' },
   exception: { name: 'Exception?', short: 'Exempt?', ref: 'Art. 6(3)', law: 'Article 6(3)', asks: 'Does the narrow exception take it out of high-risk?' },
   notice: { name: 'Tell people?', ref: 'Art. 50', law: 'Article 50(1)', asks: 'Must people be told that AI is involved?' },
@@ -28,7 +28,7 @@ export const STATIONS = {
 /** The ids of the stations in the order of the line. */
 export const ORDER = Object.keys(STATIONS);
 
-// Below 55 px a column cannot hold the long names, and UI Kit would break them inside a word: seven stations at 520 px.
+// Below 55 px a column cannot hold the long names, and UI Kit would break them inside a word: seven stations at 500 px.
 const labelFor = (count) => (id) => (count > 6 && STATIONS[id].short) || STATIONS[id].name;
 
 /** The columns of a map with one or two lines, and the name each station has on it. */

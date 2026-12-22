@@ -38,7 +38,7 @@ const issue = (name) => { const item = load(name); return { result: item.result,
 test('the map opens on the deciding station, with the words of the work item beside the words of the law', async (t) => {
   const { whole, card, names, root } = await show(t, issue('webcam'));
   assert.match(whole(), /^Route through the AI ActThe words of this work item, taken through the AI Act one question at a time\.“bored” \+ “employees”/);
-  assert.deepEqual(names(), ['AI system? Art. 3(1)', 'In scope? Art. 2', 'Banned practice? Art. 5 Decides', 'Regulated product? Art. 6(1) Not reached',
+  assert.deepEqual(names(), ['AI system? Art. 3(1)', 'In scope? Art. 2', 'Banned practice? Art. 5 Decides', 'Product safety? Art. 6(1) Not reached',
     'High-risk use? Annex III Also matched', 'Tell people? Art. 50 Also applies', 'Possibly prohibited 2 duties as deployer']);
   assert.match(card(), /^Is it one of the practices the AI Act bans\?The words match a practice that the AI Act may ban\./);
   assert.match(card(), /This work item says“how engaged, bored or stressed”“that watches employees through their”/);
@@ -127,9 +127,9 @@ test('a version that cannot be drawn leaves the real route on screen', async (t)
 test('a version that still has an open question shows the question at its station', async (t) => {
   const { result } = load('open-question');
   const { whole, card, names } = await show(t, { ...issue('product'), version: { id: 'toy', title: 'A reading toy', result } });
-  assert.match(whole(), /This version has an open question at “Regulated product\?”/);
+  assert.match(whole(), /This version has an open question at “Product safety\?”/);
   assert.ok(card().includes(result.question.question));
-  assert.ok(names().some((name) => /^Regulated product\? Art\. 6\(1\) Open question$/.test(name)), names().join(' | '));
+  assert.ok(names().some((name) => /^Product safety\? Art\. 6\(1\) Open question$/.test(name)), names().join(' | '));
   assert.match(names().at(-1), /Needs an answer/);
 });
 
