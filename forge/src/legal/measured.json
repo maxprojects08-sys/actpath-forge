@@ -1,13 +1,15 @@
 [
   {
-    "name": "Commission guideline examples (blind)",
+    "name": "Commission guideline examples",
     "what": "Risk level with confirmed facts; free-text result shown separately",
-    "result": "388/388",
-    "detail": "Free text: 224/388. With confirmed facts the engine is tested on the law, not on reading; from free text it asks a question when a fact is missing.",
-    "revision": "d717905",
-    "revisionLabel": "Expectations sealed at commit",
-    "evidence": "evaluations/commission_blind_all.md",
+    "result": "433/439",
+    "detail": "Free text: 256/439. With confirmed facts the engine is tested on the law, not on reading; from free text it asks a question when a fact is missing. The largest set ran blind first: 388/388 with confirmed facts, 224/388 from free text.",
+    "revision": "695427c, 5784c35, d717905",
+    "revisionLabel": "Expected answers written before the run, at commits",
+    "evidence": "evaluations/scale_eval/official_examples.md",
     "sourceHashes": {
+      "evaluations/scale_eval/official_examples.md": "02796330b20fdb3e608316759735d8e2e1d0e3c214906437dd7b1005bdc056ad",
+      "evaluations/scale_eval/official_examples.json": "470b0eb571a8efc60f40d09c80b11ee4bb638e1fd5a741bbd63bd562fce8d002",
       "evaluations/commission_blind_all.md": "3bf47141ae7efd8eb7a1d50b4e0df02bb6c6926dba986b74c27fba5d1f282f37",
       "evaluations/commission_blind_all.json": "48b2c7f875e26bc5261daddf8953853d63344d5d41e38dc72500429f72489e6b",
       "evaluations/intake_understanding.md": "bfae4981f42d5f71f864e3328ed1d30f04f6169d21fa08d70ccf4c416c1a8044",
