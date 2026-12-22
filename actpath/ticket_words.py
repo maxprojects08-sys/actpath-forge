@@ -18,6 +18,7 @@ from typing import Any
 
 from actpath.people_rules import feeling_text, said
 from actpath.plain_sentences import read_plain_sentences
+from actpath.short_titles import read_short_title
 
 _LONG = 60
 _ONE_STORY = 250  # words: a text up to here tells one thing, a longer one is read two sentences at a time
@@ -715,5 +716,6 @@ def apply_ticket_rules(text: str, facts: dict[str, Any], *, medical_or_safety: b
             facts["area_to_confirm"] = sorted({*facts.get("area_to_confirm", []), *ask})
     if not facts["annex_iii_points"] and not facts["annex_i_product"] and said(_ROAD_NETWORK, text) and said(_KEEPS_FROM_HARM, text):
         facts["area_to_confirm"] = sorted({*facts.get("area_to_confirm", []), "2"})
+    read_short_title(note, text)
     facts["ruled_out"] = sorted(note.ruled_out)
     return note.reasons

@@ -11,7 +11,7 @@ import { Quiz } from './quiz.jsx';
 import { saved } from './saved.js';
 import { SiteFooter } from './showcase.jsx';
 import { useTabIcon } from './tab-icon.js';
-import { Ticket } from './ticket.jsx';
+import { Ticket, Turn } from './ticket.jsx';
 import { changed, OWN, textOf, TICKETS } from './tickets.js';
 import { Top } from './top.jsx';
 import { answerIn, ASKS_FIRST, isVerdict, NO_AI, NOT_SURE, NoVerdict, OTHER_LAW, Question, spoken, titleOf, unlessNothingFound, Verdict, wordFor } from './verdict.jsx';
@@ -201,7 +201,7 @@ export function Page({ early = {} }) {
     const { run, place: { key }, text } = checks[kind];
     return (
       <div key={kind} data-check={kind} hidden={kind !== which || !explained}>
-        <Panel folded={Boolean(checks[kind].answer?.unsure)} check={run} ticketKey={key} text={text} recorded={text.linked ? null : recordedReply(text)} reply={press[kind]}
+        <Panel check={run} ticketKey={key} text={text} recorded={text.linked ? null : recordedReply(text)} reply={press[kind]} folded={Boolean(checks[kind].answer?.unsure)}
           onAnswer={(next, answers) => learn(kind, run, { given: answeredSummary(answers), ...(kind === 'own' ? answerToOwn(next, text) : { answer: answerIn(next) }) })} onStatus={(said) => learn(kind, run, { status: said })} />
       </div>
     );
@@ -214,11 +214,11 @@ export function Page({ early = {} }) {
         {screen === 'home' ? <Home draft={busy ? shown.text.description : draft} onDraft={busy ? () => {} : setDraft} onCheck={checkDraft} busy={busy} note={slow ? 'Still checking. The first check can take a few seconds.' : emptied && !draft ? 'Your text is not stored, so a reload empties the box.' : undefined} focus={!first.current} caret={first.current ? early.caret : writing.current ? draft.length : null} /> : null}
         {screen === 'question' ? <Question key={view} {...pressed} given={given} onTakeBack={takeBack}>{back}</Question> : null}
         {screen === 'result' && answer && !explained && !forbidden ? <NoVerdict {...pressed} onEdit={edit}>{back}</NoVerdict> : null}
-        {screen === 'result' && (explained || forbidden || !answer) ? <Verdict sign={sign} answer={answer} status={forbidden ? null : status} before={before} onReply={pressed.onReply} onEdit={edit}>{back}</Verdict> : null}
+        {screen === 'result' && (explained || forbidden || !answer) ? <Verdict turn={shown.run} sign={sign} answer={answer} status={forbidden ? null : status} before={before} onReply={pressed.onReply} onEdit={edit}>{back}</Verdict> : null}
         {screen === 'question' || screen === 'result' ? (
           <div className="wide">
             <Ticket ticketKey={place.key} type={place.type} text={shown.text} was={before?.text} words={explained ? answer.words : undefined} onEdit={edit}>
-              {explained && place.change ? <footer><p>{variant === 'original' ? 'See what one change does to the verdict.' : 'The new words are underlined.'}</p><button type="button" className="button second" onClick={change}>{variant === 'original' ? place.change.ask : 'Back to the original ticket'}</button></footer> : null}
+              {explained && place.change ? <footer><p>{variant === 'original' ? 'See what one change does to the verdict.' : 'The new words are underlined.'}</p><button type="button" className="button second" data-back={variant === 'changed' ? '' : undefined} onClick={change}><Turn back={variant === 'changed'} />{variant === 'original' ? place.change.ask : 'Back to the original ticket'}</button></footer> : null}
             </Ticket>
           </div>
         ) : null}

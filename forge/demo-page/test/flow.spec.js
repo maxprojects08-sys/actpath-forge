@@ -7,6 +7,8 @@ import { answers, answerTo, answerToBacklog, box, check, example, hold, LIVE, pa
 
 const TEXT = 'An AI that ranks people who want to work for us.';
 const OTHER = 'An AI that writes the texts for our product pages.';
+/** A round of the quiz begins with this case, which is the headline of its screen. */
+const FIRST_CASE = 'A call centre uses webcams and voice recognition to track its employees’ emotions, such as anger.';
 const QUESTION = answers.find(({ response }) => response.question?.id === 'role').response;
 const headline = (page) => page.locator('main h1:visible');
 const shows = (page, name) => expect(screen(page)).toHaveAttribute('data-screen', name);
@@ -143,7 +145,7 @@ test('an answer that comes when the visitor is already elsewhere takes nobody ba
   await page.goBack();
   await expect(headline(page)).toHaveText('High-risk');
   await expect(page.locator('.ticket')).toContainText(TEXT);
-  expect((await filmed(page)).slice(0, 2)).toEqual(['quiz: Can you spot a banned AI?', 'result: Minimal risk']);
+  expect((await filmed(page)).slice(0, 2)).toEqual([`quiz: ${FIRST_CASE}`, 'result: Minimal risk']);
 });
 
 test('a text that is one of the examples opens that example', async ({ page }) => {
@@ -307,7 +309,7 @@ test('several questions come one after the other, and the answers can be taken b
 test('every address opens its own screen, and any other one the box', async ({ page }) => {
   await service(page, (request) => answerTo(request) ?? answerToBacklog(request));
   for (const [address, shown, title] of [['', 'home', 'Is your AI legal in the EU?'], ['#own', 'home', 'Is your AI legal in the EU?'], ['#mood', 'result', 'Possibly prohibited'], ['#loan', 'question', QUESTION.question.question],
-    ['#xray', 'xray', 'What AI is hiding in this backlog?'], ['#quiz', 'quiz', 'Can you spot a banned AI?'], ['#HR-83', 'result', 'Possibly prohibited'], [`#${EPICS[0].id}`, 'result', 'High-risk'],
+    ['#xray', 'xray', 'What AI is hiding in this backlog?'], ['#quiz', 'quiz', FIRST_CASE], ['#HR-83', 'result', 'Possibly prohibited'], [`#${EPICS[0].id}`, 'result', 'High-risk'],
     ['#no-such-ticket', 'home', 'Is your AI legal in the EU?'], ['#%', 'home', 'Is your AI legal in the EU?'], ['?from=devpost#%E0%A4%A', 'home', 'Is your AI legal in the EU?']]) {
     await page.goto('about:blank');
     await page.goto(`/${address}`);

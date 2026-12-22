@@ -1,1 +1,116 @@
-/* The first screen: the bar, the title, the box and the examples. Loaded after page.css and motion.css, whose names it uses. */
+/* The first screen and the bar at the top: how they come in and answer. Loaded after page.css and motion.css. */
+/* A light ground from edge to edge, so that the white box is the brightest thing on the screen */
+.home { background: var(--ground); box-shadow: 0 0 0 100vmax var(--ground); clip-path: inset(0 -100vmax); }
+.home h1 span { display: inline-block; }
+
+.box { position: relative; border-color: #bcc5d4; box-shadow: var(--far); transition: border-color var(--fast); }
+.box:focus-within { box-shadow: var(--far); }
+/* The ring around the box in use, with more depth under it. Only its opacity and scale change. */
+.box::before { content: ""; position: absolute; z-index: -1; inset: -1px; border-radius: 16px; box-shadow: 0 0 0 1px var(--accent), 0 0 0 5px rgb(24 104 219 / 16%), 0 28px 56px -22px rgb(24 70 150 / 40%); opacity: 0; transform: scale(.994, .98); pointer-events: none; transition: opacity var(--in), transform var(--in) var(--settle); }
+.box:focus-within::before { opacity: 1; transform: none; }
+.box:has([aria-invalid]) { border-color: #ae141a; animation: nudge var(--in) ease-out; }
+.box:has([aria-invalid])::before { box-shadow: 0 0 0 1px #ae141a, 0 0 0 5px rgb(174 20 26 / 12%); }
+.box textarea { caret-color: var(--accent); }
+@media (hover: hover) { .box:hover:not(:focus-within, :has([aria-invalid])) { border-color: #8791a5; } }
+.under p { animation: rise var(--in) var(--settle); }
+/* The text of an example is in the box: a ring opens around the button that comes next */
+.box .button { position: relative; }
+.box[data-chosen] .button:not(:hover) { box-shadow: none; }
+.box .button::after { content: ""; position: absolute; inset: -1px; border-radius: 10px; box-shadow: 0 0 0 4px rgb(24 104 219 / 22%); opacity: 0; transform: scale(.94, .8); pointer-events: none; transition: opacity var(--in), transform var(--in) var(--settle); }
+.box[data-chosen]:not([aria-busy]) .button::after { opacity: 1; transform: none; }
+
+/* `--ground` is also what the holes of a picture are filled with, so it follows the colour behind the picture. */
+.examples .picture { transition: color var(--fast), transform var(--in) var(--settle); }
+.examples .first li:not(.all) button { border-color: #cfd6e1; }
+.examples .others :is(a, button) { border-radius: 10px; background: none; }
+.examples .others .picture { --ground: #f7f8fa !important; }
+.examples [aria-pressed="true"]:is(button, :hover) { border-color: var(--accent); background: #e6effc; }
+.examples .first [aria-pressed="true"]:is(button, :hover) { box-shadow: 0 0 0 1px var(--accent); }
+@media (hover: hover) {
+  .examples .first li:not(.all) button:not([aria-pressed="true"]):hover { border-color: var(--accent); background: #fff; box-shadow: var(--high); }
+  .examples .others :is(a, button):not([aria-pressed="true"]):hover { background: #eaf0f9; }
+  .examples .others :hover > .picture { --ground: #eaf0f9 !important; }
+  .examples :is(a, button):hover .picture { color: var(--accent); transform: scale(1.14); }
+}
+.examples [aria-pressed="true"] .picture { --ground: #e6effc !important; color: var(--accent); }
+.first .all button::after { content: ""; flex: none; width: 6px; height: 6px; margin: -4px 2px 0 1px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform var(--in) var(--settle); }
+.first .all [aria-expanded="true"]::after { transform: translateY(3px) rotate(225deg); }
+/* The list of the other examples opens with its height, and closes the same way where the browser can do that. */
+.others li { animation: rise var(--in) var(--settle) calc(min(var(--i, 0), 6) * var(--step)) backwards; }
+@supports (interpolate-size: allow-keywords) {
+  .others { interpolate-size: allow-keywords; height: auto; overflow: clip; overflow-clip-margin: 6px; transition: height var(--in) var(--settle), opacity var(--in), margin-top var(--in) var(--settle), display var(--in) allow-discrete; }
+  .others[hidden] { height: 0; margin-top: 0; opacity: 0; }
+  @starting-style { .others:not([hidden]) { height: 0; margin-top: 0; opacity: 0; } }
+}
+
+/* The screen comes in once, in the order in which it is read. `--since` is how long the page's plain HTML has been doing this
+   when React takes over (home.jsx), so nothing starts again. On a later visit it is long over. */
+.home :is(h1 span, .lead, .box, .examples) { animation: rise .42s var(--settle) calc(var(--at) - var(--since, 0ms)) backwards; }
+.home h1 span { --rise: 18px; --at: calc(var(--i) * var(--step)); }
+.home .lead { --at: .2s; }
+.home .box { --at: .26s; }
+.home .box:has([aria-invalid]) { animation: nudge var(--in) ease-out; }
+.home .examples { --at: .34s; }
+@keyframes nudge { 25% { transform: translateX(-4px); } 60% { transform: translateX(3px); } }
+
+/* The four risk levels, each card in the light colour of its verdict */
+.answers { padding-block: clamp(48px, 8vh, 80px); border-top: 0; }
+.answers h2 { font-size: clamp(24px, 2.4vw, 30px); }
+.answers ul { gap: 12px; margin-top: 24px; }
+.answers li { gap: 18px; padding: 18px; border-radius: 14px; background: var(--tint); }
+.answers .sign { width: 68px; overflow: visible; }
+.answers h3 { font-size: 18px; }
+.answers li p { color: #454e60; }
+@media (min-width: 1000px) {
+  .answers ul { gap: 16px; margin-top: 30px; }
+  .answers li { padding: 26px 24px 28px; }
+  .answers .sign { width: 96px; }
+  .answers h3 { margin-top: 22px; }
+}
+/* Each sign is stamped when it comes into view, and the red bar is struck through last. The states are in signs-seen.js. */
+.answers li { --at: calc(var(--step-in, 0) * 70ms - var(--since, 0ms)); }
+.answers li:nth-child(2) { --step-in: 1; }
+.answers li:nth-child(3) { --step-in: 2; }
+.answers li:nth-child(4) { --step-in: 3; }
+.answers li:is(:not([data-drawn]), [data-drawn="draw"]) .sign { animation: pressed .36s var(--spring) var(--at) backwards; }
+.answers li:is(:not([data-drawn]), [data-drawn="draw"]) .sign > path:last-child { stroke-dasharray: 83; animation: bar .24s var(--settle) calc(var(--at) + .3s) backwards; }
+.answers [data-drawn="wait"] .sign { opacity: .4; transform: scale(.84) rotate(-6deg); }
+/* The pointer brings back one small gesture of the sign */
+@media (hover: hover) {
+  .answers [data-drawn="done"]:nth-child(1):hover .sign > path:last-child { stroke-dasharray: 83; animation: bar .3s var(--settle); }
+  .answers [data-drawn="done"]:nth-child(2):hover .sign { transform-origin: 50% 88%; animation: sway .42s ease-out; }
+  .answers [data-drawn="done"]:nth-child(3):hover .sign > g { animation: pop .32s ease-out; }
+  .answers [data-drawn="done"]:nth-child(4):hover .sign > g > path:nth-child(2) { animation: drop .34s var(--settle); }
+}
+@keyframes pressed { from { opacity: .4; transform: scale(.84) rotate(-6deg); } }
+@keyframes bar { from { stroke-dashoffset: 83; } }
+@keyframes drop { from { opacity: 0; translate: 0 -16px; } }
+@keyframes pop { 40% { scale: 1.12; translate: -6px -6px; } }
+@keyframes sway { 25% { rotate: -6deg; } 60% { rotate: 4deg; } }
+
+/* The bar at the top */
+/* The line under the bar takes its room from the start and shows once the page has moved under it. */
+.top { border-bottom-color: transparent; }
+.top::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -1px; border-bottom: 1px solid var(--line); box-shadow: 0 6px 20px -12px rgb(26 33 48 / 24%); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.top[data-scrolled]::before { opacity: 1; }
+@media (scripting: none) { .top { border-bottom-color: var(--line); } }
+
+@media (hover: hover) {
+  /* The path of the mark is walked once, from node to node. */
+  .brand:hover svg path { animation: walk .2s ease-out backwards; }
+  .brand:hover svg path:last-child { animation-delay: .16s; }
+}
+@keyframes walk { from { stroke-dasharray: 1 1; stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } to { stroke-dasharray: 1 1; stroke-dashoffset: 0; } }
+
+.pill { display: none; }
+@media (min-width: 800px) {
+  .top nav { position: relative; isolation: isolate; }
+  .top nav a { position: relative; }
+  .pill { position: absolute; z-index: -1; inset: 0 auto 0 0; display: block; width: 0; border-radius: 8px; background: #eef2f8; opacity: 0; pointer-events: none; transition: transform .22s var(--settle), width .22s var(--settle), opacity var(--fast); }
+  .pill[data-on] { opacity: 1; }
+  .top nav:has(.pill[data-on]) a:hover { background: none; }
+  .top nav a:active { color: var(--accent-dark); }
+  .top nav a[aria-current]::after { content: ""; position: absolute; inset: auto 14px 3px; height: 2px; border-radius: 1px; background: var(--accent); }
+  [data-opening] .top nav a[aria-current]::after { display: none; }
+}
+@media (forced-colors: active) { .top nav a[aria-current]::after { background: LinkText; } }

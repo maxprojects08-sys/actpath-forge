@@ -111,10 +111,10 @@ test('the X-ray says how far it is, and goes on while the visitor looks at a tic
   await expect(xray(page).getByRole('status')).toHaveText(`Searched ${BACKLOG.length} work items. Checking ${could.length} that could involve AI: 0 done, 0 found.`);
   await expect(xray(page).getByRole('progressbar')).toHaveAttribute('aria-valuemax', String(could.length));
   await expect(xray(page).getByRole('button')).toHaveCount(0);
-  await page.getByRole('navigation').getByRole('link', { name: 'Quiz' }).click();
+  await page.getByRole('navigation', { name: 'Parts of this page' }).getByRole('link', { name: 'Quiz' }).click();
   await expect(quiz(page).getByText('Case 1 of 5')).toBeVisible();
   release();
-  await page.getByRole('navigation').getByRole('link', { name: 'Backlog X-ray' }).click();
+  await page.getByRole('navigation', { name: 'Parts of this page' }).getByRole('link', { name: 'Backlog X-ray' }).click();
   await expect(headline(page)).toBeVisible();
 });
 
