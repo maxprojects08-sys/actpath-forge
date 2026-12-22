@@ -105,11 +105,12 @@ export function ClassifiedResult({ result, answers, evidence, history, graph, de
  * Renders whichever state the classification is in. Both panels use this, so Jira and Confluence look identical.
  * `kind` is 'page' or 'issue' and only changes wording. `saved` and `review` go to the verdict's header, `todo` and
  * `tabs` to its tabs, `questionExtra` to what was read so far under an open question, and `guide` goes under the
- * verdict, the question or the problem.
+ * verdict, the question or the problem. `record` is what a saved result keeps within reach (its review and its log)
+ * while there is no verdict and so there are no tabs.
  * @param {{ state: any, kind?: 'page' | 'issue', extraActions?: any, features?: (shown: { result: any, evidence: any }) => any,
- *   loadingDetail?: string, saved?: any, review?: string | null, guide?: any, todo?: any, tabs?: any[], questionExtra?: any }} props
+ *   loadingDetail?: string, saved?: any, review?: string | null, guide?: any, todo?: any, tabs?: any[], questionExtra?: any, record?: any }} props
  */
-export function ClassificationView({ state, kind = 'page', extraActions, features, loadingDetail, saved, review, guide, todo, tabs, questionExtra }) {
+export function ClassificationView({ state, kind = 'page', extraActions, features, loadingDetail, saved, review, guide, todo, tabs, questionExtra, record }) {
   const { view, answers, retry, checkAnyway, loading } = state;
   const description = state.response?.request?.description;
   const hasLinkedWork = Number(state.response?.graph?.used) > 0;
@@ -141,8 +142,10 @@ export function ClassificationView({ state, kind = 'page', extraActions, feature
   const line = ['idle', 'loading', 'result', 'error', 'permission'].includes(view.kind) || !saved?.riskLabel ? null : <SavedLine saved={saved} thing={thing} />;
   // A result places the guide itself; a question or a problem comes before it, and nothing distracts from a running check.
   const showsResult = view.kind === 'result' || (view.kind === 'language-unsure' && !askingForEnglish);
-  const below = showsResult || view.kind === 'loading' || view.kind === 'idle' ? null : guide;
-  return notices || line || below ? <Stack space="space.200">{line}{notices}{body}{below}</Stack> : body;
+  const isQuiet = showsResult || view.kind === 'loading' || view.kind === 'idle';
+  const below = isQuiet ? null : guide;
+  const kept = isQuiet ? null : record;
+  return notices || line || below || kept ? <Stack space="space.200">{line}{notices}{body}{below}{kept}</Stack> : body;
 
   function renderView() {
   switch (view.kind) {

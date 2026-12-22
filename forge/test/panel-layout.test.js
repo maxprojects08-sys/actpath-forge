@@ -156,6 +156,62 @@ test('the answers of a saved result are used again, once, and can be changed', a
   assert.deepEqual(checks(), [{}, { role: 'deployer' }, {}], 'asked again, not answered again');
 });
 
+for (const [name, component, thing] of [['Jira', IssuePanel, 'work item'], ['Confluence', PagePanel, 'page']]) {
+  const [state, check, save] = name === 'Jira' ? ['issueState', 'classifyIssue', 'saveIssue'] : ['pageState', 'classifyPage', 'savePage'];
+
+  test(`${name}: right after a save, "Change answers" asks the question again on the first click`, async (t) => {
+    const { calls, click, text } = await mount(t, component, {
+      [state]: { ok: true, saved: null }, [check]: ({ role }) => ({ ok: true, result: role ? highRisk : question }),
+      [save]: { ok: true, saved: { property: saved }, result: highRisk },
+    });
+    await click(question.question.options.find(({ facts }) => facts.role === 'deployer').label);
+    await click(`Save to ${thing}`);
+    assert.match(text(), new RegExp(`Saved on this ${thing}`));
+    await click('Change answers');
+    assert.match(text(), /One question before the verdict/, 'the answers just saved do not come back by themselves');
+    assert.deepEqual(calls.filter((c) => c.key === check).map((c) => c.payload), [{}, { role: 'deployer' }, {}]);
+  });
+
+  test(`${name}: a new check after a save can be saved again`, async (t) => {
+    let result = highRisk;
+    const { button, click, host } = await mount(t, component, {
+      [state]: { ok: true, saved: null }, [check]: () => ({ ok: true, result }),
+      [save]: { ok: true, saved: { property: { ...saved, role: highRisk.system.role, dutyCount: highRisk.duty_count } }, result: highRisk },
+    });
+    await click(`Save to ${thing}`);
+    assert.equal(host('actpath-saved').length, 1);
+    assert.equal(button(`Save to ${thing}`), undefined);
+    result = fixture('classified-minimal');
+    await click('Check again');
+    assert.equal(host('actpath-saved').length, 0, 'the message about the earlier result is gone');
+    assert.equal(button(`Save to ${thing}`).props.appearance, 'primary');
+    assert.match(textOf(host('actpath-saved-line')[0]), /High-risk.*Save again to update it/);
+  });
+}
+
+test('a saved result keeps its review, its log and the incident clock within reach when there is no verdict', async (t) => {
+  const replies = { issueState: { ok: true, saved }, reviewState: { ok: true, gated: true, status: { state: 'unreviewed' } } };
+  for (const check of [
+    { ok: false, code: 'api_server', retryable: true, error: 'HTTP 503' },
+    { ok: false, code: 'no_ai_described', error: 'This work item does not seem to describe an AI system.' },
+    { ok: true, result: { ...question, question: { ...question.question, id: 'practice', options: [{ value: 'yes', label: 'Yes', facts: { practice: true } }] } } },
+  ]) {
+    const { button, host, text } = await mount(t, IssuePanel, { ...replies, classifyIssue: check });
+    const kind = check.code ?? 'question';
+    assert.ok(button('Mark reviewed'), kind);
+    assert.equal(host('actpath-review').length, 1, kind);
+    assert.match(text(), /Decision log/, kind);
+    assert.match(text(), /incident/i, kind);
+  }
+  // With a verdict they are in the Review tab, and only there. Without a saved result there is nothing to review.
+  const shown = await mount(t, IssuePanel, { ...replies, classifyIssue: { ok: true, result: highRisk } });
+  assert.equal(shown.host('actpath-review').length, 0);
+  await openTab(shown.root, 'Review');
+  assert.equal(shown.host('actpath-review').length, 1);
+  const none = await mount(t, IssuePanel, { ...replies, issueState: { ok: true, saved: null }, classifyIssue: { ok: false, code: 'no_ai_described' } });
+  assert.equal(none.host('actpath-review').length, 0);
+});
+
 test('"Check again" keeps the result and the open tab on screen until the new answer is there', async (t) => {
   const again = held();
   let checks = 0;
@@ -188,6 +244,19 @@ test('a review waiting for a person is visible outside its tab, and gone once it
   await click('Mark reviewed');
   assert.match(textOf(host('actpath-saved-line')[0]), /Reviewed by a person/);
   assert.ok(tabLabels(root).includes('Review'));
+});
+
+test('nothing says "needs review" where the policy of the site asks for none', async (t) => {
+  for (const [reviewAsked, line, tab] of [[false, /Saved on this work item on 14 Dec 2026\s*$/, 'Review'], [true, /Needs human review/, 'Review 1']]) {
+    const panel = { classifyIssue: { ok: true, result: highRisk }, saveIssue: { ok: true, saved: { property: saved }, result: highRisk, reviewAsked } };
+    const opened = await mount(t, IssuePanel, { ...panel, issueState: { ok: true, saved, reviewAsked } });
+    assert.match(textOf(opened.host('actpath-saved-line')[0]), line);
+    assert.ok(tabLabels(opened.root).includes(tab));
+    const first = await mount(t, IssuePanel, { ...panel, issueState: { ok: true, saved: null } });
+    await first.click('Save to work item');
+    assert.match(textOf(first.host('actpath-saved-line')[0]), line);
+    assert.ok(tabLabels(first.root).includes(tab));
+  }
 });
 
 test('a verdict that comes from linked work says so in the header', async (t) => {

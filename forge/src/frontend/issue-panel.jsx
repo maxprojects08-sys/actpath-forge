@@ -15,15 +15,17 @@ export function IssuePanel() {
   const [saved, setSaved] = useState(/** @type {any} */ (null));
   const [freshness, setFreshness] = useState(/** @type {any} */ (null));
   const [review, setReview] = useState(/** @type {string | null} */ (null));
-  const store = (/** @type {any} */ property, /** @type {any} */ fresh) => {
+  const store = (/** @type {any} */ property, /** @type {any} */ fresh, /** @type {boolean | undefined} */ reviewAsked) => {
     setSaved(property);
     setFreshness(fresh);
-    setReview(property?.reviewState ?? null);
+    // The record says "needed" for every serious result; whether anybody has to review it is up to the site's policy.
+    const now = property?.reviewState ?? null;
+    setReview(now === 'needed' && reviewAsked === false ? null : now);
   };
 
   useEffect(() => {
     invoke('issueState')
-      .then((/** @type {any} */ reply) => { if (reply?.ok && reply.saved) store(reply.saved, reply.freshness ?? null); })
+      .then((/** @type {any} */ reply) => { if (reply?.ok && reply.saved) store(reply.saved, reply.freshness ?? null, reply.reviewAsked); })
       .catch(() => {});
   }, []);
 
@@ -42,7 +44,7 @@ export function IssuePanel() {
   const answering = useSavedAnswers(state, current);
 
   const graphSnapshot = state.response?.graph?.snapshot;
-  const checked = JSON.stringify([state.answers, graphSnapshot]);
+  const checked = JSON.stringify([state.answers, graphSnapshot, state.checks]);
   const result = state.view.kind === 'result' ? state.view.result : null;
   const actions = (
     <>
@@ -53,7 +55,7 @@ export function IssuePanel() {
         answers={state.answers}
         target="issue"
         isSaved={savedSummary(current, result)?.differs === false}
-        onSaved={(reply) => store(reply.saved?.property ?? null, null)}
+        onSaved={(reply) => store(reply.saved?.property ?? null, null, reply.reviewAsked)}
         onCheckAgain={state.retry}
       />
       {/* Outside the tabs: it opens by itself when the dates of an existing plan have moved. */}
@@ -73,14 +75,15 @@ export function IssuePanel() {
     />
   );
   const waiting = review === 'needed' || review === 'stale';
+  const reviewStack = saved ? (
+    <Stack space="space.200">
+      <ReviewBox invoke={reviewInvoke} refreshKey={JSON.stringify(saved)} />
+      {saved.riskLabel ? <Box><DecisionLog autoLoad /></Box> : null}
+      <IncidentClock saved={saved} />
+    </Stack>
+  ) : null;
   const tabs = [
-    { id: 'review', label: 'Review', count: saved && waiting ? 1 : 0, waiting: true, lazy: true, content: saved ? (
-      <Stack space="space.200">
-        <ReviewBox invoke={reviewInvoke} refreshKey={JSON.stringify(saved)} />
-        {saved.riskLabel ? <Box><DecisionLog autoLoad /></Box> : null}
-        <IncidentClock saved={saved} />
-      </Stack>
-    ) : <Text color="color.text.subtle">Save the result to this work item first. Then a second person can review it, and every decision is kept in a log anyone can verify.</Text> },
+    { id: 'review', label: 'Review', count: saved && waiting ? 1 : 0, waiting: true, lazy: true, content: saved ? reviewStack : <Text color="color.text.subtle">Save the result to this work item first. Then a second person can review it, and every decision is kept in a log anyone can verify.</Text> },
     { id: 'linked', label: 'Linked work', count: Number(state.response?.graph?.used) || 0, lazy: true, content: graph(true) },
   ];
   return (
@@ -105,6 +108,7 @@ export function IssuePanel() {
         todo={result ? <DateWhatIf key={checked} answers={state.answers} graphSnapshot={graphSnapshot} current={result} onCheckAgain={state.retry} /> : null}
         tabs={tabs}
         questionExtra={graph(false)}
+        record={saved?.riskLabel ? reviewStack : null}
       />
     </Stack>
   );

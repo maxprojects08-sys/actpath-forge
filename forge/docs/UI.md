@@ -155,7 +155,7 @@ of date), and the saved issue property indexes it for JQL as `aiActReview` (`cur
 `not-required`): `aiActRisk = "HIGH-RISK" AND aiActReview != "current"`.
 
 The **Law timeline** lists every date on which the saved systems' duties apply, with the systems and the number
-of duties that start that day. **Show the register as of** picks a day and recounts the systems and duties that
+of duties that start that day. Choosing a date recounts the systems and duties that
 apply then, and the next change with its countdown. The dates come from each saved result (`dutyDates`).
 
 ## Error messages

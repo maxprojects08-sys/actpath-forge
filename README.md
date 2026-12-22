@@ -55,7 +55,7 @@ You need a Jira site with Rovo, such as a Forge demo site. The panels and the re
    work item per duty. In Confluence, create a design page with the hiring description in a space
    you can edit, check and save it, and choose **Create system dossier** in the **Documents** tab. Finish in the AI Act register with
    **Export evidence (CSV)**. The sample reset is Jira-only and does not remove Confluence documents.
-4. **Try the linked-context bonus**, on the story. A Jira admin can run **ActPath settings > Check my setup** to check the demo prerequisites.
+4. **Try the linked-context bonus**, on the story. For a Jira admin, **ActPath settings** opens with a setup check of the demo prerequisites.
    - **Apps** button under the title > **EU AI Act check**. The verdict is **High-risk**, Annex III point 4(a),
      with the **Graph-checked** tag. Each duty shows its start date and an EUR-Lex link. The story alone says
      nothing about hiring: when the epic is returned through Teamwork Graph, the verdict uses that context and the panel tells you so. If the context is unavailable, the hiring epic itself is enough for the core path.
@@ -124,7 +124,7 @@ To try steps 6 and 7 on a demo site with a single account: in Jira settings > Ap
 off **Independent reviewer** (the panel then shows "Self-review"), and add the validator to a transition as
 described in [forge/docs/REVIEW_GATE.md](forge/docs/REVIEW_GATE.md). A HIGH-RISK item also needs its plan: create it in
 the panel, then close the item for the duty already in force (Article 4). To test the review alone, turn off
-**Require a compliance plan for High-risk** on the same page.
+**Compliance plan** for High-risk in the table on the same page.
 
 ## Measured, not claimed
 

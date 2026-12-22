@@ -126,6 +126,32 @@ export function leadTrigger(verdict) {
   return (provision && (verdict?.triggers ?? []).find((t) => t?.quote && provision.test(String(t.provision ?? '')))) || null;
 }
 
+// How ActPath lists linked work before a check ("- Related work items: Hiring assistant — We build …", see twg/context.js).
+// A quote can start inside that label, which nobody wrote.
+const LINKED_LABEL = /^(?:- )?(?:[A-Za-z]+ )*(?:items|comments|goals|requests|pages): /i;
+
+/**
+ * The quoted words as somebody wrote them. A title and the first words under it are not one sentence, so only the line
+ * with the matched phrase stays; for `linked` work, ActPath's own label and the dash after a title go too.
+ */
+export function tidyQuote({ quote, phrase }, linked = false) {
+  const oneLine = (text) => String(text ?? '').replace(/\s+/g, ' ').trim();
+  const lines = String(quote ?? '').split(linked ? /\n+|\s—(?:\s|$)/ : /\n+/)
+    .map((line) => (linked ? oneLine(oneLine(line).replace(LINKED_LABEL, '')) : oneLine(line))).filter(Boolean);
+  const words = oneLine(phrase).toLowerCase();
+  return (words && lines.find((line) => line.toLowerCase().includes(words))) || lines.join(' ');
+}
+
+/**
+ * The words behind a provision, and whose they are: `linked` when they stand in the linked work and nowhere in the
+ * item itself. `evidence` is the text that was read ({ text, linkedText }).
+ * @param {any} trigger @param {{ text?: string, linkedText?: string }} [evidence]
+ */
+export function quotedWords(trigger, evidence) {
+  const linked = Boolean(trigger?.quote && evidence?.linkedText?.includes(trigger.quote) && !evidence.text?.includes(trigger.quote));
+  return { words: tidyQuote(trigger, linked), linked };
+}
+
 /** The two figures of a maximum fine, read from its own sentence so that the short and the long version never differ. */
 export function fineFigures(penalty) {
   const text = String(penalty?.text ?? '');
@@ -185,7 +211,11 @@ export function verdictFacts(result, today) {
   }
 
   const fine = fineFigures(result?.penalty ?? penaltyFor(result?.verdict));
-  if (fine) facts.push({ id: 'fine', label: 'Maximum fine', value: fine.amount, note: fine.share ? `or ${fine.share} of turnover` : undefined });
+  if (fine) {
+    // It is what a breach can cost, not what this system costs.
+    const only = banned ? 'if confirmed' : 'for a breach';
+    facts.push({ id: 'fine', label: 'Maximum fine', value: fine.amount, note: fine.share ? `${only}, or ${fine.share} of turnover` : only });
+  }
   return facts;
 }
 

@@ -4,7 +4,7 @@ import { chainProblems } from '../src/decisions.js';
 import { gatePolicyFor, POLICY_LEVELS } from '../src/gatePolicy.js';
 import { readIndependentReviews, writeIndependentReview } from '../src/independentReviews.js';
 import { fingerprint } from '../src/integrity.js';
-import { gateDecision, readSettings, reviewRecord, SETTINGS_KEY, writeSettings } from '../src/review.js';
+import { asksForReview, gateDecision, readSettings, reviewRecord, SETTINGS_KEY, writeSettings } from '../src/review.js';
 
 const currentHash = fingerprint('AI ranks candidates from their applications.');
 const saved = { riskLabel: 'HIGH-RISK', savedBy: 'saver' };
@@ -20,6 +20,15 @@ test('default policy retains the original reviews and T74 plan requirement', () 
   }
   assert.equal(gatePolicyFor({ requireCompliancePlan: false }, 'HIGH-RISK').plan, false);
   assert.equal(gatePolicyFor({}, 'GPAI').review, false);
+});
+
+test('a review is asked for only where the gate is on and the policy of that level wants one', () => {
+  assert.equal(asksForReview({}, saved), true);
+  assert.equal(asksForReview({}, { riskLabel: 'MINIMAL' }), false);
+  assert.equal(asksForReview({ gateEnabled: false }, saved), false);
+  assert.equal(asksForReview({ policy: { 'HIGH-RISK': { review: false } } }, saved), false);
+  assert.equal(asksForReview({ policy: { TRANSPARENCY: { review: true } } }, { riskLabel: 'TRANSPARENCY' }), true);
+  assert.equal(asksForReview({}, null), false);
 });
 
 for (const level of POLICY_LEVELS) {

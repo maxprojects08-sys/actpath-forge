@@ -29,7 +29,7 @@ import { confluenceCoverage } from './confluenceCoverage.js';
 import { setupCheck } from './setupCheck.js';
 import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
-import { REVIEW_PROPERTY, changedResultDecision, currentIndependentReviews, gateDecision, readReview, readSettings, readSettingsState, reviewProblem, reviewRecord, reviewStatus, writeReview, writeSettings } from './review.js';
+import { REVIEW_PROPERTY, asksForReview, changedResultDecision, currentIndependentReviews, gateDecision, readReview, readSettings, readSettingsState, reviewProblem, reviewRecord, reviewStatus, writeReview, writeSettings } from './review.js';
 import { planGateDecision } from './gatePlan.js';
 import { gatePolicyFor } from './gatePolicy.js';
 import { confirmedReview, readIndependentReviews, writeIndependentReview } from './independentReviews.js';
@@ -66,9 +66,9 @@ function panelFailure(error, action = 'check') {
  * Checks before a panel sends text to ActPath, so a panel never shows a confident verdict for text that is not an AI
  * system description: nothing to read, or nothing that sounds like AI (the user can still say "check anyway"). A title
  * alone is enough when it names an AI use ("AI that ranks job applicants"), as many tickets start that way.
- * Returns notices for the panel, such as non-English text.
+ * Returns notices for the panel, such as non-English text. `linked` says that `text` holds linked work as well.
  */
-function screenForPanel(thing, body, text, payload) {
+function screenForPanel(thing, body, text, payload, { linked = false } = {}) {
   const titleOnly = !String(body ?? '').trim();
   if (titleOnly && !mentionsAiSystem(text)) {
     throw new ActPathError(`This ${thing} has no description to read yet. Describe the AI system: what it does, who uses it and on whom.`, 400, 'empty_input');
@@ -80,7 +80,7 @@ function screenForPanel(thing, body, text, payload) {
   if (payload?.force !== true && !mentionsAiSystem(text)) {
     throw new ActPathError(`This ${thing} does not seem to describe an AI system, so there is nothing to check under the AI Act. If it does use AI, check it anyway or add what the AI does.`, 400, 'no_ai_described');
   }
-  return [...screeningNotices(text), ...(titleOnly ? ['title_only'] : [])];
+  return [...screeningNotices(text), ...(titleOnly ? [linked ? 'title_and_linked' : 'title_only'] : [])];
 }
 
 const issueKeyFrom = (payload) => payload?.issueKey || payload?.context?.jira?.issueKey || payload?.context?.jira?.issue?.key;
@@ -241,10 +241,10 @@ uiResolver.define('issueState', async ({ context }) => {
   try {
     const key = context?.extension?.issue?.key;
     if (!key) throw new ActPathError('Open a work item to check it.', 400);
-    const saved = await readSavedResult(key);
+    const [saved, settings] = await Promise.all([readSavedResult(key), readSettings(kvs)]);
     // Compare with the text now, so an edit shows at once even before the edit trigger has run.
     const freshness = saved?.textHash ? freshnessFor(saved, (await readIssue(key)).text) : null;
-    return { ok: true, issueKey: key, saved, freshness };
+    return { ok: true, issueKey: key, saved, freshness, reviewAsked: asksForReview(settings, saved) };
   } catch (error) { return panelFailure(error); }
 });
 
@@ -264,7 +264,7 @@ uiResolver.define('classifyIssue', async ({ payload, context }) => {
     // Linked work, comments and pages often say what the work item alone does not (who the AI decides about), so
     // the headline verdict uses the Teamwork Graph context whenever it can be read.
     const { description, graphContext, graphSnapshot } = await panelIssueText(issue, context, payload);
-    const notices = screenForPanel('work item', issue.body, description, payload);
+    const notices = screenForPanel('work item', issue.body, description, payload, { linked: description !== issue.text });
     const request = buildRequest({ ...userInputs(payload), description });
     const graph = graphForPanel(graphContext, graphSnapshot);
     return { ok: true, issueKey: key, request, notices, graph, textTruncated, result: await classifyForPanel(request, payload) };
@@ -281,9 +281,9 @@ uiResolver.define('saveIssue', async ({ payload, context }) => {
     // Request the full duty schedule from the graph for the saved portfolio record.
     const { description } = await panelIssueText(issue, context, payload);
     const request = buildRequest({ ...userInputs(payload), description });
-    const result = await classifyForPlan(classify, request);
+    const [result, settings] = await Promise.all([classifyForPlan(classify, request), readSettings(kvs)]);
     const saved = await saveResult(issue, result, request, { savedBy: context?.accountId ?? null });
-    return { ok: true, saved, result };
+    return { ok: true, saved, result, reviewAsked: asksForReview(settings, saved.property) };
   } catch (error) { return panelFailure(error, 'save'); }
 });
 

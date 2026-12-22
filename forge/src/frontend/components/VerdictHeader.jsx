@@ -2,7 +2,7 @@ import React from 'react';
 import { Box, Button, Heading, Icon, Inline, Lozenge, Stack, Text, xcss } from '@forge/react';
 import { FactRow, FactTile } from './FactTile.jsx';
 import { RiskBadge } from './RiskBadge.jsx';
-import { displayLabel, isProhibited, leadTrigger, riskStyle, savedSummary, verdictFacts } from './model.js';
+import { displayLabel, isProhibited, leadTrigger, quotedWords, riskStyle, savedSummary, verdictFacts } from './model.js';
 
 const surface = ({ background, border }) => xcss({
   backgroundColor: background,
@@ -42,8 +42,7 @@ export function VerdictHeader({ result, evidence, saved, review, onReview, thing
   const style = riskStyle(label);
   const stop = isProhibited(verdict?.label);
   const trigger = leadTrigger(verdict);
-  // Only when the words are in the linked work and nowhere in the item itself.
-  const linked = trigger && evidence?.linkedText?.includes(trigger.quote) && !evidence.text?.includes(trigger.quote);
+  const { words, linked } = quotedWords(trigger ?? {}, evidence);
   const facts = verdictFacts(result, today);
   const stored = savedSummary(saved, result, thing);
   const reviewed = stored ? REVIEW[review ?? ''] : null;
@@ -60,7 +59,7 @@ export function VerdictHeader({ result, evidence, saved, review, onReview, thing
           <Stack space="space.050">
             <Text as="span">{stop ? prohibitionNotice(label, style.meaning) : style.meaning}</Text>
             {trigger
-              ? <Text as="span" size="small" color="color.text.subtle" testId="actpath-because">{`Because ${linked ? 'linked work' : 'the text'} says “…${trigger.quote}…” (${trigger.provision.replace(/\s+\([a-z][^)]*\)$/, '')})`}</Text>
+              ? <Text as="span" size="small" color="color.text.subtle" testId="actpath-because">{`Because ${linked ? 'linked work' : 'the text'} says “…${words}…” (${trigger.provision.replace(/\s+\([a-z][^)]*\)$/, '')})`}</Text>
               : verdict?.why ? <Text as="span" size="small" color="color.text.subtle" testId="actpath-because">{verdict.why}</Text> : null}
           </Stack>
           {facts.length ? <FactRow>{facts.map(({ id, ...fact }) => <FactTile key={id} testId={`actpath-fact-${id}`} {...fact} />)}</FactRow> : null}
