@@ -42,7 +42,6 @@ test('Save is off until something changed, and changing it back turns it off aga
   assert.match(page.text(), /No changes to save/);
   assert.equal(page.button('Save settings').props.isDisabled, true);
   await page.flip('Audit binder export');
-  await page.flip('EU database registration drafts');
   await page.press('Discard');
   assert.equal(page.toggle('Audit binder export').props.isChecked, false);
   assert.match(page.text(), /No changes to save/);

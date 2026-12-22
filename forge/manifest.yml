@@ -74,6 +74,14 @@ modules:
       render: native
       resolver:
         function: ui-resolver
+  # Forge keeps app storage apart for Jira and Confluence, so what works in Confluence is set in Confluence.
+  confluence:globalSettings:
+    - key: actpath-settings-wiki
+      title: ActPath settings
+      resource: settings
+      render: native
+      resolver:
+        function: ui-resolver
   jira:entityProperty:
     - key: actpath-issue-property
       entityType: issue

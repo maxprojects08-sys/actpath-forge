@@ -20,7 +20,7 @@ import { makeCompareWhatIf } from './rovo/whatif.js';
 import { makeExportChecklist } from './rovo/checklist.js';
 import { listPortfolio } from './rovo/portfolio.js';
 import { forRovo } from './rovo/answer.js';
-import { callerAccountId, callerCloudId, needsConsent } from './rovo/caller.js';
+import { callerAccountId, callerCloudId, needsConsent, runsInConfluence } from './rovo/caller.js';
 import { legalCitation, verdictCitations } from './rovo/citations.js';
 import { prepareAuditBinder, serveAuditBinder } from './binder/export.js';
 import { classifyForPlan, createPlan, previewPlan, readPlanTasks, refusePlanItem, updatePlanDates } from './plan.js';
@@ -155,15 +155,19 @@ export async function saveClassificationToIssue(payload, context) {
       nextDeadline: result.next_deadline,
       dutyCount: result.duty_count,
       searchWithJql: `aiActRisk = "${result.verdict?.label}"`,
+      ...(runsInConfluence(context) ? { note: `Saved on the work item. ActPath keeps its decision log in Jira and this ran in Confluence: to record the result there too, open EU AI Act check on ${saved.issueKey} and save it.` } : {}),
       teamworkGraph,
       disclaimer: result.disclaimer,
     };
   } catch (error) { return failure(error); }
 }
 
-export async function listClassifiedIssues(payload) {
+export async function listClassifiedIssues(payload, context) {
   try {
-    return await listPortfolio(payload ?? {});
+    if (!runsInConfluence(context)) return await listPortfolio(payload ?? {});
+    const list = await listPortfolio(payload ?? {}, (filter, options) => listClassified(filter, { ...options, reviewsInJira: true }));
+    if (!list.issues.some(({ reviewState }) => reviewState === 'unknown')) return list;
+    return { ...list, reviewNote: 'ActPath keeps the reviews it can confirm in Jira and this ran in Confluence, so a review state is "unknown" where the work item says it was reviewed. The AI Act register in Jira shows the confirmed state.' };
   } catch (error) { return failure(error); }
 }
 
@@ -361,9 +365,14 @@ uiResolver.define('markReviewed', async ({ payload, context }) => {
   } catch (error) { return panelFailure(error, 'save'); }
 });
 
+// The two settings pages, shown to admins only. Forge storage is not shared between Jira and Confluence, so each page
+// holds the settings of its own product.
+const SETTINGS_PAGES = new Map([['actpath-settings', 'jira'], ['actpath-settings-wiki', 'confluence']]);
+
 uiResolver.define('getSettings', async ({ context }) => {
-  if (context?.moduleKey !== 'actpath-settings') return { ok: false, code: 'forbidden', retryable: false };
-  try { return { ok: true, ...(await readSettingsState(kvs)) }; } catch (error) { return panelFailure(error); }
+  const product = SETTINGS_PAGES.get(context?.moduleKey);
+  if (!product) return { ok: false, code: 'forbidden', retryable: false };
+  try { return { ok: true, product, ...(await readSettingsState(kvs)) }; } catch (error) { return panelFailure(error); }
 });
 
 uiResolver.define('setupCheck', async ({ context }) => ({
@@ -371,8 +380,8 @@ uiResolver.define('setupCheck', async ({ context }) => ({
 }));
 
 uiResolver.define('saveSettings', async ({ payload, context }) => {
-  // Only the Jira admin page (shown to Jira admins only) may change the settings.
-  if (context?.moduleKey !== 'actpath-settings') return { ok: false, code: 'forbidden', error: 'Change ActPath settings from Jira settings > Apps > ActPath settings.', retryable: false };
+  // Only the settings pages (shown to admins only) may change the settings.
+  if (!SETTINGS_PAGES.has(context?.moduleKey)) return { ok: false, code: 'forbidden', error: 'Change ActPath settings from Jira settings > Apps > ActPath settings, or from Confluence settings > ActPath settings.', retryable: false };
   return { ok: true, settings: await writeSettings(kvs, payload?.settings, context.accountId) };
 });
 
@@ -465,7 +474,7 @@ uiResolver.define('createFria', async ({ context }) => {
 uiResolver.define('createRegistrationDraft', async ({ payload, context }) => {
   try {
     if (!(await readSettings(kvs)).registrationDraftEnabled) {
-      throw new ActPathError('Ask a Jira admin to enable EU database registration drafts in ActPath settings.', 403, 'registration_disabled');
+      throw new ActPathError('Ask a Confluence admin to turn on EU database registration drafts in Confluence settings > ActPath settings.', 403, 'registration_disabled');
     }
     const id = context?.extension?.content?.id;
     if (!id) throw new ActPathError('Open the source Confluence page to create its registration draft.', 400);
@@ -618,7 +627,7 @@ uiResolver.define('verifyDecisions', async ({ context }) => {
     if (key) {
       const issue = await readIssue(key);
       const [saved, log] = await Promise.all([readSavedResult(key), readDecisions('issue', issue.id)]);
-      return { ok: true, ...verifyDecisions(log, saved, textHash(issue.text)) };
+      return { ok: true, ...verifyDecisions(log, saved, textHash(issue.text), { agentSaves: true }) };
     }
     if (pageId) {
       const page = await readPage(pageId);
