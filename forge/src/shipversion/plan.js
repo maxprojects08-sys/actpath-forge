@@ -34,7 +34,9 @@ export function planChanges(result, text = '') {
   const redesigns = [];
   for (const provision of provisions) {
     if (provision !== main && provision === SAME_PRACTICE[main]) continue;
-    const answering = REDESIGNS.filter((entry) => entry.answers.includes(provision) && fits(entry) && !redesigns.some(({ id }) => id === entry.id));
+    // The ones made for the world of this text (a school, a shop, a hospital) go before the general ones.
+    const answering = REDESIGNS.filter((entry) => entry.answers.includes(provision) && fits(entry) && !redesigns.some(({ id }) => id === entry.id))
+      .sort((a, b) => Number(Boolean(b.when)) - Number(Boolean(a.when)));
     // A second provision in the same text gets its two closest redesigns; the exception only ever answers the main one.
     redesigns.push(...(provision === main ? answering : answering.filter((entry) => !entry.task).slice(0, 2)).map((entry) => ({ ...entry, kind: 'redesign', provision })));
   }
