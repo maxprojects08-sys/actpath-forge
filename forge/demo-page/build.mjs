@@ -14,7 +14,7 @@ const minify = async (css) => (await esbuild.transform(css, { loader: 'css', min
 const early = (await esbuild.transform(read('early.js'), { minify: true, format: 'iife', target: BROWSERS, define: { LEVELS: JSON.stringify(drawn.levels) } })).code.trim();
 const files = {
   'demo/app.js': outputText(result, '.js'),
-  'demo/app.css': await minify([themeCss(modules), read('ui/uikit.css'), sortAtomicCss(outputText(result, '.css')), read('page.css'), read('showcase.css'), read('screens.css')].join('\n')),
+  'demo/app.css': await minify([themeCss(modules), read('ui/uikit.css'), sortAtomicCss(outputText(result, '.css')), ...['page', 'motion', 'home', 'steps', 'result', 'showcase', 'screens'].map((name) => read(`${name}.css`))].join('\n')),
   'demo/THIRD-PARTY.txt': licences(result.metafile),
   'index.html': read('index.html')
     .replace("script-src 'self'", `script-src 'self' 'sha256-${createHash('sha256').update(early).digest('base64')}'`)
