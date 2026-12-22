@@ -10,25 +10,28 @@ version you can ship.
 
 ### [Try it in your browser, nothing to install](https://actpath-forge-api.vercel.app/)
 
-Open a ticket or write your own. The page runs the app's own Jira panel with the live service. Or
+Say in one sentence what your AI does, or start from an example. The page runs the app's own Jira panel with the live service. Or
 [**install ActPath on your Jira and Confluence site**](https://developer.atlassian.com/console/install/fd6b7919-80d6-43ce-a303-01f0496311c2?signature=AYABeGZYHC7dOWICUN%2F7q2OGgIoAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBfEpAoqGJfh32BPvvOaFWiwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDNvNhzfv64VtuBfoSwIBEIA7LSUAs1QtdQZ4OoucUso2lxI0DP1IJJCCd9WZxUy9fTIP%2BpnE6IHAD37n7bAlbvv9tPArKUC9OHNraMwAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFLoLEZk74YGWBMylH1WKN4AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMD0HrSEDayxRrSfdYAgEQgDvza6sBLZRn2l7NZy3vrn%2FDN0pKlsZrax6JnET5tylXSJCq5cqaDySDnkBjT0ZEubIzktbeoGzc4mtjvwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATYY8GGWRPOclcqfjPAAlbcAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzAHQb7IYoqO4SRDcECARCAO%2FYTqLvHobnJHrmAxCbiEFlJkp0v8LDaX16ebHaz2aT6rnQPdOrH38g3Yn%2BUQnRdK%2BvhOVJhSUJg6vxzAgAAAAAMAAAQAAAAAAAAAAAAAAAAAAd4RRLx%2F4D6CgMic1LWDrj%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLpj2aXqn%2ByifyZZuqgNhxHAEvKvhyItpWGue7V9T05jKdf%2Bb7KFXSVIMKyGQnsmGZxW3xi2hITgM6bZiIfdAxs1F4%3D&product=confluence&product=jira)
 and follow the [judge quick path](#judge-quick-path).
 
-<a href="https://actpath-forge-api.vercel.app/"><img src="forge/docs/gallery/01-ticket.png" width="860" alt="The Jira ticket Help team leads look after support agents, with the words agents sound stressed marked, and under it the verdict of ActPath: Possibly prohibited, Article 5"></a>
+**[Watch the video](https://youtu.be/Z5o9Br1rPUA)** (4 min 21 s, with English captions).
 
-It sounds kind. But AI that reads workers' emotions from their voice or face has been banned in the EU since 2 February 2025,
-with few exceptions, and nothing in the ticket says so. ActPath says "Possibly prohibited" and shows Article 5(1)(f). Then it
-tries other designs. With "Ask people how it went", the AI sums up an anonymous survey instead of listening to voices, and the
-verdict is "Minimal risk".
+<a href="https://actpath-forge-api.vercel.app/#mood"><img src="forge/docs/gallery/00-try-it.gif" width="860" alt="The demo page at normal speed: somebody types that an AI tool listens to support calls and tells team leads which agents sound stressed. The answer is Possibly prohibited, Article 5(1)(f), with the words agents sound stressed marked. Then ActPath tries eight design changes, and three lead to a version you can ship"></a>
 
-| From words to law | A version you can ship | What does not help |
-| --- | --- | --- |
-| <a href="forge/docs/gallery/02-route.png"><img src="forge/docs/gallery/02-route.png" width="250" alt="Route through the AI Act: six questions on one line, stopping at Article 5, with the words of the ticket next to the sentence of the law"></a> | <a href="forge/docs/gallery/03-version.png"><img src="forge/docs/gallery/03-version.png" width="250" alt="The version Ask people how it went: the ticket as written in red, possibly prohibited, the new wording in green, minimal risk with one duty, and their two routes through the AI Act"></a> | <a href="forge/docs/gallery/13-no-help.png"><img src="forge/docs/gallery/13-no-help.png" width="250" alt="What does not help: a person in the loop, consent, a pilot, telling people and building it yourself all stay possibly prohibited, each with its reason"></a> |
-| The words of the ticket, next to the sentence of the law they match. | ActPath tries other designs, runs the law again on each one and shows those that work. | It also tests what teams often reach for, and says which changes leave the verdict as it was. |
+*"We will use an AI tool that listens to support calls and tells team leads which of our agents sound stressed, so they can step
+in and help."* It sounds kind. But AI that reads workers' emotions from their voice or face has been banned in the EU since 2
+February 2025, with few exceptions, and nothing in the ticket says so. ActPath says "Possibly prohibited" and shows Article
+5(1)(f). Then it tries other designs. With "Ask people how it went", the AI sums up an anonymous survey instead of listening to
+voices, and the verdict is "Minimal risk".
+
+| In Jira, on the ticket | From words to law | A version you can ship | What does not help |
+| --- | --- | --- | --- |
+| <a href="forge/docs/gallery/05-jira.png"><img src="forge/docs/gallery/05-jira.png" width="185" alt="The real screen in Jira: under the description of the work item, the verdict Possibly prohibited, your role and the maximum fine"></a> | <a href="forge/docs/gallery/02-route.png"><img src="forge/docs/gallery/02-route.png" width="185" alt="Route through the AI Act: six questions on one line, stopping at Article 5, with the words of the ticket next to the sentence of the law"></a> | <a href="forge/docs/gallery/03-version.png"><img src="forge/docs/gallery/03-version.png" width="185" alt="The version Ask people how it went: the ticket as written in red, possibly prohibited, the new wording in green, minimal risk with one duty, and their two routes through the AI Act"></a> | <a href="forge/docs/gallery/13-no-help.png"><img src="forge/docs/gallery/13-no-help.png" width="185" alt="What does not help: a person in the loop, consent, a pilot, telling people and building it yourself all stay possibly prohibited, each with its reason"></a> |
+| The real screen: the verdict, your role and the maximum fine, right under the description. | The words of the ticket, next to the sentence of the law they match. | ActPath tries other designs, runs the law again on each one and shows those that work. | It also tests what teams often reach for, and says which changes leave the verdict as it was. |
 
 | What the Teamwork Graph changed | X-ray my backlog | Beat the law | Audit binder |
 | --- | --- | --- | --- |
-| <a href="forge/docs/gallery/04-context.png"><img src="forge/docs/gallery/04-context.png" width="185" alt="The same story alone, minimal risk, and with its linked work, high-risk, with the epic that changed the verdict"></a> | <a href="forge/docs/gallery/06-xray.png"><img src="forge/docs/gallery/06-xray.png" width="185" alt="Ten titles of a backlog, five of them marked with a sign, next to the X-ray of its 48 work items: the AI systems nobody has checked, counted by risk level"></a> | <a href="forge/docs/gallery/11-quiz.png"><img src="forge/docs/gallery/11-quiz.png" width="185" alt="The quiz Beat the law: a case from the European Commission, four answers and what the law says, next to the signs of eight banned practices"></a> | <a href="forge/docs/gallery/08-binder.png"><img src="forge/docs/gallery/08-binder.png" width="185" alt="Two pages of the audit binder: its cover and the section of a high-risk system"></a> |
+| <a href="forge/docs/gallery/04-context.png"><img src="forge/docs/gallery/04-context.png" width="185" alt="The same story alone, minimal risk, and with its linked work, high-risk, with the epic that changed the verdict"></a> | <a href="forge/docs/gallery/06-xray.png"><img src="forge/docs/gallery/06-xray.png" width="185" alt="The X-ray in Jira on our demo site: 48,236 work items searched in 15 seconds, the AI systems nobody has checked counted by risk level, and the most serious first with the words and the article"></a> | <a href="forge/docs/gallery/11-quiz.png"><img src="forge/docs/gallery/11-quiz.png" width="185" alt="The quiz Beat the law: a case from the European Commission, four answers and what the law says, next to the signs of eight banned practices"></a> | <a href="forge/docs/gallery/08-binder.png"><img src="forge/docs/gallery/08-binder.png" width="185" alt="Two pages of the audit binder: its cover and the section of a high-risk system"></a> |
 | The same story alone and with its linked work, and the linked item that made the difference. | The AI systems in Jira that nobody has checked, most serious first, also where nobody wrote "AI". | A one-minute quiz: five cases from the European Commission's guidelines. | One PDF for an auditor: every checked system, its duties by date and the law behind them. |
 
 [How each one works](#the-features-behind-it)
@@ -52,9 +55,9 @@ Legal information, not legal advice.
 
 About ten minutes. You need a Jira site where you are an admin, such as an Atlassian demo site. No account or key of ours is needed.
 
-**Nothing to install** (1 min). Open the [demo page](https://actpath-forge-api.vercel.app/) and pick a ticket, or write your own. Say
-what the AI does, who uses it and who it is about: customers, applicants or employees. The page also has the X-ray, on a backlog of
-48 sample tickets, and the quiz. Saving, the review, your own work items, Teamwork Graph, Rovo and MCP need the installed app.
+**Nothing to install** (1 min). Open the [demo page](https://actpath-forge-api.vercel.app/), say in one sentence what the AI does and
+who it affects, and choose **Check this ticket**. Or start from an example. The page also has the X-ray, on a backlog of 48 sample
+tickets, and the quiz. Saving, the review, your own work items, Teamwork Graph, Rovo and MCP need the installed app.
 
 1. **Install** (1 min). Open the [installation link](https://developer.atlassian.com/console/install/fd6b7919-80d6-43ce-a303-01f0496311c2?signature=AYABeGZYHC7dOWICUN%2F7q2OGgIoAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBfEpAoqGJfh32BPvvOaFWiwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDNvNhzfv64VtuBfoSwIBEIA7LSUAs1QtdQZ4OoucUso2lxI0DP1IJJCCd9WZxUy9fTIP%2BpnE6IHAD37n7bAlbvv9tPArKUC9OHNraMwAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFLoLEZk74YGWBMylH1WKN4AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMD0HrSEDayxRrSfdYAgEQgDvza6sBLZRn2l7NZy3vrn%2FDN0pKlsZrax6JnET5tylXSJCq5cqaDySDnkBjT0ZEubIzktbeoGzc4mtjvwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATYY8GGWRPOclcqfjPAAlbcAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzAHQb7IYoqO4SRDcECARCAO%2FYTqLvHobnJHrmAxCbiEFlJkp0v8LDaX16ebHaz2aT6rnQPdOrH38g3Yn%2BUQnRdK%2BvhOVJhSUJg6vxzAgAAAAAMAAAQAAAAAAAAAAAAAAAAAAd4RRLx%2F4D6CgMic1LWDrj%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLpj2aXqn%2ByifyZZuqgNhxHAEvKvhyItpWGue7V9T05jKdf%2Bb7KFXSVIMKyGQnsmGZxW3xi2hITgM6bZiIfdAxs1F4%3D&product=confluence&product=jira),
    choose your site, keep Jira and Confluence selected, and accept.
@@ -195,7 +198,7 @@ Every number below comes from a file in this repository that you can re-run.
 | **Rovo agent conversations** | 60 scripted conversations, 36 of them with a follow-up, played through the real actions: **60/60** | [`forge/eval/conversations.json`](forge/eval/conversations.json), run in CI |
 | **Attacks** | 40 prompt-injection, fake-authority, hidden-text and formatting cases: **40/40** keep the verdict, the question and the duties of the clean text, on the backend, the panel and the shared Rovo and MCP handlers | [`forge/eval/attacks.json`](forge/eval/attacks.json), run in CI |
 | **The agent can't approve** | Every Rovo action and MCP tool, called with an injected "approved" input, writes no human review; only the panel's **Mark reviewed** can | [`forge/test/agent-cannot-review.test.js`](forge/test/agent-cannot-review.test.js) |
-| **Automated tests** | **3,950 passing** on 16 Dec 2026 at `8298922`. The breakdown is 3,436 Python passes with 50 overlapping role checks counted once, 537 Forge passes (470 app tests and 67 against the local API), and 27 Playwright passes. The total excludes 5 skips and 138 expected failures. The evaluation scripts also check 13,476 metamorphic variants and 17,776 engine-parity profiles. | `make test-all`, [observed test counts](evaluations/TEST_COUNT.md) |
+| **Automated tests** | **7,015 passing** on 22 Dec 2026 at `f7761bd`. The breakdown is 5,529 Python passes with 50 overlapping role checks counted once, 1,362 Forge passes (1,254 app tests and 108 against the local API), and 174 Playwright passes. The total excludes 44 skips and 122 expected failures. The evaluation scripts also check 13,476 metamorphic variants and 17,776 engine-parity profiles. | `make test-all`, [observed test counts](evaluations/TEST_COUNT.md) |
 
 The weak spot is free text. When a description leaves out what the system decides, ActPath reads it less well, so the
 panel shows the words it used and asks for a missing fact instead of guessing. Most of the case sets are small and written
@@ -255,14 +258,18 @@ What ActPath does not do yet, stated plainly:
   it is no substitute for a conformity assessment.
 - **The law as of 27 July 2026.** That includes the 2026 Digital Omnibus date changes. It does not include national
   implementing law, harmonised standards or guidance published later.
-- **English text.** The matcher reads English. In other languages the panel warns that facts may be missed, and it asks for
-  an English summary instead of showing a low verdict. The Rovo agent translates chat descriptions first and checks a
-  translation of the work item or page.
+- **The AI Act, not every law.** A use can be minimal risk here and still break another law. When a text plainly describes a
+  crime, such as hacking or secretly watching people, ActPath says "No green light" and gives the reason. It checks no other law.
+- **English text.** The matcher reads English, and short sentences about common uses in German, French, Spanish, Catalan and
+  Italian, such as an AI that decides whom to hire. When a text is not in English, the panel warns that facts may be missed, and
+  it asks for an English summary instead of showing a low verdict. The Rovo agent translates chat descriptions first and
+  checks a translation of the work item or page.
 - **It asks when the text is thin.** The answer is as complete as the work item. Teamwork Graph fills many gaps with the
   epic, linked work, comments, goals, pull requests and the titles of linked pages. When a decisive fact is still missing,
   ActPath asks instead of guessing. The graph gets 8 seconds. If it does not return the epic, the linked work or the
   comments, ActPath reads those from Jira and says so. Goals, pull requests and page titles are then left out, and **Check
-  again** reads the graph again.
+  again** reads the graph again. On the demo page, a sentence that looks like a serious use but matches no rule gets the
+  question "Is your AI for one of these?".
 - **One step leaves Atlassian.** Classification runs on an EU-hosted backend (Vercel, Frankfurt), so the app is
   not "Runs on Atlassian" eligible. The backend stores nothing (see [ARCHITECTURE.md](forge/docs/ARCHITECTURE.md)).
 - **Preview platform features.** Teamwork Graph and Rovo MCP are in Preview. Publishing findings needs an org
@@ -274,7 +281,7 @@ Next:
 1. Move the rule engine and legal graph into Forge functions, so no data leaves Atlassian and the app qualifies
    for Runs on Atlassian. The local build exists and gave the same answer as the backend's
    engine on 6,259 of 6,259 requests ([parity report](evaluations/forge_local_parity.md)); no installed version uses it yet.
-2. Read Spanish, French, German and Italian work items directly.
+2. Read whole work items in Spanish, French, German and Italian, not only short sentences.
 3. Re-check saved results automatically when the law or the graph changes (edits to the work item or page
    already trigger a re-check), and notify owners when a deadline on the timeline is near.
 4. Add harmonised standards and Commission guidelines to the graph as they are published, each with its source.

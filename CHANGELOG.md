@@ -20,7 +20,7 @@ What changed for people who use ActPath, newest first. Every change is a merged 
 - Five figures, one risk bar and one table for Jira and Confluence (#177).
 - **Audit binder (PDF)** is a designed document with a cover, one section per system and the evidence CSV attached. The binder
   and the EU database registration drafts are on until an admin switches them off (#180).
-- **How accurate is it?** shows the larger test: 433 of 439 with the facts confirmed, 256 of 439 from the bare text (#192).
+- **How accurate is it?** shows the larger test: 433 of 439 with the facts confirmed, 259 of 439 from the bare text (#192, #210).
 - The X-ray, the quiz, the version finder and the route have a clearer design (#191, #193).
 - **X-ray my backlog** also finds AI named by its product ("Rovo agent that screens job applicants", "Bot that interviews job
   candidates") and a company's own general-purpose model (#203).
@@ -28,22 +28,22 @@ What changed for people who use ActPath, newest first. Every change is a merged 
 **Reading what people write**
 
 - Short everyday sentences, the way a visitor types them, are read in English, Catalan, Spanish, French, Italian and German
-  (#173, #208, #213, #216, #218, #226, #227).
-- An AI for spying on people, hacking, stealing or scamming never ends as a green light. ActPath says that the AI Act does not
-  decide this, and that another law can forbid it (#215, #223).
+  (#173, #208, #213, #216, #218, #226, #227, #230).
+- When a text plainly describes a crime, such as hacking, a scam or secretly watching people, the answer is "No green light" with
+  the reason (#215, #223).
 - On the web page, a sentence that looks like a serious use and that no rule reads gets the question "Is your AI for one of
-  these?" instead of "Minimal risk". "None of these" gives the answer in one press (#228, #229, #230).
+  these?" instead of "Minimal risk". "None of these" gives the answer in one press (#228, #229, #230, #231, #233).
+- A title of a few words gets a question when the use is not clear, instead of a silent "Minimal risk" (#216).
 - Police that look for people on camera: live falls under the ban of Article 5(1)(h), afterwards under Annex III point 1(a)
-  (#222). A social credit score is read as social scoring, not as a bank's credit score (#220).
-- Software tickets, office words and everyday errands raise fewer false alarms (#173, #196, #208, #219, #224, #228).
+  (#222). A social credit score is read as social scoring, not as a bank's credit score (#220). Tiredness is a physical state and
+  no emotion, as Recital 18 says (#224).
+- Software tickets, office words and words with a second meaning, such as stress cracks in metal or a film about surgery, raise
+  fewer false alarms (#173, #196, #208, #216, #219, #228).
 
 **New elsewhere**
 
-- The demo page is a normal website: write what your AI does, answer a question if a fact is missing, and read the result with
-  the reason and the article (#217, #221, #225).
-- A [demo page](https://actpath-forge-api.vercel.app/) runs the Jira panel, the quiz and an X-ray of an example backlog with
-  nothing to install (#174, #183). Every ticket there wears a sign, and the answer to an example is on screen with the click
-  (#194).
+- A [demo page](https://actpath-forge-api.vercel.app/) with nothing to install (#174). Write your own ticket, and a new screen gives
+  the answer and the reason. It also runs the app's own Jira panel, the quiz and an X-ray of an example backlog (#217, #221, #225).
 - ActPath has a settings page in Confluence too (#179).
 - The service computes a check in about a tenth of the time, with the same answers (#190).
 - The sample work items open with the EU AI Act check already on them. Before, Jira hid it until somebody added it with the
