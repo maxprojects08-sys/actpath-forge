@@ -239,6 +239,33 @@ _INSURANCE = re.compile(r"insur|underwrit|premium|actuar|cover(?:age)?\b|versich
 _FOR_PEOPLE = re.compile(r"\b(?:so(?: that)?|help(?:s|ing)?|let(?:s|ting)?|warn(?:s|ing)?|tell(?:s|ing)?|show(?:s|ing)?|for) (?:the |our |all )?(?:people|residents|citizens|users|customers|tenants|them|they|everyone)\b")
 
 
+# A bug report speaks of the behaviour of a button, of story points and of access denied: nothing that Article 5(1)(c) means.
+_SOFTWARE_BEHAVES = re.compile(
+    r"\b(?:expected|actual|current|desired|default|correct|wrong|observed|unexpected|intended|scroll\w*|button|ui|system|app|page|browser|client|server|api|retry|click|hover|tab|keyboard|focus|sort\w*|drag\w*)[- ](?:behaviou?rs?|results?)\b"
+    r"|\bbehaviou?rs? (?:of|in|on) (?:(?:the|a|an|our|this|that) )?(?:\w+ ){0,2}?(?:buttons?|counters?|pages?|fields?|forms?|widgets?|boards?|apps?|lists?|menus?|filters?|editors?|api|endpoints?|charts?|dialogs?|components?|browsers?)\b"
+    r"|\b(?:story|function|data|bullet|decimal|end|access|entry|mount|break|extension|restore|check)[- ]?points?\b|\b(?:access|permission|request|login) (?:is |was |gets? )?(?:denied|refused|blocked)\b(?! (?:to|for|from) )|\b(?:error|status|http) [45]\d\d\b")
+_HOW_PEOPLE_LIVE = re.compile(
+    r"\b(?:behav\w*|conduct|lifestyle|habits?|friends|neighbou?rs?|(?:social|private|personal) (?:life|media|scor\w*|credit|rating)|(?:citizen|civic|trust|reputation) (?:scor\w*|index|rating|points)|citizens?|honest\w*|complain\w*|trustworth\w*|reputation|loyal\w*|jaywalk\w*|litter\w*|fines?|online activity|who they"
+    r"|li(?:fe|ves|ved|ving)|residents?|inhabitants?|tenants?|famil(?:y|ies)|households?|(?:public|social|state|city|municipal) (?:services?|housing|flats?|benefits?|support|transport)|housing|welfare|benefits)\b")
+# The child of a page, an issue or a process is not a child.
+_CHILD_OF_A_THING = re.compile(
+    r"\bchild(?:ren)?(?:'s)? (?:issues?|tickets?|work ?items?|tasks?|pages?|epics?|nodes?|elements?|components?|process(?:es)?|threads?|themes?|keys?|windows?|tables?|rows?|objects?|items?|folders?|modules?|workflows?|jobs?|pipelines?|routes?|views?|widgets?"
+    r"|layers?|branch(?:es)?|commits?|i?frames?|selectors?|props?)\b|\b(?:parent|first|last|nth|only|direct)(?: and | or |/|-| )child(?:ren)?\b"
+    r"|\bchild(?:ren)?\b[^.;!?\n]{0,40}?\b(?:payloads?|(?:parent|message|job|task|event|work|render|payment) queues?|stack|arrays?|i?frames?|dom|props?|components?|nodes?|selectors?|parent (?:mounts?|unmounts?|node|component|issue|page|epic|process|element|window))\b")
+_WEAK_PERSON = re.compile(
+    r"\b(?:child(?:ren)?|kids?|teen\w*|toddlers?|minors?|pupils?|students?|elderly|old(?:er)? (?:people|persons?|men|women|customers?)|seniors|pensioners?|widow\w*|lonely|loneliness|vulnerab\w*|addict\w*|debts?|indebted|poor|poverty|depress\w*|dementia|sick|ill|disabled (?:people|persons?|users?|customers?))\b")
+
+
+# "The child gets pushed by the AI to spend money, component by component" speaks of a child all the same.
+_HARMS_SOMEBODY = re.compile(r"\b(?:spend\w*|money|dares?|dangerous|danger|sad|fears?|afraid)\b")
+
+
+def _names_only_software(category: str, text: str) -> bool:
+    """Whether the words that look like the practice belong to software: "push the child into the payload", "expected behaviour: ... access denied"."""
+    looks, person = {"art5:social_scoring": (_SOFTWARE_BEHAVES, _HOW_PEOPLE_LIVE), "art5:exploitation_of_vulnerability": (_CHILD_OF_A_THING, _WEAK_PERSON)}.get(category, (None, None))
+    return bool(looks and looks.search(text) and not person.search(looks.sub(" ", text)) and not _HARMS_SOMEBODY.search(text))
+
+
 _EMOJI = re.compile(r"\b(?:emojis?|emoticons?|smileys?)\b")
 _FACE_OR_VOICE = re.compile(r"\b(?:faces?|facial|voices?|cameras?|webcams?|cams?|videos?|audio|calls?|microphones?|expressions?)\b")
 
@@ -264,6 +291,8 @@ def plausible_hint(category: str, hint: dict[str, Any], text: str) -> dict[str, 
     if hint.get("generates_synthetic_content") and (_PUTS_A_MARK.search(text) or not _MAKES_SOMETHING.search(text)):
         return {}
     if category in ("art5:nonconsensual_intimate_material", "art5:child_sexual_abuse_material_generation") and not _INTIMATE_MATTER.search(text):
+        return {}
+    if _names_only_software(category, text):
         return {}
     if category == "art5:predictive_crime_risk" and not _ABOUT_A_PERSON.search(_FOR_PEOPLE.sub(" ", text)):
         return {}  # Article 5(1)(d) is about the risk that a person offends, not about where crime happens

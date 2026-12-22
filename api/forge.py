@@ -268,7 +268,7 @@ def nothing_to_classify(title: str, role: str | None) -> dict[str, Any]:
 _SECTION_B = re.compile(
     r"\b(?:cars?|vehicles?|trucks?|lorr(?:y|ies)|(?:mini)?buses|coaches|motorcycles?|tractors?|trailers?|aircraft|aeroplanes?|"
     r"airplanes?|drones?|unmanned aircraft|helicopters?|(?:passenger|freight|high-speed) trains?|railways?|rail systems?|"
-    r"rolling stock|locomotives?|trams?|ships?|vessels?|"
+    r"rolling stock|locomotives?|trams?|ships?|vessels?|bus|motorbikes?|mopeds?|planes?|ferr(?:y|ies)|" + annex_i_route.VANS + "|"
     r"marine equipment|self-driving|autonomous driving|driver assistance|"
     r"fahrzeug\w*|lkw|pkw|selbstfahrend\w*|autonome\w* auto\w*|spurhalte\w*|notbrems\w*|flugzeug\w*|drohnen?|voitures?|véhicules?|camions?|freinage d['’]urgence|coches?|vehículos?|camiones|frenada d['’e ]+emerg[eè]nci\w*|cotxes?|"
     r"veicol[oi]|guida autonoma|frenata d['’]emergenza)\b")
@@ -297,7 +297,7 @@ def section_b(result: dict[str, Any], text: str, as_of: date | None = None) -> d
         return result
     if (as_of or date.today()) >= MACHINERY_IN_SECTION_B_FROM and annex_i_route.machinery(lowered):
         return _as_section_b(result, machinery=True)
-    if not _SECTION_B.search(annex_i_route.mask_everyday_words(lowered)):
+    if not _SECTION_B.search(annex_i_route.mask_everyday_words(lowered)) and not annex_i_route.vehicle_function(lowered):
         return result
     return _as_section_b(result)
 

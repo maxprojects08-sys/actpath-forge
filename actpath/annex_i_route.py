@@ -19,6 +19,8 @@ SECTION_B_NODE = "text_art_2_par_2"
 ROUTE_NODE_IDS = [ANNEX_I_NODE, CONFORMITY_NODE, DOCUMENTATION_NODE, SECTION_B_NODE]
 NONE_LISTED = "none"
 
+# "van" is also the Dutch word for "of", so the singular needs an English word before it.
+VANS = r"(?:delivery|cargo|camper|electric|passenger|our|a|the|each|every|this) van|(?:mini)?vans"
 # Product words in plain language -> Annex I entry number (as numbered in the consolidated Annex I text).
 # Entry 1 (Directive 2006/42/EC, machinery) is deleted from Section A in the consolidated text; the Machinery
 # Regulation (EU) 2023/1230 is entry 21 in Section B.
@@ -35,16 +37,16 @@ _PRODUCT_WORDS: dict[int, tuple[str, ...]] = {
     11: (r"medical devices?", r"\bmdr\b", r"pacemakers?", r"insulin pumps?", r"ventilators?", r"defibrillators?"),
     12: (r"in vitro diagnostic", r"\bivdr?\b"),
     13: (r"aviation security", r"airport security screening"),
-    14: (r"motorcycles?", r"mopeds?", r"quadricycles?", r"two- or three-wheel vehicles?"),
+    14: (r"motorcycles?", r"motorbikes?", r"mopeds?", r"quadricycles?", r"two- or three-wheel vehicles?"),
     15: (r"tractors?", r"agricultural vehicles?", r"forestry vehicles?"),
-    16: (r"marine equipment", r"ships?", r"vessels?"),
+    16: (r"marine equipment", r"ships?", r"vessels?", r"ferr(?:y|ies)"),
     17: (r"rail(?:way)? systems?", r"railways?", r"(?:passenger|freight|high-speed) trains?", r"locomotives?", r"rolling stock"),
-    18: (r"cars?", r"motor vehicles?", r"trucks?", r"lorr(?:y|ies)", r"buses", r"motor coach(?:es)?", r"(?:semi-)?trailers?"),
+    18: (r"cars?", r"motor vehicles?", r"trucks?", r"lorr(?:y|ies)", r"bus(?:es)?", VANS, r"motor coach(?:es)?", r"(?:semi-)?trailers?"),
     19: (r"emergency braking", r"lane[- ]keeping", r"driver assistance", r"\badas\b"),
-    20: (r"drones?", r"unmanned aircraft", r"aircraft", r"aeroplanes?", r"airplanes?", r"helicopters?"),
+    20: (r"drones?", r"unmanned aircraft", r"aircraft", r"aeroplanes?", r"airplanes?", r"planes?", r"helicopters?"),
     21: (r"machinery", r"machines?", r"industrial robots?", r"robot(?:ic)? (?:arms?|cells?)", r"robots?", r"cobots?", r"press brakes?",
          r"(?:hydraulic|power) press(?:es)?", r"chainsaws?", r"(?:circular|table|band) ?saws?", r"conveyors?", r"cranes?",
-         r"forklifts?", r"(?:lawn ?)?mowers?", r"escalators?"),
+         r"forklifts?", r"(?:lawn ?)?mowers?", r"combine harvesters?", r"escalators?"),
 }
 MACHINERY_ENTRY = 21
 _PATTERNS = {entry: re.compile(r"\b(?:" + "|".join(words) + r")\b", re.IGNORECASE) for entry, words in _PRODUCT_WORDS.items()}
@@ -60,6 +62,7 @@ _NOT_SECTION_B = re.compile("|".join((
     r"\b(?:film|movie|video|game|book|show) trailers?\b",
     r"\b(?:message|event|data|service|field|memory|serial|system|can) bus(?:es)?\b",
     r"\b(?:lift|elevator|cable) cars?\b",
+    r"\b(?:control|data|management|back|image|focal|cutting) ?planes?\b",
 )), re.IGNORECASE)
 _SHIP = re.compile(r"(?:(?<![\w-])([\w-]+) )?\bships?\b(?!['\u2019])(?: ([\w-]+))?", re.IGNORECASE)
 _VESSEL = re.compile(r"(?:(?<![\w-])([\w-]+) )?\bvessels?\b", re.IGNORECASE)
@@ -94,7 +97,7 @@ def mask_everyday_words(text: str) -> str:
 
 # The act of these Section A products decides the route even when a vehicle, ship or aircraft is where the product is used.
 _DECISIVE_SECTION_A = (2, 3, 4, 8, 9, 11, 12)
-_VEHICLE_FUNCTION = re.compile(r"\b(?:type[- ]approv\w+|self-driving|autonomous driving|driver assistance|lane[- ]keeping|emergency braking|autopilots?)\b", re.IGNORECASE)
+_VEHICLE_FUNCTION = re.compile(r"\b(?:type[- ]approv\w+|self-driving|autonomous driving|driver assistance|lane[- ](?:keeping|departure)|adaptive cruise control|anti-?lock brak\w+|emergency braking|autopilots?)\b", re.IGNORECASE)
 
 
 def section_a_product(text: str) -> bool:
@@ -105,7 +108,7 @@ def section_a_product(text: str) -> bool:
 # "Machine" alone is too weak to move a product to Section B: an MRI machine is a medical device.
 _ONE_KIND_OF_MACHINE = re.compile(
     r"\b(?:industrial robots?|press brakes?|(?:hydraulic|power) press(?:es)?|chainsaws?|(?:circular|table|band) ?saws?|conveyors?|cranes?|forklifts?|"
-    r"(?:lawn ?)?mowers?|escalators?|(?:industrial|packaging|cutting|milling|welding|stamping|printing|sewing|woodworking) machines?|machine tools?"
+    r"(?:lawn ?)?mowers?|combine harvesters?|(?:metal|punch|stamping|forging|printing) press(?:es)?|escalators?|(?:industrial|packaging|cutting|milling|welding|stamping|printing|sewing|woodworking) machines?|machine tools?"
     # The same machines in German, French, Spanish, Catalan and Italian.
     r"|(?:abkant|hydraulik|stanz)?pressen?|(?:kreis|band|ketten|tisch)?sägen?|stanzmaschinen?|förderb(?:and|änder)|gabelstapler|kr(?:an|äne)|werkzeugmaschinen?|presses? plieuses?|scies? (?:circulaires?|à ruban)?|tron[cç]onneuses?|convoyeurs?|chariots? élévateurs?|machines?-outils?"
     r"|prensas?|sierras? (?:circular(?:es)?|de cinta)?|cintas? transportadoras?|carretillas? elevadoras?|grúas?|motosierras?|premsa|premses|serres? (?:circulars?|de cinta)|motoserres?|cintes? transportador(?:a|es)|carretons? elevadors?|presse|seg(?:a|he) (?:circolar[ei]|a nastro)?|motoseg(?:a|he)|nastr[io] trasportator[ei]|carrell[io] elevator[ei])\b",
@@ -125,6 +128,11 @@ _HEALTH_OR_CHILDREN = re.compile(
     r"mri|x-?rays?|ultrasound|radiolog\w*|(?:ct|pet|brain|body) scan\w*|tumou?r\w*|cancer\w*|biops\w*|catheter\w*|endoscop\w*|"
     r"needles?|syringes?|injections?|wheelchairs?|hearing aids?|insulin|blood|stroke|"
     r"kids?|child(?:ren)?|toddlers?|infants?|babies|baby|playsets?|playrooms?|dolls?|teddy|ni[n\u00f1][oa]s?|nens?|nenes?|enfants?|kinder\w*)\b", re.IGNORECASE)
+
+
+def vehicle_function(text: str) -> bool:
+    """True when the text names a vehicle's function, such as emergency braking, and no product with its own Section A act, such as a lift."""
+    return bool(_VEHICLE_FUNCTION.search(text)) and not _OWN_SECTION_A_ACT.search(text)
 
 
 def machinery(text: str) -> bool:
