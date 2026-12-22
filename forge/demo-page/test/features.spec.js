@@ -207,6 +207,7 @@ test('a round goes on where it was after a look at another part of the page', as
   await page.goto('/#quiz');
   await quiz(page).getByRole('button', { name: /^Banned/ }).click();
   await quiz(page).getByRole('button', { name: 'Next case' }).click();
+  await expect(quiz(page).getByText('Case 2 of 5')).toBeVisible();
   const text = await page.getByRole('heading', { level: 1 }).textContent();
   await quiz(page).getByRole('button', { name: /^High-risk/ }).click();
   await parts(page).getByRole('link', { name: 'Backlog X-ray' }).click();
@@ -225,6 +226,77 @@ test('the first answer to a case counts, and another click changes nothing', asy
   await expect(quiz(page).getByRole('status')).toContainText('Not this time. This is banned.');
   await expect(quiz(page).locator('[data-state="wrong"]')).toHaveCount(1);
   await expect(quiz(page).getByText('Case 1 of 5')).toBeVisible();
+});
+
+/** How many parts of the quiz are moving, or still will. */
+const movements = (page) => page.evaluate(() => document.getAnimations().filter(({ playState, effect }) => playState === 'running' && effect.target.closest('.cases')).length);
+/** Answers all five cases with "Banned". What is left is the button "See the score". */
+async function answerAll(page) {
+  for (let at = 1; at <= 5; at += 1) {
+    await expect(quiz(page).getByText(`Case ${at} of 5`)).toBeVisible();
+    await quiz(page).getByRole('button', { name: /^Banned/ }).click();
+    if (at < 5) await quiz(page).getByRole('button', { name: 'Next case' }).click();
+  }
+}
+
+test('nothing in the quiz waits for a movement to end, and two fast clicks on "Next case" are one step', async ({ page }) => {
+  await page.goto('/#quiz');
+  const moving = await quiz(page).evaluate(async (part) => {
+    const frame = () => new Promise(requestAnimationFrame);
+    const press = (name) => [...part.querySelectorAll('button')].find(({ textContent }) => textContent.startsWith(name)).click();
+    press('Banned');
+    await frame();
+    const count = document.getAnimations().length;
+    press('Next case');
+    press('Next case');
+    while (!part.textContent.includes('Case 2 of 5')) await frame();
+    press('High-risk');
+    return count;
+  });
+  expect(moving).toBeGreaterThan(0);
+  await expect(quiz(page).getByRole('status')).toContainText(/^(Right|Not this time)\./);
+  await expect(quiz(page).getByText('Case 2 of 5')).toBeVisible();
+  await expect(quiz(page).getByRole('button', { name: 'Next case' })).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('html')).not.toHaveAttribute('data-morph');
+});
+
+test('the score is there in words from its first moment, while its numbers count, and they count only once', async ({ page }) => {
+  await page.goto('/#quiz');
+  await answerAll(page);
+  const first = await quiz(page).evaluate(async (part) => {
+    part.querySelector('.next .button').click();
+    while (!part.querySelector('.score')) await new Promise(requestAnimationFrame);
+    return { text: part.querySelector('h1').textContent, counting: document.getAnimations().filter(({ effect }) => effect.pseudoElement === '::before' && effect.target.className === 'count').length };
+  });
+  expect(first).toEqual({ text: 'The law wins 3 to 2', counting: 2 });
+  const score = page.getByRole('heading', { level: 1, name: 'The law wins 3 to 2', exact: true });
+  await expect(score).toBeVisible();
+  await expect.poll(() => movements(page), { intervals: [100] }).toBe(0);
+  await parts(page).getByRole('link', { name: 'Backlog X-ray' }).click();
+  await expect(score).toBeHidden();
+  await page.goBack();
+  await expect(score).toBeVisible();
+  expect(await movements(page)).toBe(0);
+});
+
+test('for a visitor who wants no movement, everything in the quiz is there at once', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/#quiz');
+  await page.evaluate(() => {
+    window.moved = [];
+    const { animate } = Element.prototype;
+    Element.prototype.animate = function (...how) { window.moved.push(this.outerHTML); return animate.apply(this, how); };
+    const start = document.startViewTransition;
+    document.startViewTransition = (change) => { window.moved.push('a view transition'); return start.call(document, change); };
+  });
+  await answerAll(page);
+  await quiz(page).getByRole('button', { name: 'See the score' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'The law wins 3 to 2', exact: true })).toBeVisible();
+  expect(await movements(page)).toBe(0);
+  await quiz(page).getByText('Show me what is banned').click();
+  await quiz(page).getByRole('button', { name: 'Play again' }).click();
+  await expect(quiz(page).getByText('Case 1 of 5')).toBeVisible();
+  expect(await page.evaluate(() => window.moved)).toEqual([]);
 });
 
 test('the keyboard goes on from each new screen, and every screen begins at its top', async ({ page }) => {
