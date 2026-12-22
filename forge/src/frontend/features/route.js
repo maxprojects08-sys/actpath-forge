@@ -11,12 +11,16 @@
 import { displayLabel, factSource, plural } from '../components/model.js';
 import { verdictLine } from './lines.js';
 import { emphasise, lawQuote, LOOKED_FOR, provisionLabel } from './routeLaw.js';
+import { quoteAround, sentenceBounds } from './sentence.js';
+
+/** Longer quotes would push the words of the law, right beside them, off the screen. */
+const MAX_SENTENCE = 120;
 
 /** `name` and `ref` stand on the map (`short` when the map is crowded); `asks` is the station's question in plain words. */
 export const STATIONS = {
   ai: { name: 'AI system?', ref: 'Art. 3(1)', law: 'Article 3(1)', asks: 'Is this an AI system, as the AI Act defines it?' },
   scope: { name: 'In scope?', ref: 'Art. 2', law: 'Article 2(1)', asks: 'Does the AI Act cover this use, or is it excluded?' },
-  banned: { name: 'Banned practice?', short: 'Banned?', ref: 'Art. 5', law: 'Article 5(1)', asks: 'Is it one of the practices the AI Act bans?' },
+  banned: { name: 'Banned use?', short: 'Banned?', ref: 'Art. 5', law: 'Article 5(1)', asks: 'Is it one of the practices the AI Act bans?' },
   // Lifts and toys are in Annex I (Directives 2014/33/EU and 2009/48/EC).
   product: { name: 'Product safety?', ref: 'Art. 6(1)', law: 'Article 6(1)', asks: 'Is it a safety part of a product that EU law already regulates, such as a lift or a toy?' },
   use: { name: 'High-risk use?', short: 'High-risk?', ref: 'Annex III', law: 'Article 6(2)', asks: 'Is the use on the AI Act’s high-risk list, such as hiring, education or credit?' },
@@ -117,6 +121,31 @@ function around(phrase, text) {
   return `${before}${line.slice(at, at + phrase.length)}${after}`.replace(/^[\s,;:()"'-]+|[\s,;:()"'.!?]+$/g, '');
 }
 
+/** The sentence around the engine's quote, which stops two words either side ("reads the emotions of our"). */
+function inSentence(quote, source) {
+  const found = typeof source === 'string' ? quoteAround(source, quote, MAX_SENTENCE) : null;
+  return found ? `${found.before}${found.phrase}${found.after}`.replace(/^- [^:]{3,40}: /, '').replace(/\.$/, '') : quote;
+}
+
+/**
+ * What the card quotes for the words of a match, each quote in parts. One word brings its sentence. Two conditions met in
+ * one sentence ("employees", "stressed") are one quote with both in bold; otherwise two quotes, as short as the engine cut them.
+ */
+function saidIn(words) {
+  if (words.length < 2) return words.map(({ quote, source, word }) => emphasise(inSentence(quote, source), [word]));
+  const [one, other] = words;
+  const [first, second] = words.map(({ quote, source }) => (typeof source === 'string' ? source.toLowerCase().indexOf(quote.toLowerCase()) : -1));
+  if (first >= 0 && second >= 0 && one.source === other.source) {
+    const from = Math.min(first, second);
+    const to = Math.max(first + one.quote.length, second + other.quote.length);
+    const sentence = sentenceBounds(one.source, first, first + one.quote.length);
+    if (to - from <= MAX_SENTENCE && from >= sentence.from && to <= sentence.to) {
+      return [emphasise(inSentence(one.source.slice(from, to), one.source), [one.word, other.word])];
+    }
+  }
+  return words.map(({ parts }) => parts);
+}
+
 /** The kind of linked work a quote stands in ("Comments"): describeWithContext writes one "- Label: text" line per item. */
 function linkedLabel(quote, linkedText) {
   const line = String(linkedText ?? '').split('\n').find((row) => row.includes(quote));
@@ -131,7 +160,8 @@ function reader(result, evidence) {
     const place = placeOf({ fact, phrase, quote }, evidence);
     // "cv" was matched in "CVs": the whole word is set in bold.
     const word = new RegExp(`${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[\\p{L}\\p{N}]*`, 'iu').exec(quote)?.[0] ?? phrase;
-    return { parts: emphasise(quote, [word]), place, linked: place === 'graph' ? linkedLabel(quote, evidence?.linkedText) : null };
+    const source = place === 'graph' ? evidence?.linkedText : evidence?.text;
+    return { word, quote, source, parts: emphasise(quote, [word]), place, linked: place === 'graph' ? linkedLabel(quote, evidence?.linkedText) : null };
   };
   // What the engine understood, for words it does not quote (they are in the title, or prove a second condition). A
   // phrase matched by similarity is not in the text, so it is never shown as a quote.
@@ -156,7 +186,8 @@ function reader(result, evidence) {
     const label = provisionLabel(provision);
     const found = [wordsFor([label], facts), phraseFor(also)].filter(Boolean);
     const same = found.length > 1 && textOf(found[0].parts) === textOf(found[1].parts);
-    return { provision: label ?? provision, words: same ? found.slice(0, 1) : found, example: found.length ? null : exampleFor(facts), law: lawQuote(provision) };
+    const words = same ? found.slice(0, 1) : found;
+    return { provision: label ?? provision, words, said: saidIn(words), example: found.length ? null : exampleFor(facts), law: lawQuote(provision) };
   };
   return { triggers, understood, wordsFor, match, understands: (fact) => understood.some((u) => u.fact.toLowerCase() === fact) };
 }
@@ -303,7 +334,7 @@ export function routeOf(result, { evidence, answers } = {}) {
     if (guide?.blocked_by === 'profiling') {
       // why_closed quotes the words that evaluate people: ... evaluates people ("and ranks job applicants").
       const said = /\("([^"]+)"\)/.exec(String(guide.why_closed ?? ''))?.[1];
-      const profiling = { ...read.match('Article 6(3), profiling'), words: said ? [{ parts: [{ text: said, strong: true }], place: placeOf({ phrase: said, quote: said }, evidence), linked: null }] : [] };
+      const profiling = { ...read.match('Article 6(3), profiling'), words: said ? [{ parts: [{ text: said, strong: true }], place: placeOf({ phrase: said, quote: said }, evidence), linked: null }] : [], said: said ? [[{ text: said, strong: true }]] : [] };
       return { state: 'passed', tag: 'Ruled out', matches: said ? [profiling] : [], quote: said ? null : profiling.law,
         says: 'No. The words say that the system evaluates people, and that is profiling. The exception cannot apply while it does that.' };
     }
@@ -319,7 +350,7 @@ export function routeOf(result, { evidence, answers } = {}) {
         if (match.words.length) return match;
         // Synthetic content is quoted under 50(2) for every role; the deployer's duty for the same words is 50(4).
         const words = read.wordsFor(provision === 'Article 50(4)' ? ['Article 50(2)'] : ['Annex III, point 1(c)', 'Annex III, point 1(b)']);
-        return words && provision !== 'Article 50(1)' ? { ...match, words: [words], example: null } : match;
+        return words && provision !== 'Article 50(1)' ? { ...match, words: [words], said: saidIn([words]), example: null } : match;
       });
       return { state: decides ? 'decides' : 'also', tag: decides ? 'Decides' : 'Also applies', matches,
         says: decides ? `${matched(matches)} a duty to tell people that AI is involved. No earlier station stopped the route, so this decides the verdict.` : 'Yes. This duty comes on top of the verdict: people must be told.' };

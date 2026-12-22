@@ -165,6 +165,18 @@ test('words from linked work say so, with the kind of work they stand in', () =>
   assert.equal(at(routeOf(result, { evidence: { text: `${text} ${linkedText}`, linkedText, hasLinkedWork: true } }), 'banned').matches[0].words[0].place, null);
 });
 
+test('the card quotes the whole sentence, and one sentence only once when two conditions are met in it', () => {
+  const quotes = (shown, id) => at(shown, id).matches.map((match) => match.said.map((parts) => plain(parts).replace(new RegExp(strong(parts).map((word) => `(?<!\\[)\\b${word}\\b`).join('|'), 'g'), '[$&]')));
+  assert.deepEqual(quotes(route('webcam'), 'banned'), [['… buy a tool that watches [employees] through their webcam in calls and scores how engaged, [bored] or stressed they look, …']]);
+  assert.deepEqual(quotes(route('cv'), 'use'), [['We buy a tool from a vendor that reads CVs and ranks [job applicants] so recruiters see the best candidates first']]);
+  // The two conditions stand in two sentences: two quotes, as short as the engine cut them.
+  const { title, result } = cases.webcam;
+  const apart = `${title}\n\nIt shows how engaged, bored or stressed people look. We buy a tool that watches employees through their webcam.`;
+  assert.deepEqual(quotes(routeOf(result, { evidence: { text: apart, hasLinkedWork: false } }), 'banned'), [['how engaged, [bored] or stressed', 'that watches [employees] through their']]);
+  // Without the text there is only the engine's own quote.
+  assert.deepEqual(quotes(routeOf(cases.cv.result), 'use'), [['and ranks [job applicants] so recruiters']]);
+});
+
 test('a version has no text of its own here: the engine’s quotes stay, without a claim about their place in linked work', () => {
   const shown = routeOf(cases.webcam.result);
   assert.equal(plain(at(shown, 'banned').matches[0].words[0].parts), 'how engaged, bored or stressed');
@@ -247,7 +259,7 @@ test('the end of the line says what the verdict asks for', () => {
 
 test('two routes are compared in plain words', () => {
   const written = route('webcam');
-  assert.equal(compareRoutes(written, routeOf(cases['webcam-version'].result)), 'As written, “Banned practice?” decides. In this version no station stops it.');
+  assert.equal(compareRoutes(written, routeOf(cases['webcam-version'].result)), 'As written, “Banned use?” decides. In this version no station stops it.');
   // Seven stations between them: the names are the short ones of the map.
   assert.equal(compareRoutes(written, route('cv')), 'As written, “Banned?” decides. In this version “High-risk?” decides.');
   assert.equal(compareRoutes(route('cv'), route('loan')), 'Both are decided at “High-risk?”, so the route does not change.');

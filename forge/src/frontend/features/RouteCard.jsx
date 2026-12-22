@@ -56,7 +56,7 @@ function Words({ match, answers, thing }) {
           <Text size="small" color="color.text.subtle">{placeText(match.words[0], thing)}</Text>
           {place === 'graph' ? <Lozenge appearance="new">{`Teamwork Graph${linked ? `: ${linked}` : ''}`}</Lozenge> : null}
         </Inline>
-        {match.words.map((word, index) => <Text key={index} size="large">“<Quote parts={word.parts} />”</Text>)}
+        {match.said.map((parts, index) => <Text key={index} size="large">“<Quote parts={parts} />”</Text>)}
       </Stack>
       {answers.length ? <Answers answers={answers} /> : null}
     </Stack>

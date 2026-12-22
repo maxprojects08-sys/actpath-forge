@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildRequest } from '../src/actpath.js';
-import { checkWorkItem, quoteAround } from '../src/xray/check.js';
+import { quoteAround } from '../src/frontend/features/sentence.js';
+import { checkWorkItem } from '../src/xray/check.js';
 
 const { issues, answers } = JSON.parse(readFileSync(new URL('./fixtures/xray-engine.json', import.meta.url)));
 const item = (key) => { const { summary, body } = issues.find((issue) => issue.key === key); return { summary, body, text: [summary, body].filter(Boolean).join('\n\n') }; };
@@ -94,6 +95,26 @@ test('a prohibited verdict is never dropped because the engine names no words fo
     verdict: { label: 'PROHIBITED', plain_label: 'Potentially prohibited practice', triggers: [{ phrase: 'face recognition', provision: 'Annex III point 1(a)' }] } });
   const found = await checkWorkItem({ summary: 'Faces', body, text: `Faces\n\n${body}` }, { classify, buildRequest });
   assert.deepEqual([found.outcome, found.label, found.quote.provision, found.quote.phrase], ['finding', 'PROHIBITED', 'Article 5', 'face recognition']);
+});
+
+test('a word that means something else in most backlogs is no finding: release candidates, our team, a cloud migration', async () => {
+  const check = (summary, phrase, provision, label = 'HIGH-RISK') => checkWorkItem({ summary, body: '', text: summary }, { buildRequest,
+    classify: async () => ({ status: 'classified', system: { role: 'provider' }, duty_count: 20, verdict: { label, plain_label: label, triggers: phrase ? [{ phrase, provision }] : [] } }) });
+  for (const [summary, phrase, provision] of [
+    ['AI picks the release candidate with the fewest open bugs', 'candidate', 'Annex III point 4(a)'],
+    ['AI assistant that generates weekly status reports for our team', 'our team', 'Annex III point 4(b)'],
+    ['AI estimates the risk of a cloud migration', 'risk', 'Annex III point 7(b)'],
+  ]) assert.equal((await check(summary, phrase, provision)).outcome, 'general', summary);
+  for (const [summary, phrase, provision] of [
+    ['AI ranks every candidate who applied for the job', 'candidate', 'Annex III point 4(a)'],
+    ['AI rates how our team performs', 'our team', 'Annex III point 4(b)'],
+    ['AI estimates the risk of irregular migration at the border', 'risk', 'Annex III point 7(b)'],
+    ['AI scores who gets a loan', 'loan', 'Annex III point 5(b)'],
+  ]) assert.deepEqual([(await check(summary, phrase, provision)).outcome, (await check(summary, phrase, provision)).quote.phrase], ['finding', phrase], summary);
+  // Neither words nor a provision: nothing to show a colleague. A ban is never dropped.
+  assert.equal((await check('AI adds watermarks to our product images', '', '', 'TRANSPARENCY')).outcome, 'general');
+  const ban = await check('AI reads the room', '', '', 'PROHIBITED');
+  assert.deepEqual([ban.outcome, ban.quote.provision, ban.quote.before], ['finding', 'Article 5', 'AI reads the room']);
 });
 
 test('an open question about a listed use is listed with the likely answers and the sentence behind it', async () => {

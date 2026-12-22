@@ -38,13 +38,13 @@ const issue = (name) => { const item = load(name); return { result: item.result,
 test('the map opens on the deciding station, with the words of the work item beside the words of the law', async (t) => {
   const { whole, card, names, root } = await show(t, issue('webcam'));
   assert.match(whole(), /^Route through the AI ActThe words of this work item, taken through the AI Act one question at a time\.“bored” \+ “employees”/);
-  assert.deepEqual(names(), ['AI system? Art. 3(1)', 'In scope? Art. 2', 'Banned practice? Art. 5 Decides', 'Product safety? Art. 6(1) Not reached',
+  assert.deepEqual(names(), ['AI system? Art. 3(1)', 'In scope? Art. 2', 'Banned use? Art. 5 Decides', 'Product safety? Art. 6(1) Not reached',
     'High-risk use? Annex III Also matched', 'Tell people? Art. 50 Also applies', 'Possibly prohibited 2 duties as deployer']);
   assert.match(card(), /^Is it one of the practices the AI Act bans\?The words match a practice that the AI Act may ban\./);
-  assert.match(card(), /This work item says“how engaged, bored or stressed”“that watches employees through their”/);
+  assert.match(card(), /This work item says“… buy a tool that watches employees through their webcam in calls and scores how engaged, bored or stressed they look, …”/);
   assert.match(card(), /The law says: Article 5\(1\)\(f\)“… the use of AI systems to infer emotions of a natural person in the areas of workplace and education institutions/);
   const strong = root().findAll((node) => node.type === 'Strong').map(text);
-  assert.deepEqual(strong, ['bored', 'employees', 'infer emotions of a natural person', 'workplace and education institutions']);
+  assert.deepEqual(strong, ['employees', 'bored', 'infer emotions of a natural person', 'workplace and education institutions']);
   assert.match(root().find((node) => node.type === 'Link').props.href, /^https:\/\/eur-lex\.europa\.eu\//);
 });
 
@@ -66,7 +66,7 @@ test('every station can be pressed, and a passed one shows what was looked for',
 test('a further match at the same station takes one line', async (t) => {
   const { card, press } = await show(t, issue('webcam'));
   await press('High-risk use?');
-  assert.match(card(), /“how engaged, bored or stressed”The law says: Annex III, point 1\(c\)/);
+  assert.match(card(), /“… through their webcam in calls and scores how engaged, bored or stressed they look, so managers can see who is …”The law says: Annex III, point 1\(c\)/);
   assert.match(card(), /Also: “that watches employees through their” → Annex III, point 4\(b\), “… work-related relationships …”$/);
 });
 
@@ -75,7 +75,7 @@ test('your own answers are shown as answers, not as words of the work item', asy
   assert.match(outside.card(), /Your answerOnly for military, defence or national security purposes/);
   assert.doesNotMatch(outside.card(), /This work item says/);
   const toy = await show(t, issue('toy-assessed'));
-  assert.match(toy.card(), /This work item says“a talking toy that listens”Your answerAn outside body assesses the product/);
+  assert.match(toy.card(), /This work item says“We build a talking toy that listens to children and helps them read”Your answerAn outside body assesses the product/);
 });
 
 test('where no phrase can be quoted, the card says so and the work item itself travels', async (t) => {
@@ -98,7 +98,7 @@ test('words from linked work carry the Teamwork Graph and the kind of work', asy
 test('on a page the words are the words on the page', async (t) => {
   const { whole, card } = await show(t, { ...issue('cv'), kind: 'page' });
   assert.match(whole(), /The words of this page, taken through the AI Act/);
-  assert.match(card(), /This page says“and ranks job applicants so recruiters”/);
+  assert.match(card(), /This page says“We buy a tool from a vendor that reads CVs and ranks job applicants so recruiters see the best candidates first”/);
 });
 
 test('a version is drawn under the route as written, and one button leads back', async (t) => {
@@ -106,7 +106,7 @@ test('a version is drawn under the route as written, and one button leads back',
   let cleared = 0;
   const props = { ...issue('webcam'), version, onClearVersion: () => { cleared += 1; } };
   const { whole, card, names, root, update } = await show(t, props);
-  assert.match(whole(), /As written, “Banned practice\?” decides\. In this version no station stops it\./);
+  assert.match(whole(), /As written, “Banned use\?” decides\. In this version no station stops it\./);
   assert.match(whole(), /This version: Show speaking time per team/);
   assert.match(names().at(-1), /^As written ?Possibly prohibited ?Minimal risk ?This version ?1 duty$/);
   assert.match(card(), /^Minimal riskNo station stopped the route\./, 'the card follows the version');

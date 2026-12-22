@@ -1,6 +1,7 @@
 // Runs the law on one work item for the backlog X-ray and decides whether it is a finding: an AI system the AI Act says
 // something about, with the words in the text that show it. Every verdict comes from the ActPath engine; this file only
 // chooses what is worth a person's time. A wrong finding costs trust, so doubt never becomes a verdict: it is asked.
+import { holds, MAX_QUOTE, quoteAround, sentenceBounds } from '../frontend/features/sentence.js';
 import { saysNoAi } from '../screening.js';
 import { aiSignal } from './terms.js';
 
@@ -20,7 +21,6 @@ const MAX_ANSWERS = 3;
 const AREA_QUESTION = 'annex_iii_area';
 const SCOPE_QUESTION = 'scope_exclusion';
 const LIKELY = 0.5;
-const MAX_QUOTE = 180;
 
 // Annex III point 1(a) leaves out biometric verification "the sole purpose of which is to confirm that a specific natural
 // person is the person he or she claims to be" (src/legal/annex-iii.js). The engine reads "facial recognition" as 1(a) also
@@ -33,55 +33,36 @@ const VERIFICATION = {
   question: 'Does it only confirm that people are who they claim to be, for example when they log in?',
 };
 
-const holds = (text, phrase) => Boolean(phrase) && text.toLowerCase().includes(String(phrase).toLowerCase());
 const seriousness = ({ result }) => { const at = SERIOUS.indexOf(result.verdict.label); return at < 0 ? SERIOUS.length : at; };
 const bySeriousness = (cases) => [...cases].sort((a, b) => seriousness(a) - seriousness(b));
 
-// A sentence ends at a line break or a full stop, also when the space after it is missing ("help flows.This leads").
-const SENTENCE_END = /(?:[.!?]+(?=\s|$)|(?<=\p{Ll})[.!?](?=\p{Lu}))|\n+/gu;
-
-/** Where the sentence around text[at..end] starts and stops, with its closing mark. */
-function sentenceBounds(text, at, end) {
-  const ends = [...text.matchAll(SENTENCE_END)].map((edge) => ({ mark: edge.index, next: edge.index + edge[0].length, line: edge[0].startsWith('\n') }));
-  const before = ends.filter(({ next }) => next <= at).at(-1);
-  const after = ends.find(({ mark }) => mark >= end);
-  const from = before?.next ?? 0;
-  return { from: from + text.slice(from, at).search(/\S|$/), to: after ? (after.line ? after.mark : after.next) : text.length };
-}
+// Words the engine reads as a listed use that mean something else in most backlogs: a release candidate, "a report for our
+// team", the risk of a cloud migration. On these points a finding needs one of the words that settle it, anywhere in the text.
+const SETTLES = {
+  '4(a)': /\b(?:applicants?|applications?|applying|cvs?|r[eé]sum[eé]s?|recruit\w*|hir(?:e|es|ed|ing)|interview\w*|vacanc\w+|shortlist\w*|talent|jobs?)\b/i,
+  '4(b)': /\b(?:perform\w*|productiv\w*|promot(?:e|es|ed|ion|ions)|terminat\w*|dismiss\w*|monitor\w*|track\w*|watch\w*|surveil\w*|evaluat\w*|apprais\w*|rat(?:e|es|ed|ing|ings)|scor(?:e|es|ed|ing)|rank\w*|shifts?|allocat\w*|assign\w*|behaviou?r\w*|attendance|pay|salar\w+|bonus\w*)\b/i,
+  '7(b)': /\b(?:borders?|visas?|asylum|migrants?|refugees?|immigra\w+|travell?ers?|passengers?|passports?|entry|irregular)\b/i,
+};
+const settled = ({ provision }, text) => SETTLES[/^Annex III point (\S+)/.exec(provision ?? '')?.[1]]?.test(text) ?? true;
 
 /**
- * The sentence around a matched phrase in three parts, so the screen can set the phrase in bold. A long sentence is cut
- * between words on either side. Always the work item's own words. Null when the phrase is not in the text.
+ * The trigger that decided a verdict beyond the general duties: { phrase, provision }. Null for any other verdict, and for
+ * one that names neither words nor a provision: there is nothing to show a colleague. The engine does not name the words
+ * for every practice of Article 5 (untargeted scraping of faces, for one); then its other words stand. A verdict read by
+ * its meaning, or confirmed by the person (`isAnswered`), still is a verdict: its phrase is empty.
  */
-export function quoteAround(text, phrase, max = MAX_QUOTE) {
-  if (!holds(text, phrase)) return null;
-  const at = text.toLowerCase().indexOf(phrase.toLowerCase());
-  const end = at + phrase.length;
-  let { from, to } = sentenceBounds(text, at, end);
-  const room = Math.max(max - phrase.length, 0);
-  const left = Math.min(at - from, Math.max(Math.floor(room / 2), room - (to - end)));
-  const right = Math.min(to - end, room - left);
-  const cut = { left: at - from > left, right: to - end > right };
-  if (cut.left) from = at - left + (text.slice(at - left, at).search(/\s/) + 1);
-  if (cut.right) to = end + text.slice(end, end + right).replace(/\S*$/, '').trimEnd().length;
-  return { before: `${cut.left ? '… ' : ''}${text.slice(from, at)}`, phrase: text.slice(at, end), after: `${text.slice(end, to)}${cut.right ? ' …' : ''}` };
-}
-
-/**
- * The trigger that decided a verdict beyond the general duties: { phrase, provision }. Null for any other verdict.
- * The engine does not name the words for every practice of Article 5 (untargeted scraping of faces, for one); then its
- * other words stand. A verdict without words from the text has an empty phrase, for example when the person confirmed the
- * listed use: it still is a verdict.
- */
-function decisive({ verdict }, text, { annex_iii_points: confirmed = [] } = {}) {
+function decisive({ verdict }, text, { annex_iii_points: confirmed = [] } = {}, isAnswered = false) {
   const carries = DECIDED_BY[verdict.label];
   if (!carries) return null;
-  const { triggers = [] } = verdict;
+  const isBanned = verdict.label === 'PROHIBITED';
+  const triggers = (verdict.triggers ?? []).filter((trigger) => settled(trigger, text));
   const literal = triggers.filter(({ phrase }) => holds(text, phrase));
   const fitting = triggers.filter(({ provision }) => carries.test(provision ?? ''));
-  return literal.find((trigger) => fitting.includes(trigger))
-    ?? (verdict.label === 'PROHIBITED' && literal.length ? { phrase: literal[0].phrase, provision: 'Article 5' } : null)
-    ?? { phrase: '', provision: fitting[0]?.provision ?? (confirmed[0] ? `Annex III point ${confirmed[0]}` : null) };
+  const quoted = literal.find((trigger) => fitting.includes(trigger));
+  if (quoted) return quoted;
+  if (isBanned && literal.length) return { phrase: literal[0].phrase, provision: 'Article 5' };
+  const provision = fitting[0]?.provision ?? (confirmed[0] ? `Annex III point ${confirmed[0]}` : isBanned ? 'Article 5' : null);
+  return provision || isAnswered ? { phrase: '', provision } : null;
 }
 
 /** Making posts and videos about AI is a person's work, not a system that generates content (Article 50(2)). */
@@ -195,7 +176,7 @@ export async function checkWorkItem(item, { classify, buildRequest }, facts = {}
   }
 
   const cases = options ? options.flatMap((option) => option.cases) : [{ known: facts, result: first }];
-  const top = bySeriousness(cases.map((one) => ({ ...one, trigger: decisive(one.result, item.text, one.known) }))
+  const top = bySeriousness(cases.map((one) => ({ ...one, trigger: decisive(one.result, item.text, one.known, Object.keys(facts).length > 0) }))
     .filter(({ trigger }) => trigger && (role || !isPeopleWork(trigger, item.text))))[0];
   const answers = options?.map(({ answer, facts: given, cases: behind }) => ({ answer, facts: given, ...(behind.length ? brief(bySeriousness(behind)[0].result) : {}) }));
   if (!top) {
