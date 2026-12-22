@@ -33,7 +33,8 @@
 .xray .all .button { pointer-events: auto; }
 
 /* --- What it found: the colour of the worst find is a band under the bar, as on the answer to a ticket --- */
-.xray .outcome { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 20px 28px; padding: 34px 0 38px; border-image: conic-gradient(var(--tint) 0 0) fill 0 / 0 / 0 100vmax; }
+.xray .outcome { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 20px 28px; position: relative; isolation: isolate; padding: 34px 0 38px; }
+.xray .outcome::before { content: ""; position: absolute; z-index: -1; inset: 0 calc(50% - 50vw); background: var(--tint); }
 .xray .outcome .large { width: clamp(76px, 11vw, 120px); }
 .xray .outcome h1 { font-size: clamp(27px, 3.9vw, 42px); font-weight: 700; line-height: 1.1; letter-spacing: -.026em; text-wrap: balance; }
 .xray .outcome h1 span { display: block; }
@@ -117,14 +118,14 @@
   .xray .reading > * { animation: fade .2s ease-out backwards; }
   .xray .reading .progress { animation: grow var(--in) var(--settle) backwards; }
   /* The band takes its colour, the sign comes down on it, and the words rise. */
-  .xray .outcome { animation: band var(--screen) var(--settle) backwards; }
+  .xray .outcome::before { animation: band var(--screen) var(--settle) backwards; }
   .xray .outcome .large { animation: stamp .34s .14s var(--spring) backwards; }
   .xray .outcome h1 > span, .xray .outcome p { animation: rise var(--in) .1s var(--settle) backwards; }
   .xray .outcome h1 > span + span { animation-delay: .16s; }
   .xray .outcome p { animation-delay: .22s; }
 }
 /* On the way back from a ticket, the result is there as it was left. */
-[data-way="back"]:not([data-names="xray"]) .xray :is(.outcome, .outcome *, .arrive) { animation: none; }
+[data-way="back"]:not([data-names="xray"]) .xray :is(.outcome *, .arrive), [data-way="back"]:not([data-names="xray"]) .xray .outcome::before { animation: none; }
 @keyframes grow { from { transform: scaleX(.42); } }
 @keyframes band { from { opacity: 0; transform: translateY(-24px); } }
 /* From the list to the result: the list fades, and the finds go to their places above everything else. */
