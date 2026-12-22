@@ -22,9 +22,10 @@ const classified = {
   duty_ids: ['d9'], citations: [], next_deadline: { date: '2027-12-02', days: 353, duty_count: 1 }, duty_count: 1,
   provenance: { graph_version: 'g', as_of: '2026-12-14' },
 };
+let backend = () => classified;
 mock.module('@forge/api', {
   defaultExport: { asUser: requester, asApp: requester },
-  namedExports: { route, fetch: async () => reply(200, classified) },
+  namedExports: { route, fetch: async (_url, init) => reply(200, backend(init.body ? JSON.parse(init.body) : undefined)) },
 });
 class FakeResolver { constructor() { this.defs = {}; } define(n, f) { this.defs[n] = f; } getDefinitions() { return this.defs; } }
 mock.module('@forge/resolver', { defaultExport: FakeResolver });
@@ -47,6 +48,23 @@ beforeEach(() => {
     'GET /wiki/api/v2/pages': () => reply(200, { results: [] }),
     'POST /wiki/api/v2/pages': () => reply(200, { id: '555', _links: { webui: '/spaces/ENGS/pages/555' } }),
   };
+});
+
+test('the dossier and the saved result cover every duty the panel lists, not the usual twelve', async (t) => {
+  t.after(() => { backend = () => classified; });
+  const duties = Array.from({ length: 20 }, (_, i) => ({ ...classified.duties[0], id: `d${i}`, title: `Duty number ${i}`, article: `Article ${i + 8}` }));
+  backend = (body) => ({ ...classified, duties: body.all_duties ? duties : duties.slice(0, 12), duty_ids: duties.map(({ id }) => id), duty_count: 20 });
+  const out = await handlers.resolver.createDossier(ctx('42'));
+  assert.equal(out.ok, true, out.error);
+  const written = calls.find((c) => c.method === 'POST').body.body.value;
+  for (const duty of duties) assert.ok(written.includes(duty.title), duty.title);
+  assert.doesNotMatch(written, /And \d+ more/);
+  routes['POST /wiki/api/v2/pages/42/properties'] = () => reply(200, {});
+  routes['GET /wiki/api/v2/pages/42/labels'] = () => reply(200, { results: [] });
+  routes['POST /wiki/rest/api/content/42/label'] = () => reply(200, {});
+  const saved = await handlers.resolver.savePage(ctx('42'));
+  assert.equal(saved.ok, true, saved.error);
+  assert.equal(saved.result.duties.length, 20);
 });
 
 test('createDossier writes a child page and records it in the page decision log', async () => {

@@ -31,11 +31,16 @@ async function json(response, what) {
   return text ? JSON.parse(text) : null;
 }
 
-/** Summary, description and labels of a work item, as the current user sees it. */
-export async function readIssue(issueKey, request = asUserJira) {
+/**
+ * Summary, description and labels of a work item, as the current user sees it. With `property`, what ActPath stored
+ * under that key comes along in the same answer, as `stored` (see storedOn).
+ */
+export async function readIssue(issueKey, request = asUserJira, { property = null } = {}) {
   const key = checkKey(issueKey);
   const response = await request(
-    route`/rest/api/3/issue/${key}?fields=summary,description,labels,issuetype,project,reporter,parent`,
+    property
+      ? route`/rest/api/3/issue/${key}?fields=summary,description,labels,issuetype,project,reporter,parent&properties=${property}`
+      : route`/rest/api/3/issue/${key}?fields=summary,description,labels,issuetype,project,reporter,parent`,
     { headers: { Accept: 'application/json' } },
   );
   const issue = await json(response, `Work item ${key}`);
@@ -53,6 +58,7 @@ export async function readIssue(issueKey, request = asUserJira) {
     hierarchyLevel: issue.fields?.issuetype?.hierarchyLevel ?? null,
     parentKey: issue.fields?.parent?.key ?? null,
     reporterId: issue.fields?.reporter?.accountId ?? null,
+    ...(property && issue.properties ? { stored: issue.properties } : {}),
     ...describeWithLimit(summary, body),
   };
 }
@@ -101,7 +107,8 @@ export async function saveResult(issue, result, request, { savedBy = null } = {}
   // Who saved it: the human review must come from someone else (separation of duties, see review.js).
   if (savedBy) value.savedBy = savedBy;
   // Searchable review state (aiActReview): a review of the same verdict and text still counts after a re-save.
-  value.reviewState = reviewIndex(value, await readReviewRecord(key), { textHash: value.textHash, textKey: value.textKey });
+  const review = issue.stored ? issue.stored[REVIEW_PROPERTY] ?? null : await readReviewRecord(key);
+  value.reviewState = reviewIndex(value, review, { textHash: value.textHash, textKey: value.textKey });
   await json(await api.asUser().requestJira(route`/rest/api/3/issue/${key}/properties/${PROPERTY_KEY}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },

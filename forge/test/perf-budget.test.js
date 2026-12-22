@@ -28,8 +28,10 @@ const store = new Map();
 const properties = new Map();
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const bytes = (data) => data === undefined ? 0 : Buffer.byteLength(JSON.stringify(data));
-const newTrace = () => ({ resolvers: [], rest: [], graph: [], backend: [], bridgeIn: 0, bridgeOut: 0, bodyBytes: 0, queryBytes: 0 });
+const newTrace = () => ({ resolvers: [], rest: [], graph: [], backend: [], kvs: 0, bridgeIn: 0, bridgeOut: 0, bodyBytes: 0, queryBytes: 0 });
 let trace;
+// What the register's two searches find, set by its own test.
+let listed = { issues: [], pages: [] };
 
 const user = {
   async requestJira(path, init) {
@@ -39,18 +41,28 @@ const user = {
       if (init?.method === 'PUT') properties.set(path, JSON.parse(init.body));
       return properties.has(path) ? Response.json({ value: properties.get(path) }) : Response.json({}, { status: 404 });
     }
-    if (path.includes('/search/jql')) return Response.json({ issues: [] });
+    if (path.includes('/search/jql')) return Response.json({ issues: JSON.parse(init.body).jql.startsWith('aiActRisk') ? listed.issues : [] });
+    if (path.includes('/createmeta/')) return Response.json({ issueTypes: [{ id: '3', name: 'Sub-task', subtask: true }] });
+    if (path.endsWith('/issue/bulk')) return Response.json({ issues: JSON.parse(init.body).issueUpdates.map((_, i) => ({ key: `PLAT-${100 + i}` })), errors: [] }, { status: 201 });
+    if (path.endsWith('/comment')) return Response.json({ id: '7' }, { status: 201 });
     if (path.includes('/mypermissions')) return Response.json({ permissions: { ADMINISTER_PROJECTS: { havePermission: true } } });
     const fields = path.endsWith('fields=security') ? { security: { id: 'restricted' } } : {
       summary: story.summary, description: story.description, labels: [],
     };
-    return Response.json({ key: story.key, id: '33511', fields });
+    const asked = new URL(path, 'https://example.atlassian.net').searchParams.get('properties')?.split(',');
+    const stored = asked && Object.fromEntries(asked.map((name) => [name, properties.get(`/rest/api/3/issue/${story.key}/properties/${name}`)]).filter(([, value]) => value));
+    return Response.json({ key: story.key, id: '33511', fields, ...(stored ? { properties: stored } : {}) });
   },
-  async requestConfluence(path) {
+  async requestConfluence(path, init) {
     trace.rest.push(path);
     await wait(10);
-    return Response.json(path.includes('/properties?') ? { results: [] } : {
-      id: page.id, title: page.title, body: { storage: { value: `<p>${page.body}</p>` } },
+    if (path.includes('/rest/api/search?')) return Response.json({ results: listed.pages.map((id) => ({ content: { id, title: page.title } })) });
+    if (init?.method === 'POST' && path.endsWith('/pages')) return Response.json({ id: '900' });
+    if (path.includes('/pages?') || path.includes('/label')) return Response.json({ results: [] });
+    if (path.includes('/properties') && init?.method === 'POST') { properties.set(path.replace(/\/properties$/, ''), JSON.parse(init.body).value); return Response.json({}); }
+    const saved = properties.get(path.replace(/\/properties\?.*$/, ''));
+    return Response.json(path.includes('/properties?') ? { results: saved ? [{ id: '1', version: { number: 1 }, value: saved }] : [] } : {
+      id: page.id, title: page.title, spaceId: '1', body: { storage: { value: `<p>${page.body}</p>` } },
     });
   },
   async requestTeamworkGraph(query, variables) {
@@ -74,11 +86,12 @@ mock.module('@forge/api', {
       await wait(health ? 5 : 50);
       return Response.json(health ? { ok: true } : verdict);
     },
+    webTrigger: { getUrl: async () => 'https://example.test/x' },
   },
 });
 mock.module('@forge/kvs', { namedExports: { kvs: {
-  get: async (key) => store.get(key),
-  set: async (key, value) => { store.set(key, value); },
+  get: async (key) => { if (trace) trace.kvs++; return store.get(key); },
+  set: async (key, value) => { if (trace) trace.kvs++; store.set(key, value); },
 } } });
 mock.module('@forge/resolver', { defaultExport: class {
   definitions = {};
@@ -144,10 +157,12 @@ for (const scenario of ['Jira', 'Jira with linked pages', 'Confluence']) {
       assert.deepEqual(run.resolvers.sort(), isJira
         ? ['classifyIssue', 'issueState', 'planPreview', 'tourState', 'warmUp'] : ['classifyPage', 'pageState', 'warmUp']);
       assert.deepEqual(run.backend.sort(), cached ? ['/api/health'] : ['/api/forge/classify', '/api/health']);
-      assert.equal(run.rest.length, isJira ? 4 : 2);
+      assert.equal(run.rest.length, isJira ? 4 : 3);
       assert.ok(!run.rest.some((path) => path.endsWith('?fields=security')), 'graph read refetched the issue ID');
-      // The independent plan resolver must re-authorize the current work item and verify the snapshot.
-      assert.equal(run.rest.filter((path) => path.includes('?fields=summary')).length, isJira ? 2 : 0);
+      // The independent plan resolver must re-authorize the current work item and verify the snapshot. The third read
+      // brings the saved result along, so that result needs no call of its own.
+      assert.equal(run.rest.filter((path) => path.includes('?fields=summary')).length, isJira ? 3 : 0);
+      assert.equal(run.rest.filter((path) => path.includes('/properties/')).length, 0, 'the saved result was read on its own');
       const expected = Object.keys(graph).filter((key) => linked || key !== 'customQuery');
       assert.deepEqual(run.graph.sort(), isJira ? expected.sort() : []);
       if (isJira) assert.equal(run.used, linked ? 3 : 2, 'missing parent, comment or linked page context');
@@ -159,7 +174,7 @@ for (const scenario of ['Jira', 'Jira with linked pages', 'Confluence']) {
   });
 }
 
-test('a saved result costs one more read, not the review, incident or log calls behind the closed tabs', async (t) => {
+test('a saved result costs no extra read, and not the review, incident or log calls behind the closed tabs', async (t) => {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.UTC(2026, 11, 16) });
   delete process.env.TWG_QUERY_KEY_LINKED_PAGES;
   store.clear();
@@ -174,10 +189,70 @@ test('a saved result costs one more read, not the review, incident or log calls 
   const run = await load(t, true);
   t.diagnostic(JSON.stringify({ scenario: 'Jira with a saved result', cached: true, ...run }));
   assert.deepEqual(run.resolvers.sort(), ['classifyIssue', 'issueState', 'planPreview', 'tourState', 'warmUp']);
-  // The extra read compares the saved fingerprint with the text as it is now.
-  assert.equal(run.rest.length, 5);
+  // One read brings the saved result and the text it is compared with.
+  assert.equal(run.rest.length, 4);
   assert.deepEqual(run.backend, ['/api/health']);
   assert.ok(run.bridgeOut <= 18 * 1024, 'bridge reply payload grew');
+});
+
+/** One click: the real resolver, with the simulated clock running until it has answered. */
+async function click(t, key, payload, context) {
+  trace = newTrace();
+  const start = Date.now();
+  let done = false;
+  const call = resolver[key]({ payload, context }).finally(() => { done = true; });
+  for (let i = 0; !done && i < 200; i++) { await new Promise(setImmediate); if (!done) t.mock.timers.tick(5); }
+  const reply = await call;
+  assert.equal(reply.ok, true, `${key}: ${reply.error}`);
+  t.diagnostic(JSON.stringify({ action: key, rest: trace.rest.length, backend: trace.backend.length, graph: trace.graph.length, kvs: trace.kvs, elapsed: Date.now() - start }));
+  return { reply, elapsed: Date.now() - start, ...trace };
+}
+
+test('one check answers everything a person does with it in Jira: open, save, plan preview, plan create', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.UTC(2026, 11, 16) });
+  delete process.env.TWG_QUERY_KEY_LINKED_PAGES;
+  store.clear();
+  t.after(() => properties.clear());
+  const checked = await click(t, 'classifyIssue', {}, jiraContext);
+  assert.deepEqual(checked.backend, ['/api/forge/classify']);
+  const payload = { graphSnapshot: checked.reply.graph.snapshot };
+  for (const [key, rest, ms] of [['saveIssue', 4, 40], ['planPreview', 2, 20], ['planCreate', 4, 40], ['issueState', 1, 10]]) {
+    const run = await click(t, key, payload, jiraContext);
+    assert.deepEqual(run.backend, [], `${key} asked the ActPath service again`);
+    assert.deepEqual(run.graph, [], `${key} read the Teamwork Graph again`);
+    assert.ok(run.rest.length <= rest, `${key} made ${run.rest.length} product calls: ${run.rest.join(', ')}`);
+    assert.ok(run.elapsed <= ms, `${key} took ${run.elapsed} ms`);
+  }
+});
+
+test('one check answers everything a person does with it in Confluence: open, save, dossier', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.UTC(2026, 11, 16) });
+  store.clear();
+  t.after(() => properties.clear());
+  const context = { ...site, extension: { content: { id: page.id } } };
+  assert.deepEqual((await click(t, 'classifyPage', {}, context)).backend, ['/api/forge/classify']);
+  for (const [key, rest, ms] of [['createDossier', 3, 30], ['savePage', 5, 40], ['pageState', 2, 10]]) {
+    const run = await click(t, key, {}, context);
+    assert.deepEqual(run.backend, [], `${key} asked the ActPath service again`);
+    assert.ok(run.rest.length <= rest, `${key} made ${run.rest.length} product calls: ${run.rest.join(', ')}`);
+    assert.ok(run.elapsed <= ms, `${key} took ${run.elapsed} ms`);
+  }
+});
+
+test('the register reads both products at once, one read per page and none per work item', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.UTC(2026, 11, 16) });
+  store.clear();
+  const issues = Array.from({ length: 12 }, (_, i) => ({ id: String(500 + i), key: `PLAT-${i + 1}`, fields: { summary: 'One' }, properties: { 'actpath-classification': { riskLabel: 'HIGH-RISK' } } }));
+  listed = { issues, pages: ['901', '902', '903'] };
+  t.after(() => { listed = { issues: [], pages: [] }; properties.clear(); });
+  for (const id of listed.pages) properties.set(`/wiki/api/v2/pages/${id}`, { riskLabel: 'MINIMAL' });
+  const run = await click(t, 'registerList', {}, { ...site, extension: { type: 'jira:globalPage' } });
+  assert.equal(run.reply.jira.issues.length + run.reply.confluence.pages.length, 15);
+  assert.equal(run.rest.length, 2 + 3);
+  assert.ok(run.elapsed <= 20, `took ${run.elapsed} ms`);
+  const exported = await click(t, 'exportEvidence', {}, { ...site, extension: { type: 'jira:globalPage' } });
+  assert.equal(exported.reply.rows, 15);
+  assert.ok(exported.elapsed <= 20, `took ${exported.elapsed} ms`);
 });
 
 test('publication still checks the issue security level even with an ID from the Jira read', async () => {

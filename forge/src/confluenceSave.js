@@ -98,7 +98,7 @@ export async function savePageResult(page, result, request, call = asUser, regis
   if (result.status !== 'classified' || !result.verdict) throw new ActPathError('Answer the open question before saving a result.', 400);
   const id = checkId(page.id);
   const value = pageProperty(result, request, page, registrationDraftEnabled);
-  const existing = await readPageProperty(id, call);
+  const [existing, labels] = await Promise.all([readPageProperty(id, call), pageLabels(id, call)]);
   const body = { key: PAGE_PROPERTY_KEY, value };
   if (existing) {
     await json(await call(route`/wiki/api/v2/pages/${id}/properties/${existing.id}`, {
@@ -115,7 +115,6 @@ export async function savePageResult(page, result, request, call = asUser, regis
   }
 
   const label = labelFor(result.verdict.label);
-  const labels = await pageLabels(id, call);
   for (const old of labels.filter((l) => l.startsWith('aiact-') && l !== label)) {
     await json(await call(route`/wiki/rest/api/content/${id}/label?name=${old}`, { method: 'DELETE' }), `Remove label ${old} from page ${id}`);
   }

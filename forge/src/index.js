@@ -243,9 +243,11 @@ uiResolver.define('issueState', async ({ context }) => {
   try {
     const key = context?.extension?.issue?.key;
     if (!key) throw new ActPathError('Open a work item to check it.', 400);
-    const [saved, settings] = await Promise.all([readSavedResult(key), readSettings(kvs)]);
+    // The saved result comes with the work item, in one call: it is the first thing the panel shows.
+    const [issue, settings] = await Promise.all([readIssue(key, undefined, { property: PROPERTY_KEY }), readSettings(kvs)]);
+    const saved = issue.stored ? issue.stored[PROPERTY_KEY] ?? null : await readSavedResult(key);
     // Compare with the text now, so an edit shows at once even before the edit trigger has run.
-    const freshness = saved?.textHash ? freshnessFor(saved, (await readIssue(key)).text) : null;
+    const freshness = saved?.textHash ? freshnessFor(saved, issue.text) : null;
     return { ok: true, issueKey: key, saved, freshness, reviewAsked: asksForReview(settings, saved) };
   } catch (error) { return panelFailure(error); }
 });
@@ -278,7 +280,7 @@ uiResolver.define('saveIssue', async ({ payload, context }) => {
     if (payload?.asOf) throw new ActPathError('A what-if date check cannot be saved to the work item.', 400);
     const key = context?.extension?.issue?.key;
     if (!key) throw new ActPathError('Open a work item to save the result.', 400);
-    const issue = await readIssue(key);
+    const issue = await readIssue(key, undefined, { property: REVIEW_PROPERTY });
     refusePlanItem(issue);
     // Request the full duty schedule from the graph for the saved portfolio record.
     const { description } = await panelIssueText(issue, context, payload);
@@ -430,8 +432,11 @@ uiResolver.define('pageState', async ({ context }) => {
   try {
     const id = context?.extension?.content?.id;
     if (!id) throw new ActPathError('Open a page to check it.', 400);
+    // The page is only needed next to a saved result, but reading it at the same time shows that result sooner.
+    const reading = readPage(id);
+    reading.catch(() => {}); // a page that cannot be read matters only when there is a result to compare it with
     const [saved, settings] = await Promise.all([readSavedPageResult(id), readSettings(kvs)]);
-    const freshness = saved?.textHash ? freshnessFor(saved, (await readPage(id)).text) : null;
+    const freshness = saved?.textHash ? freshnessFor(saved, (await reading).text) : null;
     const view = { ok: true, pageId: String(id), saved, freshness };
     if (!settings.registrationDraftEnabled) return view;
     const eligible = savedRegistrationEligible(saved) && !(freshness?.stale ?? saved?.stale);
@@ -448,7 +453,7 @@ uiResolver.define('savePage', async ({ payload, context }) => {
     // Re-run the classification server-side (usually a cache hit from the check just shown), so what is saved comes
     // from the graph, not from what the browser sent.
     const request = buildRequest({ ...userInputs(payload), description: page.text });
-    const [result, settings] = await Promise.all([classify(request), readSettings(kvs)]);
+    const [result, settings] = await Promise.all([classifyWhole(request), readSettings(kvs)]);
     const saved = await savePageResult(page, result, request, undefined, settings.registrationDraftEnabled);
     return { ok: true, saved, result };
   } catch (error) { return panelFailure(error, 'save'); }
@@ -495,7 +500,7 @@ uiResolver.define('createDossier', async ({ payload, context }) => {
     const page = await readRegistrationSafePage(id);
     notDossier(page);
     const request = buildRequest({ ...userInputs(payload), description: page.text });
-    const result = await classify(request);
+    const result = await classifyWhole(request);
     if (result.status !== 'classified') throw new ActPathError('Answer the open question first, then create the dossier.', 400);
     const dossier = buildDossier({ page, request, result, pageUrl: `/wiki/pages/viewpage.action?pageId=${page.id}` });
     const written = await publishDossier(page, dossier);
