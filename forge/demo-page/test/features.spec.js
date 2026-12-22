@@ -107,6 +107,26 @@ test('a find takes a click from its first moment, also while it moves from the l
   expect([...new Set(under)]).toEqual([await page.locator('.group a').first().getAttribute('href')]);
 });
 
+test('on a phone, a screen that comes in from the side does not make the page wider', async ({ browser }) => {
+  const page = await (await browser.newContext({ viewport: PHONE, hasTouch: true, isMobile: true })).newPage();
+  await service(page);
+  await page.goto('/#xray');
+  await start(page);
+  await expect(headline(page)).toBeVisible();
+  await page.evaluate(() => {
+    window.widest = 0;
+    (function look() { window.widest = Math.max(window.widest, window.innerWidth, document.documentElement.scrollWidth); requestAnimationFrame(look); }());
+  });
+  for (const { summary } of [BANNED, found('HIGH-RISK')[0]]) {
+    await page.getByRole('link', { name: summary }).click();
+    await page.waitForTimeout(500);
+    await page.goBack();
+    await expect(headline(page)).toBeVisible();
+  }
+  expect(await page.evaluate(() => window.widest)).toBe(PHONE.width);
+  await page.context().close();
+});
+
 test('a found ticket still opens in a new tab for a visitor who asks for one', async ({ page }) => {
   await service(page);
   await runXray(page);
