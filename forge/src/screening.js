@@ -1,17 +1,7 @@
 // Cheap checks on the text before it is sent to the classifier, so the panels never present a confident verdict
 // for something that is not an AI system description. All checks are heuristics with an explicit way around them.
 
-// Words that signal an AI or automated system. A text with none of them is very likely a normal ticket.
-const AI_TERMS = [
-  /\bai\b/, /\ba\.i\./, /artificial intelligence/, /machine[- ]learning/, /\bml\b/, /deep learning/, /neural/, /\bllms?\b/,
-  /language model/, /\bgpt/, /chat ?bot/, /\bbot\b/, /assistant/, /\bagent/, /\bmodel/, /algorithm/, /automat/,
-  /predict/, /recogni[sz]/, /classif/, /\bscor(e|es|ed|ing)\b/, /\brank/, /recommend/, /generat/, /computer vision/,
-  /biometric/, /facial/, /face /, /emotion/, /profil/, /detect/, /analy[sz]/, /summari[sz]/, /transcri/, /translat/,
-  /copilot/, /claude/, /gemini/, /openai/, /\brovo\b/, /inference/, /training data/, /\bocr\b/,
-  // A few common non-English forms, so a Catalan, Spanish, French or German description still counts.
-  /\bia\b/, /\bki\b/, /intel·lig[eè]ncia artificial/, /inteligencia artificial/, /intelligence artificielle/,
-  /künstliche intelligenz/, /reconei/, /reconoc/, /emoci/, /modelo/, /algoritm/,
-];
+export { mentionsAiSystem } from './aiSigns.js';
 
 const ENGLISH_WORDS = new Set([
   'the', 'and', 'of', 'to', 'a', 'in', 'is', 'for', 'that', 'it', 'on', 'with', 'as', 'are', 'be', 'by', 'this', 'we',
@@ -34,12 +24,6 @@ const NO_AI = new RegExp([
 export function saysNoAi(text) {
   const found = NO_AI.exec(String(text ?? ''));
   return found ? found[0] : null;
-}
-
-/** True when the text mentions an AI or automated system in any common way. */
-export function mentionsAiSystem(text) {
-  const t = String(text ?? '').toLowerCase();
-  return AI_TERMS.some((re) => re.test(t));
 }
 
 // Function words of the other languages people most often write tickets in (Catalan, Spanish, French, German,
