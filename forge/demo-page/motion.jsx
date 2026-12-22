@@ -1,6 +1,6 @@
 import React from 'react';
-import { highlight, markedLines, prepare, spread } from './flood.jsx';
-import { calm, endAll } from './moving.js';
+import { highlight, markedLines, spread } from './flood.jsx';
+import { calm, endAll, soon } from './moving.js';
 import { signsBefore, travel } from './travel.js';
 
 /** A click longer ago than this did not cause the change: then the colour spreads from the sign. */
@@ -16,7 +16,16 @@ const [QUICK_PEN, SLOW_PEN] = [{ speed: 1.8, atMost: 280 }, { speed: 0.6, atMost
 export class Motion extends React.Component {
   box = React.createRef();
 
-  componentDidMount() { (window.requestIdleCallback ?? setTimeout)(prepare); }
+  /** A try that nobody sees, because it ends before anything is drawn. So the first click finds the style rules ready. */
+  componentDidMount() {
+    (window.requestIdleCallback ?? setTimeout)(() => {
+      const moving = this.box.current;
+      if (calm() || !moving || moving.firstChild) return;
+      const stand = moving.parentElement;
+      spread(stand, moving, { area: stand.getBoundingClientRect(), level: this.props.level, from: { x: 0, y: 0 } });
+      endAll();
+    });
+  }
 
   shouldComponentUpdate(next) { return ['ticket', 'level', 'sign', 'text'].some((part) => next[part] !== this.props[part]); }
 
@@ -41,8 +50,11 @@ export class Motion extends React.Component {
       const sign = (stand.querySelector('.verdict .large') ?? stand).getBoundingClientRect();
       const lines = ticket === last.ticket && text && text !== last.text ? markedLines(stand) : [];
       const from = travel(stand, moving, before, { area, last: last.ticket, next: ticket });
-      if (level !== last.level) spread(stand, moving, { area, level: last.level, plain: lines.length > 0, from: before.click ?? from ?? { x: sign.left + sign.width / 2, y: sign.top + sign.height / 2 } });
-      if (lines.length) highlight(stand, moving, { area, level, lines, ...(before.click ? QUICK_PEN : SLOW_PEN) });
+      if (level !== last.level) spread(stand, moving, { area, level: last.level, plain: lines.length > 0, from: before.click ?? from ?? before.large ?? { x: sign.left + sign.width / 2, y: sign.top + sign.height / 2 } });
+      if (!lines.length) return;
+      const mark = () => highlight(stand, moving, { area, level, lines, ...(before.click ? QUICK_PEN : SLOW_PEN) });
+      // The picture in the old colour has no marks either, and it covers the ticket until the pen is there.
+      if (level === last.level) mark(); else soon(mark);
     });
   }
 

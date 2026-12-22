@@ -25,9 +25,12 @@ function pictureOf(stand, level, plain) {
   return picture;
 }
 
-/** Everything but a circle, as a path with a hole. So many corners look round. */
+/**
+ * Everything but a circle, as a path with a hole. So many corners look round. The path gets to the hole from the corner at
+ * the top left on the shortest way, because a trace of that way would be seen inside of the hole.
+ */
 const around = (x, y, radius) => `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${Array.from({ length: 91 }, (_, i) => {
-  const angle = (i * Math.PI) / 45;
+  const angle = Math.atan2(-y, -x) + (i * Math.PI) / 45;
   return `${(x + radius * Math.cos(angle)).toFixed(1)}px ${(y + radius * Math.sin(angle)).toFixed(1)}px`;
 }).join(', ')})`;
 
@@ -67,12 +70,11 @@ export function highlight(stand, moving, { area, level, lines, speed, atMost }) 
   // One picture for each moment at which the pen gets to the end of a line.
   const frames = [0, ...lines.map((_, i) => i + 1)].map((done) => ({
     offset: lengths.slice(0, done).reduce((sum, length) => sum + length, 0) / all,
-    clipPath: `polygon(evenodd, ${[...from, ...lines.flatMap(({ left, top, right, bottom }, i) => [...corners(left, top, i < done ? right : left, bottom), from[0]])]
+    // The path gets from hole to hole along the edge of the paper.
+    clipPath: `polygon(evenodd, ${[...from, ...lines.flatMap(({ left, top, right, bottom }, i) => [[paper.left, top], ...corners(left, top, i < done ? right : left, bottom), [paper.left, top]])]
       .map(([x, y]) => `${(x - area.left).toFixed(1)}px ${(y - area.top).toFixed(1)}px`).join(', ')})`,
   }));
   const picture = moving.appendChild(pictureOf(stand, level, true));
   picture.classList.add('paper');
   run(picture.animate(frames, { delay: PEN_WAITS_MS, duration: Math.min(all / speed, atMost), easing: 'cubic-bezier(.4, 0, .4, 1)', fill: 'both' }), () => picture.remove());
 }
-/** Reads the style rules ahead, so that the first click does not have to wait for it. */
-export const prepare = () => { pageRules(); };
