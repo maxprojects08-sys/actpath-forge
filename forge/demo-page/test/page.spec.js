@@ -11,6 +11,8 @@ const NAMES = { 'POSSIBLY PROHIBITED': 'Possibly prohibited', 'HIGH-RISK': 'High
 /** The colour and the shape of the sign of each verdict. */
 const LEVELS = { 'POSSIBLY PROHIBITED': 'prohibited', 'HIGH-RISK': 'high', TRANSPARENCY: 'transparency', MINIMAL: 'minimal' };
 const PHONE = { width: 390, height: 844 };
+/** The same phone while its browser shows its own bars. */
+const PHONE_WITH_BARS = { width: 390, height: 664 };
 const [LIVE, RECORDED, SILENT] = [/^Answered live in \d+\.\d s$/, /^Recorded on \d+ \w+ \d{4}\. Checking live…$/, /^Recorded on \d+ \w+ \d{4}\. The service did not reply\.$/];
 
 const answerTo = (request) => answers.find((saved) => isDeepStrictEqual(saved.request, request))?.response;
@@ -44,6 +46,8 @@ const colour = (page) => page.locator('.page');
 const status = (page) => page.locator('.status');
 /** The signs of the examples, and the links at the top of the page. */
 const board = (page) => page.getByRole('navigation', { name: 'Tickets' });
+/** What the page says to a screen reader when the answer changes. */
+const said = (page) => page.locator('main > [role="status"]');
 const parts = (page) => page.getByRole('navigation', { name: 'Parts of this page' });
 /** Keeps the answers of the service back until `release` is called. */
 function hold(needed = () => true) {
@@ -97,6 +101,72 @@ test('an address with a ticket of its own never shows the first one', async ({ p
   await expect(page.locator('.ticket')).toBeVisible();
 });
 
+/** How much moves right now, and how much is laid over the page for it. The app's panel has spinners of its own. */
+const moving = (page, except = '.panel') => page.evaluate((other) => document.querySelectorAll('.moving > *, .away').length
+  + document.getAnimations().filter(({ playState, effect }) => playState === 'running' && !effect.target.closest(other)).length, except);
+/** Presses something, and says how many signs leave and arrive in the first picture after it. */
+const press = (page, selector) => page.evaluate(async (wanted) => {
+  const pressed = document.querySelector(wanted);
+  const changed = pressed.matches('a') ? new Promise((resolve) => { window.addEventListener('hashchange', resolve, { once: true }); }) : null;
+  pressed.click();
+  await changed;
+  await new Promise(requestAnimationFrame);
+  return ['.leaving', '.arriving'].map((kind) => document.querySelectorAll(`.moving ${kind}`).length);
+}, selector);
+
+test('clicks in quick succession end with the right sign, and nothing is left over from what moved', async ({ page }) => {
+  await service(page);
+  await page.goto('/');
+  await expect(status(page)).toHaveText(LIVE);
+  for (const ids of [['epic', 'summary', 'epic', 'chatbot', 'mood', 'trick'], ['loan', 'trick', 'loan', 'mood']]) {
+    // Each click comes while the signs of the one before are still on their way: never more than one leaves and one arrives.
+    for (const id of ids) expect(await press(page, `.board a[href="#${id}"]`), id).toEqual([1, 1]);
+    const last = ids.at(-1);
+    await expect(board(page).locator('[aria-current]')).toHaveAttribute('href', `#${last}`);
+    await expect(colour(page)).toHaveAttribute('data-level', LEVELS[example(last).expect.label]);
+    await expect.poll(() => moving(page)).toBe(0);
+    await expect(page.locator('.verdict .large')).toBeVisible();
+    const small = await board(page).locator('[aria-current] .sign').innerHTML();
+    expect(await page.locator('.verdict .large').innerHTML()).toContain(small);
+  }
+});
+
+test('nothing moves for a visitor who asked for no movement', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await service(page);
+  await page.goto('/');
+  for (const selector of ['.board a[href="#epic"]', '.verdict .button', '.board .write', '.ideas button', 'a[href="#xray"]', '.feature button']) {
+    await press(page, selector);
+    expect(await moving(page, 'nothing'), selector).toBe(0);
+  }
+});
+
+test('the words that a changed fact brought are underlined, until the original ticket is back', async ({ page }) => {
+  await service(page);
+  await page.goto('/#chatbot');
+  await expect(page.locator('.ticket ins')).toHaveCount(0);
+  await page.getByRole('button', { name: example('chatbot').change.ask }).click();
+  expect((await page.locator('.ticket ins').allTextContents()).join('')).toBe('and scores the performance of each employee who asks');
+  await expect.poll(() => moving(page)).toBe(0);
+  await page.getByRole('button', { name: 'Back to the original ticket' }).click();
+  await expect(page.locator('.ticket ins')).toHaveCount(0);
+  await expect.poll(() => moving(page)).toBe(0);
+});
+
+test('the live answer that confirms a recorded one moves nothing', async ({ page }) => {
+  const { release, reply } = hold(({ description }) => description.startsWith(example('epic').summary));
+  await service(page, reply);
+  await page.goto('/');
+  await board(page).locator('a[href="#epic"]').click();
+  await expect(status(page)).toHaveText(RECORDED);
+  await expect.poll(() => moving(page)).toBe(0);
+  await page.evaluate(() => { new MutationObserver(() => { document.title = 'Something moved'; }).observe(document.querySelector('.moving'), { childList: true }); });
+  release();
+  await expect(status(page)).toHaveText(LIVE);
+  expect(await moving(page)).toBe(0);
+  await expect(page).not.toHaveTitle('Something moved');
+});
+
 test('the first answer is in the page without JavaScript', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
@@ -109,11 +179,23 @@ test('the first answer is in the page without JavaScript', async ({ browser }) =
   await context.close();
 });
 
+test('the browser tab shows the sign of the ticket, and ActPath’s own icon on the X-ray and the quiz', async ({ page }) => {
+  await service(page);
+  const icon = async () => decodeURIComponent(await page.locator('link[rel="icon"]').getAttribute('href'));
+  const [ring, triangle, disc, dashes, own] = [/#c4161c/, /#ffcb1f/, /#0057b8/, /stroke-dasharray/, /\/forge\/static\/icons\/actpath\.svg$/];
+  for (const [address, sign] of [['/', ring], ['/#epic', triangle], ['/#chatbot', disc], ['/#xray', own], ['/#loan', dashes], ['/#quiz', own], ['/#mood', ring]]) {
+    await page.goto(address);
+    await expect.poll(icon).toMatch(sign);
+  }
+  await page.getByRole('button', { name: example('mood').change.ask }).click();
+  await expect.poll(icon).toMatch(triangle);
+});
+
 for (const ticket of TICKETS) {
   test(`${ticket.id}: the verdict, its sign, the words behind it, and one changed fact`, async ({ page }) => {
     await service(page);
     await page.goto(`/#${ticket.id}`);
-    const link = board(page).getByRole('link', { name: `${ticket.name} ${ticket.summary}` });
+    const link = board(page).getByRole('link', { name: ticket.summary });
     await expect(link).toHaveAttribute('aria-current', 'true');
     if (ticket.expect.question) {
       await expect(page.getByText('One question before the verdict')).toBeVisible();
@@ -124,7 +206,8 @@ for (const ticket of TICKETS) {
     await expect(badge(page)).toHaveText(NAMES[label]);
     await expect(word(page)).toHaveText(NAMES[label]);
     await expect(colour(page)).toHaveAttribute('data-level', LEVELS[label]);
-    await expect(link).toContainText(NAMES[label]);
+    await expect(link).toHaveAccessibleName(`${ticket.name} ${NAMES[label]}: ${ticket.summary}`);
+    await expect(page).toHaveTitle(`${NAMES[label]}: ${ticket.summary} | ActPath`);
     if (provision) {
       await expect(page.getByTestId('actpath-because').filter({ hasText: provision })).toBeVisible();
       const decided = page.locator('.ticket mark b').first();
@@ -138,6 +221,7 @@ for (const ticket of TICKETS) {
     await expect(word(page)).toHaveText(NAMES[ticket.change.expect.label]);
     await expect(colour(page)).toHaveAttribute('data-level', LEVELS[ticket.change.expect.label]);
     await expect(page.locator('.moved')).toHaveText(`Before: ${NAMES[label]}`);
+    await expect(page).toHaveTitle(`${NAMES[ticket.change.expect.label]}: ${ticket.change.summary ?? ticket.summary} | ActPath`);
     await page.getByRole('button', { name: 'Back to the original ticket' }).click();
     await expect(page.locator('.ticket')).toContainText((ticket.linked ?? ticket).description);
     await expect(page.locator('.moved')).toHaveCount(0);
@@ -148,7 +232,7 @@ test('linked work is read like a Teamwork Graph answer, and the panel shows what
   const asked = await service(page);
   await page.goto('/#epic');
   const { linked } = example('epic');
-  await expect(page.locator('.linked mark b')).toHaveText('job applicants');
+  await expect(page.locator('.linked mark b')).toHaveText('ranks job applicants');
   await expect(page.locator('.ticket .text mark')).toHaveCount(0);
   const impact = page.getByTestId('actpath-graph-impact');
   // The app keeps a key on one line with an invisible character after its hyphen.
@@ -227,9 +311,9 @@ test('a text that no longer describes an AI is not shown as a question', async (
   await page.getByLabel('Title').fill('Broken button');
   await page.getByLabel('Description').fill('The save button on the invoice form does nothing in Safari.');
   await page.getByRole('button', { name: 'Check this ticket' }).click();
-  await expect(page.getByText('No AI system described')).toBeVisible();
+  await expect(page.locator('.panel').getByText('No AI system described')).toBeVisible();
   await expect(page.locator('.moved')).toHaveText('Before: Minimal risk');
-  await expect(word(page)).toHaveText('No AI in this text');
+  await expect(word(page)).toHaveText('No AI system described');
 });
 
 test('a typed ticket is sent as it is, to this address only, and its answer is never a saved one', async ({ page, baseURL }) => {
@@ -239,7 +323,6 @@ test('a typed ticket is sent as it is, to this address only, and its answer is n
   const asked = await service(page, (request) => (request.description.endsWith(text) ? answers.find(({ response }) => response.status === 'needs_input').response : null));
   await page.goto('/#own');
   await expect(page.getByLabel('Description')).toBeFocused();
-  await expect(page.getByRole('button', { name: 'Check this ticket' })).toBeDisabled();
   await page.getByLabel('Description').fill(text);
   await page.keyboard.press('Control+Enter');
   await expect(page.getByText('One question before the verdict')).toBeVisible();
@@ -295,6 +378,19 @@ test('when the service is down, the examples keep working and say so, and a type
   await expect(word(page)).toHaveText('No answer');
   await expect(page.locator('.panel')).not.toContainText('Forge');
   await expect(badge(page)).toHaveCount(0);
+});
+
+test('when the visitor is offline, the panel and the X-ray say it once, in words of this page', async ({ page }) => {
+  const [title, why] = ['ActPath could not check this', 'This page could not reach the ActPath service. Try again in a moment.'];
+  await page.goto('/#own');
+  await page.route('**/api/**', (route) => route.abort());
+  await page.getByLabel('Description').fill('An AI that ranks job applicants.');
+  await page.getByRole('button', { name: 'Check this ticket' }).click();
+  await expect(page.locator('.panel-body')).toHaveText(`${title}${why}Try again`);
+  await parts(page).getByRole('link', { name: 'Backlog X-ray' }).click();
+  await page.getByRole('button', { name: 'X-ray my backlog' }).click();
+  await expect(page.getByTestId('xray').getByText(why)).toBeVisible();
+  await expect(page.getByTestId('xray')).not.toContainText('Forge');
 });
 
 test('when the service is back, an example is asked again', async ({ page }) => {
@@ -381,6 +477,21 @@ test('a visitor’s own ticket is still there after looking at an example, and a
   await expect(page.locator('.panel')).toContainText('Answer to the last text you checked');
 });
 
+test('an empty ticket is not sent, and the form says what is missing', async ({ page }) => {
+  const asked = await service(page);
+  await page.goto('/#own');
+  const description = page.getByLabel('Description');
+  await expect(description).toHaveAccessibleDescription('');
+  await page.getByRole('button', { name: 'Check this ticket' }).click();
+  await expect(description).toBeFocused();
+  await expect(description).toHaveAttribute('aria-invalid', 'true');
+  await expect(description).toHaveAccessibleDescription('Describe what the AI should do. One sentence is enough.');
+  await description.fill('A');
+  await expect(description).not.toHaveAttribute('aria-invalid');
+  await expect(page.locator('.problem')).toHaveCount(0);
+  expect(asked).toEqual([]);
+});
+
 test('a ticket with only a title says it once', async ({ page }) => {
   const asked = await service(page, () => answers.find(({ response }) => response.status === 'needs_input').response);
   await page.goto('/#own');
@@ -409,8 +520,11 @@ test('the X-ray finds what the law is about in the example backlog, and a findin
   await expect(xray.getByText(/never say “AI”/)).toContainText(String(count(({ saysAi }) => saysAi === false)));
   await xray.getByRole('button', { name: `Show all ${found}` }).click();
   await expect(xray.getByTestId('xray-finding')).toHaveCount(found);
-  // The backlog beside it shows a sign for each of them.
+  // The backlog beside it shows a sign for each of them, and says it too.
   await expect(page.locator('.wall [data-state="found"] .sign')).toHaveCount(found);
+  const banned = BACKLOG.find((item) => item.expect?.label === 'PROHIBITED');
+  await expect(page.locator('.wall').getByRole('link', { name: `${banned.key} ` })).toHaveAccessibleName(`${banned.key} Possibly prohibited: ${banned.summary}`);
+  await expect(said(page)).toHaveText(`${found} AI systems nobody has checked. ${count(({ label }) => label === 'PROHIBITED')} should not ship as described.`);
   // Only work items that could involve AI are sent to the service, and there is no register here to add them to.
   expect(asked.every(({ description }) => BACKLOG.some(({ summary, expect: known }) => known && description.startsWith(summary)))).toBe(true);
   await expect(page.getByRole('button', { name: /register/ })).toHaveCount(0);
@@ -428,7 +542,7 @@ test('the X-ray finds what the law is about in the example backlog, and a findin
 });
 
 test('a ticket opened from the end of the list is shown from its top, and Back returns to the finished X-ray', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.setViewportSize({ width: 1280, height: 480 }); // too low for the whole list
   const asked = await service(page, answerToBacklog);
   await page.goto('/#xray');
   await runXray(page);
@@ -445,6 +559,36 @@ test('a ticket opened from the end of the list is shown from its top, and Back r
   await expect(page.getByRole('button', { name: 'X-ray again' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(left);
   expect(asked).toHaveLength(sent);
+});
+
+test('the line of the X-ray reads no further than the service is asked, and is gone at the end with everything it left', async ({ page }) => {
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  await service(page, async (request) => { await held; return answerTo(request) ?? answerToBacklog(request); });
+  await page.goto('/#xray');
+  const states = () => page.locator('.wall > li').evaluateAll((items) => items.map((item) => item.dataset.state));
+  const line = () => page.evaluate(() => document.getAnimations().filter(({ effect }) => effect.pseudoElement === '::after').length);
+  expect(new Set(await states())).toEqual(new Set(['unread']));
+  await page.getByRole('button', { name: 'X-ray my backlog' }).click();
+  await expect.poll(states).toContain('checking');
+  const asked = (await states()).lastIndexOf('checking');
+  expect(new Set((await states()).slice(0, asked + 1))).toEqual(new Set(['checking', 'passed']));
+  expect(new Set((await states()).slice(asked + 1))).toEqual(new Set(['unread']));
+  // It waits there until the X-ray asks about more.
+  expect(await line()).toBe(1);
+  release();
+  await expect(page.getByRole('button', { name: 'X-ray again' })).toBeVisible();
+  expect(await states()).not.toContain('unread');
+  await expect.poll(() => moving(page, '.feature')).toBe(0);
+  expect(await line()).toBe(0);
+  await expect(page.locator('.wall .ring')).toHaveCount(0);
+
+  // The signs that were there before are not put on again.
+  await parts(page).getByRole('link', { name: 'Tickets' }).click();
+  await expect(status(page)).toHaveText(LIVE);
+  await page.goBack();
+  await expect(page.locator('.wall [data-state="found"] .sign').first()).toBeVisible();
+  expect(await page.evaluate(() => document.querySelector('.wall').getAnimations({ subtree: true }).length)).toBe(0);
 });
 
 test('an X-ray goes on while the visitor looks at a ticket', async ({ page }) => {
@@ -495,8 +639,8 @@ test('a text that is not about an AI gets the panel’s own answer', async ({ pa
   await page.getByLabel('Title').fill('Broken button');
   await page.getByLabel('Description').fill('The save button on the invoice form does nothing in Safari.');
   await page.getByRole('button', { name: 'Check this ticket' }).click();
-  await expect(page.getByText('No AI system described')).toBeVisible();
-  await expect(word(page)).toHaveText('No AI in this text');
+  await expect(page.locator('.panel').getByText('No AI system described')).toBeVisible();
+  await expect(word(page)).toHaveText('No AI system described');
   await expect(status(page)).toHaveCount(0);
   expect(asked).toEqual([]);
 });
@@ -536,7 +680,150 @@ test('answering a question keeps the keyboard in the panel and announces the ver
   await page.getByRole('button', { name: 'We use an AI built by someone else' }).press('Enter');
   await expect(badge(page)).toHaveText('High-risk');
   await expect(page.getByRole('heading', { name: 'EU AI Act check' })).toBeFocused();
-  await expect(page.getByRole('status').filter({ hasText: 'Annex III point 5(b)' })).toBeAttached();
+  await expect(said(page)).toHaveText('High-risk: Loan decisions in ten seconds. The words that decide: “consumer loan”, Annex III point 5(b).');
+});
+
+test('the first Tab offers a way past the tickets, to the panel or to what is in its place', async ({ page }) => {
+  await service(page);
+  for (const [hash, name, heading] of [['', 'panel', 'EU AI Act check'], ['#xray', 'X-ray', 'X-ray my backlog'], ['#quiz', 'quiz', 'Beat the law']]) {
+    await page.goto('about:blank');
+    await page.goto(`/${hash}`);
+    await expect(page.getByRole('heading', { name: heading })).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: `Skip to the ${name}` })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: heading })).toBeFocused();
+  }
+});
+
+test('when a button goes away after a press, the keyboard and the window stay with what comes next', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await service(page, (request) => answerTo(request) ?? answerToBacklog(request));
+  await page.goto('/#xray');
+  await page.getByRole('button', { name: 'X-ray my backlog' }).press('Enter');
+  await expect(page.getByRole('heading', { name: 'X-ray my backlog' })).toBeFocused();
+  await expect(said(page)).toHaveText(/AI systems nobody has checked/);
+
+  await page.goto('/#quiz');
+  const quiz = page.getByRole('region', { name: 'Quiz' });
+  for (let at = 1; at <= 5; at += 1) {
+    await quiz.getByRole('button', { name: /^Banned/ }).click();
+    await quiz.getByRole('button', { name: at < 5 ? 'Next case' : 'See the score' }).click();
+    const next = quiz.getByRole('heading', { level: 3 }).first();
+    await expect(next).toBeFocused();
+    await expect(next).toBeInViewport({ ratio: 1 });
+  }
+
+  await page.goto('/#epic');
+  await page.locator('.linked').getByRole('link', { name: EPICS[0].summary }).press('Enter');
+  await expect(page.locator('.ticket .text')).toContainText(EPICS[0].description);
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+});
+
+test('on a phone, a ready-made ticket is shown from its top, and the board never hides what has the keyboard', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await service(page);
+  await page.goto('/#own');
+  await page.getByLabel('Description').focus();
+  const ideas = page.locator('.ideas button');
+  for (let i = 0; i < 40 && !(await ideas.last().evaluate((node) => node === document.activeElement)); i += 1) {
+    await page.keyboard.press('Tab');
+    const seen = () => page.evaluate(() => {
+      const node = document.activeElement;
+      const { left, bottom } = node.getBoundingClientRect();
+      const { outlineColor, outlineStyle } = getComputedStyle(node);
+      const ground = node.closest('.board') && getComputedStyle(node.closest('.board')).backgroundColor;
+      return node.contains(document.elementFromPoint(left + 20, bottom - 12)) && outlineStyle === 'solid' && outlineColor !== ground;
+    });
+    await expect.poll(seen, await page.evaluate(() => document.activeElement.textContent)).toBe(true);
+  }
+  await expect(ideas.last()).toBeFocused();
+  await ideas.last().click();
+  await expect(word(page)).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: 'Edit the text' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Edit the text' })).toBeInViewport({ ratio: 1 });
+});
+
+test('in high contrast mode the deciding words can be read, and edges show the buttons and the open ticket', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' });
+  await service(page);
+  await page.goto('/');
+  await expect(status(page)).toHaveText(LIVE);
+  const style = (locator) => locator.evaluate((node) => {
+    const { color, backgroundColor, borderTopWidth, borderTopColor } = getComputedStyle(node);
+    return { color, backgroundColor, borderTopWidth, borderTopColor };
+  });
+  const words = await style(page.locator('.ticket mark b'));
+  expect(words.color).not.toBe(words.backgroundColor);
+  expect(words.backgroundColor).not.toBe((await style(page.locator('.ticket'))).backgroundColor);
+  for (const name of [example('mood').change.ask, 'Edit the text']) expect((await style(page.getByRole('button', { name }))).borderTopWidth).toBe('2px');
+  const [open, other] = await Promise.all(['mood', 'epic'].map((id) => style(board(page).getByRole('link', { name: example(id).summary }))));
+  expect(open.borderTopColor).not.toBe(other.borderTopColor);
+});
+
+test('each new answer is announced once: not the first one, and not again when the live one says the same', async ({ page }) => {
+  await service(page);
+  await page.addInitScript(() => {
+    window.said = [];
+    // Everything that appears in a live region, wherever it is on the page.
+    new MutationObserver((changes) => {
+      for (const { target, addedNodes } of changes) {
+        const region = [target, ...addedNodes].map((node) => (node.closest ? node : node.parentElement)).map((node) => node?.closest('[role="status"], [role="alert"]') ?? node?.querySelector?.('[role="status"], [role="alert"]')).find(Boolean);
+        if (region?.textContent.trim() && window.said.at(-1) !== region.textContent) window.said.push(region.textContent);
+      }
+    }).observe(document, { childList: true, characterData: true, subtree: true });
+  });
+  const all = () => page.evaluate(() => window.said);
+  await page.goto('/');
+  await expect(status(page)).toHaveText(LIVE);
+  expect(await all()).toEqual([]);
+  const news = [
+    `High-risk: ${example('mood').summary}. The words that decide: “customers sound stressed”, Annex III point 1(c). Before: Possibly prohibited.`,
+    `Minimal risk: ${example('summary').summary}. Only the general duties apply.`,
+  ];
+  await page.getByRole('button', { name: example('mood').change.ask }).click();
+  await expect(said(page)).toHaveText(news[0]);
+  await expect(status(page)).toHaveText(LIVE);
+  await board(page).getByRole('link', { name: example('summary').summary }).click();
+  await expect(said(page)).toHaveText(news[1]);
+  await expect(status(page)).toHaveText(LIVE);
+  expect(await all()).toEqual(news);
+});
+
+test('the title of the tab says where the visitor is, but never what they typed', async ({ page }) => {
+  await service(page, () => answers.find(({ response }) => response.verdict?.label === 'HIGH-RISK').response);
+  await page.goto('/#quiz');
+  await expect(page).toHaveTitle('Quiz | ActPath');
+  await parts(page).getByRole('link', { name: 'Backlog X-ray' }).click();
+  await expect(page).toHaveTitle('Backlog X-ray | ActPath');
+  await page.goto('/#own');
+  await expect(page).toHaveTitle('Write your own ticket | ActPath');
+  await page.getByLabel('Title').fill('Our secret plan');
+  await page.getByLabel('Description').fill('An AI that ranks job applicants.');
+  await page.getByRole('button', { name: 'Check this ticket' }).click();
+  await expect(page).toHaveTitle('High-risk: your own ticket | ActPath');
+  await expect(said(page)).toContainText('High-risk: your own ticket.');
+});
+
+test('the ticket and the stand agree on the words that decide, and the changed fact is one of them', async ({ page }) => {
+  await service(page);
+  const { change } = example('mood');
+  await page.goto('/');
+  await expect(page.locator('.because')).toHaveText('The words that decide: “agents sound stressed”');
+  await page.getByRole('button', { name: change.ask }).click();
+  await expect(page.locator('.because')).toHaveText('The words that decide: “customers sound stressed”');
+  await expect(page.locator('.ticket mark')).toHaveText('customers sound stressed');
+});
+
+test('a low verdict for a text that is not in English is not shown as a verdict', async ({ page }) => {
+  const { response } = answers.find((saved) => saved.response.verdict?.label === 'MINIMAL');
+  await service(page, () => response);
+  await page.goto('/#own');
+  await page.getByLabel('Description').fill('Nous voulons un outil qui résume les longs fils de discussion pour notre équipe.');
+  await page.getByRole('button', { name: 'Check this ticket' }).click();
+  await expect(page.locator('.panel')).toContainText('ActPath needs more information');
+  await expect(word(page)).toHaveText('No verdict yet');
+  await expect(colour(page)).toHaveAttribute('data-level', 'open');
 });
 
 test('on a phone, nothing is wider than the screen when everything is open', async ({ page }) => {
@@ -558,6 +845,204 @@ test('on a phone, nothing is wider than the screen when everything is open', asy
     while (await more.count()) await more.first().click();
     expect(await tooWide(), id).toBeLessThanOrEqual(0);
   }
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const { id } of TICKETS) {
+    await page.goto(`/#${id}`);
+    await expect(status(page)).toHaveText(LIVE);
+    expect(await tooWide(), `${id} on a narrow phone`).toBeLessThanOrEqual(0);
+  }
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: PHONE_WITH_BARS, hasTouch: true, isMobile: true });
+
+  test('the first view holds the ticket, its sign, the verdict, its button and the title of the app’s panel, above signs with names', async ({ page }) => {
+    await service(page);
+    for (const viewport of [PHONE_WITH_BARS, { width: 360, height: 664 }, { width: 412, height: 915 }]) {
+      await page.setViewportSize(viewport);
+      await page.goto('/');
+      await expect(status(page)).toHaveText(LIVE);
+      const bar = await board(page).boundingBox();
+      expect(bar.y + bar.height).toBe(viewport.height);
+      for (const part of [page.getByRole('heading', { level: 1 }), page.locator('.ticket'), page.locator('.verdict .large'), word(page), page.locator('.verdict .button'), page.getByRole('heading', { name: 'EU AI Act check' })]) {
+        const { y, height } = await part.boundingBox();
+        expect(y).toBeGreaterThanOrEqual(0);
+        expect(y + height).toBeLessThanOrEqual(bar.y);
+      }
+      for (const name of [...TICKETS.map((ticket) => ticket.name), 'Write']) {
+        const link = board(page).getByRole('link', { name: new RegExp(`^${name}\\b`) });
+        const [target, text] = [await link.boundingBox(), await link.locator('span:not(.hidden)').boundingBox()];
+        expect(target.height, name).toBeGreaterThanOrEqual(44);
+        expect(target.width, name).toBeGreaterThanOrEqual(39);
+        expect(text.width, name).toBeGreaterThan(15);
+        expect(text.x + text.width, name).toBeLessThanOrEqual(viewport.width);
+      }
+    }
+    await page.setViewportSize(PHONE_WITH_BARS);
+    for (const { id } of TICKETS.filter(({ linked }) => !linked)) {
+      await page.goto(`/#${id}`);
+      await expect(status(page)).toHaveText(LIVE);
+      const [last, bar] = [await status(page).boundingBox(), await board(page).boundingBox()];
+      expect(last.y + last.height, id).toBeLessThan(bar.y);
+    }
+  });
+
+  test('the signs make room for the keyboard while a visitor types, and the form stays in view', async ({ page }) => {
+    await service(page);
+    await page.goto('/#own');
+    // The keyboard would cover the ready-made tickets, so it waits for a tap.
+    await expect(page.getByLabel('Description')).not.toBeFocused();
+    await expect(board(page)).toBeInViewport();
+    await page.getByLabel('Description').tap();
+    await expect(board(page)).not.toBeInViewport();
+    // The keyboard leaves this much of the window.
+    await page.setViewportSize({ width: 390, height: 320 });
+    await page.keyboard.type('An AI that ranks job applicants.');
+    await expect(page.getByLabel('Description')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: 'Check this ticket' })).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize(PHONE_WITH_BARS);
+    await page.getByRole('button', { name: 'Check this ticket' }).tap();
+    await expect(board(page)).toBeInViewport({ ratio: 1 });
+  });
+
+  test('the quiz shows its first question and its first answers in the first view', async ({ page }) => {
+    await page.goto('/#quiz');
+    await expect(page.getByRole('list').filter({ hasText: 'Social scoring' }).getByRole('listitem')).toHaveCount(8);
+    for (const answer of ['Banned', 'High-risk']) await expect(page.locator('.feature').getByRole('button', { name: answer })).toBeInViewport({ ratio: 1 });
+  });
+
+  test('the X-ray brings the backlog into view when it starts, and says what its dots and signs are', async ({ page }) => {
+    await service(page, answerToBacklog);
+    await page.goto('/#xray');
+    await expect(page.getByText('Each dot is a work item.')).toBeVisible();
+    const start = page.getByRole('button', { name: 'X-ray my backlog' });
+    await expect(start).toBeInViewport({ ratio: 1 });
+    await page.evaluate(() => window.scrollTo(0, 400));
+    await expect(page.locator('.wall')).not.toBeInViewport({ ratio: 0.5 });
+    await start.tap();
+    await expect(page.locator('.wall')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: 'X-ray again' })).toBeVisible();
+    await expect(page.locator('.wall')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText('Each sign opens its ticket.')).toBeVisible();
+    const { key, description } = BACKLOG.find((item) => item.expect?.label === 'PROHIBITED');
+    await page.locator('.wall').getByRole('link', { name: new RegExp(`^${key} `) }).tap();
+    await expect(page.locator('.ticket')).toContainText(description);
+  });
+});
+
+test('on a phone on its side and on a tablet, the ticket and what the law says stand side by side', async ({ page }) => {
+  await service(page);
+  const sideBySide = async (left, right) => {
+    const [a, b] = [await left.boundingBox(), await right.boundingBox()];
+    expect(a.x + a.width).toBeLessThan(b.x);
+    expect(b.y).toBeLessThan(a.y + a.height);
+  };
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto('/');
+  await expect(status(page)).toBeInViewport({ ratio: 1 });
+  await sideBySide(page.locator('.ticket'), page.locator('.verdict'));
+  await page.setViewportSize({ width: 1024, height: 768 });
+  for (const { id } of TICKETS) {
+    await page.goto(`/#${id}`);
+    await expect(status(page)).toHaveText(LIVE);
+    const [last, bar] = [await status(page).boundingBox(), await board(page).boundingBox()];
+    expect(last.y + last.height, id).toBeLessThan(bar.y);
+  }
+  await sideBySide(page.locator('.stand'), page.locator('.panel'));
+});
+
+test('the browser’s own bars and the space around the page have the colour of the stand, from the first moment', async ({ page }) => {
+  await service(page);
+  await page.setViewportSize(PHONE);
+  let send;
+  const asked = new Promise((resolve) => { send = resolve; });
+  await page.route('**/demo/app.js', async (route) => { await asked; await route.continue(); });
+  const colours = () => page.evaluate(() => [document.querySelector('meta[name="theme-color"]').content, getComputedStyle(document.documentElement).backgroundColor]);
+  await page.goto('/#epic', { waitUntil: 'commit' });
+  await expect.poll(colours).toEqual(['#ffcb1f', 'rgb(255, 203, 31)']);
+  send();
+  await expect(word(page)).toHaveText('High-risk');
+  expect(await colours()).toEqual(['#ffcb1f', 'rgb(255, 203, 31)']);
+  for (const [name, ...expected] of [['Calls', '#c4161c', 'rgb(196, 22, 28)'], ['Chatbot', '#0057b8', 'rgb(0, 87, 184)'], ['Summary', '#1f8048', 'rgb(31, 128, 72)'], ['Loans', '#d8dade', 'rgb(216, 218, 222)']]) {
+    await board(page).getByRole('link', { name: new RegExp(`^${name}`) }).click();
+    await expect.poll(colours).toEqual(expected);
+  }
+  await parts(page).getByRole('link', { name: 'X-ray' }).click();
+  await expect.poll(colours).toEqual(['#1b1b1d', 'rgb(27, 27, 29)']);
+});
+
+/** What is wrong with the stand on screen: parts that end below the window or outside the stand, and parts that cover each other. */
+function faultsOfStand() {
+  const edge = document.querySelector('.stand').getBoundingClientRect();
+  const textIn = (element) => { const range = document.createRange(); range.selectNodeContents(element); return range.getBoundingClientRect(); };
+  const boxes = Object.entries({
+    '.stand .top': 0, '.stand h1': 1, '.ticket': 0, '.wall': 0, '.verdict .large': 0, '.word': 1, '.because': 1, '.moved': 1, '.verdict .button': 0, '.status': 1,
+    '.board .sign': 0, '.board li a > span:not(.hidden)': 1, '.board .write': 0,
+  }).flatMap(([selector, isText]) => [...document.querySelectorAll(selector)].filter((element) => element.getClientRects().length)
+    .map((element) => {
+      const { top, bottom } = element.getBoundingClientRect();
+      const { left, right } = isText ? textIn(element) : element.getBoundingClientRect();
+      return { name: `${selector} ${element.textContent.slice(0, 20)}`, left, right, top, bottom };
+    }));
+  const outside = boxes.filter(({ left, right, top, bottom }) => left < edge.left || right > edge.right || top < 0 || bottom > window.innerHeight).map(({ name }) => `${name} is out of sight`);
+  const covered = boxes.flatMap((a, i) => boxes.slice(i + 1)
+    .filter((b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2).map((b) => `${a.name} and ${b.name} cover each other`));
+  return [...outside, ...covered];
+}
+for (const [width, height] of [[1280, 585], [1280, 650], [1366, 650], [1536, 730], [1512, 858], [1920, 960]]) {
+  test(`in a window of ${width} by ${height}, every ticket, its big sign and the board are in sight together`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    // The stand is fullest while it still says that it checks, so every answer waits until that has been looked at.
+    let [answered, release] = [];
+    const holdNext = () => { answered = new Promise((resolve) => { release = resolve; }); };
+    const inSight = async (name) => {
+      const places = [];
+      for (const words of [RECORDED, LIVE]) {
+        await expect(status(page)).toHaveText(words);
+        expect(await page.evaluate(faultsOfStand), `${name} (${words})`).toEqual([]);
+        places.push(await page.locator('.verdict').locator('.large, .word, .button').evaluateAll((parts) => parts.map((part) => part.getBoundingClientRect().toJSON())));
+        release();
+      }
+      expect(places[1], `${name}: nothing moves when the live answer comes`).toEqual(places[0]);
+      expect(places[0][0].width, `${name}: the sign`).toBeGreaterThan(.29 * height);
+      holdNext();
+    };
+    holdNext();
+    await service(page, async (request) => { await answered; return answerTo(request) ?? answerToBacklog(request); });
+    await page.goto('/');
+    for (const { summary, change } of TICKETS) {
+      await board(page).getByRole('link', { name: summary }).click();
+      await inSight(summary);
+      await page.getByRole('button', { name: change.ask }).click();
+      await inSight(change.ask);
+    }
+    release();
+    for (const { description } of IDEAS) {
+      await page.getByRole('link', { name: 'Write your own ticket' }).click();
+      expect(await page.evaluate(faultsOfStand), 'the empty form').toEqual([]);
+      const idea = page.getByRole('button', { name: description });
+      await expect(idea).toBeInViewport({ ratio: 1 });
+      await idea.click();
+      await expect(status(page)).toHaveText(LIVE);
+      expect(await page.evaluate(faultsOfStand), description).toEqual([]);
+    }
+    await parts(page).getByRole('link', { name: 'Backlog X-ray' }).click();
+    expect(await page.evaluate(faultsOfStand), 'the backlog').toEqual([]);
+    expect(await page.locator('.wall .title').evaluateAll((titles) => titles.filter((title) => title.scrollWidth > title.clientWidth).map((title) => title.textContent))).toEqual([]);
+  });
+}
+
+test('a long ticket of one’s own makes the stand longer than the window, and covers nothing', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 650 });
+  await service(page, () => answers.find(({ response }) => response.verdict?.label === 'HIGH-RISK').response);
+  await page.goto('/#own');
+  await page.getByLabel('Description').fill('We want to buy an AI service that reads the CVs of everyone who applies and gives each person a score. '.repeat(12));
+  await page.getByRole('button', { name: 'Check this ticket' }).click();
+  await expect(status(page)).toHaveText(LIVE);
+  expect((await page.locator('.stand').boundingBox()).height).toBeGreaterThan(650);
+  await page.setViewportSize({ width: 1366, height: 1400 });
+  expect(await page.evaluate(faultsOfStand)).toEqual([]);
 });
 
 for (const [size, viewport] of [['a laptop', { width: 1280, height: 720 }], ['a phone', PHONE]]) {

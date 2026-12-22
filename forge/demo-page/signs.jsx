@@ -1,41 +1,49 @@
 import React from 'react';
-import { PICTURES } from './pictures.jsx';
+import { BESIDE_THE_BAR, PICTURES } from './pictures.jsx';
 
-const [INK, WHITE, RED, YELLOW, BLUE, GREEN] = ['#1b1b1d', '#fff', '#c4161c', '#ffcb1f', '#0057b8', '#1f8048'];
+export const [INK, WHITE, RED, YELLOW, BLUE, GREEN] = ['#1b1b1d', '#fff', '#c4161c', '#ffcb1f', '#0057b8', '#1f8048'];
 
 /**
  * The signs of this page. Shape and colour are those of the EU's safety signs at work (Directive 92/58/EEC, Annex II): a
  * red ring with a diagonal line forbids, a yellow triangle warns, a blue disc says what you must do, a green square shows
- * the safe way. `open` is ours: a sign that is not decided yet. `place` is where the picture goes, as [x, y, size] on the
- * sign's own 100 by 100, and `over` is drawn on top of it.
+ * the safe way. `open` is ours: a sign that is not decided yet, so nothing holds it on the wall. `place` is where the
+ * picture goes, as [x, y, size] on the sign's own 100 by 100, `over` is drawn on top of it, and `screws` are where they are.
  */
 const SIGNS = {
   prohibited: {
-    under: <><circle cx="50" cy="50" r="49" fill={WHITE} /><circle cx="50" cy="50" r="41.5" fill="none" stroke={RED} strokeWidth="10" /></>,
-    place: [23.5, 23.5, 53], ink: INK, ground: WHITE,
-    over: <path d="M20.7 20.7 79.3 79.3" stroke={RED} strokeWidth="8" />,
+    under: <><circle cx="50" cy="50" r="49" fill={WHITE} /><circle cx="50" cy="50" r="41.8" fill="none" stroke={RED} strokeWidth="9.4" /></>,
+    place: [20.5, 20.5, 59], ink: INK, ground: WHITE,
+    over: <path d="M20.7 20.7 79.3 79.3" stroke={RED} strokeWidth="7.5" />,
+    screws: [[50, 8], [50, 92]],
   },
   high: {
     under: (
       <>
-        <path d="M50 8.5 94.5 86H5.5z" fill={WHITE} stroke={WHITE} strokeWidth="11" strokeLinejoin="round" />
-        <path d="M50 8.5 94.5 86H5.5z" fill={YELLOW} stroke={INK} strokeWidth="6" strokeLinejoin="round" />
+        <path d="M50 8.5 94.5 86H5.5z" fill={WHITE} stroke={WHITE} strokeWidth="10.5" strokeLinejoin="round" />
+        <path d="M50 8.5 94.5 86H5.5z" fill={YELLOW} stroke={INK} strokeWidth="5.5" strokeLinejoin="round" />
       </>
     ),
-    place: [30.5, 40, 39], ink: INK, ground: YELLOW,
+    place: [30.5, 40, 39], ink: INK, ground: YELLOW, screws: [[50, 10.2], [7, 85.15], [93, 85.15]],
   },
   transparency: {
     under: <><circle cx="50" cy="50" r="49" fill={WHITE} /><circle cx="50" cy="50" r="46.5" fill={BLUE} /></>,
-    place: [17, 17, 66], ink: WHITE, ground: BLUE,
+    place: [16, 16, 68], ink: WHITE, ground: BLUE, screws: [[50, 9], [50, 91]],
   },
   minimal: {
-    under: <><rect x="3" y="3" width="94" height="94" rx="7" fill={WHITE} /><rect x="5.5" y="5.5" width="89" height="89" rx="4.5" fill={GREEN} /></>,
-    place: [15, 15, 70], ink: WHITE, ground: GREEN,
+    under: <><rect x="4.5" y="4.5" width="91" height="91" rx="7" fill={WHITE} /><rect x="7" y="7" width="86" height="86" rx="4.5" fill={GREEN} /></>,
+    place: [16.5, 16.5, 67], ink: WHITE, ground: GREEN, screws: [[12.5, 12.5], [87.5, 12.5], [12.5, 87.5], [87.5, 87.5]],
   },
   open: {
     under: <><circle cx="50" cy="50" r="49" fill={WHITE} /><circle className="undecided" cx="50" cy="50" r="44" fill="none" stroke={INK} strokeWidth="4.5" strokeDasharray="11.43 7" /></>,
-    place: [22, 22, 56], ink: INK, ground: WHITE,
+    place: [21, 21, 58], ink: INK, ground: WHITE,
   },
+};
+
+/** The triangle has the least room, so there every picture gets its own place: as large as the sides allow, with the same air to each. */
+const ON_TRIANGLE = {
+  ai: [30.5, 47, 39], mood: [30, 40, 39.5], ranking: [26.8, 34.4, 46.4], assign: [26.5, 34, 47], shortlist: [31.3, 41.7, 39.2], loan: [30.5, 46, 39], score: [21.8, 27, 56.5],
+  finger: [29, 39, 42], camera: [28, 36.5, 44], school: [29.5, 43, 41.5], benefit: [26.5, 33, 47.5], insurance: [29.5, 39, 41], emergency: [32.5, 43.5, 37],
+  police: [24.3, 31, 51.5], border: [31, 42.5, 38], court: [30.5, 41.5, 38.5], vote: [28, 36.5, 44], grid: [29.5, 38.5, 41.5], machine: [30.5, 41, 39],
 };
 
 /** The sign of each verdict label. A model provider's duties are things to do, so they get the blue disc too. */
@@ -62,14 +70,18 @@ export function pictureOf(provisions, level) {
   return subjectOf(own ?? (level === 'open' ? provisions[0] : null));
 }
 
-/** A sign is a picture of a word that stands next to it, so a screen reader skips it. */
+const Screw = ({ x, y }) => <g transform={`translate(${x} ${y}) rotate(${(x + y) % 77})`}><circle r="1.9" fill="#d8dade" /><path d="M-1.2 0h2.4M0-1.2v2.4" stroke={INK} strokeWidth=".6" /></g>;
+
+/** A sign is a picture of a word that stands next to it, so a screen reader skips it. Only a large one shows its screws. */
 export function Sign({ level = 'open', picture = 'ai', className = '' }) {
-  const { under, place: [x, y, size], ink, ground, over } = SIGNS[level];
+  const { under, place, ink, ground, over, screws = [] } = SIGNS[level];
+  const [x, y, size] = (level === 'high' && ON_TRIANGLE[picture]) || place;
   return (
     <svg className={`sign ${className}`.trim()} viewBox="0 0 100 100" aria-hidden="true">
       {under}
-      <g transform={`translate(${x} ${y}) scale(${size / 64})`} fill="currentColor" style={{ color: ink, '--ground': ground }}>{PICTURES[picture]}</g>
+      <g transform={`translate(${x} ${y}) scale(${size / 64})`} fill="currentColor" style={{ color: ink, '--ground': ground }}>{(level === 'prohibited' && BESIDE_THE_BAR[picture]) || PICTURES[picture]}</g>
       {over}
+      {className === 'large' ? <g className="screws">{screws.map(([x, y]) => <Screw key={`${x} ${y}`} x={x} y={y} />)}</g> : null}
     </svg>
   );
 }
