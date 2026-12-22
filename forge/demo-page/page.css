@@ -180,7 +180,12 @@ summary::-webkit-details-marker { display: none; }
 .feature > .note { margin-top: 16px; text-align: center; text-wrap: balance; }
 :is(.xray, .cases) > details { margin-top: 32px; border-block: 1px solid var(--line); }
 details > :not(summary) { padding-bottom: 20px; }
-@media (pointer: coarse) { .feature button { align-items: center; min-height: 44px; } }
+@media (pointer: coarse) {
+  .feature { --target: 44px; }
+  .feature button { align-items: center; min-height: 44px; }
+  [data-testid="xray-finding"] a:has(strong) { padding-block: 11px; }
+  .page .tickets a { padding-block: 10px; }
+}
 
 /* The X-ray: its plate is dark in Jira and white here. The marks of its film have the colours of the signs. */
 .xray .feature { --ds-background-discovery-subtler: var(--ground); --ds-border-discovery-subtle: #c5ccd8; --ds-text-discovery-bolder: var(--soft); --ds-background-accent-red-subtle: #c4161c; --ds-background-accent-blue-subtle: #0057b8; --ds-background-accent-green-subtle: #1f8048; --ds-background-accent-gray-bolder: #b9c1ce; --ds-background-accent-gray-subtle: #a9cbf7; }
@@ -209,14 +214,14 @@ details > :not(summary) { padding-bottom: 20px; }
 div:has(> [data-testid^="xray-tile-"]) { display: grid; align-items: stretch; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); }
 .xray [data-testid^="xray-tile-"] { box-sizing: border-box; width: auto; min-width: 0; }
 /* "Show all" and "See the ordinary ones" look like the buttons they are */
-[data-testid="xray"] > .uikit-box + .uikit-box button:not([data-testid="xray-finding"] button) { background: #fff; box-shadow: inset 0 0 0 1px #c5ccd8; color: var(--ink); }
+[data-testid="xray"] > .uikit-box + .uikit-box button:not([data-testid="xray-finding"] button) { align-items: center; height: auto; min-height: var(--target, 32px); padding: 5px 12px; border-radius: 6px; background: #fff; box-shadow: inset 0 0 0 1px #c5ccd8; color: var(--ink); }
 [data-testid="xray"] > .uikit-box + .uikit-box button:not([data-testid="xray-finding"] button):hover { background: var(--ground); }
 .tickets { columns: 2; column-gap: 32px; font-size: 15px; }
 .tickets li { break-inside: avoid; }
-.tickets a { display: block; padding: 5px 0; color: var(--ink); text-decoration: none; }
+.tickets a { display: flex; gap: 8px; padding: 5px 0; color: var(--ink); text-decoration: none; }
 .tickets a:hover { text-decoration: underline; text-underline-offset: 3px; }
-.tickets .sign { display: inline-block; width: 22px; margin: -4px 0 -4px 4px; vertical-align: middle; }
-.tickets span:first-child { display: inline-block; min-width: 4.6em; color: var(--soft); }
+.tickets .sign { width: 22px; height: 22px; }
+.tickets span:first-child { flex: none; min-width: 4.4em; color: var(--soft); }
 
 /* The quiz: its purple is this page's blue. The case is on screen from the start, so closing the card would only be in the way. */
 .cases .feature { --ds-background-discovery: var(--ground); --ds-border-discovery: #c5ccd8; --ds-background-discovery-bold: var(--accent); --ds-text-discovery: var(--accent-dark); }
