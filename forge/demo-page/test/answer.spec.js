@@ -409,3 +409,42 @@ for (const [size, viewport] of Object.entries({ 'a laptop': { width: 1280, heigh
     }
   });
 }
+
+test('the marker sweeps over the deciding words without moving a letter, and a live answer does not start it again', async ({ page }) => {
+  const live = hold();
+  await service(page, live.reply);
+  await page.goto('/#mood');
+  const words = page.locator('.ticket mark b');
+  const at = (ms) => words.evaluate((node, time) => {
+    for (const animation of document.getAnimations()) { animation.pause(); animation.currentTime = time; }
+    const { backgroundSize, backgroundImage, backgroundColor } = getComputedStyle(node);
+    const [stroke] = backgroundSize.split(', ').slice(-1);
+    return { drawn: backgroundImage === 'none' ? null : parseFloat(stroke), backgroundColor, box: JSON.stringify([...node.getClientRects(), document.querySelector('.ticket').getBoundingClientRect()]) };
+  }, ms);
+  await expect(words).toBeVisible();
+  const [before, half, after] = [await at(300), await at(600), await at(2000)];
+  expect(before.drawn).toBe(0);
+  expect(half.drawn).toBeGreaterThan(10);
+  expect(half.drawn).toBeLessThan(100);
+  expect(after).toMatchObject({ drawn: null, backgroundColor: 'rgb(196, 22, 28)' });
+  expect([before.box, half.box]).toEqual([after.box, after.box]);
+  const running = () => page.locator('.ticket').evaluate((ticket) => ticket.getAnimations({ subtree: true }).filter(({ playState }) => playState !== 'finished').length);
+  await page.evaluate(() => document.getAnimations().forEach((animation) => animation.finish()));
+  live.release();
+  await expect(status(page)).toHaveText(LIVE);
+  expect(await running()).toBe(0);
+  // The words answer once when the verdict points at them, and the stroke stays as it is.
+  await words.evaluate((node) => node.setAttribute('data-shown', ''));
+  expect(await words.evaluate((node) => node.getAnimations().filter(({ playState }) => playState === 'running').map(({ animationName }) => animationName))).toEqual(['mark-ring']);
+});
+
+test('without movement, the marks and the changed ticket are there at once', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await service(page);
+  await page.goto('/#mood');
+  await page.getByRole('button', { name: example('mood').change.ask, exact: true }).click();
+  await expect(page.locator('.version')).toHaveText('Changed text');
+  await expect(page.locator('.ticket ins')).toHaveCSS('text-decoration-line', 'underline');
+  await expect(page.locator('.ticket mark b').first()).toHaveCSS('background-color', 'rgb(255, 203, 31)');
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+});

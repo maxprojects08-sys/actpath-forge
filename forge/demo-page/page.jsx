@@ -11,7 +11,7 @@ import { Quiz } from './quiz.jsx';
 import { saved } from './saved.js';
 import { SiteFooter } from './showcase.jsx';
 import { useTabIcon } from './tab-icon.js';
-import { Ticket } from './ticket.jsx';
+import { Ticket, Turn } from './ticket.jsx';
 import { changed, OWN, textOf, TICKETS } from './tickets.js';
 import { Top } from './top.jsx';
 import { answerIn, ASKS_FIRST, isVerdict, NO_AI, NOT_SURE, NoVerdict, OTHER_LAW, Question, spoken, titleOf, unlessNothingFound, Verdict, wordFor } from './verdict.jsx';
@@ -198,7 +198,7 @@ export function Page({ early = {} }) {
         {screen === 'question' || screen === 'result' ? (
           <div className="wide">
             <Ticket ticketKey={place.key} type={place.type} text={shown.text} was={before?.text} words={explained ? answer.words : undefined} onEdit={edit}>
-              {explained && place.change ? <footer><p>{variant === 'original' ? 'See what one change does to the verdict.' : 'The new words are underlined.'}</p><button type="button" className="button second" onClick={change}>{variant === 'original' ? place.change.ask : 'Back to the original ticket'}</button></footer> : null}
+              {explained && place.change ? <footer><p>{variant === 'original' ? 'See what one change does to the verdict.' : 'The new words are underlined.'}</p><button type="button" className="button second" data-back={variant === 'changed' ? '' : undefined} onClick={change}><Turn back={variant === 'changed'} />{variant === 'original' ? place.change.ask : 'Back to the original ticket'}</button></footer> : null}
             </Ticket>
           </div>
         ) : null}
