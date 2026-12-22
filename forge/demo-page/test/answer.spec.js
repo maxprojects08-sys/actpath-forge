@@ -140,7 +140,7 @@ test('the panel starts with what the verdict means and keeps everything that onl
   await expect(panel(page)).toContainText('2 Dec 2027');
   // Without deciding words, the app's reason is the only one.
   await page.goto('/#summary');
-  await expect(means(page)).toHaveText('Nothing in this text is on the AI Act’s lists, so only the general duties apply.');
+  await expect(means(page)).toHaveText('ActPath found nothing in this text that is on the AI Act’s lists, so only the general duties apply.');
   await expect(because(page)).toHaveCount(0);
   await expect(page.getByTestId('actpath-because')).toBeVisible();
 });
@@ -168,12 +168,20 @@ test('a text in which nothing was found gets no green sign, but a way to say mor
     await page.goto('/');
     await check(page, text);
     await expect(word(page)).toHaveText('Nothing found yet');
-    await expect(means(page)).toHaveText('Nothing in this text is on the AI Act’s lists. Say who the AI affects and what it decides, and check again.');
+    await expect(means(page)).toHaveText('ActPath found nothing in this text that is on the AI Act’s lists. Say who the AI affects and what it decides, and check again.');
     await expect(screen(page)).toHaveAttribute('data-level', 'open');
     await expect(page).toHaveTitle('Nothing found yet: your own ticket | ActPath');
+    // "No specific duties" would sound like a yes, so it waits behind a button.
+    const fold = page.getByRole('button', { name: 'What applies if nothing else is added' });
+    await expect(page.getByTestId('actpath-verdict')).toBeHidden();
+    await fold.click();
+    await expect(fold).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByTestId('actpath-verdict')).toBeVisible();
     await page.getByRole('button', { name: 'Add a detail' }).click();
     await expect(box(page)).toHaveValue(text);
     await expect(box(page)).toBeFocused();
+    // Ready to write on, at the end of the text.
+    expect(await box(page).evaluate(({ selectionStart, selectionEnd }) => [selectionStart, selectionEnd])).toEqual([text.length, text.length]);
   }
 });
 

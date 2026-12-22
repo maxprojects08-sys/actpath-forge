@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Icon } from './icons.jsx';
 import { PICTURES } from './pictures.jsx';
 import { Showcase } from './showcase.jsx';
 import { Sign } from './signs.jsx';
@@ -66,7 +67,7 @@ export function Home({ draft, onDraft, onCheck, busy, note, focus, caret }) {
             placeholder="For example: We want to buy an AI that reads job applications and ranks them." />
           <div className="under">
             {missing ? <p key="missing" id="what-next" className="problem" role="alert">Describe what the AI should do. One sentence is enough.</p>
-              : <p key="next" id="what-next">{note ?? (chosen ? 'Change it if you like, then check it.' : 'No account needed. Your text is not stored.')}</p>}
+              : <p key="next" id="what-next">{note ?? (chosen ? 'Change it if you like, then check it.' : <><Icon name="lock" />No account needed. Your text is not stored.</>)}</p>}
             <button type="submit" className="button" ref={check} aria-describedby={chosen ? 'what-next' : undefined}>{busy ? 'Checking…' : 'Check this ticket'}</button>
           </div>
         </form>
@@ -86,7 +87,7 @@ export function Home({ draft, onDraft, onCheck, busy, note, focus, caret }) {
       </section>
       <section className="answers" aria-labelledby="answers">
         <h2 id="answers">The four risk levels</h2>
-        <ul>{ANSWERS.map(([level, picture, name, meaning]) => <li key={level}><Sign level={level} picture={picture} /><div><h3>{name}</h3><p>{meaning}</p></div></li>)}</ul>
+        <ul>{ANSWERS.map(([level, picture, name, meaning]) => <li key={level} data-level={level}><Sign level={level} picture={picture} /><div><h3>{name}</h3><p>{meaning}</p></div></li>)}</ul>
       </section>
       <Showcase />
     </>
