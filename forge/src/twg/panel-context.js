@@ -54,7 +54,7 @@ export function graphForPanel(graphContext, graphSnapshot) {
       summary: graphContext.summary,
       used: graphContext.used,
       sources: [
-        ...graphContext.sources.map(({ id, label, status }) => ({ id, label, status })),
+        ...graphContext.sources.map(({ id, label, status, via }) => ({ id, label, status, ...(via ? { via } : {}) })),
         ...(graphContext.sources.length && !graphContext.sources.some(({ id }) => id === 'linkedConfluencePages')
           ? [{ id: 'linkedConfluencePages', label: 'Linked Confluence pages', status: 'unconfigured' }] : []),
       ],

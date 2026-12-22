@@ -22,7 +22,7 @@ Reads that a person starts run as that person (`asUser`), so the app never sees 
 | --- | --- | --- |
 | Jira work item | Summary, description, labels, issue type, project key, issue security level | Someone opens the "EU AI Act check" panel, or asks the Rovo agent or an MCP client to classify it |
 | Confluence page | Title and body | Someone opens the byline item or asks the agent about the page |
-| Teamwork Graph | For one work item: parent, child and linked work items (key, summary, description), comments from the last 90 days, goals, pull requests, linked Confluence page titles | Only the "with context" check, the panel's Teamwork Graph box and publishing |
+| Teamwork Graph | For one work item: parent, child and linked work items (key, summary, description), comments from the last 90 days, goals, pull requests, linked Confluence page titles. Linked work items and comments the graph does not return yet are read from Jira instead | Only the "with context" check, the panel's Teamwork Graph box and publishing |
 | Jira and Confluence search | Work items and pages that already carry a saved ActPath result | The AI Act register page and the "list classified" action |
 | Edited work item or page (as the app) | The same fields as above, and the saved ActPath result | Only when an item that already carries a saved result is edited (automatic re-check) |
 
