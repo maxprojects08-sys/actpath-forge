@@ -221,7 +221,7 @@ export function RouteMap({ kind, result, evidence, answers, version, onClearVers
       <Stack space="space.0">
         <Line route={route} other={other ? written : null} selected={station.id} onSelect={select} lit={lit} thing={thing} />
         {/* The card keeps its room while the line is on its way, so nothing below it jumps. */}
-        <Box xcss={isReached(route, station, lit) ? shownCard : comingCard}>
+        <Box xcss={isReached(route, station, lit) ? undefined : comingCard}>
           <RouteCard station={station} color={cardColor(route, station)} thing={other ? 'version' : thing} />
         </Box>
       </Stack>
