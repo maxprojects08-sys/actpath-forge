@@ -125,6 +125,8 @@ from the command line. Step-by-step client setup: [docs/MCP.md](docs/MCP.md). Wh
 
 - Screens against the AI Act as consolidated on 27 July 2026, including the 2026 Digital Omnibus date changes.
   It does not cover national implementing law.
+- It checks no other law. When a text plainly describes a crime, such as hacking or secretly watching people, it says "No green
+  light" and gives the reason.
 - The result depends on the text; when a decisive fact is missing, ActPath asks.
 - Teamwork Graph and Rovo MCP are in Preview. If Teamwork Graph does not return the epic, the linked work or the
   comments, ActPath reads them from Jira and says so.
