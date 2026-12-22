@@ -29,6 +29,12 @@
   .back a::before { transition: translate var(--fast) var(--settle); }
   .back a:hover::before { translate: -3px 0; }
 }
+/* A link goes a shade darker, and what opens a list gets a ground of its own while it is held. */
+.page :is(main, .site-foot) a:not(.button):active { color: var(--accent-dark); text-decoration-thickness: 3px; }
+.back a:active::before { translate: -6px 0; }
+.brand:active svg { transform: scale(.88); transition: transform var(--press); }
+.page summary { transition: background-color var(--fast), color var(--fast), box-shadow var(--fast); }
+.page summary:active { background: var(--ground); box-shadow: -14px 0 0 var(--ground), 14px 0 0 var(--ground); color: var(--accent-dark); }
 .page :is(a, button, textarea, summary):focus-visible { transition: none; }
 
 /* For whoever wants to use them: `arrive` for a thing or a list item that appears, `lifts` for a card that can be pressed. */

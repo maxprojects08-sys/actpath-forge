@@ -436,6 +436,8 @@ test('Back from a ticket of the backlog returns to the same place in the list', 
   await service(page, answerToBacklog);
   await page.goto('/#xray');
   await page.getByText(`See all ${BACKLOG.length} tickets`).click();
+  // The list opens downwards. The place is noted when it is open.
+  await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
   const { key, description } = BACKLOG.at(-1);
   const link = page.getByRole('link', { name: new RegExp(`^${key} `) });
   await link.scrollIntoViewIfNeeded();

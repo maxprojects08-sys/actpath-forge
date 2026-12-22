@@ -21,6 +21,8 @@ test('the whole first screen is in the first view of a small laptop, with the ex
   await inView(button(page));
   const row = [...Object.values(FIRST), 'More examples'].map((name) => page.getByRole('button', { name }));
   for (const item of row) await inView(item);
+  // The row comes in from a little below. It is measured where it stays.
+  await page.evaluate(() => Promise.all(document.querySelector('.home').getAnimations({ subtree: true }).filter(({ effect }) => effect.getTiming().iterations !== Infinity).map(({ finished }) => finished.catch(() => {}))));
   const tops = await Promise.all(row.map(async (item) => Math.round((await item.boundingBox()).y)));
   expect(new Set(tops).size).toBe(1);
   // Another browser may draw the letters wider: the row still holds.

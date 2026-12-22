@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { surfaceError } from '../src/frontend/components/model.js';
 import { Xray } from '../src/frontend/features/Xray.jsx';
 import { groupOf, GROUPS, headline, lawOf, progressLine, searchedLine, tally, unsaidLine } from '../src/frontend/features/xrayModel.js';
 import { useXray } from '../src/frontend/features/xrayRun.js';
 import { BACKLOG } from './backlog.js';
 import { INSTALL } from './links.js';
+import { morph, useNamesWhileShown } from './morph.js';
 import { pictureOf, Sign } from './signs.jsx';
 import { invoke } from './stand-ins/forge-bridge.js';
 import { useFromTop } from './steps.js';
@@ -22,25 +23,47 @@ const pictureIn = (result) => pictureOf([result.quote?.provision].filter(Boolean
  */
 export function BacklogXray({ hidden }) {
   const xray = useXray({ invoke });
-  const { phase, items } = xray;
-  const live = phase === 'searching' || phase === 'checking';
-  const finished = !live && tally(items).checked > 0;
-  useFromTop(live ? 'live' : phase, !hidden);
-  return (
-    <section className="xray" hidden={hidden}>
-      {phase === 'closed' ? <Before onStart={xray.start} /> : live ? <Reading xray={xray} /> : finished ? <Result xray={xray} /> : <NoAnswer xray={xray} />}
-    </section>
-  );
+  const section = useRef(null);
+  const now = screenOf(xray);
+  const [shown, show] = useState(now);
+  // Only the result comes a moment later than the X-ray has it, so that the finds can go from the list to their places.
+  const screen = shown === 'reading' && now === 'result' && !hidden ? shown : now;
+  useLayoutEffect(() => {
+    if (shown === now) return;
+    if (screen === now) show(now); else sortFinds(section.current, () => show(now));
+  }, [shown, now, screen]);
+  useFromTop(screen, !hidden);
+  useNamesWhileShown(hidden);
+  const Screen = { before: Before, reading: Reading, result: Result, 'no answer': NoAnswer }[screen];
+  return <section className="xray" hidden={hidden} ref={section}><Screen xray={xray} /></section>;
+}
+const screenOf = ({ phase, items }) => {
+  if (phase === 'closed') return 'before';
+  if (phase === 'searching' || phase === 'checking') return 'reading';
+  return tally(items).checked ? 'result' : 'no answer';
+};
+
+/** The finds in view leave the list for their places in the result. Their words get the name and not the link, which would take no click while it moves. */
+function sortFinds(section, change) {
+  const list = section.querySelector('.backlog');
+  const { top, bottom } = list.getBoundingClientRect();
+  const found = [...list.querySelectorAll('li[data-level] a')].filter((link) => {
+    const box = link.getBoundingClientRect();
+    return box.top >= top && box.bottom <= Math.min(bottom, window.innerHeight);
+  }).map((link) => link.getAttribute('href'));
+  const name = (words, href) => words?.style.setProperty('--find', `find-${href.slice(1)}`);
+  for (const href of found) name(list.querySelector(`a[href="${href}"] b`), href);
+  morph('xray', change, () => found.forEach((href) => name(section.querySelector(`.group a[href="${href}"] b`), href)));
 }
 
-function Before({ onStart }) {
+function Before({ xray: { start } }) {
   const [all, setAll] = useState(false);
   return (
     <>
       <div className="intro">
         <h1>What AI is hiding in this backlog?</h1>
         <p className="lead">Try it on {BACKLOG.length} tickets of a made-up web shop. In Jira, it reads your own.</p>
-        <p className="next"><button type="button" className="button big" onClick={onStart}>X-ray my backlog</button></p>
+        <p className="next"><button type="button" className="button big" onClick={start}>X-ray my backlog</button></p>
       </div>
       <Backlog results={{}} cut={!all} />
       {all ? null : <p className="all"><button type="button" className="button second" onClick={() => setAll(true)}>See all {BACKLOG.length} tickets</button></p>}
@@ -48,20 +71,35 @@ function Before({ onStart }) {
   );
 }
 
-/** Before the X-ray the list ends in a fade. The rows below it are not there, so the keyboard does not get lost in them. The rows
-    above it are those of the whole list in its two columns, so nothing changes its place when the X-ray starts. */
-const AT_FIRST = BACKLOG.filter((ticket, n) => n % Math.ceil(BACKLOG.length / 2) < 8);
-/** The tickets as a plain list. A ticket that turns out to be about AI gets its sign while the X-ray reads. */
-function Backlog({ results, cut, reading }) {
+/** Before the X-ray the list ends in a fade. The rows below it are not there, so the keyboard does not get lost in them. */
+const AT_FIRST = BACKLOG.slice(0, 16);
+/**
+ * The tickets as a plain list. While the X-ray reads, the list moves on with it: the light stays in view, a ticket about AI gets
+ * its sign, and one that has nothing to do steps back.
+ * @param {{ results: object, cut?: boolean, reading?: boolean, candidates?: object[] }} props `candidates`: what the search left
+ */
+function Backlog({ results, cut, reading, candidates }) {
+  const list = useRef(null);
+  const last = reading ? BACKLOG.findLastIndex(({ key }) => results[key]) : -1;
+  useLayoutEffect(() => {
+    if (last < 0) return;
+    const [box, row] = [list.current.parentElement, list.current.children[last]];
+    const at = row.offsetTop + row.offsetHeight;
+    const up = Math.max(0, Math.min(at - box.clientHeight * .55, list.current.offsetHeight + 24 - box.clientHeight));
+    box.style.setProperty('--up', `${-up}px`);
+    box.style.setProperty('--at', `${at - up}px`);
+  }, [last]);
+  const could = candidates?.length ? new Set(candidates.map(({ key }) => key)) : null;
   return (
     <div className="backlog" data-cut={cut ? '' : undefined} data-reading={reading ? '' : undefined}>
-      <ul>
+      <ul ref={list}>
         {(cut && !reading ? AT_FIRST : BACKLOG).map(({ id, key, summary }) => {
           const level = results[key] ? levelIn(results[key]) : null;
+          const found = level && level !== 'minimal';
           return (
-            <li key={id} data-level={level && level !== 'minimal' ? level : undefined}>
-              <a href={`#${id}`}><span>{key}</span> {summary}</a>
-              {level && level !== 'minimal' ? <Sign level={level} picture={pictureIn(results[key])} /> : null}
+            <li key={id} data-level={found ? level : undefined} data-out={could && !found && (results[key] || !could.has(key)) ? '' : undefined}>
+              <a href={`#${id}`}><span>{key}</span> <b>{summary}</b></a>
+              {found ? <Sign level={level} picture={pictureIn(results[key])} /> : null}
             </li>
           );
         })}
@@ -70,16 +108,16 @@ function Backlog({ results, cut, reading }) {
   );
 }
 
-function Reading({ xray: { phase, total, target, items, found, results } }) {
+function Reading({ xray: { phase, total, target, items, found, results, candidates } }) {
   const words = phase === 'searching' ? `Searching ${BACKLOG.length} tickets.` : progressLine({ total, toCheck: target, done: items.length, found: found.length });
   return (
     <>
-      <div className="intro">
+      <div className="intro reading">
         <h1>Reading {BACKLOG.length} tickets…</h1>
         <p className="lead" role="status">{words}</p>
         <div className="progress" role="progressbar" aria-label="Tickets checked" aria-valuemin={0} aria-valuemax={target || 1} aria-valuenow={items.length}><span style={{ transform: `scaleX(${target ? items.length / target : 0})` }} /></div>
       </div>
-      <Backlog results={results} cut reading />
+      <Backlog results={results} candidates={candidates} cut reading />
     </>
   );
 }
@@ -114,7 +152,7 @@ function Result({ xray }) {
           ) : <p className="next">The X-ray stopped early: {counts.checked} of {candidates.length} tickets are checked. <button type="button" className="button" onClick={xray.resume}>Go on</button></p>}
         </div>
       </header>
-      {groups.map((group) => <Group key={group.id} {...group} />)}
+      {groups.map((group, i) => <Group key={group.id} at={i} {...group} />)}
       <Ordinary results={xray.results} />
       <section className="own-backlog">
         <h2>In Jira, it reads your own backlog</h2>
@@ -127,10 +165,19 @@ function Result({ xray }) {
   );
 }
 
-/** What was found of one kind. Each ticket opens with its full answer. */
-function Group({ id, name, says, items }) {
+/** The words that decide are marked when their row comes into view, like with a marker. */
+const markInView = (row) => {
+  const mark = row?.querySelector('mark');
+  if (!mark || !window.IntersectionObserver) return;
+  mark.dataset.waits = '';
+  const watch = new IntersectionObserver(([{ isIntersecting }]) => { if (isIntersecting) { delete mark.dataset.waits; watch.disconnect(); } }, { rootMargin: '0px 0px -12% 0px' });
+  watch.observe(row);
+};
+
+/** What was found of one kind. Each ticket opens with its full answer. A single word would say little, so it gets no mark. */
+function Group({ id, at, name, says, items }) {
   return (
-    <section className="group" data-level={LEVEL[id]}>
+    <section className="group arrive" data-level={LEVEL[id]} style={{ '--i': at + 2 }}>
       <header>
         <Sign level={LEVEL[id]} picture="ai" />
         <h2>{name} <span>{items.length}</span></h2>
@@ -140,9 +187,9 @@ function Group({ id, name, says, items }) {
         {items.map((item) => {
           const law = lawOf(item);
           return (
-            <li key={item.key} data-testid="xray-finding">
-              <h3><a href={`#${item.key}`}>{item.summary}</a> <span className="key">{item.key}</span>{item.saysAi === false ? <span className="unsaid">Never says “AI”</span> : null}</h3>
-              {item.quote ? <p className="quote">“{item.quote.before}<mark>{item.quote.phrase}</mark>{item.quote.after}”</p> : null}
+            <li key={item.key} data-testid="xray-finding" ref={markInView}>
+              <h3><a href={`#${item.key}`}><b>{item.summary}</b></a> <span className="key">{item.key}</span>{item.saysAi === false ? <span className="unsaid">Never says “AI”</span> : null}</h3>
+              {item.quote ? <p className="quote">“{item.quote.before}{/\s/.test(item.quote.phrase.trim()) ? <mark>{item.quote.phrase}</mark> : item.quote.phrase}{item.quote.after}”</p> : null}
               {law ? <p className="law">{law.provision}{id === 'prohibited' && law.text ? <>: “{law.text}”</> : null}</p> : null}
             </li>
           );

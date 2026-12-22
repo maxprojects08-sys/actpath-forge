@@ -19,10 +19,11 @@
 .xray .intro [role="status"] { font-variant-numeric: tabular-nums; }
 .xray .progress span { display: block; height: 100%; border-radius: 3px; background: var(--accent); transform-origin: 0 50%; transition: transform .3s ease-out; }
 .xray .backlog { position: relative; margin-top: clamp(28px, 5vh, 44px); padding: 12px 24px; border: 1px solid #c5ccd8; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgb(26 33 48 / 5%), 0 14px 36px -14px rgb(26 33 48 / 16%); }
-.xray .backlog ul { columns: 2; column-gap: 40px; font-size: 15.5px; line-height: 1.4; }
+.xray .backlog ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; font-size: 15.5px; line-height: 1.4; }
 .xray .backlog li { display: flex; align-items: center; gap: 10px; min-height: 38px; break-inside: avoid; border-bottom: 1px solid #eef0f4; }
-.xray .backlog a { display: flex; flex: 1; gap: 8px; min-width: 0; padding: 6px 0; color: var(--ink); text-decoration: none; }
-.xray .backlog a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.xray .backlog a { display: flex; flex: 1; gap: 8px; min-width: 0; margin-inline: -10px; padding: 6px 10px; border-radius: 8px; color: var(--ink); text-decoration: none; }
+.xray :is(.backlog, .group) a b { font-weight: inherit; }
+.xray .backlog a:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .xray .backlog a span { flex: none; min-width: 4.6em; color: var(--soft); font-size: 14px; line-height: 21.7px; }
 .xray .backlog .sign { width: 26px; }
 .xray .backlog[data-cut] { height: 330px; padding-bottom: 0; overflow: hidden; }
@@ -32,7 +33,7 @@
 .xray .all .button { pointer-events: auto; }
 
 /* --- What it found: the colour of the worst find is a band under the bar, as on the answer to a ticket --- */
-.xray .outcome { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 20px 28px; padding: 34px 0 38px; background: var(--tint); box-shadow: 0 0 0 100vmax var(--tint); clip-path: inset(0 -100vmax); }
+.xray .outcome { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 20px 28px; padding: 34px 0 38px; border-image: conic-gradient(var(--tint) 0 0) fill 0 / 0 / 0 100vmax; }
 .xray .outcome .large { width: clamp(76px, 11vw, 120px); }
 .xray .outcome h1 { font-size: clamp(27px, 3.9vw, 42px); font-weight: 700; line-height: 1.1; letter-spacing: -.026em; text-wrap: balance; }
 .xray .outcome h1 span { display: block; }
@@ -47,6 +48,7 @@
 .xray .group li { position: relative; padding: 16px 48px 17px 20px; }
 .xray .group li + li { border-top: 1px solid var(--line); }
 .xray .group li:hover { background: var(--ground); }
+.xray .group li:active { background: #e9eef6; }
 .xray .group li:first-child { border-radius: 13px 13px 0 0; }
 .xray .group li:last-child { border-radius: 0 0 13px 13px; }
 .xray .group li:only-child { border-radius: 13px; }
@@ -83,16 +85,62 @@
   .cases details a { display: inline-flex; }
 }
 /* Every title is readable to its end, also in a narrow window. */
-@media (max-width: 799px) { .xray .backlog ul { columns: 1; } }
+@media (max-width: 799px) { .xray .backlog ul { grid-template-columns: minmax(0, 1fr); } }
 
 /* --- How the X-ray moves --- */
-@media (prefers-reduced-motion: no-preference) {
-  /* It reads: a line goes over the tickets, and a sign comes down where it has found something. */
-  .xray .backlog[data-reading]::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 2px; background: var(--accent); box-shadow: 0 0 0 5px rgb(24 104 219 / 10%); animation: read 1.5s ease-in-out infinite alternate; }
-  .xray .backlog .sign { animation: stamp .24s ease-out backwards; }
-  .xray .outcome, .xray .group { animation: arrive .22s ease-out; }
+.xray .group li, .xray .group li::after, .xray .group h3 a { transition: background-color var(--fast), color var(--fast), transform var(--fast) var(--settle); }
+.xray .group li:active { background: #eef1f6; transition-duration: var(--press); }
+@media (hover: hover) {
+  .xray .group li:hover::after { border-color: var(--accent); transform: translateX(4px) rotate(45deg); }
+  .xray .group li:hover h3 a, .xray .backlog a:hover { color: var(--accent-dark); }
+  .xray .backlog a:hover { background: var(--ground); }
 }
-@keyframes read { to { transform: translateY(326px); } }
+.xray .backlog a { transition: background-color var(--fast), color var(--fast); }
+.xray .backlog a:active { background: #eef1f6; }
+.xray .group mark { background: linear-gradient(var(--tint) 0 0) no-repeat 0 0 / 100% 100%; transition: background-size .36s cubic-bezier(.45, .05, .3, 1) .16s; }
+.xray .group mark[data-waits] { background-size: 0 100%; }
+.xray .progress span { transition: transform .32s ease-out; }
+.xray .backlog { interpolate-size: allow-keywords; overflow: clip; transition: height .42s var(--settle); }
+.xray .backlog li > * { transition: opacity .3s; }
+.xray .backlog [data-out] > * { opacity: .42; }
+/* The light comes to the first row when the button is about to be pressed. From there it goes down the list as far as the X-ray
+   has read. Then it stays, and the list moves on under it. */
+.xray .backlog[data-reading] ul { transform: translateY(var(--up, 0)); transition: transform .34s cubic-bezier(.3, .3, .4, 1); }
+.xray .backlog::before { content: ""; position: absolute; z-index: 1; inset: -56px 0 auto; height: 56px; border-bottom: 2px solid var(--accent); background: linear-gradient(rgb(24 104 219 / 0%), rgb(24 104 219 / 11%)); pointer-events: none; transform: translateY(var(--at, -4px)); transition: transform .34s cubic-bezier(.3, .3, .4, 1); }
+.xray:has(.intro .button:is(:hover, :focus-visible)) .backlog, .xray .backlog[data-reading] { --at: 50px; }
+@media (hover: none) { .xray .backlog[data-reading]::before { animation: fade .2s ease-out; } }
+@media (prefers-reduced-motion: no-preference) {
+  .xray .backlog .sign { animation: stamp var(--in) var(--spring) backwards; }
+  .xray .reading > * { animation: fade .2s ease-out backwards; }
+  .xray .reading .progress { animation: grow var(--in) var(--settle) backwards; }
+  /* The band takes its colour, the sign comes down on it, and the words rise. */
+  .xray .outcome { animation: band var(--screen) var(--settle) backwards; }
+  .xray .outcome .large { animation: stamp .34s .14s var(--spring) backwards; }
+  .xray .outcome h1 > span, .xray .outcome p { animation: rise var(--in) .1s var(--settle) backwards; }
+  .xray .outcome h1 > span + span { animation-delay: .16s; }
+  .xray .outcome p { animation-delay: .22s; }
+}
+@keyframes grow { from { transform: scaleX(.42); } }
+@keyframes band { from { opacity: 0; transform: translateY(-24px); } }
+/* From the list to the result: the list fades, and the finds go to their places above everything else. */
+[data-morph="xray"] :is(.backlog, .reading) { view-transition-name: list; }
+[data-morph="xray"] .reading { view-transition-name: reading; }
+[data-names="xray"] .xray a b { view-transition-name: var(--find, none); view-transition-class: find; }
+/* When the screen itself changes, it goes as one part. */
+[data-leaving] :is(.xray a b, .case, .score, .steps) { view-transition-name: none !important; }
+[data-morph="xray"]::view-transition-group(*) { animation-duration: .46s; animation-timing-function: cubic-bezier(.3, .1, .2, 1); }
+[data-morph="xray"]::view-transition-group(.find) { background: #fff; box-shadow: 0 0 0 5px #fff; }
+[data-morph="xray"]::view-transition-new(*) { mix-blend-mode: normal; animation: fade .2s .1s ease-out both; }
+/* The closed parts of both screens open with their height. */
+:is(.xray, .cases) summary { transition: color var(--fast); }
+:is(.xray, .cases) summary::after { transition: background-size var(--in) var(--settle), transform var(--in) var(--settle); }
+:is(.xray, .cases) [open] > summary::after { background-size: 100% 2px, 2px 0; transform: rotate(180deg); }
+@supports (interpolate-size: allow-keywords) and selector(::details-content) {
+  :is(.xray, .cases) details { interpolate-size: allow-keywords; }
+  :is(.xray, .cases) details::details-content { block-size: 0; overflow-y: clip; opacity: 0; transition: block-size .32s var(--settle), opacity var(--in), content-visibility .32s allow-discrete; }
+  :is(.xray, .cases) [open]::details-content { block-size: auto; opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { :is(.xray, .cases) details::details-content { transition: none; } }
+}
 
 /* --- The quiz: one case per screen --- */
 .cases { max-width: 800px; margin-inline: auto; padding-top: clamp(24px, 4.6vh, 44px); }
@@ -153,6 +201,7 @@
 .cases .score ol b { font-size: 16px; font-weight: 650; }
 .cases .score ol span { color: var(--soft); }
 .cases .score ol .mine { margin-top: 6px; color: var(--ink); font-weight: 600; }
+.cases .score ol .mine span { color: inherit; white-space: nowrap; }
 .cases .point { margin-right: 6px; color: #7b879c; vertical-align: -2.5px; }
 .cases .score [data-right="true"] .point { color: var(--accent); }
 .cases .score .next { justify-content: center; margin-top: 36px; }
@@ -164,12 +213,15 @@
 @media (max-width: 599px) {
   .button.big { padding: 16px 22px; }
   .xray .intro { padding-top: 32px; }
+  /* Two lines from the start, so that the list below stays in its place when the count comes. */
+  .xray .reading .lead { min-height: 3em; }
   :is(.xray, .cases) .next .button.big { flex: 1 1 100%; }
   .xray .backlog { padding: 6px 18px; }
   .xray .tickets { columns: 1; }
   .xray .backlog[data-cut] { height: 300px; }
   .xray .outcome { gap: 14px 18px; padding: 20px 0 26px; }
   .xray .outcome .large { align-self: start; width: 66px; }
+  .xray .outcome h1 { font-size: clamp(22px, 6.5vw, 32px); }
   .xray .group { margin-top: 32px; }
   .xray .group li { padding: 14px 36px 15px 16px; }
   .xray .group li::after { right: 16px; }
@@ -208,10 +260,11 @@
   .cases .choices button:not([data-state]):active { transform: scale(.98); transition-duration: .08s; }
 }
 /* What was on screen leaves to the left and what is next comes from the right. steps.css keeps the bar and the rest of the page as they are. */
-[data-morph^="quiz-"] .case[data-answered], [data-morph="quiz-again"] .score { view-transition-name: quiz-leaves; }
-[data-morph^="quiz-"] .case:not([data-answered]), [data-morph="quiz-score"] .score { view-transition-name: quiz-comes; }
+[data-names^="quiz-"] .site-foot { view-transition-name: foot; }
+[data-names^="quiz-"] .case[data-answered], [data-names="quiz-again"] .score { view-transition-name: quiz-leaves; }
+[data-names^="quiz-"] .case:not([data-answered]), [data-names="quiz-score"] .score { view-transition-name: quiz-comes; }
 /* From one case to the next, the name of the quiz and its bar stay where they are. The score has none. */
-:is([data-morph="quiz-score"], [data-morph="quiz-again"]) .steps { view-transition-name: quiz-steps; }
+:is([data-names="quiz-score"], [data-names="quiz-again"]) .steps { view-transition-name: quiz-steps; }
 [data-morph^="quiz-"]::view-transition-old(quiz-leaves), [data-morph^="quiz-"]::view-transition-old(quiz-steps) { animation: quiz-leaves .12s ease-in both; }
 [data-morph^="quiz-"]::view-transition-new(quiz-comes), [data-morph^="quiz-"]::view-transition-new(quiz-steps) { animation: quiz-comes .22s cubic-bezier(.2, .7, .2, 1) .12s both; }
 @keyframes quiz-leaves { to { opacity: 0; transform: translateX(-24px); } }
