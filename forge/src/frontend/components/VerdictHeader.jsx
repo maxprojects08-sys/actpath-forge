@@ -2,7 +2,7 @@ import React from 'react';
 import { Box, Button, Heading, Icon, Inline, Lozenge, Stack, Text, xcss } from '@forge/react';
 import { FactRow, FactTile } from './FactTile.jsx';
 import { RiskBadge } from './RiskBadge.jsx';
-import { displayLabel, isProhibited, leadTrigger, providersNotice, quotedWords, riskStyle, savedSummary, verdictFacts } from './model.js';
+import { displayLabel, isProhibited, leadTrigger, providersNotice, quotedWords, riskStyle, savedSummary, verdictFacts, verdictMeaning } from './model.js';
 
 const surface = ({ background, border }) => xcss({
   backgroundColor: background,
@@ -58,7 +58,7 @@ export function VerdictHeader({ result, evidence, saved, review, onReview, thing
         <Stack space="space.150">
           <RiskBadge verdict={verdict} />
           <Stack space="space.050">
-            <Text as="span">{stop ? prohibitionNotice(label, style.meaning) : style.meaning}</Text>
+            <Text as="span">{stop ? prohibitionNotice(label, style.meaning) : verdictMeaning(label, verdict?.plain_label)}</Text>
             {trigger
               ? <Text as="span" size="small" color="color.text.subtle" testId="actpath-because">{`Because ${linked ? 'linked work' : 'the text'} says “…${words}…” (${trigger.provision.replace(/\s+\([a-z][^)]*\)$/, '')})`}</Text>
               : why ? <Text as="span" size="small" color="color.text.subtle" testId="actpath-because">{why}</Text> : null}

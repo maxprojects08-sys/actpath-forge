@@ -25,6 +25,7 @@ import { callerAccountId, callerCloudId, needsConsent, runsInConfluence } from '
 import { legalCitation, verdictCitations } from './rovo/citations.js';
 import { prepareAuditBinder, serveAuditBinder } from './binder/export.js';
 import { classifyForPlan, createPlan, previewPlan, readPlanTasks, refusePlanItem, updatePlanDates } from './plan.js';
+import { hasOwnSectorLaw } from './legal/penalties.js';
 import { freshnessFor } from './freshness.js';
 import { confluenceCoverage } from './confluenceCoverage.js';
 import { setupCheck } from './setupCheck.js';
@@ -720,7 +721,9 @@ export async function validateTransition(event) {
     const decision = gateDecision({
       saved, review, currentHash, settings, independentReviews, reporterId: issue?.fields?.reporter?.accountId, issueKey: key,
     });
-    if (decision.result && rule.plan) {
+    // A car or a machine follows the law of its own sector: there are no duties of the AI Act to plan. The app's own log
+    // decides, because the label on the work item can be edited over REST.
+    if (decision.result && rule.plan && !hasOwnSectorLaw((recordedSave(log) ?? saved).plainLabel)) {
       return planGateDecision(key, saved, (path, init) => app.requestJira(path, init));
     }
     return decision;

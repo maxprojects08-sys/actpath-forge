@@ -343,6 +343,8 @@ export function labelFor(verdictLabel) {
  * ("deadlines") when it sends one, otherwise counted from the duties it returned (at most 12).
  */
 export function dutyDates(result) {
+  // A product that follows the law of its own sector has no duty here, whatever dates came with the answer.
+  if (result?.duty_count === 0) return [];
   const valid = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d ?? ''));
   if (Array.isArray(result?.deadlines) && result.deadlines.length) {
     return result.deadlines.filter((g) => valid(g.date)).map((g) => ({ date: g.date, count: Number(g.duty_count) || 0 }))

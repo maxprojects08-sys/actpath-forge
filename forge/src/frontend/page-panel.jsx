@@ -47,7 +47,7 @@ export function PagePanel() {
           setSavedRegistration(state.response?.registrationDraft === true);
         }}
       />
-      {verdict ? <AskRovo question={rovoQuestion({ item: 'this Confluence page', label: verdict.label, role: state.view.result.system?.role })} /> : null}
+      {verdict ? <AskRovo question={rovoQuestion({ item: 'this Confluence page', label: verdict.label, plainLabel: verdict.plain_label, role: state.view.result.system?.role })} /> : null}
     </>
   );
   const tabs = [

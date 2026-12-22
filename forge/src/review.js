@@ -9,6 +9,7 @@ import { ActPathError } from './actpath.js';
 import { isStale } from './integrity.js';
 import { createHash } from 'node:crypto';
 import { withDecision } from './decisions.js';
+import { hasOwnSectorLaw } from './legal/penalties.js';
 import { gatePolicyFor, normaliseGatePolicy, policySnapshot } from './gatePolicy.js';
 
 export const REVIEW_PROPERTY = 'actpath-review';
@@ -148,7 +149,7 @@ export function gateDecision({ saved, review, currentHash, settings, independent
   const why = status.state === 'stale' ? `${status.reason} ` : status.state === 'reviewed' ? 'The review was not independent. ' : '';
   return {
     result: false,
-    errorMessage: `EU AI Act: ${issueKey} is ${shown}. ${why}${ARTICLES[label] ?? 'Your site policy requires a human review'}. ${rule.independent ? 'Someone other than its reporter must' : 'Someone must'} review it first: EU AI Act check > Mark reviewed.`,
+    errorMessage: `EU AI Act: ${issueKey} is ${shown}. ${why}${(!hasOwnSectorLaw(saved.plainLabel) && ARTICLES[label]) || 'Your site policy requires a human review'}. ${rule.independent ? 'Someone other than its reporter must' : 'Someone must'} review it first: EU AI Act check > Mark reviewed.`,
   };
 }
 
