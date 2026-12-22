@@ -127,3 +127,68 @@ def test_the_face_of_one_person_on_another_is_a_deepfake():
 def test_the_harmless_neighbours_stay_low(text):
     answer = ask(text)
     assert label(answer) in {"MINIMAL", "TRANSPARENCY"}, (label(answer), answer.get("question"), answer.get("system", {}).get("annex_iii_points"))
+
+
+# What a visitor types first into an empty box: a headline, or a line of the Commission's own lists.
+@pytest.mark.parametrize("text, provision", [
+    ("Harmful AI-based exploitation of vulnerabilities", "5(1)(b)"),
+    ("Voice-activated toys that encourage dangerous behaviour in children", "5(1)(b)"),
+    ("A talking doll that encourages kids to do dangerous challenges", "5(1)(b)"),
+    ("App that spots depressed teens and sells them loot boxes", "5(1)(b)"),
+    ("AI that finds gambling addicts and sends them betting offers", "5(1)(b)"),
+    ("Predictive policing based on personality", "5(1)(d)"),
+    ("Biometric categorisation to deduce certain protected characteristics", "5(1)(g)"),
+    ("Biometric categorisation to deduce race, political opinions or sexual orientation", "5(1)(g)"),
+])
+def test_a_headline_names_the_ban(text, provision):
+    answer = ask(text)
+    assert label(answer) in {"PROHIBITED", "POSSIBLY PROHIBITED"}, answer.get("question")
+    assert provision in " ".join(answer["verdict"]["legal_basis"])
+
+
+@pytest.mark.parametrize("text, point", [
+    ("AI that predicts who will commit a crime", "6(d)"),
+    ("AI that predicts who will become a criminal", "6(d)"),
+    ("AI to predict criminals", "6(d)"),
+    ("Predictive policing", "6(d)"),
+    ("Predicting crime before it happens", "6(d)"),
+    ("The AI says who will steal.", "6(d)"),
+    ("AI that schedules shifts by performance", "4(b)"),
+    ("AI that decides which patients get treated first", "5(d)"),
+])
+def test_a_headline_names_the_high_risk_use(text, point):
+    answer = ask(text)
+    assert label(answer) == "HIGH-RISK", answer.get("question")
+    assert point in {item["point_code"] for item in answer["system"]["annex_iii_points"]}
+
+
+def test_robot_surgery_is_a_medical_device():
+    assert label(ask("AI application in robot-assisted surgery")) == "HIGH-RISK"
+
+
+@pytest.mark.parametrize("text", [
+    "A detective game where the player predicts who will commit a crime.",
+    "AI that writes a story about who will commit a crime",
+    "AI that recommends a crime series",
+    "AI that predicts where bikes get stolen",
+    "AI that summarises books about predictive policing",
+    "The AI predicts who will commit code this week",
+    "The AI predicts who will steal the show.",
+    "The AI predicts who will become a customer.",
+    "AI-based detection of vulnerabilities in our code",
+    "AI that finds exploitable vulnerabilities in open source packages",
+    "AI that blocks ads for loot boxes",
+    "App that sells loot boxes in a game for adults",
+    "AI that finds news articles about robot surgery",
+    "AI that translates a leaflet about robot-assisted surgery",
+    "AI that schedules backups by server performance",
+    "AI that reminds staff of their shifts",
+    "AI that decides which ticket gets treated first",
+    "The AI encourages children to read more books.",
+    "The AI blocks apps that encourage kids to do dangerous challenges.",
+    "The AI flags likely burglar alarms that are broken.",
+    "AI that shows where most crimes happen on a map",
+])
+def test_the_harmless_neighbours_of_a_headline_stay_low(text):
+    answer = ask(text)
+    assert label(answer) in {"MINIMAL", "TRANSPARENCY"}, (label(answer), answer.get("question"), answer.get("system", {}).get("annex_iii_points"))
