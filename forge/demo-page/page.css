@@ -63,6 +63,7 @@ mark b { font-weight: 650; background: linear-gradient(var(--gold), var(--gold))
 .linked { margin-top: 18px; padding: 14px 16px 12px; border-radius: 6px; background: #f7f8f9; }
 .linked h3 { font-size: 15px; font-weight: 600; line-height: 1.4; }
 .linked h3 svg { margin-right: 8px; vertical-align: -3px; }
+.linked h3 a { color: inherit; }
 .linked h3 span { margin-right: 4px; color: var(--ink-soft); font-size: 14px; font-weight: 400; }
 .linked p { margin-top: 6px; font-size: 16px; line-height: 1.65; }
 .page .note { color: var(--ink-soft); font-size: 13px; line-height: 1.5; }
@@ -115,6 +116,7 @@ mark b { font-weight: 650; background: linear-gradient(var(--gold), var(--gold))
 .backlog a:hover { text-decoration: underline; }
 .backlog span { color: var(--ink-soft); }
 .answer [data-testid="actpath-actions"]:empty { display: none; }
+@media (max-width: 480px) { :is(.panel-body, .feature) [role="group"] { flex-wrap: wrap; } }
 .waiting { color: var(--ink-soft); font-size: 16px; padding: 28px 0 32px; max-width: 44ch; }
 
 .no-script { margin: 0; padding: 12px 20px; background: var(--gold); color: var(--navy); font-weight: 600; text-align: center; }

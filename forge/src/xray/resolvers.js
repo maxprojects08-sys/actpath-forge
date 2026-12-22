@@ -5,6 +5,7 @@ import { ActPathError } from '../actpath.js';
 import { readSavedResult, saveResult } from '../jira.js';
 import { classifyForPlan } from '../plan.js';
 import { checkWorkItem } from './check.js';
+import { oneWriter } from './oneWriter.js';
 import { cleanKeys, countWorkItems, findCandidates, readWorkItems } from './search.js';
 
 const CHECKS_PER_CALL = 12;
@@ -71,15 +72,18 @@ export function defineXrayResolvers(resolver, { classify, buildRequest, readIssu
     try {
       const issue = await readIssue(key);
       refusePlanItem(issue);
-      if (await readSavedResult(key)) return { key, outcome: 'already' };
-      const { description } = await panelIssueText(issue, context, {});
-      const request = buildRequest({ description, answers: facts });
-      const result = await classifyForPlan(classify, request);
-      if (result.status !== 'classified') return { key, outcome: 'open', reason: result.question?.question ?? null };
-      // The person agreed to one verdict. If the text changed since, or linked work changes it, they see the new one first.
-      if (result.verdict?.label !== expected) return { key, outcome: 'changed', label: result.verdict?.label ?? null };
-      await saveResult(issue, result, request, { savedBy: context?.accountId ?? null });
-      return { key, outcome: 'saved' };
+      const outcome = await oneWriter(issue.id, async () => {
+        if (await readSavedResult(key)) return { outcome: 'already' };
+        const { description } = await panelIssueText(issue, context, {});
+        const request = buildRequest({ description, answers: facts });
+        const result = await classifyForPlan(classify, request);
+        if (result.status !== 'classified') return { outcome: 'open', reason: result.question?.question ?? null };
+        // The person agreed to one verdict. If the text changed since, or linked work changes it, they see the new one first.
+        if (result.verdict?.label !== expected) return { outcome: 'changed', label: result.verdict?.label ?? null };
+        await saveResult(issue, result, request, { savedBy: context?.accountId ?? null });
+        return { outcome: 'saved' };
+      });
+      return { key, ...(outcome ?? { outcome: 'failed', reason: 'Somebody else is adding it right now. Reload the page to see the result.' }) };
     } catch (error) {
       const { error: reason } = panelFailure(error, 'save');
       // The result is written before the label and the comment: say so when only those two failed.

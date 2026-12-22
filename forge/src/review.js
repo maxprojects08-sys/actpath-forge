@@ -80,6 +80,12 @@ export function reviewStatus({ saved, review, currentHash }) {
   return { state: 'reviewed' };
 }
 
+/** Whether this site's policy asks for a person's review of a saved result. Without that, nothing says "needs review". */
+export function asksForReview(settings, saved) {
+  const s = normaliseSettings(settings);
+  return Boolean(saved?.riskLabel) && s.gateEnabled && gatePolicyFor(s, saved.riskLabel).review;
+}
+
 export function currentIndependentReviews(saved, records, currentHash, reporterId) {
   const current = records.filter((record) => record?.reviewer && record.independent === true
     && record.reviewer !== saved.savedBy && record.reviewer !== reporterId

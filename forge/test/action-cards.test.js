@@ -116,15 +116,29 @@ test('plan: sub-tasks that Jira refused are never reported as created', async ()
   let read = 0;
   const card = await show(CompliancePlan, { answers: {} }, {
     planPreview: (payload) => (payload.onlyExisting ? { ok: true, plan: null } : planOf(read++ ? [duty('a', '2027-12-02', 'AI-51'), items[1], duty('c', '2027-12-02', 'AI-52')] : items)),
-    planCreate: planOf(items, { created: [{ key: 'AI-51', dutyId: 'a' }, { key: 'AI-52', dutyId: 'b' }], failed: 1 }),
+    planCreate: planOf(items, { created: [{ key: 'AI-51', dutyId: 'a' }, { key: 'AI-52', dutyId: 'c' }], failed: 1 }),
   });
   await card.press('Plan the duties as sub-tasks');
   await card.press('Create 3 sub-tasks');
   assert.match(card.text(), /2 sub-tasks created, 1 refused by Jira/);
-  assert.doesNotMatch(card.text(), /created AI-52/, 'no row claims a key that may belong to another duty');
+  assert.match(card.text(), /2 of 3 planned/);
+  assert.match(card.text(), /Duty a.*AI-51.*Duty b.*Duty c.*AI-52/, 'each key is in the row of its own duty, and the refused one has none');
+  assert.doesNotMatch(card.text(), /Duty b[^A]*AI-5[12]/);
   await card.press('Check the plan again');
   assert.match(card.text(), /2 of 3 planned/);
   assert.match(card.text(), /Add 1 sub-task to this work item\?/);
+});
+
+test('plan: a project that takes no due dates is told so, and no due date is promised', async () => {
+  const items = [duty('a', '2027-12-02')];
+  const card = await show(CompliancePlan, { answers: {} }, {
+    planPreview: (payload) => (payload.onlyExisting ? { ok: true, plan: null } : planOf(items)),
+    planCreate: planOf(items, { created: [{ key: 'AI-51', dutyId: 'a' }], failed: 0, withoutDueDates: true }),
+  });
+  await card.press('Plan the duties as sub-tasks');
+  await card.press('Create 1 sub-task');
+  assert.match(card.text(), /This project takes no due date on a new work item, so the day the duty starts is in its description/);
+  assert.doesNotMatch(card.text(), /it is due on the day/);
 });
 
 test('plan: a failed creation keeps the list and offers to read the plan again, not to create twice', async () => {

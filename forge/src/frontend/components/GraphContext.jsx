@@ -83,6 +83,7 @@ export function GraphContext({ answers, canPublish = true, inCheck = false, init
   const gave = sources.filter((s) => s.status === 'ok' || s.status === 'partial');
   const quiet = sources.filter((s) => s.status === 'empty');
   const failed = sources.filter((s) => !['ok', 'partial', 'empty', 'unconfigured'].includes(s.status));
+  const notSetUp = sources.filter((s) => s.status === 'unconfigured');
   const incomplete = context.status === 'error' || answered < attempted.length;
 
   return (
@@ -102,6 +103,7 @@ export function GraphContext({ answers, canPublish = true, inCheck = false, init
         {context.status === 'error' ? <Text>{`Context not read: ${context.error ?? 'Teamwork Graph is not available.'} The check uses the work item's own text.`}</Text> : null}
         {gave.length ? <Box>{gave.map((s) => <SourceRow key={s.id} source={s} used={used.find((u) => u.id === s.id)} />)}</Box> : null}
         {quiet.length ? <Text size="small" color="color.text.subtle">{`${names(quiet)}: nothing found or not shared.`}</Text> : null}
+        {notSetUp.length ? <Text size="small" color="color.text.subtle">{`${names(notSetUp)}: not set up in this copy of ActPath, so not read.`}</Text> : null}
         {context.status === 'ok' && !gave.length && !incomplete ? <Text>Link a related work item or the page that describes the system, then check again.</Text> : null}
         {failed.length || (attempted.length && incomplete) ? (
           <Lines>

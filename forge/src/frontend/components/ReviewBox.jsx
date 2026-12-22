@@ -77,7 +77,7 @@ export function ReviewBox({ refreshKey, invoke = bridgeInvoke }) {
   const reviewed = status.state === 'reviewed';
   const stale = status.state === 'stale';
   const badge = BADGE[reviewed ? 'reviewed' : stale ? 'stale' : gated ? 'needed' : 'optional'];
-  const showGate = gated && gatePreview && (gatePreview.result === false || reviewed);
+  const showGate = gatePreview && (gatePreview.result === false || (gated && reviewed));
 
   return (
     <ActionCard title="Human review" testId="actpath-review"

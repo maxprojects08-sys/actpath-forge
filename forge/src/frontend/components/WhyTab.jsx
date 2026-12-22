@@ -19,7 +19,7 @@ export function WhyTab({ result, answers, evidence, history, graph, description 
   const quoted = (result.verdict?.triggers ?? []).map((t) => annexPointOf(t?.provision)).filter(Boolean);
   return (
     <Stack space="space.300">
-      <VerdictTrace result={result} history={history} graph={graph} description={description} />
+      <VerdictTrace result={result} evidence={evidence} history={history} graph={graph} description={description} />
       <Article63 guide={result.article_6_3} />
       <UnderstoodList system={result.system} evidence={evidence} answers={answers} quoted={quoted} />
       {penalty ? (

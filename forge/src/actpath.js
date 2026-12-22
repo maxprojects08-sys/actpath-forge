@@ -13,6 +13,18 @@ export const API_ORIGIN = 'https://actpath-forge-api.vercel.app';
 // UI resolvers get 25 s in total, so a first try and one retry must fit inside it.
 const TIMEOUT_MS = 12000;
 const RETRY_TIMEOUT_MS = 10000;
+// What a resolver read before its check (the work item, its linked work) has used part of those 25 s. So a check gets
+// what is left of this, and is not sent a second time when it could not finish any more.
+const RESOLVER_BUDGET_MS = 23500;
+const MIN_RETRY_MS = 2000;
+// Forge runs one call at a time in each copy of the app, so one variable can say when the current call has to end.
+let callEnds = Infinity;
+/** Run a resolver so that every check inside it ends before Forge stops the call. Agent actions have 55 s and need none. */
+export async function withTimeLimit(run) {
+  callEnds = Date.now() + RESOLVER_BUDGET_MS;
+  try { return await run(); } finally { callEnds = Infinity; }
+}
+const timeLeft = () => callEnds - Date.now();
 
 export class ActPathError extends Error {
   /**
@@ -287,13 +299,14 @@ export async function classify(request, { now = Date.now(), fresh = false } = {}
     const cached = await cacheRead(key, now, request);
     if (cached) return withDisplayEvidence(cached, request);
   }
+  const ask = (timeoutMs) => call('/api/forge/classify', { method: 'POST', body: request, timeoutMs: Math.max(Math.min(timeoutMs, timeLeft()), 0) });
   let result;
   try {
-    result = await call('/api/forge/classify', { method: 'POST', body: request });
+    result = await ask(TIMEOUT_MS);
   } catch (error) {
     // A cold serverless start or a dropped connection: one retry, since the call is read-only.
-    if (error instanceof ActPathError && RETRYABLE.has(error.code) && error.status !== 429) {
-      result = await call('/api/forge/classify', { method: 'POST', body: request, timeoutMs: RETRY_TIMEOUT_MS });
+    if (error instanceof ActPathError && RETRYABLE.has(error.code) && error.status !== 429 && timeLeft() >= MIN_RETRY_MS) {
+      result = await ask(RETRY_TIMEOUT_MS);
     } else throw error;
   }
   await cacheWrite(key, result, now);

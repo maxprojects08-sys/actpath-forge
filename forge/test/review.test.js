@@ -111,6 +111,15 @@ test('the review box asks for a review on a gated result and says why the author
   assert.equal(button.props.isDisabled, true);
 });
 
+test('a result that was changed outside ActPath is explained, also for a level the policy asks no review for', async () => {
+  const words = 'EU AI Act: AI-1 was saved as HIGH-RISK, but that result was changed or removed outside ActPath.';
+  const { tree } = await renderBox({ ok: true, gated: false, gatePreview: { result: false, errorMessage: words }, status: { state: 'unreviewed' } });
+  assert.match(textOf(tree), /Done stays blocked/);
+  assert.ok(textOf(tree).includes(words));
+  const open = await renderBox({ ok: true, gated: false, gatePreview: { result: true }, status: { state: 'reviewed' }, review: { reviewer: 'acc-1', reviewedAt: '2026-12-14T14:00:00Z', independent: true } });
+  assert.doesNotMatch(textOf(open.tree), /With the ActPath gate/, 'a gate that never asked for this review has nothing to say');
+});
+
 test('the review box shows who reviewed and whether it was independent, and hides when nothing is saved', async () => {
   const { tree } = await renderBox({ ok: true, gated: true, status: { state: 'reviewed' }, review: { reviewer: 'acc-1', reviewedAt: '2026-12-14T14:00:00Z', independent: true } });
   assert.equal(tree.root.find((n) => n.type === 'Lozenge').children[0], 'Reviewed');

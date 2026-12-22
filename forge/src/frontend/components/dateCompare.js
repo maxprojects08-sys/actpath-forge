@@ -45,9 +45,10 @@ export function compareDates(before, after) {
   const difference = will.count - was.count;
   const verdictLine = sameVerdict ? `The verdict stays ${verdictName(after)}.` : `The verdict changes from ${verdictName(before)} to ${verdictName(after)}.`;
   const on = `On ${formatDate(day) ?? day}`;
-  const sentence = !exact ? `${on}, the duties in force are not the same as today.`
+  const alike = !difference && !added.length && !removed.length;
+  const sentence = !exact ? `${on}, ${alike ? 'the duties listed here are the same as today' : 'the duties in force are not the same as today'}.`
     : difference > 0 ? `${on}, ${plural(difference, 'more duty is', 'more duties are')} in force than today.`
       : difference < 0 ? `${on}, ${plural(-difference, 'duty fewer is', 'duties fewer are')} in force than today.`
-        : added.length || removed.length ? `${on}, other duties are in force than today.` : `${on}, the same duties are in force as today.`;
+        : alike ? `${on}, the same duties are in force as today.` : `${on}, other duties are in force than today.`;
   return { day, was, will, added, removed, sameVerdict, difference, sentence, verdictLine };
 }

@@ -55,7 +55,7 @@ test('every station can be pressed, and a passed one shows what was looked for',
     assert.ok(card().length > 60, name);
   }
   await press('Banned?');
-  assert.match(card(), /ActPath found nothing in the text that points to a banned practice\.The law says: Article 5\(1\)“The following AI practices shall be prohibited:”ActPath looks for all ten:/);
+  assert.match(card(), /ActPath found nothing in the text that points to a banned practice\.The law says: Article 5\(1\)“The following AI practices shall be prohibited:”ActPath checks for all ten, but wording it does not know can slip through:/);
   assert.match(card(), /\(f\) Reading emotions at work or school/);
   await press('Exempt?');
   assert.match(card(), /^Does the narrow exception take it out of high-risk\?No\. .*“ranks job applicants”.*profiling of natural persons/);

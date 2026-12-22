@@ -1,6 +1,7 @@
 // The work items this page has: the ticket on screen, for some examples the work item it is linked to, and the example
 // backlog. The app's own code reads them through stand-ins/forge-api.js in the shape Jira and Teamwork Graph would send.
 import { BACKLOG } from './backlog.js';
+import { EPICS } from './tickets.js';
 
 let ticket = { key: 'DEMO-1', summary: '', description: '' };
 
@@ -27,9 +28,9 @@ export function jiraIssue(key) {
   };
 }
 
-/** Where this page opens the work item behind a Jira path such as /browse/HR-78, or null when it is not in the backlog. */
+/** Where this page opens the work item behind a Jira path such as /browse/HR-78, or null when it does not have it. */
 export function opensHere(path) {
-  const item = BACKLOG.find(({ key }) => path === `/browse/${key}`);
+  const item = [...BACKLOG, ...EPICS].find(({ key }) => path === `/browse/${key}`);
   return item ? `#${item.id}` : null;
 }
 

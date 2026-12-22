@@ -120,6 +120,26 @@ for (const ambiguous of [false, true]) {
   });
 }
 
+test('words that are only in linked work are not called the words of the item, and no label or title sticks to them', async (t) => {
+  const quoting = (quote, phrase) => {
+    const result = fixture('classified-high-risk');
+    result.verdict.triggers = [{ quote, phrase, provision: 'Annex III point 4(a)' }];
+    return result;
+  };
+  const show = async (result, description, graph) => {
+    const { details, why } = await panel(t, () => ({ result, request: { description }, graph }));
+    await why();
+    return details();
+  };
+  const linked = `Train the scoring model\n\n${GRAPH_CONTEXT_HEADING}\n- Related work items: Hiring assistant \u2014 We build an AI`;
+  const context = { status: 'ok', used: [{ id: 'relatedWorkItems', label: 'Related work items', count: 1 }], sources: [] };
+  const epic = await show(quoting('work items: Hiring assistant \u2014 We', 'hiring assistant'), linked, { used: 1, context });
+  assert.match(epic, /Linked work says “…Hiring assistant…” → Annex III point 4\(a\)/);
+  assert.doesNotMatch(epic, /The text says/);
+  const own = await show(quoting('Hiring assistant\n\nWe', 'hiring assistant'), 'Hiring assistant\n\nWe build an AI');
+  assert.match(own, /The text says “…Hiring assistant…” →/, 'a title and the first word under it are not one sentence');
+});
+
 test('linked work read from Jira is not called Teamwork Graph', async (t) => {
   const result = fixture('classified-high-risk');
   const graph = { used: 1, context: { status: 'ok',

@@ -3,10 +3,12 @@ import { kvs } from '@forge/kvs';
 import { buildRequest, classify, warmUp } from './actpath.js';
 import { asUserJira } from './jira.js';
 import { normaliseSettings, SETTINGS_KEY } from './review.js';
+import { needsConsent } from './rovo/caller.js';
 import { connectionIds } from './twg/findings.js';
 import { PERSISTED_QUERIES } from './twg/queries.js';
 
 const DOCS = 'https://github.com/maxprojects08-sys/actpath-forge/blob/main/forge/';
+const SUPPORT = 'https://github.com/maxprojects08-sys/actpath-forge/blob/main/SUPPORT.md';
 const GRAPH_ADMIN = 'https://admin.atlassian.com/';
 export const SETUP_ROVO_AGENT = 'actpath-agent';
 const SAMPLE = {
@@ -61,7 +63,9 @@ async function bounded({ fix, ...check }, probe, timeoutMs) {
       }),
     ]);
     return { ...check, ...outcome };
-  } catch {
+  } catch (error) {
+    // This page can be the first one a new admin opens. Atlassian shows its "Allow access" prompt only when this gets out.
+    if (needsConsent(error)) throw error;
     return { ...check, ...fail(fix) };
   } finally {
     clearTimeout(timer);
@@ -76,7 +80,7 @@ export async function setupCheck({ accountId, registerUrl = null } = {}, { depen
   const probe = { ...defaults, ...dependencies };
   const issue = Promise.resolve().then(probe.jira);
   const checks = [
-    [{ id: 'backend', title: 'ActPath service', href: DOCS + 'RUNBOOK.md', link: 'If the service is down', fix: 'The service did not answer. Check again in a minute, or ask the app maintainer.' }, async () => {
+    [{ id: 'backend', title: 'ActPath service', href: SUPPORT, link: 'Get help', fix: 'The service did not answer. Check again in a minute, or ask the app maintainer.' }, async () => {
       const start = now();
       if (!await probe.backend()) throw new Error('Backend did not respond');
       return ok(`The service answered in ${Math.max(0, now() - start)} ms.`);

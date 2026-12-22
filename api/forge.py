@@ -41,6 +41,9 @@ ANSWERABLE_FACTS = (
     "deployer_provides_public_services", "affected_person_explanation_trigger", "human_final_decision",
 )
 PROFILE_FACTS = ("annex_iii_areas",) + ANSWERABLE_FACTS
+# Answers read before the profile is validated, so their type is checked with the request.
+LIST_ANSWERS = ("annex_iii_points", "possible_prohibited_practices", "exception_task_codes")
+CODE_ANSWERS = ("role", "scope_exclusion")
 
 ROLE_OPTIONS = [
     {"value": "provider", "label": "We build it, or have it built, under our name", "facts": {"role": "provider"}},
@@ -298,6 +301,10 @@ class ForgeClassifyRequest(BaseModel):
     def small_answers(cls, value: dict[str, Any]) -> dict[str, Any]:
         """Answers are booleans, short codes or short lists of codes; anything bigger is not a fact."""
         for key, item in value.items():
+            if key in LIST_ANSWERS and not isinstance(item, (list, type(None))):
+                raise ValueError(f"Answer '{key}' must be a short list of codes.")
+            if key in CODE_ANSWERS and not isinstance(item, (str, type(None))):
+                raise ValueError(f"Answer '{key}' must be one code.")
             if isinstance(item, str) and len(item) > 200:
                 raise ValueError(f"Answer '{key}' is too long.")
             if isinstance(item, list) and (len(item) > 20 or any(not isinstance(x, str) or len(x) > 60 for x in item)):

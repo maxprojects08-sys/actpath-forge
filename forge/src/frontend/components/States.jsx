@@ -170,12 +170,13 @@ export function NotAiState({ kind = 'page', message, onCheckAnyway }) {
 export function Notices({ notices }) {
   const language = notices?.includes('non_english');
   const notReal = notices?.includes('not_real_use');
-  const titleOnly = notices?.includes('title_only');
+  const linked = notices?.includes('title_and_linked');
+  const titleOnly = linked || notices?.includes('title_only');
   if (!language && !notReal && !titleOnly) return null;
   return (
     <Stack space="space.100">
       {titleOnly ? (
-        <StateCard tone="information" size="xsmall" title="Only the title was read" testId="actpath-notice-title-only">
+        <StateCard tone="information" size="xsmall" title={linked ? 'Only the title and linked work were read' : 'Only the title was read'} testId="actpath-notice-title-only">
           <Text size="small">There is no description yet. Add what the AI does, who uses it and on whom, then check again for a more reliable result.</Text>
         </StateCard>
       ) : null}

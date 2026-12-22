@@ -1,7 +1,7 @@
 import React from 'react';
 import { Badge, Box, Em, Inline, Link, Stack, Text, xcss } from '@forge/react';
 import { Section } from './Section.jsx';
-import { formatDate, GRAPH_CONTEXT_HEADING, lawQuote, leadTrigger } from './model.js';
+import { formatDate, GRAPH_CONTEXT_HEADING, lawQuote, leadTrigger, quotedWords } from './model.js';
 
 const step = xcss({ width: '100%' });
 
@@ -38,17 +38,19 @@ function graphLinks(label, description, triggers) {
 /**
  * How the verdict was reached, as numbered steps: the words in the text and the provision they led to (with the law's
  * own words under them), the answers given, the linked work that was read, and the day the rules are from.
- * @param {{ result: any, history?: any[], graph?: any, description?: string }} props
+ * `evidence` is the text that was read, so that words that are only in linked work are not called the item's own.
+ * @param {{ result: any, evidence?: any, history?: any[], graph?: any, description?: string }} props
  */
-export function VerdictTrace({ result, history = [], graph, description }) {
+export function VerdictTrace({ result, evidence, history = [], graph, description }) {
   // The words behind the verdict itself come first, also when the answer lists another duty before them.
   const lead = leadTrigger(result.verdict);
   const triggers = (result.verdict?.triggers ?? []).filter((t) => t?.quote && t.provision)
     .sort((a, b) => Number(b === lead) - Number(a === lead));
   const basis = result.verdict?.legal_basis ?? [];
   const rows = [];
-  for (const { quote, provision } of triggers) {
-    rows.push({ text: `The text says “…${quote}…”`, links: [provision], law: lawQuote(provision), testId: 'actpath-trigger' });
+  for (const trigger of triggers) {
+    const { words, linked } = quotedWords(trigger, evidence);
+    rows.push({ text: `${linked ? 'Linked work' : 'The text'} says “…${words}…”`, links: [trigger.provision], law: lawQuote(trigger.provision), testId: 'actpath-trigger' });
   }
   for (const { question, option } of history) {
     rows.push({ text: `${question} Your answer: ${option.label}`, links: answerLinks(option.facts, result) });
