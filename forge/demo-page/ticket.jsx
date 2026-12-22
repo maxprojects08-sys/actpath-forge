@@ -71,10 +71,10 @@ function asTicket({ summary, description }) {
 
 function Editor({ draft, onDraft, onCheck, onCancel }) {
   const first = useRef(null);
-  const [tried, setTried] = useState(false);
   useEffect(() => { first.current?.focus({ preventScroll: true }); }, []);
   const set = (field) => (event) => onDraft({ ...draft, [field]: event.target.value });
   const ready = Boolean(asTicket(draft));
+  const [tried, setTried] = useState(false);
   const missing = tried && !ready;
   const submit = (event) => { event.preventDefault(); if (ready) { onCheck(); return; } setTried(true); first.current?.focus(); };
   const keys = (event) => {

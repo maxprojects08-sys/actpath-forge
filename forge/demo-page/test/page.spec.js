@@ -573,6 +573,67 @@ test('answering a question keeps the keyboard in the panel and announces the ver
   await expect(said(page)).toHaveText('High-risk: Loan decisions in ten seconds. The words that decide: “consumer loan”, Annex III point 5(b).');
 });
 
+test('the first Tab offers a way past the tickets, to the panel or to what is in its place', async ({ page }) => {
+  await service(page);
+  for (const [hash, name, heading] of [['', 'panel', 'EU AI Act check'], ['#xray', 'X-ray', 'X-ray my backlog'], ['#quiz', 'quiz', 'Beat the law']]) {
+    await page.goto('about:blank');
+    await page.goto(`/${hash}`);
+    await expect(page.getByRole('heading', { name: heading })).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: `Skip to the ${name}` })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: heading })).toBeFocused();
+  }
+});
+
+test('when a button goes away after a press, the keyboard and the window stay with what comes next', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await service(page, (request) => answerTo(request) ?? answerToBacklog(request));
+  await page.goto('/#xray');
+  await page.getByRole('button', { name: 'X-ray my backlog' }).press('Enter');
+  await expect(page.getByRole('heading', { name: 'X-ray my backlog' })).toBeFocused();
+  await expect(said(page)).toHaveText(/AI systems nobody has checked/);
+
+  await page.goto('/#quiz');
+  const quiz = page.getByRole('region', { name: 'Quiz' });
+  for (let at = 1; at <= 5; at += 1) {
+    await quiz.getByRole('button', { name: /^Banned/ }).click();
+    await quiz.getByRole('button', { name: at < 5 ? 'Next case' : 'See the score' }).click();
+    const next = quiz.getByRole('heading', { level: 3 }).first();
+    await expect(next).toBeFocused();
+    await expect(next).toBeInViewport({ ratio: 1 });
+  }
+
+  await page.goto('/#epic');
+  await page.locator('.linked').getByRole('link', { name: EPICS[0].summary }).press('Enter');
+  await expect(page.locator('.ticket .text')).toContainText(EPICS[0].description);
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+});
+
+test('on a phone, a ready-made ticket is shown from its top, and the board never hides what has the keyboard', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await service(page);
+  await page.goto('/#own');
+  await page.getByLabel('Description').focus();
+  const ideas = page.locator('.ideas button');
+  for (let i = 0; i < 40 && !(await ideas.last().evaluate((node) => node === document.activeElement)); i += 1) {
+    await page.keyboard.press('Tab');
+    const seen = await page.evaluate(() => {
+      const node = document.activeElement;
+      const { left, bottom } = node.getBoundingClientRect();
+      const { outlineColor, outlineStyle } = getComputedStyle(node);
+      const ground = node.closest('.board') && getComputedStyle(node.closest('.board')).backgroundColor;
+      return node.contains(document.elementFromPoint(left + 20, bottom - 12)) && outlineStyle === 'solid' && outlineColor !== ground;
+    });
+    expect(seen, await page.evaluate(() => document.activeElement.textContent)).toBe(true);
+  }
+  await expect(ideas.last()).toBeFocused();
+  await ideas.last().click();
+  await expect(word(page)).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: 'Edit the text' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Edit the text' })).toBeInViewport({ ratio: 1 });
+});
+
 test('each new answer is announced once: not the first one, and not again when the live one says the same', async ({ page }) => {
   await service(page);
   await page.addInitScript(() => {

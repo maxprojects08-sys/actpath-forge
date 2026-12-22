@@ -26,8 +26,10 @@ export function useOverheard() {
 
 /** What the X-ray found, in the words of its card, once every ticket that could involve AI has its answer. */
 export function outcomeOf({ candidates, results }) {
-  return candidates?.length && candidates.every((key) => results[key]) ? headline(tally(Object.values(results)), true) : '';
+  return candidates?.length && candidates.every((key) => results[key]) ? headline(tally(Object.values(results)), true) : null;
 }
+/** The same for a screen reader, which also hears that the X-ray has started. */
+export const progressOf = (heard) => outcomeOf(heard) ?? (heard.candidates ? `Checking ${heard.candidates.length} tickets…` : null);
 
 /** The sign of a ticket: none before the X-ray and where it found no AI. */
 function signOf(key, { candidates, checking, results }) {

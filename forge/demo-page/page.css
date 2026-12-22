@@ -21,8 +21,16 @@ html { scrollbar-gutter: stable; background: #fff; }
 body { color: var(--ink); font: 450 18px/1.4 var(--page-type); }
 .page :where(h1, h2, h3, p, ul) { margin: 0; }
 .page :where(button, input, textarea) { font: inherit; }
-.page :is(a, button, input, textarea, h2):focus-visible { outline: 3px solid #1868db; outline-offset: 2px; }
-.page :is(.stand, .facts) > :not(.ticket) :is(a, button):focus-visible { outline-color: var(--on); }
+.page :is(a, button, input, textarea, h1, h2, h3, h4):focus-visible { outline: 3px solid #1868db; outline-offset: 2px; }
+.page :is(.stand, .facts) > :not(.ticket) :is(a, button):focus-visible, .page :is(h1, .skip):focus-visible { outline-color: var(--on); }
+/* The app's X-ray has a dark part, where only the white edge is easy to see. */
+.feature :is(a, button):focus-visible { box-shadow: 0 0 0 7px #fff; }
+.side :is(h2, h3, h4) { scroll-margin-top: 130px; }
+/* What the keyboard is on is never behind the board at the bottom edge, and always visible on it. */
+@media (max-width: 1099px) { html:has(.board) { scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom)); } .board { --on: #fff; } }
+@media (min-width: 1100px) and (max-height: 800px) { html:has(.board) { scroll-padding-bottom: 124px; } }
+.skip { position: absolute; z-index: 6; top: 12px; left: 12px; }
+.skip:not(:focus) { width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* The names under the signs and in the backlog: read out, but not shown where there is no room for them. */
 @media (max-width: 639px) { .board a > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
