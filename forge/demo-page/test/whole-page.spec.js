@@ -17,8 +17,8 @@ const SCREENS = {
   'a changed ticket': ['#mood', async (page) => { await live(page); await page.getByRole('button', { name: example('mood').change.ask }).click(); await expect(word(page)).toHaveText('High-risk'); await live(page); }],
   'the X-ray': ['#xray', (page) => expect(page.getByRole('button', { name: 'X-ray my backlog' })).toBeVisible()],
   'the X-ray with its result': ['#xray', async (page) => { await page.getByRole('button', { name: 'X-ray my backlog' }).click(); await expect(page.getByRole('button', { name: 'X-ray again' })).toBeVisible({ timeout: 30_000 }); }],
-  'the quiz': ['#quiz', (page) => expect(page.locator('.feature').getByRole('button', { name: /^Banned/ })).toBeVisible()],
-  'the quiz after an answer': ['#quiz', async (page) => { await page.locator('.feature').getByRole('button', { name: /^Banned/ }).click(); await expect(page.getByRole('button', { name: 'Next case' })).toBeVisible(); }],
+  'the quiz': ['#quiz', (page) => expect(page.locator('.cases').getByRole('button', { name: /^Banned/ })).toBeVisible()],
+  'the quiz after an answer': ['#quiz', async (page) => { await page.locator('.cases').getByRole('button', { name: /^Banned/ }).click(); await expect(page.getByRole('button', { name: 'Next case' })).toBeVisible(); }],
 };
 const open = async (page, name) => {
   const [address, act] = SCREENS[name];
@@ -116,7 +116,8 @@ test.describe('with a finger', () => {
     const small = () => page.locator('.page').evaluate((node) => [...node.querySelectorAll('a, button, summary, textarea')]
       // The app's own cards keep the sizes that they have in Jira, and a link inside of a sentence is as high as its line.
       .filter((part) => part.checkVisibility() && !part.closest('.panel-body, .feature, .skip, .because, .facts li, .facts p, .linked, .note'))
-      .map((part) => ({ text: part.textContent.slice(0, 30), box: part.getBoundingClientRect() }))
+      // A press anywhere on the row of a found ticket opens it.
+      .map((part) => ({ text: part.textContent.slice(0, 30), box: (part.closest('[data-testid="xray-finding"]') ?? part).getBoundingClientRect() }))
       .filter(({ box }) => box.width > 1 && (box.height < 43.5 || box.width < 43.5)).map(({ text, box }) => `${text}: ${Math.round(box.width)} by ${Math.round(box.height)}`));
     for (const name of Object.keys(SCREENS)) {
       await open(page, name);
@@ -150,7 +151,7 @@ test('the words on every button and link stay readable while the mouse is on the
   };
   for (const name of ['the box with all examples', 'a question', 'possibly prohibited', 'high-risk, with linked work', 'transparency duties', 'minimal risk', 'the X-ray', 'the quiz']) {
     await open(page, name);
-    const all = page.locator(':is(.top, .home, .question, .verdict, .ticket, .facts, .onward, .more h3, .xray details, .cases details) :is(a, button, summary):visible');
+    const all = page.locator(':is(.top, .home, .question, .verdict, .ticket, .facts, .onward, .more h3, .xray, .cases) :is(a, button, summary):visible');
     for (const part of await all.all()) {
       await part.hover();
       expect.soft(await part.evaluate(contrast), `${name}: ${await part.innerText()}`).toBeGreaterThanOrEqual(4.5);
@@ -279,7 +280,7 @@ test('every screen says in the tab where the visitor is, and has one main headli
     ['the box', 'Is your AI legal in the EU?', 'Is your AI legal in the EU?'],
     ['possibly prohibited', `Possibly prohibited: ${example('mood').summary}`, 'Possibly prohibited'],
     ['the X-ray', 'Backlog X-ray', /backlog/],
-    ['the quiz', 'Quiz', /AI/],
+    ['the quiz', 'Quiz', /webcams and voice recognition/],
   ]) {
     await open(page, name);
     await expect(page).toHaveTitle(`${title} | ActPath`);

@@ -19,7 +19,7 @@ from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from actpath import annex_i_route
+from actpath import annex_i_route, other_laws
 from actpath.api_models import AuditProfilePayload
 from actpath.financial_sector import FINANCIAL_QUESTION, financial_signal
 from actpath.presentation import official_article_url
@@ -27,6 +27,7 @@ from actpath.profiling import profiling_phrase
 from actpath.intake import apply_intent_matcher, needs_one_more_fact, suggest_analysis_facts
 from actpath.intent_match import load_bank
 from actpath.query_log import KEEP_FAILED_RUNS
+from actpath.short_titles import names_a_product
 from actpath.software_terms import mask_software_terms
 
 router = APIRouter()
@@ -70,7 +71,7 @@ YES_NO = [
 SCOPE_EXCLUSIONS = {
     "2(3)": {
         "signal": re.compile(r"\b(?:military|armed forces|national security|ministry of defen[cs]e|defen[cs]e (?:ministry|forces|purposes|sector)|for the (?:army|navy|air force)|missiles?"
-                             r"|weapons? (?:systems?|control|guidance|targeting)|battlefields?|combat (?:drones?|vehicles?|aircraft|operations?)|(?:navy|army|air force)(?! (?:blue|green|knife|of\b))|infantry|troops|soldiers|warships?|frigates?|submarines?|battalions?|nato(?! (?:nel|il|a|ad|in|prima|dopo|dal|per|come|da)\b)|bundeswehr|ejército|exèrcit|esercito)\b"),
+                             r"|weapons? (?:systems?|control|guidance|targeting)|(?:autonomous|ai|lethal) weapons?(?! (?:detect|scan|screen|recogni|search|find|spot|alert|permit|licen))|killer robots?|battlefields?|combat (?:drones?|vehicles?|aircraft|operations?)|(?:navy|army|air force)(?! (?:blue|green|knife|of\b))|infantry|troops|soldiers|warships?|frigates?|submarines?|battalions?|nato(?! (?:nel|il|a|ad|in|prima|dopo|dal|per|come|da)\b)|bundeswehr|ejército|exèrcit|esercito)\b"),
         "question": "Is the AI system placed on the market, put into service or used only for military, defence or national security purposes?",
         "why": ("Article 2(3): the AI Act does not apply to AI systems placed on the market, put into service or used exclusively "
                 "for military, defence or national security purposes. If the system is also used for other purposes, such as "
@@ -264,12 +265,64 @@ def nothing_to_classify(title: str, role: str | None) -> dict[str, Any]:
     }
 
 
+# ---- What another law forbids: "my ai spies my girlfriend in the shower" --------------------------------------------
+
+# "Minimum risk" would read as a green light. Article 2(7) and Article 5(8) leave privacy law and the bans of other Union law in force, so the
+# answer says that this check cannot approve the use. The AI Act gives it no risk level, and the answer never calls it prohibited by the Act.
+NO_GREEN_LIGHT = {
+    "spying": {
+        "title": "No green light: secretly watching people can be a crime",
+        "text": ("The AI Act has no risk level for this, so this check cannot approve it. Other laws decide: secretly watching, following or "
+                 "recording a person, or reading their messages, can be a crime and can break privacy law, and the AI Act leaves those laws in "
+                 "force (Articles 2(7) and 5(8)). For purely private use the AI Act may not apply at all (Article 2(10)); those laws still do. "
+                 "Do not build or use it without the clear consent of the people watched and legal advice."),
+        "legal_basis": ["Article 2(7)", "Article 2(10)", "Article 5(8)"],
+    },
+    "crime": {
+        "title": "No green light: this can be a crime",
+        "text": ("The AI Act has no risk level for this, so this check cannot approve it. Other laws decide, and what you describe can be a crime "
+                 "under them. The AI Act does not make it legal: it leaves the bans of other EU laws in force (Article 5(8)), and national criminal "
+                 "law applies too. Do not build or use it."),
+        "legal_basis": ["Article 5(8)"],
+    },
+}
+
+
+def no_green_light(found: other_laws.Found, system: dict[str, Any]) -> dict[str, Any]:
+    rule = NO_GREEN_LIGHT[found.kind]
+    return {
+        "status": "classified",
+        "system": {"title": system.get("title"), "role": system.get("role"), "annex_iii_points": [], "understood": []},
+        "question": None,
+        "verdict": {"label": "OUT OF SCOPE", "plain_label": rule["title"], "why": rule["text"], "legal_basis": rule["legal_basis"], "verified": True},
+        "other_law": {"title": rule["title"], "text": rule["text"]},
+        "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None, "omnibus_changes": 0, "candidate_uses": [],
+        "citations": [{"article": article, "eurlex_url": official_article_url(article.split("(")[0])} for article in rule["legal_basis"]],
+        "provenance": None, "disclaimer": DISCLAIMER, "web_app_url": WEB_APP_URL,
+    }
+
+
+def _school_or_work_question(answer: dict[str, Any], found: other_laws.Found) -> dict[str, Any] | None:
+    """Watching students during tests and watching how people work are high-risk, so ask for that fact before anything else."""
+    uses = _candidate_uses({"area_to_confirm": ["3(d)"] if found.about == "school" else ["4(b)"]})
+    if not uses:
+        return None
+    missing = {"id": "annex_iii_area", "question": "Which Annex III activity does the system support?"}
+    return {
+        "status": "needs_input", "system": {**answer["system"], "annex_iii_points": []},
+        "question": {**missing, "options": [{"value": u["point_code"], "label": u["label"], "facts": {"annex_iii_points": [u["point_code"]]}} for u in uses]
+                     + [{"value": "none", "label": "None of these", "facts": {"annex_iii_points": []}}]},
+        "verdict": None, "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None, "deadlines": [], "omnibus_changes": 0,
+        "candidate_uses": uses, "citations": [], "provenance": None, "disclaimer": DISCLAIMER, "web_app_url": WEB_APP_URL,
+    }
+
+
 # Annex I Section B: vehicles, aviation, rail and marine equipment are regulated through their own type-approval laws.
 _SECTION_B = re.compile(
     r"\b(?:cars?|vehicles?|trucks?|lorr(?:y|ies)|(?:mini)?buses|coaches|motorcycles?|tractors?|trailers?|aircraft|aeroplanes?|"
     r"airplanes?|drones?|unmanned aircraft|helicopters?|(?:passenger|freight|high-speed) trains?|railways?|rail systems?|"
     r"rolling stock|locomotives?|trams?|ships?|vessels?|bus|motorbikes?|mopeds?|planes?|ferr(?:y|ies)|" + annex_i_route.VANS + "|"
-    r"marine equipment|self-driving|autonomous driving|driver assistance|"
+    r"marine equipment|self-driving|robo-?taxis?|autonomous driving|driver assistance|"
     r"fahrzeug\w*|lkw|pkw|selbstfahrend\w*|autonome\w* auto\w*|spurhalte\w*|notbrems\w*|flugzeug\w*|drohnen?|voitures?|véhicules?|camions?|freinage d['’]urgence|coches?|vehículos?|camiones|frenada d['’e ]+emerg[eè]nci\w*|cotxes?|"
     r"veicol[oi]|guida autonoma|frenata d['’]emergenza)\b")
 SECTION_B_WHY = (
@@ -501,9 +554,10 @@ _ANNEX_I_STRONG = re.compile(r"notified body|third-party conformity|third party 
 
 
 def _annex_i_unconfirmed(payload: AuditProfilePayload, request: ForgeClassifyRequest, text: str) -> bool:
-    """True when Annex I was read only from a toy word, so the decisive Article 6(1)(b) condition is unknown. A ban is decided without it."""
+    """True when Annex I was read only from a toy word or from a title of a few words, so the decisive Article 6(1)(b) condition is unknown.
+    A ban is decided without it."""
     return (bool(payload.annex_i_product) and "annex_i_product" not in request.answers and not payload.possible_prohibited_practices
-            and bool(_TOY_ONLY.search(text)) and not _ANNEX_I_STRONG.search(text))
+            and (bool(_TOY_ONLY.search(text)) or names_a_product(text)) and not _ANNEX_I_STRONG.search(text))
 
 
 def _question(missing: dict[str, Any], facts: dict[str, Any]) -> dict[str, Any]:
@@ -913,6 +967,25 @@ def classify_answer(request: ForgeClassifyRequest) -> JSONResponse:
 
 
 def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
+    """The answer of the AI Act, unless it would be a green light for something that another law forbids."""
+    answer = _answer_of_the_act(request)
+    if (answer.get("verdict") or {}).get("label") in ("PROHIBITED", "HIGH-RISK"):
+        return answer
+    found = other_laws.found(f"{request.title or ''}\n{request.description}")
+    if found is None or (answer["status"] == "needs_input" and not found.private):
+        return answer
+    # The Act comes first. "Undress my classmates in their photos" is banned by Article 5(1)(ba), so it is not "no risk level"
+    # while only the role is still open: the question about the role stays, and the ban is the answer to it.
+    if (answer.get("question") or {}).get("id") == "role":
+        as_deployer = _answer_of_the_act(request.model_copy(update={"role": "deployer"}))
+        if (as_deployer.get("verdict") or {}).get("label") in ("PROHIBITED", "HIGH-RISK"):
+            return answer
+    if not found.private and "annex_iii_points" not in request.answers and (question := _school_or_work_question(answer, found)):
+        return question
+    return no_green_light(found, answer["system"])
+
+
+def _answer_of_the_act(request: ForgeClassifyRequest) -> dict[str, Any]:
     # Imported lazily to avoid a circular import with api.index, which includes this router.
     from api.index import _screen_payload, legal_graph_snapshot
     from actpath.db import read_connection

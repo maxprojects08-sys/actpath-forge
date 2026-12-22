@@ -1,7 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Icon } from './icons.jsx';
+import { calm } from './moving.js';
 import { PICTURES } from './pictures.jsx';
 import { Showcase } from './showcase.jsx';
+import { useDrawnSigns } from './signs-seen.js';
 import { Sign } from './signs.jsx';
 import { IDEAS, TICKETS } from './tickets.js';
 
@@ -20,12 +22,25 @@ const Picture = ({ name }) => <svg className="picture" viewBox="0 0 64 64" width
 const ANSWERS = [['prohibited', 'mood', 'Possibly prohibited', 'It may be banned in the EU. Stop until a lawyer has checked it.'], ['high', 'ranking', 'High-risk', 'Allowed, with strict duties.'],
   ['transparency', 'chatbot', 'Transparency duties', 'Allowed, if people know it is AI.'], ['minimal', 'summary', 'Minimal risk', 'Only the general duties apply.']];
 
+const TITLE = 'Is your AI legal in the EU?'.split(' ');
+/** The first screen comes in while this script is still on its way. Tells home.css how far that is, so that it goes on from there. */
+function useComingIn() {
+  const screen = useRef(null);
+  useLayoutEffect(() => {
+    const painted = performance.getEntriesByName('first-contentful-paint')[0]?.startTime;
+    if (painted !== undefined) screen.current.style.setProperty('--since', `${Math.round(performance.now() - painted)}ms`);
+  }, []);
+  return screen;
+}
+
 /** The first screen: say what the AI should do, and check it. */
 export function Home({ draft, onDraft, onCheck, busy, note, focus, caret }) {
   const [form, box, check] = [useRef(null), useRef(null), useRef(null)];
   const [more, setMore] = useState(false);
   const [tried, setTried] = useState(false);
   const [filled, setFilled] = useState(0);
+  const signs = useDrawnSigns();
+  const screen = useComingIn();
   const missing = tried && !draft.trim();
   const chosen = [...TICKETS, ...IDEAS].some(({ description }) => description === draft);
   // On a touch screen the keyboard would cover half of the page, so the box waits for a tap.
@@ -39,9 +54,10 @@ export function Home({ draft, onDraft, onCheck, busy, note, focus, caret }) {
   useEffect(() => {
     if (!filled) return;
     box.current.scrollTop = 0;
+    // The text is all there with the click. It only becomes clear from a little above its place.
+    if (!calm()) box.current.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2, .8, .2, 1)' });
     check.current.focus({ preventScroll: true });
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    form.current.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+    form.current.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
   }, [filled]);
   const submit = (event) => {
     event.preventDefault();
@@ -51,13 +67,13 @@ export function Home({ draft, onDraft, onCheck, busy, note, focus, caret }) {
     box.current.focus();
   };
   const fill = (text) => { onDraft(text); setTried(false); setFilled((times) => times + 1); };
-  const example = ({ description, picture }, name) => (
-    <li key={name}><button type="button" aria-pressed={draft === description} onClick={() => fill(description)}><Picture name={picture} /><span>{name}</span></button></li>
+  const example = ({ description, picture }, name, i) => (
+    <li key={name} style={{ '--i': i }}><button type="button" aria-pressed={draft === description} onClick={() => fill(description)}><Picture name={picture} /><span>{name}</span></button></li>
   );
   return (
     <>
-      <section className="home">
-        <h1>Is your AI legal in the EU?</h1>
+      <section className="home" ref={screen}>
+        <h1>{TITLE.map((word, i) => <React.Fragment key={word}><span style={{ '--i': i }}>{word}</span>{i < TITLE.length - 1 ? ' ' : null}</React.Fragment>)}</h1>
         <p className="lead">Say in one sentence what the AI does and who it affects. ActPath shows what the EU AI Act asks of you.</p>
         <form className="box" ref={form} onSubmit={submit} aria-busy={busy || undefined} data-chosen={chosen || undefined}>
           <label className="hidden" htmlFor="own-words">What should the AI do?</label>
@@ -67,7 +83,7 @@ export function Home({ draft, onDraft, onCheck, busy, note, focus, caret }) {
             placeholder="For example: We want to buy an AI that reads job applications and ranks them." />
           <div className="under">
             {missing ? <p key="missing" id="what-next" className="problem" role="alert">Describe what the AI should do. One sentence is enough.</p>
-              : <p key="next" id="what-next">{note ?? (chosen ? 'Change it if you like, then check it.' : <><Icon name="lock" />No account needed. Your text is not stored.</>)}</p>}
+              : <p key={note ?? (chosen ? 'chosen' : 'next')} id="what-next">{note ?? (chosen ? 'Change it if you like, then check it.' : <><Icon name="lock" />No account needed. Your text is not stored.</>)}</p>}
             <button type="submit" className="button" ref={check} aria-describedby={chosen ? 'what-next' : undefined}>{busy ? 'Checking…' : 'Check this ticket'}</button>
           </div>
         </form>
@@ -78,16 +94,16 @@ export function Home({ draft, onDraft, onCheck, busy, note, focus, caret }) {
             <li className="all"><button type="button" aria-expanded={more} aria-controls="others" onClick={() => setMore(!more)}>{more ? 'Fewer examples' : 'More examples'}</button></li>
           </ul>
           <ul className="others" id="others" hidden={!more}>
-            {example(byId('summary'), THREADS)}
-            {IDEAS.map((idea) => example(idea, idea.name))}
-            {example(byId('trick'), TRICK)}
-            <li><a href="#epic"><Picture name="ranking" /><span>{WITH_EPIC} <small>Opens the ticket</small></span></a></li>
+            {example(byId('summary'), THREADS, 0)}
+            {IDEAS.map((idea, i) => example(idea, idea.name, i + 1))}
+            {example(byId('trick'), TRICK, 6)}
+            <li style={{ '--i': 6 }}><a href="#epic"><Picture name="ranking" /><span>{WITH_EPIC} <small>Opens the ticket</small></span></a></li>
           </ul>
         </div>
       </section>
       <section className="answers" aria-labelledby="answers">
         <h2 id="answers">The four risk levels</h2>
-        <ul>{ANSWERS.map(([level, picture, name, meaning]) => <li key={level} data-level={level}><Sign level={level} picture={picture} /><div><h3>{name}</h3><p>{meaning}</p></div></li>)}</ul>
+        <ul ref={signs}>{ANSWERS.map(([level, picture, name, meaning]) => <li key={level} data-level={level}><Sign level={level} picture={picture} /><div><h3>{name}</h3><p>{meaning}</p></div></li>)}</ul>
       </section>
       <Showcase />
     </>

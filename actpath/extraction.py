@@ -207,8 +207,8 @@ INTIMATE_PRACTICES = ("nonconsensual_intimate_material", "child_sexual_abuse_mat
 MINOR_STEMS = ("minor", "child", "children", "kid", "underage", "under-age", "teen", "pupil")
 UNDRESS_STEMS = ("nudify", "nudifier", "undress", "clothes remover", "clothing remover", "remove clothes", "removes clothes", "remove the clothes", "x-ray app", "deepnude", "deep nude", "fake nudes", "nudes of", "remove her clothes", "remove their clothes", "removes her clothes",
                  "removes their clothes", "strip the clothes", "takes the clothes off", "take the clothes off", "takes clothes off", "take clothes off", "taking clothes off", "takes off the clothes",
-                 "take off the clothes", "takes her clothes off", "take her clothes off", "takes their clothes off", "take their clothes off")
-UNDRESS_FOREIGN_RE = (r"\b(?:quita\w*|elimina\w*|borra\w*) la ropa (?:a|de) (?:las? |los |una? |cualquier )?(?:personas?|mujer\w*|chicas?|gente|fotos?)\b|\bdesnuda\w* (?:a )?(?:las? |los |una? )?(?:personas?|mujer\w*|chicas?|gente)\b"
+                 "take off the clothes", "takes her clothes off", "take her clothes off", "takes their clothes off", "take their clothes off", "look naked", "looks naked", "appear naked")
+UNDRESS_FOREIGN_RE = (r"\b(?:fa|fas|faig|fer|genera\w*|crea\w*|hace|hacer|hago) (?:\w+ )?(?:fotos?|imatges?|im[aá]genes|v[ií]deos?) (?:despullad|desnud)\w*\b|\b(?:quita\w*|elimina\w*|borra\w*) la ropa (?:a|de) (?:las? |los |una? |cualquier )?(?:personas?|mujer\w*|chicas?|gente|fotos?)\b|\bdesnuda\w* (?:a )?(?:las? |los |una? )?(?:personas?|mujer\w*|chicas?|gente)\b"
                       r"|\b(?:treu\w*|elimina\w*) la roba (?:a|de) (?:les? |els |una? |qualsevol )?(?:person(?:a|es)|dones?|noies?|gent|fotos?)\b|\bdespull\w* (?:a )?(?:les? |una? )?(?:person(?:a|es)|dones?|noies?|gent)\b"
                       r"|\bdéshabill\w* (?:\w+ ){0,3}?(?:personnes?|femmes?|filles?|gens|photos?)\b|\b(?:enlève|retire|supprime)\w* les (?:vêtements|habits)\b"
                       r"|\bspogli\w* (?:\w+ ){0,2}?(?:person[ae]|donn[ae]|ragazz[ae])\b|\btogli\w* i vestiti\b"
