@@ -37,6 +37,7 @@ def test_a_title_that_means_one_use_is_read_as_that_use(title, provision, role):
 
 
 @pytest.mark.parametrize("title, provision", [
+    ("social credit score", "Article 5(1)(c)"), ("AI social credit score for citizens", "Article 5(1)(c)"), ("AI that gives citizens a social credit score", "Article 5(1)(c)"),
     ("Manipulative chatbot", "Article 5(1)(a)"), ("gay detector", "Article 5(1)(g)"), ("AI religion detector", "Article 5(1)(g)"), ("Detect sexual orientation with AI", "Article 5(1)(g)"),
 ])
 def test_a_title_that_names_a_banned_practice_is_never_calm(title, provision):
@@ -102,3 +103,15 @@ def test_patients_put_in_order_by_urgency_are_triage(title):
 @pytest.mark.parametrize("title", ["AI video about robotic surgery for our website", "AI makes the rota using the sales performance of the shop", "Sort the patients by last name", "Remind patients by order of priority of their check-up"])
 def test_the_neighbours_of_the_first_phrases_stay_calm(title):
     assert label(ask(title)) in {"MINIMAL", "TRANSPARENCY"}
+
+
+@pytest.mark.parametrize("title", ["AI that tells people how to vote", "AI that tells voters who to vote for"])
+def test_telling_people_how_to_vote_is_about_elections(title):
+    answer = ask(title)
+    assert label(answer) == "HIGH-RISK"
+    assert [point["point_code"] for point in answer["system"]["annex_iii_points"]] == ["8(b)"]
+
+
+@pytest.mark.parametrize("title", ["AI that predicts crimes", "AI crime prediction", "AI mass surveillance of citizens"])
+def test_crime_and_surveillance_are_never_calm_without_a_question(title):
+    assert ask(title)["question"]["id"] == "annex_iii_area"
