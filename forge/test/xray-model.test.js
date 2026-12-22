@@ -122,6 +122,11 @@ test('each finding says what the verdict means, also when the role is open', () 
   assert.equal(meaningOf(finding('TRANSPARENCY', marked)), 'Can ship if its output is marked as AI-made.');
   assert.equal(meaningOf(open('TRANSPARENCY', { label: 'TRANSPARENCY', dutyCount: 2, ...marked }, { label: 'MINIMAL', dutyCount: 1 })), 'If you build it, its output must be marked as AI-made. If someone else does, only general duties apply.');
   assert.equal(meaningOf(open('PROHIBITED', { label: 'PROHIBITED', dutyCount: 1 }, { label: 'PROHIBITED', dutyCount: 1 })), 'Do not ship as described, whoever builds it.');
+  // A model provider has the same two duties under either answer.
+  assert.equal(meaningOf({ ...open('GPAI', { label: 'GPAI', dutyCount: 2 }, { label: 'GPAI', dutyCount: 2 }), dutyCount: 2 }), 'Can ship once 2 duties are met, whoever builds it.');
+  const fake = (...ids) => ({ label: 'TRANSPARENCY', dutyCount: 2, dutyIds: ['ai_literacy', ...ids] });
+  assert.equal(meaningOf(open('TRANSPARENCY', fake('synthetic_content_marking'), fake('deepfake_disclosure'))), 'If you build it, its output must be marked as AI-made. If someone else does, people must be told.');
+  assert.equal(meaningOf({ ...open('TRANSPARENCY', fake('ai_interaction_notice'), fake('ai_interaction_notice')), dutyIds: ['ai_literacy', 'ai_interaction_notice'] }), 'Can ship if people are told, whoever builds it.');
   assert.equal(meaningOf({ ...open('MINIMAL', { label: 'MINIMAL', dutyCount: 1 }, { label: 'MINIMAL', dutyCount: 1 }), outcome: 'general' }), 'Only general duties apply, whoever builds it.');
   assert.equal(meaningOf({ outcome: 'question', label: 'HIGH-RISK' }), 'Could be high-risk.');
   assert.deepEqual(answerButtons({ answers: answers({ answer: 'We build it, or have it built, under our name' }, { answer: 'We use an AI built by someone else' }) }).map(({ label }) => label), ['We build it', 'Someone else does']);

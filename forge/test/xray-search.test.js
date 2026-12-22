@@ -33,12 +33,12 @@ test('the search asks for words of AI and regulated uses, not for the risk prope
 
 test('the search stays below the size at which Jira loses results without an error', () => {
   // Counted on Atlassian's sample data: with 246 "text ~" conditions Jira found all 77 work items, with 248 only 13.
-  assert.ok((candidateJql(OWN_LABELS).match(/text ~/g) ?? []).length <= 210);
+  assert.ok((candidateJql(OWN_LABELS).match(/text ~/g) ?? []).length <= 230);
 });
 
 test('a text counts when it names AI or describes a regulated use, and the X-ray knows which of the two', () => {
   const says = (text) => aiSignal(text)?.saysAi ?? null;
-  for (const text of ['Use AI to route tickets', 'We use ai tools for this', 'Train a machine-learning model', 'Wir nutzen eine KI, die Bewerber sortiert und bewertet.',
+  for (const text of ['Use AI to route tickets', 'We use ai tools for this', 'Train a machine-learning model', 'WhatsApp bot for the papers people have to bring', 'Phone bot for appointments', 'Wir nutzen eine KI, die Bewerber sortiert und bewertet.',
     'Nous utilisons une IA qui trie les CV pour les recruteurs.', 'Chatbot for the help centre', 'GPT-4o writes the summary']) assert.equal(says(text), true, text);
   for (const text of ['We buy a tool that reads CVs and ranks job applicants.', 'A webcam tool that scores how engaged, bored or stressed employees look on camera.',
     'Unlock the app with facial recognition', 'Proctoring for online exams', 'Credit scoring for new customers',
@@ -83,7 +83,10 @@ test('uses that people describe by what they do are found and read, though nobod
     'Tell if someone is gay from their photo', 'Sort users by ethnicity from their profile pictures', 'Guess ethnicity and religion of users from their profile photos',
     'Weekly work score for each engineer from Jira activity', 'Assign picking tasks to workers based on their speed and error rate last week', 'Spot cheating in the exam room with cameras',
     'Sort 112 calls by how urgent they are', 'Health insurance price based on smartwatch data', 'Send gambling offers to players right after they lose',
-    'Model suggests who should be promoted and who goes on a performance plan', 'Insulin pump: algorithm sets the dose automatically', 'Use Claude to rank the CVs of job applicants',
+    'Model suggests who should be promoted and who goes on a performance plan', 'Insulin pump: algorithm sets the dose automatically',
+    'Agent that decides who gets a loan', 'We build a model that decides if a freelancer gets a loan based on their bank transactions.', 'Bot that interviews job candidates',
+    'Agent that screens job applicants', "Clone the CEO's voice for our training videos", 'A bot that finds the best candidates on LinkedIn for our open position.',
+    'Predict crime: police software that says who will commit a burglary, based on where they live', 'Predict which residents are likely to become criminals from their social media posts.',
   ]) {
     assert.ok(finds(text), `Jira is not asked for: ${text}`);
     assert.deepEqual(aiSignal(text), { saysAi: false }, text);
@@ -100,7 +103,27 @@ test('ordinary work with the same words is no candidate', () => {
     'Emergency calls dashboard: show open calls', 'Health insurance form: date of birth picker broken on Safari', 'Block gambling sites on the guest wifi', 'Students cheat sheet for the library',
     'The data model sets the default values', 'Religion field in the payroll form', 'Assign the tasks of the sales team to the new employee', 'Post the photo of the race on the intranet',
     'new disk in srv-14 is GPT, old BIOS only boots MBR',
+    'The app decides if the credit card form is shown', 'Service decides who gets the credit note by email', 'The app decides which loan form to show', 'Decide who gets a loan laptop', 'The agent that took the call was rude to the applicant', 'Interview the candidates for the bot team',
+    'The bot picks the best candidate build for the nightly run', 'Search tool finds duplicate candidate keys in the table',
+    'Clone the Voice of the Customer survey from last year', 'Clone the repository of the voice team',
   ]) assert.equal(aiSignal(text), null, text);
+});
+
+test('products and models that are AI count as AI, people and places with the same name do not', () => {
+  for (const text of ['Rovo agent that screens job applicants', 'Let Rovo answer HR questions', 'Use Copilot to write unit tests', 'Use Claude to rank the CVs of job applicants',
+    'Claude agent reads LinkedIn profiles and writes to the best candidates', 'Gemini summarises the calls of our customers', 'Fine-tune Llama for our customer support bot', 'Host Mistral 7B in our own cluster',
+    'Our startup trains a large multimodal foundation model and sells access to it through an API.']) {
+    assert.ok(finds(text), `Jira is not asked for: ${text}`);
+    assert.deepEqual(aiSignal(text), { saysAi: true }, text);
+  }
+  for (const text of ['Claude will review the contract on Monday', 'Send the CVs of the applicants to Claude', 'Book the Gemini room for Friday', 'Visit the llama farm with the team', 'Mistral wind warning for the regatta',
+    'Download the tokenizer from Hugging Face in the build'])
+    assert.equal(aiSignal(text), null, text);
+});
+
+test('"ai" in lower case counts when its neighbour shows that it is a thing somebody buys, builds or uses', () => {
+  for (const text of ['we use a third-party ai to rank job applicants', 'ai that ranks job applicants', 'ai to sort the cvs', 'our vendor ai reads the cvs']) assert.deepEqual(aiSignal(text), { saysAi: true }, text);
+  for (const text of ["j'ai que deux écrans", 'consegnare i documenti ai clienti che aspettano', 'ho scritto ai candidati']) assert.equal(aiSignal(text), null, text);
 });
 
 test('KI and IA are AI in a short title of another language, not in English', () => {
