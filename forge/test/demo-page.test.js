@@ -168,7 +168,7 @@ test('the page is drawn in the font that comes with it, not in one that a visito
 test('the open source packages and the typeface are named with their licences', () => {
   const licences = read('../../demo/THIRD-PARTY.txt');
   for (const name of [/^react [\d.]+ \(MIT\)$/m, /^react-dom [\d.]+ \(MIT\)$/m, /^@atlaskit\/button [\d.]+ \(Apache-2\.0\)$/m, /^Inter, the typeface of the page \(OFL-1\.1\)$/m]) assert.match(licences, name);
-  for (const text of [/Permission is hereby granted, free of charge/, /Apache License\s+Version 2\.0/, /SIL OPEN FONT LICENSE Version 1\.1/i]) assert.match(licences, text);
+  for (const text of [/Permission is hereby granted, free of charge/, /Licensed under the Apache License, Version 2\.0/, /SIL OPEN FONT LICENSE Version 1\.1/i]) assert.match(licences, text);
 });
 
 test('nothing in the built page looks like a key or a password', () => {
