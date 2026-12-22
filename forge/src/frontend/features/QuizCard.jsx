@@ -17,7 +17,7 @@ function Closed({ stats, onPlay }) {
     <Inline space="space.200" rowSpace="space.200" alignBlock="center" spread="space-between" shouldWrap>
       <Stack space="space.050">
         <Heading as="h2" size="small">Beat the law</Heading>
-        <Text>Can you spot a banned AI? Five cases from the Commission’s guidelines, one minute.</Text>
+        <Text>Can you spot a banned AI? Five cases from the European Commission’s guidelines, one minute.</Text>
         {played ? <Text size="small" color="color.text.subtle">{played}</Text> : null}
       </Stack>
       <Inline space="space.200" alignBlock="center">
@@ -29,7 +29,7 @@ function Closed({ stats, onPlay }) {
 }
 
 /**
- * @param {{ round: { cases: any[], at: number, given: { id: string, answer: string }[], counted: 'saving' | 'yes' | 'no' } | null,
+ * @param {{ round: { cases: any[], at: number, given: { id: string, answer: string }[], counted: 'saving' | 'yes' | 'no' | null } | null,
  *   stats: any, onPlay: () => void, onChoose: (answer: string) => void, onNext: () => void, onClose: () => void }} props
  *   `round`: null while the card is closed; `at` is the case on screen, ROUND_SIZE for the score. `counted`: see QuizScore.
  */

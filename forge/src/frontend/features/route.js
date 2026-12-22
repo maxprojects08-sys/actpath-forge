@@ -363,7 +363,7 @@ export function routeOf(result, { evidence, answers } = {}) {
         return words && provision !== 'Article 50(1)' ? { ...match, words: [words], said: saidIn([words]), example: null } : match;
       });
       return { state: decides ? 'decides' : 'also', tag: decides ? 'Decides' : 'Also applies', matches,
-        says: decides ? `${matched(matches)} a duty to tell people that AI is involved. No earlier station stopped the route, so this decides the verdict.` : 'Yes. This duty comes on top of the verdict: people must be told.' };
+        says: decides ? `${matched(matches)} a duty to say that AI is involved. No earlier station stopped the route, so this decides the verdict.` : 'Yes. This duty comes on top of the verdict: people must be told.' };
     }
     const other = read.triggers.find((t) => /^Article 50\(/.test(t.provision));
     if (!other) return passed('notice', 'ActPath found nothing in the text that points to a duty to tell people.');

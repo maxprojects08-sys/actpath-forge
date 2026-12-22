@@ -190,6 +190,14 @@ test('without a register to add to, no button offers it and the questions can st
   assert.ok(card.buttons('We build it').length > 0);
 });
 
+test('the two answers about the builder stand behind their question', async () => {
+  const card = await open({ xrayStart: starting(['SALES-28', 'CX-10']) });
+  await card.press('X-ray my backlog');
+  await settle();
+  assert.match(textOf(card.row('SALES-28')), /Who builds it\?We build itSomeone else does/);
+  assert.doesNotMatch(textOf(card.row('CX-10')), /Who builds it/);
+});
+
 test('an X-ray without a finding stays honest and points to "Start here", if the page has it', async () => {
   for (const [keys, words] of [[quiet.slice(0, 5), /Nothing found beyond the general duties\..*ran the AI Act on the 5/], [[], /No unchecked AI system found\..*None that you can see describes AI/]]) {
     for (const startHere of [true, false]) {

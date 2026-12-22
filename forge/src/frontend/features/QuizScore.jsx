@@ -87,8 +87,8 @@ function LiteracyBox() {
 }
 
 /**
- * @param {{ score: any, stats: any, counted: 'saving' | 'yes' | 'no', onAgain: () => void }} props
- *   `counted`: whether this round is in the totals of the site yet
+ * @param {{ score: any, stats: any, counted: 'saving' | 'yes' | 'no' | null, onAgain: () => void }} props
+ *   `counted`: whether this round is in the totals of the site yet; null where nobody counts
  */
 export function QuizScore({ score, stats, counted, onAgain }) {
   const sentence = statsSentence(stats);
@@ -109,7 +109,7 @@ export function QuizScore({ score, stats, counted, onAgain }) {
       </Stack>
       <LiteracyBox />
       <Inline space="space.200" rowSpace="space.150" alignBlock="center" spread="space-between" shouldWrap>
-        <Stack space="space.050">
+        {counted ? <Stack space="space.050">
           {counted === 'no' ? <Text>This round could not be added to the totals of your site. Your score is not affected.</Text> : null}
           {sentence ? <Text><Strong>{sentence}</Strong></Text> : null}
           <Text size="small" color="color.text.subtle">
@@ -117,7 +117,7 @@ export function QuizScore({ score, stats, counted, onAgain }) {
               ? 'ActPath counts rounds, never who played. These totals can go with your AI literacy records.'
               : 'ActPath counts rounds, never who played. The totals of your site appear after five rounds.'}
           </Text>
-        </Stack>
+        </Stack> : null}
         <Button appearance="primary" onClick={onAgain}>Play again</Button>
       </Inline>
     </Stack>

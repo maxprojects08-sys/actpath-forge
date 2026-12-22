@@ -117,6 +117,10 @@ test('each finding says what the verdict means, also when the role is open', () 
   assert.equal(meaningOf({ ...finding('HIGH-RISK'), dutyCount: 0 }), 'High-risk, under the approval rules of its own sector.');
   assert.equal(meaningOf(open('HIGH-RISK', { label: 'HIGH-RISK', dutyCount: 0 }, { label: 'HIGH-RISK', dutyCount: 0 })), 'High-risk whoever builds it, under the approval rules of its own sector.');
   assert.equal(meaningOf(open('TRANSPARENCY', { label: 'TRANSPARENCY', dutyCount: 2 }, { label: 'MINIMAL', dutyCount: 1 })), 'If you build it, people must be told. If someone else does, only general duties apply.');
+  // Article 50(2) asks for a mark on the output, not for a notice to people.
+  const marked = { dutyIds: ['ai_literacy', 'synthetic_content_marking'] };
+  assert.equal(meaningOf(finding('TRANSPARENCY', marked)), 'Can ship if its output is marked as AI-made.');
+  assert.equal(meaningOf(open('TRANSPARENCY', { label: 'TRANSPARENCY', dutyCount: 2, ...marked }, { label: 'MINIMAL', dutyCount: 1 })), 'If you build it, its output must be marked as AI-made. If someone else does, only general duties apply.');
   assert.equal(meaningOf(open('PROHIBITED', { label: 'PROHIBITED', dutyCount: 1 }, { label: 'PROHIBITED', dutyCount: 1 })), 'Do not ship as described, whoever builds it.');
   assert.equal(meaningOf({ ...open('MINIMAL', { label: 'MINIMAL', dutyCount: 1 }, { label: 'MINIMAL', dutyCount: 1 }), outcome: 'general' }), 'Only general duties apply, whoever builds it.');
   assert.equal(meaningOf({ outcome: 'question', label: 'HIGH-RISK' }), 'Could be high-risk.');

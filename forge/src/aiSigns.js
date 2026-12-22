@@ -6,6 +6,7 @@
 // A broad word (model, agent, generate, translate, detect...) never counts alone. It counts when a system does the
 // thinking ("ranks applicants", "learns when you are at home") or when it stands next to what the thinking is about.
 // Texts are compared in lower case and without accents, so "currículums" is written "curriculums" here.
+import { aiSignal } from './xray/terms.js';
 
 /** a and b in one sentence, in either order, at most `gap` characters apart. */
 const near = (a, b, gap = 60) => {
@@ -155,11 +156,12 @@ const PLAIN_SIGNS = [...NAMED, ...BY_NATURE, ...LISTED_USES];
 /**
  * True when the text sounds like it describes an AI system, or a use the AI Act regulates. One sign is enough, except
  * in a ticket about code: there the title must say so, or the first two sentences plainly, or three different signs.
+ * What the backlog X-ray looks for is a sign too, so a panel never says "No AI system described" about its findings.
  */
 export function mentionsAiSystem(text) {
   const all = String(text ?? '');
   const isIn = (part) => { const t = plain(part); return (sign) => sign.test(t); };
-  if (!aboutCode(all)) return SIGNS.some(isIn(all));
+  if (!aboutCode(all)) return SIGNS.some(isIn(all)) || Boolean(aiSignal(all));
   const [title = '', ...sentences] = all.split(/(?<=[.!?])\s+|\n+/).filter((line) => line.trim());
   return SIGNS.some(isIn(title)) || PLAIN_SIGNS.some(isIn(sentences.slice(0, 2).join('\n'))) || SIGNS.filter(isIn(all)).length > 2;
 }

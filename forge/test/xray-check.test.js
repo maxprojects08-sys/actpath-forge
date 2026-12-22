@@ -82,11 +82,25 @@ test('people making posts and videos about AI are not a system that generates co
   assert.equal((await checkWorkItem({ summary, body, text }, { classify, buildRequest })).outcome, 'general');
 });
 
+test('a finding carries the ids of its duties, because Article 50 asks for a mark in one case and for a notice in another', async () => {
+  const body = 'We are building an AI that generates photos of people wearing our winter coats.';
+  const classify = async () => ({ status: 'classified', system: { role: 'provider' }, duty_count: 2, duty_ids: ['ai_literacy', 'synthetic_content_marking'],
+    verdict: { label: 'TRANSPARENCY', triggers: [{ phrase: 'generates photos', provision: 'Article 50(2)' }] } });
+  const found = await checkWorkItem({ summary: 'Coats', body, text: `Coats\n\n${body}` }, { classify, buildRequest });
+  assert.deepEqual([found.label, found.dutyIds], ['TRANSPARENCY', ['ai_literacy', 'synthetic_content_marking']]);
+});
+
 test('no AI, no engine call: a text without AI or one that says so never leaves the site', async () => {
   const classify = () => assert.fail('the engine was asked');
   assert.equal((await checkWorkItem({ summary: 'New monitor', body: '', text: 'New monitor' }, { classify, buildRequest })).outcome, 'unrelated');
   const sorted = 'A tool sorts CVs by date. No AI is used to rank applicants.';
   assert.equal((await checkWorkItem({ summary: 'CVs', body: sorted, text: `CVs\n\n${sorted}` }, { classify, buildRequest })).outcome, 'no-ai');
+});
+
+test('a ticket about code that a panel turns away is no finding either', async () => {
+  const classify = () => assert.fail('the engine was asked');
+  const body = 'Seen in production since May. Two customers wrote to us. The chatbot waits for the same lock, see OrderDao.java.';
+  assert.equal((await checkWorkItem({ summary: 'Order export is slow', body, text: `Order export is slow\n\n${body}` }, { classify, buildRequest })).outcome, 'unrelated');
 });
 
 test('a prohibited verdict is never dropped because the engine names no words for its article', async () => {
