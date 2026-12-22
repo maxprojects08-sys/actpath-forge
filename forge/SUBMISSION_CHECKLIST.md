@@ -35,8 +35,8 @@ this page is the order and the owners.
       Graph, Marketplace with the review ticket link), the installation link, the app ID above, testing instructions
       (Rovo needs a Rovo site; the panels work on any site), what existed before the contest and what was built during it,
       the project start date, the AI tools used, Forge feedback, the survey questions and the eligibility boxes.
-- [ ] The Marketplace version has the same features as the judged app. The organisers say that a separate build with
-      features the listed app lacks does not qualify for that bonus.
+- [ ] The Marketplace version has the same features as the judged app, so the listing and the review ticket show the
+      project that was submitted.
 
 ## Who does what
 

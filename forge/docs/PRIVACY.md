@@ -42,8 +42,9 @@ item it checks, "Find a version you can ship" for each changed wording of the sa
 changed" for the same text with parts of its linked context left out.
 
 Names, account ids, email addresses, the site URL and work item keys are not separate classification fields.
-Jira mentions are replaced by a neutral placeholder. Ordinary text can still contain personal information or
-identifiers, including in linked context. Remove anything unnecessary before running a check.
+Jira mentions are replaced by a neutral placeholder. E-mail addresses, web links and Atlassian account ids written in
+the text are replaced by `[email]`, `[link]` and `@person` before it is sent. Names and other personal information in
+ordinary text go with it, including in linked context. Remove anything unnecessary before running a check.
 
 The backend classifies the text with a rule-based matcher and a legal graph. It does not call a language model or
 any other third party for this endpoint, does not store the text and does not log request bodies. It is hosted on
@@ -58,10 +59,10 @@ A health check (`GET /api/health`) is sent when a panel opens, to wake the backe
 
 | What | Where | Contents | Removed by |
 | --- | --- | --- | --- |
-| Saved result on a work item | Jira issue property `actpath-classification`, an `aiact-*` label and one comment | Risk class, role, Annex III points, next date, duty count, cited articles, the answers given, date saved, and in the property the account ID of whoever saved it. No description text | Deleting the label, comment or property, or the work item |
+| Saved result on a work item | Jira issue property `actpath-classification`, an `aiact-*` label and one comment | Risk class, role, Annex III points, next date, duty count, cited articles, the answers given, date saved, and in the property the account ID of whoever saved it. The comment also quotes up to three short phrases of this work item that led to the result; words that come from linked work are never quoted, because not everyone who can open this item may see that work | Deleting the label, comment or property, or the work item |
 | Saved result on a page | Confluence content property `actpath_classification` and an `aiact-*` label | Same fields plus the page title | Deleting the property or label, or the page |
 | Teamwork Graph finding (only when a project admin clicks Publish or asks the agent) | Teamwork Graph, through the app's connector, as an `atlassian:document` | Work item key and link, verdict, duties, articles, dates. Never the work item's description, comments or context | "Withdraw" in the panel, or disconnecting the connector |
-| Recent answers (cache) | Forge storage (`storage:app`), key `classify:v1:<SHA-256 of the request>` | The API's answer to one request: verdict, duties, articles, dates and the short phrases ActPath matched (for example "job applicants"). The title the API derives from the text is dropped before storing, so no sentence of the work item or page is kept. Used for 6 hours, then ignored and overwritten | Uninstalling the app deletes all Forge storage |
+| Recent answers (cache) | Forge storage (`storage:app`), key `classify:v1:<SHA-256 of the request>` | The API's answer to one request: verdict, duties, articles, dates and the short phrases ActPath matched (for example "job applicants"). The title the API derives from the text is dropped before storing, so no sentence of the work item or page is kept. Used for 6 hours, then ignored. The entry expires at the same time, and Forge deletes it within 48 hours | Uninstalling the app deletes all Forge storage |
 | Guided tour preference | Forge storage (installation-scoped, key `tour:v1:<SHA-256 of account ID>`) | Dismissal flag and current step number under the same prefix; no content, never sent to the backend | Uninstalling the app deletes all Forge storage |
 | Linked-context snapshot (Jira panel only) | Forge storage (`storage:app`), key `twg-panel-v1:<random token>` | The exact enriched work item description, bounded linked work item/comment/page text, source summaries and work item identity, together with the current account ID, cloud ID and a fingerprint of the work item text and parent. Scope: the same signed-in user and site, same work item, unchanged text and parent. Used to keep the context consistent for follow-up answers, saves, date comparisons and compliance plans | Logical expiry after 10 minutes; Forge KVS TTL requests deletion after 10 minutes (physical deletion is asynchronous). Uninstalling removes Forge storage |
 | Connector connection ids | Forge storage (`storage:app`, key `twg-connections`) | Opaque ids Atlassian sends when an admin connects the connector | Disconnecting; all Forge storage is deleted when the app is uninstalled |

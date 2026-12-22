@@ -63,8 +63,9 @@ There are no admin, user-management or account scopes, and no `manage:*` scopes.
   are shown to the user as a generic message.
 - **Dependencies.** `npm ci` from a lockfile; CI runs `npm test` (unit, render and manifest validation) and the
   backend test suite on every push. All `@forge/*` packages are on their latest release (checked 14 Dec 2026).
-  `npm audit --omit=dev` still lists advisories in packages those SDKs pull in (ProseMirror, cheerio, css-what);
-  npm's only fix is downgrading the Forge SDKs, so they stay until Atlassian updates them. The app renders UI Kit
+  `npm audit` finds no known vulnerability (checked 22 Dec 2026). The Forge SDKs pull in older releases of six
+  packages (css-what, domutils, glob, minimatch, parse5, prosemirror-view), so `forge/package.json` pins the fixed
+  releases under `overrides`; the bundled app is byte for byte the same with and without them. The app renders UI Kit
   components and never passes user HTML to ProseMirror. `pip-audit` finds no known vulnerability in the backend's
   `requirements-api.txt`.
 
