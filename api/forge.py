@@ -256,7 +256,7 @@ def nothing_to_classify(title: str, role: str | None) -> dict[str, Any]:
 
 # Annex I Section B: vehicles, aviation, rail and marine equipment are regulated through their own type-approval laws.
 _SECTION_B = re.compile(
-    r"\b(?:cars?|vehicles?|trucks?|lorr(?:y|ies)|buses|coaches|motorcycles?|tractors?|trailers?|aircraft|aeroplanes?|"
+    r"\b(?:cars?|vehicles?|trucks?|lorr(?:y|ies)|(?:mini)?buses|coaches|motorcycles?|tractors?|trailers?|aircraft|aeroplanes?|"
     r"airplanes?|drones?|unmanned aircraft|helicopters?|(?:passenger|freight|high-speed) trains?|railways?|rail systems?|"
     r"rolling stock|locomotives?|trams?|ships?|vessels?|"
     r"marine equipment|self-driving|autonomous driving|driver assistance)\b")
@@ -323,9 +323,12 @@ def deployer_exception(result: dict[str, Any], screen: dict[str, Any]) -> dict[s
               for g in screen.get("duties_by_deadline") or [] if g.get("date")]
     groups = [(g, own) for g, own in groups if own]
     upcoming = next(((g, own) for g, own in groups if g.get("status") == "upcoming"), None)
+    verdict = result.get("verdict") or {}
+    if verdict.get("label") != "HIGH-RISK":  # a regulated product stays high-risk under Article 6(1) whatever Article 6(3) says
+        verdict = {**verdict, "plain_label": DEPLOYER_EXCEPTION_LABEL, "why": DEPLOYER_EXCEPTION_WHY}
     return {
         **result,
-        "verdict": {**(result.get("verdict") or {}), "plain_label": DEPLOYER_EXCEPTION_LABEL, "why": DEPLOYER_EXCEPTION_WHY},
+        "verdict": verdict,
         "duties": [d for d in result["duties"] if d["id"] not in PROVIDER_ONLY_EXCEPTION_DUTIES],
         "duty_ids": kept, "duty_count": len(kept),
         "deadlines": [{"date": g["date"], "duty_count": len(own)} for g, own in groups],

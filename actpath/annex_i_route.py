@@ -57,7 +57,6 @@ _AT_SEA = ("cargo container cruise merchant passenger fishing naval marine marit
 _NOT_SECTION_B = re.compile("|".join((
     r"\b(?:virtual|state|vector|time|coffee) machines?\b",
     r"\bmachines?[- ](?:learning|learned|translat\w+|readable|generated|made|vision|intelligence|code|images?|ids?)\b",
-    r"(?<!motor )(?<!tour )(?<!passenger )\bcoach(?:es)?\b",
     r"\b(?:film|movie|video|game|book|show) trailers?\b",
     r"\b(?:message|event|data|service|field|memory|serial|system|can) bus(?:es)?\b",
     r"\b(?:lift|elevator|cable) cars?\b",
@@ -68,20 +67,29 @@ _VESSEL = re.compile(r"(?:([\w-]+) )?\bvessels?\b", re.IGNORECASE)
 _SHIP_NOUN_BEFORE = {*_AT_SEA, "a", "the", "each", "every", "any", "of", "on", "for", "aboard", "board", "between", "in", "our", "large", "small"}
 _SHIP_NOUN_AFTER = {"navigation", "collision", "engine", "engines", "steering", "crew", "crews", "operators", "captains", "traffic", "safety", "and", "or"}
 _SHIP_OBJECT = {"the", "a", "an", "it", "its", "them", "this", "these", "update", "updates", "code", "feature", "features", "every", "with", "to"}
+# Words of the road and the sea: near them "coaches" are vehicles and "ships" are vessels, wherever they stand in the sentence.
+_ROAD = re.compile(r"\b(?:blind[- ]spots?|brak(?:es?|ing)|roads?|driv(?:er|ers|ing)|vehicles?|(?:mini)?bus(?:es)?|passengers?|motorways?|highways?|"
+                   r"traffic|seat ?belts?|steering|collisions?|lanes?|parking|pedestrians?|type[- ]approv\w+)\b", re.IGNORECASE)
+_SEA = re.compile(r"\b(?:seas?|ocean\w*|harbou?rs?|maritime|marine|nautical|naval|navigat\w+|collisions?|crews?|captains?|sailors?|seafarers?|"
+                  r"sail\w*|cargo|berth\w*|shipyards?)\b", re.IGNORECASE)
+_COACH = re.compile(r"(?<!motor )(?<!tour )(?<!passenger )\bcoach(?:es)?\b(?!['\u2019])", re.IGNORECASE)
 _NOT_AT_SEA = re.compile(r"blood|vascular|arter(?:y|ies|ial)|vein|retina|stroke|lymph|tissue|tumou?r|patient|scan|pressure", re.IGNORECASE)
 
 
 def mask_everyday_words(text: str) -> str:
     """The text without everyday phrases that only look like a Section B product."""
+    at_sea = bool(_SEA.search(text))
+
     def ship(match: re.Match[str]) -> str:
         before, after = (match.group(1) or "").lower(), (match.group(2) or "").lower()
-        noun = after in _SHIP_NOUN_AFTER or (before in _SHIP_NOUN_BEFORE and after not in _SHIP_OBJECT)
+        noun = after in _SHIP_NOUN_AFTER or ((at_sea or before in _SHIP_NOUN_BEFORE) and after not in _SHIP_OBJECT)
         return match.group(0) if noun else " "
 
     def vessel(match: re.Match[str]) -> str:
         return match.group(0) if (match.group(1) or "").lower() in _AT_SEA or not _NOT_AT_SEA.search(text) else " "
 
-    return _VESSEL.sub(vessel, _SHIP.sub(ship, _NOT_SECTION_B.sub(" ", text)))
+    masked = _VESSEL.sub(vessel, _SHIP.sub(ship, _NOT_SECTION_B.sub(" ", text)))
+    return masked if _ROAD.search(_NOT_SECTION_B.sub(" ", text)) else _COACH.sub(" ", masked)
 
 
 # The act of these Section A products decides the route even when a vehicle, ship or aircraft is where the product is used.
@@ -97,9 +105,17 @@ def section_a_product(text: str) -> bool:
 # "Machine" alone is too weak to move a product to Section B: an MRI machine is a medical device.
 _MACHINERY = re.compile(r"\b(?:" + "|".join(word for word in _PRODUCT_WORDS[MACHINERY_ENTRY] if word != r"machines?")
                         + r"|(?:industrial|packaging|cutting|milling|welding|stamping|printing|sewing|woodworking) machines?|machine tools?)\b", re.IGNORECASE)
-# Products that keep their own Section A act although a machinery word is near: a surgical robot, a toy robot, a lift.
+# A machinery word does not decide when the text also names health care, children or another Section A product: a surgical
+# robot is a medical device, a robot for kids is a toy. Stems cover English, Spanish, Catalan, French and German.
 _OWN_SECTION_A_ACT = re.compile(
-    r"\b(?:medical|clinical|surg\w+|patients?|hospitals?|diagnos\w+|implants?|prosthe\w+|rehabilitation|toys?|elevators?|"
+    r"\b(?:medic\w*|m[\u00e9\u00e8]di\w*|medizin\w*|clini\w*|cl[\u00ed\u00ec]ni\w*|klini\w*|health ?care|surg\w+|quir[u\u00fa]rg\w*|chirurg\w*|scalpel|skalpell|bistur\w+|"
+    r"patient\w*|pa[ck]i[e\u00e8]nte?s?|hospital\w*|h[\u00f4o]pita\w*|krankenh\w*|nurs\w+|doctors?|physicians?|surgeons?|dent(?:al|ists?)|"
+    r"diagn[o\u00f3\u00f2]\w*|implant\w*|prosth\w*|pr[o\u00f3\u00f2]tes\w*|proth\w*|rehab\w*|r[e\u00e9]+ducation|therap\w*|t[e\u00e8]rap\w*|"
+    r"mri|x-?rays?|ultrasound|radiolog\w*|(?:ct|pet|brain|body|medical) scan\w*|scan of the \w+|tumou?r\w*|cancer\w*|biops\w*|catheter\w*|endoscop\w*|"
+    r"needles?|syringes?|injections?|wheelchairs?|hearing aids?|insulin|blood|stroke|"
+    r"toys?|kids?|child(?:ren)?|toddlers?|infants?|babies|baby|playsets?|playrooms?|nursery|dolls?|teddy|"
+    r"juguetes?|joguin\w*|jouets?|spielzeug\w*|ni[n\u00f1][oa]s?|nens?|nenes?|enfants?|kinder\w*|"
+    r"elevators?|ascensor\w*|ascenseurs?|aufz[u\u00fc]g\w*|"
     r"(?:a|an|the|in|for|of|our|each|every|passenger|goods|home|building) lifts?|lift (?:cars?|cabins?|doors?|shafts?|controllers?|safety)|"
     r"pressure equipment|explosive atmospheres?|atex|protective equipment|gas appliances?|cableways?)\b", re.IGNORECASE)
 

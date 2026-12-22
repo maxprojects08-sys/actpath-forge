@@ -671,7 +671,7 @@ export async function validateTransition(event) {
       saved, review, currentHash, settings, independentReviews, reporterId: issue?.fields?.reporter?.accountId, issueKey: key,
     });
     if (decision.result && rule.plan) {
-      return planGateDecision(key, saved, (path, init) => app.requestJira(path, init));
+      return planGateDecision(key, saved, (path, init) => app.requestJira(path, init), recordedSave(log));
     }
     return decision;
   } catch (error) {

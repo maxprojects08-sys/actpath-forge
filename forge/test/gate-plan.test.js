@@ -173,6 +173,17 @@ test('a prohibited issue keeps the human-review gate without requiring a plan', 
   assert.deepEqual(searches, []);
 });
 
+test('a machine or a vehicle has no AI Act duties of its own, so the gate asks for no plan', async () => {
+  for (const law of ['the Machinery Regulation', 'sector type-approval law']) {
+    saved = { ...saved, plainLabel: `High-risk product AI regulated through ${law} (Article 2(2) and Annex I, Section B)` };
+    review = reviewed(saved);
+    assert.deepEqual(await validateTransition(event), { result: true });
+    assert.deepEqual(searches, []);
+  }
+  review = null;
+  assert.equal((await validateTransition(event)).result, false, 'the human review is still needed');
+});
+
 test('the per-level policy can require a plan without requiring a review', async () => {
   saved = { ...saved, riskLabel: 'TRANSPARENCY' };
   settings = { policy: { TRANSPARENCY: { review: false, plan: true } } };

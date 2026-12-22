@@ -1,6 +1,7 @@
 import { route } from '@forge/api';
 import { PLAN_LABEL } from './plan.js';
 import { adfToText } from './text.js';
+import { isSectionBProduct } from './legal/section-b.js';
 
 const WAIVED = 'actpath-waived';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -57,7 +58,9 @@ async function hasWaiver({ key, fields }, request) {
 }
 
 /** Check the compliance plan after the existing human-review gate has passed. */
-export async function planGateDecision(issueKey, saved, request) {
+export async function planGateDecision(issueKey, saved, request, recorded = null) {
+  // The app's own record counts first: anyone who can edit the work item can rewrite the saved headline over REST.
+  if (isSectionBProduct((recorded ?? saved)?.plainLabel)) return { result: true };
   // Counted from today, or from the evaluation date when that is later. An early date on the work item, which anyone
   // who can edit it can write over REST, must not hide a duty that is due now.
   const today = new Date().toISOString().slice(0, 10);

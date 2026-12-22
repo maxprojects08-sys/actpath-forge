@@ -45,6 +45,15 @@ test('the dossier says when Article 11 requires it and when it is only a record'
   assert.throws(() => buildDossier({ page, request: {}, result: fixture('needs-input-role') }));
 });
 
+test('a machine or a vehicle is high-risk without a duty to write Annex IV documentation (Article 2(2))', () => {
+  const result = fixture('classified-high-risk');
+  const machine = buildDossier({ page, request: {}, result: { ...result, system: { ...result.system, role: 'provider' }, duties: [],
+    verdict: { ...result.verdict, plain_label: 'High-risk product AI regulated through the Machinery Regulation (Article 2(2) and Annex I, Section B)' } } });
+  assert.equal(machine.required, false);
+  assert.match(machine.storage, /Article 2\(2\) leaves Article 11\(1\) out/);
+  assert.doesNotMatch(machine.storage, /Article 11\(1\) requires/);
+});
+
 test('duties are linked to the Annex IV points that cite their article', () => {
   const result = fixture('classified-high-risk');
   const withRisk = { ...result, duties: [...result.duties, { id: 'x', title: 'Set up risk management', article: 'Article 9', eurlex_url: 'https://eur-lex.europa.eu/x', applies_from: '2027-12-02' }] };
