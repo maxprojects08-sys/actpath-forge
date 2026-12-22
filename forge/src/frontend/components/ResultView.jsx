@@ -45,13 +45,13 @@ function SavedVerdict({ saved, review, thing, children }) {
   );
 }
 
-/** What the duty list says around the duties, which depends on the verdict and on where the panel is. */
-function dutyWords(result, kind) {
+/** What the duty list says around the duties, which depends on the verdict and on whether the panel offers the plan. */
+function dutyWords(result, hasPlan) {
   const label = String(result.verdict?.label ?? '').toUpperCase();
   return {
     hint: isProhibited(label) ? 'Article 5 comes first. These duties from other articles apply as well.' : undefined,
     empty: label === 'OUT OF SCOPE' ? 'No duties for this use as described. Check again if the use changes.' : undefined,
-    rest: kind === 'issue' ? `“Plan the duties as sub-tasks” lists all ${result.duty_count}.` : undefined,
+    rest: hasPlan ? `“Plan the duties as sub-tasks” lists all ${result.duty_count}.` : undefined,
     calm: label === 'MINIMAL' || label === 'NOT HIGH-RISK',
   };
 }
@@ -72,7 +72,7 @@ export function ClassifiedResult({ result, answers, evidence, history, graph, de
   const all = [
     { id: 'todo', label: 'To do', content: (
       <Stack space="space.300">
-        <DutyList duties={result.duties} dutyCount={result.duty_count} webAppUrl={result.web_app_url} role={result.system?.role} nextDeadline={result.next_deadline} {...dutyWords(result, kind)} />
+        <DutyList duties={result.duties} dutyCount={result.duty_count} webAppUrl={result.web_app_url} role={result.system?.role} nextDeadline={result.next_deadline} {...dutyWords(result, kind === 'issue' && Boolean(extraActions))} />
         {todo ? <Box>{todo}</Box> : null}
       </Stack>
     ) },

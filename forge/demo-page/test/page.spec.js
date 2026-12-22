@@ -62,7 +62,7 @@ for (const ticket of TICKETS) {
     await expect(badge(page)).toHaveText(NAMES[label]);
     await expect(link).toContainText(NAMES[label]);
     if (provision) {
-      await expect(page.getByTestId('actpath-trigger').filter({ hasText: provision })).toBeVisible();
+      await expect(page.getByTestId('actpath-because').filter({ hasText: provision })).toBeVisible();
       await expect(page.locator('.ticket mark b').first()).toBeVisible();
       await expect(page.locator('.trace .verdict')).toBeAttached();
     } else await expect(page.locator('.ticket mark')).toHaveCount(0);
