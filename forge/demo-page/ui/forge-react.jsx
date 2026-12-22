@@ -104,7 +104,7 @@ export const Bleed = ({ children, ...props }) => <AkBleed {...props}>{children}<
 
 /* ---- text ------------------------------------------------------------------------------------------------------- */
 /** The one sentence of the panel that is about Atlassian's site, said for this page. */
-const PAGE_NOTICE = 'What leaves this page: the text being checked and your answers, sent to the ActPath API in the EU (Frankfurt). They are not stored there, and the API calls no AI model.';
+const PAGE_NOTICE = 'What leaves this page: the text being checked and your answers, sent to the ActPath API in the EU (Frankfurt) each time ActPath checks. E-mail addresses and links are replaced first. The text is not stored there, and the API calls no AI model.';
 export const Text = ({ children, as, align, color, maxLines, size, weight, testId }) => (as === 'strike'
   ? <s>{children}</s>
   : <AkText {...{ as, align, color, maxLines, size, weight, testId }}>{children === DATA_NOTICE ? PAGE_NOTICE : children}</AkText>);

@@ -50,5 +50,5 @@ function trace(host) {
     const r = Math.min(10, Math.abs(to.y - start), to.x - x);
     return `M${x} ${start}V${to.y - turn * r}Q${x} ${to.y} ${x + r} ${to.y}H${to.x}`;
   });
-  return { width: host.clientWidth, height: host.scrollHeight, paths, from, to };
+  return { width: host.clientWidth, height: host.clientHeight, paths, from, to };
 }

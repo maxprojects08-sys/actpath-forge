@@ -73,6 +73,7 @@ export const TICKETS = [
 
 /**
  * The ticket behind "Write your own ticket". It has a title from the start, so that a visitor can write "watch exam
- * videos and flag students who cheat" without having to say that this is about an AI, which the panel looks for.
+ * videos and flag students who cheat" without having to say that this is about an AI, which the panel looks for. The
+ * service reads the title too: this one changed none of the answers to 203 test tickets ("New AI feature" changed 19).
  */
-export const OWN = { id: 'own', key: `DEMO-${TICKETS.length + 1}`, summary: 'New AI feature', description: '' };
+export const OWN = { id: 'own', key: `DEMO-${TICKETS.length + 1}`, summary: 'AI tool', description: '' };

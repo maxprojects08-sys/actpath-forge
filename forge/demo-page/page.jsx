@@ -8,7 +8,7 @@ import { OWN, TICKETS } from './tickets.js';
 import { Trace } from './trace.jsx';
 
 const byId = (id) => TICKETS.find((ticket) => ticket.id === id) ?? (id === OWN.id ? OWN : TICKETS[0]);
-const inAddress = () => byId(typeof window === 'undefined' ? '' : decodeURIComponent(window.location.hash.slice(1)));
+const inAddress = () => byId(typeof window === 'undefined' ? '' : window.location.hash.slice(1));
 const labelOf = (verdict) => displayLabel(verdict.label, verdict.plain_label);
 const textOf = ({ summary, description }) => ({ summary, description });
 
@@ -27,7 +27,10 @@ function savedReply({ summary, description }) {
 
 export function Page() {
   const [ticket, setTicket] = useState(inAddress);
-  const [shown, setShown] = useState({ text: textOf(ticket), variant: 'original', run: 0 });
+  // The text the panel answers: null until the visitor has checked their own ticket.
+  const [shown, setShown] = useState(() => ({ text: ticket === OWN ? null : textOf(ticket), variant: 'original', run: 0 }));
+  // The text in the form, or null while the ticket is being read.
+  const [draft, setDraft] = useState(() => (ticket === OWN ? textOf(OWN) : null));
   // The first ticket opens with its saved answer, while the service is asked for a new one.
   const [first] = useState(() => savedReply(ticket));
   const [answer, setAnswer] = useState(() => first && answerIn(viewState(first)));
@@ -35,20 +38,31 @@ export function Page() {
   const [labels, setLabels] = useState(() => Object.fromEntries(TICKETS.map(({ id, expect }) => [id, expect.label])));
   const workspace = useRef(null);
 
+  // The visitor's own words are still there when they come back from an example. They are only kept in this tab.
+  const own = useRef({ text: null, draft: textOf(OWN) });
+  useEffect(() => { if (ticket === OWN) own.current = { text: shown.text, draft }; }, [ticket, shown.text, draft]);
+
   const check = useCallback((text, variant) => {
     setAnswer(null);
     setShown(({ run }) => ({ text, variant, run: run + 1 }));
   }, []);
-  const open = useCallback((next) => { setTicket(next); setBefore(null); check(textOf(next), 'original'); }, [check]);
+  const open = useCallback((next) => {
+    const kept = next === OWN ? own.current : { text: textOf(next), draft: null };
+    setTicket(next); setBefore(null); setDraft(kept.draft); check(kept.text, 'original');
+  }, [check]);
 
   useEffect(() => {
-    const follow = () => {
-      open(inAddress());
-      if (window.matchMedia('(max-width: 899px)').matches) workspace.current?.scrollIntoView({ block: 'start' });
-    };
+    const follow = () => { open(inAddress()); toTicket(workspace.current); };
     window.addEventListener('hashchange', follow);
     return () => window.removeEventListener('hashchange', follow);
   }, [open]);
+  /** A click on the link of the open ticket changes nothing in the address: go back to its text, or to an empty form. */
+  const reopen = () => {
+    if (ticket !== OWN) open(ticket);
+    else if (draft) document.getElementById('own-words')?.focus();
+    else setDraft(textOf(OWN));
+    toTicket(workspace.current);
+  };
 
   const onAnswer = useCallback((view) => {
     const { verdict, words } = answerIn(view);
@@ -56,37 +70,46 @@ export function Page() {
     if (verdict && ticket !== OWN && shown.variant === 'original') setLabels((all) => ({ ...all, [ticket.id]: labelOf(verdict) }));
   }, [ticket, shown.variant]);
 
-  const change = () => {
-    if (shown.variant === 'changed') { setBefore(null); check(textOf(ticket), 'original'); return; }
+  const checkDraft = (text) => {
+    setDraft(null);
+    if (shown.text && same(text, shown.text)) return;
     setBefore(answer?.verdict ?? null);
-    check({ ...textOf(ticket), ...textOf({ summary: ticket.summary, ...ticket.change }) }, 'changed');
+    check(text, 'edited');
+  };
+  const change = () => {
+    if (shown.variant !== 'original') { open(ticket); return; }
+    setBefore(answer?.verdict ?? null);
+    check(textOf({ ...ticket, ...ticket.change }), 'changed');
   };
 
-  const blank = !shown.text.description;
   return (
     <div className="page">
       <header className="rail">
-        <Rail open={ticket.id} labels={labels} />
+        <Rail open={ticket.id} labels={labels} onReopen={reopen} />
       </header>
       <main className="work" ref={workspace}>
         <section className="ticket-column" aria-label="The ticket">
-          <Ticket key={ticket.id} ticketKey={ticket.key} text={shown.text} triggers={answer?.words} blank={blank}
-            onCheck={(text) => { setBefore(null); check(text, 'edited'); }} />
-          {ticket.change ? (
-            <WhatIf ticket={ticket} variant={shown.variant} onChange={change} before={before} after={shown.variant === 'changed' ? answer?.verdict : null} />
-          ) : null}
+          <Ticket key={ticket.id} ticketKey={ticket.key} text={shown.text} words={answer?.words} draft={draft} onDraft={setDraft} onCheck={checkDraft} />
+          {draft ? null : <Change ticket={ticket} original={shown.variant === 'original'} onChange={change} before={before} after={answer?.verdict} />}
           <InstalledOnly />
         </section>
         <section className="panel-column" aria-label="The answer">
-          <Panel key={`${ticket.id}:${shown.run}`} ticketKey={ticket.key} text={shown.text} blank={blank} saved={shown.run ? null : first} onAnswer={onAnswer} />
+          <Panel check={`${ticket.id}:${shown.run}`} ticketKey={ticket.key} text={shown.text} editing={Boolean(draft)} saved={shown.run ? null : first} onAnswer={onAnswer} />
         </section>
-        <Trace area={workspace} answer={answer} />
+        <Trace area={workspace} answer={draft ? null : answer} />
       </main>
     </div>
   );
 }
 
-function Rail({ open, labels }) {
+const same = (a, b) => a.summary === b.summary && a.description === b.description;
+/** On a phone the ticket is below the list, so a tap on the list goes down to it. */
+function toTicket(workspace) {
+  if (window.matchMedia('(max-width: 899px)').matches) workspace?.scrollIntoView({ block: 'start' });
+}
+
+function Rail({ open, labels, onReopen }) {
+  const link = (id) => ({ href: `#${id}`, 'aria-current': id === open ? 'true' : undefined, onClick: id === open ? (event) => { event.preventDefault(); onReopen(); } : undefined });
   return (
     <>
       <div className="intro">
@@ -97,11 +120,11 @@ function Rail({ open, labels }) {
           <ul className="tickets">
             {TICKETS.map(({ id, summary }) => (
               <li key={id}>
-                <a href={`#${id}`} aria-current={id === open ? 'true' : undefined}><span>{summary}</span><Risk label={labels[id]} /></a>
+                <a {...link(id)}><span>{summary}</span><Risk label={labels[id]} /></a>
               </li>
             ))}
           </ul>
-          <a className="write" href={`#${OWN.id}`} aria-current={open === OWN.id ? 'true' : undefined}>Write your own ticket</a>
+          <a className="write" {...link(OWN.id)}>Write your own ticket</a>
         </nav>
       </div>
       <div className="facts">
@@ -118,12 +141,19 @@ function Risk({ label }) {
   return <span className="risk" data-risk={label ?? undefined}>{label ? riskStyle(label).short : 'Asks first'}</span>;
 }
 
-function WhatIf({ ticket, variant, onChange, before, after }) {
+/** One changed fact, and what it did to the verdict. A visitor's own edit counts as one too. */
+function Change({ ticket, original, onChange, before, after }) {
+  const moved = before && !original;
+  if (!ticket.change && !moved) return null;
   return (
     <div className="what-if">
-      <h3>Change one fact</h3>
-      <button type="button" className="ask" onClick={onChange}>{variant === 'changed' ? 'Back to the original ticket' : ticket.change.ask}</button>
-      {before && after ? <p className="moved"><Risk label={labelOf(before)} /> <span aria-hidden="true" className="to" /><span className="hidden">became</span> <Risk label={labelOf(after)} /></p> : null}
+      <h3>{ticket.change ? 'Change one fact' : 'After your edit'}</h3>
+      {ticket.change ? <button type="button" className="ask" onClick={onChange}>{original ? ticket.change.ask : 'Back to the original ticket'}</button> : null}
+      {moved ? (
+        <p className="moved">
+          <Risk label={labelOf(before)} /> <span aria-hidden="true" className="to" /><span className="hidden">became</span> {after ? <Risk label={labelOf(after)} /> : <span className="risk">…</span>}
+        </p>
+      ) : null}
     </div>
   );
 }

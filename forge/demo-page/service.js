@@ -1,42 +1,39 @@
-// The page's only network request: the ActPath service, on the same address the page comes from. It keeps what the
-// panel's frame says about the answer ("Answered live in 0.3 s"), and it has saved answers for the example tickets, so
-// they still work when the service does not reply. A typed ticket never gets a saved answer.
+// The page's only network request: the ActPath service, on the same address the page comes from. It remembers how each
+// request was answered, so that the panel's frame can say so ("Answered live in 0.3 s"), and it has saved answers for the
+// example tickets, so they still work when the service does not reply. A typed ticket never gets a saved answer.
 import { API_ORIGIN } from '../src/actpath.js';
-import { saved } from './saved.js';
-import { asksAboutOpenTicket } from './ticket-store.js';
+import { requestKey, saved } from './saved.js';
 
-/** How long an example waits for the service before its saved answer is shown. */
+/** How long an example waits for the service before its saved answer is shown: less once the service has failed. */
 const PATIENCE_MS = 6000;
+const PATIENCE_AFTER_FAILURE_MS = 2000;
 
-const listeners = new Set();
-let status = { kind: 'asking' };
-const set = (next) => { status = next; for (const listener of listeners) listener(); };
+const sources = new Map();
+let silent = false;
+
 /**
- * What is known about the answer on screen, for useSyncExternalStore: asking, live (after `ms`), saved (the service did
- * not reply, so this is the answer saved on `on`) or failed.
+ * How the app's request was answered: { kind: 'live', ms } or, when the service did not reply, { kind: 'saved', on } with
+ * the day the answer was saved. Null for a request that got no answer.
  */
-export const answerStatus = {
-  subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
-  current: () => status,
-  reset: () => set({ kind: 'asking' }),
-};
+export const sourceOf = (request) => (request ? sources.get(requestKey(request)) ?? null : null);
+/** Whether the service failed to reply the last time an example asked it. */
+export const serviceIsSilent = () => silent;
 
 /** Stands in for fetch() in the app's API client (src/actpath.js). */
 export async function askService(url, init = {}) {
   const request = JSON.parse(init.body ?? '{}');
-  // The panel's features ask "what if" questions of their own; the frame only speaks about the ticket's check.
-  const report = (next) => { if (asksAboutOpenTicket(request)) set(next); };
   const known = saved.answerTo(request);
+  const answered = (source) => { silent = source.kind === 'saved'; sources.set(requestKey(request), source); };
   const started = performance.now();
   try {
     const reply = send(String(url).replace(API_ORIGIN, ''), init);
-    const { ok, code, text } = await (known ? within(reply, PATIENCE_MS) : reply);
+    const { ok, code, text } = await (known ? within(reply, silent ? PATIENCE_AFTER_FAILURE_MS : PATIENCE_MS) : reply);
     if (!ok && known) throw new Error(`HTTP ${code}`);
-    report(ok ? { kind: 'live', ms: performance.now() - started } : { kind: 'failed' });
+    if (ok) answered({ kind: 'live', ms: performance.now() - started });
     return new Response(text, { status: code });
   } catch (error) {
-    report(known ? { kind: 'saved', on: saved.on } : { kind: 'failed' });
     if (!known) throw error;
+    answered({ kind: 'saved', on: saved.on });
     return new Response(JSON.stringify(known));
   }
 }
