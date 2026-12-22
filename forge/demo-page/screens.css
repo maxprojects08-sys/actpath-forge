@@ -98,19 +98,20 @@
 .cases .steps { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; color: var(--soft); font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .cases .steps b { margin-right: 8px; color: var(--ink); font-weight: 650; }
 .cases .steps ol { display: flex; flex: 1 1 200px; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.cases .steps li { flex: 1; height: 6px; border-radius: 3px; background: #e6eaf1; }
+.cases .steps li { flex: 1; height: 6px; border-radius: 3px; background: #e6eaf1; overflow: hidden; }
+.cases .steps li::after { content: ""; display: block; height: 100%; border-radius: 3px; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%; }
 .cases .steps [data-now] { background: #a9c6ef; }
-.cases .steps [data-right="true"] { background: var(--accent); }
-.cases .steps [data-right="false"] { background: #97a1b3; }
+.cases .steps [data-right]::after { transform: none; }
+.cases .steps [data-right="false"]::after { background: #97a1b3; }
 .cases > .case > h1 { margin-top: 24px; font-size: clamp(25px, 3.3vw, 36px); font-weight: 700; line-height: 1.22; letter-spacing: -.021em; text-align: left; text-wrap: pretty; }
-.cases .case h1 mark { margin: 0 -.1em; padding: .02em .1em; font-weight: inherit; }
+.cases .case h1 mark { margin: 0 -.1em; padding: .02em .1em; background: linear-gradient(var(--tint) 0 0) no-repeat 0 0 / 100% 100%; font-weight: inherit; -webkit-box-decoration-break: slice; box-decoration-break: slice; }
 .cases .case .lead { margin: 12px 0 0; text-align: left; }
 .cases .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 24px; }
 .cases .choices button { display: flex; align-items: center; gap: 16px; box-sizing: border-box; width: 100%; height: 100%; min-height: 84px; padding: 14px 18px; border: 1px solid #c5ccd8; border-radius: 14px; background: #fff; color: var(--ink); text-align: left; cursor: pointer; }
 .cases .choices .sign { width: 46px; }
 .cases .choices b { display: block; font-size: 18px; font-weight: 650; line-height: 1.3; }
 .cases .choices small { display: block; margin-top: 1px; color: var(--soft); font-size: 14.5px; line-height: 1.35; }
-.cases .choices button:not([data-state]):hover { border-color: var(--accent); background: #f4f8fe; }
+.cases .choices button:not([data-state]):hover { border-color: var(--flood); box-shadow: inset 0 0 0 1px var(--flood), 0 10px 20px -12px rgb(26 33 48 / 34%); }
 .cases .choices [data-state] { cursor: default; }
 .cases .choices [data-state="right"] { border-color: var(--flood); background: var(--tint); box-shadow: inset 0 0 0 1px var(--flood); }
 .cases .choices [data-state="right"] small { color: var(--ink); font-weight: 600; }
@@ -125,6 +126,11 @@
 .cases .flip { display: flex; align-items: center; justify-content: space-between; gap: 10px 22px; margin-top: 22px; padding: 14px 18px; border-radius: 12px; background: var(--ground); font-size: 16px; line-height: 1.45; }
 .cases .then { display: flex; flex: none; align-items: center; gap: 8px; font-weight: 600; }
 .cases .then .sign { width: 28px; }
+.cases .then b { font-weight: 600; }
+/* Both sides of a sign that turns over. At rest it shows the second one. */
+.cases .turn { display: grid; perspective: 160px; }
+.cases .turn .sign { grid-area: 1 / 1; }
+.cases .turn .sign:first-child { visibility: hidden; }
 .cases .case > .next { margin-top: 22px; }
 .cases details { margin-top: 30px; }
 .cases blockquote { margin: 0; font-size: 16px; line-height: 1.6; }
@@ -137,6 +143,8 @@
 /* --- The end of a round --- */
 .cases .score { padding-top: clamp(8px, 2.4vh, 26px); text-align: center; }
 .cases .score h1 { font-size: clamp(36px, 5.4vw, 60px); font-weight: 700; line-height: 1.05; letter-spacing: -.028em; text-wrap: balance; }
+.cases .count { position: relative; display: inline-block; clip-path: inset(0 -.1em); font-variant-numeric: tabular-nums; }
+.cases .count::before { content: attr(data-digits) / ""; position: absolute; top: 0; left: 50%; opacity: 0; color: var(--ink); white-space: pre; }
 .cases .score ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 38px 0 0; padding: 0; list-style: none; }
 .cases .score ol > li { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .cases .score ol .sign { width: 92px; }
@@ -185,8 +193,30 @@
   .cases .banned { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* --- How the quiz moves --- */
+/* --- How the quiz moves ---
+   Here is what follows the mouse, and the way from one screen to the next. What an answer and the score set in motion is in
+   quiz.jsx, because it plays once. */
 @media (prefers-reduced-motion: no-preference) {
-  .cases .score ol .sign { animation: stamp .24s ease-out backwards; animation-delay: calc(var(--nth) * 110ms + 120ms); }
-  .cases .result > * { animation: arrive .22s ease-out; }
+  .cases .choices button { transition: transform .16s ease-out, border-color .16s, box-shadow .16s, background-color .22s, opacity .25s; }
+  .cases .choices .sign { transition: transform .2s ease-out; }
+  .cases .steps li::after { transition: transform .32s ease-out; }
+  @media (hover: hover) {
+    .cases .choices button:not([data-state]):hover { transform: translateY(-2px); }
+    .cases .choices button:not([data-state]):hover .sign { transform: scale(1.07); }
+  }
+  .cases .choices button:not([data-state]):active { transform: scale(.98); transition-duration: .08s; }
 }
+/* What was on screen leaves to the left and what is next comes from the right. The bar of the page is drawn above both. */
+[data-morph^="quiz-"] .top { view-transition-name: quiz-top; }
+[data-morph^="quiz-"] .case[data-answered], [data-morph="quiz-again"] .score { view-transition-name: quiz-leaves; }
+[data-morph^="quiz-"] .case:not([data-answered]), [data-morph="quiz-score"] .score { view-transition-name: quiz-comes; }
+/* From one case to the next, the name of the quiz and its bar stay where they are. The score has none. */
+:is([data-morph="quiz-score"], [data-morph="quiz-again"]) .steps { view-transition-name: quiz-steps; }
+[data-morph^="quiz-"]::view-transition { pointer-events: none; }
+[data-morph^="quiz-"]::view-transition-group(quiz-top) { z-index: 1; }
+[data-morph^="quiz-"]::view-transition-old(quiz-leaves), [data-morph^="quiz-"]::view-transition-old(quiz-steps) { animation: quiz-leaves .12s ease-in both; }
+[data-morph^="quiz-"]::view-transition-new(quiz-comes), [data-morph^="quiz-"]::view-transition-new(quiz-steps) { animation: quiz-comes .22s cubic-bezier(.2, .7, .2, 1) .12s both; }
+/* The rest of the page only fades from one to the other, once the old case has left. */
+[data-morph^="quiz-"]::view-transition-group(root) { animation-duration: .16s; animation-delay: .1s; }
+@keyframes quiz-leaves { to { opacity: 0; transform: translateX(-24px); } }
+@keyframes quiz-comes { from { opacity: 0; transform: translateX(24px); } }
