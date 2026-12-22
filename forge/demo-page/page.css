@@ -228,7 +228,7 @@ ins { text-decoration: underline 2px; text-underline-offset: 4px; }
 @media (min-width: 390px) and (max-width: 479px) { [data-testid="actpath-route"] > :last-child > :first-child:not(:has(> * > :nth-child(8))) { zoom: .895; } }
 @media (min-width: 412px) and (max-width: 479px) { [data-testid="actpath-route"] > :last-child > :first-child:not(:has(> * > :nth-child(8))) { zoom: .945; } }
 /* The app is made for 360 px. On the few phones that are narrower it is drawn a little smaller, so that nothing is cut off. */
-@media (max-width: 359px) { :is(.panel-body, .feature) { zoom: .85; } .panel > header .note { margin-left: 26px; } }
+@media (max-width: 359px) { :is(.panel-body, .feature) { zoom: .85; } .panel > header .note { margin-left: 28px; } }
 /* Tablets */
 @media (min-width: 640px) and (max-width: 1099px) and (min-height: 501px) {
   :root { --edge: 32px; }
