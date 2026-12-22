@@ -11,7 +11,7 @@ export function useOverheard() {
   const [heard, setHeard] = useState(NOT_STARTED);
   const listen = useCallback(async (name, payload) => {
     const keys = name === 'xrayCheck' ? payload.keys : [];
-    if (name === 'xrayStart') setHeard(NOT_STARTED); else setHeard((now) => ({ ...now, checking: [...now.checking, ...keys] }));
+    if (name === 'xrayStart') { setHeard(NOT_STARTED); showWall(); } else setHeard((now) => ({ ...now, checking: [...now.checking, ...keys] }));
     const reply = await invoke(name, payload);
     setHeard((now) => ({
       candidates: name === 'xrayStart' ? (reply?.candidates ?? []).map(({ key }) => key) : now.candidates,
@@ -21,6 +21,13 @@ export function useOverheard() {
     return reply;
   }, []);
   return [heard, listen];
+}
+
+/** On a small screen the button that starts the X-ray is below the backlog. Go back to where the signs will light up. */
+function showWall() {
+  if (!window.matchMedia('(max-width: 1099px)').matches) return;
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelector('.wall')?.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
 }
 
 /** The sign of a work item: none before the X-ray and where it found no AI. */
