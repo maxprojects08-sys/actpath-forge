@@ -1,5 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { displayLabel } from '../src/frontend/components/model.js';
+import { groupOf, GROUPS, headline, tally } from '../src/frontend/features/xrayModel.js';
 import { BACKLOG } from './backlog.js';
 import { frontOf, useReadingLine } from './reading-line.js';
 import { levelOf, pictureOf, Sign } from './signs.jsx';
@@ -31,7 +32,14 @@ function showWall() {
   document.querySelector('.wall')?.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
 }
 
-/** The sign of a work item: none before the X-ray and where it found no AI. */
+/** What the X-ray found, in the words of its card, once every ticket that could involve AI has its answer. */
+export function outcomeOf({ candidates, results }) {
+  return candidates?.length && candidates.every((key) => results[key]) ? headline(tally(Object.values(results)), true) : null;
+}
+/** The same for a screen reader, which also hears that the X-ray has started. */
+export const progressOf = (heard) => outcomeOf(heard) ?? (heard.candidates ? `Checking ${heard.candidates.length} tickets…` : null);
+
+/** The sign of a ticket: none before the X-ray and where it found no AI. */
 function signOf(key, { candidates, checking, results }) {
   if (BACKLOG.findIndex((item) => item.key === key) > frontOf({ candidates, checking, results })) return { state: 'unread' };
   const result = results[key];
@@ -43,7 +51,7 @@ function signOf(key, { candidates, checking, results }) {
   return { state: 'found', level, picture: pictureOf([result.quote?.provision ?? ''], level) };
 }
 
-/** The work items of the example backlog, each with its sign once the X-ray has read it. */
+/** The tickets of the example backlog, each with its sign once the X-ray has read it. The name of a sign is that of its tile in the card. */
 export function BacklogWall({ heard }) {
   const list = useRef(null);
   useReadingLine(list, frontOf(heard));
@@ -51,9 +59,10 @@ export function BacklogWall({ heard }) {
     <ul className="wall" ref={list}>
       {BACKLOG.map(({ id, key, summary }) => {
         const { state, level, picture } = signOf(key, heard);
+        const sign = level && GROUPS.find(({ id: group }) => group === groupOf(heard.results[key]))?.name;
         return (
           <li key={id} data-state={state}>
-            <a href={`#${id}`}>{level ? <Sign level={level} picture={picture ?? 'ai'} /> : <span className="no-sign" />}<span className="title"><span className="hidden">{key} </span>{summary}</span></a>
+            <a href={`#${id}`}>{level ? <Sign level={level} picture={picture ?? 'ai'} /> : <span className="no-sign" />}<span className="title"><span className="hidden">{key} {sign ? `${sign}: ` : ''}</span>{summary}</span></a>
           </li>
         );
       })}

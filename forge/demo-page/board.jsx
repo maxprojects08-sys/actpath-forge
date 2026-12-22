@@ -10,8 +10,8 @@ export function Board({ link, labels, within }) {
       <ul>
         {TICKETS.map(({ id, name, picture, summary }) => (
           <li key={id}>
-            <a {...link(id)} title={summary} aria-current={within === id ? 'true' : link(id)['aria-current']}>
-              <Sign level={levelOf(labels[id])} picture={picture} /><span>{name}</span> <span className="hidden">{summary}. {wordFor(labels[id])}</span>
+            <a {...link(id)} aria-current={within === id ? 'true' : link(id)['aria-current']}>
+              <Sign level={levelOf(labels[id])} picture={picture} /><span>{name}</span> <span className="hidden">{wordFor(labels[id])}: {summary}</span>
             </a>
           </li>
         ))}

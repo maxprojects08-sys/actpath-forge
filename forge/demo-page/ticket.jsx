@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { newLetters } from './changes.js';
 import { markedGroups } from './marks.js';
 import { OWN } from './tickets.js';
@@ -90,7 +90,9 @@ function Editor({ draft, onDraft, onCheck, onCancel }) {
   }, []);
   const set = (field) => (event) => onDraft({ ...draft, [field]: event.target.value });
   const ready = Boolean(asTicket(draft));
-  const submit = (event) => { event.preventDefault(); if (ready) onCheck(); };
+  const [tried, setTried] = useState(false);
+  const missing = tried && !ready;
+  const submit = (event) => { event.preventDefault(); if (ready) { onCheck(); return; } setTried(true); first.current?.focus(); };
   const keys = (event) => {
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) submit(event);
     if (event.key === 'Escape') onCancel?.();
@@ -99,9 +101,11 @@ function Editor({ draft, onDraft, onCheck, onCancel }) {
     <form onSubmit={submit} onKeyDown={keys}>
       <label>Title<input value={draft.summary} onChange={set('summary')} maxLength={255} /></label>
       <label>Description<textarea ref={first} id="own-words" value={draft.description} onChange={set('description')} rows={6} maxLength={9000}
+        aria-invalid={missing || undefined} aria-describedby={missing ? 'nothing-yet' : undefined}
         placeholder="What should the AI do? Who will use it, and who is it about? Are you building it or buying it?" /></label>
+      {missing ? <p className="problem" id="nothing-yet">Describe what the AI should do. One sentence is enough.</p> : null}
       <div className="actions">
-        <button type="submit" className="primary" disabled={!ready}>Check this ticket</button>
+        <button type="submit" className="primary">Check this ticket</button>
         {onCancel ? <button type="button" className="quiet" onClick={onCancel}>Cancel</button> : null}
       </div>
     </form>

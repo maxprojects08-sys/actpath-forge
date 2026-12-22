@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { displayLabel, GRAPH_CONTEXT_HEADING } from '../src/frontend/components/model.js';
+import { displayLabel, GRAPH_CONTEXT_HEADING, tidyQuote } from '../src/frontend/components/model.js';
 import { aiSignal } from '../src/xray/terms.js';
 import { BACKLOG } from '../demo-page/backlog.js';
 import { newLetters } from '../demo-page/changes.js';
-import { markedGroups, markedPieces } from '../demo-page/marks.js';
+import { decidingWords, markedGroups, markedPieces } from '../demo-page/marks.js';
 import { createHash as pageHash } from '../demo-page/stand-ins/node-crypto.js';
 import { token } from '../demo-page/stand-ins/atlaskit-tokens.js';
 import { changed, IDEAS, OWN, TICKETS } from '../demo-page/tickets.js';
@@ -51,6 +51,22 @@ test('shows which words of a changed ticket are new', () => {
   assert.deepEqual(added('Everything', 'Nothing at all'), ['Everything']);
   assert.deepEqual([added('The first text', null), added('The same text', 'The same text')], [[], []]);
   for (const ticket of TICKETS) assert.ok(added(changed(ticket).linked?.description ?? changed(ticket).description, (ticket.linked ?? ticket).description).length, ticket.id);
+});
+
+test('the words that decide are the phrase of the service with what belongs to it, as the ticket has them', () => {
+  for (const [quote, phrase, words] of [
+    ['agents sound stressed, so they', 'stressed', 'agents sound stressed'],
+    ['that ranks job applicants for our', 'job applicants', 'ranks job applicants'],
+    ['how each employee performs and', 'employee', 'how each employee performs'],
+    ['commit a crime, from their', 'personality', 'personality'],
+    ['of life insurance for each', 'insurance', 'life insurance'],
+    [undefined, 'chatbot', 'chatbot'],
+    ['reads the CVs', undefined, 'reads the CVs'],
+  ]) assert.equal(decidingWords({ quote, phrase }), words);
+  for (const { request, response } of answers) for (const { quote, phrase } of response.verdict?.triggers ?? []) {
+    const words = decidingWords({ quote: tidyQuote({ quote, phrase }, true), phrase });
+    assert.ok(words.toLowerCase().includes(phrase) && request.description.includes(words), `“${words}” from “${quote}”`);
+  }
 });
 
 test('the page hashes text as Node does', () => {

@@ -21,23 +21,22 @@ const FADED_MS = 2500;
  * `recorded` is the reply to show while the first check runs. `onStatus` hears how the answer on screen came about.
  */
 export function Panel({ check, ticketKey, text, editing, recorded, onAnswer, onStatus }) {
-  const heading = useRef(null);
   const picture = useRef(null);
   return (
-    <div className="panel">
+    <section className="panel" aria-label="EU AI Act check">
       <header>
         <img src="/forge/static/icons/actpath.svg" alt="" width="20" height="20" />
-        <h2 ref={heading} tabIndex="-1">EU AI Act check</h2>
+        <h2>EU AI Act check</h2>
         <p className="note">{editing ? 'Answer to the last text you checked' : 'The app’s own Jira panel'}</p>
       </header>
       <div className="panel-body">
-        <Answer key={check} ticketKey={ticketKey} text={text} recorded={recorded} picture={picture} onAnswer={onAnswer} onStatus={onStatus} heading={heading} />
+        <Answer key={check} ticketKey={ticketKey} text={text} recorded={recorded} picture={picture} onAnswer={onAnswer} onStatus={onStatus} />
       </div>
-    </div>
+    </section>
   );
 }
 
-function Answer({ ticketKey, text, recorded: first, picture, onAnswer, onStatus, heading }) {
+function Answer({ ticketKey, text, recorded: first, picture, onAnswer, onStatus }) {
   const box = useRef(null);
   const checks = useRef(0);
   const [recorded, setRecorded] = useState(first);
@@ -63,7 +62,7 @@ function Answer({ ticketKey, text, recorded: first, picture, onAnswer, onStatus,
   }, [run, text, picture]);
   const live = useShownView(useClassification('classifyIssue', { invoke, warmUp: false }));
   const early = live.loading ? recorded : null;
-  const state = early ? { ...live, view: viewState(early), response: early, loading: false } : { ...live, view: inWebWords(live.view) };
+  const state = early ? { ...live, view: viewState(early), response: early, loading: false } : live;
   const { view, response, answers } = state;
   const fading = Boolean(faded) && state.loading;
 
@@ -86,9 +85,6 @@ function Answer({ ticketKey, text, recorded: first, picture, onAnswer, onStatus,
     })();
     return () => { over = true; };
   }, [live.loading, live.response]);
-  // Answering a question takes its buttons away. Keep the keyboard in the panel instead of at the top of the page.
-  const inside = useRef(false);
-  useEffect(() => { if (inside.current && document.activeElement === document.body) heading.current?.focus({ preventScroll: true }); }, [view.kind]);
 
   // The map that draws a chosen version stands above the versions, out of sight from the button. So go there.
   const showRoute = (version) => {
@@ -104,7 +100,7 @@ function Answer({ ticketKey, text, recorded: first, picture, onAnswer, onStatus,
   // The panel's other tabs, and saving and planning, need the installed app.
   const linked = { id: 'linked', label: 'Linked work', count: used, content: <GraphContext initial={graphContext} inCheck canPublish={false} /> };
   return (
-    <div className="answer" ref={box} onFocus={() => { inside.current = true; }} onBlur={(event) => { if (event.relatedTarget) inside.current = false; }}>
+    <div className="answer" ref={box}>
       <ClassificationView
         state={{ ...state, retry }}
         kind="issue"
@@ -114,25 +110,13 @@ function Answer({ ticketKey, text, recorded: first, picture, onAnswer, onStatus,
         tabs={used ? [linked] : []}
         todo={view.kind === 'result' ? <DateWhatIf answers={answers} graphSnapshot={graphSnapshot} current={view.result} invoke={invoke} /> : null}
       />
-      <p className="hidden" role="status">{spoken(view)}</p>
     </div>
   );
 }
-
-/** The panel's title for "no answer" names Forge, which a visitor of this page has not met. */
-const inWebWords = (view) => (view.code === 'api_network' ? { ...view, title: 'This page could not reach the ActPath service' } : view);
 
 /** How the answer on screen came about: how long the service took, or that it did not reply. */
 function howAnswered(response) {
   const { kind, ms } = sourceOf(response?.request) ?? {};
   if (kind === 'live') return `Answered live in ${Math.max(ms / 1000, 0.1).toFixed(1)} s`;
   return kind === 'silent' ? `${RECORDED} The service did not reply.` : null;
-}
-
-/** What a screen reader says when the answer changes; the panel itself is too long to read out. */
-function spoken(view) {
-  if (view.kind === 'question') return `One question first: ${view.result.question.question}`;
-  if (view.kind !== 'result') return '';
-  const { plain_label: label, triggers } = view.result.verdict;
-  return [label, triggers?.[0]?.provision].filter(Boolean).join('. ');
 }

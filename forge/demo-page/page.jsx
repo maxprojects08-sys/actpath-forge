@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { viewState } from '../src/frontend/components/model.js';
-import { useOverheard } from './backlog-wall.jsx';
+import { progressOf, useOverheard } from './backlog-wall.jsx';
 import { Board } from './board.jsx';
 import { Facts } from './facts.jsx';
 import { Ideas } from './ideas.jsx';
+import { focusHeading, useKeptFocus } from './kept-focus.js';
 import { Motion } from './motion.jsx';
 import { Panel, RECORDED } from './panel.jsx';
 import { inAddress, placeAt, PLACES, QUIZ, XRAY } from './places.js';
@@ -14,7 +15,7 @@ import { useTabIcon } from './tab-icon.js';
 import { Ticket } from './ticket.jsx';
 import { changed, OWN, textOf, TICKETS } from './tickets.js';
 import { Top } from './top.jsx';
-import { answerIn, ASKS_FIRST, Verdict } from './verdict.jsx';
+import { answerIn, ASKS_FIRST, spoken, Verdict, wordFor } from './verdict.jsx';
 import { BacklogXray, XrayStand } from './xray.jsx';
 
 /** An empty form, with ready-made tickets beside it. */
@@ -77,7 +78,10 @@ export function Page() {
     const follow = ({ oldURL }) => {
       scrolled.current.set(placeAt(oldURL), window.scrollY);
       const next = inAddress();
+      const from = document.activeElement;
       flushSync(() => open(next));
+      // The link that led here can be gone, such as one in the backlog. Its keyboard goes on from the new headline.
+      if (from !== document.body && document.activeElement === document.body) focusHeading(document.querySelector('.stand'));
       // Back and Forward lead to an address this page has marked before; a link leads to a new one.
       window.scrollTo(0, history.state?.known && next.feature ? scrolled.current.get(next) ?? 0 : 0);
       remember();
@@ -101,6 +105,8 @@ export function Page() {
 
   const checkDraft = (text) => {
     setDraft(null);
+    // The verdict is at the top, also when the ticket was one from the end of a list.
+    window.scrollTo(0, 0);
     if (shown.text && same(text, shown.text)) return;
     setBefore(answer && { ...answer, text: shown.text });
     check({ ...text, linked: shown.text?.linked }, 'edited');
@@ -127,8 +133,16 @@ export function Page() {
     onClick: id === ticket.id ? (event) => { event.preventDefault(); reopen(); } : undefined,
   });
   useTabIcon(level);
+  // A browser keeps titles in its history, so what a visitor typed stays out of them.
+  const name = ticket === OWN ? 'your own ticket' : (shown.variant === 'changed' ? changed(ticket) : ticket).summary;
+  const title = { xray: 'Backlog X-ray', quiz: 'Quiz' }[ticket.id] ?? (draft?.blank ? 'Write your own ticket' : answer ? `${wordFor(answer.label)}: ${name}` : `Checking ${name}`);
+  useEffect(() => { document.title = `${title} | ActPath`; }, [title]);
+  const news = ticket === XRAY ? progressOf(heard) ?? title : ticket === QUIZ ? title : draft ? '' : answer ? spoken(answer, name, shown.variant === 'original' ? null : before) : WAITING;
+  const side = useRef(null);
+  useKeptFocus(side);
   return (
     <div className="page" data-level={level}>
+      {draft?.blank ? null : <button type="button" className="button skip" onClick={() => focusHeading(side.current)}>Skip to the {{ xray: 'X-ray', quiz: 'quiz' }[ticket.id] ?? 'panel'}</button>}
       <main onClickCapture={(event) => { clicked.current = { ...middleOf(event), at: performance.now() }; }}>
         <div className="stand">
           <div className="flood" aria-hidden="true" />
@@ -150,19 +164,34 @@ export function Page() {
           <Motion ticket={ticket.id} level={level} sign={`${sign.level} ${sign.picture}`} clicked={clicked}
             text={draft ? null : JSON.stringify([shown.text, answer?.words.map(({ quote, phrase }) => [quote, phrase])])} />
         </div>
-        <div className="side">
+        <div className="side" ref={side}>
           {visited.includes(XRAY) ? <BacklogXray hidden={ticket !== XRAY} invoke={listen} /> : null}
           {visited.includes(QUIZ) ? <Quiz hidden={ticket !== QUIZ} /> : null}
           {ticket.feature ? null : draft?.blank ? <Ideas onPick={checkDraft} /> : (
             <Panel check={`${ticket.id}:${shown.run}`} ticketKey={ticket.key} text={shown.text} editing={Boolean(draft)} recorded={shown.text.linked ? null : recordedReply(shown.text)} onAnswer={onAnswer} onStatus={setStatus} />
           )}
         </div>
+        <Announcer text={news} />
       </main>
       <Facts />
     </div>
   );
 }
 
+/** What a screen reader hears when an answer takes longer than most do. */
+const WAITING = 'Checking…';
+/** Says a new text to a screen reader, once. The first one is part of the page, which it reads anyway. */
+function Announcer({ text }) {
+  const first = useRef(text);
+  const [said, say] = useState('');
+  useEffect(() => {
+    if (text === first.current) return undefined;
+    first.current = null;
+    const timer = setTimeout(() => say(text), text === WAITING ? 1000 : 50);
+    return () => clearTimeout(timer);
+  }, [text]);
+  return <p className="hidden" role="status">{said}</p>;
+}
 const same = (a, b) => a.summary === b.summary && a.description === b.description;
 /** Where a click came from: the middle of the sign or the button, also when the keyboard pressed it. */
 function middleOf({ target }) {

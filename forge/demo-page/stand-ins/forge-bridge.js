@@ -8,8 +8,12 @@ const CONTEXT = { accountId: 'web-page-visitor', cloudId: '00000000-0000-4000-80
 export async function invoke(key, payload) {
   const resolver = resolvers.get(key);
   if (!resolver) throw new Error(`The app has no resolver "${key}".`);
-  return resolver({ payload: payload ?? {}, context: { ...CONTEXT, extension: { issue: { key: openTicketKey() } } } });
+  return inWebWords(await resolver({ payload: payload ?? {}, context: { ...CONTEXT, extension: { issue: { key: openTicketKey() } } } }));
 }
+/** The app's words for a service it cannot reach name Forge, which a visitor of this page has not met. */
+const [OFFLINE, WHY] = ['page_offline', 'This page could not reach the ActPath service. Try again in a moment.'];
+const inWebWords = (reply) => (reply?.code === 'api_network' ? { ...reply, code: OFFLINE, error: WHY }
+  : reply?.results ? { ...reply, results: reply.results.map((result) => (result.code === 'api_network' ? { ...result, code: OFFLINE, reason: WHY } : result)) } : reply);
 export const router = { open: async (url) => { window.open(url, '_blank', 'noopener'); }, getUrl: async () => null };
 // There is no Rovo behind this page, so the panel does not offer it.
 export const rovo = { isEnabled: async () => false, open: async () => {} };
