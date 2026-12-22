@@ -46,7 +46,7 @@
 .showcase > .parts + .shot { margin-top: 24px; }
 .light { position: absolute; left: var(--wide-x); top: var(--wide-y); width: var(--wide-w); height: var(--wide-h); border-radius: 10px; box-shadow: 0 0 0 3px var(--accent), 0 0 0 200vmax rgb(255 255 255 / 74%); opacity: 0; pointer-events: none; transition: opacity var(--in), left var(--screen) var(--settle), top var(--screen) var(--settle), width var(--screen) var(--settle), height var(--screen) var(--settle); }
 .light[data-on] { opacity: 1; }
-@media (max-width: 699px) { .light { left: var(--small-x); top: var(--small-y); width: var(--small-w); height: var(--small-h); } .parts p { min-height: 3em; } }
+@media (max-width: 699px) { .light { left: var(--small-x); top: var(--small-y); width: var(--small-w); height: var(--small-h); } .parts p { min-height: 3em; } .parts .wide-only { display: none; } }
 
 .enlarged { box-sizing: border-box; width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: none; cursor: zoom-out; }
 .enlarged::backdrop { background: rgb(26 33 48 / 72%); animation: fade var(--in); }
