@@ -9,18 +9,12 @@ against a loopback server and count once; without that server they are not count
 `tests/test_matrix_legal.py` and `tests/test_metamorphic_forge.py` share count once. Playwright contributes only
 when Chromium is installed.
 
-On 16 Dec 2026, the local recount on main at `5bb160c` produced
-`TOTAL: 3992 passed, 0 failed, 2 skipped (pytest 3439, node 507, live 67, playwright 29)`.
-The total counts 50 shared role checks once and excludes 138 expected failures. The 574 Forge passes include 67 against
-the loopback API: 3,439 − 50 + 574 + 29 = **3,992**. [Commit 5bb160c](https://github.com/maxprojects08-sys/actpath-forge/commit/5bb160cd79a1a9f33db3501952022f802478f577)
+On 16 Dec 2026, the Test total workflow on main at `8298922` produced
+`TOTAL: 3950 passed, 0 failed, 5 skipped (pytest 3436, node 470, live 67, playwright 27)`.
+The total counts 50 shared role checks once and excludes 138 expected failures.
+[Test total workflow run](https://github.com/maxprojects08-sys/actpath-forge/actions/runs/49823357367)
 
-The earlier recount at `b8caf2b` on the same day gave
-`TOTAL: 3909 passed, 0 failed, 2 skipped (pytest 3439, node 428, live 66, playwright 26)`.
-The total counts 50 shared role checks once and excludes 138 expected failures. The Playwright stage
-was retried on the same checkout after its preview port became available. GitHub Actions also completed
-the full workflow on the same commit. [Test total workflow run](https://github.com/maxprojects08-sys/actpath-forge/actions/runs/49762238428)
-
-The count was 3,870 on 15 Dec 2026 at `34a833d`. [Previous Test total workflow run](https://github.com/maxprojects08-sys/actpath-forge/actions/runs/49667128206)
+The previous count was 3,909 on 16 Dec 2026 at `b8caf2b`. [Previous Test total workflow run](https://github.com/maxprojects08-sys/actpath-forge/actions/runs/49762238428)
 
 Two slow tests are strict expected failures with the reason in the test: the WebAssembly parity input
 `web/public/decision.cypher` is not in this repository, and a rerun of the sealed Commission blind set gives

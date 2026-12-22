@@ -125,6 +125,13 @@ test('graph context reaches ActPath and the agent is told what was used', async 
   assert.deepEqual(out.teamworkGraph.sources.map((s) => [s.id, s.status]), [['relatedWorkItems', 'ok'], ['comments', 'ok'], ['goals', 'empty'], ['pullRequests', 'empty']]);
 });
 
+test('the check with context asks for every duty, so the agent can count them by date', async () => {
+  state.graph = richGraph();
+  await twg.classifyJiraIssueWithContext(payload);
+  assert.ok(state.classifyBodies.length);
+  assert.ok(state.classifyBodies.every((body) => body.all_duties === true));
+});
+
 test('the site URL comes from the Forge context, so no serverInfo call is needed', async () => {
   state.graph = richGraph();
   await twg.classifyJiraIssueWithContext(payload);

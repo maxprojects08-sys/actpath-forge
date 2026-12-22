@@ -1,6 +1,7 @@
 # Atlassian Marketplace listing
 
-Text and settings for the ActPath listing, submitted for review in December 2026. Limits come from Atlassian's
+Text and settings for the ActPath listing. The [listing](https://marketplace.atlassian.com/apps/2862370031) is submitted
+for approval (ticket ECOHELP-198118, December 2026). Limits come from Atlassian's
 [Marketplace app listing principles](https://developer.atlassian.com/platform/marketplace/marketplace-app-listing-principles/)
 (checked 14 Dec 2026): app name max 60 characters, no "Atlassian", "plugin", "beta", "add-on" or "app", and not starting
 with a product name; tagline max 130; summary max 250; three highlights, each a title of max 50, a summary of max 220
@@ -16,7 +17,7 @@ and a 580x330 crop; screenshots 1840x900 that show the app inside the Atlassian 
 | Products | Jira, Confluence |
 | Categories | Security & compliance; Project management |
 | Keywords | EU AI Act, AI governance, compliance, risk assessment, AI register, Rovo, high-risk AI |
-| Pricing | Free during launch |
+| Pricing | No charge at the time of the submission |
 | Logo | `logo-144.png` (from `forge/static/icons/actpath.svg`) |
 | Banner | `banner-1120x548.png` |
 | Screenshots | `screenshot-1..6-1840x900.png`, in this order: issue panel with a high-risk result; question card; Teamwork Graph box with a published finding; Confluence page check; AI Act register; Rovo agent answer |
@@ -104,16 +105,7 @@ was verified against its source. ActPath gives legal information, not legal advi
 ## Which app is listed
 
 Once an app is listed, Atlassian no longer lets it be distributed through the developer console's installation link.
-The judged app (`fd6b7919-…`, the `app.id` in `manifest.yml`) keeps its installation link for the Codegeist
-judging period, so the listing uses a **twin**: a second Forge app in the same Developer Space. The version submitted in
-December 2026 was deployed from the judged app's code with only the app id changed. The current
-`scripts/deploy-listing-twin.sh` also switches the twin to the local engine described in
-[RUNS-ON-ATLASSIAN.md](../docs/RUNS-ON-ATLASSIAN.md); that edition is not deployed yet.
-
-## Before the next update
-
-- [ ] Paste changed text from this page into the listing. The application years in "More details" were corrected to 2028
-      after the listing was submitted.
-- [ ] Retake the screenshots at a larger browser window. The current ones are 800x600 captures framed at 1840x900, so the
-      app UI is slightly soft.
-- [ ] Check the answers in [PRIVACY-SECURITY-TAB.md](PRIVACY-SECURITY-TAB.md) against the version being published.
+The app in this repository (`fd6b7919-…`, the `app.id` in `manifest.yml`) keeps its installation link for Codegeist 2026,
+so the listing uses a second Forge app in the same Developer Space. The version submitted in December 2026 has the same
+code with another app id, and it calls the same backend. The current `scripts/deploy-listing-twin.sh` also switches the
+second app to the engine described in [RUNS-ON-ATLASSIAN.md](../docs/RUNS-ON-ATLASSIAN.md). That version is not deployed.

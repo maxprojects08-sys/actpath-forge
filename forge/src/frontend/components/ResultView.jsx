@@ -6,11 +6,12 @@ import { DutyList } from './DutyList.jsx';
 import { WhyTab } from './WhyTab.jsx';
 import { UnderstoodList } from './UnderstoodList.jsx';
 import { QuestionCard } from './QuestionCard.jsx';
+import { MISSING_USE, MissingUse } from './MissingUse.jsx';
 import { SavedLine } from './SavedLine.jsx';
 import { ProvenanceFooter } from './ProvenanceFooter.jsx';
 import { Fold } from './Toggle.jsx';
 import { EmptyPageState, ErrorState, LanguageUnsureState, LoadingState, NoVerdictState, NotAiState, Notices } from './States.jsx';
-import { answeredSummary, GRAPH_CONTEXT_HEADING, isProhibited, savedResult } from './model.js';
+import { answeredSummary, displayLabel, GRAPH_CONTEXT_HEADING, isProhibited, savedResult } from './model.js';
 
 /** The answers the user gave, with a way to undo them. */
 /** @param {{ answers: any, onStartOver?: () => any, isBusy?: boolean }} props */
@@ -61,13 +62,14 @@ function dutyWords(result, hasPlan) {
  * footer. What to do about the verdict stays next to it, however much the features show. `extraActions` are the panel's
  * own buttons (the first one is the primary action), `features` draws the extra features (features/) from the result
  * and the text that was read, `todo` follows the duties in the first tab, and `tabs` are the panel's own tabs after
- * "To do" and "Why". `guide` is help for a first visit: it comes after the verdict, never above it.
+ * "To do" and "Why". `guide` is help for a first visit: it comes after the verdict, never above it. `onAdd` takes a use
+ * that the text leaves out.
  * @param {{ result: any, answers?: any, evidence?: any, history?: any[], graph?: any, description?: string, saved?: any, review?: string | null,
- *   kind?: 'page' | 'issue', onStartOver?: () => any, onRecheck?: () => any, extraActions?: any,
+ *   kind?: 'page' | 'issue', onStartOver?: () => any, onRecheck?: () => any, onAdd?: (option: any) => any, extraActions?: any,
  *   features?: (shown: { result: any, evidence: any }) => any, guide?: any, todo?: any,
  *   tabs?: { id: string, label: string, content: any, count?: number, waiting?: boolean, lazy?: boolean }[], tab?: number, onTab?: (index: number) => void, isBusy?: boolean }} props
  */
-export function ClassifiedResult({ result, answers, evidence, history, graph, description, saved, review, kind = 'page', onStartOver, onRecheck, extraActions, features, guide, todo, tabs = [], tab, onTab, isBusy }) {
+export function ClassifiedResult({ result, answers, evidence, history, graph, description, saved, review, kind = 'page', onStartOver, onRecheck, onAdd, extraActions, features, guide, todo, tabs = [], tab, onTab, isBusy }) {
   const thing = kind === 'issue' ? 'work item' : 'page';
   const all = [
     { id: 'todo', label: 'To do', content: (
@@ -93,6 +95,7 @@ export function ClassifiedResult({ result, answers, evidence, history, graph, de
         {extraActions}
         {onRecheck ? <Button appearance="subtle" iconBefore="refresh" isDisabled={isBusy} onClick={onRecheck}>{isBusy ? 'Checking again…' : 'Check again'}</Button> : null}
       </Inline>
+      {onAdd && displayLabel(result.verdict?.label) === 'MINIMAL' ? <MissingUse onAdd={onAdd} isBusy={isBusy} /> : null}
       {guide}
       {features?.({ result, evidence })}
       <PanelTabs key={jumps} tabs={all} selected={tab} onSelect={onTab} />
@@ -125,8 +128,7 @@ export function ClassificationView({ state, kind = 'page', extraActions, feature
   const [tab, setTab] = useState(0);
   // The questions and the chosen options exactly as shown, for the "Why" tab. Only the option's facts go to Forge.
   const [history, setHistory] = useState([]);
-  const answer = (option) => {
-    const { id, question } = view.result.question;
+  const answer = (option, { id, question } = view.result.question) => {
     setHistory((previous) => [...previous.filter((item) => item.id !== id), { id, question, option }]);
     return state.answer(option);
   };
@@ -165,7 +167,7 @@ export function ClassificationView({ state, kind = 'page', extraActions, feature
     case 'question':
       return (
         <Stack space="space.250">
-          <QuestionCard question={view.result.question} onAnswer={answer} isBusy={loading} />
+          <QuestionCard question={view.result.question} onAnswer={(option) => answer(option)} isBusy={loading} />
           <AnsweredBar answers={answers} onStartOver={startOver} isBusy={loading} />
           <Fold show="Show what ActPath read so far" hide="Hide what ActPath read so far">
             <UnderstoodList system={view.result.system} evidence={evidence} answers={answers} showPhrases />
@@ -196,6 +198,7 @@ export function ClassificationView({ state, kind = 'page', extraActions, feature
           kind={kind}
           onStartOver={startOver}
           onRecheck={retry}
+          onAdd={(option) => answer(option, MISSING_USE)}
           extraActions={extraActions}
           features={features}
           guide={guide}

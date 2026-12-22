@@ -303,6 +303,24 @@ test('compareWhatIf runs both scenarios through the classify endpoint', async ()
 
 // ---- UI resolver ------------------------------------------------------------------------------------
 
+test('Rovo gets every duty with its article, date and link: the service sends twelve unless it is asked for all', async () => {
+  const duty = (n) => ({ ...classified().duties[0], id: `duty_${n}`, title: `Duty ${n}`, applies_from: '2027-12-02' });
+  const count = { deployer: 9, provider: 20 };
+  fetchReply = (url, body) => {
+    const duties = Array.from({ length: count[body.role ?? 'provider'] }, (_, n) => duty(n));
+    return reply(200, { ...classified('HIGH-RISK', body.role ?? 'provider'), duties: body.all_duties ? duties : duties.slice(0, 12), duty_ids: duties.map(({ id }) => id), duty_count: duties.length });
+  };
+  confluenceRoutes['GET /wiki/api/v2/pages/77'] = () => reply(200, { id: '77', title: 'Shortlisting', spaceId: '1', body: { storage: { value: '<p>We build an AI that ranks job applicants.</p>' } } });
+  for (const answer of [
+    await handlers.classifyAiSystem({ description: 'We build an AI that ranks job applicants.' }),
+    await handlers.classifyJiraIssue({ issueKey: 'AI-7' }),
+    await handlers.classifyConfluencePage({ pageId: '77' }),
+  ]) assert.equal(answer.duties?.length, answer.dutyCount, JSON.stringify(answer).slice(0, 200));
+  const compared = await handlers.compareWhatIf({ description: 'We use a vendor AI that ranks job applicants.', role: 'deployer', change: 'role=provider' });
+  assert.equal(compared.dutiesAdded.length, 11);
+  for (const { title, article, url, appliesFrom } of compared.dutiesAdded) assert.ok(article && url && appliesFrom, title);
+});
+
 test('resolver classifies the issue in the panel context and rejects other contexts', async () => {
   const defs = handlers.resolver;
   const ok = await defs.classifyIssue({ payload: { role: 'deployer' }, context: { extension: { issue: { key: 'AI-7' } } } });

@@ -90,6 +90,7 @@ function answersAt(id, answers) {
     ai: [a.ai_system !== undefined && (refused(a.ai_system) ? 'It only runs rules that people wrote' : 'It learns or infers')],
     scope: [a.real_system !== undefined && refused(a.real_system) && 'Nothing is used or planned',
       a.scope_exclusion && (EXCLUSIONS[a.scope_exclusion] ?? 'It also has other purposes')],
+    banned: (a.possible_prohibited_practices ?? []).map((practice) => `You chose the practice: ${PRACTICES[practice.replaceAll('_', ' ')] ?? 'Article 5'}`),
     product: [typeof a.annex_i_product === 'boolean' && (a.annex_i_product ? 'An outside body assesses the product' : 'No outside body assesses the product')],
     use: [Array.isArray(a.annex_iii_points) && (a.annex_iii_points.length ? `You chose the use: Annex III, point ${a.annex_iii_points.join(', ')}` : 'None of the high-risk uses')],
     exception: [...(a.exception_task_codes ?? []).map((code) => TASKS[code]), a.exception_no_significant_risk && 'No significant risk to people',
@@ -202,8 +203,8 @@ function reader(result, evidence) {
 
 const textOf = (parts) => parts.map((part) => part.text).join('');
 
-/** How a sentence about a match begins: only where words were found do we say that words match. */
-const matched = (matches) => (matches.some((match) => match.words.length) ? 'The words match' : 'The text matches');
+/** How a sentence about a match begins: only where words were found do we say that words match, and what a person chose is their answer. */
+const matched = (matches, chosen = null) => (matches.some((match) => match.words.length) ? 'The words match' : chosen?.length ? 'Your answer matches' : 'The text matches');
 
 /** A station that was checked and passed: its card shows the law it was checked against, with no words of the text. */
 const passed = (id, says) => ({ state: 'passed', tag: null, says, quote: lawQuote(STATIONS[id].law), looked: LOOKED_FOR[id] ?? null });
@@ -287,7 +288,7 @@ export function routeOf(result, { evidence, answers } = {}) {
       const hedged = label === 'POSSIBLY PROHIBITED';
       const matches = practices();
       return { state: 'decides', tag: 'Decides', matches, quote: matches.length ? null : lawQuote('Article 5(1)'),
-        says: `${matched(matches)} a practice that the AI Act ${hedged ? 'may ban' : 'bans'}. A ban outranks every later question, so the verdict is decided here.` };
+        says: `${matched(matches, answers?.possible_prohibited_practices)} a practice that the AI Act ${hedged ? 'may ban' : 'bans'}. A ban outranks every later question, so the verdict is decided here.` };
     }
     if (id === 'product') {
       const isMatched = read.triggers.some((t) => /^Article 6\(1\)/.test(t.provision));
@@ -300,15 +301,16 @@ export function routeOf(result, { evidence, answers } = {}) {
           says: 'The text points to a safety part of a product such as a vehicle, aircraft or train. These products follow the approval rules of their own sector, so the duties of the AI Act are not listed here.' };
       }
       return { state: decides ? 'decides' : 'also', tag: decides ? 'Decides' : 'Also applies', matches,
-        says: 'The text points to a safety part of a product that an outside body has to assess. That makes the AI in it high-risk.' };
+        says: `${answers?.annex_i_product && !matches[0].words.length ? 'On your answer it is' : 'The text points to'} a safety part of a product that an outside body has to assess. That makes the AI in it high-risk.` };
     }
     if (id === 'use') {
       const matches = points.map((code) => read.match(`Annex III point ${code}`, [`Annex III ${code}`]));
-      if (banned) return points.length ? { state: 'noted', tag: 'Also matched', matches, says: `${matched(matches)} ${points.length > 1 ? 'uses' : 'a use'} on the high-risk list too. A ban comes first, so the high-risk duties are not counted.` } : notReached();
+      const says = matched(matches, answers?.annex_iii_points);
+      if (banned) return points.length ? { state: 'noted', tag: 'Also matched', matches, says: `${says} ${points.length > 1 ? 'uses' : 'a use'} on the high-risk list too. A ban comes first, so the high-risk duties are not counted.` } : notReached();
       if (!points.length) return passed(id, Array.isArray(answers?.annex_iii_points) ? 'On your answer it is none of the high-risk uses, so the route goes on.' : 'ActPath found nothing in the text that points to a use on the high-risk list.');
-      if (lifted || question) return { state: 'noted', tag: 'Matched', matches, says: `${matched(matches)} a use on the high-risk list, so the next question is whether the exception applies.` };
+      if (lifted || question) return { state: 'noted', tag: 'Matched', matches, says: `${says} a use on the high-risk list, so the next question is whether the exception applies.` };
       return { state: decides ? 'decides' : 'also', tag: decides ? 'Decides' : 'Also applies', matches,
-        says: `${matched(matches)} ${points.length > 1 ? 'uses' : 'a use'} on the high-risk list.${decides ? ' That decides the verdict.' : ''}` };
+        says: `${says} ${points.length > 1 ? 'uses' : 'a use'} on the high-risk list.${decides ? ' That decides the verdict.' : ''}` };
     }
     if (id === 'exception') return exception(decides);
     if (id === 'notice') return notice(decides);

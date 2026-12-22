@@ -1,12 +1,12 @@
 # ActPath for Jira and Confluence: end user terms
 
-Current as of 14 December 2026. These terms apply to the ActPath Forge app for Jira and Confluence ("the app") as
+Current as of 22 December 2026. These terms apply to the ActPath Forge app for Jira and Confluence ("the app") as
 installed from the Atlassian Marketplace or an installation link.
 
-## The app is free
+## Price and source code
 
-The app is offered free of charge. Its source code is published under the MIT License (see `LICENSE` in this
-repository). Nothing in these terms limits the rights that licence gives you.
+There is no charge for the app today. Its source code is published under the MIT License (see
+[`LICENSE`](../../LICENSE)). Nothing in these terms limits the rights that licence gives you.
 
 ## Legal information, not legal advice
 

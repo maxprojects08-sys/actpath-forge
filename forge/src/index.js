@@ -106,10 +106,16 @@ async function withGraphContext(issue, payload, context) {
   return { description, teamworkGraph: { summary: graphContext.summary } };
 }
 
+/**
+ * With every duty: the service sends twelve unless it is asked for all. Every screen and action asks for the same, so
+ * they share an answer in the cache.
+ */
+const classifyWhole = (request, options) => classify({ ...request, all_duties: true }, options);
+
 export async function classifyAiSystem(payload) {
   try {
     const request = buildRequest(payload ?? {});
-    return forRovo(await classify(request), { kind: 'text' }, request);
+    return forRovo(await classifyWhole(request), { kind: 'text' }, request);
   } catch (error) { return failure(error); }
 }
 
@@ -119,7 +125,7 @@ export async function classifyJiraIssue(payload) {
     if (!key) throw new ActPathError('Which work item? Give a key such as AI-12, or open the work item first.', 400);
     const issue = await readSystemIssue(key);
     const request = buildRequest({ ...userInputs(payload), description: issue.text });
-    return forRovo(await classify(request), { kind: 'jira', issueKey: issue.key, summary: issue.summary }, request);
+    return forRovo(await classifyWhole(request), { kind: 'jira', issueKey: issue.key, summary: issue.summary }, request);
   } catch (error) { return failure(error); }
 }
 
@@ -129,7 +135,7 @@ export async function classifyConfluencePage(payload) {
     if (!id) throw new ActPathError('Which page? Give a page ID, or open the page first.', 400);
     const page = await readRegistrationSafePage(id, readFriaSourcePage);
     const request = buildRequest({ ...userInputs(payload), description: page.text });
-    return forRovo(await classify(request), { kind: 'confluence', pageId: page.id, title: page.title }, request);
+    return forRovo(await classifyWhole(request), { kind: 'confluence', pageId: page.id, title: page.title }, request);
   } catch (error) { return failure(error); }
 }
 
@@ -185,7 +191,7 @@ export async function listClassifiedIssues(payload, context) {
   } catch (error) { return failure(error); }
 }
 
-const runWhatIf = makeCompareWhatIf({ classify, readIssue: readSystemIssue, readPage: (id) => readRegistrationSafePage(id, readFriaSourcePage), withContext: withGraphContext });
+const runWhatIf = makeCompareWhatIf({ classify: classifyWhole, readIssue: readSystemIssue, readPage: (id) => readRegistrationSafePage(id, readFriaSourcePage), withContext: withGraphContext });
 
 export async function compareWhatIf(payload, context) {
   try {
@@ -270,8 +276,6 @@ uiResolver.define('issueState', async ({ context }) => {
   } catch (error) { return panelFailure(error); }
 });
 
-/** The panels list every duty. Saving and the plan ask for the same, so they find this answer in the cache. */
-const classifyWhole = (request, options) => classify({ ...request, all_duties: true }, options);
 const classifyForPanel = (request, payload) => classifyWhole(request, { fresh: payload?.fresh === true });
 
 uiResolver.define('classifyIssue', async ({ payload, context }) => {

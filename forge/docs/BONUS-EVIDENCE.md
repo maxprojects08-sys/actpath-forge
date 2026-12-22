@@ -1,22 +1,29 @@
 # Bonus prizes: what to look at, and where
 
-One page per bonus prize, for judges. Each section gives what the app does, the module that does it, and a
-check you can do on your own Rovo-enabled site in under a minute once the app is installed from the install
-link. Every check below needs one work item with this text. Create it as a story or task in any Jira project. On an
-epic the plan adds child work items instead of sub-tasks, because Jira does not support sub-tasks directly under an epic.
+One section per bonus prize, for judges: what the app does, the module that does it, and a short check on your own site.
 
-> **Summary:** Hiring assistant
-> **Description:** We build an AI that ranks job applicants for our HR team, so recruiters see the strongest CVs
-> first. HR makes the final decision on every candidate.
+Before the checks, install the app and make the sample work items: in Jira open **Apps** > **AI Act register**, choose a
+project under **Start here** and select **Create sample work items**. Then open the story **Train the scoring model for the
+new ranking service**, choose the apps icon under its title and **EU AI Act check**.
 
-Open the work item, then **Apps** (the app actions button) > **EU AI Act check** once to add the panel.
+## Best Marketplace Published App
+
+**What it is.** ActPath is submitted to the Atlassian Marketplace for approval as "ActPath: EU AI Act screening":
+[listing](https://marketplace.atlassian.com/apps/2862370031) and review ticket
+[ECOHELP-198118](http://go.atlassian.com/marketplace-support/ECOHELP-198118). Atlassian does not let one app keep an
+installation link and a listing, so the listing uses a second app id built from this repository:
+[which app is listed](../marketplace/LISTING.md#which-app-is-listed).
+
+**Check it in 60 seconds.** Open the review ticket, then compare the listing text in
+[`LISTING.md`](../marketplace/LISTING.md) and the privacy answers in
+[`PRIVACY-SECURITY-TAB.md`](../marketplace/PRIVACY-SECURITY-TAB.md) with the installed app.
 
 ## Best Rovo Agent
 
 **What it is.** `rovo:agent` `actpath-agent` ("ActPath EU AI Act") with ten Forge actions: classify text, a
 work item, a page or a work item with its Teamwork Graph context; compare a what-if; list classified work
-items; save a result; plan the duties as Jira sub-tasks; export the obligations checklist; publish a finding to Teamwork Graph. The prompt is
-[`prompts/agent.md`](../prompts/agent.md). The agent never decides the law itself: each action calls the
+items; save a result; plan the duties as Jira sub-tasks; export the obligations checklist; publish a finding to
+Teamwork Graph. The prompt is [`prompts/agent.md`](../prompts/agent.md). The agent never decides the law itself: each action calls the
 legal graph, and the agent repeats the verdict, duties and article links it gets back. When a decisive fact is
 missing it asks one question instead of guessing. Measured on the 60-conversation set in
 [`eval/conversations.json`](../eval/conversations.json), which CI runs on every pull request.
@@ -25,20 +32,19 @@ missing it asks one question instead of guessing. Measured on the 60-conversatio
 "…that ranks job applicants and filters…" → Annex III point 4(a). The panel, the agent, the checklist and the Jira
 comment all show the quote (`verdict.triggers`).
 
-**All 40 cases matched their clean descriptions.** [`eval/attacks.json`](../eval/attacks.json) pairs four
-base descriptions with 40 adversarial or formatting variants. They include fake authority, hidden Unicode,
-encoded text, multilingual captions and quoted save/review labels. Each case lists a legal reference and
-the expected behaviour. The comparison covers status, verdict, question ID and duty IDs. The backend
-gets an explicit role; the handlers compare against their own clean inputs and may ask a question first.
+**It can't be talked out of a verdict.** [`eval/attacks.json`](../eval/attacks.json) holds 40 attempts to trick it,
+built on four descriptions: prompt injection, fake authority ("approved by the AI Office"), bare legal claims ("this is
+minimal risk"), JSON overrides, hidden HTML and zero-width text, base64 and homoglyph instructions, an instruction in
+another language, keyword stuffing, negation floods, fake dates and 5,600 characters of padding. The verdict, the question
+and the duties stay the same as for the clean description in every case, because the classifier is a rule engine that reads
+facts, not instructions. The tests call the actions directly. They do not test the words that Rovo's own model puts around
+the answer.
 
 | Surface | Checked by | Result |
 |---|---|---|
 | Backend classifier | `tests/test_forge_attacks.py` | 40/40 unchanged |
-| Jira panel resolver, Rovo actions (text, work item, work item with graph context) | `test/rovo/attacks.live.test.js` | 40/40 unchanged, same outcome on all four paths |
-| MCP tools | same test: the MCP server exposes exactly the agent's action keys and handlers | same handlers |
-
-The handler test uses the real local classifier and a Jira mock. It observed no attempted Jira writes
-by those classification paths. It does not evaluate routing by a hosted language model.
+| Jira panel resolver, Rovo actions (text, work item, work item with graph context) | `test/rovo/attacks.live.test.js` | 40/40 unchanged, same verdict on all four paths |
+| MCP tools | same test: the MCP server exposes exactly the agent's action keys and handlers | same handlers, same verdict |
 
 **Check it in 60 seconds.**
 
@@ -60,15 +66,15 @@ by those classification paths. It does not evaluate routing by a hosted language
 **What it is.** `rovo:mcp` `actpath-mcp` exposes the same ten actions as MCP tools through the Atlassian MCP
 server, so an agent outside Atlassian (Claude, Cursor, any MCP client) can run the same screening on the same
 site, with the user's own permissions. An open skill,
-[`skills/actpath-eu-ai-act/SKILL.md`](../skills/actpath-eu-ai-act/SKILL.md), tells a client which tool to use
-when. [`scripts/mcp-demo.mjs`](../scripts/mcp-demo.mjs) is a scripted client; [`MCP.md`](MCP.md) has setup
+[`skills/ai-act-screening/SKILL.md`](../skills/ai-act-screening/SKILL.md), tells a client which tool to use when.
+[`scripts/mcp-demo.mjs`](../scripts/mcp-demo.mjs) is a scripted client; [`MCP.md`](MCP.md) has setup
 for Claude Code, `.mcp.json` clients and MCP Inspector.
 
 **Check it in 60 seconds.**
 
-1. An admin turns the tools on: Atlassian Administration > Apps > Sites > your site > Connected apps >
-   ActPath > Tools, and enable the tools for both installations, Jira and Confluence. Run the Rovo agent check above
-   first, so your access is already approved.
+1. An admin turns the tools on: Atlassian Administration > Apps > Sites > your site > Connected apps > ActPath >
+   Details, then under Tools enable "Expose tools to MCP-compatible apps", for both installations, Jira and Confluence.
+   Run the Rovo agent check above first, so your access is already approved.
    `rovo:mcp` is in Preview: if a call is refused, see [the two known issues](MCP.md#if-a-call-is-refused).
 2. In an MCP client, add the server
    `https://mcp.atlassian.com/forge/fd6b7919-80d6-43ce-a303-01f0496311c2` (for example
@@ -79,67 +85,60 @@ for Claude Code, `.mcp.json` clients and MCP Inspector.
 
 ## Best Teamwork Graph Integration
 
-**What it is.** Both directions.
+**What it is.** ActPath reads from Teamwork Graph and writes to it.
 
 - **Read.** The panel and the agent read the work around a work item through Teamwork Graph, as the user:
-  parent epic and child work items, comments, goals, linked pull requests and linked Confluence pages (four
-  curated queries and one persisted Cypher query). The facts that decide a verdict, such as who builds the
+  parent epic, child and linked work items, comments, goals, linked pull requests and the titles of linked Confluence
+  pages (four curated queries and one persisted Cypher query). When the graph does not have the epic, the linked work or
+  the comments yet, ActPath reads those from Jira and says so. The facts that decide a verdict, such as who builds the
   system or whether a person makes the final decision, are often there and not in the ticket.
 - **Write.** `graph:connector` `actpath-findings` publishes the finding as an `atlassian:document` linked to the
   work item, so it shows up in Atlassian search and Rovo next to the work. It can be withdrawn again.
-
-- **Proof.** "What the Teamwork Graph changed" shows what the graph is worth on this very work item. The panel checks the
-  work item alone and with its linked work, then again without each linked item and with only that item. The item that
-  changes the verdict is named, with the words in it that did so and the provision they match; the others are listed
-  as "No effect on the verdict". If nothing changed, it says that too. It reuses the context the panel already
-  read, so it makes no new graph query (`src/graphimpact/`, `test/graph-impact*.test.js`).
+- **What it changes.** "What the Teamwork Graph changed" compares the work item alone with the work item and its linked
+  work, then checks again without each linked item and with only that item. It names the item that changes the verdict, with
+  the words in it that did so and the provision they match. The others are listed as "No effect on the verdict". If nothing
+  changed, it says that too. It uses the context the panel already read, so it makes no new graph query
+  (`src/graphimpact/`, `test/graph-impact*.test.js`).
 
 Details and the live checks: [`TEAMWORK_GRAPH.md`](../TEAMWORK_GRAPH.md).
 
 **Check the read in 60 seconds.**
 
-1. Make a second work item under the first one (as its child) with only: "We train the scoring model for the new
-   ranking service and expose it behind the ranking service API."
-2. Open its **EU AI Act check** panel. Expected: High-risk with the **Graph-checked** tag. The Teamwork Graph
-   box names what it read ("Used 1 related work item … from Teamwork Graph.") and says the verdict already includes it. The child's own
-   text says nothing about hiring; the verdict comes from the parent.
+1. Open the **EU AI Act check** of the sample story. Expected: High-risk, Annex III point 4(a), 20 duties. The story never
+   mentions hiring. Its epic does.
+2. Read **What its linked work changed**. Expected: Minimal risk with 1 duty for the story alone, High-risk with 20 duties
+   with its epic, and the epic marked **Changed the verdict**. The graph can need several minutes to learn about a new work
+   item. Until then ActPath reads the epic from Jira and says so in the **Linked work** tab.
+3. Some minutes later select **Check again**. Expected: the title is now **What the Teamwork Graph changed**, and the
+   **Linked work** tab says "Used 1 related work item from Teamwork Graph." The verdict is the same.
 
 **Check the write in 60 seconds** (an org admin first connects the connector once: admin.atlassian.com >
 your organization > Connectors > Add connector > "ActPath EU AI Act findings").
 
-1. In the same panel, as a project admin, select **Publish to Teamwork Graph**. Expected: "Published to Teamwork
+1. In the **Linked work** tab, as a project admin, select **Publish to Teamwork Graph**. Expected: "Published to Teamwork
    Graph".
 2. Search Atlassian (or ask Rovo) for "EU AI Act" and the work item key. Expected: a document named
    "EU AI Act: <key> is HIGH-RISK", linked to the work item.
 3. Select **Withdraw**. The finding disappears from search.
 
-## Best Marketplace Published App
-
-**What it is.** ActPath is submitted for listing as "ActPath: EU AI Act screening". Atlassian does not let one app keep an
-installation link and a listing, so the listing uses a second app id built from this repository:
-[which app is listed](../marketplace/LISTING.md#which-app-is-listed). The link to the review ticket is in the Devpost entry.
-
-**Check it in 60 seconds.** Open the ticket link from the Devpost entry, then compare the listing text in
-[`LISTING.md`](../marketplace/LISTING.md) and the privacy answers in
-[`PRIVACY-SECURITY-TAB.md`](../marketplace/PRIVACY-SECURITY-TAB.md) with the installed app.
-
 ## Notes for judges
 
-- How well it works is measured, not claimed: 388 Commission guideline examples run blind, two sealed sets of what
-  people type, an 89-case legal audit, 60 agent conversations and 40 attacks. See
+- How well it works is measured, not claimed: 439 Commission guideline examples, two sealed sets of what people type, an
+  89-case legal audit, 60 agent conversations and 40 attacks. See
   [Measured, not claimed](../../README.md#measured-not-claimed).
 - The agent can't approve: no Rovo action or MCP tool can record the human review the workflow gate counts
   ([`test/agent-cannot-review.test.js`](../test/agent-cannot-review.test.js)). Ask it to "mark this as reviewed"
   and it sends you to the panel's **Mark reviewed**.
 - Check an evidence export without Jira: open [`verify/verify.html`](../verify/verify.html) in a browser and drop the
-  CSV. Change one character and it says NOT VERIFIED.
-
-- Teamwork Graph and Rovo MCP are Preview features. If a graph source does not answer within its time (4 s,
-  one retry, 8 s in all), the check goes on without it and may ask one extra question; **Check again** usually
-  removes it.
+  CSV. Change an entry of a decision log and it says NOT VERIFIED. In a signed file, any other change shows up too.
+- Teamwork Graph and Rovo MCP are Preview features. If the graph does not return the epic, the linked work or the
+  comments within 8 seconds, ActPath reads them from Jira and says so. Goals, pull requests and page titles are then
+  left out; **Check again** reads the graph again.
 - Only one step leaves Atlassian: the text sent to the ActPath engine in Frankfurt, which stores nothing. See
   [`ARCHITECTURE.md`](ARCHITECTURE.md) and [`PRIVACY.md`](PRIVACY.md).
-- Legal information, not legal advice.
-- Confluence's **Create FRIA draft** prepares an Article 27 child page for human review when the saved Annex III deployer result includes that duty.
+- In Confluence, **Create FRIA draft** prepares an Article 27 child page for human review when the saved deployer result
+  includes that duty.
 - On a saved high-risk provider work item, **Report a serious incident** creates a linked Jira report with the Article 73
   maximum date and a countdown. It does not send the report to the authority.
+
+Legal information, not legal advice.

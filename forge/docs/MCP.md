@@ -16,7 +16,8 @@ https://mcp.atlassian.com/forge/fd6b7919-80d6-43ce-a303-01f0496311c2
 ## Connect
 
 1. **An admin turns the tools on.** In Atlassian Administration, open Apps > Sites > your site > Connected apps >
-   ActPath > Tools, and enable the tools. ActPath is installed once in Jira and once in Confluence, and
+   ActPath > Details. Under Tools find "Expose tools to MCP-compatible apps" and select **Enable tools**. ActPath is
+   installed once in Jira and once in Confluence, and
    [the switch is set per installation](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/):
    turn it on for both.
 2. **Add the server to your client.**
@@ -35,9 +36,8 @@ https://mcp.atlassian.com/forge/fd6b7919-80d6-43ce-a303-01f0496311c2
 
 - **"not allowed to expose its tools over the external MCP endpoint on this site"**, although the admin page shows
   **Enabled** ([community thread 103670](https://community.developer.atlassian.com/t/103670)). First check that the tools
-  are enabled for both installations, Jira and Confluence. If they are, the workaround reported
-  there: uninstall the app from Confluence, select **Disable tools** and then **Enable tools**, and install it in
-  Confluence again. One user reports that the error came back after a few minutes.
+  are enabled for both installations, Jira and Confluence. If they are, the workaround reported there is to uninstall the
+  app from Confluence, select **Disable tools** and then **Enable tools**, and install it in Confluence again. One user reports that the error came back after a few minutes.
 - **"MCP_UNAUTHENTICATED: User consent required"** on every call
   ([community thread 104088](https://community.developer.atlassian.com/t/104088)). Ask the **ActPath EU AI Act** Rovo agent
   the same question once and approve the access prompt. The agent uses the same actions, so the consent then covers the
@@ -59,17 +59,17 @@ so a call that runs in Confluence says so: `list-classified-issues` gives a revi
 | `classify-ai-system` | Classifies a system described in plain language: verdict, duties for the role, dates, EUR-Lex articles. May return `needs_input` with one question. |
 | `classify-jira-issue` | The same, for a Jira work item (`issueKey`). |
 | `classify-confluence-page` | The same, for a Confluence page (`pageId`). |
-| `classify-jira-issue-with-context` | Classifies a work item with Teamwork Graph context (epic, links, comments, goals, PRs, pages). |
+| `classify-jira-issue-with-context` | Classifies a work item with Teamwork Graph context (epic, linked work items, comments, goals, pull requests, titles of linked pages). |
 | `compare-what-if` | Re-runs a check with one fact changed (role, human final decision, profiling...) and lists duties added and removed. |
 | `export-obligations-checklist` | Markdown checklist of duties grouped by date, ready to paste into Confluence, Jira or a PR. |
 | `save-classification-to-issue` | Writes the result to the work item: label, issue property (JQL `aiActRisk`), comment. |
 | `create-compliance-plan` | Previews, then (with `confirm: true`) creates one Jira sub-task per duty, due on its legal start date, with the article and EUR-Lex link. Idempotent. |
-| `list-classified-issues` | Lists classified work items, filtered by project or risk label. |
+| `list-classified-issues` | Lists classified work items, filtered by project, risk label, duty date or review state. |
 | `publish-finding-to-graph` | Publishes the finding to Teamwork Graph through the ActPath findings connector. |
 
 How to answer a question: when a tool returns `status: "needs_input"`, show `question.question` and the option
 labels, then call the same tool again with the chosen option's `answersJson` unchanged. The skill file
-[`skills/actpath-eu-ai-act/SKILL.md`](../skills/actpath-eu-ai-act/SKILL.md) gives an MCP client's model the same
+[`skills/ai-act-screening/SKILL.md`](../skills/ai-act-screening/SKILL.md) gives an MCP client's model the same
 rules as the Rovo agent (see [AGENT_GUARDRAILS.md](AGENT_GUARDRAILS.md)).
 
 ## Check it from the command line
