@@ -73,7 +73,7 @@ the total. A new measurement never replaces the sealed reports.
 | 17,776 profiles compared between engines. | Match | [exhaustive_parity.json](../evaluations/exhaustive_parity.json) |
 | Article 50 duties from 2 August 2026; Annex III duties from 2 December 2027. | Match | [ai_act.json](../data/ai_act.json) · [DATES.md](../forge/docs/DATES.md) |
 | Maximum fines: €15,000,000 or 3% under Article 99(4); €35,000,000 or 7% under Article 99(3). | Match | [penalties.js](../forge/src/legal/penalties.js) |
-| The audit binder and EU database registration drafts are off by default. | Match | [review.js](../forge/src/review.js) · [settings.jsx](../forge/src/frontend/settings.jsx) |
+| The audit binder and EU database registration drafts are on by default, and an admin can switch each one off. | Match | [review.js](../forge/src/review.js) · [settings.jsx](../forge/src/frontend/settings.jsx) |
 | Jira does not support sub-tasks directly under an epic. | External | [Atlassian support](https://support.atlassian.com/jira/kb/stop-sub-tasks-from-being-parented-to-epics-with-jira-cloud-automation/) |
 | Local engine: 6,259 of 6,259 responses identical to the native engine on 16 December 2026; not deployed. | Historical | [forge_local_parity.md](../evaluations/forge_local_parity.md) |
 | Codegeist submission period (27 Oct 09:00 PT through 22 Dec 12:00 PT) and reuse rules require the contest rules. | External | [README.md](../README.md) |
