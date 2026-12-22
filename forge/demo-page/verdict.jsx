@@ -142,9 +142,8 @@ export function Question({ answer, status, asking, given, onReply, onTakeBack, c
     <section className="question" aria-busy={asking || undefined}>
       <div className="wide">
         {children}
-        <h1>{asked}</h1>
-        {explained.length ? <p className="lead fuller">{explained.join(' ')}</p> : null}
-        <p className="lead">The law treats these cases differently, so ActPath asks before it answers.</p>
+        <h1 data-long={asked.length > 110 || undefined}>{asked}</h1>
+        <p className="lead">{explained.join(' ') || 'The law treats these cases differently, so ActPath asks before it answers.'}</p>
         <ul className="next">{answer.offers.map((name, i) => <li key={name}><button type="button" {...press(i)}>{name}{NOTES[name] ? <small>{NOTES[name]}</small> : null}</button></li>)}</ul>
         {HELP[answer.asks] ? <p className="help">{HELP[answer.asks]}</p> : null}
         {given.length ? <p className="given">You said: {given.join(', ')}. <button type="button" className="quiet" onClick={onTakeBack}>Change answers</button></p> : null}

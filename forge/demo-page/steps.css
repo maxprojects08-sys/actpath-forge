@@ -29,11 +29,11 @@
 /* A question, when a fact is missing */
 .question { padding: 22px 0 0; }
 .question h1 { max-width: 19em; margin-top: 26px; font-size: clamp(27px, 3.6vw, 40px); font-weight: 700; line-height: 1.15; letter-spacing: -.021em; text-wrap: balance; }
+.question h1[data-long] { max-width: 25em; font-size: clamp(22px, 2.5vw, 29px); line-height: 1.26; letter-spacing: -.014em; text-wrap: pretty; }
 .question .lead { max-width: 760px; margin: 12px 0 0; }
-.question .fuller { max-width: 640px; font-size: 16px; text-wrap: pretty; }
 .question .help { max-width: 640px; margin-top: 14px; color: var(--soft); font-size: 15px; line-height: 1.5; text-wrap: pretty; }
 .question .given { margin-top: 14px; color: var(--soft); font-size: 15px; }
-.question .given .quiet { margin-inline: -10px; color: var(--accent-dark); }
+.question .given .quiet { margin: -10px; color: var(--accent-dark); }
 .question .status { margin-top: 14px; }
 
 /* The answers to choose from, each with a round mark: a ring, and a dot in it */
@@ -68,7 +68,7 @@
 .question .ways > .button { padding-block: 12px; border-top-color: transparent; }
 .question .ways > .second { border-top-color: #c5ccd8; }
 .question .ways > .second:hover { border-top-color: #97a1b3; }
-@media (max-width: 599px) { .question .ways > .button { padding-block: 14px; } }
+@media (max-width: 599px) { .question .ways > .button { flex: 1 0 100%; padding-block: 14px; } }
 .question .ways .button:first-child:not(:last-child) { min-width: 156px; }
 
 /* The ticket in small below it, and air above the foot */
