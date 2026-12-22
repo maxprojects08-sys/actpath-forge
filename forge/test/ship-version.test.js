@@ -210,6 +210,9 @@ test('deciding words in linked work are named, never rewritten', async () => {
   const { found, asked } = await banned(description, 'Meeting helper', 'moods');
   assert.deepEqual([found.status, found.source], ['linked', { label: 'Parent epic', quote: 'Read the moods of the sales team' }]);
   assert.equal(asked.length, 0);
+  // Linked items read "title — text". A long one is cut to the words around the phrase, and never starts with that dash.
+  const long = await banned(`We buy a gadget for calls.\n\n${GRAPH_CONTEXT_HEADING}\n- Related work items: Sales tools — We buy a gadget that reads moods, so that team leads know about them before the weekly meeting starts`, '', 'moods');
+  assert.equal(long.found.source.quote, '…We buy a gadget that reads moods, so that team leads know about them before…');
   // An old comment of ActPath can hold the words too. Then it is named, and the good description is left alone.
   const comment = await banned(`We buy a gadget for calls.\n\n${GRAPH_CONTEXT_HEADING}\n- Comments: EU AI Act check (ActPath): PROHIBITED Because the text says "moods"`, '', 'moods');
   assert.deepEqual([comment.found.status, comment.found.source.label], ['linked', 'Comments']);

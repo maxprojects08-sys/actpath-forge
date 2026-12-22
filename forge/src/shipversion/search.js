@@ -55,7 +55,8 @@ function excerpt(line, at, length) {
   if (line.length <= 90) return line;
   const from = at > 35 ? line.indexOf(' ', at - 35) + 1 : 0;
   const to = line.indexOf(' ', at + length + 35);
-  return `${from ? '…' : ''}${line.slice(from, to < 0 ? undefined : to)}${to < 0 ? '' : '…'}`;
+  // A linked item reads "title — text": never start with that dash.
+  return `${from ? '…' : ''}${line.slice(from, to < 0 ? undefined : to).replace(/^[—–-]\s+/, '')}${to < 0 ? '' : '…'}`;
 }
 
 /** "We buy an AI tool that ..." for whoever uses the system, "We build ..." for whoever makes it. */
