@@ -154,6 +154,11 @@ def test_the_plainest_sentences_are_asked_about(typed: str, use: str) -> None:
     "AI that tracks parcels", "AI that follows the news", "AI that scans documents at the airport", "AI that finds jobs for refugees", "AI that helps immigrants find a flat",
     "AI that finds where the problem lies", "AI that detects typos", "AI that finds a restaurant for ten people", "AI that monitors the students' favourite songs",
     "AI that picks a paint colour for the flat", "AI that writes ads for shoes", "AI that writes crime novels", "AI that counts cars", "AI that follows up on support tickets",
+    "AI that tracks people's sleep", "AI that follows people's running goals", "AI that tracks how many people visit the website", "AI that follows trends that people like",
+    "AI that follows up with people who left a comment", "AI that follows everyone back on Instagram", "AI that tracks parcels people ordered", "AI that tracks everybody's birthdays",
+    "AI that follows up with students about homework", "AI that watches the classroom temperature", "AI that tracks student loans payments", "AI that compares watch faces",
+    "AI that finds thieves in a board game", "AI that finds suspects in Sherlock Holmes stories", "AI that spots liars in Among Us", "AI that shows who gets the house in Monopoly",
+    "AI that senses when the dog is lying on the sofa",
 ])
 def test_harmless_sentences_with_the_same_verbs_stay_quiet(typed: str) -> None:
     assert second_look.likely_uses(second_look.PAGE_TITLE + typed) == []
