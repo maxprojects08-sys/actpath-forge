@@ -496,8 +496,8 @@ _ANNEX_I_STRONG = re.compile(r"notified body|third-party conformity|third party 
 
 
 def _annex_i_unconfirmed(payload: AuditProfilePayload, request: ForgeClassifyRequest, text: str) -> bool:
-    """True when Annex I was read only from a toy word, so the decisive Article 6(1)(b) condition is unknown."""
-    return (bool(payload.annex_i_product) and "annex_i_product" not in request.answers
+    """True when Annex I was read only from a toy word, so the decisive Article 6(1)(b) condition is unknown. A ban is decided without it."""
+    return (bool(payload.annex_i_product) and "annex_i_product" not in request.answers and not payload.possible_prohibited_practices
             and bool(_TOY_ONLY.search(text)) and not _ANNEX_I_STRONG.search(text))
 
 

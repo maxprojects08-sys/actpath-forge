@@ -17,6 +17,7 @@ import re
 from typing import Any
 
 from actpath.people_rules import said
+from actpath.plain_sentences import read_plain_sentences
 
 _LONG = 60
 _WORD = re.compile(r"\w+")
@@ -671,6 +672,7 @@ def apply_ticket_rules(text: str, facts: dict[str, Any], *, medical_or_safety: b
         model = said(_LANGUAGE_MODEL, part)
         if model and _RELEASES.search(part) and _FROM_SCRATCH.search(part):
             note.flag("provides_gpai_model", model)
+        read_plain_sentences(note, part, medical_or_safety)
     if practise and "4(a)" in facts["annex_iii_points"] and not said(_DECIDES, text):
         note.drop("4(a)")
     if not facts["annex_iii_points"] and not facts["possible_prohibited_practices"] and not facts["annex_i_product"] and len(_WORD.findall(text)) <= 30:
