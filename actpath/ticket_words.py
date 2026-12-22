@@ -16,9 +16,9 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from actpath.everyday_bans import read_everyday_bans
 from actpath.people_rules import feeling_text, said
 from actpath.other_languages import read_other_languages
+from actpath.everyday_bans import read_everyday_bans
 from actpath.plain_sentences import read_plain_sentences
 from actpath.short_titles import read_short_title
 from actpath.typed_sentences import read_typed_sentences
