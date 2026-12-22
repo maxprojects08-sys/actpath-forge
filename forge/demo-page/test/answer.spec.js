@@ -274,6 +274,32 @@ test('on a phone, the verdict and the beginning of the ticket are in the first v
   }
 });
 
+test('on a touch screen, every button of the answer is easy to hit', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: PHONE, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await willing(page);
+  await page.goto('/#epic');
+  await expect(status(page)).toHaveText(LIVE);
+  for (const name of Object.keys(PARTS)) await openPart(page, name);
+  await expect(page.getByText(/^Tried|^The deciding words are not in/)).toBeVisible();
+  const low = await page.locator('main').getByRole('button').evaluateAll((all) => all.filter((node) => node.getClientRects().length && !node.classList.contains('skip')).map((node) => [node.textContent, node.getBoundingClientRect().height]).filter(([, height]) => height < 40));
+  // The rows of the app's lists fill their lines, which leaves room around them.
+  expect(low.filter(([text]) => !/^(Show|Hide)|details/.test(text)).map(([text]) => text)).toEqual([]);
+  await context.close();
+});
+
+test('in high contrast mode the words that decide can be read, and edges show the buttons', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' });
+  await service(page);
+  await page.goto('/#mood');
+  await expect(status(page)).toHaveText(LIVE);
+  const style = (locator) => locator.evaluate((node) => { const { color, backgroundColor, borderTopWidth, borderTopStyle } = getComputedStyle(node); return { color, backgroundColor, borderTopWidth, borderTopStyle }; });
+  const words = await style(page.locator('.ticket mark'));
+  expect(words.color).not.toBe(words.backgroundColor);
+  expect(words.backgroundColor).not.toBe((await style(page.locator('.ticket'))).backgroundColor);
+  expect(await style(page.getByRole('button', { name: example('mood').change.ask }))).toMatchObject({ borderTopWidth: '1px', borderTopStyle: 'solid' });
+});
+
 for (const [size, viewport] of Object.entries({ 'a laptop': { width: 1280, height: 720 }, 'a phone': PHONE, 'a narrow phone': { width: 320, height: 568 } })) {
   test(`the answer with all its parts open has no accessibility problems and fits on ${size}`, async ({ page }) => {
     test.slow();
