@@ -131,15 +131,19 @@ test('the review record is written in one place only: the panel\'s markReviewed 
     }
   };
   walk(join(root, 'src'));
-  const callers = files.filter((f) => /\bwriteReview\(/.test(readFileSync(f, 'utf8')) && !f.endsWith('review.js'));
-  assert.deepEqual(callers.map((f) => f.slice(root.length + 1)), ['src/index.js']);
   const index = readFileSync(join(root, 'src/index.js'), 'utf8');
   const start = index.indexOf("uiResolver.define('markReviewed'");
   const end = index.indexOf('uiResolver.define(', start + 1);
   assert.ok(start > 0 && end > start);
-  const uses = [...index.matchAll(/\bwriteReview\(/g)].map((m) => m.index);
-  assert.equal(uses.length, 1);
-  assert.ok(uses[0] > start && uses[0] < end, 'writeReview is only called inside markReviewed');
+  // writeIndependentReview keeps the app's own copy, the one the workflow gate counts.
+  for (const [writer, home] of [['writeReview', 'review.js'], ['writeIndependentReview', 'independentReviews.js']]) {
+    const call = new RegExp(`\\b${writer}\\(`, 'g');
+    const callers = files.filter((f) => new RegExp(call).test(readFileSync(f, 'utf8')) && !f.endsWith(home));
+    assert.deepEqual(callers.map((f) => f.slice(root.length + 1)), ['src/index.js'], writer);
+    const uses = [...index.matchAll(call)].map((m) => m.index);
+    assert.equal(uses.length, 1, writer);
+    assert.ok(uses[0] > start && uses[0] < end, `${writer} is only called inside markReviewed`);
+  }
   // The reviewer is the signed-in person from the panel's context, never a value from the payload.
   assert.match(index.slice(start, end), /reviewerId: context\.accountId/);
 });

@@ -10,8 +10,11 @@ const steps = [
   'Check and save a hiring design page in Confluence, create its system dossier, then export evidence from the AI Act register.',
 ];
 
-/** @param {{ invoke?: (key: string, payload?: any) => Promise<any> }} props */
-export function GuidedTour({ invoke = bridgeInvoke }) {
+/**
+ * The tour as an element. A hook, so that the panel can show it under each new verdict without losing the step.
+ * @param {(key: string, payload?: any) => Promise<any>} invoke
+ */
+export function useGuidedTour(invoke = bridgeInvoke) {
   const [step, setStep] = useState(-1);
   const [menu, setMenu] = useState(false);
   const [saveError, setSaveError] = useState(false);
@@ -82,15 +85,18 @@ export function GuidedTour({ invoke = bridgeInvoke }) {
 
   return (
     <Stack space="space.100">
-      <Inline alignBlock="center" space="space.075">
-        <Popup
-          isOpen={menu}
-          onClose={() => setMenu(false)}
-          placement="bottom-start"
-          trigger={() => <Button appearance="subtle" spacing="compact" isDisabled={pending} onClick={() => setMenu((open) => !open)}>Panel menu</Button>}
-          content={() => <Button appearance="subtle" onClick={reopen}>Show tour again</Button>}
-        />
-      </Inline>
+      {step < 0 ? (
+        <Inline alignBlock="center" space="space.075">
+          <Popup
+            isOpen={menu}
+            onClose={() => setMenu(false)}
+            placement="bottom-start"
+            label="Panel menu"
+            trigger={() => <Button appearance="subtle" spacing="compact" isDisabled={pending} onClick={() => setMenu((open) => !open)}>Panel menu</Button>}
+            content={() => <Button appearance="subtle" onClick={reopen}>Show tour again</Button>}
+          />
+        </Inline>
+      ) : null}
       {step >= 0 ? (
         <SectionMessage appearance="information" title={`Guided tour · ${step + 1} of ${steps.length}`}>
           <Stack space="space.100">
@@ -111,4 +117,9 @@ export function GuidedTour({ invoke = bridgeInvoke }) {
       ) : null}
     </Stack>
   );
+}
+
+/** @param {{ invoke?: (key: string, payload?: any) => Promise<any> }} props */
+export function GuidedTour({ invoke = bridgeInvoke }) {
+  return useGuidedTour(invoke);
 }

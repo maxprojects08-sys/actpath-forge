@@ -47,7 +47,8 @@ async function search(request, jql, fields) {
 
 export async function listIncidents(issue, request = asUserJira) {
   const key = safeKey(issue.key);
-  const items = await search(request, `issue in linkedIssues("${key}", "relates to") AND labels = "${INCIDENT_LABEL}" ORDER BY duedate ASC`, ['duedate', 'status', 'labels']);
+  // No link name: it can be translated or renamed, and Jira answers an unknown one with an empty list, not an error.
+  const items = await search(request, `issue in linkedIssues("${key}") AND labels = "${INCIDENT_LABEL}" ORDER BY duedate ASC`, ['duedate', 'status', 'labels']);
   return items.filter((item) => KEY.test(item.key) && item.key !== key && item.key.startsWith(`${issue.projectKey}-`) && item.fields?.labels?.includes(INCIDENT_LABEL)).map(reportView);
 }
 
@@ -66,9 +67,18 @@ export function incidentDescription({ issue, awareness, type, due, appliesFrom, 
 
 async function ensureRelated(request, parentKey, reportKey) {
   // Jira's Create issue link endpoint is idempotent for a duplicate link with no comment.
-  await jiraJson(request, route`/rest/api/3/issueLink`, { method: 'POST', body: JSON.stringify({
-    type: { name: 'Relates' }, inwardIssue: { key: parentKey }, outwardIssue: { key: reportKey },
+  const link = (type) => jiraJson(request, route`/rest/api/3/issueLink`, { method: 'POST', body: JSON.stringify({
+    type, inwardIssue: { key: parentKey }, outwardIssue: { key: reportKey },
   }) });
+  try { await link({ name: 'Relates' }); }
+  catch (failure) {
+    if (failure?.status !== 404) throw failure;
+    // This site has no link type of that name. "Relates" is the one that reads the same in both directions.
+    const types = (await jiraJson(request, route`/rest/api/3/issueLinkType`))?.issueLinkTypes ?? [];
+    const type = types.find(({ inward, outward }) => inward && inward === outward);
+    if (!type) throw failure;
+    await link({ id: type.id });
+  }
 }
 
 async function reportType(request, project) {

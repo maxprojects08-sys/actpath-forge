@@ -28,11 +28,19 @@ test('portfolio filters across Jira pages and caps the response at 50 matching s
   assert.equal(result.truncated, true);
 });
 
-test('the legacy list call keeps its original filters and output', async () => {
-  const listing = { total: 0, counts: {}, issues: [] };
-  const result = await listPortfolio({ projectKey: 'AI', riskLabel: 'HIGH-RISK' }, (...args) => {
-    assert.deepEqual(args, [{ projectKey: 'AI', riskLabel: 'HIGH-RISK' }]);
-    return listing;
-  });
-  assert.equal(result, listing);
+test('the plain list leaves out internal data and says when Jira has more than the first page', async () => {
+  const issue = { key: 'AI-1', id: '10001', summary: 'CV ranker', status: 'To Do', riskLabel: 'HIGH-RISK', plainLabel: 'High-risk AI system', role: 'provider', annexIiiPoints: '4(a)',
+    nextDeadline: '2027-12-02', dutyDates: [{ date: '2027-12-02', count: 19 }], classifiedOn: '2026-12-14', evaluatedAsOf: '2026-12-14', stale: false, recheck: null, articles: ['Article 9'],
+    dutyCount: 20, textHash: 'deadbeef', reviewState: 'unreviewed', review: { state: 'reviewed' }, graphVersion: 'v', datedDuties: [], dateDetailsComplete: true };
+  const search = (nextPageToken) => async (filters) => {
+    assert.deepEqual(filters, { projectKey: 'AI', riskLabel: 'HIGH-RISK' });
+    return { jql: 'aiActRisk = "HIGH-RISK"', total: 1, counts: { 'HIGH-RISK': 1 }, issues: [issue], nextPageToken };
+  };
+  const result = await listPortfolio({ projectKey: 'AI', riskLabel: 'HIGH-RISK' }, search('next'));
+  assert.equal(result.status, 'listed');
+  assert.equal(result.truncated, true);
+  assert.match(result.disclaimer, /not legal advice/);
+  assert.deepEqual(result.issues[0], { key: 'AI-1', summary: 'CV ranker', status: 'To Do', riskLabel: 'HIGH-RISK', plainLabel: 'High-risk AI system', role: 'provider', annexIiiPoints: '4(a)',
+    nextDeadline: '2027-12-02', dutyCount: 20, articles: ['Article 9'], classifiedOn: '2026-12-14', stale: false, reviewState: 'reviewed' });
+  assert.equal((await listPortfolio({ projectKey: 'AI', riskLabel: 'HIGH-RISK' }, search(null))).truncated, false);
 });

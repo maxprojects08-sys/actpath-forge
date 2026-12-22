@@ -296,7 +296,7 @@ export const ERROR_TITLES = {
   not_found: 'Not found, or no permission to see it',
   forbidden: 'You do not have permission',
   site_error: 'Atlassian did not answer',
-  plan_item: 'This sub-task is part of a compliance plan',
+  plan_item: 'This work item is part of a compliance plan',
   incident_item: 'This work item is a serious incident report',
   context_expired: 'The linked context has changed',
   prohibited: 'Nothing to plan for a banned practice',

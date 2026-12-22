@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { Button, Inline, Link, List, ListItem, SectionMessage, Select, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { riskStyle } from './model.js';
+import { displayLabel, riskStyle } from './model.js';
 
 /** @param {{ onCreated: () => void }} props */
 export function SampleData({ onCreated }) {
@@ -53,7 +53,7 @@ export function SampleData({ onCreated }) {
             {done.items.map((item) => (
               <ListItem key={item.key}>
                 <Link href={`/browse/${item.key}`}>{`${item.key} ${item.summary}`}</Link>
-                <Text>{item.verdict ? ` · saved as ${riskStyle(item.verdict).short}`
+                <Text>{item.verdict ? ` · saved as ${riskStyle(displayLabel(item.verdict, item.plainLabel)).short}`
                   : item.saveError ? ` · not saved: ${item.saveError}`
                     : item.question ? ` · needs an answer: ${item.question}` : ' · not checked yet'}</Text>
               </ListItem>

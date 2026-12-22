@@ -1,6 +1,7 @@
 [
   {
     "key": "BANK-1",
+    "id": "1",
     "fields": { "summary": "Credit scoring" },
     "properties": {
       "actpath-classification": {
@@ -18,6 +19,7 @@
   },
   {
     "key": "HELP-2",
+    "id": "2",
     "fields": { "summary": "Customer-service chatbot" },
     "properties": {
       "actpath-classification": {
@@ -35,6 +37,7 @@
   },
   {
     "key": "PEOPLE-3",
+    "id": "3",
     "fields": { "summary": "Recruitment ranking, older save" },
     "properties": {
       "actpath-classification": {
@@ -44,11 +47,12 @@
         "articles": ["Article 9"],
         "textHash": "first"
       },
-      "actpath-review": { "riskLabel": "HIGH-RISK", "reviewedAt": "2026-12-15", "textHash": "first" }
+      "actpath-review": { "reviewer": "colleague", "riskLabel": "HIGH-RISK", "reviewedAt": "2026-12-15", "textHash": "first" }
     }
   },
   {
     "key": "PEOPLE-4",
+    "id": "4",
     "fields": { "summary": "Updated recruitment ranking" },
     "properties": {
       "actpath-classification": {
@@ -57,7 +61,7 @@
         "stale": true,
         "recheck": { "textHash": "edited" }
       },
-      "actpath-review": { "riskLabel": "HIGH-RISK", "reviewedAt": "2026-12-15", "textHash": "first" }
+      "actpath-review": { "reviewer": "colleague", "riskLabel": "HIGH-RISK", "reviewedAt": "2026-12-15", "textHash": "first" }
     }
   }
 ]

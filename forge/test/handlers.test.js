@@ -82,6 +82,9 @@ test('readIssue returns summary, flattened description and labels', async () => 
   assert.equal(issue.text, 'CV ranker\n\nWe use a vendor AI that ranks job applicants.');
   assert.deepEqual(issue.labels, ['team-x', 'aiact-minimal']);
   assert.equal(issue.projectKey, 'AI');
+  assert.equal(issue.hierarchyLevel, null, 'the level is unknown when Jira does not send it');
+  jiraRoutes['GET /rest/api/3/issue/AI-7'] = () => reply(200, { ...ISSUE, fields: { ...ISSUE.fields, issuetype: { name: 'Epic', hierarchyLevel: 1, subtask: false } } });
+  assert.equal((await readIssue('AI-7')).hierarchyLevel, 1, 'the plan needs it: an epic cannot have sub-tasks');
 });
 
 test('readIssue rejects bad keys before calling Jira and explains 404 and 403', async () => {
@@ -216,6 +219,31 @@ test('saveClassificationToIssue returns the label and JQL after saving', async (
   assert.equal(out.searchWithJql, 'aiActRisk = "HIGH-RISK"');
 });
 
+test('an agent save records who asked for it, so that person cannot also be the independent reviewer', async () => {
+  jiraRoutes['PUT /rest/api/3/issue/AI-7/properties/actpath-classification'] = () => reply(200, {});
+  jiraRoutes['PUT /rest/api/3/issue/AI-7'] = () => reply(204);
+  jiraRoutes['POST /rest/api/3/issue/AI-7/comment'] = () => reply(201, { id: '5' });
+  await handlers.saveClassificationToIssue({ issueKey: 'AI-7', savedBy: 'someone-else' }, { principal: { accountId: 'rovo-user' } });
+  const property = () => calls.filter((c) => c.method === 'PUT' && /actpath-classification$/.test(c.path));
+  assert.equal(property().at(-1).body.savedBy, 'rovo-user', 'from the platform, never from the model');
+  const dated = await handlers.saveClassificationToIssue({ issueKey: 'AI-7', asOf: '2030-01-01' });
+  assert.match(dated.error, /what-if date check cannot be saved/);
+  assert.equal(property().length, 1);
+});
+
+test('no agent action treats a sub-task of the compliance plan as an AI system', async () => {
+  jiraRoutes['GET /rest/api/3/issue/AI-8'] = () => reply(200, { key: 'AI-8', id: '10008', fields: { summary: 'Keep logs of the AI system', description: adf('Article 26(6).'), labels: ['actpath-plan'], parent: { key: 'AI-7' }, issuetype: { subtask: true } } });
+  jiraRoutes['GET /rest/api/3/mypermissions'] = () => reply(200, { permissions: { ADMINISTER_PROJECTS: { havePermission: true } } });
+  const issueKey = 'AI-8';
+  for (const [name, payload] of [['classifyJiraIssue', {}], ['classifyJiraIssueWithContext', {}], ['saveClassificationToIssue', {}], ['publishFindingToGraph', {}],
+    ['createCompliancePlan', {}], ['exportObligationsChecklist', {}], ['compareWhatIf', { change: '{"role":"provider"}' }]]) {
+    const out = await handlers[name]({ issueKey, ...payload });
+    assert.equal(out.status, 'error', name);
+    assert.match(out.error, /part of the ActPath compliance plan for AI-7/, name);
+  }
+  assert.equal(calls.filter((c) => c.method !== 'GET').length, 0, 'nothing was classified or written');
+});
+
 test('saveClassificationToIssue asks the open question instead of saving', async () => {
   fetchReply = () => reply(200, { status: 'needs_input', system: {}, question: { id: 'role', question: 'Who built it?', options: [] }, candidate_uses: [], disclaimer: 'd' });
   const out = await handlers.saveClassificationToIssue({ issueKey: 'AI-7' });
@@ -335,4 +363,18 @@ test('registerLinks reads the app and environment from the module localId', () =
 test('a missing user consent is thrown on, so Atlassian can show its "Allow access" prompt', async () => {
   jiraRoutes['GET /rest/api/3/issue/AI-30'] = () => { const e = new Error('Authentication Required'); e.name = 'NEEDS_AUTHENTICATION_ERR'; e.status = 401; throw e; };
   await assert.rejects(handlers.resolver.classifyIssue({ payload: {}, context: { extension: { issue: { key: 'AI-30' } } } }), { name: 'NEEDS_AUTHENTICATION_ERR' });
+});
+
+test('every Rovo and MCP action throws a missing consent on too: a first-time user gets the prompt, not "try again"', async () => {
+  const denied = () => { const e = new Error('Authentication Required'); e.name = 'NEEDS_AUTHENTICATION_ERR'; e.status = 401; throw e; };
+  jiraRoutes['GET /rest/api/3/issue/AI-30'] = denied;
+  jiraRoutes['GET /rest/api/3/mypermissions'] = denied;
+  jiraRoutes['POST /rest/api/3/search/jql'] = denied;
+  confluenceRoutes['GET /wiki/api/v2/pages/30'] = denied;
+  const issueKey = 'AI-30';
+  for (const [name, payload] of [
+    ['classifyJiraIssue', { issueKey }], ['classifyConfluencePage', { pageId: '30' }], ['saveClassificationToIssue', { issueKey }],
+    ['createCompliancePlan', { issueKey }], ['listClassifiedIssues', {}], ['exportObligationsChecklist', { issueKey }],
+    ['compareWhatIf', { issueKey, change: '{"role":"provider"}' }], ['classifyJiraIssueWithContext', { issueKey }], ['publishFindingToGraph', { issueKey }],
+  ]) await assert.rejects(handlers[name](payload), { name: 'NEEDS_AUTHENTICATION_ERR' }, name);
 });
