@@ -3340,7 +3340,7 @@
           "triggers": [
             {
               "phrase": "fake videos",
-              "provision": "Article 50(2)",
+              "provision": "Article 50(4)",
               "quote": "create deep fake videos of real"
             }
           ],
