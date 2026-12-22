@@ -116,7 +116,7 @@ export function Page() {
     if (first.current) { first.current = false; return; }
     window.scrollTo(0, 0);
     if (screen !== 'home') focusHeading(main.current);
-  }, [screen, place.id]);
+  }, [screen, place.id, shown.variant]);
 
   // A browser keeps titles in its history, so what a visitor typed stays out of them.
   const name = place === ANSWER ? 'your own ticket' : (shown.variant === 'changed' ? changed(place) : place).summary;

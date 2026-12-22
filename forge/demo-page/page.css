@@ -115,7 +115,7 @@ body { color: var(--ink); font: 400 17px/1.55 var(--type); }
 .because { margin-top: 10px; font-size: clamp(17px, 1.6vw, 19px); line-height: 1.45; text-wrap: pretty; }
 .article { color: inherit; font-weight: 600; text-decoration: underline 1px; text-underline-offset: 4px; white-space: nowrap; }
 .article:hover { text-decoration-thickness: 2px; }
-.moved { display: flex; align-items: center; gap: 8px; width: fit-content; margin-top: 14px; padding: 5px 16px 5px 6px; border-radius: 999px; background: #fff; font-size: 15px; font-weight: 500; line-height: 1.35; }
+.moved { display: flex; align-items: center; gap: 8px; width: fit-content; margin-top: 14px; padding: 5px 16px 5px 6px; border-radius: 20px; background: #fff; font-size: 15px; font-weight: 500; line-height: 1.35; }
 .moved .sign { width: 28px; }
 .verdict .next { margin-top: 18px; }
 .verdict .status { margin-top: 10px; }
@@ -164,6 +164,8 @@ ins { text-decoration: underline 2px; text-underline-offset: 4px; }
 .answer [data-testid="actpath-verdict"] > :last-child > div > :first-child > :first-child { display: none; }
 .answer [data-testid="actpath-verdict"] > :last-child > div > :nth-child(2) { order: -1; font: 400 1.0625rem/1.55 var(--type); }
 .answer [data-testid="actpath-verdict"] > :last-child > div > :nth-child(2) > :first-child { font: inherit; }
+/* The last closed part ends with a line of its own. */
+.answer > div > :last-child { padding-top: 0; border-top: 0; }
 /* Only the band has a colour, so what is in force now says it in words. */
 .answer :has(> [role="list"] > [data-testid="actpath-duty"]) { --ds-border-warning: var(--line); --ds-background-warning: var(--ground); }
 /* The app's two tabs are the duties and the reasons. Here the reasons are one of the parts behind buttons. */
@@ -185,6 +187,7 @@ summary::-webkit-details-marker { display: none; }
 [data-part="date"] [data-testid="actpath-date-what-if"] { padding: 0; border: 0; }
 :is(.answer, .feature) span > a { text-decoration: underline; text-underline-offset: 2px; }
 .onward { margin-top: 32px; }
+@media (pointer: coarse) { .answer button:not(.uikit-pressable) { min-height: 44px; } }
 @media (max-width: 480px) { :is(.panel-body, .feature) [role="group"] { flex-wrap: wrap; } }
 
 /* The X-ray and the quiz: a headline, and the app's own card */

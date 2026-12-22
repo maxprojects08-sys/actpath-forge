@@ -47,7 +47,7 @@ export function Verdict({ sign, answer, status, before, onReply, children }) {
         <Sign key={`${sign.level} ${sign.picture}`} {...sign} className="large" />
         <div className="words">
           <h1 className="word">{answer ? wordFor(answer.label) : 'Checking…'}</h1>
-          {answer ? <p className="because">{because(answer)}{answer.decided ? <> <Article name={articleOf(answer.decided)} /></> : null}</p> : null}
+          {answer ? <p className="because">{because(answer)}{answer.decided ? <>, <Article name={articleOf(answer.decided)} /></> : null}</p> : null}
           {before && answer ? <p className="moved"><Sign level={before.level} picture={before.picture} /> Before: {wordFor(before.label)}</p> : null}
           {answer?.offers ? <p className="next">{answer.offers.map((name, i) => <button key={name} type="button" className="button" onClick={() => onReply(i)}>{name}</button>)}</p> : null}
           {answer && status ? <p className="status">{status}</p> : null}
