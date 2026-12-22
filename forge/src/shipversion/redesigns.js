@@ -227,7 +227,7 @@ export const REDESIGNS = [
     does: 'warns when many goods leave a shelf at once',
     givesUp: 'No face recognition and no watch list',
     because: 'The camera looks at goods. It recognises nobody.',
-    example: { doc: 'annex_iii', page: 0, words: 'An AI system used in supermarkets to detect whether a product is being put into a basket, cart or into a bag is not based on biometric data when it only performs object recognition', status: 'said' },
+    example: { doc: 'annex_iii', page: 17, words: 'An AI system used in supermarkets to detect whether a product is being put into a basket, cart or into a bag is not based on biometric data when it only performs object recognition', status: 'said' },
   },
   {
     id: 'check-the-badge',
@@ -235,7 +235,7 @@ export const REDESIGNS = [
     when: DOOR,
     title: 'Check the person against their own badge',
     name: 'Badge check at the door',
-    does: 'compares the face of a person at the door with the photo on the badge they hold up',
+    does: 'confirms that the person at the door is the person on the badge they hold up',
     givesUp: 'No recognising people as they walk by',
     because: 'One face is compared with one photo, and the same person shows both.',
     leavesOut: { 'Annex III point 1(a)': 'biometric verification the sole purpose of which is to confirm that a specific natural person is the person he or she claims to be' },
@@ -588,7 +588,7 @@ export const REDESIGNS = [
     givesUp: 'No automatic priority',
     because: 'The estimate is about rooms and beds. A person decides who is seen first.',
     covers: 'emergency healthcare patient triage systems',
-    example: { doc: 'annex_iii', page: 0, words: 'AI systems intended to estimate the healing time for room- and bed-management in a hospital', status: 'outside' },
+    example: { doc: 'annex_iii', page: 98, words: 'AI systems intended to estimate the healing time for room- and bed-management in a hospital', status: 'outside' },
   },
   {
     id: 'write-down-the-symptoms',
@@ -611,7 +611,7 @@ export const REDESIGNS = [
     givesUp: 'No help with emergencies',
     because: 'An appointment is no emergency. A person decides who is seen first.',
     covers: 'emergency healthcare patient triage systems',
-    example: { doc: 'annex_iii', page: 0, words: 'AI systems intended to schedule medical appointments', status: 'outside' },
+    example: { doc: 'annex_iii', page: 98, words: 'AI systems intended to schedule medical appointments', status: 'outside' },
   },
   {
     id: 'write-down-the-caller',
