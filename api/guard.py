@@ -4,7 +4,8 @@ The API is public (the Forge app calls it through Atlassian's egress proxy, and 
 every POST is capped in size and each client address gets a token bucket. Optionally (ACTPATH_FORGE_KEYS set),
 /api/forge/ only answers callers that send the shared app key in X-ActPath-Key. The limiter is per process: on Vercel
 each function instance keeps its own buckets, which is enough to stop a single noisy client without a shared store.
-Limits are generous because Forge traffic from many sites can share a few egress addresses.
+Limits are generous because Forge traffic from many sites shares a few egress addresses: to this API, several people
+who use the app at the same moment look like one client.
 """
 
 from __future__ import annotations
@@ -19,8 +20,8 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 
 MAX_BODY_BYTES = int(os.getenv("ACTPATH_MAX_BODY_BYTES", str(64 * 1024)))
-RATE_PER_MINUTE = int(os.getenv("ACTPATH_RATE_PER_MINUTE", "240"))  # 0 turns the limit off (the test suite does)
-BURST = int(os.getenv("ACTPATH_RATE_BURST", "60"))
+RATE_PER_MINUTE = int(os.getenv("ACTPATH_RATE_PER_MINUTE", "600"))  # 0 turns the limit off (the test suite does)
+BURST = int(os.getenv("ACTPATH_RATE_BURST", "240"))
 MAX_TRACKED_CLIENTS = 10_000
 
 
