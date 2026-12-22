@@ -7,6 +7,8 @@ import { answers, answerTo, answerToBacklog, box, check, example, hold, LIVE, pa
 
 const TEXT = 'An AI that ranks people who want to work for us.';
 const OTHER = 'An AI that writes the texts for our product pages.';
+/** A round of the quiz begins with this case, which is the headline of its screen. */
+const FIRST_CASE = 'A call centre uses webcams and voice recognition to track its employees’ emotions, such as anger.';
 const QUESTION = answers.find(({ response }) => response.question?.id === 'role').response;
 const headline = (page) => page.locator('main h1:visible');
 const shows = (page, name) => expect(screen(page)).toHaveAttribute('data-screen', name);
@@ -18,7 +20,7 @@ const film = (page) => page.evaluate(() => {
   const shots = [];
   window.film = shots;
   const look = () => {
-    const title = [...document.querySelectorAll('main h1')].find((node) => node.getClientRects().length)?.textContent;
+    const title = [...document.querySelectorAll('main h1')].find((node) => node.getClientRects().length)?.textContent.trim();
     const shot = `${document.querySelector('.page').dataset.screen}: ${title}`;
     if (shots.at(-1) !== shot) shots.push(shot);
   };
@@ -143,7 +145,7 @@ test('an answer that comes when the visitor is already elsewhere takes nobody ba
   await page.goBack();
   await expect(headline(page)).toHaveText('High-risk');
   await expect(page.locator('.ticket')).toContainText(TEXT);
-  expect((await filmed(page)).slice(0, 2)).toEqual(['quiz: Can you spot a banned AI?', 'result: Minimal risk']);
+  expect((await filmed(page)).slice(0, 2)).toEqual([`quiz: ${FIRST_CASE}`, 'result: Minimal risk']);
 });
 
 test('a text that is one of the examples opens that example', async ({ page }) => {
@@ -194,10 +196,10 @@ test('a text without AI is not sent, unless the visitor wants it checked anyway'
   await page.goto('/');
   await check(page, 'This feature does not use AI. Two recruiters read every application.');
   await expect(headline(page)).toHaveText('No AI system described');
-  await expect(page.locator('.because')).toHaveText('This text does not seem to describe an AI, and the AI Act is only about AI.');
+  await expect(page.locator('.because')).toHaveText('This text does not say that it uses AI, and the AI Act is only about AI.');
   expect(asked).toEqual([]);
-  await expect(page.locator('.ways button')).toHaveText(['Check anyway', 'Edit the text']);
-  await button(page, 'Check anyway').click();
+  await expect(page.locator('.ways button')).toHaveText(['It does use AI, check it', 'Edit the text']);
+  await button(page, 'It does use AI, check it').click();
   await expect(headline(page)).toHaveText('Minimal risk');
   expect(asked).toHaveLength(1);
 });
@@ -208,8 +210,8 @@ test('a text about something else is not asked who built “the AI”, until the
   await page.goto('/');
   await check(page, 'Move the printers to the second floor.');
   await expect(headline(page)).toHaveText('No AI system described');
-  await expect(page.locator('.ways button')).toHaveText(['Check anyway', 'Edit the text']);
-  await button(page, 'Check anyway').click();
+  await expect(page.locator('.ways button')).toHaveText(['It does use AI, check it', 'Edit the text']);
+  await button(page, 'It does use AI, check it').click();
   await expect(headline(page)).toHaveText(QUESTION.question.question);
   await expect(headline(page)).toBeFocused();
   await another(page).click();
@@ -285,6 +287,44 @@ test('the question about who built the AI helps a visitor who only tries an idea
   await expect(page.locator('.ticket')).not.toContainText(OWN.key);
 });
 
+test('a question that explains itself first asks in one sentence', async ({ page }) => {
+  const [first, second] = ['Your text reads as if no AI system is in use here.', 'Is there an AI system that you use or plan to build?'];
+  await service(page, () => ({ ...QUESTION, question: { ...QUESTION.question, id: 'real_system', question: `${first} ${second}` } }));
+  await page.goto('/');
+  await check(page, TEXT);
+  await expect(headline(page)).toHaveText(second);
+  await expect(page.locator('.question .lead')).toHaveText(first);
+});
+
+test('a click in the middle of a change of screen counts, on the new screen and on the card that travels', async ({ page }) => {
+  await service(page, () => verdictOf('HIGH-RISK'));
+  await page.goto('/');
+  await check(page, TEXT);
+  await shows(page, 'result');
+  /** Stops the change halfway and clicks on the place where the part will be. */
+  const clickHalfway = async (go, part) => {
+    await page.evaluate(() => {
+      const start = document.startViewTransition;
+      document.startViewTransition = function begin(update) {
+        const change = start.call(document, update);
+        window.halfway = change.ready.then(() => document.getAnimations().filter(({ effect }) => effect.pseudoElement?.startsWith('::view')).forEach((one) => { one.pause(); one.currentTime = 100; }));
+        document.startViewTransition = start;
+        return change;
+      };
+      window.halfway = null;
+    });
+    await go();
+    await page.waitForFunction(() => window.halfway?.then(() => true));
+    const { x, y, width, height } = await part.boundingBox();
+    await page.mouse.click(x + width / 2, y + height / 2);
+  };
+  await clickHalfway(() => another(page).click(), page.locator('.examples button').nth(1));
+  await expect(box(page)).not.toHaveValue('');
+  await clickHalfway(() => page.goBack(), button(page, 'Edit the text'));
+  await shows(page, 'home');
+  await expect(box(page)).toHaveValue(TEXT);
+});
+
 test('several questions come one after the other, and the answers can be taken back', async ({ page }) => {
   const next = { status: 'needs_input', question: { id: 'human_final_decision', question: 'Does a person make the final decision?', options: [{ value: 'yes', label: 'Yes, always', facts: { human_final_decision: true } }, { value: 'no', label: 'No', facts: { human_final_decision: false } }] } };
   await service(page, (request) => (!request.role ? QUESTION : request.answers ? verdictOf('HIGH-RISK') : next));
@@ -307,7 +347,7 @@ test('several questions come one after the other, and the answers can be taken b
 test('every address opens its own screen, and any other one the box', async ({ page }) => {
   await service(page, (request) => answerTo(request) ?? answerToBacklog(request));
   for (const [address, shown, title] of [['', 'home', 'Is your AI legal in the EU?'], ['#own', 'home', 'Is your AI legal in the EU?'], ['#mood', 'result', 'Possibly prohibited'], ['#loan', 'question', QUESTION.question.question],
-    ['#xray', 'xray', 'What AI is hiding in this backlog?'], ['#quiz', 'quiz', 'Can you spot a banned AI?'], ['#HR-83', 'result', 'Possibly prohibited'], [`#${EPICS[0].id}`, 'result', 'High-risk'],
+    ['#xray', 'xray', 'What AI is hiding in this backlog?'], ['#quiz', 'quiz', FIRST_CASE], ['#HR-83', 'result', 'Possibly prohibited'], [`#${EPICS[0].id}`, 'result', 'High-risk'],
     ['#no-such-ticket', 'home', 'Is your AI legal in the EU?'], ['#%', 'home', 'Is your AI legal in the EU?'], ['?from=devpost#%E0%A4%A', 'home', 'Is your AI legal in the EU?']]) {
     await page.goto('about:blank');
     await page.goto(`/${address}`);

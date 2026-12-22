@@ -1,17 +1,17 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
 import { answeredSummary, viewState } from '../src/frontend/components/model.js';
 import { mentionsAiSystem } from '../src/screening.js';
 import { BACKLOG } from './backlog.js';
 import { Home } from './home.jsx';
 import { focusHeading, useKeptFocus } from './kept-focus.js';
+import { inOrder, move, passClicksOn } from './moves.js';
 import { Panel, RECORDED } from './panel.jsx';
 import { ANSWER, inAddress, placeAt, PLACES, QUIZ, XRAY } from './places.js';
 import { Quiz } from './quiz.jsx';
 import { saved } from './saved.js';
 import { SiteFooter } from './showcase.jsx';
 import { useTabIcon } from './tab-icon.js';
-import { Ticket } from './ticket.jsx';
+import { Ticket, Turn } from './ticket.jsx';
 import { changed, OWN, textOf, TICKETS } from './tickets.js';
 import { Top } from './top.jsx';
 import { answerIn, ASKS_FIRST, isVerdict, NO_AI, NOT_SURE, NoVerdict, OTHER_LAW, Question, spoken, titleOf, unlessNothingFound, Verdict, wordFor } from './verdict.jsx';
@@ -52,6 +52,8 @@ function answerToOwn(view, { description }) {
   if (!onlyTitle) return { answer: unlessNothingFound(answerIn(view), view.result), anyway: null };
   return view.notices.includes('non_english') ? { answer: answerIn({ kind: NOT_SURE }), anyway: null } : { answer: answerIn({ kind: NO_AI }), anyway: answerIn(view) };
 }
+/** Whether two answers have the same screen and headline. The live answer to an example mostly says what the recorded one said. */
+const sameHeadline = (one, other) => Boolean(one) && ['label', 'headline', 'question'].every((part) => one[part] === other[part]);
 /** What the panel says while it waits for an answer that the page has nothing recorded for. */
 const ASKING = 'Checking…';
 
@@ -73,23 +75,35 @@ export function Page({ early = {} }) {
   const [checks, setChecks] = useState(() => ({ own: null, ticket: isTicket(place) ? checkOf(place) : null }));
   const press = { own: useRef(null), ticket: useRef(null) };
   const [main, full] = [useRef(null), useRef(null)];
+  useEffect(passClicksOn, []);
 
   const which = place === ANSWER ? 'own' : 'ticket';
   const shown = place === ANSWER || isTicket(place) ? checks[which] : null;
   const begin = (kind, check) => setChecks((all) => ({ ...all, [kind]: check }));
-  const learn = (kind, run, news) => setChecks((all) => (all[kind]?.run === run ? { ...all, [kind]: { ...all[kind], ...news } } : all));
+  /** What came out of a check. An answer that brings another screen or headline to the visitor moves there. */
+  const learn = (kind, run, news) => {
+    const { run: current, answer: last, given: said } = checks[kind] ?? {};
+    const update = () => setChecks((all) => (all[kind]?.run === run ? { ...all, [kind]: { ...all[kind], ...news } } : all));
+    const onScreen = shown && kind === which && run === current;
+    if (onScreen && news.answer && !sameHeadline(last, news.answer)) move(news.given?.length < said.length ? 'back' : 'on', update);
+    else inOrder(update);
+  };
 
   const scrolled = useRef(new Map());
-  /** Shows a place. `kept`: as it was left, if it still is there. */
-  const open = (next, kept) => {
+  /** Shows a place. `kept`: as it was left, if it still is there. `write`: with the cursor at the end of the text in the box. */
+  const open = (next, kept, write = false) => {
+    writing.current = write;
     if (next.feature) setVisited((all) => (all.includes(next) ? all : [...all, next]));
     if (isTicket(next) && !(kept && checks.ticket?.place === next)) begin('ticket', checkOf(next));
     setPlace(next);
   };
-  const go = (next) => {
+  // The number of each entry in the browser's history says whether the visitor goes back or on.
+  const step = useRef(0);
+  const go = (next, write) => {
     scrolled.current.set(place, window.scrollY);
-    window.history.pushState({ known: true }, '', `#${next.id}`);
-    open(next);
+    window.history.pushState({ known: true, step: ++step.current }, '', `#${next.id}`);
+    // The box stays on screen until its answer is there, so nothing moves yet.
+    if (next === ANSWER) open(next); else move(next === OWN ? 'back' : 'on', () => open(next, false, write));
   };
   // The link from a found ticket back to the X-ray leads to where the visitor left it, like the browser's Back.
   const returning = useRef(false);
@@ -98,20 +112,24 @@ export function Page({ early = {} }) {
     const { history } = window;
     scrolled.current.set(placeAt(oldURL), window.scrollY);
     // Back and Forward lead to an address this page has marked before; a link leads to a new one.
-    const known = Boolean(history.state?.known) || returning.current;
+    const visitedBefore = Boolean(history.state?.known);
+    const known = visitedBefore || returning.current;
     returning.current = false;
     const wanted = inAddress();
     const next = wanted === ANSWER && !checks.own ? OWN : wanted;
-    flushSync(() => open(next, known));
-    window.scrollTo(0, known ? scrolled.current.get(next) ?? 0 : 0);
-    history.replaceState({ known: true }, '', next === wanted ? undefined : '#own');
+    const from = step.current;
+    step.current = visitedBefore ? history.state.step ?? 0 : from + 1;
+    history.replaceState({ known: true, step: step.current }, '', next === wanted ? undefined : '#own');
+    const way = next.feature || (place.feature && next === OWN) ? 'side' : (visitedBefore ? step.current < from : next === OWN) ? 'back' : 'on';
+    move(way, () => open(next, known), () => window.scrollTo(0, known ? scrolled.current.get(next) ?? 0 : 0));
   };
   useEffect(() => {
     const { history, location } = window;
     // The browser would scroll before the page has drawn what belongs there.
     history.scrollRestoration = 'manual';
     // After a reload there is no answer to one's own text any more, so the address does not claim one.
-    history.replaceState({ known: true }, '', placeAt(location.href) === ANSWER ? '#own' : undefined);
+    step.current = history.state?.step ?? 0;
+    history.replaceState({ known: true, step: step.current }, '', placeAt(location.href) === ANSWER ? '#own' : undefined);
     const listen = (event) => follow.current(event);
     window.addEventListener('hashchange', listen);
     return () => window.removeEventListener('hashchange', listen);
@@ -127,10 +145,13 @@ export function Page({ early = {} }) {
     go(ANSWER);
   };
   useEffect(() => { if (early.asked && early.draft.trim()) checkDraft(early.draft.trim()); }, []);
-  const edit = () => { setDraft(shown.text.description); go(OWN); };
+  /** Back to the box with this text, and with the cursor at its end: the visitor asked to write. */
+  const writing = useRef(false);
+  const edit = () => { setDraft(shown.text.description); go(OWN, true); };
   const change = () => {
     const { variant, answer: now, text } = shown;
-    begin('ticket', variant === 'original' ? checkOf(place, textOf(changed(place)), 'changed', now && { ...now, text }) : checkOf(place));
+    const next = variant === 'original' ? checkOf(place, textOf(changed(place)), 'changed', now && { ...now, text }) : checkOf(place);
+    move(variant === 'original' ? 'on' : 'back', () => begin('ticket', next));
   };
 
   const { answer = null, status = null, before = null, given = [], variant = 'original' } = shown ?? {};
@@ -157,7 +178,7 @@ export function Page({ early = {} }) {
   useLayoutEffect(() => {
     if (first.current) { first.current = false; return; }
     window.scrollTo(0, 0);
-    if (screen !== 'home' || !window.matchMedia('(hover: hover)').matches) focusHeading(main.current);
+    if (screen !== 'home' || !(writing.current || window.matchMedia('(hover: hover)').matches)) focusHeading(main.current);
   }, [view]);
 
   // A browser keeps titles in its history, so what a visitor typed stays out of them.
@@ -181,7 +202,7 @@ export function Page({ early = {} }) {
     const { run, place: { key }, text } = checks[kind];
     return (
       <div key={kind} data-check={kind} hidden={kind !== which || !explained}>
-        <Panel check={run} ticketKey={key} text={text} recorded={text.linked ? null : recordedReply(text)} reply={press[kind]}
+        <Panel check={run} ticketKey={key} text={text} recorded={text.linked ? null : recordedReply(text)} reply={press[kind]} folded={Boolean(checks[kind].answer?.unsure)}
           onAnswer={(next, answers) => learn(kind, run, { given: answeredSummary(answers), ...(kind === 'own' ? answerToOwn(next, text) : { answer: answerIn(next) }) })} onStatus={(said) => learn(kind, run, { status: said })} />
       </div>
     );
@@ -191,14 +212,14 @@ export function Page({ early = {} }) {
       <button type="button" className="button skip" onClick={() => focusHeading(main.current)}>Skip to the content</button>
       <Top at={place} onHome={busy ? undefined : again} />
       <main ref={main}>
-        {screen === 'home' ? <Home draft={busy ? shown.text.description : draft} onDraft={busy ? () => {} : setDraft} onCheck={checkDraft} busy={busy} note={slow ? 'Still checking. The first check can take a few seconds.' : emptied && !draft ? 'Your text is not stored, so a reload empties the box.' : undefined} focus={!first.current} caret={first.current ? early.caret : null} /> : null}
+        {screen === 'home' ? <Home draft={busy ? shown.text.description : draft} onDraft={busy ? () => {} : setDraft} onCheck={checkDraft} busy={busy} note={slow ? 'Still checking. The first check can take a few seconds.' : emptied && !draft ? 'Your text is not stored, so a reload empties the box.' : undefined} focus={!first.current} caret={first.current ? early.caret : writing.current ? draft.length : null} /> : null}
         {screen === 'question' ? <Question key={view} {...pressed} given={given} onTakeBack={takeBack}>{back}</Question> : null}
         {screen === 'result' && answer && !explained && !forbidden ? <NoVerdict {...pressed} onEdit={edit}>{back}</NoVerdict> : null}
-        {screen === 'result' && (explained || forbidden || !answer) ? <Verdict sign={sign} answer={answer} status={forbidden ? null : status} before={before} onReply={pressed.onReply} onEdit={edit}>{back}</Verdict> : null}
+        {screen === 'result' && (explained || forbidden || !answer) ? <Verdict turn={shown.run} sign={sign} answer={answer} status={forbidden ? null : status} before={before} onReply={pressed.onReply} onEdit={edit}>{back}</Verdict> : null}
         {screen === 'question' || screen === 'result' ? (
           <div className="wide">
             <Ticket ticketKey={place.key} type={place.type} text={shown.text} was={before?.text} words={explained ? answer.words : undefined} onEdit={edit}>
-              {explained && place.change ? <footer><p>{variant === 'original' ? 'See what one change does to the verdict.' : 'The new words are underlined.'}</p><button type="button" className="button second" onClick={change}>{variant === 'original' ? place.change.ask : 'Back to the original ticket'}</button></footer> : null}
+              {explained && place.change ? <footer><p>{variant === 'original' ? 'See what one change does to the verdict.' : 'The new words are underlined.'}</p><button type="button" className="button second" data-back={variant === 'changed' ? '' : undefined} onClick={change}><Turn back={variant === 'changed'} />{variant === 'original' ? place.change.ask : 'Back to the original ticket'}</button></footer> : null}
             </Ticket>
           </div>
         ) : null}

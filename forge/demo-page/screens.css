@@ -27,7 +27,9 @@
 .xray .backlog .sign { width: 26px; }
 .xray .backlog[data-cut] { height: 330px; padding-bottom: 0; overflow: hidden; }
 .xray .backlog[data-cut]::after { content: ""; position: absolute; inset: auto 0 0; height: 130px; border-radius: 0 0 15px 15px; background: linear-gradient(rgb(255 255 255 / 0%), #fff 78%); pointer-events: none; }
-.xray .all { margin-top: -34px; position: relative; text-align: center; }
+/* The button lies over the last rows, which can still be pressed beside it. */
+.xray .all { margin-top: -34px; position: relative; text-align: center; pointer-events: none; }
+.xray .all .button { pointer-events: auto; }
 
 /* --- What it found: the colour of the worst find is a band under the bar, as on the answer to a ticket --- */
 .xray .outcome { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 20px 28px; padding: 34px 0 38px; background: var(--tint); box-shadow: 0 0 0 100vmax var(--tint); clip-path: inset(0 -100vmax); }
@@ -91,7 +93,6 @@
   .xray .outcome, .xray .group { animation: arrive .22s ease-out; }
 }
 @keyframes read { to { transform: translateY(326px); } }
-@keyframes stamp { from { opacity: 0; transform: scale(1.5) rotate(-8deg); } }
 
 /* --- The quiz: one case per screen --- */
 .cases { max-width: 800px; margin-inline: auto; padding-top: clamp(24px, 4.6vh, 44px); }
@@ -220,3 +221,12 @@
 [data-morph^="quiz-"]::view-transition-group(root) { animation-duration: .16s; animation-delay: .1s; }
 @keyframes quiz-leaves { to { opacity: 0; transform: translateX(-24px); } }
 @keyframes quiz-comes { from { opacity: 0; transform: translateX(24px); } }
+/* A small phone: the case and its four answers are on the screen together. */
+@media (max-width: 480px) and (max-height: 700px) {
+  .cases { padding-top: 12px; }
+  .cases > .case > h1 { margin-top: 14px; font-size: 23px; }
+  .cases .case .lead { margin-top: 8px; }
+  .cases .choices { gap: 8px; margin-top: 14px; }
+  .cases .choices button { min-height: 64px; padding: 6px 14px; }
+  .cases .choices .sign { width: 40px; }
+}

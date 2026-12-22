@@ -116,7 +116,8 @@ test.describe('with a finger', () => {
     const small = () => page.locator('.page').evaluate((node) => [...node.querySelectorAll('a, button, summary, textarea')]
       // The app's own cards keep the sizes that they have in Jira, and a link inside of a sentence is as high as its line.
       .filter((part) => part.checkVisibility() && !part.closest('.panel-body, .feature, .skip, .because, .facts li, .facts p, .linked, .note'))
-      .map((part) => ({ text: part.textContent.slice(0, 30), box: part.getBoundingClientRect() }))
+      // A press anywhere on the row of a found ticket opens it.
+      .map((part) => ({ text: part.textContent.slice(0, 30), box: (part.closest('[data-testid="xray-finding"]') ?? part).getBoundingClientRect() }))
       .filter(({ box }) => box.width > 1 && (box.height < 43.5 || box.width < 43.5)).map(({ text, box }) => `${text}: ${Math.round(box.width)} by ${Math.round(box.height)}`));
     for (const name of Object.keys(SCREENS)) {
       await open(page, name);
@@ -150,7 +151,7 @@ test('the words on every button and link stay readable while the mouse is on the
   };
   for (const name of ['the box with all examples', 'a question', 'possibly prohibited', 'high-risk, with linked work', 'transparency duties', 'minimal risk', 'the X-ray', 'the quiz']) {
     await open(page, name);
-    const all = page.locator(':is(.top, .home, .question, .verdict, .ticket, .facts, .onward, .more h3, .xray details, .cases details) :is(a, button, summary):visible');
+    const all = page.locator(':is(.top, .home, .question, .verdict, .ticket, .facts, .onward, .more h3, .xray, .cases) :is(a, button, summary):visible');
     for (const part of await all.all()) {
       await part.hover();
       expect.soft(await part.evaluate(contrast), `${name}: ${await part.innerText()}`).toBeGreaterThanOrEqual(4.5);
@@ -249,9 +250,12 @@ test('the letters come from the typeface of the page', async ({ page }) => {
   for (const name of ['the box', 'a question', 'possibly prohibited', 'the X-ray', 'the quiz']) {
     await open(page, name);
     await page.evaluate(() => document.fonts.ready);
-    const { own, other } = await drawnIn();
-    expect(own, name).toBeGreaterThan(200);
-    expect(other, name).toEqual({});
+    // A live answer that comes in the middle draws a part again, and then the count starts again too.
+    await expect(async () => {
+      const { own, other } = await drawnIn();
+      expect(own, name).toBeGreaterThan(200);
+      expect(other, name).toEqual({});
+    }).toPass({ timeout: 15_000 });
   }
 });
 
@@ -268,6 +272,23 @@ test('no screen asks another address, reports an error or keeps anything', async
   expect(errors).toEqual([]);
   expect(await page.evaluate(() => [document.cookie, localStorage.length, sessionStorage.length])).toEqual(['', 0, 0]);
   expect(await page.context().cookies()).toEqual([]);
+});
+
+test('the page wakes the service when it opens and after a long pause, without a word of the visitor', async ({ page }) => {
+  await page.clock.install();
+  await service(page);
+  const asked = [];
+  page.on('request', (request) => { const { pathname } = new URL(request.url()); if (pathname.startsWith('/api/')) asked.push([request.method(), pathname, request.postData()]); });
+  await page.goto('/');
+  await expect.poll(() => asked).toEqual([['GET', '/api/health', null]]);
+  const box = page.locator('#own-words');
+  await box.fill('An AI that ranks');
+  await page.clock.fastForward('03:00');
+  await box.fill('An AI that ranks job');
+  expect(asked).toHaveLength(1);
+  await page.clock.fastForward('02:00');
+  await box.fill('An AI that ranks job applicants');
+  await expect.poll(() => asked).toEqual([['GET', '/api/health', null], ['GET', '/api/health', null]]);
 });
 
 test('every screen says in the tab where the visitor is, and has one main headline', async ({ page }) => {

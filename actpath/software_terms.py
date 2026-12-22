@@ -21,8 +21,8 @@ _PHRASES: tuple[tuple[str, str], ...] = (
     (r"\bworker[- ](?:threads?|nodes?|process(?:es)?|pools?|pods?|queues?|instances?|stacks?|containers?|groups?)\b", "process"),
     (r"\b(?:idle|gpu|cpu|python|node|node\.js|java|forked?|background|web|service|celery|sidekiq|queue|cluster|build|ci|render|"
      r"inference|training|async|cloudflare|edge|spark|kafka|separate|parallel|federated)[- ]workers?\b", "process"),
-    # Credits that are units of use.
-    (r"\b(?:rovo|ai|usage|platform|cloud|api|compute|token|(?<!interest[- ])free|monthly|trial|prompt|model|automation|metered)[- ]credits?\b", "units"),
+    # Credits that are units of use, not the credit scoring that an AI does.
+    (r"\b(?:rovo|ai|usage|platform|cloud|api|compute|token|(?<!interest[- ])free|monthly|trial|prompt|model|automation|metered)[- ]credits?\b(?! (?:scor|risk|worth|histor|applic|check|card|bureau|rating|decision|approv|assess|eligib|limit|offer|union))", "units"),
     (r"\bcredits?[- ](?:usage|consumption|allocations?|balances?|quotas?|pools?|actions?|packs?)\b", "units"),
     (r"\bcredit cards? (?:numbers?|data|details|info\w*|fields?|payments?|transactions?|statements?|forms?|processing|expir\w*)\b", "card details"),
     # Microsoft Teams.
@@ -69,6 +69,14 @@ _PHRASES: tuple[tuple[str, str], ...] = (
     (r"\b(?:tls|ssl|session|rpc|process|connection|pod|abnormal)[- ]termination\b", "end"),
     (r"\b(?:race conditions?|data races?)\b", "timing bug"),
     (r"\b(?:stress|load)[- ]test\w*\b", "load check"),
+    # Everyday words with a second meaning: cracks in metal, a birthday, the staff canteen, a game, the breed of a dog, a summary in French.
+    (r"\bstress (?:cracks?|fractures?|corrosion|relief)\b", "crack"),
+    (r"\bhappy (?:birthdays?|hours?|numbers?|paths?|new year|christmas|holidays|endings?)\b", "greeting"),
+    (r"\bstaff (?:canteen|part(?:y|ies)|lunch(?:es)?|parking)\b", "canteen"),
+    (r"\b(?:power plants?|power grid|dams?|drivers?|workers?|judges?|police) (?:in|of) (?:our|the|a|an|my) (?:[\w-]+ ){0,2}?(?:video ?|board ?|computer )?games?\b", "game"),
+    (r"\b(?:which|what) visas? (?:i|we) (?:need|want|should)\b", "which papers"),
+    (r"\braces? (?:d['’]une?|du|de (?:mon|ton|son|ma|votre|notre|cet?)) (?:chiens?|chiots?|chats?|cheval|animal|lapin)\b", "breed"),
+    (r"\b(?:un|du|petit|court|bref) résumés?\b", "summary"),
     # A loan laptop is lent by the office and a mortgage page has a layout. "The loan form is rejected" may be a decision and stays.
     # "Loan tools that decide who is refused" are a lender's tools, and a loan module that rejects applicants decides on credit.
     (r"\bloans? (?:phones?|laptops?|projectors?|tablets?|monitors?|headsets?|bikes?|cars?)\b|\bloans? of (?:(?:the|a|an|our|this|one) )?(?:\w+ )?(?:phones?|laptops?|projectors?|tablets?|monitors?|cameras?|headsets?|devices?|equipment|books?|bikes?|cars?|tools?)\b", "borrowed thing"),
@@ -137,7 +145,7 @@ _TEST_APP = re.compile(r"\b(?:jira|tests?|test cases?|zephyr|cucumber|release no
 _DIAGNOSTICS, _XRAY = re.compile(r"\bdiagnostics?\b", re.IGNORECASE), re.compile(r"\bxray\b", re.IGNORECASE)
 
 # Once a text speaks of usage credits or software agents, every later "credit" or "agent" in it means the same thing.
-_USAGE_CREDITS = re.compile(r"\b(?:rovo|ai|usage|platform|api|token|compute|automation|monthly|metered)[- ]credits?\b|\bcredits?[- ](?:usage|consumption|quotas?|allocations?)\b", re.IGNORECASE)
+_USAGE_CREDITS = re.compile(r"\b(?:rovo|ai|usage|platform|api|token|compute|automation|monthly|metered)[- ]credits?\b(?! (?:scor|risk|worth|histor|applic|check|card|bureau|rating|decision|approv|assess|eligib|limit|offer|union))|\bcredits?[- ](?:usage|consumption|quotas?|allocations?)\b", re.IGNORECASE)
 _LENDING = re.compile(r"\b(?:loans?|lend\w*|borrow\w*|mortgages?|creditworth\w*|(?:consumer|personal|bank|customer)[- ]credit|"
                       r"credit (?:scor\w*|risk|histor\w*|applic\w*|approv\w*|bureau|cards?|lines?|decisions?|eligib\w*|checks?|ratings?)|"
                       r"(?:approv|reject|grant|refus|deny|denie|decid)\w* (?:\w+ ){0,3}?credit)\b", re.IGNORECASE)

@@ -140,7 +140,7 @@ test('the panel starts with what the verdict means and keeps everything that onl
   await expect(panel(page)).toContainText('2 Dec 2027');
   // Without deciding words, the app's reason is the only one.
   await page.goto('/#summary');
-  await expect(means(page)).toHaveText('Nothing in this text is on the AI Act’s lists, so only the general duties apply.');
+  await expect(means(page)).toHaveText('ActPath found nothing in this text that is on the AI Act’s lists, so only the general duties apply.');
   await expect(because(page)).toHaveCount(0);
   await expect(page.getByTestId('actpath-because')).toBeVisible();
 });
@@ -168,12 +168,20 @@ test('a text in which nothing was found gets no green sign, but a way to say mor
     await page.goto('/');
     await check(page, text);
     await expect(word(page)).toHaveText('Nothing found yet');
-    await expect(means(page)).toHaveText('Nothing in this text is on the AI Act’s lists. Say who the AI affects and what it decides, and check again.');
+    await expect(means(page)).toHaveText('ActPath found nothing in this text that is on the AI Act’s lists. Say who the AI affects and what it decides, and check again.');
     await expect(screen(page)).toHaveAttribute('data-level', 'open');
     await expect(page).toHaveTitle('Nothing found yet: your own ticket | ActPath');
+    // "No specific duties" would sound like a yes, so it waits behind a button.
+    const fold = page.getByRole('button', { name: 'What applies if nothing else is added' });
+    await expect(page.getByTestId('actpath-verdict')).toBeHidden();
+    await fold.click();
+    await expect(fold).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByTestId('actpath-verdict')).toBeVisible();
     await page.getByRole('button', { name: 'Add a detail' }).click();
     await expect(box(page)).toHaveValue(text);
     await expect(box(page)).toBeFocused();
+    // Ready to write on, at the end of the text.
+    expect(await box(page).evaluate(({ selectionStart, selectionEnd }) => [selectionStart, selectionEnd])).toEqual([text.length, text.length]);
   }
 });
 
@@ -369,8 +377,8 @@ test('on a touch screen, every button of the answer is easy to hit', async ({ br
   await expect(status(page)).toHaveText(LIVE);
   for (const name of Object.keys(PARTS)) await openPart(page, name);
   await expect(page.getByText(/^Tried|^The deciding words are not in/)).toBeVisible();
-  const low = await page.locator('main').getByRole('button').evaluateAll((all) => all.filter((node) => node.getClientRects().length && !node.classList.contains('skip')).map((node) => [node.textContent, node.getBoundingClientRect().height]).filter(([, height]) => height < 40));
-  // The rows of the app's lists fill their lines, which leaves room around them.
+  const low = await page.locator('main').getByRole('button').evaluateAll((all) => all.filter((node) => node.getClientRects().length && !node.matches('.skip, .because *')).map((node) => [node.textContent, node.getBoundingClientRect().height]).filter(([, height]) => height < 40));
+  // The quoted words are a part of their sentence. The rows of the app's lists fill their lines, which leaves room around them.
   expect(low.filter(([text]) => !/^(Show|Hide)|details/.test(text)).map(([text]) => text)).toEqual([]);
   await context.close();
 });
@@ -409,3 +417,140 @@ for (const [size, viewport] of Object.entries({ 'a laptop': { width: 1280, heigh
     }
   });
 }
+
+test('the quoted words show themselves in the ticket, with the mouse and with the keyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 420 });
+  await service(page);
+  await page.goto('/#mood');
+  await expect(status(page)).toHaveText(LIVE);
+  // Counts how often the marked words light up, which is over too soon to look for.
+  await page.locator('.ticket mark b').first().evaluate((node) => {
+    window.lit = 0;
+    new MutationObserver(() => { if (node.hasAttribute('data-shown')) window.lit += 1; }).observe(node, { attributeFilter: ['data-shown'] });
+  });
+  const quoted = page.getByRole('button', { name: '“agents sound stressed”: show these words in the ticket' });
+  await expect(quoted).toHaveText('“agents sound stressed”');
+  await expect(page.locator('.ticket mark b').first()).not.toBeInViewport();
+  await quoted.click();
+  await expect(page.locator('.ticket mark b').first()).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => page.evaluate(() => window.lit)).toBe(1);
+  await quoted.press('Enter');
+  await expect.poll(() => page.evaluate(() => window.lit)).toBe(2);
+  await expect(page.locator('[data-shown]')).toHaveCount(0);
+});
+
+test('the sign and the word are put up once for each verdict, and not again for the live answer', async ({ page }) => {
+  const { release, reply } = hold();
+  await service(page, reply);
+  await page.addInitScript(() => { window.started = []; document.addEventListener('animationstart', ({ animationName }) => window.started.push(animationName)); });
+  await page.goto('/#mood');
+  await expect(status(page)).toHaveText(RECORDED);
+  const times = (name) => page.evaluate((wanted) => window.started.filter((each) => each === wanted).length, name);
+  await expect.poll(() => times('verdict-strike')).toBe(1);
+  await page.waitForTimeout(600);
+  const rises = await times('verdict-rise');
+  release();
+  await expect(status(page)).toHaveText(LIVE);
+  await page.waitForTimeout(300);
+  expect([await times('verdict-strike'), await times('verdict-rise')]).toEqual([1, rises]);
+  await page.getByRole('button', { name: example('mood').change.ask }).click();
+  await expect(word(page)).toBeFocused();
+  await expect.poll(() => times('verdict-rise')).toBeGreaterThan(rises);
+  await expect.poll(() => times('verdict-drop')).toBe(2);
+});
+
+test('the marker sweeps over the deciding words without moving a letter, and a live answer does not start it again', async ({ page }) => {
+  const live = hold();
+  await service(page, live.reply);
+  await page.goto('/#mood');
+  const words = page.locator('.ticket mark b');
+  const at = (ms) => words.evaluate((node, time) => {
+    for (const animation of document.getAnimations()) { animation.pause(); animation.currentTime = time; }
+    const { backgroundSize, backgroundImage, backgroundColor } = getComputedStyle(node);
+    const [stroke] = backgroundSize.split(', ').slice(-1);
+    return { drawn: backgroundImage === 'none' ? null : parseFloat(stroke), backgroundColor, box: JSON.stringify([...node.getClientRects(), document.querySelector('.ticket').getBoundingClientRect()]) };
+  }, ms);
+  await expect(words).toBeVisible();
+  const [before, half, after] = [await at(300), await at(600), await at(2000)];
+  expect(before.drawn).toBe(0);
+  expect(half.drawn).toBeGreaterThan(10);
+  expect(half.drawn).toBeLessThan(100);
+  expect(after).toMatchObject({ drawn: null, backgroundColor: 'rgb(196, 22, 28)' });
+  expect([before.box, half.box]).toEqual([after.box, after.box]);
+  const running = () => page.locator('.ticket').evaluate((ticket) => ticket.getAnimations({ subtree: true }).filter(({ playState }) => playState !== 'finished').length);
+  await page.evaluate(() => document.getAnimations().forEach((animation) => animation.finish()));
+  live.release();
+  await expect(status(page)).toHaveText(LIVE);
+  expect(await running()).toBe(0);
+  // The words answer once when the verdict points at them, and the stroke stays as it is.
+  await words.evaluate((node) => node.setAttribute('data-shown', ''));
+  expect(await words.evaluate((node) => node.getAnimations().filter(({ playState }) => playState === 'running').map(({ animationName }) => animationName))).toEqual(['mark-ring']);
+});
+
+test('without movement, the marks and the changed ticket are there at once', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await service(page);
+  await page.goto('/#mood');
+  await page.getByRole('button', { name: example('mood').change.ask, exact: true }).click();
+  await expect(page.locator('.version')).toHaveText('Changed text');
+  await expect(page.locator('.ticket ins')).toHaveCSS('text-decoration-line', 'underline');
+  await expect(page.locator('.ticket mark b').first()).toHaveCSS('background-color', 'rgb(255, 203, 31)');
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+});
+
+test('with movement, a part can be opened and closed quickly, and ends as the last click wanted it', async ({ page }) => {
+  await willing(page);
+  await page.goto('/#mood');
+  await expect(status(page)).toHaveText(LIVE);
+  const button = page.locator('.more').getByRole('button', { name: 'The law behind the verdict' });
+  const part = page.getByTestId('actpath-penalty');
+  const cut = () => page.locator('[data-part="why"] .fold > div').evaluate((node) => getComputedStyle(node).overflow);
+  await button.click();
+  await expect(part).toBeVisible();
+  // Once it is open, nothing cuts off a focus ring at its edge.
+  await expect.poll(cut).toBe('visible');
+  await button.dblclick();
+  await expect.poll(cut).toBe('visible');
+  await expect(part).toBeVisible();
+  await button.click();
+  // While it closes, the keyboard cannot get into it any more.
+  await expect(page.locator('[data-part="why"] .fold')).toHaveAttribute('inert', '');
+  await expect(part).toBeHidden();
+  await expect(page.locator('[data-part="why"] .inside')).toHaveAttribute('hidden', '');
+  // A version chosen further down leads to the route, also while that is still opening.
+  await openPart(page, 'Find a version you can ship');
+  await page.getByRole('button', { name: 'Choose this version' }).first().click();
+  await expect(page.getByTestId('actpath-route').getByText(/^This version: /)).toBeInViewport({ ratio: 1 });
+  // The button of the part ends up right under the bar.
+  const top = async () => Math.round((await page.locator('[data-part="route"]').boundingBox()).y);
+  await expect.poll(top).toBeLessThan(90);
+  expect(await top()).toBeGreaterThanOrEqual(60);
+});
+
+test('when nothing was found, the panel does not say what the law asks, but waits behind a button', async ({ page }) => {
+  await service(page, () => nothingFound());
+  await page.goto('/');
+  await check(page, 'killer robot with AI');
+  await expect(word(page)).toHaveText('Nothing found yet');
+  const button = page.locator('.panel').getByRole('button', { name: 'What applies if nothing else is added' });
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('heading', { name: 'What the law asks of you' })).toHaveCount(0);
+  await expect(panel(page)).toBeHidden();
+  // It is the same panel all the time, so it is not built again when it is opened.
+  await panel(page).evaluate((node) => { node.dataset.same = ''; });
+  await button.click();
+  await expect(panel(page)).toBeVisible();
+  await expect(panel(page)).toHaveAttribute('data-same', '');
+  await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await button.click();
+  await expect(panel(page)).toBeHidden();
+  // A verdict about the next text is not behind a button.
+  await page.getByRole('button', { name: 'Add a detail' }).click();
+  await page.context().unrouteAll();
+  await service(page, () => verdictOf('HIGH-RISK'));
+  await check(page, 'An AI that ranks job applicants.');
+  await expect(word(page)).toHaveText('High-risk');
+  await expect(panel(page)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What the law asks of you' })).toBeVisible();
+});

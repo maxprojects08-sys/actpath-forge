@@ -36,6 +36,9 @@ body { color: var(--ink); font: 400 17px/1.55 var(--type); }
 .second:hover { border-color: #97a1b3; background: var(--ground); color: var(--ink); }
 .quiet { padding: 7px 10px; border: 0; border-radius: 8px; background: none; color: var(--soft); font-size: 15px; font-weight: 500; cursor: pointer; }
 .quiet:hover { background: #eef0f4; color: var(--ink); }
+.icon { flex: none; vertical-align: -.17em; }
+:is(.button, .quiet) .icon { margin-right: 8px; }
+.quiet .icon { width: 15px; height: 15px; margin-right: 6px; }
 
 /* The bar at the top */
 .top { position: sticky; z-index: 5; top: 0; border-bottom: 1px solid var(--line); background: #fff; }
@@ -48,24 +51,13 @@ body { color: var(--ink); font: 400 17px/1.55 var(--type); }
 .top nav a:hover { background: var(--ground); color: var(--ink); text-decoration: none; }
 .top nav a[aria-current] { color: var(--ink); font-weight: 600; }
 .top .install { padding: 9px 18px; font-size: 15px; }
-.menu { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.25; cursor: pointer; }
-.menu:hover, .menu[aria-expanded="true"] { background: #eef0f4; }
-/* Three lines, and a cross while the menu is open */
-.menu::before { content: ""; width: 16px; height: 12px; background: linear-gradient(currentColor 0 0) top / 100% 2px no-repeat, linear-gradient(currentColor 0 0) center / 100% 2px no-repeat, linear-gradient(currentColor 0 0) bottom / 100% 2px no-repeat; }
-.menu[aria-expanded="true"]::before { height: 16px; background: linear-gradient(currentColor 0 0) center / 100% 2px no-repeat, linear-gradient(currentColor 0 0) center / 2px 100% no-repeat; transform: rotate(45deg); }
 @media (max-width: 799px) {
-  .top nav { position: absolute; inset: 100% 0 auto; display: none; padding: 8px max(8px, var(--edge) - 12px) 12px; border-block: 1px solid var(--line); background: #fff; }
-  .top nav.open { display: block; }
-  /* The page behind the open menu: a tap on it only closes the menu */
-  .top:has(nav.open)::after { content: ""; position: fixed; z-index: -1; inset: var(--bar) 0 0; background: rgb(26 33 48 / 22%); }
-  .top nav a { padding: 12px; font-size: 17px; line-height: 1.4; }
   /* Drawn a little lower than a finger needs, so it can be hit above and below */
   .top .install { position: relative; padding: 9px 16px; }
   .top .install::after { content: ""; position: absolute; inset: -6px 0; }
 }
 @media (min-width: 800px) {
   :root { --bar: 68px; --edge: 32px; }
-  .menu { display: none; }
   .top nav { display: flex; gap: 4px; margin-right: 16px; }
   .top nav a { padding: 10px 14px; }
 }
@@ -84,8 +76,8 @@ body { color: var(--ink); font: 400 17px/1.55 var(--type); }
 .under { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 12px 12px 22px; }
 .under p { color: var(--soft); font-size: 15px; line-height: 1.4; text-wrap: pretty; }
 .under .problem { color: #ae141a; font-weight: 500; }
+.under .icon { width: 15px; height: 15px; margin-right: 7px; vertical-align: -.13em; }
 .under .button { flex: none; min-width: 172px; }
-:is(.box[aria-busy], .question[aria-busy] .ways) .button:not(.second) { background: var(--soft); cursor: default; }
 /* The text of an example is in the box: the button is next */
 .box[data-chosen] .under p { color: var(--ink); font-weight: 500; }
 .box[data-chosen] .button { box-shadow: 0 0 0 4px rgb(24 104 219 / 20%); }
@@ -140,32 +132,7 @@ body { color: var(--ink); font: 400 17px/1.55 var(--type); }
 .back a { display: inline-flex; align-items: center; gap: 8px; padding: 6px 0; color: var(--soft); text-decoration: none; }
 .back a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .back a::before { content: ""; width: 8px; height: 8px; margin-left: 2px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(45deg); }
-.question { padding: 22px 0 0; }
-.question h1 { max-width: 19em; margin-top: 26px; font-size: clamp(27px, 3.6vw, 40px); font-weight: 700; line-height: 1.15; letter-spacing: -.021em; text-wrap: balance; }
-.question .lead { max-width: 760px; margin: 12px 0 0; }
-.question .next { display: grid; gap: 10px; max-width: 640px; margin-top: 26px; }
-.question .next button { width: 100%; padding: 17px 20px; border: 1px solid #c5ccd8; border-radius: 12px; background: #fff; color: var(--ink); font-size: 17px; font-weight: 600; line-height: 1.35; text-align: left; cursor: pointer; }
-@media (hover: hover) { .question .next button:hover { border-color: var(--accent); background: #f4f8fe; } }
-.question .next small { display: block; margin-top: 2px; color: var(--soft); font-size: 14px; font-weight: 400; }
-.question .help { max-width: 640px; margin-top: 14px; color: var(--soft); font-size: 15px; line-height: 1.5; text-wrap: pretty; }
-/* While the next answer is on its way: the pressed button keeps its colour, and the others step back */
-.question [aria-disabled] { cursor: default; }
-.question .next [aria-disabled]:not([data-pressed]) { border-color: var(--line); background: #fff; color: var(--soft); }
-.question .next [data-pressed] { border-color: var(--accent); background: #eef4fd; box-shadow: 0 0 0 1px var(--accent); }
-.question .ways { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
-.question .given { margin-top: 14px; color: var(--soft); font-size: 15px; }
-.question .given .quiet { margin-inline: -10px; color: var(--accent-dark); }
-/* The ticket in small below it, and air above the foot */
-.question + .wide { padding-bottom: clamp(56px, 10vh, 96px); }
-.question + .wide .ticket { max-width: 640px; box-sizing: border-box; margin-top: 36px; padding: 8px 20px 16px; background: var(--ground); }
-.question + .wide .ticket h2 { font-size: 16px; }
-.question + .wide .ticket .text p { font-size: 15px; line-height: 1.55; }
-.question + .wide mark { background: #e6ebf3; }
-/* Without a verdict, the way back to the text is one of the two buttons above */
-.question:has(.ways) + .wide .ticket header button { display: none; }
-@media (pointer: coarse) { :is(.back a, .question .quiet, .question + .wide .quiet) { min-height: 44px; } }
 .status { color: var(--soft); font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums; }
-.question .status { margin-top: 14px; }
 
 /* The answer: its colour is a light band under the bar, and in full only on the sign and the words that decide */
 .verdict { padding: 20px 0 40px; background: var(--tint); }
@@ -247,12 +214,12 @@ ins { text-decoration: underline 2px; text-underline-offset: 4px; }
 .more > section { border-top: 1px solid var(--line); scroll-margin-top: calc(var(--bar) + 8px); }
 .more > section:last-child { border-bottom: 1px solid var(--line); }
 .more > section > h3 { font: inherit; }
-.more > section > h3 button, summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; box-sizing: border-box; width: 100%; min-height: 58px; padding: 10px 2px; border: 0; background: none; color: var(--ink); font: 600 17px/1.35 var(--type); text-align: start; list-style: none; cursor: pointer; }
+:is(.more > section > h3, .panel > h2) button, summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; box-sizing: border-box; width: 100%; min-height: 58px; padding: 10px 2px; border: 0; background: none; color: var(--ink); font: 600 17px/1.35 var(--type); text-align: start; list-style: none; cursor: pointer; }
 summary::-webkit-details-marker { display: none; }
-.more > section > h3 button:hover, summary:hover { color: var(--accent-dark); }
+:is(.more > section > h3, .panel > h2) button:hover, summary:hover { color: var(--accent-dark); }
 /* A plus, and a minus while the part is open */
-.more > section > h3 button::after, summary::after { content: ""; flex: none; width: 14px; height: 14px; background: linear-gradient(currentColor 0 0) center / 100% 2px no-repeat, linear-gradient(currentColor 0 0) center / 2px 100% no-repeat; }
-.more > section > h3 [aria-expanded="true"]::after, [open] > summary::after { background-size: 100% 2px, 0 0; }
+:is(.more > section > h3, .panel > h2) button::after, summary::after { content: ""; flex: none; width: 14px; height: 14px; background: linear-gradient(currentColor 0 0) center / 100% 2px no-repeat, linear-gradient(currentColor 0 0) center / 2px 100% no-repeat; }
+:is(.more > section > h3, .panel > h2) [aria-expanded="true"]::after, [open] > summary::after { background-size: 100% 2px, 0 0; }
 .more .inside { padding: 4px 0 28px; }
 .more .inside > * + * { margin-top: 16px; }
 /* The button above already has these words. */
@@ -260,6 +227,9 @@ summary::-webkit-details-marker { display: none; }
 [data-part="date"] [data-testid="actpath-date-what-if"] { padding: 0; border: 0; }
 :is(.answer, .feature) :is(span, p) > a { text-decoration: underline; text-underline-offset: 2px; }
 .onward { margin-top: 32px; }
+/* ActPath found nothing yet, so what applies then waits behind a button. */
+.panel[data-folded] { border-block: 1px solid var(--line); }
+.panel[data-folded] .panel-body { padding-bottom: 28px; }
 .alone { padding-bottom: 72px; }
 /* The app's own buttons, not its rows and not the closed parts */
 .answer :not(h3) > button:not(.uikit-pressable) { font-weight: 500; }
@@ -338,10 +308,6 @@ main { flex: 1; }
   .verdict .large { width: clamp(68px, 21.5vw, 84px); }
   .word { font-size: clamp(27px, 8.2vw, 32px); }
 }
-/* The small ticket under a question: its parts have the space around the words, so the card itself has none. */
-.question + .wide .ticket { padding: 0; }
-.question + .wide .ticket > header { padding: 8px 20px 0; }
-.question + .wide .ticket .text { padding: 0 20px 18px; }
 /* A finger needs more room than a mouse. */
 @media (pointer: coarse) {
   .page :is(.menu, .quiet, .brand, .install, .back a, .tickets a), .examples :is(a, button) { min-height: 44px; }

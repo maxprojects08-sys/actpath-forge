@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { displayLabel, eurlexUrlFor, leadTrigger, riskStyle, tidyQuote } from '../src/frontend/components/model.js';
+import { Icon } from './icons.jsx';
 import { decidingWords } from './marks.js';
+import { calm } from './moving.js';
 import { reasonFor } from './reasons.js';
 import { levelOf, pictureOf, Sign } from './signs.jsx';
 
@@ -34,7 +36,7 @@ export function answerIn({ kind, result, message, retryable }) {
   };
 }
 /** The one button that the panel has in these states. The stand has it too, so nobody has to open the panel for it. */
-const ONLY_BUTTON = { [NO_AI]: ['Check anyway'], error: ['Try again'], 'no-verdict': ['Check again'] };
+const ONLY_BUTTON = { [NO_AI]: ['It does use AI, check it'], error: ['Try again'], 'no-verdict': ['Check again'] };
 const WITHOUT_VERDICT = { [ASKS_FIRST]: 'One question first', [NO_AI]: 'No AI system described', [NOT_SURE]: 'No verdict yet', [OTHER_LAW]: 'Another law forbids this' };
 /** What the company that built the AI has to do, by the article that says so. */
 const THEIR_DUTY = {
@@ -62,23 +64,60 @@ const articleOf = ({ provision = '' }) => provision.replace(/\s+\([a-z][^)]*\)$/
 /** It opens on EUR-Lex, like every article in the app's panel. */
 function Article({ name }) {
   const url = eurlexUrlFor(name);
-  return url ? <a className="article" href={url} target="_blank" rel="noopener noreferrer">{name}<span className="hidden"> (opens EUR-Lex in a new tab)</span></a> : <span className="article">{name}</span>;
+  return url ? <a className="article" href={url} target="_blank" rel="noopener noreferrer">{name}<svg className="out" aria-hidden="true" viewBox="0 0 10 10"><path d="M2.5 1.5h6v6M8.2 1.8 1.5 8.5" fill="none" stroke="currentColor" strokeWidth="1.7" /></svg><span className="hidden"> (opens EUR-Lex in a new tab)</span></a> : <span className="article">{name}</span>;
 }
-/** The answer at a glance: the sign, the verdict, the words of the ticket that lead to it, and whether it is live. */
-export function Verdict({ sign, answer, status, before, onReply, onEdit, children }) {
+/** The longest that the words in the ticket stay lit. */
+const SHOWN_MS = 1600;
+/** Shows the words that decided in the ticket: brings them into view, and lights them up as soon as they are there. */
+function showInTicket() {
+  const words = [...document.querySelectorAll('.ticket mark b')];
+  if (!words.length) return;
+  const light = () => words.forEach((word) => {
+    delete word.dataset.shown;
+    word.getBoundingClientRect(); // so that the browser starts it again
+    word.dataset.shown = '';
+    const end = () => { delete word.dataset.shown; clearTimeout(timer); word.removeEventListener('animationend', end); };
+    const timer = setTimeout(end, SHOWN_MS);
+    word.addEventListener('animationend', end);
+  });
+  const { top, bottom } = words[0].getBoundingClientRect();
+  if (top >= (document.querySelector('.top')?.getBoundingClientRect().bottom ?? 0) && bottom <= window.innerHeight) { light(); return; }
+  const arrived = new IntersectionObserver(([{ isIntersecting }]) => { if (isIntersecting) { arrived.disconnect(); light(); } }, { threshold: 1, rootMargin: '-20% 0px' });
+  arrived.observe(words[0]);
+  words[0].scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' });
+}
+/** The words of the ticket, in the sentence about them. A real button cannot break into two lines like the text around it. */
+function Quoted({ words }) {
+  const onKeyDown = (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); showInTicket(); } };
+  return <span className="quoted" role="button" tabIndex={0} aria-label={`“${words}”: show these words in the ticket`} onClick={showInTicket} onKeyDown={onKeyDown}>“{words}”</span>;
+}
+/** Another law's reason can be a whole paragraph. Its first sentence says what it comes to. */
+const firstSentence = (text) => text.match(/^(.{20,}?[a-z\d)”’][.!?])\s+(\S.*)$/s)?.slice(1) ?? [text];
+/** "No green light: this can be a crime" is easier to read when the reason has a line of its own. */
+const inTwoLines = (title) => title.split(/(?<=: )/).map((part, i) => <React.Fragment key={part}>{i ? <br /> : null}{part}</React.Fragment>);
+/**
+ * The answer at a glance: the sign, the verdict, the words of the ticket that lead to it, and whether it is live. It arrives
+ * like a road sign that is put up (result.css). `turn` is the check it belongs to: a new one plays that again, by the keys
+ * of the parts. A live answer that says the same as the recorded one has the same keys, and the headline has none, because it has the keyboard.
+ */
+export function Verdict({ turn, sign, answer, status, before, onReply, onEdit, children }) {
+  const title = answer ? titleOf(answer) : 'Checking…';
+  const [means, more] = !answer ? [] : answer.label === OTHER_LAW ? firstSentence(meaningOf(answer)) : [meaningOf(answer)];
   return (
     <section className="verdict" data-waiting={answer ? undefined : ''}>
+      <span className="ground" key={`${turn} ${sign.level}`} aria-hidden="true" />
       <div className="wide">
         {children}
-        <Sign key={`${sign.level} ${sign.picture}`} {...sign} className="large" />
+        <Sign key={`${turn} ${sign.level} ${sign.picture} ${Boolean(answer)}`} {...sign} className="large" />
         <div className="words">
-          <h1 className="word">{answer ? titleOf(answer) : 'Checking…'}</h1>
-          {answer ? <p className="means">{meaningOf(answer)}</p> : null}
-          {answer?.decided ? <p className="because">{because(answer)}, <Article name={articleOf(answer.decided)} /></p> : null}
-          {answer?.unsure ? <p className="next"><button type="button" className="button" onClick={onEdit}>Add a detail</button></p> : null}
-          {before && answer ? <p className="moved"><Sign level={before.level} picture={before.picture} /> Before: {wordFor(before.label)}</p> : null}
+          <h1 className="word"><span key={`${turn} ${title}`}>{answer?.label === OTHER_LAW ? inTwoLines(title) : title}</span></h1>
+          {answer ? <p className="means" key={`${turn} ${means}`}>{means}</p> : null}
+          {more ? <p className="reason">{more}</p> : null}
+          {answer?.decided ? <p className="because" key={`${turn} ${because(answer)}`}>{leadIn(answer)}<Quoted words={answer.decided.words} />, <Article name={articleOf(answer.decided)} /></p> : null}
+          {answer?.unsure ? <p className="next"><button type="button" className="button" onClick={onEdit}><Icon name="pencil" />Add a detail</button></p> : null}
+          {before && answer ? <p className="moved" key={`${turn} before`}><Sign level={before.level} picture={before.picture} /> Before: {wordFor(before.label)}</p> : null}
           {answer?.offers ? <p className="next">{answer.offers.map((name, i) => <button key={name} type="button" className="button" onClick={() => onReply(i)}>{name}</button>)}</p> : null}
-          {answer && status ? <p className="status">{status}</p> : null}
+          {answer && status ? <p className="status" key={`${turn} status`}><span key={status}>{status}</span></p> : null}
         </div>
       </div>
     </section>
@@ -96,12 +135,15 @@ function useOnePress(asking, onReply) {
 /** A fact is missing. The answers press the buttons of the app's own panel, and `given` are the ones to the questions before. */
 export function Question({ answer, status, asking, given, onReply, onTakeBack, children }) {
   const press = useOnePress(asking, onReply);
+  // Some questions explain a word of the law first. The headline is the sentence that asks.
+  const explained = answer.question.split(/(?<=[a-z)”]{2}[.?!])\s+(?=[A-Z“])/);
+  const asked = explained.pop();
   return (
     <section className="question" aria-busy={asking || undefined}>
       <div className="wide">
         {children}
-        <h1>{answer.question}</h1>
-        <p className="lead">The law treats these cases differently, so ActPath asks before it answers.</p>
+        <h1 data-long={asked.length > 110 || undefined}>{asked}</h1>
+        <p className="lead">{explained.join(' ') || 'The law treats these cases differently, so ActPath asks before it answers.'}</p>
         <ul className="next">{answer.offers.map((name, i) => <li key={name}><button type="button" {...press(i)}>{name}{NOTES[name] ? <small>{NOTES[name]}</small> : null}</button></li>)}</ul>
         {HELP[answer.asks] ? <p className="help">{HELP[answer.asks]}</p> : null}
         {given.length ? <p className="given">You said: {given.join(', ')}. <button type="button" className="quiet" onClick={onTakeBack}>Change answers</button></p> : null}
@@ -144,19 +186,20 @@ export const MEANINGS = {
   PROHIBITED: 'It may be banned in the EU. Stop until a lawyer has checked it.',
   'POSSIBLY PROHIBITED': 'It may be banned in the EU. Stop until a lawyer has checked it.',
   TRANSPARENCY: 'Allowed, if people know it is AI.',
-  [NO_AI]: 'This text does not seem to describe an AI, and the AI Act is only about AI.',
+  [NO_AI]: 'This text does not say that it uses AI, and the AI Act is only about AI.',
   [NOT_SURE]: 'This text does not look like English, so ActPath may have missed something.',
   'HIGH-RISK': 'Allowed, with strict duties.',
-  MINIMAL: 'Nothing in this text is on the AI Act’s lists, so only the general duties apply.',
+  MINIMAL: 'ActPath found nothing in this text that is on the AI Act’s lists, so only the general duties apply.',
   'OUT OF SCOPE': 'The AI Act does not apply to this as described.',
 };
-const NOTHING_FOUND = 'Nothing in this text is on the AI Act’s lists. Say who the AI affects and what it decides, and check again.';
+const NOTHING_FOUND = 'ActPath found nothing in this text that is on the AI Act’s lists. Say who the AI affects and what it decides, and check again.';
 function meaningOf({ label, question, problem, unsure, theirs }) {
   if (question || problem) return question ?? problem;
   return unsure ? NOTHING_FOUND : THEIR_DUTY[theirs] ?? MEANINGS[label] ?? riskStyle(label).meaning;
 }
 /** Why: what the law says about such a use, and the words of the ticket that led there. */
-const because = ({ decided }) => [reasonFor(decided.provision), `ActPath noticed “${decided.words}”`].filter(Boolean).join(' ');
+const leadIn = ({ decided }) => [reasonFor(decided.provision), 'ActPath noticed '].filter(Boolean).join(' ');
+const because = (answer) => `${leadIn(answer)}“${answer.decided.words}”`;
 /** The answer as a screen reader hears it, once: the verdict first, then the ticket's `name` and why. */
 export function spoken(answer, name, before) {
   const { decided } = answer;
