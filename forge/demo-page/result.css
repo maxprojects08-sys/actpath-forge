@@ -1,0 +1,291 @@
+/* The result screen: how the verdict arrives, and how its parts answer a hand. page.css holds the shape of these parts, this file their movement.
+   Only what an animation needs starts out of place, so with movement switched off everything is simply there. */
+
+/* == Verdict == */
+/* The band. Its colour (`ground`) spreads from the sign, over white or over the colour of the verdict before. */
+.verdict { --sign: calc(max(var(--edge), 50vw - 440px) + 70px) 58%; --edge-of-tint: color-mix(in srgb, var(--flood) 20%, var(--tint)); position: relative; isolation: isolate; padding: 24px 0 calc(36px + var(--over)); box-shadow: inset 0 -1px var(--edge-of-tint, transparent); }
+.verdict .ground { position: absolute; z-index: -1; inset: 0 0 1px; background: var(--tint); }
+.verdict .word > span { display: block; }
+.verdict .means { max-width: 34em; }
+.verdict .because { max-width: 44em; margin-top: 12px; font-size: 17px; }
+.verdict .reason { max-width: 40em; margin-top: 12px; font-size: 17px; line-height: 1.6; text-wrap: pretty; }
+.verdict .status { margin-top: 12px; }
+.verdict .moved { box-shadow: 0 0 0 1px var(--edge-of-tint, var(--line)); }
+/* Another law forbids it: a headline of a whole sentence, and a paragraph that has to be read */
+[data-level="stop"] .verdict .word { font-size: clamp(24px, 3.4vw, 37px); line-height: 1.14; letter-spacing: -.022em; }
+[data-level="stop"] .verdict .means { font-weight: 600; }
+/* The words of the ticket. Under the mouse they look the way they do in the ticket. */
+.quoted { border-radius: 4px; font-weight: 600; text-decoration: underline dotted 2px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); text-underline-offset: 4px; cursor: pointer; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.quoted:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.article .out { width: .58em; height: .58em; margin-left: .22em; }
+@media (hover: hover) {
+  .quoted:hover { background: var(--flood); box-shadow: 0 0 0 1.5px var(--flood); color: var(--on); text-decoration-color: transparent; }
+  .article:hover { color: inherit; }
+  .article:hover .out { transform: translate(1.5px, -1.5px); }
+}
+.quoted:active { background: var(--flood); box-shadow: 0 0 0 1.5px var(--flood); color: var(--on); }
+@media (min-width: 800px) {
+  .verdict > .wide { gap: 22px 36px; }
+  .verdict .large { width: 148px; }
+  [data-level="stop"] .verdict .large { align-self: start; margin-top: 4px; }
+}
+@media (max-width: 599px) {
+  .verdict { --sign: calc(var(--edge) + 38px) 92px; padding: 12px 0 calc(14px + var(--over)); }
+  .verdict .words > * { margin: 0; }
+  .verdict :is(.because, .reason) { font-size: 16px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The parts of the band have their own times, so the band as a whole does not fade in. */
+  main > .verdict { animation: verdict-clear .42s step-end; transition: background-color 0s .42s; }
+  .verdict .ground { transform-origin: 0 0; animation: verdict-spread .42s cubic-bezier(.3, .3, .2, 1) backwards; }
+  .verdict:not([data-waiting]) :is(.word > span, .means, .because, .reason, .next, .status) { animation: verdict-rise .26s var(--at) var(--settle) backwards; }
+  .verdict .word > span { --at: .09s; }
+  .verdict .means { --at: .17s; }
+  .verdict :is(.because, .reason) { --at: .25s; }
+  .verdict :is(.next, .status) { --at: .33s; }
+  .verdict .status > span { animation: verdict-fade .2s; }
+  /* What it was before: its sign shrinks into the small one */
+  .verdict .moved { animation: verdict-fade .2s .33s backwards; }
+  .verdict .moved .sign { transform-origin: 30% 50%; animation: verdict-shrink .32s .33s var(--settle) backwards; }
+
+  /* Each sign is put up in the way of its kind. All are done after 380 ms, but for the ring that is not decided. */
+  .verdict .large { overflow: visible; }
+  .verdict .large :is(.plate, .subject, .slot) { transform-origin: 50px 50px; }
+  .verdict:not([data-waiting]) .large .plate { animation: verdict-settle .26s var(--settle) backwards; }
+  .verdict:not([data-waiting]) .large .subject { animation: verdict-picture .22s .1s var(--settle) backwards; }
+  /* Prohibited: struck through, from the upper left to the lower right */
+  .verdict .large .bar { animation: verdict-strike .18s .2s cubic-bezier(.5, 0, .2, 1) backwards; }
+  /* High-risk: the triangle drops the last bit and comes to rest on its base */
+  .verdict:not([data-waiting]) .large[data-sign="high"] > g { animation: verdict-drop .38s backwards; }
+  /* No entry: the bar slides open */
+  .verdict .large .slot { animation: verdict-open .24s .14s cubic-bezier(.4, 0, .1, 1) backwards; }
+  /* Not decided: the dashes are drawn once around */
+  .verdict:not([data-waiting]) .large .cover { animation: verdict-draw .62s .08s cubic-bezier(.4, 0, .3, 1) backwards; }
+
+  .quoted { transition: background-color var(--fast), box-shadow var(--fast), color var(--fast), text-decoration-color var(--fast); }
+  .article .out { transition: transform var(--fast) var(--settle); }
+  .article { transition: text-decoration-thickness var(--fast); }
+}
+@keyframes verdict-clear { from { background-color: #fff; } }
+@keyframes verdict-spread { from { clip-path: circle(0 at var(--sign)); } to { clip-path: circle(125% at var(--sign)); } }
+@keyframes verdict-rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes verdict-fade { from { opacity: 0; } }
+@keyframes verdict-shrink { from { transform: scale(1.7); } }
+@keyframes verdict-settle { from { opacity: 0; transform: scale(1.14); } 60% { opacity: 1; } }
+@keyframes verdict-picture { from { opacity: 0; transform: scale(.8); } }
+@keyframes verdict-strike { from { stroke-dasharray: 1 2; stroke-dashoffset: 1; } to { stroke-dasharray: 1 2; stroke-dashoffset: 0; } }
+@keyframes verdict-drop { from { opacity: 0; transform: translateY(-16px); animation-timing-function: cubic-bezier(.5, 0, .9, .6); } 25% { opacity: 1; } 45% { transform: none; animation-timing-function: ease-out; } 68% { transform: translateY(-2.2px); animation-timing-function: ease-in; } }
+@keyframes verdict-open { from { transform: scaleX(0); } }
+@keyframes verdict-draw { from { stroke: #fff; stroke-dasharray: 1 2; stroke-dashoffset: 0; } to { stroke: #fff; stroke-dasharray: 1 2; stroke-dashoffset: -1; } }
+
+/* == Ticket == */
+/* The card lies over the edge of the band: what was read, and what came out of it. */
+main { --over: 40px; }
+.verdict + .wide { position: relative; z-index: 1; margin-top: calc(-1 * var(--over)); }
+.verdict + .wide .ticket { margin-top: 0; }
+@media (max-width: 599px) { main { --over: 24px; } }
+/* The card under a verdict. The small one under a question stays as page.css has it. */
+.question + .wide .ticket .drawn { display: none; }
+.verdict + .wide .ticket { border-color: #cfd6e1; border-radius: 16px; box-shadow: var(--far); }
+.verdict + .wide .ticket footer { border-radius: 0 0 15px 15px; }
+.verdict + .wide .ticket > header > span:not(.version) { font-weight: 500; }
+.ticket :is(.drawn, .icon) { flex: none; transition: transform var(--in) var(--settle); }
+.ticket header button { display: inline-flex; align-items: center; white-space: nowrap; }
+/* On a phone the chip needs the room. */
+@media (max-width: 419px) { .ticket .version ~ button .icon { display: none; } }
+@media (min-width: 360px) { .ticket > header > span { white-space: nowrap; } }
+.ticket footer .button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; text-align: start; }
+.ticket footer .drawn { color: var(--accent); }
+/* The stroke over the words ends before the comma that follows them. */
+.verdict + .wide mark:has(b) { margin-right: -2px; }
+@media (min-width: 640px) {
+  .verdict + .wide .ticket > header { padding: 18px 28px 0; }
+  .verdict + .wide .ticket .text { padding: 0 28px 28px; }
+  .verdict + .wide .ticket h2 { margin-top: 6px; font-size: 21px; letter-spacing: -.016em; }
+  .verdict + .wide .ticket .text p { margin-top: 8px; line-height: 1.7; }
+  .verdict + .wide .linked { padding: 20px 28px 22px; }
+  .verdict + .wide .ticket footer { padding: 16px 28px; }
+}
+
+/* What a hand does */
+.ticket footer, .linked { transition: background-color var(--fast); }
+.ticket button { transition: background-color var(--fast), border-color var(--fast), color var(--fast), box-shadow var(--fast), transform var(--fast) var(--settle); }
+.ticket button:active { transform: scale(.98); transition-duration: .08s; }
+.linked h3 a { text-decoration-color: #97a1b3; transition: color var(--fast), text-decoration-color var(--fast); }
+@media (hover: hover) {
+  .ticket footer:hover { background: #f1f6fe; }
+  .ticket footer .button:hover { border-color: var(--accent); background: #fff; color: var(--accent-dark); box-shadow: 0 1px 2px rgb(26 33 48 / 6%), 0 6px 16px -8px rgb(24 104 219 / 40%); }
+  .ticket footer .button:hover .drawn { transform: rotate(180deg); }
+  .ticket footer [data-back]:hover .drawn { transform: translateX(-3px); }
+  .ticket header button:hover .icon { transform: rotate(-10deg) translate(-1px, 1px); }
+  .linked:hover { background: var(--ground); }
+  .linked h3 a:hover { color: var(--accent-dark); text-decoration-color: currentColor; }
+}
+/* The words that the verdict quotes, pointed at up there: a ring around them here. */
+.ticket mark b { --ring: color-mix(in srgb, var(--flood) 38%, transparent); transition: box-shadow var(--fast); }
+main:has(.quoted:is(:hover, :focus-visible)) .ticket mark b { box-shadow: 0 0 0 4px var(--ring); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .verdict + .wide .ticket { animation: ticket-in .26s ease-out backwards; }
+  .version { animation: ticket-chip .26s .12s var(--settle) backwards; }
+
+  /* The marker: a light mark first, then one stroke over the words that decide. Words over two lines get it on both at once.
+     A phrase that is old and new in turns is one stroke in two parts, and a second mark waits for the first. */
+  .verdict + .wide mark { --turn: 0s; animation: mark-in .2s calc(.24s + var(--turn)) ease-out backwards; }
+  .verdict + .wide mark ~ mark { --turn: .09s; }
+  .verdict + .wide mark ~ mark ~ mark { --turn: .18s; }
+  .verdict + .wide mark b { --from: .42s; --for: .36s; --pace: cubic-bezier(.45, .05, .3, 1); animation: mark-over var(--for) calc(var(--from) + var(--turn)) var(--pace) backwards; }
+  .verdict + .wide mark b:has(+ b) { --for: .18s; --pace: ease-in; }
+  .verdict + .wide mark b + b { --from: .6s; --for: .18s; --pace: ease-out; }
+  /* Once, when the quoted words in the verdict are pressed. The stroke stays in the list, so it does not start again. */
+  .verdict + .wide .ticket mark b[data-shown] { animation: mark-over var(--for) calc(var(--from) + var(--turn)) var(--pace) backwards, mark-ring .6s ease-out; }
+
+  /* A new word gets its line, then the marker. */
+  .verdict + .wide .ticket ins { --line: var(--accent); animation: ins-line .28s .16s var(--settle) backwards; }
+  .verdict + .wide .ticket b ins { --line: var(--ink); }
+}
+/* Firefox draws the layers of the letters as solid boxes. There the stroke is on the words at once, when its turn comes. */
+@supports (-moz-appearance: none) {
+  @media (prefers-reduced-motion: no-preference) {
+    .verdict + .wide mark b { animation-name: mark-at-once; animation-timing-function: step-start; }
+    .verdict + .wide .ticket mark b[data-shown] { animation-name: mark-at-once, mark-ring; animation-timing-function: step-start, ease-out; }
+  }
+}
+/* High contrast has its own colours for these words, so nothing is drawn over them. */
+@media (forced-colors: active) { .page .ticket :is(mark, b, ins) { animation: none !important; } }
+@keyframes ticket-in { from { opacity: 0; } }
+@keyframes ticket-chip { from { opacity: 0; transform: scale(.9); } }
+@keyframes mark-in { from { background-color: transparent; } }
+/* Three layers: the letters in the colour on the stroke, as far as it has come; the ones after it in ink; and the stroke. So each letter
+   can be read at each moment. */
+@keyframes mark-over {
+  from, to {
+    background-color: transparent; background-repeat: no-repeat; background-position: 0 0, 100% 0, 0 0; -webkit-text-fill-color: transparent;
+    background-image: linear-gradient(var(--on) 0 0), linear-gradient(var(--ink) 0 0), linear-gradient(var(--flood) 0 0);
+    -webkit-background-clip: text, text, border-box; background-clip: text, text, border-box;
+  }
+  from { background-size: 0 100%, 100% 100%, 0 100%; }
+  to { background-size: 100% 100%, 0 100%, 100% 100%; }
+}
+@keyframes mark-at-once { from { background-color: transparent; color: var(--ink); } }
+@keyframes mark-ring { from { box-shadow: 0 0 0 0 var(--flood); } 45% { box-shadow: 0 0 0 5px var(--ring); } to { box-shadow: 0 0 0 11px transparent; } }
+@keyframes ins-line {
+  from, 99% { padding-bottom: 2px; background: linear-gradient(var(--line) 0 0) 0 100% / 100% 2px no-repeat; text-decoration-line: none; }
+  from { background-size: 0 2px; }
+}
+
+/* == Panel == */
+.panel { margin-top: 52px; }
+.panel-body { padding-top: 10px; }
+/* The key facts are one strip with lines between them, two by two on a phone. */
+.answer div:has(> [data-testid^="actpath-fact-"]) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1px; margin-top: 6px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--line); }
+.answer div:has(> [data-testid^="actpath-fact-"]) > * { width: auto; padding: 12px 16px 13px; border: 0; border-radius: 0; background: #fff; }
+.answer [data-testid^="actpath-fact-"] > div > :nth-child(2) { font-size: 1.125rem; line-height: 1.5rem; letter-spacing: -.012em; }
+@media (max-width: 599px) {
+  .answer div:has(> [data-testid^="actpath-fact-"]) { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .answer div:has(> [data-testid^="actpath-fact-"]) > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .answer div:has(> [data-testid^="actpath-fact-"]) > * { padding-inline: 14px; }
+}
+/* The duties: rows with room for a finger. The hover of a whole row takes the place of the one of its button alone. */
+.answer :has(> [role="list"] > [data-testid="actpath-duty"]) { border-radius: 12px; }
+.answer :has(+ [role="list"] > [data-testid="actpath-duty"]) { padding: 9px 16px; }
+.answer [data-testid="actpath-duty"] { padding: 6px 8px; }
+.answer [data-testid="actpath-duty"] .uikit-pressable, .answer [data-testid="actpath-duty"] .uikit-pressable:hover { background: none; }
+.answer [role="list"]:has(> [data-testid="actpath-duty"]) + div { padding: 0; }
+.answer [role="list"]:has(> [data-testid="actpath-duty"]) + div > button { box-sizing: border-box; justify-content: flex-start; width: 100%; height: auto; min-height: 42px; padding: 8px 16px 8px 36px; border-radius: 0; color: var(--accent-dark); font-weight: 600; }
+.answer [role="list"]:has(> [data-testid="actpath-duty"]) + div > button > span { flex: 1; text-align: start; }
+/* "Is something missing?" begins where the lines around it begin. */
+.answer [data-testid="actpath-actions"] + div > button:first-child, .answer [data-testid="actpath-actions"] + div > div:first-child > button:first-child { margin-inline-start: -12px; }
+/* On a phone the names of the stations are a little smaller, so that no word breaks. */
+@media (max-width: 599px) { .answer [data-testid="actpath-route"] .uikit-pressable p { font-size: .72rem; letter-spacing: -.025em; } }
+
+/* The parts behind buttons. page.css has their type; the ground under a row and both bars of its plus are here. */
+/* The room for the bar at the top is in the page's own `scroll-padding-top`, so the way to a part needs none of its own. */
+.more { margin-top: 20px; }
+.more > section { scroll-margin-top: 0; }
+.panel[data-folded] > h2 { font: inherit; letter-spacing: normal; }
+.panel .opener { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; box-sizing: border-box; width: 100%; min-height: 60px; padding: 12px 2px; border: 0; background: none; color: var(--ink); font: 600 17px/1.35 var(--type); text-align: start; cursor: pointer; }
+.panel .opener[aria-expanded="true"] { color: var(--accent-dark); }
+.panel .opener > span { position: relative; }
+.panel .opener::after { content: ""; position: relative; flex: none; width: 14px; height: 14px; background: linear-gradient(currentColor 0 0) center / 100% 2px no-repeat; }
+.panel .opener::before { content: ""; position: absolute; z-index: 1; top: calc(50% - 7px); right: 2px; width: 14px; height: 14px; background: linear-gradient(currentColor 0 0) center / 2px 100% no-repeat; }
+.panel .opener[aria-expanded="true"]::before { transform: rotate(90deg); }
+.panel :is(h2, h3):has(> .opener) { position: relative; z-index: 0; }
+.panel :is(h2, h3):has(> .opener)::before { content: ""; position: absolute; z-index: -1; inset: 3px -12px; border-radius: 10px; background: #f1f4f9; opacity: 0; transform: scaleY(.7); }
+@media (hover: hover) {
+  .panel .opener:hover { color: var(--accent-dark); }
+  .panel .opener:hover > span { transform: translateX(3px); }
+  .panel :is(h2, h3):has(> .opener:hover)::before { opacity: 1; transform: none; }
+}
+/* What they open: a row of a grid grows from nothing to the height of what is in it, also when that loads later. */
+.fold { display: grid; grid-template-rows: 0fr; }
+.fold[data-open] { grid-template-rows: 1fr; }
+.fold > div { min-width: 0; min-height: 0; }
+.fold:not([data-still]) > div { overflow: hidden; }
+.fold:not([data-open]) > div { opacity: 0; }
+.more .inside { padding: 6px 0 34px; }
+
+/* The end of the answer */
+.onward { margin-top: 36px; }
+@media (max-width: 599px) { .onward .button { width: 100%; padding-block: 14px; } }
+
+/* The hand. A row is wide, so it gives way less than a button does. */
+.panel-body button:not(:disabled, [aria-disabled="true"]):active { transform: scale(.98); }
+.panel :is(.opener, .uikit-pressable, [role="list"] + div > button):active { transform: scale(.994); }
+@media (hover: hover) {
+  .answer [data-testid="actpath-duty"]:hover { background: #f4f7fc; }
+  .answer [data-testid="actpath-duty"]:hover .uikit-pressable > div > :first-child { transform: translateX(2px); }
+  .panel-body a:hover { text-decoration-thickness: 2px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fold { transition: grid-template-rows var(--in) cubic-bezier(.4, 0, .15, 1); }
+  .fold > div { transition: opacity .2s ease-out; }
+  .fold > div > div { transition: transform var(--in) cubic-bezier(.4, 0, .15, 1); }
+  .fold[data-open] > div { transition: opacity .24s ease-out .05s; }
+  .fold:not([data-open]) > div > div { transform: translateY(-8px); }
+  .panel .opener { transition: color var(--fast), transform var(--press); }
+  .panel .opener > span { transition: transform .16s var(--settle); }
+  .panel .opener::before { transition: transform var(--in) var(--settle); }
+  .panel :is(h2, h3):has(> .opener)::before { transition: opacity var(--fast), transform .16s var(--settle); }
+  .panel-body button { transition: background-color var(--fast), color var(--fast), border-color var(--fast), transform var(--press); }
+  .panel-body a { transition: color var(--fast); }
+  .answer [data-testid="actpath-duty"] { transition: background-color var(--fast); }
+  .answer [data-testid="actpath-duty"] .uikit-pressable > div > :first-child { transition: transform var(--fast) var(--settle); }
+
+  /* The panel arrives while the verdict is being read, and its duties one after the other. Its place never moves: it is measured. */
+  .panel > :is(header, h2), .answer { animation: arrive .26s var(--settle) .2s backwards; }
+  .answer:not([data-returned], [data-faded]) [role="listitem"][data-testid="actpath-duty"] { animation: duty .26s var(--settle) calc(.24s + var(--i, 5) * var(--step)) backwards; }
+  .answer [data-testid="actpath-duty"]:nth-child(1) { --i: 0; }
+  .answer [data-testid="actpath-duty"]:nth-child(2) { --i: 1; }
+  .answer [data-testid="actpath-duty"]:nth-child(3) { --i: 2; }
+  .answer [data-testid="actpath-duty"]:nth-child(4) { --i: 3; }
+  .answer [data-testid="actpath-duty"]:nth-child(5) { --i: 4; }
+  /* The rest of a long list, which a button brings, does not wait. */
+  .answer [data-testid="actpath-duty"]:nth-child(n + 6) { --i: -6; }
+  .answer [data-testid="actpath-duty"] > :nth-child(2) { animation: duty .2s var(--settle); }
+  /* The last answer steps back while a new one is on its way, and the new one comes out of it. */
+  .answer[data-faded] { animation: step-back .2s ease-out; }
+  .answer[data-faded] * { animation: none !important; transition: none !important; }
+  .answer[data-returned] { animation: come-back .24s ease-out; }
+  /* After a question both are there at once, the panel's heading with its text. */
+  .panel:has(.answer[data-returned]) > :is(header, h2) { animation-delay: 0s; }
+  /* Behind its button, the panel moves with the button. */
+  .panel[data-folded] .answer, .panel[data-folded] .answer [role="listitem"][data-testid="actpath-duty"] { animation: none; }
+
+  /* The route: the app lights its stops one by one. The colours flow into each other, and the words travel along the line. */
+  .answer [data-testid="actpath-route"] .uikit-pressable .uikit-box { transition: background-color .22s ease-out, border-color .22s ease-out; }
+  .answer [data-testid="actpath-route"] > :last-child > :first-child:has(> :nth-child(2)) > :first-child > .uikit-box > div { animation: travel .2s var(--settle); }
+  .answer [data-testid="actpath-route"] > :last-child > :last-child { transition: opacity .3s ease-out; }
+  /* What a search or a comparison brings comes in one after the other. */
+  .answer [data-testid="actpath-ship"] > div:last-child > *, .answer [data-testid="actpath-date-comparison"], .answer [data-testid="actpath-graph-impact"] > * { animation: rise var(--in) var(--settle) calc(var(--i, 5) * var(--step)) backwards; }
+  .answer :is([data-testid="actpath-ship"] > div:last-child, [data-testid="actpath-graph-impact"]) > :nth-child(1) { --i: 0; }
+  .answer :is([data-testid="actpath-ship"] > div:last-child, [data-testid="actpath-graph-impact"]) > :nth-child(2) { --i: 1; }
+  .answer :is([data-testid="actpath-ship"] > div:last-child, [data-testid="actpath-graph-impact"]) > :nth-child(3) { --i: 2; }
+  .answer :is([data-testid="actpath-ship"] > div:last-child, [data-testid="actpath-graph-impact"]) > :nth-child(4) { --i: 3; }
+}
+@keyframes travel { from { opacity: 0; transform: translateX(-26px); } }
+@keyframes duty { from { opacity: 0; transform: translateY(6px); } }
+@keyframes step-back { from { opacity: 1; } }
+@keyframes come-back { from { opacity: .38; } }

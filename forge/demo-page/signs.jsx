@@ -6,14 +6,14 @@ export const [INK, WHITE, RED, YELLOW, BLUE, GREEN] = ['#1b1b1d', '#fff', '#c416
 /**
  * The signs of this page. Shape and colour are those of the EU's safety signs at work (Directive 92/58/EEC, Annex II): a
  * red ring with a diagonal line forbids, a yellow triangle warns, a blue disc says what you must do, a green square shows
- * the safe way. `open` is ours: a sign that is not decided yet. `place` is where the picture goes, as [x, y, size] on the
- * sign's own 100 by 100 (null: it has none), and `over` is drawn on top of it.
+ * the safe way. `open` is ours: a sign that is not decided yet. Its `cover` is only seen while the ring draws itself. `place` is where the picture goes, as [x, y, size] on the
+ * sign's own 100 by 100, and `over` is drawn on top of it. The class names are for the large sign, which is put up part by part (result.css).
  */
 const SIGNS = {
   prohibited: {
     under: <><circle cx="50" cy="50" r="49" fill={WHITE} /><circle cx="50" cy="50" r="41.8" fill="none" stroke={RED} strokeWidth="9.4" /></>,
     place: [20.5, 20.5, 59], ink: INK, ground: WHITE,
-    over: <path d="M20.7 20.7 79.3 79.3" stroke={RED} strokeWidth="7.5" />,
+    over: <path className="bar" d="M20.7 20.7 79.3 79.3" pathLength="1" stroke={RED} strokeWidth="7.5" />,
   },
   high: {
     under: (
@@ -33,9 +33,9 @@ const SIGNS = {
     place: [16.5, 16.5, 67], ink: WHITE, ground: GREEN,
   },
   // For a use that another law forbids: the sign "no entry", which needs no picture.
-  stop: { under: <><circle cx="50" cy="50" r="49" fill={WHITE} /><circle cx="50" cy="50" r="46.5" fill={RED} /><rect x="19" y="41.5" width="62" height="17" rx="1.5" fill={WHITE} /></>, place: null },
+  stop: { under: <><circle cx="50" cy="50" r="49" fill={WHITE} /><circle cx="50" cy="50" r="46.5" fill={RED} /></>, over: <rect className="slot" x="17.5" y="41" width="65" height="18" rx="1.5" fill={WHITE} /> },
   open: {
-    under: <><circle cx="50" cy="50" r="49" fill={WHITE} /><circle className="undecided" cx="50" cy="50" r="44" fill="none" stroke={INK} strokeWidth="4.5" strokeDasharray="11.43 7" /></>,
+    under: <><circle cx="50" cy="50" r="49" fill={WHITE} /><circle className="undecided" cx="50" cy="50" r="44" fill="none" stroke={INK} strokeWidth="4.5" strokeDasharray="11.43 7" /><path className="cover" d="M50 6a44 44 0 0 1 0 88a44 44 0 0 1 0-88" fill="none" strokeWidth="6" pathLength="1" /></>,
     place: [21, 21, 58], ink: INK, ground: WHITE,
   },
 };
@@ -76,9 +76,9 @@ export function Sign({ level = 'open', picture = 'ai', className = '' }) {
   const { under, place, ink, ground, over } = SIGNS[level];
   const [x, y, size] = (level === 'high' && ON_TRIANGLE[picture]) || place || [];
   return (
-    <svg className={`sign ${className}`.trim()} viewBox="0 0 100 100" aria-hidden="true">
-      {under}
-      {place ? <g transform={`translate(${x} ${y}) scale(${size / 64})`} fill="currentColor" style={{ color: ink, '--ground': ground }}>{(level === 'prohibited' && BESIDE_THE_BAR[picture]) || PICTURES[picture]}</g> : null}
+    <svg className={`sign ${className}`.trim()} data-sign={level} viewBox="0 0 100 100" aria-hidden="true">
+      <g className="plate">{under}</g>
+      {place ? <g className="subject"><g transform={`translate(${x} ${y}) scale(${size / 64})`} fill="currentColor" style={{ color: ink, '--ground': ground }}>{(level === 'prohibited' && BESIDE_THE_BAR[picture]) || PICTURES[picture]}</g></g> : null}
       {over}
     </svg>
   );

@@ -16,15 +16,19 @@ One screen follows the other, and each has an address, so Back, Forward and a sh
 | The box (`home.jsx`) | `/` and `#own` | The question, the box with its button, a few examples that only fill the box, and the four possible answers |
 | A question (`verdict.jsx`) | that of the ticket | When a fact is missing, for example who builds the AI. The answers press the buttons of the app's own panel. A text without an AI, or one that got no answer, has a screen like this one too |
 | The answer (`verdict.jsx`, `ticket.jsx`, `panel.jsx`) | `#answer`, or that of a ticket | A light band with the sign, the verdict and the reason, then the ticket with the deciding words marked, then the app's panel. Its other features are closed until someone opens them (`more.jsx`) |
-| Backlog X-ray (`xray.jsx`) | `#xray` | "X-ray my backlog" from the app's register, on an example backlog of 48 tickets |
-| Quiz (`quiz.jsx`) | `#quiz` | The app's quiz "Beat the law" |
+| Backlog X-ray (`xray.jsx`) | `#xray` | "X-ray my backlog" from the app's register, on an example backlog of 48 tickets: first what it found, the worst on top, and the ordinary tickets on request. The same result also opens in the app's own card |
+| Quiz (`quiz.jsx`) | `#quiz` | The app's quiz "Beat the law", one case per screen |
 
 Every example has its own address, by its `id` in `tickets.js`: [`#mood`](https://actpath-forge-api.vercel.app/#mood), `#epic`,
 `#assign`, `#trick`, `#loan`, `#chatbot` and `#summary`. A ticket of the example backlog opens by its key, as in `#HR-83`, and so
 do the two epics, `#DEMO-20` and `#DEMO-21`. `#answer` belongs to the visitor's own text. That text is only kept in the tab, so
 in another tab this address opens the box.
 
-`page.jsx` decides which screen is on, and `page.css` holds the look in one block for each part.
+`page.jsx` decides which screen is on, and `page.css` holds the look: colours, letters, spaces. How things move is in `motion.css`
+(shared times and curves) and in one style file for each part: `home.css`, `steps.css` (questions and the change of screen),
+`result.css`, `showcase.css` and `screens.css` (X-ray and quiz). Between two screens the box travels and becomes the ticket
+(`moves.js`, with the browser's view transitions; without them the next screen simply comes in). All of it answers to something
+the visitor does or happens once, and none of it moves for a visitor whose device asks for less motion.
 
 ## What is real
 
@@ -32,7 +36,8 @@ The page is not a copy of the panel. It bundles the app's own code and swaps onl
 
 | Part | On the page |
 | --- | --- |
-| Panel, X-ray and quiz (`src/frontend`), resolvers (`src/index.js`), request building, "no AI described" check, error messages | The app's own files, unchanged |
+| Panel (`src/frontend`), resolvers (`src/index.js`), request building, "no AI described" check, error messages | The app's own files, unchanged |
+| X-ray and quiz | The app's own search, checks, sentences, cases and score (`src/xray`, `src/quiz`, `src/frontend/features`), unchanged. The page draws them larger, with its own signs |
 | Verdicts, duties, dates and quotes | Live from `POST /api/forge/classify` on the same address |
 | `@forge/react` | Atlassian's open source Atlaskit components, which UI Kit draws with (`ui/forge-react.jsx`) |
 | `@forge/api`, `@forge/bridge`, `@forge/kvs`, `@forge/resolver`, `@forge/teamwork-graph` | Small stand-ins in `stand-ins/`: one ticket in memory, nothing stored |
@@ -45,6 +50,9 @@ The page is not a copy of the panel. It bundles the app's own code and swaps onl
 The answer to an example is on screen with the click. It is the recorded one, and the page says so: "Recorded on 22 Dec 2026.
 Checking live…". At the same time the service is asked, and its answer takes the place of the recorded one: "Answered live in
 0.4 s". If the service does not reply, the recorded answer stays and the page says that too.
+
+When the page opens, it asks the service for `/api/health`, without a word of the visitor in it. After a quiet hour the service
+is asleep, and this wakes it while the visitor still reads and types.
 
 A visitor's own text and the X-ray never get a recorded answer. When such a text gets a question, the page asks the service about
 each possible reply while the visitor reads, so the next verdict is live and still there with the click.
@@ -64,7 +72,8 @@ pictures, and `tab-icon.js` puts the sign into the browser tab.
 
 ## Build, record, test
 
-Vercel serves the repository root as plain files and runs no build, so the built files are committed: `index.html` and `demo/`.
+Vercel serves the repository root as plain files and runs no build, so the built files are committed: `index.html`, `404.html` (for
+a wrong address) and `demo/`.
 Never edit those by hand. From `forge/`, after `npm ci`:
 
 ```bash

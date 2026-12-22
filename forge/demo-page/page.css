@@ -51,24 +51,13 @@ body { color: var(--ink); font: 400 17px/1.55 var(--type); }
 .top nav a:hover { background: var(--ground); color: var(--ink); text-decoration: none; }
 .top nav a[aria-current] { color: var(--ink); font-weight: 600; }
 .top .install { padding: 9px 18px; font-size: 15px; }
-.menu { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.25; cursor: pointer; }
-.menu:hover, .menu[aria-expanded="true"] { background: #eef0f4; }
-/* Three lines, and a cross while the menu is open */
-.menu::before { content: ""; width: 16px; height: 12px; background: linear-gradient(currentColor 0 0) top / 100% 2px no-repeat, linear-gradient(currentColor 0 0) center / 100% 2px no-repeat, linear-gradient(currentColor 0 0) bottom / 100% 2px no-repeat; }
-.menu[aria-expanded="true"]::before { height: 16px; background: linear-gradient(currentColor 0 0) center / 100% 2px no-repeat, linear-gradient(currentColor 0 0) center / 2px 100% no-repeat; transform: rotate(45deg); }
 @media (max-width: 799px) {
-  .top nav { position: absolute; inset: 100% 0 auto; display: none; padding: 8px max(8px, var(--edge) - 12px) 12px; border-block: 1px solid var(--line); background: #fff; }
-  .top nav.open { display: block; }
-  /* The page behind the open menu: a tap on it only closes the menu */
-  .top:has(nav.open)::after { content: ""; position: fixed; z-index: -1; inset: var(--bar) 0 0; background: rgb(26 33 48 / 22%); }
-  .top nav a { padding: 12px; font-size: 17px; line-height: 1.4; }
   /* Drawn a little lower than a finger needs, so it can be hit above and below */
   .top .install { position: relative; padding: 9px 16px; }
   .top .install::after { content: ""; position: absolute; inset: -6px 0; }
 }
 @media (min-width: 800px) {
   :root { --bar: 68px; --edge: 32px; }
-  .menu { display: none; }
   .top nav { display: flex; gap: 4px; margin-right: 16px; }
   .top nav a { padding: 10px 14px; }
 }
@@ -89,7 +78,6 @@ body { color: var(--ink); font: 400 17px/1.55 var(--type); }
 .under .problem { color: #ae141a; font-weight: 500; }
 .under .icon { width: 15px; height: 15px; margin-right: 7px; vertical-align: -.13em; }
 .under .button { flex: none; min-width: 172px; }
-:is(.box[aria-busy], .question[aria-busy] .ways) .button:not(.second) { background: var(--soft); cursor: default; }
 /* The text of an example is in the box: the button is next */
 .box[data-chosen] .under p { color: var(--ink); font-weight: 500; }
 .box[data-chosen] .button { box-shadow: 0 0 0 4px rgb(24 104 219 / 20%); }
@@ -144,35 +132,7 @@ body { color: var(--ink); font: 400 17px/1.55 var(--type); }
 .back a { display: inline-flex; align-items: center; gap: 8px; padding: 6px 0; color: var(--soft); text-decoration: none; }
 .back a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .back a::before { content: ""; width: 8px; height: 8px; margin-left: 2px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(45deg); }
-.question { padding: 22px 0 0; }
-.question h1 { max-width: 19em; margin-top: 26px; font-size: clamp(27px, 3.6vw, 40px); font-weight: 700; line-height: 1.15; letter-spacing: -.021em; text-wrap: balance; }
-.question .lead { max-width: 760px; margin: 12px 0 0; }
-.question .next { display: grid; gap: 10px; max-width: 640px; margin-top: 26px; }
-.question .next button { width: 100%; padding: 17px 20px; border: 1px solid #c5ccd8; border-radius: 12px; background: #fff; color: var(--ink); font-size: 17px; font-weight: 600; line-height: 1.35; text-align: left; cursor: pointer; }
-@media (hover: hover) { .question .next button:hover { border-color: var(--accent); background: #f4f8fe; } }
-.question .next button { position: relative; padding-right: 52px; }
-.question .next .icon { position: absolute; top: 50%; right: 16px; width: 20px; height: 20px; margin-top: -10px; color: #7b8698; }
-@media (hover: hover) { .question .next button:hover .icon { color: var(--accent); } }
-.question .next small { display: block; margin-top: 2px; color: var(--soft); font-size: 14px; font-weight: 400; }
-.question .help { max-width: 640px; margin-top: 14px; color: var(--soft); font-size: 15px; line-height: 1.5; text-wrap: pretty; }
-/* While the next answer is on its way: the pressed button keeps its colour, and the others step back */
-.question [aria-disabled] { cursor: default; }
-.question .next [aria-disabled]:not([data-pressed]) { border-color: var(--line); background: #fff; color: var(--soft); }
-.question .next [data-pressed] { border-color: var(--accent); background: #eef4fd; box-shadow: 0 0 0 1px var(--accent); }
-.question .ways { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
-.question .given { margin-top: 14px; color: var(--soft); font-size: 15px; }
-.question .given .quiet { margin-inline: -10px; color: var(--accent-dark); }
-/* The ticket in small below it, and air above the foot */
-.question + .wide { padding-bottom: clamp(56px, 10vh, 96px); }
-.question + .wide .ticket { max-width: 640px; box-sizing: border-box; margin-top: 36px; padding: 8px 20px 16px; background: var(--ground); }
-.question + .wide .ticket h2 { font-size: 16px; }
-.question + .wide .ticket .text p { font-size: 15px; line-height: 1.55; }
-.question + .wide mark { background: #e6ebf3; }
-/* Without a verdict, the way back to the text is one of the two buttons above */
-.question:has(.ways) + .wide .ticket header button { display: none; }
-@media (pointer: coarse) { :is(.back a, .question .quiet, .question + .wide .quiet) { min-height: 44px; } }
 .status { color: var(--soft); font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums; }
-.question .status { margin-top: 14px; }
 
 /* The answer: its colour is a light band under the bar, and in full only on the sign and the words that decide */
 .verdict { padding: 20px 0 40px; background: var(--tint); }
@@ -284,94 +244,7 @@ summary::-webkit-details-marker { display: none; }
   .answer button > span { white-space: normal; text-align: start; }
 }
 
-/* The X-ray and the quiz: a headline, one sentence and the app's own card, in the calm colours of this page. The card has
-   the small type of Jira, so on a larger screen it is drawn larger. */
-:is(.xray, .cases) { --scale: 1; padding-top: clamp(28px, 6vh, 64px); }
-@media (min-width: 800px) { :is(.xray, .cases) { --scale: 1.15; } }
-:is(.xray, .cases) > :is(h1, .lead) { text-align: center; }
-:is(.xray, .cases) > h1 { font-size: clamp(32px, 4.4vw, 48px); font-weight: 700; line-height: 1.08; letter-spacing: -.034em; text-wrap: balance; }
-:is(.xray, .cases) > .lead { max-width: none; margin-top: 14px; text-wrap: balance; }
-.feature, :is(.xray, .cases) > details { max-width: 800px; margin-inline: auto; }
-.feature { margin-top: clamp(22px, 4.4vh, 36px); font: var(--ds-font-body); color: var(--ds-text); }
-.feature > .uikit-box { zoom: var(--scale); border-color: #c5ccd8; border-radius: calc(16px / var(--scale)); box-shadow: 0 1px 2px rgb(26 33 48 / 5%), 0 14px 36px -14px rgb(26 33 48 / 16%); }
-.feature > .note { margin-top: 16px; text-align: center; text-wrap: balance; }
-:is(.xray, .cases) > details { margin-top: 32px; border-block: 1px solid var(--line); }
 details > :not(summary) { padding-bottom: 20px; }
-@media (pointer: coarse) {
-  .feature { --target: 44px; }
-  .feature button { align-items: center; min-height: 44px; }
-  [data-testid="xray-finding"] a:has(strong) { padding-block: 12px; margin-block: -9px; }
-  .page .tickets a { padding-block: 10px; }
-}
-
-/* The X-ray: its plate is dark in Jira and white here. The marks of its film have the colours of the signs. */
-.xray .feature { --ds-background-discovery-subtler: var(--ground); --ds-border-discovery-subtle: #c5ccd8; --ds-text-discovery-bolder: var(--soft); --ds-background-accent-red-subtle: #c4161c; --ds-background-accent-blue-subtle: #0057b8; --ds-background-accent-green-subtle: #1f8048; --ds-background-accent-gray-bolder: #b9c1ce; --ds-background-accent-gray-subtle: #a9cbf7; }
-[data-testid="xray"] > .uikit-box:first-child { --ds-background-brand-boldest: #fff; --ds-text-inverse: var(--ink); }
-[data-testid="xray"] > .uikit-box:first-child button { --ds-text-inverse: #fff; }
-[data-testid="xray"] :is(h3, span) { text-wrap: pretty; }
-[data-testid="xray"] h3 { text-wrap: balance; }
-[data-testid="xray"] > .uikit-box + .uikit-box { border-top: 1px solid var(--line); }
-[data-testid="xray"] [role="progressbar"] { background: var(--line); }
-[data-testid="xray"] [role="progressbar"] > span { background: var(--accent); }
-/* Before the first click: what it does, and the page's own kind of button, which has the same words as the title of the card */
-[data-testid="xray"] > .uikit-box > div > .uikit-box:first-child h2 { display: none; }
-[data-testid="xray"] > .uikit-box > div > .uikit-box:first-child span { font-size: calc(17px / var(--scale)); line-height: 1.5; }
-[data-testid="xray"] > .uikit-box > div > .uikit-box:first-child button { height: auto; padding: calc(12px / var(--scale)) calc(20px / var(--scale)); border-radius: calc(10px / var(--scale)); background: var(--accent); font-size: calc(16px / var(--scale)); font-weight: 600; }
-[data-testid="xray"] > .uikit-box > div > .uikit-box:first-child button:hover { background: var(--accent-dark); }
-[data-testid="xray"] > .uikit-box > div > .uikit-box:first-child button span { font-size: inherit; line-height: 1.25; }
-[data-testid="xray"] > .uikit-box > div > .uikit-box:first-child div > div > button + span { color: var(--soft); font-size: calc(14px / var(--scale)); }
-[data-testid="xray"] > .uikit-box > div:has(> .uikit-box:first-child) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); align-items: center; gap: 24px 40px; }
-.xray [data-testid="xray"] > .uikit-box > div > .uikit-box:first-child { width: auto; min-width: 0; }
-[data-testid="xray"] > .uikit-box > div > .uikit-box:first-child + div > div { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); }
-.xray [data-testid="xray"] > .uikit-box > div > .uikit-box:first-child + div > div > div { display: grid; place-items: center; padding: 0; aspect-ratio: 1; }
-/* One mark for each ticket that could involve AI: in one row, or in three on a phone */
-[data-testid="xray-film"] > div { display: grid; grid-template-columns: repeat(21, minmax(0, 1fr)); gap: 5px; }
-[data-testid="xray-film"] > div > div { display: grid; place-items: center; box-sizing: border-box; width: auto; height: auto; padding: 0; aspect-ratio: 1; }
-/* The counts stand in one row, or two by two */
-div:has(> [data-testid^="xray-tile-"]) { display: grid; align-items: stretch; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); }
-.xray [data-testid^="xray-tile-"] { box-sizing: border-box; width: auto; min-width: 0; }
-/* "Show all" and "See the ordinary ones" look like the buttons they are */
-[data-testid="xray"] > .uikit-box + .uikit-box button:not([data-testid="xray-finding"] button) { align-items: center; height: auto; min-height: var(--target, 32px); padding: 5px 12px; border-radius: 6px; background: #fff; box-shadow: inset 0 0 0 1px #c5ccd8; color: var(--ink); }
-[data-testid="xray"] > .uikit-box + .uikit-box button:not([data-testid="xray-finding"] button):hover { background: var(--ground); }
-.tickets { columns: 2; column-gap: 32px; font-size: 15px; }
-.tickets li { break-inside: avoid; }
-.tickets a { display: flex; gap: 8px; padding: 5px 0; color: var(--ink); text-decoration: none; }
-.tickets a:hover { text-decoration: underline; text-underline-offset: 3px; }
-.tickets .sign { width: 22px; height: 22px; }
-.tickets span:first-child { flex: none; min-width: 4.4em; color: var(--soft); }
-
-/* The quiz: its purple is this page's blue. The case is on screen from the start, so closing the card would only be in the way. */
-.cases .feature { --ds-background-discovery: var(--ground); --ds-border-discovery: #c5ccd8; --ds-background-discovery-bold: var(--accent); --ds-text-discovery: var(--accent-dark); }
-.cases .feature > div > div:first-child { border-bottom: 1px solid var(--line); }
-.cases .feature > div > div:first-child button { display: none; }
-.cases .feature > div > div:first-child > div { flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 6px 16px; }
-/* "Next case" stands right under the verdict, in view without scrolling. The law's words are for those who read on. */
-[data-testid="actpath-quiz-evidence"] { reading-flow: flex-visual; }
-[data-testid="actpath-quiz-evidence"] > div:last-child { display: contents; }
-[data-testid="actpath-quiz-evidence"] > div:last-child > button { order: -1; align-self: flex-start; scroll-margin-bottom: 24px; }
-[data-testid="actpath-quiz-evidence"] > div:last-child > button svg { display: none; }
-.banned { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 16px; font-size: 14.5px; font-weight: 500; line-height: 1.3; }
-.banned .sign { width: 60px; margin-bottom: 8px; }
-@media (max-width: 599px) {
-  :is(.xray, .cases) { padding-top: 24px; }
-  [data-testid="xray-film"] > div { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
-  .tickets { columns: 1; }
-  .banned { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /* The case and its four answers fit on the first screen: the tiles already say which case it is. */
-  .cases .feature > div > div:first-child > div > div:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .cases .feature > div > div:first-child { padding-inline: 16px; }
-  .cases .feature > div > div:last-child { padding: 16px; }
-  .cases .feature .uikit-pressable { padding: 10px 12px; }
-  .cases .feature :is(h3, [data-testid="actpath-quiz-marked"] span):not([role="status"] *) { font-size: 20px; line-height: 1.28; }
-}
-@media (max-width: 379px) { .cases .feature > div > div:first-child > div { zoom: .88; } }
-@media (prefers-reduced-motion: no-preference) {
-  /* A mark grows when its ticket is read, and takes the colour of its answer. */
-  [data-testid="xray-film"] > div > div { transition: background-color .3s; }
-  [data-testid="xray-film"] > div > div:empty { animation: light .34s cubic-bezier(.3, 1.5, .5, 1); }
-  [data-testid="xray-finding"] { animation: arrive .3s ease-out; }
-}
-@keyframes light { from { transform: scale(.2); } }
 
 /* The foot */
 .facts { border-top: 1px solid var(--line); background: var(--ground); }
@@ -435,10 +308,6 @@ main { flex: 1; }
   .verdict .large { width: clamp(68px, 21.5vw, 84px); }
   .word { font-size: clamp(27px, 8.2vw, 32px); }
 }
-/* The small ticket under a question: its parts have the space around the words, so the card itself has none. */
-.question + .wide .ticket { padding: 0; }
-.question + .wide .ticket > header { padding: 8px 20px 0; }
-.question + .wide .ticket .text { padding: 0 20px 18px; }
 /* A finger needs more room than a mouse. */
 @media (pointer: coarse) {
   .page :is(.menu, .quiet, .brand, .install, .back a, .tickets a), .examples :is(a, button) { min-height: 44px; }
