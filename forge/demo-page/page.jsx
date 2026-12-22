@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { answeredSummary, viewState } from '../src/frontend/components/model.js';
+import { mentionsAiSystem } from '../src/screening.js';
 import { Facts } from './facts.jsx';
 import { Home } from './home.jsx';
 import { focusHeading, useKeptFocus } from './kept-focus.js';
@@ -12,7 +13,7 @@ import { useTabIcon } from './tab-icon.js';
 import { Ticket } from './ticket.jsx';
 import { changed, OWN, textOf, TICKETS } from './tickets.js';
 import { Top } from './top.jsx';
-import { answerIn, ASKS_FIRST, isVerdict, NoVerdict, Question, spoken, Verdict, wordFor } from './verdict.jsx';
+import { answerIn, ASKS_FIRST, isVerdict, NO_AI, NoVerdict, Question, spoken, Verdict, wordFor } from './verdict.jsx';
 import { BacklogXray } from './xray.jsx';
 
 /** The recorded answer to an example, as the app's resolver returns it, or null for any other text. */
@@ -39,6 +40,12 @@ const checkOf = (place, text = textOf(place), variant = 'original', before = nul
   // Said at once, so that no line of the verdict moves again a moment later.
   status: recordedReply(text) ? `${RECORDED} Checking live…` : null,
 });
+/**
+ * The page puts the title "AI tool" above what a visitor writes. So for a text without any AI ("Move the printers") the
+ * service asks who built "the AI", and all that it has read is that title. The page says so before it passes the question on.
+ */
+const isAboutNoAi = ({ kind, result }, { description }) => kind === 'question' && !mentionsAiSystem(description)
+  && (result.system?.understood ?? []).every(({ phrase }) => phrase.toLowerCase().startsWith(`${OWN.summary.toLowerCase()}\n`));
 /** What the panel says while it waits for an answer that the page has nothing recorded for. */
 const ASKING = 'Checking…';
 
@@ -147,7 +154,7 @@ export function Page() {
   // The box is empty for another ticket. Only what was not checked yet is still in it.
   const again = () => setDraft((text) => (text.trim() === sent.current ? '' : text));
   const back = <p className="back"><a href="#own" onClick={again}>Check another ticket</a></p>;
-  const pressed = { answer, status, asking, onReply: (i) => press[which].current?.(i) };
+  const pressed = { answer, status, asking, onReply: (i) => { if (shown.anyway) learn(which, shown.run, { answer: shown.anyway, anyway: null }); else press[which].current?.(i); } };
   /** The app's own panel has the button that takes the answers back. */
   const takeBack = () => full.current.querySelector(`[data-check="${which}"] [data-testid="actpath-answers"] button`)?.click();
   const panel = (kind) => {
@@ -155,7 +162,7 @@ export function Page() {
     return (
       <div key={kind} data-check={kind} hidden={kind !== which || !explained}>
         <Panel check={run} ticketKey={key} text={text} recorded={text.linked ? null : recordedReply(text)} reply={press[kind]}
-          onAnswer={(next, answers) => learn(kind, run, { answer: answerIn(next), given: answeredSummary(answers) })} onStatus={(said) => learn(kind, run, { status: said })} />
+          onAnswer={(next, answers) => learn(kind, run, { given: answeredSummary(answers), ...(kind === 'own' && isAboutNoAi(next, text) ? { answer: answerIn({ kind: NO_AI }), anyway: answerIn(next) } : { answer: answerIn(next), anyway: null }) })} onStatus={(said) => learn(kind, run, { status: said })} />
       </div>
     );
   };
