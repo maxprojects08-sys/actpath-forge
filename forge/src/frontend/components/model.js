@@ -32,20 +32,21 @@ export const GRAPH_CONTEXT_HEADING = 'Context from Teamwork Graph (linked work, 
 
 /**
  * How each verdict label is shown. Colour is never the only signal: every badge carries its label as text, and
- * `meaning` is the plain-language sentence a screen reader (and everyone else) reads next to it.
+ * `meaning` is the plain-language sentence a screen reader (and everyone else) reads next to it. `background`, `border`
+ * and `icon` are the design tokens and the glyph for a larger surface, such as the verdict's header.
  */
 export const RISK_STYLES = {
-  PROHIBITED: { appearance: 'removed', tone: 'error', short: 'Prohibited', meaning: 'This use is banned in the EU under Article 5.' },
-  'POSSIBLY PROHIBITED': { appearance: 'removed', tone: 'error', short: 'Possibly prohibited', meaning: 'This use may be banned in the EU under Article 5. Check it before going further.' },
-  'HIGH-RISK': { appearance: 'moved', tone: 'warning', short: 'High-risk', meaning: 'Strict duties apply before and while this system is used, from the dates shown below.' },
-  TRANSPARENCY: { appearance: 'inprogress', tone: 'information', short: 'Transparency duties', meaning: 'People must be told they are dealing with AI or AI-made content.' },
-  GPAI: { appearance: 'new', tone: 'discovery', short: 'General-purpose AI', meaning: 'Duties for general-purpose AI models apply.' },
-  'NOT HIGH-RISK': { appearance: 'success', tone: 'success', short: 'Not high-risk', meaning: 'The high-risk duties do not apply to this use. General duties may still apply.' },
-  MINIMAL: { appearance: 'success', tone: 'success', short: 'Minimal risk', meaning: 'No specific AI Act duties beyond the general ones apply.' },
-  'OUT OF SCOPE': { appearance: 'default', tone: 'information', short: 'Outside the AI Act', meaning: 'The AI Act does not apply to this as described. The reason is below.' },
+  PROHIBITED: { appearance: 'removed', tone: 'error', background: 'color.background.danger', border: 'color.border.danger', icon: 'status-error', short: 'Prohibited', meaning: 'This use is banned in the EU under Article 5.' },
+  'POSSIBLY PROHIBITED': { appearance: 'removed', tone: 'error', background: 'color.background.danger', border: 'color.border.danger', icon: 'status-error', short: 'Possibly prohibited', meaning: 'This use may be banned in the EU under Article 5. Check it before going further.' },
+  'HIGH-RISK': { appearance: 'moved', tone: 'warning', background: 'color.background.warning', border: 'color.border.warning', icon: 'status-warning', short: 'High-risk', meaning: 'Strict duties apply before and while this system is used, from the dates shown below.' },
+  TRANSPARENCY: { appearance: 'inprogress', tone: 'information', background: 'color.background.information', border: 'color.border.information', icon: 'eye-open', short: 'Transparency duties', meaning: 'People must be told they are dealing with AI or AI-made content.' },
+  GPAI: { appearance: 'new', tone: 'discovery', background: 'color.background.discovery', border: 'color.border.discovery', icon: 'status-discovery', short: 'General-purpose AI', meaning: 'Duties for general-purpose AI models apply.' },
+  'NOT HIGH-RISK': { appearance: 'success', tone: 'success', background: 'color.background.success', border: 'color.border.success', icon: 'status-success', short: 'Not high-risk', meaning: 'The high-risk duties do not apply to this use. General duties may still apply.' },
+  MINIMAL: { appearance: 'success', tone: 'success', background: 'color.background.success', border: 'color.border.success', icon: 'status-success', short: 'Minimal risk', meaning: 'No specific AI Act duties beyond the general ones apply.' },
+  'OUT OF SCOPE': { appearance: 'default', tone: 'information', background: 'color.background.neutral', border: 'color.border', icon: 'status-information', short: 'Outside the AI Act', meaning: 'The AI Act does not apply to this as described. The reason is below.' },
 };
 
-const UNKNOWN_STYLE = { appearance: 'default', tone: 'information', short: 'Not classified', meaning: 'ActPath could not reach a verdict for this description.' };
+const UNKNOWN_STYLE = { appearance: 'default', tone: 'information', background: 'color.background.neutral', border: 'color.border', icon: 'question-circle', short: 'Not classified', meaning: 'ActPath could not reach a verdict for this description.' };
 
 /**
  * The label to show for a verdict. ActPath can label a result PROHIBITED while its own words hedge ("Potentially
