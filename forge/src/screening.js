@@ -1,12 +1,10 @@
 // Cheap checks on the text before it is sent to the classifier, so the panels never present a confident verdict
 // for something that is not an AI system description. All checks are heuristics with an explicit way around them.
 
-export { mentionsAiSystem } from './aiSigns.js';
+import { looksEnglish } from './language.js';
 
-const ENGLISH_WORDS = new Set([
-  'the', 'and', 'of', 'to', 'a', 'in', 'is', 'for', 'that', 'it', 'on', 'with', 'as', 'are', 'be', 'by', 'this', 'we',
-  'our', 'from', 'or', 'an', 'will', 'which', 'who', 'their', 'they', 'uses', 'use', 'used', 'its', 'can', 'not',
-]);
+export { mentionsAiSystem } from './aiSigns.js';
+export { looksEnglish };
 
 const AI_WORDS = String.raw`(?:ai|a\.i\.|artificial intelligence|machine[- ]learning|ml|deep learning|neural networks?|llms?|large language models?)`;
 // Same signals as the backend (api/forge.py NO_AI_SIGNAL): the text says outright that no AI is used.
@@ -26,32 +24,6 @@ export function saysNoAi(text) {
   return found ? found[0] : null;
 }
 
-// Function words of the other languages people most often write tickets in (Catalan, Spanish, French, German,
-// Italian, Portuguese, Dutch). Used only for short texts, where the share of English words says too little.
-const OTHER_WORDS = new Set([
-  'de', 'la', 'el', 'els', 'les', 'los', 'las', 'que', 'y', 'en', 'del', 'per', 'amb', 'una', 'para', 'con', 'por',
-  'und', 'der', 'die', 'das', 'von', 'mit', 'für', 'ist', 'den', 'ein', 'eine', 'le', 'des', 'et', 'pour', 'avec',
-  'une', 'est', 'il', 'di', 'che', 'e', 'nel', 'della', 'do', 'da', 'com', 'em', 'het', 'een', 'van', 'voor', 'met',
-]);
-
-/**
- * True unless the text has enough words to judge and few common English words. ActPath's classifier reads English;
- * other languages are still sent, with a notice that facts may be missed. Twelve words or more: judged by the share
- * of English words. Six to eleven words: not English only when no English word and at least two words of another
- * language appear, so a terse English ticket ("CV ranking tool scores candidates automatically") still counts.
- * A text mostly in another script (Japanese, Arabic, Cyrillic, Greek) has no words for these counts, so it goes first.
- */
-export function looksEnglish(text) {
-  const latin = String(text ?? '').match(/\p{Script=Latin}/gu)?.length ?? 0;
-  const letters = String(text ?? '').match(/\p{L}/gu)?.length ?? 0;
-  if (letters - latin > Math.max(latin, 5)) return false;
-  const words = String(text ?? '').toLowerCase().match(/[a-zà-ÿ·']+/g) ?? [];
-  if (words.length < 6) return true;
-  const hits = words.filter((w) => ENGLISH_WORDS.has(w)).length;
-  if (words.length >= 12) return hits / words.length >= 0.06;
-  return hits > 0 || words.filter((w) => OTHER_WORDS.has(w)).length < 2;
-}
-
 const AI_THING = String.raw`(?:ai|a\.i\.|artificial intelligence|machine[- ]learning|ml|models?|algorithms?|biometrics?|facial recognition|face recognition|emotion recognition|chat ?bots?|automat\w*|profiling|social scoring|scor\w*|rank\w*)`;
 
 // Signs that the text is not a description of an AI system in real use: it says the AI is not used, was removed or
@@ -59,7 +31,8 @@ const AI_THING = String.raw`(?:ai|a\.i\.|artificial intelligence|machine[- ]lear
 // reads named practices as real, so the panel warns instead of presenting the verdict as if it applied.
 const NOT_REAL_USE = [
   // "we do not use AI", "no AI model", "without machine learning" (but not "not just a chatbot", "not only AI")
-  new RegExp(String.raw`\b(?:no|not|never|without|nor|don't|doesn't|isn't|aren't|won't|do not|does not|is not|are not|will not)\b(?!\s+(?:just|only|merely|simply)\b)[^.!?\n]{0,60}\b${AI_THING}\b`),
+  // The people a system is about may be described by what they do not do: "candidates who do not fit, automatically".
+  new RegExp(String.raw`(?<!\bwho (?:\w+ )?)\b(?:no|not|never|without|nor|don't|doesn't|isn't|aren't|won't|do not|does not|is not|are not|will not)\b(?!\s+(?:just|only|merely|simply)\b)[^.!?\n]{0,60}\b${AI_THING}\b`),
   /\b(?:was|were|has been|have been|got|is being)\s+(?:removed|switched off|turned off|shut down|deleted|discontinued|decommissioned|retired|cancell?ed|dropped|abandoned)\b/,
   /\b(?:decided|chose|agreed) not to\b/,
   /\b(?:declined|rejected|turned down) (?:the|their|this|that|an?) (?:offer|proposal|pitch|vendor|tool|idea)\b/,

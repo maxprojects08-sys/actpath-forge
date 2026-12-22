@@ -2,7 +2,7 @@
 // the same tool pointed at other people, or with one more feature, can get another answer. The first one is also the
 // ticket of the video. `linked` is a work item that Teamwork Graph would return for the ticket.
 // record.mjs checks every text against the engine; `expect` says what the answer has to be, and `alone` what it would
-// be without the linked work.
+// be without the linked work. `heading` stands above a change that takes more than one fact.
 export const TICKETS = [
   {
     id: 'mood',
@@ -19,11 +19,11 @@ export const TICKETS = [
     id: 'epic',
     summary: 'Train the ranking model',
     description: 'We train the scoring model for the new ranking service and put it behind an API.',
-    linked: { key: 'DEMO-20', type: 'Epic', summary: 'Talent portal', description: 'We build an AI that ranks job applicants for our HR team, so recruiters see the strongest CVs first.' },
+    linked: { key: 'DEMO-20', type: 'Epic', summary: 'Talent portal', description: 'We build an AI that ranks job applicants for our HR team, so recruiters see the strongest CVs first.', expect: { label: 'HIGH-RISK', provision: 'Annex III point 4(a)' } },
     expect: { label: 'HIGH-RISK', provision: 'Annex III point 4(a)', alone: 'MINIMAL' },
     change: {
       ask: 'What if its epic were about help articles?',
-      linked: { key: 'DEMO-21', type: 'Epic', summary: 'Help center search', description: 'We build an AI that ranks help articles, so customers find the right answer first.' },
+      linked: { key: 'DEMO-21', type: 'Epic', summary: 'Help center search', description: 'We build an AI that ranks help articles, so customers find the right answer first.', expect: { label: 'MINIMAL' } },
       expect: { label: 'MINIMAL', alone: 'MINIMAL' },
     },
   },
@@ -55,7 +55,8 @@ export const TICKETS = [
     description: 'The model scores everyone who applies for a consumer loan and turns down the risky ones without a person looking.',
     expect: { label: null, question: 'role', then: { role: 'deployer', label: 'HIGH-RISK', provision: 'Annex III point 5(b)' } },
     change: {
-      ask: 'What if it only looked for card fraud?',
+      heading: 'Change two facts',
+      ask: 'What if we built it, and it looked for card fraud?',
       description: 'We are building a model that scores every card payment and holds the ones that look like fraud.',
       summary: 'Card fraud alerts',
       expect: { label: 'MINIMAL' },
@@ -87,6 +88,10 @@ export const TICKETS = [
 
 /** The changed version of an example: what does not change stays as it was. */
 export const changed = ({ change, ...ticket }) => ({ ...ticket, ...change });
+
+/** The epics of the examples. Each can be opened as a work item of its own: `of` is the example it belongs to. */
+export const EPICS = TICKETS.flatMap((ticket) => [ticket, changed(ticket)].filter(({ linked }) => linked)
+  .map(({ linked }) => ({ id: linked.key, ...linked, of: ticket.id })));
 
 /**
  * The ticket behind "Write your own ticket". It has a title from the start, so that a visitor can write "watch exam

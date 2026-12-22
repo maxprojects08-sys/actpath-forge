@@ -4,7 +4,7 @@ import { displayLabel, mergeAnswers, requestPayload } from '../src/frontend/comp
 import { BACKLOG } from './backlog.js';
 import { invoke } from './stand-ins/forge-bridge.js';
 import { openTicket } from './ticket-store.js';
-import { changed, TICKETS } from './tickets.js';
+import { changed, EPICS, TICKETS } from './tickets.js';
 
 const check = (answers = {}) => invoke('classifyIssue', requestPayload(answers));
 const seen = (reply) => {
@@ -34,6 +34,11 @@ export async function runExamples() {
         lines.push({ name: `${ticket.id}${name}: ${option.label}`, ok: option.value !== then.role || matches(then, next), found: next });
       }
     }
+  }
+  for (const epic of EPICS) {
+    openTicket(epic);
+    const found = seen(await check());
+    lines.push({ name: `${epic.key} by itself`, ok: matches(epic.expect, found), found });
   }
   return lines;
 }

@@ -8,7 +8,7 @@
 //
 // Keep the search short. Above roughly 250 conditions Jira answers with a fraction of the results and no error: on the
 // sample data 246 conditions found all 77 work items, 248 found 13. A test holds the limit.
-import { looksEnglish } from '../screening.js';
+import { looksEnglish } from '../language.js';
 
 /** @typedef {{ jql: string[], words: RegExp, hidden?: boolean }} Term */
 

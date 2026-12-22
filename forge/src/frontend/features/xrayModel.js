@@ -3,7 +3,7 @@
 import { ANNEX_III } from '../../legal/annex-iii.js';
 import { ARTICLES } from '../../legal/articles.js';
 import { annexPointOf, eurlexUrlFor, plural } from '../components/model.js';
-import { verdictLine } from './lines.js';
+import { noticeOf, verdictLine } from './lines.js';
 
 /** Work items checked in one go. A short rest is checked too, so nobody has to ask for "the next 3". */
 export const RUN_SIZE = 60;
@@ -13,7 +13,7 @@ export const formatCount = (count) => Number(count).toLocaleString('en-US');
 
 /** The verdict line of a finding, for the shared colours and words of features/lines.js. */
 export const lineOf = (item) => verdictLine({
-  status: 'classified', verdict: { label: item?.label, plain_label: item?.plainLabel }, duty_count: item?.dutyCount ?? 0,
+  status: 'classified', verdict: { label: item?.label, plain_label: item?.plainLabel }, duty_count: item?.dutyCount ?? 0, duty_ids: item?.dutyIds,
 });
 
 /** Outcomes a person should look at. A finding they answered stays in the list, whatever the answer led to. */
@@ -27,7 +27,7 @@ export const GROUPS = [
   { id: 'prohibited', labels: ['PROHIBITED', 'POSSIBLY PROHIBITED'], name: 'Possibly prohibited', says: 'Do not ship as described' },
   { id: 'high', labels: ['HIGH-RISK'], name: 'High-risk', says: 'Strict duties come first' },
   { id: 'gpai', labels: ['GPAI'], name: 'General-purpose AI', says: 'Duties of a model provider' },
-  { id: 'transparency', labels: ['TRANSPARENCY'], name: 'Transparency duties', says: 'People must be told' },
+  { id: 'transparency', labels: ['TRANSPARENCY'], name: 'Transparency duties', says: 'Say that it is AI' },
   { id: 'question', labels: [], name: 'Needs your answer', says: 'One fact is missing' },
   { id: 'general', labels: ['MINIMAL', 'NOT HIGH-RISK', 'OUT OF SCOPE'], name: 'General duties only', says: 'Nothing more found' },
 ];
@@ -130,14 +130,15 @@ const lower = (sentence) => sentence.charAt(0).toLowerCase() + sentence.slice(1)
 
 // Section B products, such as cars and aircraft: high-risk with no duty listed here.
 const OWN_SECTOR = 'under the approval rules of its own sector';
+const mustSay = ({ tell, mark }) => [tell && 'people must be told', mark && 'its output must be marked as AI-made'].filter(Boolean).join(' and ');
 // What a verdict asks for, to finish the sentence "If you build it, ...".
 const CONSEQUENCE = {
   prohibited: () => 'do not ship it as described', high: (duties, count) => `it is high-risk, ${count ? `with ${duties}` : OWN_SECTOR}`, gpai: (duties) => `${duties} apply`,
-  transparency: () => 'people must be told', general: () => 'only general duties apply',
+  transparency: (_, __, dutyIds) => mustSay(noticeOf(dutyIds)), general: () => 'only general duties apply',
 };
 const consequence = (answer) => {
   const group = groupOf({ outcome: 'finding', ...answer });
-  return CONSEQUENCE[group]?.(plural(answer.dutyCount, 'duty', 'duties'), answer.dutyCount) ?? null;
+  return CONSEQUENCE[group]?.(plural(answer.dutyCount, 'duty', 'duties'), answer.dutyCount, answer.dutyIds) ?? null;
 };
 
 /** What the verdict means for a finding, in one plain sentence. Says what the role changes when the text leaves it open. */

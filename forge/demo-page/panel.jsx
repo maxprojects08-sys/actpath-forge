@@ -68,6 +68,13 @@ function Answer({ ticketKey, text, saved, picture, onAnswer, onStatus, heading }
   const inside = useRef(false);
   useEffect(() => { if (inside.current && document.activeElement === document.body) heading.current?.focus({ preventScroll: true }); }, [view.kind]);
 
+  // The map that draws a chosen version stands above the versions, out of sight from the button. So go there.
+  const showRoute = (version) => {
+    if (!version) return;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    box.current?.querySelector('[data-testid="actpath-route"]')?.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
+  };
+
   if (fading) return <div className="answer" data-faded="" inert="" dangerouslySetInnerHTML={{ __html: faded }} />;
   const { snapshot: graphSnapshot, context: graphContext, used } = response?.graph ?? {};
   // "Check again" is for a text that changed, and here every change is a new check. It stays for an answer that is not live.
@@ -80,7 +87,7 @@ function Answer({ ticketKey, text, saved, picture, onAnswer, onStatus, heading }
         state={{ ...state, retry }}
         kind="issue"
         features={({ result, evidence }) => (
-          <IssueFeatures state={state} result={result} evidence={evidence} saved={null} answers={answers} graphSnapshot={graphSnapshot} canComment={false} />
+          <IssueFeatures state={state} result={result} evidence={evidence} saved={null} answers={answers} graphSnapshot={graphSnapshot} canComment={false} onVersion={showRoute} />
         )}
         tabs={used ? [linked] : []}
         todo={view.kind === 'result' ? <DateWhatIf answers={answers} graphSnapshot={graphSnapshot} current={view.result} invoke={invoke} /> : null}

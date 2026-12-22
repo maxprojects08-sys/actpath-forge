@@ -2,7 +2,7 @@
 // something about, with the words in the text that show it. Every verdict comes from the ActPath engine; this file only
 // chooses what is worth a person's time. A wrong finding costs trust, so doubt never becomes a verdict: it is asked.
 import { holds, MAX_QUOTE, quoteAround, sentenceBounds } from '../frontend/features/sentence.js';
-import { saysNoAi } from '../screening.js';
+import { mentionsAiSystem, saysNoAi } from '../screening.js';
 import { aiSignal } from './terms.js';
 
 /** Verdicts that bring more than the general duties, most serious first. */
@@ -93,7 +93,7 @@ function askArea(item, { question, candidate_uses: uses = [] }, saysAi) {
 }
 
 /** The part of a result the list needs. The full result stays here and is made again before anything is saved. */
-const brief = (result) => ({ label: result.verdict.label, plainLabel: result.verdict.plain_label ?? null, dutyCount: result.duty_count ?? 0 });
+const brief = (result) => ({ label: result.verdict.label, plainLabel: result.verdict.plain_label ?? null, dutyCount: result.duty_count ?? 0, dutyIds: result.duty_ids ?? [] });
 
 /** Annex III points as the two answers to the verification question: without point 1(a), or confirmed with it. */
 function verificationAnswers(result) {
@@ -153,7 +153,8 @@ async function wordsFor(trigger, item, { known, result }, ask) {
  */
 export async function checkWorkItem(item, { classify, buildRequest }, facts = {}) {
   const signal = aiSignal(item.text);
-  if (!signal) return { outcome: 'unrelated' };
+  // The same text must not be a finding here and "No AI system described" in the panel (some tickets about code).
+  if (!signal || !mentionsAiSystem(item.text)) return { outcome: 'unrelated' };
   const { saysAi } = signal;
   if (saysNoAi(item.text)) return { outcome: 'no-ai' };
   // A title alone says little, so the list of work items without a finding tells which ones had no more than that.
