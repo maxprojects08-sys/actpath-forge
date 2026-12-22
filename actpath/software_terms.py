@@ -69,6 +69,14 @@ _PHRASES: tuple[tuple[str, str], ...] = (
     (r"\b(?:tls|ssl|session|rpc|process|connection|pod|abnormal)[- ]termination\b", "end"),
     (r"\b(?:race conditions?|data races?)\b", "timing bug"),
     (r"\b(?:stress|load)[- ]test\w*\b", "load check"),
+    # Everyday words with a second meaning: cracks in metal, a birthday, the staff canteen, a game, the breed of a dog, a summary in French.
+    (r"\bstress (?:cracks?|fractures?|corrosion|relief)\b", "crack"),
+    (r"\bhappy (?:birthdays?|hours?|numbers?|paths?|new year|christmas|holidays|endings?)\b", "greeting"),
+    (r"\bstaff (?:canteen|part(?:y|ies)|lunch(?:es)?|parking)\b", "canteen"),
+    (r"\b(?:power plants?|power grid|dams?|drivers?|workers?|judges?|police) (?:in|of) (?:our|the|a|an|my) (?:[\w-]+ ){0,2}?(?:video ?|board ?|computer )?games?\b", "game"),
+    (r"\b(?:which|what) visas? (?:i|we) (?:need|want|should)\b", "which papers"),
+    (r"\braces? (?:d['’]une?|du|de (?:mon|ton|son|ma|votre|notre|cet?)) (?:chiens?|chiots?|chats?|cheval|animal|lapin)\b", "breed"),
+    (r"\b(?:un|du|petit|court|bref) résumés?\b", "summary"),
     # A loan laptop is lent by the office and a mortgage page has a layout. "The loan form is rejected" may be a decision and stays.
     # "Loan tools that decide who is refused" are a lender's tools, and a loan module that rejects applicants decides on credit.
     (r"\bloans? (?:phones?|laptops?|projectors?|tablets?|monitors?|headsets?|bikes?|cars?)\b|\bloans? of (?:(?:the|a|an|our|this|one) )?(?:\w+ )?(?:phones?|laptops?|projectors?|tablets?|monitors?|cameras?|headsets?|devices?|equipment|books?|bikes?|cars?|tools?)\b", "borrowed thing"),
