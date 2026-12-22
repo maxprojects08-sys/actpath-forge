@@ -1,0 +1,9 @@
+/* The result screen: how the verdict arrives, and how its parts answer a hand. page.css holds the shape of these parts, this file their movement.
+   Only what an animation needs starts out of place, so with movement switched off everything is simply there. */
+:root { --ease-out: cubic-bezier(.2, .7, .2, 1); }
+
+/* == Verdict == */
+
+/* == Ticket == */
+
+/* == Panel == */
