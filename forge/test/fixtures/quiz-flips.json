@@ -1,0 +1,98 @@
+{
+  "staff-emotions": {
+    "role": "deployer",
+    "text": "A call centre uses webcams and voice recognition to track its customers’ emotions, such as anger."
+  },
+  "class-attention": {
+    "role": "deployer",
+    "text": "A school uses AI to track the eyes of its students during an online exam, to spot cheating."
+  },
+  "burnout-check": {
+    "role": "deployer",
+    "text": "An employer uses AI to detect when its drivers are falling asleep."
+  },
+  "resident-score": {
+    "role": "deployer",
+    "text": "A bank uses AI to score whether a person can repay a loan, from their payment behaviour and income."
+  },
+  "face-scraper": {
+    "role": "provider",
+    "text": "A company uses pictures of faces from social media to train an AI model that generates new images of people who do not exist."
+  },
+  "crime-by-profile": {
+    "role": "deployer",
+    "text": "The police use AI to score the likelihood of crime in different areas of a city."
+  },
+  "live-shoplifter": {
+    "role": "deployer",
+    "text": "The police use facial recognition on recorded footage of a shopping street to find a shoplifter."
+  },
+  "caller-emotions": {
+    "role": "deployer",
+    "text": "A call centre uses AI to infer the emotions of its staff from their voices, for example to pass an angry colleague to a manager."
+  },
+  "applicant-ranking": {
+    "role": "deployer",
+    "text": "An employer uses AI to check the wording of its job adverts."
+  },
+  "credit-score": {
+    "role": "deployer",
+    "text": "A bank uses AI to spot forged bank statements, to detect financial fraud."
+  },
+  "delivery-rating": {
+    "role": "deployer",
+    "text": "A delivery company uses AI to give each job to the nearest rider."
+  },
+  "stadium-faces": {
+    "role": "deployer",
+    "text": "Stadium cameras film the crowd. The police use live facial recognition to find a thief."
+  },
+  "party-chatbot": {
+    "role": "provider",
+    "text": "A political party’s chatbot is politically neutral. It only explains when the elections take place and where a person can vote."
+  },
+  "mood-watch": {
+    "role": "provider",
+    "text": "A smart watch uses AI to measure how tired the wearer is."
+  },
+  "election-chatbot": {
+    "role": "provider",
+    "text": "An election authority builds a chatbot that persuades voters to support one candidate."
+  },
+  "court-chatbot": {
+    "role": "provider",
+    "text": "A court builds an AI system that helps the judge apply the law to a case."
+  },
+  "campaign-text": {
+    "role": "provider",
+    "text": "A political party’s AI chatbot talks to voters itself, to persuade them to vote for its candidate."
+  },
+  "fictitious-faces": {
+    "role": "deployer",
+    "text": "A company scrapes facial images from the internet and keeps them in a database to recognise people."
+  },
+  "passport-gate": {
+    "role": "deployer",
+    "text": "At an automated border gate, an AI system compares a traveller’s face with a police database to find out who they are."
+  },
+  "fraud-documents": {
+    "role": "deployer",
+    "text": "A bank uses AI to spot forged ID cards and altered bank statements when people apply for a loan, and to judge whether they can repay it."
+  },
+  "job-ad-wording": {
+    "role": "deployer",
+    "text": "An employer uses AI to check the wording of its job adverts and to rank job applicants."
+  },
+  "nearest-rider": {
+    "role": "deployer",
+    "text": "A delivery company uses AI to allocate tasks to its workers based on their individual behaviour."
+  },
+  "crime-by-area": {
+    "role": "deployer",
+    "text": "The police use AI to predict which person will commit a crime, based solely on a profile that includes their address."
+  },
+  "smile-counter": {
+    "role": "deployer",
+    "text": "A TV broadcaster uses AI to infer the emotions of its employees from their faces while they present the news."
+  }
+}

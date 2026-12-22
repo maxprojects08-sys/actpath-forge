@@ -1,0 +1,32 @@
+// "What does not help": the changes many teams believe in. The engine ran on each of them like on every other version.
+import React, { useState } from 'react';
+import { Box, Button, Heading, Inline, Link, Stack, Text } from '@forge/react';
+import { eurlexUrlFor, plural } from '../components/model.js';
+import { verdictLine } from './lines.js';
+
+/** @param {{ items: { id: string, title: string, because: string, cites?: string, result: any }[] }} props */
+export function ShipMyths({ items }) {
+  const [why, setWhy] = useState(false);
+  return (
+    <Box testId="actpath-ship-myths" xcss={{ backgroundColor: 'color.background.neutral', borderRadius: 'radius.medium', padding: 'space.200' }}>
+      <Stack space="space.150">
+        <Heading as="h4" size="xsmall">What does not help</Heading>
+        {items.map((item) => {
+          const line = verdictLine(item.result);
+          return (
+            <Stack key={item.id} space="space.025">
+              <Inline space="space.100" rowSpace="space.025" alignBlock="center" spread="space-between" shouldWrap>
+                <Text weight="medium">{item.title}</Text>
+                <Text size="small" weight="bold" color={line?.colors.text}>{`Still ${line?.short.toLowerCase()}${line?.rank ? `, ${plural(item.result.duty_count, 'duty', 'duties')}` : ''}`}</Text>
+              </Inline>
+              {why ? (
+                <Text size="small">{`${item.because} `}{item.cites ? <Link href={eurlexUrlFor(item.cites)} openNewTab>{item.cites}</Link> : null}</Text>
+              ) : null}
+            </Stack>
+          );
+        })}
+        <Box><Button spacing="compact" onClick={() => setWhy(!why)}>{why ? 'Hide the reasons' : 'Show why'}</Button></Box>
+      </Stack>
+    </Box>
+  );
+}

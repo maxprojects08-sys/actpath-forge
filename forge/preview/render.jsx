@@ -54,8 +54,8 @@ for (const [name, s] of Object.entries(states)) {
   );
   writeFileSync(`${out}${name}.html`, previewDocument(name, body));
 }
-for (const name of Object.keys(interactiveStates)) {
-  writeFileSync(`${out}${name}.html`, previewDocument(name, '', { interactive: true, wide: /^(register|settings|setup)/.test(name) }));
+for (const [name, { wide = /^(register|settings|setup)/.test(name) }] of Object.entries(interactiveStates)) {
+  writeFileSync(`${out}${name}.html`, previewDocument(name, '', { interactive: true, wide }));
 }
 
 // The "AI Act register" global pages in every load state (Jira home unless the name says otherwise).

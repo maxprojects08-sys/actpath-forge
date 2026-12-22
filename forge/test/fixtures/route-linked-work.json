@@ -1,0 +1,177 @@
+{
+ "text": "Meeting insights pilot\n\nWe buy an add-on for our video calls that gives team leads a weekly report.",
+ "linkedText": "- Comments: The vendor confirmed it scores how engaged, bored or stressed each employee looks on camera.\n- Related work items: Order licences for the meeting add-on.",
+ "role": "deployer",
+ "result": {
+  "status": "classified",
+  "system": {
+   "title": "Meeting insights pilot",
+   "role": "deployer",
+   "annex_iii_points": [
+    {
+     "point_code": "1(c)",
+     "title": "Annex III point 1(c)",
+     "area": "Biometrics"
+    },
+    {
+     "point_code": "4(b)",
+     "title": "Annex III point 4(b)",
+     "area": "Employment, workers management and access to self-employment"
+    }
+   ],
+   "understood": [
+    {
+     "fact": "You use an AI built by someone else",
+     "phrase": "we buy"
+    },
+    {
+     "fact": "emotion recognition",
+     "phrase": "bored"
+    },
+    {
+     "fact": "used at workplace",
+     "phrase": "employee"
+    },
+    {
+     "fact": "deployer is employer",
+     "phrase": "employee"
+    },
+    {
+     "fact": "Annex III 1(c)",
+     "phrase": "bored"
+    },
+    {
+     "fact": "Annex III 4(b)",
+     "phrase": "employee"
+    },
+    {
+     "fact": "Article 5: emotion workplace or school",
+     "phrase": "bored"
+    },
+    {
+     "fact": "Emotion detection",
+     "phrase": "bored or stressed each employee looks on camera"
+    }
+   ]
+  },
+  "question": null,
+  "verdict": {
+   "label": "PROHIBITED",
+   "plain_label": "Potentially prohibited practice — Article 5",
+   "why": "The confirmed facts match a practice that may be prohibited under Article 5.",
+   "legal_basis": [
+    "Article 5",
+    "Article 5(1)(f)",
+    "Article 50",
+    "Article 50(3)",
+    "Article 1(5) and Article 4, Regulation (EU) 2026/1744",
+    "Article 3(4)",
+    "Article 4",
+    "Article 4(1)"
+   ],
+   "triggers": [
+    {
+     "quote": "how engaged, bored or stressed",
+     "phrase": "bored",
+     "provision": "Article 50(3)"
+    },
+    {
+     "quote": "how engaged, bored or stressed",
+     "phrase": "bored",
+     "provision": "Article 5(1)(f)"
+    },
+    {
+     "quote": "how engaged, bored or stressed",
+     "phrase": "bored",
+     "provision": "Annex III point 1(c)"
+    },
+    {
+     "quote": "stressed each employee looks on",
+     "phrase": "employee",
+     "provision": "Annex III point 4(b)"
+    }
+   ],
+   "verified": true
+  },
+  "duties": [
+   {
+    "id": "ai_literacy",
+    "title": "Help your staff understand the AI they use",
+    "summary": "Take steps to build AI understanding in staff and anyone using AI for you, suited to their skills and situation.",
+    "article": "Article 4(1)",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4",
+    "applies_from": "2025-02-02",
+    "in_force": true,
+    "verified": true
+   },
+   {
+    "id": "emotion_biometric_notice",
+    "title": "Tell people when AI reads emotions or traits",
+    "summary": "Inform anyone exposed to a system that infers their emotions or sorts them by biometric traits.",
+    "article": "Article 50(3)",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_50",
+    "applies_from": "2026-08-02",
+    "in_force": true,
+    "verified": true
+   }
+  ],
+  "duty_count": 2,
+  "duty_ids": [
+   "ai_literacy",
+   "emotion_biometric_notice"
+  ],
+  "next_deadline": null,
+  "deadlines": [
+   {
+    "date": "2025-02-02",
+    "duty_count": 1
+   },
+   {
+    "date": "2026-08-02",
+    "duty_count": 1
+   }
+  ],
+  "omnibus_changes": 0,
+  "candidate_uses": [],
+  "citations": [
+   {
+    "article": "Article 5",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_5"
+   },
+   {
+    "article": "Article 5(1)(f)",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_5"
+   },
+   {
+    "article": "Article 50",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_50"
+   },
+   {
+    "article": "Article 50(3)",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_50"
+   },
+   {
+    "article": "Article 3(4)",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+   },
+   {
+    "article": "Article 4",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+   },
+   {
+    "article": "Article 4(1)",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+   }
+  ],
+  "provenance": {
+   "graph_version": "2026-12-10-official-act-text-v24",
+   "store_sha256": "340e8b810bb9ffc495ce03fa4710493a6f94c88d4380e06cf99ec50d9b9f0429",
+   "as_of": "2026-12-21",
+   "cypher_queries": 12,
+   "verified_claims": 3,
+   "total_claims": 3
+  },
+  "disclaimer": "Legal information, not legal advice. Check the cited articles before relying on this result.",
+  "web_app_url": null
+ }
+}
