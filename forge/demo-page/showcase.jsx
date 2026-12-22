@@ -76,17 +76,23 @@ function Shot({ of, small, alt, light, children }) {
 }
 const NAMES = { jira: 'the check in Jira', confluence: 'the check in Confluence', rovo: 'the agent in Rovo', register: 'the register' };
 
-/** What the Jira picture shows, and where: left, top, right and bottom in percent, in the wide picture and in the one for phones. */
-const PARTS = [
+/** What a picture shows, and where: left, top, right and bottom in percent, in the wide picture and in the one for phones, if it is there too. */
+const IN_JIRA = [
   ['The verdict', 'The risk level in plain words, with the article behind it.', [3.6, 50.3, 50, 61], [3, 12.5, 97, 37]],
   ['The reason', 'The words of the ticket that decided it.', [3.6, 68.8, 50, 73.1], [3, 59, 97, 69.5]],
   ['Your role', 'Using an AI and building one come with different duties.', [4, 73.6, 44.9, 87], [4.2, 71.2, 49.3, 96]],
   ['The fine', 'The maximum that the AI Act sets for this kind of breach.', [45.1, 73.6, 97.2, 87], [50.6, 71.2, 95.8, 96]],
 ];
+const IN_REGISTER = [
+  ['Act now', 'What may be banned, or got a new verdict after an edit.', [20.9, 2.4, 40.3, 23.4], [34.8, 3.4, 65.2, 64]],
+  ['Next date', 'When the next duties start, and for how many systems.', [59.7, 2.4, 79.1, 23.4], [3.4, 64.6, 49.6, 96.2]],
+  ['To review', 'Results that nobody has signed off yet.', [79.1, 2.4, 98.6, 23.4], [50.4, 64.6, 96.6, 96.2]],
+  ['For the auditor', 'One file with every system, its verdict, articles and dates.', [79.2, 45.9, 98.8, 52.6]],
+];
 const place = (name, [left, top, right, bottom]) => ({ [`--${name}-x`]: `${left}%`, [`--${name}-y`]: `${top}%`, [`--${name}-w`]: `${right - left}%`, [`--${name}-h`]: `${bottom - top}%` });
 
-/** The Jira picture with a button for each part that is worth a look. A press lights the part up, a second one gives the whole picture back. */
-function JiraShot(props) {
+/** A picture with a button for each part that is worth a look. A press lights the part up, a second one gives the whole picture back. */
+function ShotWithParts({ parts, ...props }) {
   const [part, setPart] = useState(-1);
   // The light keeps its last place while it fades out.
   const [last, setLast] = useState(0);
@@ -94,10 +100,10 @@ function JiraShot(props) {
   return (
     <>
       <div className="parts">
-        <ul>{PARTS.map(([name], n) => <li key={name}><button type="button" aria-pressed={n === part} onClick={() => show(n)}>{name}</button></li>)}</ul>
-        <p role="status"><span key={part}>{part < 0 ? 'Choose a part to find it in the picture.' : PARTS[part][1]}</span></p>
+        <ul>{parts.map(([name, , , small], n) => <li key={name} className={small ? undefined : 'wide-only'}><button type="button" aria-pressed={n === part} onClick={() => show(n)}>{name}</button></li>)}</ul>
+        <p role="status"><span key={part}>{part < 0 ? 'Choose a part to find it in the picture.' : parts[part][1]}</span></p>
       </div>
-      <Shot {...props} light={<span className="light" data-on={part >= 0 || undefined} style={{ ...place('wide', PARTS[last][2]), ...place('small', PARTS[last][3]) }} />} />
+      <Shot {...props} light={<span className="light" data-on={part >= 0 || undefined} style={{ ...place('wide', parts[last][2]), ...place('small', parts[last][3] ?? parts[0][3]) }} />} />
     </>
   );
 }
@@ -112,7 +118,7 @@ export function Showcase() {
         <h2 id="showcase">In Jira, the answer is on the ticket</h2>
         <p>Add the check to a ticket and it stays under the description: the verdict, your role and the maximum fine. Once it is saved, whoever opens the ticket next sees it too.</p>
       </header>
-      <JiraShot of={['jira', 1887, 1198]} small={['jira-small', 720, 760]}
+      <ShotWithParts parts={IN_JIRA} of={['jira', 1887, 1198]} small={['jira-small', 720, 760]}
         alt="A Jira work item about an AI tool that listens to support calls. Under its description, ActPath says: possibly prohibited, Article 5. Your role: deployer. Maximum fine: €35 million if confirmed, or 7% of turnover." />
       <div className="pair">
         <article>
@@ -130,8 +136,8 @@ export function Showcase() {
         <h2>See every AI system in one register</h2>
         <p>Checked tickets and pages are listed together, the most serious first, with your role and the next date. Export the list when an auditor asks for it.</p>
       </header>
-      <Shot of={['register', 2160, 1282]} small={['register-small', 704, 704]}
-        alt="ActPath’s AI Act register: 8 AI systems checked, 2 need action now, 3 are high-risk, the next duties start in 345 days, 1 waits for review.">The Confluence panel and the register show example data.</Shot>
+      <ShotWithParts parts={IN_REGISTER} of={['register', 2160, 1282]} small={['register-small', 704, 704]}
+        alt="ActPath’s AI Act register: 8 AI systems checked, 2 need action now, 3 are high-risk, the next duties start in 345 days, 1 waits for review.">The Confluence panel and the register show example data.</ShotWithParts>
     </section>
   );
 }
