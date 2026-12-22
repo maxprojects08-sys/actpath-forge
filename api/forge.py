@@ -27,6 +27,7 @@ from actpath.profiling import profiling_phrase
 from actpath.intake import apply_intent_matcher, needs_one_more_fact, suggest_analysis_facts
 from actpath.intent_match import load_bank
 from actpath.query_log import KEEP_FAILED_RUNS
+from actpath.short_titles import names_a_product
 from actpath.software_terms import mask_software_terms
 
 router = APIRouter()
@@ -70,7 +71,7 @@ YES_NO = [
 SCOPE_EXCLUSIONS = {
     "2(3)": {
         "signal": re.compile(r"\b(?:military|armed forces|national security|ministry of defen[cs]e|defen[cs]e (?:ministry|forces|purposes|sector)|for the (?:army|navy|air force)|missiles?"
-                             r"|weapons? (?:systems?|control|guidance|targeting)|battlefields?|combat (?:drones?|vehicles?|aircraft|operations?)|(?:navy|army|air force)(?! (?:blue|green|knife|of\b))|infantry|troops|soldiers|warships?|frigates?|submarines?|battalions?|nato(?! (?:nel|il|a|ad|in|prima|dopo|dal|per|come|da)\b)|bundeswehr|ejército|exèrcit|esercito)\b"),
+                             r"|weapons? (?:systems?|control|guidance|targeting)|(?:autonomous|ai|lethal) weapons?(?! (?:detect|scan|screen|recogni|search|find|spot|alert|permit|licen))|killer robots?|battlefields?|combat (?:drones?|vehicles?|aircraft|operations?)|(?:navy|army|air force)(?! (?:blue|green|knife|of\b))|infantry|troops|soldiers|warships?|frigates?|submarines?|battalions?|nato(?! (?:nel|il|a|ad|in|prima|dopo|dal|per|come|da)\b)|bundeswehr|ejército|exèrcit|esercito)\b"),
         "question": "Is the AI system placed on the market, put into service or used only for military, defence or national security purposes?",
         "why": ("Article 2(3): the AI Act does not apply to AI systems placed on the market, put into service or used exclusively "
                 "for military, defence or national security purposes. If the system is also used for other purposes, such as "
@@ -321,7 +322,7 @@ _SECTION_B = re.compile(
     r"\b(?:cars?|vehicles?|trucks?|lorr(?:y|ies)|(?:mini)?buses|coaches|motorcycles?|tractors?|trailers?|aircraft|aeroplanes?|"
     r"airplanes?|drones?|unmanned aircraft|helicopters?|(?:passenger|freight|high-speed) trains?|railways?|rail systems?|"
     r"rolling stock|locomotives?|trams?|ships?|vessels?|bus|motorbikes?|mopeds?|planes?|ferr(?:y|ies)|" + annex_i_route.VANS + "|"
-    r"marine equipment|self-driving|autonomous driving|driver assistance|"
+    r"marine equipment|self-driving|robo-?taxis?|autonomous driving|driver assistance|"
     r"fahrzeug\w*|lkw|pkw|selbstfahrend\w*|autonome\w* auto\w*|spurhalte\w*|notbrems\w*|flugzeug\w*|drohnen?|voitures?|véhicules?|camions?|freinage d['’]urgence|coches?|vehículos?|camiones|frenada d['’e ]+emerg[eè]nci\w*|cotxes?|"
     r"veicol[oi]|guida autonoma|frenata d['’]emergenza)\b")
 SECTION_B_WHY = (
@@ -553,9 +554,10 @@ _ANNEX_I_STRONG = re.compile(r"notified body|third-party conformity|third party 
 
 
 def _annex_i_unconfirmed(payload: AuditProfilePayload, request: ForgeClassifyRequest, text: str) -> bool:
-    """True when Annex I was read only from a toy word, so the decisive Article 6(1)(b) condition is unknown. A ban is decided without it."""
+    """True when Annex I was read only from a toy word or from a title of a few words, so the decisive Article 6(1)(b) condition is unknown.
+    A ban is decided without it."""
     return (bool(payload.annex_i_product) and "annex_i_product" not in request.answers and not payload.possible_prohibited_practices
-            and bool(_TOY_ONLY.search(text)) and not _ANNEX_I_STRONG.search(text))
+            and (bool(_TOY_ONLY.search(text)) or names_a_product(text)) and not _ANNEX_I_STRONG.search(text))
 
 
 def _question(missing: dict[str, Any], facts: dict[str, Any]) -> dict[str, Any]:
