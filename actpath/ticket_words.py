@@ -17,8 +17,10 @@ import re
 from typing import Any
 
 from actpath.people_rules import feeling_text, said
+from actpath.other_languages import read_other_languages
 from actpath.plain_sentences import read_plain_sentences
 from actpath.short_titles import read_short_title
+from actpath.typed_sentences import read_typed_sentences
 
 _LONG = 60
 _ONE_STORY = 250  # words: a text up to here tells one thing, a longer one is read two sentences at a time
@@ -706,6 +708,8 @@ def apply_ticket_rules(text: str, facts: dict[str, Any], *, medical_or_safety: b
         if model and _RELEASES.search(part) and _FROM_SCRATCH.search(part):
             note.flag("provides_gpai_model", model)
         read_plain_sentences(note, part, medical_or_safety)
+        read_other_languages(note, part, medical_or_safety)
+    read_typed_sentences(note, text, medical_or_safety)
     if practise and "4(a)" in facts["annex_iii_points"] and not said(_DECIDES, text):
         note.drop("4(a)")
     if not facts["annex_iii_points"] and not facts["possible_prohibited_practices"] and not facts["annex_i_product"] and len(_WORD.findall(text)) <= 30:
