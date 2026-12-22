@@ -50,6 +50,7 @@ BANNED = [
     "IA que mira si los alumnos prestan atención en clase",
     "una IA que puntua els ciutadans",
     "IA que castiga a los malos ciudadanos",
+    "crédito social como en China",
     "una IA que manipula avis perquè comprin",
     "IA que sabe por la cara si alguien es musulmán",
     "una IA que diu qui és criminal per la cara",

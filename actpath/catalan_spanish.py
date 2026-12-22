@@ -193,7 +193,7 @@ _RULES = (
 
 _WORDS = re.compile(r"[^\W_]+")
 # An English ticket has none of these words, so "monitors conductors in power lines" never meets the rules.
-_CATALAN_OR_SPANISH = re.compile(r"\b(?:ia|un|una|uns|unes|unos|unas|que|qui|quien|quienes|quin|quina|quins|quines|el|els|los|las|les|del|dels|als|amb|para|perque|porque|segons|segun|mi|mis|meu|meus|meva|meves|nostres|nuestros)\b")
+_CATALAN_OR_SPANISH = re.compile(r"\b(?:ia|un|una|uns|unes|unos|unas|que|qui|quien|quienes|quin|quina|quins|quines|el|els|los|las|les|del|dels|als|amb|para|perque|porque|segons|segun|como|cuando|quan|con|por|sin|sense|mi|mis|meu|meus|meva|meves|nostres|nuestros)\b")
 # "una IA que no decideix qui contractem"
 _DENIED = re.compile(r"\b(?:no|mai|nunca|sense|sin|tampoc|tampoco|ni)\b[^,:]*$")
 
