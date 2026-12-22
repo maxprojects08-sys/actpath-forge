@@ -1,4 +1,4 @@
-// Extra features of the Confluence page panel, shown right under the verdict and above its actions. Each feature lives
+// Extra features of the Confluence page panel, shown under the verdict and its actions. Each feature lives
 // in its own file in this folder; add it here so the panel itself does not have to change.
 import React, { useState } from 'react';
 import { Stack } from '@forge/react';

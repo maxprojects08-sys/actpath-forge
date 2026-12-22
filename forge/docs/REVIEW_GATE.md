@@ -5,7 +5,8 @@ a human review for HIGH-RISK and PROHIBITED results. A HIGH-RISK result also nee
 
 ## Review (issue panel)
 
-- After **Save to work item**, the panel shows **Human review needed** with a **Mark reviewed** button.
+- After **Save to work item**, the verdict shows **Needs human review**. **Open review** goes to the **Review** tab, with
+  the **Mark reviewed** button.
 - **Separation of duties (on by default):** the reviewer may be neither the work item's reporter nor the person who
   saved the result, in the panel, through the Rovo agent or through an MCP client. The panel says so and disables
   the button for them. Reporter is an ordinary Jira field; the work item's history shows who changed it.

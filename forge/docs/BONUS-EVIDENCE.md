@@ -96,8 +96,8 @@ Details and the live checks: [`TEAMWORK_GRAPH.md`](../TEAMWORK_GRAPH.md).
 
 **Check the read in 60 seconds.**
 
-1. Make a second work item under the first one (as its child) with only: "Train the scoring model for the new
-   ranking service. Expose it behind the ranking service API."
+1. Make a second work item under the first one (as its child) with only: "We train the scoring model for the new
+   ranking service and expose it behind the ranking service API."
 2. Open its **EU AI Act check** panel. Expected: High-risk with the **Graph-checked** tag. The Teamwork Graph
    box names what it read ("Used 1 related work item … from Teamwork Graph.") and says the verdict already includes it. The child's own
    text says nothing about hiring; the verdict comes from the parent.

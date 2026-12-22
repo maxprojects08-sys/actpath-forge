@@ -173,8 +173,8 @@ test('disabled configuration preserves register output and existing evidence dow
     await act(async () => tree.unmount());
   }
   assert.equal(trees[1], trees[0]);
-  assert.doesNotMatch(trees[0], /Download audit binder/);
-  assert.match(trees[2], /Download audit binder/);
+  assert.doesNotMatch(trees[0], /audit binder/i);
+  assert.match(trees[2], /Audit binder \(PDF\)/);
   const denied = await resolver.exportEvidence({ payload: { format: 'pdf' } });
   assert.equal(denied.ok, false);
   assert.equal(denied.code, 'forbidden');

@@ -1,6 +1,8 @@
 // Pure helpers behind the ActPath panels (Jira and Confluence). No React and no Forge imports, so they are unit-tested
 // with `node --test` and shared by every panel: the same verdict looks and reads the same everywhere.
 import { ANNEX_III } from '../../legal/annex-iii.js';
+import { ARTICLE_QUOTES } from '../../legal/article-quotes.js';
+import { penaltyFor } from '../../legal/penalties.js';
 
 /** EUR-Lex consolidated text of Regulation (EU) 2024/1689, the version the legal graph cites. */
 export const EURLEX_BASE = 'https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727';
@@ -33,20 +35,21 @@ export const GRAPH_CONTEXT_HEADING = 'Context from Teamwork Graph (linked work, 
 /**
  * How each verdict label is shown. Colour is never the only signal: every badge carries its label as text, and
  * `meaning` is the plain-language sentence a screen reader (and everyone else) reads next to it. `background`, `border`
- * and `icon` are the design tokens and the glyph for a larger surface, such as the verdict's header.
+ * and `icon` are the design tokens and the glyph for a larger surface, such as the verdict's header; `solid` is the full
+ * colour behind the icon and `onSolid` the colour of the icon on it.
  */
 export const RISK_STYLES = {
-  PROHIBITED: { appearance: 'removed', tone: 'error', background: 'color.background.danger', border: 'color.border.danger', icon: 'status-error', short: 'Prohibited', meaning: 'This use is banned in the EU under Article 5.' },
-  'POSSIBLY PROHIBITED': { appearance: 'removed', tone: 'error', background: 'color.background.danger', border: 'color.border.danger', icon: 'status-error', short: 'Possibly prohibited', meaning: 'This use may be banned in the EU under Article 5. Check it before going further.' },
-  'HIGH-RISK': { appearance: 'moved', tone: 'warning', background: 'color.background.warning', border: 'color.border.warning', icon: 'status-warning', short: 'High-risk', meaning: 'Strict duties apply before and while this system is used, from the dates shown below.' },
-  TRANSPARENCY: { appearance: 'inprogress', tone: 'information', background: 'color.background.information', border: 'color.border.information', icon: 'eye-open', short: 'Transparency duties', meaning: 'People must be told they are dealing with AI or AI-made content.' },
-  GPAI: { appearance: 'new', tone: 'discovery', background: 'color.background.discovery', border: 'color.border.discovery', icon: 'status-discovery', short: 'General-purpose AI', meaning: 'Duties for general-purpose AI models apply.' },
-  'NOT HIGH-RISK': { appearance: 'success', tone: 'success', background: 'color.background.success', border: 'color.border.success', icon: 'status-success', short: 'Not high-risk', meaning: 'The high-risk duties do not apply to this use. General duties may still apply.' },
-  MINIMAL: { appearance: 'success', tone: 'success', background: 'color.background.success', border: 'color.border.success', icon: 'status-success', short: 'Minimal risk', meaning: 'No specific AI Act duties beyond the general ones apply.' },
-  'OUT OF SCOPE': { appearance: 'default', tone: 'information', background: 'color.background.neutral', border: 'color.border', icon: 'status-information', short: 'Outside the AI Act', meaning: 'The AI Act does not apply to this as described. The reason is below.' },
+  PROHIBITED: { appearance: 'removed', tone: 'error', background: 'color.background.danger', border: 'color.border.danger', solid: 'color.background.danger.bold', onSolid: 'color.icon.inverse', icon: 'status-error', short: 'Prohibited', meaning: 'This use is banned in the EU under Article 5.' },
+  'POSSIBLY PROHIBITED': { appearance: 'removed', tone: 'error', background: 'color.background.danger', border: 'color.border.danger', solid: 'color.background.danger.bold', onSolid: 'color.icon.inverse', icon: 'status-error', short: 'Possibly prohibited', meaning: 'This use may be banned in the EU under Article 5. Check it before going further.' },
+  'HIGH-RISK': { appearance: 'moved', tone: 'warning', background: 'color.background.warning', border: 'color.border.warning', solid: 'color.background.warning.bold', onSolid: 'color.icon.warning.inverse', icon: 'status-warning', short: 'High-risk', meaning: 'Strict duties apply before and while this system is used, from the dates shown below.' },
+  TRANSPARENCY: { appearance: 'inprogress', tone: 'information', background: 'color.background.information', border: 'color.border.information', solid: 'color.background.information.bold', onSolid: 'color.icon.inverse', icon: 'eye-open', short: 'Transparency duties', meaning: 'People must be told they are dealing with AI or AI-made content.' },
+  GPAI: { appearance: 'new', tone: 'discovery', background: 'color.background.discovery', border: 'color.border.discovery', solid: 'color.background.discovery.bold', onSolid: 'color.icon.inverse', icon: 'status-discovery', short: 'General-purpose AI', meaning: 'Duties for general-purpose AI models apply.' },
+  'NOT HIGH-RISK': { appearance: 'success', tone: 'success', background: 'color.background.success', border: 'color.border.success', solid: 'color.background.success.bold', onSolid: 'color.icon.inverse', icon: 'status-success', short: 'Not high-risk', meaning: 'The high-risk duties do not apply to this use. General duties may still apply.' },
+  MINIMAL: { appearance: 'success', tone: 'success', background: 'color.background.success', border: 'color.border.success', solid: 'color.background.success.bold', onSolid: 'color.icon.inverse', icon: 'status-success', short: 'Minimal risk', meaning: 'No specific AI Act duties beyond the general ones apply.' },
+  'OUT OF SCOPE': { appearance: 'default', tone: 'information', background: 'color.background.neutral', border: 'color.border', solid: 'color.background.neutral.bold', onSolid: 'color.icon.inverse', icon: 'status-information', short: 'Outside the AI Act', meaning: 'The AI Act does not apply to this as described. The reason is below.' },
 };
 
-const UNKNOWN_STYLE = { appearance: 'default', tone: 'information', background: 'color.background.neutral', border: 'color.border', icon: 'question-circle', short: 'Not classified', meaning: 'ActPath could not reach a verdict for this description.' };
+const UNKNOWN_STYLE = { appearance: 'default', tone: 'information', background: 'color.background.neutral', border: 'color.border', solid: 'color.background.neutral.bold', onSolid: 'color.icon.inverse', icon: 'question-circle', short: 'Not classified', meaning: 'ActPath could not reach a verdict for this description.' };
 
 /**
  * The label to show for a verdict. ActPath can label a result PROHIBITED while its own words hedge ("Potentially
@@ -96,6 +99,147 @@ export function deadlineSentence(nextDeadline) {
   const count = nextDeadline.duty_count ?? 0;
   const what = count ? `${plural(count, 'duty', 'duties')} start` : 'Duties start';
   return `${what} on ${when}${rel ? `, ${rel}` : ''}.`;
+}
+
+/**
+ * The verdict's legal label on one line: the API joins its two parts with a dash, the panels with a comma. When it
+ * starts with the risk level that already stands above it (`short`), only the rest is left.
+ */
+export function legalLabel(plainLabel, short) {
+  const label = String(plainLabel ?? '').replace(/\s+[\u2014\u2013]\s+/g, ', ').trim();
+  const rest = short && label.toLowerCase().startsWith(`${short.toLowerCase()}: `) ? label.slice(short.length + 2) : label;
+  return rest.charAt(0).toUpperCase() + rest.slice(1);
+}
+
+// The provision each risk level rests on, so the words quoted next to a verdict are the ones that led to it.
+const VERDICT_PROVISION = {
+  PROHIBITED: /^Article 5\b/,
+  'POSSIBLY PROHIBITED': /^Article 5\b/,
+  'HIGH-RISK': /^(?:Annex III|Article 6)\b/,
+  TRANSPARENCY: /^Article 50\b/,
+  GPAI: /^Article 5[1-6]\b/,
+};
+
+/** The quote from the text that led to this risk level ({ quote, provision }), or null when no quote did. */
+export function leadTrigger(verdict) {
+  const provision = VERDICT_PROVISION[String(verdict?.label ?? '').toUpperCase()];
+  return (provision && (verdict?.triggers ?? []).find((t) => t?.quote && provision.test(String(t.provision ?? '')))) || null;
+}
+
+/** The two figures of a maximum fine, read from its own sentence so that the short and the long version never differ. */
+export function fineFigures(penalty) {
+  const text = String(penalty?.text ?? '');
+  const euros = Number((/€([\d,]+)/.exec(text)?.[1] ?? '').replaceAll(',', ''));
+  if (!euros) return null;
+  return {
+    amount: euros % 1_000_000 ? `€${euros.toLocaleString('en-IE')}` : `€${euros / 1_000_000} million`,
+    share: /(\d+(?:\.\d+)?%) of/.exec(text)?.[1] ?? null,
+  };
+}
+
+const ROLE_FACT = { provider: { value: 'Provider', note: 'You build it' }, deployer: { value: 'Deployer', note: 'You use it' } };
+
+/**
+ * How many duties apply on `today` (or on the day the check was made), or null when the result does not say. The API
+ * cuts a long list by article number, so for a cut list the count comes from its dates, which cover every duty.
+ */
+function dutiesInForce(result, today) {
+  const duties = result?.duties ?? [];
+  const listed = duties.filter((duty) => (today && duty.applies_from ? duty.applies_from <= today : duty.in_force)).length;
+  const count = result?.duty_count ?? duties.length;
+  if (duties.length >= count) return listed;
+  const day = today ?? result?.provenance?.as_of;
+  if (!day || !result.deadlines?.length) return listed || null;
+  const dated = result.deadlines.filter((group) => group?.date <= day).reduce((sum, group) => sum + (Number(group.duty_count) || 0), 0);
+  return Math.max(listed, Math.min(dated, count));
+}
+
+/**
+ * The key facts of a classified result, for the tiles under a verdict: the role, how many duties and how many of them
+ * apply now, the next date, the maximum fine. A fact without data is left out, so there is never an empty tile.
+ * For a banned practice only the role and the fine are left: the answer is to stop, not to comply by a date. Outside
+ * the AI Act there is nothing to count at all.
+ * @param {any} result
+ * @param {string} [today] yyyy-mm-dd. Counts the days from this day; without it, the days the check itself counted.
+ * @returns {{ id: 'role' | 'duties' | 'date' | 'fine', label: string, value: string, note?: string }[]}
+ */
+export function verdictFacts(result, today) {
+  const facts = [];
+  if (String(result?.verdict?.label).toUpperCase() === 'OUT OF SCOPE') return facts;
+  const banned = isProhibited(result?.verdict?.label);
+  const role = ROLE_FACT[result?.system?.role];
+  if (role) facts.push({ id: 'role', label: 'Your role', ...role });
+
+  const duties = result?.duties ?? [];
+  const count = result?.duty_count ?? duties.length;
+  if (count && !banned) {
+    const now = dutiesInForce(result, today);
+    const note = now === null ? undefined : now === 0 ? 'none in force yet' : now < count ? `${now} in force now` : count === 1 ? 'in force now' : 'all in force now';
+    facts.push({ id: 'duties', label: 'Duties', value: String(count), note });
+  }
+
+  const date = result?.next_deadline?.date;
+  if (formatDate(date) && !banned) {
+    const days = today ? daysBetween(today, date) : result.next_deadline.days;
+    facts.push({ id: 'date', label: 'Next date', value: formatDate(date), note: daysLeft(days) ?? undefined });
+  }
+
+  const fine = fineFigures(result?.penalty ?? penaltyFor(result?.verdict));
+  if (fine) facts.push({ id: 'fine', label: 'Maximum fine', value: fine.amount, note: fine.share ? `or ${fine.share} of turnover` : undefined });
+  return facts;
+}
+
+/** Whole days from one yyyy-mm-dd day to another, or null when either is not a date. */
+export function daysBetween(from, to) {
+  const [a, b] = [from, to].map((iso) => (/^\d{4}-\d{2}-\d{2}/.test(String(iso ?? '')) ? Date.parse(`${String(iso).slice(0, 10)}T00:00:00Z`) : NaN));
+  return Number.isNaN(a) || Number.isNaN(b) ? null : Math.round((b - a) / 86_400_000);
+}
+
+/** "346 days left", "tomorrow", "today", "12 days ago", or null without a number. */
+export function daysLeft(days) {
+  if (typeof days !== 'number' || Number.isNaN(days)) return null;
+  if (days > 1) return `${days} days left`;
+  return days === 1 ? 'tomorrow' : relativeDays(days);
+}
+
+/**
+ * The saved record as a result the verdict's header can show, for the moments without a fresh check: while the text is
+ * read again, or when that fails. It holds only what was saved, so nothing is claimed that the record does not say.
+ */
+export function savedResult(saved) {
+  if (!saved?.riskLabel) return null;
+  return {
+    verdict: { label: saved.riskLabel, plain_label: saved.plainLabel ?? null },
+    system: { role: saved.role ?? null },
+    duty_count: Number(saved.dutyCount) || 0,
+    deadlines: (saved.dutyDates ?? []).map(({ date, count }) => ({ date, duty_count: count })),
+    next_deadline: saved.nextDeadline ? { date: saved.nextDeadline } : null,
+  };
+}
+
+/** What a saved record says that the result on screen does not: another role, or another number of duties. */
+function savedOtherwise(saved, result) {
+  const role = result?.system?.role;
+  if (saved.role && role && saved.role !== role) return ` (${saved.role})`;
+  const [before, now] = [saved.dutyCount, result?.duty_count];
+  if (typeof before !== 'number' || typeof now !== 'number' || before === now) return '';
+  return ` (${before} ${before === 1 ? 'duty' : 'duties'})`;
+}
+
+/**
+ * One short line about the saved result, for the verdict's header. `result` is the one on screen: when the saved one
+ * has another risk level, role or number of duties, the line says which (`differs`). Null when nothing is saved.
+ * @param {any} saved @param {any} [result] @param {string} [thing]
+ */
+export function savedSummary(saved, result, thing = 'work item') {
+  if (!saved?.riskLabel) return null;
+  const verdict = result?.verdict;
+  const short = riskStyle(displayLabel(saved.riskLabel, saved.plainLabel)).short;
+  const shown = verdict ? riskStyle(displayLabel(verdict.label, verdict.plain_label)).short : null;
+  const on = formatDate(saved.classifiedOn) ?? saved.classifiedOn;
+  const otherwise = shown === short ? savedOtherwise(saved, result) : '';
+  if (shown === short && !otherwise) return { differs: false, text: `Saved on this ${thing}${on ? ` on ${on}` : ''}` };
+  return { differs: Boolean(shown), text: `Saved on this ${thing}: ${short}${otherwise}${on ? `, ${on}` : ''}${shown ? '. Save again to update it.' : ''}` };
 }
 
 /**
@@ -194,16 +338,33 @@ export const ANNEX_III_AREAS = {
 };
 
 /**
+ * Official text cut at a word boundary to `max` characters, with its EUR-Lex link. Null without a text. The semicolon
+ * that ends an item of a list in the Act is left out.
+ */
+function officialQuote(source, max) {
+  if (!source) return null;
+  const full = source.text.replace(/\s+/g, ' ').trim().replace(/;$/, '');
+  if (full.length <= max) return { text: full, url: source.url, cut: false };
+  const cut = full.slice(0, max).replace(/[\s,;:]+\S*$/, '');
+  return { text: `${cut}…`, url: source.url, cut: true };
+}
+
+/**
  * The official wording of an Annex III point, cut at a word boundary to `max` characters, with its EUR-Lex link.
  * Null for a code the Annex does not have.
  */
 export function annexQuote(code, max = 260) {
-  const point = ANNEX_III[String(code ?? '')];
-  if (!point) return null;
-  const full = point.text.replace(/\s+/g, ' ').trim();
-  if (full.length <= max) return { text: full, url: point.url, cut: false };
-  const cut = full.slice(0, max).replace(/[\s,;:]+\S*$/, '');
-  return { text: `${cut}…`, url: point.url, cut: true };
+  return officialQuote(ANNEX_III[String(code ?? '')], max);
+}
+
+/**
+ * The official wording of the provision a trigger names: an Annex III point, an Article 5(1) practice or an Article 50
+ * duty. Articles get more room, because their exceptions ("except where", "unless") come later in the sentence.
+ * Null for any other provision.
+ */
+export function lawQuote(provision) {
+  const point = annexPointOf(provision);
+  return point ? annexQuote(point, 200) : officialQuote(ARTICLE_QUOTES[String(provision ?? '')], 330);
 }
 
 /** The Annex III point a trigger provision names ("Annex III point 4(a)" → "4(a)"), or null. */
@@ -259,6 +420,65 @@ export function requestPayload(answers, graphSnapshot = undefined) {
   return payload;
 }
 
+// The API names what it read by the profile's own keys ("deployer is employer"). These are the same facts in plain words.
+const FACT_TEXT = {
+  used_at_workplace: 'Used at work',
+  deployer_is_employer: 'An employer uses it',
+  deployer_is_public_body: 'A public body uses it',
+  deployer_provides_public_services: 'Used to provide public services',
+  direct_human_interaction: 'People talk to it directly',
+  generates_synthetic_content: 'Makes text, images, audio or video',
+  public_interest_text: 'Writes about matters of public interest',
+  emotion_recognition: 'Reads emotions',
+  biometric_categorisation: 'Sorts people by biometric traits',
+  profiles_natural_persons: 'Evaluates people (profiling)',
+  affected_person_explanation_trigger: 'Supports decisions with a serious effect on people',
+  human_final_decision: 'Who makes the final decision',
+  uses_gpai_model: 'Uses a general-purpose AI model',
+  uses_third_party_gpai_model: 'Uses a general-purpose AI model from someone else',
+  provides_gpai_model: 'Provides a general-purpose AI model',
+  gpai_systemic_risk: 'General-purpose AI model with systemic risk',
+  annex_i_product: 'Part of a regulated product (Annex I)',
+  exception_no_significant_risk: 'No significant risk stated (Article 6(3))',
+  exception_no_material_influence: 'No material influence on decisions stated (Article 6(3))',
+  exception_task_codes: 'Limited task (Article 6(3))',
+};
+const PRACTICE_TEXT = {
+  manipulation_or_deception: 'manipulating or deceiving people',
+  exploitation_of_vulnerability: 'exploiting vulnerable people',
+  social_scoring: 'social scoring',
+  predictive_crime_risk: 'predicting crime from profiling',
+  untargeted_facial_scraping: 'untargeted scraping of face images',
+  emotion_workplace_or_school: 'reading emotions at work or school',
+  sensitive_biometric_inference: 'inferring sensitive traits from biometrics',
+  real_time_remote_biometric: 'real-time remote biometric identification',
+};
+
+/** A fact the API read from the text, in words a person would use: never a raw key such as "deployer is employer". */
+export function factText(fact) {
+  const text = String(fact ?? '').trim();
+  const key = (value) => value.toLowerCase().replaceAll(' ', '_');
+  const practice = /^Article 5: (.+)$/i.exec(text)?.[1];
+  if (practice) return `Practice named in Article 5: ${PRACTICE_TEXT[key(practice)] ?? practice}`;
+  return FACT_TEXT[key(text)] ?? text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** What choosing an option of the open question means, from the facts it carries: the role, or the law's words for a use. */
+export function optionNote(option) {
+  const facts = option?.facts ?? {};
+  if (facts.provides_gpai_model) return 'You would be the provider of a general-purpose AI model.';
+  if (facts.role) return facts.role === 'provider' ? 'You would be the provider.' : 'You would be the deployer.';
+  const quote = annexQuote(facts.annex_iii_points?.[0], 150);
+  return quote ? `Annex III ${facts.annex_iii_points[0]}: “${quote.text}”` : null;
+}
+
+// Answers to the questions that are not about the role or the use, as short statements.
+const ANSWER_TEXT = {
+  annex_i_product: { true: 'A notified body assesses the product', false: 'No notified body assesses the product' },
+  ai_system: { yes: 'The system learns or infers', no: 'The system only runs rules people wrote' },
+  real_system: { yes: 'The system is used, built or planned', no: 'Nothing is used or planned' },
+};
+
 /** Human labels for answers already given, so the user can see (and undo) what they told us. */
 export function answeredSummary(answers) {
   const out = [];
@@ -267,6 +487,8 @@ export function answeredSummary(answers) {
     else if (key === 'annex_iii_points') out.push(value?.length ? `Use: Annex III ${value.join(', ')}` : 'Use: none of the Annex III uses');
     else if (key === 'human_final_decision') out.push(value ? 'A person makes the final decision' : 'No person makes the final decision');
     else if (key === 'provides_gpai_model') out.push(value ? 'You provide the general-purpose model' : 'You do not provide the model');
+    else if (key === 'scope_exclusion') out.push(value === 'none' ? 'Also used for other purposes' : `Used only for a purpose Article ${value} excludes`);
+    else if (ANSWER_TEXT[key]?.[String(value)]) out.push(ANSWER_TEXT[key][String(value)]);
     else out.push(`${key.replace(/_/g, ' ')}: ${Array.isArray(value) ? value.join(', ') || 'none' : String(value)}`);
   }
   return out;

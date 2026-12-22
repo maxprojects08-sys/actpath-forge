@@ -1,82 +1,33 @@
-// "Start here" on the AI Act register: creates example work items in a project the user picks, as
-// the user, so a first-time evaluator sees ActPath work without writing descriptions. Running it twice reuses the
-// work items it made before (found by their label and summary). Nothing is created without the user's click.
+// "Start here" on the AI Act register: sample work items in a project the user picks, created as the user, so a
+// first-time evaluator sees ActPath work without writing descriptions. It takes two steps, so no call comes near
+// Forge's 25 s limit and the page can show real progress: createSampleData makes (or finds) the work items, then
+// checkSample checks one of them and saves the result. Nothing is created without the user's click or created twice.
 import { randomUUID } from 'node:crypto';
 import { kvs } from '@forge/kvs';
 import api, { route } from '@forge/api';
 import { ActPathError } from './actpath.js';
-import { readSavedResult } from './jira.js';
+import { PROPERTY_KEY } from './jira.js';
 
 export const SAMPLE_LABEL = 'actpath-sample';
 const PROJECT_KEY = /^[A-Z][A-Z0-9_]{0,9}$/;
+const INDEX_KEY = 'judge-sample:v1:index';
+/** A Forge function stops at 25 s, so a lock older than this belongs to a run that was cut off. */
+const LOCK_ABANDONED_MS = 26_000;
+/** Jira's search shows a new work item within seconds. After this long, one it cannot find was never created. */
+const PENDING_EXPIRED_MS = 120_000;
 
 const ledgerKey = (project, role) => `judge-sample:v1:jira:${project}:${role}`;
 const lockKey = (project) => `judge-sample:v1:lock:${project}`;
 const markerPattern = /^actpath-attempt-[0-9a-f-]{36}$/;
-// Jira's search catches up within seconds. After this long, an attempt it cannot find did not create anything.
-const PENDING_MS = 10 * 60_000;
+// These two codes have no general text in the panels (ERROR_MESSAGES in model.js), so the sentences below reach the user.
 const uncertainCreate = () => new ActPathError(
-  'Jira has not confirmed an earlier sample creation yet. Retry Start here in ten minutes, or choose another project now; no duplicate will be created while its outcome is uncertain.', 503, 'sample_unconfirmed',
+  'Jira has not confirmed an earlier sample creation yet. Try again in a moment: ActPath looks for it first, so it is not created twice.', 503, 'sample_unconfirmed',
 );
 
-function validProject(projectKey) {
-  const project = String(projectKey ?? '').trim().toUpperCase();
-  if (!PROJECT_KEY.test(project)) throw new ActPathError('Choose a Jira project for the sample work items.', 400);
-  return project;
-}
-
-// Forge stops a resolver at 25 s and the page then learns nothing. Answer before that with what is done.
-const BUDGET_MS = 21_000;
-const LOCK_MS = 60_000;
-const sampleBusy = () => new ActPathError('Another sample operation is running in this project, or storage is unavailable. Wait a minute, then try again.', 503, 'sample_busy');
-
-async function withSampleLock(project, run) {
-  const key = lockKey(project);
-  const lock = { token: randomUUID(), expires: Date.now() + LOCK_MS };
-  const take = () => kvs.set(key, lock, { keyPolicy: 'FAIL_IF_EXISTS', ttl: { value: 1, unit: 'MINUTES' } });
-  try {
-    await take();
-  } catch {
-    // A Forge invocation is limited to 25 s and ends without running `finally`, and Forge may keep an expired key for
-    // up to 48 hours. So the lock carries its own end time: take over one that has run out. A lock that is still
-    // valid, one without an end time, or storage that does not answer all block. Never create or reset without it.
-    try {
-      const held = await kvs.get(key);
-      if (held && !(held.expires <= Date.now())) throw sampleBusy();
-      await kvs.delete(key);
-      await take();
-    } catch { throw sampleBusy(); }
-  }
-  try { return await run(); }
-  finally {
-    try { if ((await kvs.get(key))?.token === lock.token) await kvs.delete(key); } catch { /* it runs out by itself */ }
-  }
-}
-
-const jiraRequest = (path, init = {}) => api.asUser().requestJira(path, {
-  ...init, headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...(init.headers ?? {}) },
-});
-
-function matchesOwnedIssue(issue, record, project, role) {
-  return String(issue?.id) === String(record?.id)
-    && issue.fields?.project?.key === project
-    && issue.fields?.summary === SAMPLE[role].summary
-    && (issue.fields?.labels ?? []).includes(SAMPLE_LABEL)
-    && (!record.marker || (issue.fields?.labels ?? []).includes(record.marker));
-}
-
-async function readOwnedIssue(record, project, role, jira = jiraRequest) {
-  if (!record?.id || !/^\d+$/.test(String(record.id))) return null;
-  const response = await jira(route`/rest/api/3/issue/${record.id}?fields=project,summary,labels,subtasks`);
-  if (response.status === 404 || response.status === 403 || response.status === 401) return null;
-  const issue = await body(response, 'read an earlier sample');
-  return matchesOwnedIssue(issue, record, project, role) ? issue : null;
-}
-
-
 /**
- * The sample set. The epic and the task are saved straight away so the register has rows; the story is left for the
- * user to check, because its own text says nothing about hiring and the verdict comes from its epic (Teamwork Graph).
+ * The sample set, in the order a newcomer should open them. `save` marks the ones checked and saved straight away, so
+ * the register has rows. The others wait for the user: the tool that listens to support calls was never checked, the chatbot
+ * needs one answer, the story gets its verdict from its epic (Teamwork Graph), and the payroll export uses no AI.
  */
 export const SAMPLE = {
   epic: {
@@ -87,17 +38,23 @@ export const SAMPLE = {
   },
   story: {
     summary: 'Train the scoring model for the new ranking service',
-    description: 'Train the scoring model for the new ranking service. Expose it behind the ranking service API.',
+    description: 'We train the scoring model for the new ranking service and expose it behind the ranking service API.',
     save: false,
   },
   task: {
     summary: 'Customer support chatbot',
     description: 'Chatbot answering customer questions on our website',
-    save: true,
+    save: false,
   },
   workplaceEmotion: {
-    summary: 'Workplace emotion recognition',
-    description: 'We use a vendor AI system to detect the emotions of employees at work from their webcam images during performance reviews.',
+    summary: 'Help team leads look after support agents',
+    description: 'We will use an AI tool that listens to support calls and tells team leads which of our agents sound stressed, '
+      + 'so they can step in and help.',
+    save: false,
+  },
+  loanScoring: {
+    summary: 'Loan approval scoring',
+    description: 'We use a vendor AI system to score the creditworthiness of people who apply for a loan. A loan officer makes the final decision.',
     save: true,
   },
   modelProvider: {
@@ -113,25 +70,70 @@ export const SAMPLE = {
   payrollExport: {
     summary: 'Rules-only payroll export',
     description: 'We do not use AI. A fixed script copies payroll records into a CSV each month.',
-    save: true,
+    save: false,
   },
 };
+const ROLES = Object.keys(SAMPLE);
+
+function validProject(projectKey) {
+  const project = String(projectKey ?? '').trim().toUpperCase();
+  if (!PROJECT_KEY.test(project)) throw new ActPathError('Choose a Jira project for the sample work items.', 400);
+  return project;
+}
+
+async function withSampleLock(project, run) {
+  const key = lockKey(project);
+  const token = randomUUID();
+  const take = () => kvs.set(key, { token, at: Date.now() }, { keyPolicy: 'FAIL_IF_EXISTS', ttl: { value: 1, unit: 'MINUTES' } });
+  try { await take(); } catch {
+    // Fail closed while another run may be alive. Forge can remove expired records late, so do not wait for the TTL
+    // of a run that was cut off: the ledger below, not this lock, is what prevents a second creation.
+    try {
+      const held = await kvs.get(key);
+      // Version 5.5 stored the end time instead. One without any time counts as still running. (Strings have an `at` method, hence typeof.)
+      const over = typeof held?.at === 'number' ? Date.now() - held.at >= LOCK_ABANDONED_MS : held?.expires <= Date.now();
+      if (!over) throw new Error('held');
+      await kvs.delete(key);
+      await take();
+    } catch {
+      throw new ActPathError(`ActPath is still working on the samples in ${project}. Wait half a minute, then try again.`, 503, 'sample_busy');
+    }
+  }
+  try { return await run(); }
+  finally {
+    try { if ((await kvs.get(key))?.token === token) await kvs.delete(key); } catch { /* the TTL cleans up the lock */ }
+  }
+}
+
+const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+async function jiraRequest(path, init = {}) {
+  const send = () => api.asUser().requestJira(path, {
+    ...init, headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...(init.headers ?? {}) },
+  });
+  const response = await send();
+  if (response.status !== 429) return response;
+  // Several work items are created at once. If Jira asks to slow down, wait as long as it says (within reason) and send it once more.
+  await wait(Math.min(Math.max(Number(response.headers?.get?.('Retry-After')) || 1, 1), 5) * 1000);
+  return send();
+}
 
 const adf = (text) => ({ type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] });
 
-async function body(response, what, advice = '') {
+/** What Jira said about a refused request, in its own words and as whole sentences. */
+async function jiraReason(response) {
+  try {
+    const data = JSON.parse(await response.text());
+    const words = Object.values(data?.errors ?? {}).concat(data?.errorMessages ?? []).map((text) => String(text).trim()).filter(Boolean);
+    return { fields: data?.errors ?? {}, text: words.map((text) => (/[.!?]$/.test(text) ? text : `${text}.`)).join(' ') };
+  } catch { return { fields: {}, text: '' }; }
+}
+
+async function body(response, what) {
   if (response.status === 401 || response.status === 403) throw new ActPathError(`You do not have permission to ${what}.`, 403);
   if (!response.ok) {
-    const text = await response.text().catch(() => '');
-    let detail = '';
-    try {
-      const data = JSON.parse(text);
-      detail = Object.values(data?.errors ?? {}).concat(data?.errorMessages ?? []).join(' ');
-    } catch { /* not JSON */ }
-    // Jira's reason for a 400 is the only thing the user can act on. Leave the status code out of it: the panels replace
-    // a message that carries one with a general "try again", which cannot help here.
-    if (response.status === 400) throw new ActPathError(`Jira could not ${what}${detail ? `: ${detail}` : '.'}${advice}`, 400);
-    throw new ActPathError(`Jira could not ${what} (HTTP ${response.status}).${detail ? ` ${detail}` : ''}`, response.status);
+    const { text } = await jiraReason(response);
+    throw new ActPathError(`Jira could not ${what}.${text ? ` ${text}` : ''} Try again in a moment.`, response.status);
   }
   const text = await response.text();
   return text ? JSON.parse(text) : null;
@@ -149,12 +151,8 @@ const projectRank = ({ projectTypeKey: type }) => {
 
 /** Projects where the current user can create work items, for the project picker (first 50; software first, then by name). */
 export async function sampleProjects() {
-  const response = await api.asUser().requestJira(
-    route`/rest/api/3/project/search?action=create&maxResults=50&orderBy=name`,
-    { headers: { Accept: 'application/json' } },
-  );
-  const data = await body(response, 'list projects');
-  return (data?.values ?? []).sort((a, b) => projectRank(a) - projectRank(b)).map((p) => ({ key: p.key, name: p.name }));
+  const data = await body(await jiraRequest(route`/rest/api/3/project/search?action=create&maxResults=50&orderBy=name`), 'list projects');
+  return [...(data?.values ?? [])].sort((a, b) => projectRank(a) - projectRank(b)).map((p) => ({ key: p.key, name: p.name }));
 }
 
 /** Pick the epic and the standard work type (story, else task) a project offers. */
@@ -167,174 +165,266 @@ export function pickTypes(issueTypes) {
   return { epic, story, task };
 }
 
-/**
- * Create (or find) the sample work items in `projectKey` and save ActPath results on those marked `save`, using
- * `classifyAndSave(issueKey)` from the caller so the saved result goes through the same path as the panel.
- * Returns the work items with what happened to each.
- */
-export async function createSampleData(projectKey, { classifyAndSave }) {
-  const project = validProject(projectKey);
-  return withSampleLock(project, () => createInProject(project, classifyAndSave));
+function matchesOwnedIssue(issue, record, project, role) {
+  const labels = issue?.fields?.labels ?? [];
+  return String(issue?.id) === String(record?.id)
+    && issue.fields?.project?.key === project
+    && issue.fields?.summary === SAMPLE[role].summary
+    && labels.includes(SAMPLE_LABEL)
+    && (!record.marker || labels.includes(record.marker));
 }
 
-async function createInProject(project, classifyAndSave) {
-  const started = Date.now();
-  const jira = jiraRequest;
-  const meta = await body(await jira(route`/rest/api/3/issue/createmeta/${project}/issuetypes`), `read the work types of ${project}`);
-  const types = pickTypes(meta?.issueTypes ?? meta?.values);
-  if (!types.story) throw new ActPathError(`${project} has no standard work type to create the samples with.`, 400);
+/** The samples with these IDs that the user can see, by ID, with what is saved on them. One call, not from the search index. */
+async function readIssues(ids) {
+  const wanted = [...new Set(ids.map(String).filter((id) => /^\d+$/.test(id)))].slice(0, 100);
+  if (!wanted.length) return new Map();
+  const data = await body(await jiraRequest(route`/rest/api/3/issue/bulkfetch`, {
+    method: 'POST',
+    body: JSON.stringify({ issueIdsOrKeys: wanted, fields: ['project', 'summary', 'labels'], properties: [PROPERTY_KEY] }),
+  }), 'read the earlier samples');
+  return new Map((data?.issues ?? []).map((issue) => [String(issue.id), issue]));
+}
 
-  const findOrCreate = async (role, type, extra = {}) => {
-    const item = SAMPLE[role];
-    const ledger = ledgerKey(project, role);
-    const record = await kvs.get(ledger);
-    if (record?.pending) {
-      // Only a unique attempt marker that was durably stored before POST can
-      // recover an uncertain creation. A missing JQL hit may be indexing lag.
-      if (!markerPattern.test(record.pending)) throw uncertainCreate();
-      const jql = `project = "${project}" AND labels = "${record.pending}"`;
-      const found = await body(await jira(route`/rest/api/3/search/jql?jql=${jql}&fields=project,summary,labels&maxResults=2`), 'confirm an earlier sample creation');
-      const complete = !found?.nextPageToken && found?.isLast !== false;
-      const nothingMade = complete && found?.issues?.length === 0 && Date.now() - record.at > PENDING_MS;
-      if (!nothingMade) {
-        if (found?.issues?.length !== 1 || !complete) throw uncertainCreate();
-        const hit = found.issues[0];
-        const confirmed = { id: String(hit.id), marker: record.pending };
-        const existing = await readOwnedIssue(confirmed, project, role, jira);
-        if (!existing) throw uncertainCreate();
-        try { await kvs.set(ledger, confirmed); } catch { throw uncertainCreate(); }
-        return { key: existing.key, created: false, owned: true };
-      }
-      // Forge stopped that run between storing the marker and creating the work item. Start this one again.
-      try { await kvs.delete(ledger); } catch { throw uncertainCreate(); }
-    } else if (record) {
-      // The exact issue ID recorded at creation avoids duplicates during JQL
-      // indexing delay and never adopts another issue with a similar label.
-      const existing = await readOwnedIssue(record, project, role, jira);
-      if (existing) return { key: existing.key, created: false, owned: true };
-      throw new ActPathError('An earlier sample is no longer visible or its sample label/title or creation marker changed. Leave it untouched and choose another project, or ask a project admin to check it.', 400);
-    }
-    const jql = `project = "${project}" AND labels = ${SAMPLE_LABEL} AND summary ~ "\\"${item.summary}\\""`;
-    const found = await body(await jira(route`/rest/api/3/search/jql?jql=${jql}&fields=summary&maxResults=10`), 'search for earlier samples');
-    const hit = (found?.issues ?? []).find((i) => i.fields?.summary === item.summary);
-    if (hit) return { key: hit.key, created: false, owned: false };
-    const marker = 'actpath-attempt-' + randomUUID();
-    // Never submit a create unless its recovery marker has been stored first.
-    // If even this write has an uncertain outcome, the next call fails closed.
-    try { await kvs.set(ledger, { pending: marker, at: Date.now() }, { keyPolicy: 'FAIL_IF_EXISTS' }); }
-    catch { throw uncertainCreate(); }
-    const fields = { project: { key: project }, summary: item.summary, labels: [SAMPLE_LABEL, marker], issuetype: { id: type.id }, description: adf(item.description), ...extra };
-    let response;
-    try { response = await jira(route`/rest/api/3/issue`, { method: 'POST', body: JSON.stringify({ fields }) }); }
-    catch { throw uncertainCreate(); }
-    // A definite validation/permission refusal did not create an issue.
-    // The existing story-without-parent fallback may run only after this cleanup.
-    if ([400, 401, 403].includes(response.status)) {
-      try { await kvs.delete(ledger); } catch { throw uncertainCreate(); }
-      await body(response, `create "${item.summary}"`, ' Choose another project, or ask an admin of this one to change its create screen.');
-    }
-    let made;
-    try { made = await body(response, `create "${item.summary}"`); } catch { throw uncertainCreate(); }
-    if (!/^\d+$/.test(String(made?.id ?? '')) || !made?.key) throw uncertainCreate();
-    try { await kvs.set(ledger, { id: String(made.id), marker }); } catch { throw uncertainCreate(); }
-    return { key: made.key, created: true, owned: true };
+/** One sample for the page: what it is, where it is and what is saved on it. `check` means its check is still to be run. */
+function sampleItem(role, issue, extra = {}) {
+  const saved = issue.properties?.[PROPERTY_KEY];
+  const verdict = saved?.riskLabel ?? null;
+  return {
+    role, key: issue.key, summary: SAMPLE[role].summary, verdict, plainLabel: saved?.plainLabel ?? null,
+    check: SAMPLE[role].save && !verdict, ...extra,
   };
+}
 
-  const items = [];
-  const epic = types.epic ? await findOrCreate('epic', types.epic) : await findOrCreate('epic', types.task);
-  items.push({ role: 'epic', ...epic, summary: SAMPLE.epic.summary });
-  let story;
+// ---- Where the samples are: one small site-wide record (IDs and keys only) for the register and the guided tour ----
+
+async function readIndex(store = kvs) {
+  return (await store.get(INDEX_KEY))?.projects ?? {};
+}
+
+async function updateIndex(project, change) {
   try {
-    story = await findOrCreate('story', types.story, types.epic ? { parent: { key: epic.key } } : {});
-  } catch (error) {
-    // Retry without a parent only on Jira's explicit create validation refusal.
-    // Storage or visibility errors must never trigger a second creation attempt.
-    if (!(error instanceof ActPathError) || error.status !== 400 || !error.message.startsWith('Jira could not create')) throw error;
-    story = await findOrCreate('story', types.story);
-  }
-  items.push({ role: 'story', ...story, summary: SAMPLE.story.summary });
-  // Only the epic/story relationship is sequential. Wait for every independent
-  // create to finish before releasing the lock, even after a partial refusal.
-  const independent = Object.entries(SAMPLE).filter(([role]) => role !== 'epic' && role !== 'story');
-  const prepared = await Promise.allSettled(independent.map(async ([role, item]) => ({
-    role, ...await findOrCreate(role, types.task), summary: item.summary,
-  })));
-  const failed = prepared.find((result) => result.status === 'rejected');
-  if (failed) throw failed.reason;
-  for (const result of prepared) items.push(result.value);
-
-  const toSave = items.filter((item) => item.owned && SAMPLE[item.role].save);
-  const save = async (item) => {
-    // An earlier run made this item. What the user saved on it since then stays, without a second comment.
-    const saved = item.created ? null : await readSavedResult(item.key);
-    return saved?.riskLabel ? { verdict: saved.riskLabel, plainLabel: saved.plainLabel ?? null } : classifyAndSave(item.key);
-  };
-  let timer;
-  const late = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new Error('This took too long. Open it and run "EU AI Act check".')), Math.max(started + BUDGET_MS - Date.now(), 0));
-  });
-  const results = await Promise.allSettled(toSave.map((item) => Promise.race([save(item), late])));
-  clearTimeout(timer);
-  for (const [index, result] of results.entries()) {
-    const item = toSave[index];
-    if (result.status === 'fulfilled') {
-      item.verdict = result.value?.verdict ?? null;
-      if (result.value?.plainLabel) item.plainLabel = result.value.plainLabel;
-      if (result.value?.question) item.question = result.value.question;
-    } else {
-      item.saveError = result.reason?.message ?? 'The result could not be saved.';
-    }
-  }
-  return { projectKey: project, items };
+    const projects = { ...await readIndex() };
+    const items = change(projects[project]?.items ?? {});
+    delete projects[project];
+    const kept = Object.entries(projects).sort(([, a], [, b]) => b.at - a.at).slice(0, 19);
+    await kvs.set(INDEX_KEY, { projects: { ...(Object.keys(items).length ? { [project]: { at: Date.now(), items } } : {}), ...Object.fromEntries(kept) } });
+  } catch { /* the index only helps to find the samples again; the ledger stays the record of what was created */ }
 }
 
-/** Only IDs recorded at successful creation by this app can be deleted.
- * The current user must still see and be allowed to delete each item; never
- * cascade into subtasks. Legacy label-only samples are deliberately untouched.
+/** Which sample a work item is, and the keys of the others, or null. One storage read, no Jira call. */
+export async function sampleFor(issueId, store = kvs) {
+  const id = String(issueId ?? '');
+  if (!/^\d+$/.test(id)) return null;
+  for (const [projectKey, { items }] of Object.entries(await readIndex(store))) {
+    const role = Object.keys(items).find((name) => items[name].id === id);
+    if (role) return { role, projectKey, keys: Object.fromEntries(Object.entries(items).map(([name, item]) => [name, item.key])) };
+  }
+  return null;
+}
+
+/** The samples made last that the user can still see, or null when there are none. */
+async function existingSamples() {
+  const projects = Object.entries(await readIndex()).sort(([, a], [, b]) => b.at - a.at);
+  const issues = await readIssues(projects.flatMap(([, { items }]) => Object.values(items).map(({ id }) => id)));
+  for (const [projectKey, { items }] of projects) {
+    const visible = ROLES.filter((role) => items[role] && matchesOwnedIssue(issues.get(items[role].id), items[role], projectKey, role))
+      .map((role) => sampleItem(role, issues.get(items[role].id)));
+    if (visible.length) return { projectKey, items: visible };
+  }
+  return null;
+}
+
+/** What "Start here" needs to open: the projects to choose from, and the samples that are already there. */
+export async function sampleStart() {
+  const [projects, samples] = await Promise.all([sampleProjects(), existingSamples().catch(() => null)]);
+  return { projects, samples };
+}
+
+// ---- Create ----
+
+/**
+ * Create the sample work items in a project, or find the ones ActPath made there before. A sample that could not be
+ * made is reported in `failed` with the reason, and the rest are still usable.
+ */
+export async function createSampleData(projectKey) {
+  const project = validProject(projectKey);
+  return withSampleLock(project, () => createInProject(project));
+}
+
+/** The earlier sample behind a ledger record, or null when it is gone, moved or renamed, so a new one can be made. */
+async function trackedSample(project, role, record, issues) {
+  if (!record) return null;
+  if (!record.pending) {
+    const issue = issues.get(String(record.id));
+    return matchesOwnedIssue(issue, record, project, role) ? issue : null;
+  }
+  // An earlier run never learned whether Jira created this one. Only the marker stored before that attempt can tell,
+  // and a missing search hit can be the index catching up.
+  if (!markerPattern.test(record.pending)) throw uncertainCreate();
+  const jql = `project = "${project}" AND labels = "${record.pending}"`;
+  const found = await body(await jiraRequest(route`/rest/api/3/search/jql?jql=${jql}&fields=project,summary,labels&maxResults=2`), 'confirm an earlier sample');
+  const [issue, ...more] = found?.issues ?? [];
+  if (!issue && Date.now() - (record.at ?? 0) > PENDING_EXPIRED_MS) return null;
+  const confirmed = { id: String(issue?.id), key: issue?.key, marker: record.pending };
+  if (!issue || more.length || found.nextPageToken || !matchesOwnedIssue(issue, confirmed, project, role)) throw uncertainCreate();
+  try { await kvs.set(ledgerKey(project, role), confirmed); } catch { throw uncertainCreate(); }
+  return issue;
+}
+
+/** Jira said no and created nothing: say why, in its words, and what to do about it. */
+async function refusal(response, summary) {
+  const { fields, text } = await jiraReason(response);
+  const message = [401, 403].includes(response.status) ? 'You do not have permission to create work items in this project. Choose another project.'
+    : response.status === 429 ? 'Jira is busy. Wait a moment, then try again.'
+      : fields.labels ? 'The create screen of this project has no Labels field, which ActPath uses to find and remove its samples. Choose another project.'
+        : `Jira did not accept "${summary}"${text ? `: ${text}` : '.'} Choose another project, or ask an admin of this one.`;
+  // Another project can fix each of these, so the page shows this text and not the general one for the status.
+  return Object.assign(new ActPathError(message, response.status, response.status === 429 ? 'sample_busy' : 'invalid_input'), { refused: response.status === 400 });
+}
+
+async function createIssue(project, role, type, extra) {
+  const { summary, description } = SAMPLE[role];
+  const ledger = ledgerKey(project, role);
+  const marker = `actpath-attempt-${randomUUID()}`;
+  // Never send a create unless its recovery marker is stored first. If even this write has an uncertain outcome, the
+  // next run finds the record and looks for the marker.
+  try { await kvs.set(ledger, { pending: marker, at: Date.now() }, { keyPolicy: 'FAIL_IF_EXISTS' }); } catch { throw uncertainCreate(); }
+  const fields = { project: { key: project }, summary, labels: [SAMPLE_LABEL, marker], issuetype: { id: type.id }, description: adf(description), ...extra };
+  let response;
+  try { response = await jiraRequest(route`/rest/api/3/issue`, { method: 'POST', body: JSON.stringify({ fields }) }); } catch { throw uncertainCreate(); }
+  // A 4xx answer is definite: nothing was created, so another attempt is safe once the record is cleared.
+  if (response.status >= 400 && response.status < 500 && response.status !== 408) {
+    try { await kvs.delete(ledger); } catch { throw uncertainCreate(); }
+    throw await refusal(response, summary);
+  }
+  let made;
+  try { made = await body(response, `create "${summary}"`); } catch { throw uncertainCreate(); }
+  if (!/^\d+$/.test(String(made?.id ?? '')) || !made?.key) throw uncertainCreate();
+  try { await kvs.set(ledger, { id: String(made.id), key: made.key, marker }); } catch { throw uncertainCreate(); }
+  return { id: String(made.id), key: made.key };
+}
+
+async function createInProject(project) {
+  const get = (path, what) => jiraRequest(path).then((response) => body(response, what));
+  const [meta, found, records] = await Promise.all([
+    get(route`/rest/api/3/issue/createmeta/${project}/issuetypes`, `read the work types of ${project}`),
+    // Samples from before ActPath kept a ledger: use them, but never save on them or delete them.
+    get(route`/rest/api/3/search/jql?jql=${`project = "${project}" AND labels = "${SAMPLE_LABEL}"`}&fields=summary&maxResults=100`, 'look for earlier samples'),
+    Promise.all(ROLES.map((role) => kvs.get(ledgerKey(project, role)))),
+  ]);
+  const types = pickTypes(meta?.issueTypes ?? meta?.values);
+  if (!types.story) throw new ActPathError(`${project} has no standard work type to create the samples with. Choose another project.`, 400);
+  const ledger = new Map(ROLES.map((role, i) => [role, records[i]]));
+  const untracked = found?.issues ?? [];
+  const tracked = await readIssues(records.filter((record) => record?.id).map(({ id }) => id));
+
+  const findOrCreate = async (role, type, extra) => {
+    const earlier = await trackedSample(project, role, ledger.get(role), tracked);
+    if (earlier) return { id: String(earlier.id), item: sampleItem(role, earlier, { created: false, owned: true }) };
+    const other = ledger.get(role) ? null : untracked.find((issue) => issue.fields?.summary === SAMPLE[role].summary);
+    if (other) return { item: { ...sampleItem(role, other), created: false, owned: false, check: false } };
+    if (ledger.get(role)) await kvs.delete(ledgerKey(project, role));
+    const made = await createIssue(project, role, type, extra);
+    return { id: made.id, item: sampleItem(role, made, { created: true, owned: true }) };
+  };
+  /** Try the shape that shows most, and a plainer one when Jira refuses it. Never after an uncertain outcome. */
+  const withFallback = async (first, second) => {
+    try { return await first(); } catch (error) {
+      if (!error.refused) throw error;
+      return second();
+    }
+  };
+
+  const results = new Map();
+  const errors = [];
+  const attempt = async (role, run) => {
+    try { const result = await run(); results.set(role, result); return result; } catch (error) { errors.push({ role, error }); return null; }
+  };
+  const hiring = async () => {
+    const epic = await attempt('epic', () => (types.epic
+      ? withFallback(() => findOrCreate('epic', types.epic), () => findOrCreate('epic', types.task))
+      : findOrCreate('epic', types.task)));
+    if (!epic) {
+      errors.push({ role: 'story', error: new ActPathError('It belongs under Hiring assistant, which is not there yet.', 400) });
+      return;
+    }
+    await attempt('story', () => (types.epic
+      ? withFallback(() => findOrCreate('story', types.story, { parent: { key: epic.item.key } }), () => findOrCreate('story', types.story))
+      : findOrCreate('story', types.story)));
+  };
+  // Only the story depends on another sample (its epic), so everything else is created at the same time. Wait for all of
+  // them before the lock is released, also after a failure.
+  await Promise.all([hiring(), ...ROLES.filter((role) => role !== 'epic' && role !== 'story').map((role) => attempt(role, () => findOrCreate(role, types.task)))]);
+
+  if (!results.size) throw ROLES.map((role) => errors.find((entry) => entry.role === role)).find(Boolean).error;
+  const owned = ROLES.filter((role) => results.get(role)?.id);
+  if (owned.length) {
+    await updateIndex(project, (items) => ({ ...items, ...Object.fromEntries(owned.map((role) => [role, { id: results.get(role).id, key: results.get(role).item.key }])) }));
+  }
+  return {
+    projectKey: project,
+    items: ROLES.filter((role) => results.has(role)).map((role) => results.get(role).item),
+    failed: ROLES.flatMap((role) => errors.filter((entry) => entry.role === role))
+      .map(({ role, error }) => ({ role, summary: SAMPLE[role].summary, reason: error instanceof ActPathError ? error.message : 'Jira did not answer. Try again in a moment.' })),
+  };
+}
+
+/**
+ * Check one sample and save the result on it, through `classifyAndSave(issueKey)` from the caller, so it is saved the
+ * way the panel saves. Only for samples ActPath created here and does not leave to the user.
+ */
+export async function checkSample(projectKey, role, { classifyAndSave }) {
+  const project = validProject(projectKey);
+  if (!Object.hasOwn(SAMPLE, role) || !SAMPLE[role].save) throw new ActPathError('This sample is left for you to check in its own panel.', 400);
+  const record = await kvs.get(ledgerKey(project, role));
+  const key = record?.id && (record.key ?? (await readIssues([record.id])).get(String(record.id))?.key);
+  if (!key) throw new ActPathError('This sample work item is not there. Create the samples again.', 400);
+  return { role, key, ...await classifyAndSave(key) };
+}
+
+// ---- Reset ----
+
+/**
+ * Remove the samples. Only IDs recorded when this app created them can be deleted, and only while they still carry the
+ * sample label and title. The current user must be allowed to delete each one; sub-tasks are never deleted.
  */
 export async function resetSampleData(projectKey, { confirmed } = {}) {
   const project = validProject(projectKey);
-  if (confirmed !== true) throw new ActPathError('Confirm reset before deleting sample work items.', 400);
+  if (confirmed !== true) throw new ActPathError('Confirm before the sample work items are removed.', 400);
   return withSampleLock(project, async () => {
-    const deleted = [];
-    const skipped = [];
-    // Delete the story before its epic. No deletion of arbitrary payload keys.
-    for (const role of Object.keys(SAMPLE).reverse()) {
+    const deleted = new Map();
+    const skipped = new Map();
+    const remove = async (role) => {
+      const { summary } = SAMPLE[role];
+      const skip = (reason, key) => { skipped.set(role, { role, summary, ...(key ? { key } : {}), reason }); };
       const ledger = ledgerKey(project, role);
-      const record = await kvs.get(ledger);
-      if (!record) continue;
-      if (record.pending) {
-        skipped.push({ role, reason: 'Creation has not been confirmed. Retry Start here once the sample is visible; reset left it untouched.' });
-        continue;
-      }
       try {
-        const issue = await readOwnedIssue(record, project, role);
-        if (!issue) { skipped.push({ role, reason: 'Sample no longer visible, moved or changed; left untouched.' }); continue; }
-        if (issue.fields?.subtasks?.length) {
-          skipped.push({ key: issue.key, role, reason: 'Has subtasks; left untouched to protect them.' });
-          continue;
-        }
-        // Children of an epic (its compliance plan, or what the user added) are not in `subtasks`. Jira would keep
-        // them but take away their parent.
+        const record = await kvs.get(ledger);
+        if (!record) return;
+        if (record.pending) { skip('Jira has not confirmed that it was created. Create the samples again first, then remove them.'); return; }
+        const read = await jiraRequest(route`/rest/api/3/issue/${record.id}?fields=project,summary,labels,subtasks`);
+        const issue = [401, 403, 404].includes(read.status) ? null : await body(read, 'read an earlier sample');
+        if (!matchesOwnedIssue(issue, record, project, role)) { skip('It is no longer there, or someone moved, renamed or relabelled it, so ActPath left it alone.', issue?.key); return; }
+        if (issue.fields?.subtasks?.length) { skip('It has sub-tasks, so ActPath left it and them alone.', issue.key); return; }
+        // Children of an epic (its compliance plan, or what the user added) are not in `subtasks`. Jira would keep them
+        // but take away their parent.
         if (role === 'epic') {
           const jql = `parent = "${issue.key}" AND (labels IS EMPTY OR labels not in ("${SAMPLE_LABEL}"))`;
-          const children = await body(await jiraRequest(route`/rest/api/3/search/jql?jql=${jql}&fields=summary&maxResults=1`), 'read the child work items');
-          if (children?.issues?.length) {
-            skipped.push({ key: issue.key, role, reason: 'Has child work items; left untouched to protect them.' });
-            continue;
-          }
+          const children = await body(await jiraRequest(route`/rest/api/3/search/jql?jql=${jql}&fields=summary&maxResults=1`), 'read its child work items');
+          if (children?.issues?.length) { skip('It has child work items, so ActPath left it and them alone.', issue.key); return; }
         }
-        // Never allow Jira to cascade into children the seeder did not create.
-        const response = await jiraRequest(route`/rest/api/3/issue/${record.id}?deleteSubtasks=false`, { method: 'DELETE' });
-        await body(response, 'delete a sample work item');
-        deleted.push(issue.key);
-        try { await kvs.delete(ledger); } catch {
-          skipped.push({ key: issue.key, role, reason: 'Removed in Jira, but the app could not clear its sample record.' });
-        }
-      } catch {
-        skipped.push({ role, reason: 'Could not verify or delete the sample with your permissions.' });
+        // Never let Jira cascade into sub-tasks, even ones added a moment ago.
+        await body(await jiraRequest(route`/rest/api/3/issue/${record.id}?deleteSubtasks=false`, { method: 'DELETE' }), 'delete this work item');
+        deleted.set(role, issue.key);
+        try { await kvs.delete(ledger); } catch { skip('It was removed in Jira, but ActPath could not clear its own note of it.', issue.key); }
+      } catch (error) {
+        skip(error instanceof ActPathError ? error.message : 'Jira did not answer. Try again in a moment.');
       }
-    }
-    return { projectKey: project, deleted, skipped };
+    };
+    // The story goes before its epic; the others do not depend on each other.
+    await remove('story');
+    await Promise.all(ROLES.filter((role) => role !== 'story').map(remove));
+    if (deleted.size) await updateIndex(project, (items) => Object.fromEntries(Object.entries(items).filter(([role]) => !deleted.has(role))));
+    return { projectKey: project, deleted: ROLES.filter((role) => deleted.has(role)).map((role) => deleted.get(role)), skipped: ROLES.filter((role) => skipped.has(role)).map((role) => skipped.get(role)) };
   });
 }

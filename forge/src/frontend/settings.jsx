@@ -1,78 +1,144 @@
-// ActPath settings (Jira admin page): the switches behind the EU AI Act workflow gate and the human review.
+// ActPath settings (Jira admin page): is the site ready, what the review gate asks for, and the optional features.
 import React, { useCallback, useEffect, useState } from 'react';
-import ForgeReconciler, { Button, Heading, Inline, List, ListItem, SectionMessage, Stack, Text, Toggle } from '@forge/react';
+import ForgeReconciler, { Box, Button, Icon, Inline, Label, List, ListItem, LoadingButton, Stack, Text, Toggle, xcss } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import { policySnapshot } from '../gatePolicy.js';
 import { SetupCheck } from './components/SetupCheck.jsx';
 import { GatePolicyFields } from './components/GatePolicy.jsx';
+import { Section } from './components/Section.jsx';
 import { bridgeErrorResponse, surfaceError } from './components/model.js';
 import { ErrorState, LoadingState } from './components/States.jsx';
 
+// A form is easier to read when a switch stays close to its words.
+const page = xcss({ width: '100%', maxWidth: '840px' });
+// Without this, a line of text that wraps squeezes the switch beside it.
+const switchSpace = xcss({ minWidth: '44px' });
+const saveBar = xcss({
+  backgroundColor: 'elevation.surface',
+  borderColor: 'color.border',
+  borderWidth: 'border.width',
+  borderStyle: 'solid',
+  borderRadius: 'radius.large',
+  paddingBlock: 'space.150',
+  paddingInline: 'space.200',
+});
+
+/** Everything the page can change, as one value: two settings with the same value need no save. */
+const valueOf = (settings) => JSON.stringify([policySnapshot(settings), Boolean(settings.auditBinderEnabled), Boolean(settings.registrationDraftEnabled)]);
+
+/** A switch with its name and one line on what it does. */
+/** @param {{ id: string, label: string, isChecked: boolean, isDisabled?: boolean, onChange: () => void, children: any }} props */
+function Setting({ id, label, isChecked, isDisabled, onChange, children }) {
+  return (
+    <Inline space="space.100" alignBlock="start">
+      <Box xcss={switchSpace}><Toggle id={id} isChecked={isChecked} isDisabled={isDisabled} onChange={onChange} label={label} /></Box>
+      <Stack space="space.0">
+        <Label labelFor={id}>{label}</Label>
+        <Text size="small" color="color.text.subtle">{children}</Text>
+      </Stack>
+    </Inline>
+  );
+}
+
 /** @param {{ settings: any, configured?: boolean, onSave: (s: any) => Promise<any>, checkSetup?: (key: string) => Promise<any> }} props */
 export function SettingsView({ settings, configured = true, onSave, checkSetup }) {
+  const [saved, setSaved] = useState(settings);
   const [draft, setDraft] = useState(settings);
-  const [status, setStatus] = useState(/** @type {string | null} */ (null));
+  const [status, setStatus] = useState(/** @type {'idle' | 'saving' | 'saved' | 'error'} */ ('idle'));
   const [saveError, setSaveError] = useState(/** @type {any} */ (null));
-  useEffect(() => setDraft(settings), [settings]);
+  const [saves, setSaves] = useState(0);
+  useEffect(() => { setSaved(settings); setDraft(settings); }, [settings]);
   if (!draft) return <LoadingState label="Loading ActPath settings…" slowAfterMs={0} />;
 
-  const flip = (key) => () => { setDraft({ ...draft, [key]: !draft[key] }); setStatus(null); };
+  const saving = status === 'saving';
+  const changed = valueOf(draft) !== valueOf(saved);
+  const change = (values) => { setDraft({ ...draft, ...values }); setStatus('idle'); };
+  const flip = (key) => () => change({ [key]: !draft[key] });
   const save = async () => {
     setSaveError(null);
     setStatus('saving');
     const reply = await onSave(draft).catch(bridgeErrorResponse);
-    if (!reply?.ok) setSaveError(surfaceError(reply, 'ActPath could not save the settings. Try again.'));
-    setStatus(reply?.ok ? 'saved' : 'error');
+    if (!reply?.ok) {
+      setSaveError(surfaceError(reply, 'ActPath could not save the settings. Try again.'));
+      setStatus('error');
+      return;
+    }
+    setSaved(reply.settings ?? draft);
+    setDraft(reply.settings ?? draft);
+    setSaves((count) => count + 1);
+    setStatus('saved');
   };
 
   return (
-    <Stack space="space.300">
-      <Text>These settings apply to every project on this site.</Text>
-      {!configured ? (
-        <SectionMessage title="Default settings are active" testId="actpath-settings-defaults">
-          <Text>Review the defaults below. Choose Save settings to apply your changes.</Text>
-        </SectionMessage>
-      ) : null}
-      <SetupCheck invoke={checkSetup} />
-      <Stack space="space.150">
-        <Inline space="space.100" alignBlock="center">
-          <Toggle id="actpath-gate" isChecked={draft.gateEnabled} onChange={flip('gateEnabled')} label="Workflow gate" />
-          <Text>Apply the requirements below to transitions with the ActPath validator</Text>
-        </Inline>
-        <Inline space="space.100" alignBlock="center">
-          <Toggle id="actpath-independent" isChecked={draft.requireIndependentReviewer} onChange={flip('requireIndependentReviewer')} label="Independent reviewer" />
-          <Text>For one-reviewer policies, require someone who neither reported the work item nor saved the result</Text>
-        </Inline>
-        <Inline space="space.100" alignBlock="center">
-          <Toggle id="actpath-audit-binder" isChecked={draft.auditBinderEnabled ?? false}
-            onChange={flip('auditBinderEnabled')} label="Audit binder export" />
-          <Text>Allow register users to download audit evidence as a PDF</Text>
-        </Inline>
+    <Box xcss={page}>
+      <Stack space="space.400">
+        <Stack space="space.200">
+          {configured
+            ? <Text color="color.text.subtle">These settings apply to every project on this site.</Text>
+            : <Box testId="actpath-settings-defaults"><Text color="color.text.subtle">Default settings are active. They apply to every project on this site until you change them.</Text></Box>}
+          <SetupCheck invoke={checkSetup} refreshKey={saves} />
+        </Stack>
+        {/* Above the switches, so that a change and its Save button are on screen together. */}
+        <Stack space="space.150">
+          <Box xcss={saveBar} testId="actpath-save-bar">
+            <Inline spread="space-between" alignBlock="center" space="space.200" rowSpace="space.100" shouldWrap>
+              <Box role="status">
+                {changed ? (
+                  <Inline space="space.075" alignBlock="center">
+                    <Icon glyph="status-warning" color="color.icon.warning" label="" />
+                    <Text weight="semibold">Unsaved changes</Text>
+                  </Inline>
+                ) : status === 'saved' ? (
+                  <Inline space="space.075" alignBlock="center">
+                    <Icon glyph="status-success" color="color.icon.success" label="" />
+                    <Text>Saved. The settings are active now.</Text>
+                  </Inline>
+                ) : <Text color="color.text.subtle">No changes to save</Text>}
+              </Box>
+              <Inline space="space.100" alignBlock="center">
+                {changed && !saving ? <Button appearance="subtle" onClick={() => { setDraft(saved); setStatus('idle'); }}>Discard</Button> : null}
+                <LoadingButton appearance="primary" isLoading={saving} isDisabled={!changed && !saving} onClick={save}>Save settings</LoadingButton>
+              </Inline>
+            </Inline>
+          </Box>
+          {status === 'error' && saveError ? (
+            <ErrorState {...saveError} title="The settings were not saved" onRetry={save} />
+          ) : null}
+        </Stack>
+        <Section title="Review gate" level="h2" size="small"
+          hint="At the workflow steps you choose, a work item with a saved AI Act result waits until these requirements are met.">
+          <Stack space="space.200">
+            <Stack space="space.150">
+              <Setting id="actpath-gate" label="Workflow gate" isChecked={draft.gateEnabled} isDisabled={saving} onChange={flip('gateEnabled')}>
+                Apply the table below at every workflow step that has the ActPath rule. When this is off, the rule lets everything through.
+              </Setting>
+              <Setting id="actpath-independent" label="Independent reviewer" isChecked={draft.requireIndependentReviewer} isDisabled={saving} onChange={flip('requireIndependentReviewer')}>
+                The person who reported the work item or saved the result cannot review it. Trying ActPath alone? Turn this off.
+              </Setting>
+            </Stack>
+            <GatePolicyFields settings={draft} isDisabled={saving} onChange={(policy) => change({ policy })} />
+          </Stack>
+        </Section>
+        <Section title="Optional features" level="h2" size="small">
+          <Stack space="space.150">
+            <Setting id="actpath-audit-binder" label="Audit binder export" isChecked={draft.auditBinderEnabled ?? false} isDisabled={saving} onChange={flip('auditBinderEnabled')}>
+              People who use the AI Act register can download the audit evidence as a PDF.
+            </Setting>
+            <Setting id="actpath-registration-draft" label="EU database registration drafts" isChecked={draft.registrationDraftEnabled ?? false} isDisabled={saving} onChange={flip('registrationDraftEnabled')}>
+              Eligible checks in Confluence can create a draft for the EU database registration.
+            </Setting>
+          </Stack>
+        </Section>
+        <Section title="Add the gate to a workflow" level="h2" size="small" hint="The gate does nothing until its rule is in a workflow. You do this once for each workflow.">
+          <List type="ordered">
+            <ListItem><Text>Open the workflow of the project: Project settings &gt; Workflows &gt; Edit.</Text></ListItem>
+            <ListItem><Text>Select the transition to guard, for example the one into Done, and add a rule: Validate details &gt; EU AI Act review (ActPath).</Text></ListItem>
+            <ListItem><Text>Publish the workflow. Work items ActPath has never saved a result on are not blocked.</Text></ListItem>
+          </List>
+        </Section>
+        <Text size="small" color="color.text.subtle">Legal information, not legal advice. The gate checks the human review and the plan requirements selected here, not the AI system itself.</Text>
       </Stack>
-      <GatePolicyFields settings={draft} onChange={(policy) => { setDraft({ ...draft, policy }); setStatus(null); }} />
-      <Inline space="space.100" alignBlock="center">
-        <Toggle id="actpath-registration-draft" isChecked={draft.registrationDraftEnabled ?? false}
-          onChange={flip('registrationDraftEnabled')} label="EU database registration drafts" />
-        <Text>Allow eligible Confluence checks to create an EU database registration draft</Text>
-      </Inline>
-      <Inline space="space.100" alignBlock="center">
-        <Button appearance="primary" isDisabled={status === 'saving'} onClick={save}>Save settings</Button>
-        {status === 'saved' ? <Text color="color.text.success">Saved.</Text> : null}
-      </Inline>
-      {status === 'error' && saveError ? (
-        <ErrorState {...saveError} title={saveError.title ?? 'ActPath could not save the settings'} onRetry={save} />
-      ) : null}
-      <Stack space="space.100">
-        <Heading as="h2" size="small">Turn the gate on in a workflow</Heading>
-        <List type="ordered">
-          <ListItem><Text>Open the project&apos;s workflow (Project settings &gt; Workflows &gt; Edit).</Text></ListItem>
-          <ListItem><Text>Select the transition to guard, for example the one into Done, and add a rule: Validate details &gt; EU AI Act review (ActPath).</Text></ListItem>
-          <ListItem><Text>Publish the workflow. Work items ActPath has never saved a result on are not blocked.</Text></ListItem>
-        </List>
-      </Stack>
-      <SectionMessage appearance="information">
-        <Text>Legal information, not legal advice. The gate checks the human review and the plan requirements selected here.</Text>
-      </SectionMessage>
-    </Stack>
+    </Box>
   );
 }
 

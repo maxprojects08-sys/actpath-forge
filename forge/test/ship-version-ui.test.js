@@ -106,7 +106,7 @@ test('adding: one request for a double click, the comment to open, and no such b
   let finish;
   const screen = await open({ invoke: (key) => (key === 'shipVersions' ? answerFor(webcam) : new Promise((resolve) => { finish = resolve; })) });
   await screen.click(FIND);
-  const add = ['LoadingButton', 'Button'].flatMap((type) => screen.all(type, 'Add this version to the work item'))[0];
+  const add = screen.all('Button', 'Add this version to the work item')[0];
   await act(async () => { add.props.onClick(); add.props.onClick(); });
   assert.equal(screen.all('LoadingButton')[0].props.isLoading, true);
   const sent = screen.calls.filter(({ key }) => key === 'shipVersionSave');

@@ -3,6 +3,7 @@
 import { mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { importBundled } from './support/bundle.js';
@@ -23,16 +24,21 @@ const graph = {
 };
 
 const store = new Map();
+// Entity properties written by a save, so that a later load finds a saved result.
+const properties = new Map();
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const bytes = (data) => data === undefined ? 0 : Buffer.byteLength(JSON.stringify(data));
 const newTrace = () => ({ resolvers: [], rest: [], graph: [], backend: [], bridgeIn: 0, bridgeOut: 0, bodyBytes: 0, queryBytes: 0 });
 let trace;
 
 const user = {
-  async requestJira(path) {
+  async requestJira(path, init) {
     trace.rest.push(path);
     await wait(10);
-    if (path.includes('/properties/')) return Response.json({}, { status: 404 });
+    if (path.includes('/properties/')) {
+      if (init?.method === 'PUT') properties.set(path, JSON.parse(init.body));
+      return properties.has(path) ? Response.json({ value: properties.get(path) }) : Response.json({}, { status: 404 });
+    }
     if (path.includes('/search/jql')) return Response.json({ issues: [] });
     if (path.includes('/mypermissions')) return Response.json({ permissions: { ADMINISTER_PROJECTS: { havePermission: true } } });
     const fields = path.endsWith('fields=security') ? { security: { id: 'restricted' } } : {
@@ -80,14 +86,16 @@ mock.module('@forge/resolver', { defaultExport: class {
   getDefinitions() { return this.definitions; }
 } });
 const { resolver } = await import('../src/index.js');
-const { IssuePanel } = await importBundled('src/frontend/issue-panel.jsx');
-const { PagePanel } = await importBundled('src/frontend/page-panel.jsx');
+// The app builds the components of every tab at once, also the closed ones, so the budget is measured that way.
+const asInForge = { '@forge/react': fileURLToPath(new URL('./support/forge-react-eager-tabs.js', import.meta.url)) };
+const { IssuePanel } = await importBundled('src/frontend/issue-panel.jsx', asInForge);
+const { PagePanel } = await importBundled('src/frontend/page-panel.jsx', asInForge);
+
+const site = { accountId: 'budget-user', cloudId: '174ba076-a05a-4bf3-bb75-e06f0ad07dde', siteUrl: 'https://example.atlassian.net' };
+const jiraContext = { ...site, extension: { issue: { key: story.key } } };
 
 async function load(t, isJira) {
-  const context = {
-    accountId: 'budget-user', cloudId: '174ba076-a05a-4bf3-bb75-e06f0ad07dde', siteUrl: 'https://example.atlassian.net',
-    extension: isJira ? { issue: { key: story.key } } : { content: { id: page.id } },
-  };
+  const context = isJira ? jiraContext : { ...site, extension: { content: { id: page.id } } };
   trace = newTrace();
   const start = Date.now();
   let pending = 0;
@@ -150,6 +158,27 @@ for (const scenario of ['Jira', 'Jira with linked pages', 'Confluence']) {
     }
   });
 }
+
+test('a saved result costs one more read, not the review, incident or log calls behind the closed tabs', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.UTC(2026, 11, 16) });
+  delete process.env.TWG_QUERY_KEY_LINKED_PAGES;
+  store.clear();
+  t.after(() => properties.clear());
+  await load(t, true);
+  trace = newTrace();
+  let done = false;
+  const saving = resolver.saveIssue({ payload: {}, context: jiraContext }).finally(() => { done = true; });
+  for (let i = 0; !done && i < 100; i++) { await Promise.resolve(); t.mock.timers.tick(5); await new Promise(setImmediate); }
+  assert.equal((await saving).ok, true);
+
+  const run = await load(t, true);
+  t.diagnostic(JSON.stringify({ scenario: 'Jira with a saved result', cached: true, ...run }));
+  assert.deepEqual(run.resolvers.sort(), ['classifyIssue', 'issueState', 'planPreview', 'tourState', 'warmUp']);
+  // The extra read compares the saved fingerprint with the text as it is now.
+  assert.equal(run.rest.length, 5);
+  assert.deepEqual(run.backend, ['/api/health']);
+  assert.ok(run.bridgeOut <= 18 * 1024, 'bridge reply payload grew');
+});
 
 test('publication still checks the issue security level even with an ID from the Jira read', async () => {
   const { publishFindingToGraph } = await import('../src/twg/index.js');

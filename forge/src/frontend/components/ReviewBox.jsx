@@ -1,7 +1,35 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { invoke as bridgeInvoke } from '@forge/bridge';
-import { Box, Button, Inline, SectionMessage, Stack, Text, User } from '@forge/react';
-import { formatDate } from './model.js';
+import { Box, Em, Inline, LoadingButton, Lozenge, Text, User, xcss } from '@forge/react';
+import { ActionCard, ActionError, IconRow, Lines, Row } from './ActionCard.jsx';
+import { recordChanged } from './recordChanges.js';
+import { useAction } from './useAction.js';
+import { formatDate, plural } from './model.js';
+
+const gateStyle = xcss({ backgroundColor: 'elevation.surface.sunken', borderRadius: 'radius.medium', padding: 'space.150' });
+
+const BADGE = {
+  reviewed: { text: 'Reviewed', appearance: /** @type {const} */ ('success') },
+  stale: { text: 'Review out of date', appearance: /** @type {const} */ ('moved') },
+  needed: { text: 'Needs review', appearance: /** @type {const} */ ('moved') },
+  optional: { text: 'Optional', appearance: /** @type {const} */ ('default') },
+};
+
+/** What the workflow gate does with this result now, for someone who has never heard of it. */
+function Gate({ preview }) {
+  const blocked = preview.result === false;
+  return (
+    <Box xcss={gateStyle} testId="actpath-review-gate">
+      <IconRow glyph={blocked ? 'lock-locked' : 'lock-unlocked'} color={blocked ? 'color.icon.warning' : 'color.icon.success'} label={blocked ? 'Blocked' : 'Open'}>
+        <Lines>
+          <Text weight="medium">{blocked ? 'With the ActPath gate, Done stays blocked until this review is in place' : 'With the ActPath gate, this review no longer blocks Done'}</Text>
+          {blocked && preview.errorMessage ? <Text size="small">{'Jira would say: '}<Em>{`“${preview.errorMessage}”`}</Em></Text> : null}
+          {blocked ? <Text size="small" color="color.text.subtle">A preview of the rule, not a workflow transition: it blocks Done only where a Jira admin added the gate to the workflow.</Text> : null}
+        </Lines>
+      </IconRow>
+    </Box>
+  );
+}
 
 /**
  * Human review of the saved result (separation of duties). A HIGH-RISK or PROHIBITED result is a screening: a
@@ -11,83 +39,97 @@ import { formatDate } from './model.js';
  */
 export function ReviewBox({ refreshKey, invoke = bridgeInvoke }) {
   const [state, setState] = useState(/** @type {any} */ (null));
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(/** @type {string | null} */ (null));
+  const reviewing = useAction(refreshKey);
+  // Only the newest read counts: a save can start a second one while the first is still on its way.
+  const latest = useRef(0);
 
-  const load = useCallback(() => {
-    invoke('reviewState').then((/** @type {any} */ reply) => setState(reply?.ok ? reply : null)).catch(() => setState(null));
-  }, [invoke]);
-  useEffect(load, [load, refreshKey]);
-
-  if (!state || state.status?.state === 'none') return null;
-
-  const review = async () => {
-    setBusy(true);
-    setError(null);
+  const load = useCallback(async () => {
+    const ticket = ++latest.current;
+    let next;
     try {
-      const reply = await invoke('markReviewed', {});
-      if (reply?.ok) load();
-      else setError(reply?.error ?? 'The review was not saved.');
-    } catch {
-      setError('Forge did not finish saving the review. Nothing was changed.');
-    } finally {
-      setBusy(false);
-    }
-  };
+      const reply = await invoke('reviewState');
+      next = reply?.ok ? reply : { unread: reply?.retryable !== false };
+    } catch { next = { unread: true }; }
+    if (ticket === latest.current) setState(next);
+  }, [invoke]);
+  useEffect(() => { load(); return () => { latest.current += 1; }; }, [load, refreshKey]);
 
-  const { status, review: record, problem, gated, progress } = state;
-  const reviewed = status.state === 'reviewed';
-  const gatePreview = state.gatePreview?.result === false ? (
-    <Stack space="space.075">
-      <Text weight="medium">Review gate preview: Done would be blocked</Text>
-      <Text>{state.gatePreview.errorMessage}</Text>
-      <Text size="small">This is the review rule's result, not a workflow transition. Blocking Done in Jira requires the ActPath validator on that transition.</Text>
-    </Stack>
-  ) : null;
-  const button = (
-    <Box>
-      <Button appearance={gated ? 'primary' : 'default'} isDisabled={busy || Boolean(problem)} onClick={review}>
-        {status.state === 'stale' ? 'Review again' : 'Mark reviewed'}
-      </Button>
-    </Box>
-  );
-
-  if (reviewed) {
+  if (state?.unread) {
     return (
-      <SectionMessage appearance="success" title={progress ? 'Independent reviews complete' : 'Reviewed by a person'} testId="actpath-review">
-        <Stack space="space.075">
-          <Inline space="space.075" alignBlock="center" shouldWrap>
-            {progress ? progress.reviewers.map((reviewer) => <User key={reviewer} accountId={reviewer} />) : <User accountId={record.reviewer} />}
-            {progress ? null : <Text>{`on ${formatDate(record.reviewedAt) ?? record.reviewedAt}`}</Text>}
-          </Inline>
-          <Text size="small" color="color.text.subtle">
-            {record.independent
-              ? 'Independent review: the reviewer neither reported this work item nor saved the result.'
-              : 'Self-review: allowed by this site’s ActPath settings, without separation of duties.'}
-          </Text>
-          {gatePreview}
-        </Stack>
-      </SectionMessage>
+      <ActionCard title="Human review" testId="actpath-review">
+        <ActionError title="The review state could not be read" message="The saved result is not affected. Try again in a moment." onRetry={load} />
+      </ActionCard>
     );
   }
+  if (!state?.status || state.status.state === 'none') return null;
 
-  const title = status.state === 'stale' ? 'Review out of date' : gated ? 'Human review needed' : 'Human review (optional)';
+  const review = async () => {
+    const reply = await reviewing.run(() => invoke('markReviewed', {}), {
+      failed: 'The review was not saved. Try again.',
+      interrupted: 'Forge did not confirm the review. Reload this work item to see if it was recorded before trying again.',
+    });
+    if (!reply) return;
+    await load();
+    recordChanged();
+  };
+
+  const { status, review: record, problem, gated, progress, gatePreview } = state;
+  const reviewed = status.state === 'reviewed';
+  const stale = status.state === 'stale';
+  const badge = BADGE[reviewed ? 'reviewed' : stale ? 'stale' : gated ? 'needed' : 'optional'];
+  const showGate = gated && gatePreview && (gatePreview.result === false || reviewed);
+
   return (
-    <SectionMessage appearance={gated ? 'warning' : 'information'} title={title} testId="actpath-review">
-      <Stack space="space.100">
-        {status.state === 'stale' ? <Text>{status.reason}</Text> : null}
-        <Text>
-          {progress
-            ? `${progress.reviewers.length} of ${progress.required} independent reviews recorded.`
-            : gated
-            ? 'This result is a screening. Someone who did not report this work item checks it against the cited articles; until then, a workflow with the ActPath gate keeps it from moving on.'
-            : 'Record that a person checked this result against the cited articles.'}
-        </Text>
-        {gatePreview}
-        {problem ? <Text color="color.text.subtle">{problem.message}</Text> : null}
-        {error ? <Text color="color.text.danger">{error}</Text> : null}
-        {button}
-      </Stack>
-    </SectionMessage>
+    <ActionCard title="Human review" testId="actpath-review"
+      hint="ActPath screens the text. A person checks the result against the cited articles before the work moves on."
+      aside={<Lozenge appearance={badge.appearance}>{badge.text}</Lozenge>}>
+      {reviewed ? <ReviewedBy record={record} progress={progress} /> : (
+        <NextStep stale={stale ? status.reason : null} problem={problem} gated={gated} progress={progress} />
+      )}
+      {showGate ? <Gate preview={gatePreview} /> : null}
+      {reviewing.kind === 'error' ? <ActionError title="Review not saved" message={reviewing.message} /> : null}
+      {reviewed ? null : (
+        <Inline>
+          <LoadingButton appearance={gated && !problem ? 'primary' : 'default'} isLoading={reviewing.kind === 'busy'} isDisabled={Boolean(problem)} onClick={review}>
+            {stale ? 'Review again' : 'Mark reviewed'}
+          </LoadingButton>
+        </Inline>
+      )}
+    </ActionCard>
+  );
+}
+
+/** Who must do what next, in one line, then why. */
+function NextStep({ stale, problem, gated, progress }) {
+  const next = problem
+    ? (problem.code === 'already_reviewed' ? 'Next: another person opens this work item and marks it reviewed.' : 'Next: ask a colleague to open this work item and press Mark reviewed.')
+    : gated ? 'Next: compare the verdict with the cited articles, then mark it reviewed.'
+      : 'You can record that a person checked this result against the cited articles.';
+  return (
+    <Lines>
+      {stale ? <Text>{stale}</Text> : null}
+      <Text weight="medium">{next}</Text>
+      {progress ? <Text>{`${progress.reviewers.length} of ${plural(progress.required, 'independent review')} recorded.`}</Text> : null}
+      {progress?.reviewers.length ? <Inline space="space.100" shouldWrap>{progress.reviewers.map((reviewer) => <User key={reviewer} accountId={reviewer} />)}</Inline> : null}
+      {problem ? <Text size="small" color="color.text.subtle">{problem.message}</Text> : null}
+    </Lines>
+  );
+}
+
+function ReviewedBy({ record, progress }) {
+  const reviewers = progress ? progress.reviewers : [record.reviewer];
+  const independent = progress ? true : record.independent;
+  return (
+    <Lines space="space.075">
+      <Row space="space.075" alignBlock="center">
+        {reviewers.map((reviewer) => <User key={reviewer} accountId={reviewer} />)}
+        <Text>{record?.reviewedAt ? `reviewed this result on ${formatDate(record.reviewedAt) ?? record.reviewedAt}.` : 'reviewed this result.'}</Text>
+      </Row>
+      <Text size="small" color="color.text.subtle">
+        {independent
+          ? 'Independent review: the reviewer neither reported this work item nor saved the result.'
+          : 'Self-review: allowed by this site’s ActPath settings, without separation of duties.'}
+      </Text>
+    </Lines>
   );
 }

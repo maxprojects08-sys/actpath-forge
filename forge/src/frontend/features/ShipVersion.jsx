@@ -47,7 +47,8 @@ export function ShipVersion({ kind, result, evidence, answers, graphSnapshot, ve
       <Box testId="actpath-ship" xcss={{ backgroundColor: 'color.background.neutral', borderRadius: 'radius.medium', padding: 'space.200' }}>
         <Stack space="space.150" alignInline="start">
           <Text>{banned ? 'This design should not ship as described. ActPath can look for one that can.' : `${before.ship.replace(/^Can/, 'This design can')}. ActPath can look for a lighter version.`}</Text>
-          <Button appearance="primary" onClick={look}>{TITLE}</Button>
+          {/* A design that can ship has its own first step, "Save to work item". A banned one has only this one. */}
+          <Button appearance={banned ? 'primary' : 'default'} onClick={look}>{TITLE}</Button>
         </Stack>
       </Box>
     );

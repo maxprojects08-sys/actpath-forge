@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useClassification } from '../src/frontend/components/useClassification.js';
-import { IssueClassification } from '../src/frontend/components/VerdictTrace.jsx';
+import { ClassificationView } from '../src/frontend/components/ResultView.jsx';
 import { DateWhatIf } from '../src/frontend/components/DateWhatIf.jsx';
 import { formatDate, viewState } from '../src/frontend/components/model.js';
 import { IssueFeatures } from '../src/frontend/features/IssueFeatures.jsx';
@@ -49,10 +49,15 @@ function Answer({ ticketKey, text, saved, onAnswer, heading }) {
   const graphSnapshot = response?.graph?.snapshot;
   return (
     <div className="answer" onFocus={() => { inside.current = true; }} onBlur={(event) => { if (event.relatedTarget) inside.current = false; }}>
-      <IssueClassification state={state} extraActions={null} features={({ result, evidence }) => (
-        <IssueFeatures state={state} result={result} evidence={evidence} saved={null} answers={answers} graphSnapshot={graphSnapshot} />
-      )} />
-      {view.kind === 'result' ? <DateWhatIf answers={answers} graphSnapshot={graphSnapshot} invoke={invoke} /> : null}
+      {/* No `extraActions` and no `tabs`: saving, the plan, the review and linked work need the installed app. */}
+      <ClassificationView
+        state={state}
+        kind="issue"
+        features={({ result, evidence }) => (
+          <IssueFeatures state={state} result={result} evidence={evidence} saved={null} answers={answers} graphSnapshot={graphSnapshot} />
+        )}
+        todo={view.kind === 'result' ? <DateWhatIf answers={answers} graphSnapshot={graphSnapshot} current={view.result} invoke={invoke} /> : null}
+      />
       <p className="hidden" role="status">{spoken(view)}</p>
     </div>
   );

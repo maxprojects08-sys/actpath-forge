@@ -77,7 +77,7 @@ const paragraph = (...content) => ({ type: 'paragraph', content });
 async function checked(description) {
   const { reply, rendered, requests } = await openPanel({ description });
   assert.equal(reply.ok, true, reply.error);
-  assert.deepEqual(requests, [reply.request], 'the panel receives exactly the text submitted');
+  assert.deepEqual(requests, [{ ...reply.request, all_duties: true }], 'the panel receives exactly the text submitted, and asks for every duty');
   assert.ok(rendered.includes(question.question), 'the user can answer the classifier question');
   return { sent: requests[0].description, rendered };
 }
@@ -90,7 +90,7 @@ for (const [label, fields] of [
   ] } }],
 ]) {
   test(`Jira: ${label} prompts for a description without sending a summary or reading comments`, async () => {
-    const { reply, requests, reads, graphReads, rendered } = await openPanel(fields);
+    const { reply, requests, reads, graphReads, rendered } = await openPanel({ summary: 'Field notebook', ...fields });
     assert.equal(reply.code, 'empty_input');
     assert.deepEqual(requests, []);
     assert.equal(graphReads, 0);
@@ -101,6 +101,17 @@ for (const [label, fields] of [
     assert.doesNotMatch(rendered, /Private orchid inventory/);
   });
 }
+
+test('Jira: a title that names an AI use is checked without a description, and the panel says so', async () => {
+  const { reply, requests, rendered } = await openPanel({ summary: 'AI that ranks job applicants', description: null });
+  assert.equal(reply.ok, true, reply.error);
+  assert.deepEqual(requests, [{ description: 'AI that ranks job applicants', all_duties: true }]);
+  assert.deepEqual(reply.notices, ['title_only']);
+  assert.match(rendered, /Only the title was read/);
+  assert.ok(rendered.includes(question.question));
+  // With a description there is nothing to say about the title.
+  assert.doesNotMatch((await openPanel({ description: doc(paragraph(text('It ranks applicants.'))) })).rendered, /Only the title was read/);
+});
 
 test('Jira: ADF table, panel and code boundaries stay distinct in the request', async () => {
   const cell = (value) => ({ type: 'tableCell', content: [paragraph(text(value))] });

@@ -3,19 +3,54 @@
 The Jira issue panel and the Confluence page panel share one set of UI Kit components in
 `src/frontend/components/`, so a verdict looks and reads the same in both products.
 
+## What a verdict looks like
+
+The panel answers one question per screen part, from top to bottom:
+
+1. **What is it?** The header (`VerdictHeader.jsx`) is the biggest thing in the panel, on a surface in the colour of
+   the risk: the risk level in large words next to its icon, the legal label with its hedging ("Potential high-risk AI
+   system, Article 6(2) and Annex III"), one sentence of meaning and one "Because the text says …" line with the words
+   that led to it. When those words are only in linked work, the line says "Because linked work says …".
+2. **What are the key facts?** Up to four tiles from `verdictFacts(result, today)` in `model.js`: the role, the number
+   of duties and how many apply now, the next date with the days left, and the maximum fine. A fact without data has
+   no tile. A banned practice shows only the role and the fine under a red "Stop before anyone uses this in the EU" bar;
+   outside the AI Act there are no tiles. Four tiles are four in a row or two and two, never three and one.
+3. **Is it on record?** One line in the header: when the result was saved, or what is saved when this check has another
+   level, role or number of duties, and whether a person has reviewed it. While a review is waiting, "Open review" next
+   to it opens the Review tab, so the gate's "click Mark reviewed" is one click away.
+4. **What can I do now?** One row of actions with one primary button: save, plan the duties (Jira), "Check again".
+5. **Tabs** for the rest. Jira: To do, Why, Review, Linked work. Confluence: To do, Why, Documents, Log.
+6. A quiet footer, outside the tabs: the disclaimer, what was re-checked, and what leaves Atlassian.
+
+| Tab | What it holds |
+| --- | --- |
+| To do | the duties, grouped by the date they apply, one line each with its article; a click opens the plain-language details and the related ISO/IEC 42001 and GDPR references. The first two duties in force are open. A long group shows five and "Show all N". Jira adds "Check on another date". |
+| Why | the steps that led to the verdict with the text's words next to the law's, the Article 6(3) guide, what ActPath read, the maximum fine in full (with the lower cap for smaller companies) and every legal source |
+| Review (Jira) | the human review, the decision log and the serious-incident clock. The label carries a count while a review is waiting. |
+| Linked work (Jira) | what ActPath read from Teamwork Graph and "Publish to Teamwork Graph". The label carries the number of sources used. |
+| Documents (Confluence) | the system dossier, the EU database registration draft and the FRIA draft |
+| Log (Confluence) | the decision log |
+
+**A closed tab makes no call.** In UI Kit `Tabs` is a host element: the components of every panel are built at once and
+only their drawing waits for the click. `PanelTabs.jsx` therefore builds a tab marked `lazy` the first time it is opened.
+`test/panel-layout.test.js` checks this with a test double that builds every tab, as the app does.
+
 ## States
 
 Every panel is in exactly one state, decided by `viewState()` in `components/model.js`:
 
 | State | When | What the user sees |
 | --- | --- | --- |
-| loading | the check is running | labelled spinner and placeholder bars, so the layout does not jump |
-| question | a decisive fact is missing | one question, each answer a button; the answer is resent with every later check |
-| result | a verdict was reached | risk badge, next date, duties grouped by date, legal sources, what was read, provenance |
+| loading | the check is running | the saved verdict at once when there is one, marked with its date, and "Checking the work item as it is now"; otherwise a labelled spinner and placeholders, so the layout does not jump |
+| question | a decisive fact is missing | one question and large, equal choices with what each one means; none looks like the right one. "Show what ActPath read so far" is closed. The answer is resent with every later check, and the answers of a saved result are used again for the same text (once, with "Change answers" next to them) |
+| result | a verdict was reached | the header, one row of actions, tabs and the footer described above. "Check again" keeps the result and the open tab on screen until the new answer is there |
 | no-verdict | classified, but no AI system found | a short explanation and "Check again" |
 | empty | the page or work item has no description (code `empty_input`) | guidance on what to write, not an error |
 | not-ai | the text mentions no AI or automated system (code `no_ai_described`) | "No AI system described" and "Check anyway", which resends with `force: true` for the rest of the session |
-| error | the API or Forge failed | what happened, and "Try again" when retrying can help |
+| error | the API or Forge failed | what happened, and "Try again" when retrying can help; a saved verdict stays above it |
+
+A saved result of a text that was edited since is history: its verdict is not shown as the answer and its answers are
+not used again.
 
 Banners above a question or result: a warning when the text does not look like English (notice `non_english`, from
 `src/screening.js`; the text is still checked; texts of 6 to 11 words count as non-English only when they have no
@@ -23,14 +58,18 @@ common English word and at least two common Catalan, Spanish, French, German, It
 "Check what this text says the AI really does" warning when the text says the AI is not used, was removed or turned
 down, is hypothetical or a joke, or quotes the law, a customer or a vendor (notice `not_real_use`; the classifier can
 read a named practice as real, so "the emotion recognition feature was removed" could otherwise show as prohibited
-with no hint; the Rovo and MCP actions get the same notice with `realUseNote`), and for PROHIBITED or POSSIBLY PROHIBITED verdicts a red Article 5
-warning that the Article 5 restriction depends on the cited provision and applicable version of the law. The screening heuristics run only for the panels;
-the Rovo and MCP actions send the text as given.
+with no hint; the Rovo and MCP actions get the same notice with `realUseNote`). The screening heuristics run only for the
+panels; the Rovo and MCP actions send the text as given. A PROHIBITED or POSSIBLY PROHIBITED verdict has a red bar across
+its header instead of a banner, and its sentence is as hedged as the verdict ("may be banned", "narrow exceptions").
 
 ## Citations
 
 - Each duty shows its exact article as a link to the official consolidated text on EUR-Lex, opening in a new tab.
-- "Legal sources" lists every article behind the verdict and the duties, deduplicated.
+- "Legal sources" in the Why tab lists every article behind the verdict and the duties, deduplicated.
+- "How we got this verdict" starts with the words behind the verdict and puts the official text under them, word for
+  word, for the Annex III points, the Article 5 practices and the Article 50 duties. The texts come from
+  `data/ai_act.json` (`scripts/export-article-quotes.mjs` writes `src/legal/article-quotes.js`; a test compares them).
+  Other provisions get a link and no quote.
 - Only articles and annexes of Regulation (EU) 2024/1689 are linked. Citations of other acts (for example the
   Digital Omnibus, Regulation (EU) 2026/1744) are shown as text, so a link never points at the wrong law.
 
@@ -40,7 +79,9 @@ the Rovo and MCP actions send the text as given.
   plain-language sentence saying what it means.
 - Headings set an explicit level (`h1` panel title, `h2` verdict, `h3` sections, `h4` date groups) for
   screen-reader navigation; tests fail if a heading has no level.
-- Answers are real buttons, so they work with a keyboard and are announced by screen readers.
+- Answers are real buttons, so they work with a keyboard and are announced by screen readers. A duty is a button that
+  says "Show details:" or "Hide details:" before its title, because UI Kit takes no `aria-expanded`.
+- The number on a tab is part of its name, and what waits there is also said in words in the header ("Needs human review").
 - The loading spinner carries a label, which screen readers announce.
 - Dates use one fixed format ("2 Dec 2027") and relative time ("in 353 days").
 
@@ -56,10 +97,12 @@ the Rovo and MCP actions send the text as given.
 `npm run preview` renders every panel state with the real components to `preview/out/*.html`, using an
 HTML stand-in for UI Kit styled like the Atlassian Design System. It is for design review before a deploy is
 possible; it approximates UI Kit and is not a substitute for screenshots from a real site.
+The states whose names start with `jira-panel` and `confluence-panel` (`preview/panels.jsx`) are the whole panels, tabs
+included, with recorded engine answers behind a mock bridge: Save, Mark reviewed and the tabs work.
 
 ## Writing results back
 
-- **Save to work item / Save to page** sits right under the verdict. The resolver re-runs the check on the
+- **Save to work item / Save to page** is the primary button right under the verdict. The resolver re-runs the check on the
   server before saving, so what is stored is what the legal graph says now. The confirmation says exactly what
   was written (risk level, `aiact-*` label) and the query to find it again.
 - In Confluence the saved verdict also shows in the page byline ("AI Act: High-risk") on every view, and the
@@ -148,6 +191,7 @@ always a text label in the lozenge, never colour alone, and green is only used f
 - One `h1` per panel, `h2`/`h3` below it; every action is a real button or link (keyboard reachable, with visible focus from ADS).
 - Errors are `SectionMessage`s (announced) with a title that names the failure and, only when it can help, a retry action.
 - Loading has a labelled spinner, and after 6 s a line explaining that the service may be starting.
+- Every button in the panels is at least 24 px high; the choices of a question and the titles of the duties are wide targets.
 - The register search field has a visible label tied to it with `labelFor`/`id`; tables have captions and sortable headers.
 - External links (EUR-Lex, product search) open in a new tab and say where they go.
 - Register (rechecked 14 Dec): the count tiles are bold text, not headings, so heading navigation lists only the
@@ -162,8 +206,12 @@ always a text label in the lozenge, never colour alone, and green is only used f
 - `warmUp` pings `/api/health` while the panel loads, so a cold serverless start overlaps with reading the page.
 - Timeouts: 12 s first try plus one 10 s retry for timeouts, network errors and 5xx, inside Forge's 25 s resolver limit.
 - One Teamwork Graph read per panel load: the main check returns the context it read (summary, sources, refs),
-  and the graph strip shows that instead of reading the graph again. The strip still reads it itself when the
-  check could not.
+  and the "Linked work" tab shows that instead of reading the graph again. When the check could not read it, the tab
+  asks once, when it is opened.
+- The review, the incident clock and the decision log are read when their tab is opened. The count on the Review tab
+  comes from the saved result (`reviewState`), which the panel reads anyway.
+- A saved verdict needs only the saved property, so it is on screen before the check of the current text is done. When
+  that check needs an answer the saved result already has, the panel sends it: one more check, and nobody is asked twice.
 - Measured on production, 14 Dec 2026: warm `/api/forge/classify` about 0.8 s on the server (1.0–1.2 s from the
   US east coast, fra1 backend), cold start about 3.5 s; in Jira the panel frame appears about 5 s after the page
   starts loading (Jira's own work), and the verdict about 2.7 s after that. Before this change the panel made four
