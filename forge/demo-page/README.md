@@ -24,8 +24,11 @@ Every example has its own address, by its `id` in `tickets.js`: [`#mood`](https:
 do the two epics, `#DEMO-20` and `#DEMO-21`. `#answer` belongs to the visitor's own text. That text is only kept in the tab, so
 in another tab this address opens the box.
 
-`page.jsx` decides which screen is on, and `page.css` holds the look in one block for each part. The X-ray and the quiz have theirs
-in `screens.css`.
+`page.jsx` decides which screen is on, and `page.css` holds the look: colours, letters, spaces. How things move is in `motion.css`
+(shared times and curves) and in one style file for each part: `home.css`, `steps.css` (questions and the change of screen),
+`result.css`, `showcase.css` and `screens.css` (X-ray and quiz). Between two screens the box travels and becomes the ticket
+(`moves.js`, with the browser's view transitions; without them the next screen simply comes in). All of it answers to something
+the visitor does or happens once, and none of it moves for a visitor whose device asks for less motion.
 
 ## What is real
 
@@ -48,6 +51,9 @@ The answer to an example is on screen with the click. It is the recorded one, an
 Checking live…". At the same time the service is asked, and its answer takes the place of the recorded one: "Answered live in
 0.4 s". If the service does not reply, the recorded answer stays and the page says that too.
 
+When the page opens, it asks the service for `/api/health`, without a word of the visitor in it. After a quiet hour the service
+is asleep, and this wakes it while the visitor still reads and types.
+
 A visitor's own text and the X-ray never get a recorded answer. When such a text gets a question, the page asks the service about
 each possible reply while the visitor reads, so the next verdict is live and still there with the click.
 
@@ -66,7 +72,8 @@ pictures, and `tab-icon.js` puts the sign into the browser tab.
 
 ## Build, record, test
 
-Vercel serves the repository root as plain files and runs no build, so the built files are committed: `index.html` and `demo/`.
+Vercel serves the repository root as plain files and runs no build, so the built files are committed: `index.html`, `404.html` (for
+a wrong address) and `demo/`.
 Never edit those by hand. From `forge/`, after `npm ci`:
 
 ```bash

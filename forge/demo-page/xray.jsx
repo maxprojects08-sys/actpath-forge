@@ -48,14 +48,15 @@ function Before({ onStart }) {
   );
 }
 
-/** Before the X-ray the list ends in a fade. The rows after it are not there, so the keyboard does not get lost in them. */
-const FIRST_ROWS = 16;
+/** Before the X-ray the list ends in a fade. The rows below it are not there, so the keyboard does not get lost in them. The rows
+    above it are those of the whole list in its two columns, so nothing changes its place when the X-ray starts. */
+const AT_FIRST = BACKLOG.filter((ticket, n) => n % Math.ceil(BACKLOG.length / 2) < 8);
 /** The tickets as a plain list. A ticket that turns out to be about AI gets its sign while the X-ray reads. */
 function Backlog({ results, cut, reading }) {
   return (
     <div className="backlog" data-cut={cut ? '' : undefined} data-reading={reading ? '' : undefined}>
       <ul>
-        {(cut && !reading ? BACKLOG.slice(0, FIRST_ROWS) : BACKLOG).map(({ id, key, summary }) => {
+        {(cut && !reading ? AT_FIRST : BACKLOG).map(({ id, key, summary }) => {
           const level = results[key] ? levelIn(results[key]) : null;
           return (
             <li key={id} data-level={level && level !== 'minimal' ? level : undefined}>
