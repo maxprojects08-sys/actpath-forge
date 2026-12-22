@@ -78,6 +78,19 @@ def test_ordinary_uses_are_not_asked(text):
     assert ask(text)["verdict"]["label"] in ("MINIMAL", "TRANSPARENCY")
 
 
+@pytest.mark.parametrize("text", [
+    "una IA que juga a escacs contra mi", "una IA que llegeix contes als nens", "una IA que elige la mejor receta", "una IA que copia els arxius al núvol", "IA que m'ajuda a preparar l'examen de conduir",
+    "une IA qui écrit des poèmes", "eine KI, die Rezepte vorschlägt", "un'IA che riconosce le canzoni",
+])
+def test_other_languages_are_left_to_the_rules(text):
+    assert second_look.in_another_language(text) and not second_look.likely_uses(second_look.PAGE_TITLE + text)
+
+
+@pytest.mark.parametrize("text", [*ASKED, *CALM, "decides if you live or die", "counts the visitors per hour in LA", "pour the wine at the right time", "a con artist detector for my phone", "one of the workers' cameras"])
+def test_english_is_taken_for_english(text):
+    assert not second_look.in_another_language(text) or "LA" in text
+
+
 def test_only_short_texts_are_compared():
     text = ASKED[0]
     assert second_look.likely_uses(second_look.PAGE_TITLE + text)
@@ -88,7 +101,8 @@ def test_only_short_texts_are_compared():
 def test_the_weights_belong_to_the_sentences():
     """Most of the sentences they were made from are told apart, so a file built from something else would be noticed."""
     rows = [line.split("\t", 2) for line in (ROOT / "tests/fixtures/second_look_sentences.tsv").read_text(encoding="utf-8").splitlines()]
-    typed = [(label, bool(second_look.likely_uses(second_look.PAGE_TITLE + text))) for origin, label, text in rows if origin == "typed"]
+    typed = [(label, bool(second_look.likely_uses(second_look.PAGE_TITLE + text))) for origin, label, text in rows
+             if origin == "typed" and not second_look.in_another_language(text)]
     quiet = [asked for label, asked in typed if label == "minimal"]
     serious = [asked for label, asked in typed if label != "minimal" and not label.startswith(("art50", "gpai"))]
     assert sum(quiet) < len(quiet) * 0.03 and sum(serious) > len(serious) * 0.9

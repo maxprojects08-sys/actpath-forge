@@ -25,12 +25,26 @@ MAX_WORDS = 40
 PAGE_TITLE = "AI tool\n\n"
 OFFERED = 5
 _WORD = re.compile(r"[^\W_]+(?:'[^\W_]+)?")
+# Words that a sentence in Catalan, Spanish, French, Italian or German can hardly do without. The examples are mostly English, so in another
+# language the comparison asks about one ordinary sentence in four. There the rules read alone, and without a finding the page gives no green
+# light either: it says that it may have missed something.
+_ANOTHER_LANGUAGE = re.compile(
+    r"\b(?:que|una|unos|unas|unes|els?|les?|la(?! la\b)|los(?! angeles\b)|las(?! vegas\b)|dels?|de|en|para|amb|qui|quina|quins|quines|quien|quienes|como|esta|estan|meu|meva|meus|meves|ia|cada|segun|segons|cuando|quan|tots|todos|gent|gente"
+    r"|une|dans|avec|pour(?! (?:the|a|my|some|hot|cold|water|wine|milk|coffee|tea)\b)|sont|ki|der|das|ein|eine[nmrs]?|und|nicht|wer|wenn|fur|mit|ist|sind|meine?|che|della|delle|degli|gli|il|di|sono|nel|nella)\b|\b(?:l|d|s|m|n|j|c|qu)'(?=[a-z])")
+
+
+def _plain(text: str) -> str:
+    text = unicodedata.normalize("NFKD", text.lower().replace("’", "'"))
+    return "".join(c for c in text if not unicodedata.combining(c))
+
+
+def in_another_language(text: str) -> bool:
+    return bool(_ANOTHER_LANGUAGE.search(_plain(text)))
 
 
 def features(text: str) -> dict[str, float]:
     """Words, pairs of words and groups of two to five letters, so that a misspelt word still counts."""
-    text = unicodedata.normalize("NFKD", text.lower().replace("’", "'"))
-    words = _WORD.findall("".join(c for c in text if not unicodedata.combining(c)))[:60]
+    words = _WORD.findall(_plain(text))[:60]
     letters: set[str] = set()
     whole: set[str] = set()
     for word in words:
@@ -61,7 +75,7 @@ def typed_text(text: str) -> str:
 def likely_uses(text: str) -> list[str]:
     """The uses to ask about, most similar first (category ids of actpath/intake_exemplars.json), or nothing when the sentence looks ordinary."""
     typed = typed_text(text)
-    if not typed or len(typed.split()) > MAX_WORDS:
+    if not typed or len(typed.split()) > MAX_WORDS or in_another_language(typed):
         return []
     model = _weights()
     weights, uses = model["weights"], model["uses"]

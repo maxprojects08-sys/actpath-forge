@@ -8,7 +8,7 @@ The examples are the labelled sentences of actpath/intake_exemplars.json and tes
 public Apache issues, so that software words stay calm. The weights only choose between
 "ask" and "do not ask", so a wrong weight costs one question or misses one: it never makes a verdict.
 
---check prints how many serious sentences would be asked about when a fifth of the typed ones is kept out of the building, five times in turn.
+--check prints how many English sentences would be asked about when a fifth of the typed ones is kept out of the building, five times in turn.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from actpath.second_look import PAGE_TITLE, WEIGHTS_PATH, features
 SENTENCES = Path("tests/fixtures/second_look_sentences.tsv")
 KEPT = 20_000
 PER_USE = 1_500
-THRESHOLD = -0.13  # four serious sentences in five are asked about, and one harmless sentence in fifteen
+THRESHOLD = -0.13  # 84 % of the serious English sentences that were kept out of the building are asked about, and 7 % of the harmless ones
 OTHERS = 0.12
 SCALE = 0.12
 
@@ -99,6 +99,8 @@ def main() -> None:
         model = build([row for i, row in enumerate(typed) if i % 5 != part], others)
         second_look._weights = lambda model=model: model  # type: ignore[assignment]
         for text, label in typed[part::5]:
+            if second_look.in_another_language(text):
+                continue
             uses = second_look.likely_uses(PAGE_TITLE + text)
             asked[not quiet(label)].append(bool(uses))
             if uses and not quiet(label) and label != "serious":  # "serious": nobody noted which use it is
