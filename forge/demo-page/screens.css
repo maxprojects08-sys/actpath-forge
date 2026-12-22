@@ -120,6 +120,8 @@
   .xray .outcome h1 > span + span { animation-delay: .16s; }
   .xray .outcome p { animation-delay: .22s; }
 }
+/* On the way back from a ticket, the result is there as it was left. */
+[data-way="back"]:not([data-names="xray"]) .xray :is(.outcome, .outcome *, .arrive) { animation: none; }
 @keyframes grow { from { transform: scaleX(.42); } }
 @keyframes band { from { opacity: 0; transform: translateY(-24px); } }
 /* From the list to the result: the list fades, and the finds go to their places above everything else. */
@@ -131,6 +133,8 @@
 [data-morph="xray"]::view-transition-group(*) { animation-duration: .46s; animation-timing-function: cubic-bezier(.3, .1, .2, 1); }
 [data-morph="xray"]::view-transition-group(.find) { background: #fff; box-shadow: 0 0 0 5px #fff; }
 [data-morph="xray"]::view-transition-new(*) { mix-blend-mode: normal; animation: fade .2s .1s ease-out both; }
+/* A row that is opened becomes the card of its ticket, and the card goes back into it (moves.js). */
+:is([data-leaving="card"], [data-arriving="card"]) .xray:not([hidden]) [data-opened] { view-transition-name: words; }
 /* The closed parts of both screens open with their height. */
 :is(.xray, .cases) summary { transition: color var(--fast); }
 :is(.xray, .cases) summary::after { transition: background-size var(--in) var(--settle), transform var(--in) var(--settle); }

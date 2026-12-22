@@ -35,7 +35,14 @@ export function BacklogXray({ hidden }) {
   useFromTop(screen, !hidden);
   useNamesWhileShown(hidden);
   const Screen = { before: Before, reading: Reading, result: Result, 'no answer': NoAnswer }[screen];
-  return <section className="xray" hidden={hidden} ref={section}><Screen xray={xray} /></section>;
+  return <section className="xray" hidden={hidden} ref={section} onClick={markRow}><Screen xray={xray} /></section>;
+}
+/** Marks the row of the ticket that is opened, which turns into its card (screens.css). */
+function markRow({ target, currentTarget }) {
+  const row = target.closest('a')?.closest('li');
+  if (!row) return;
+  currentTarget.querySelector('[data-opened]')?.removeAttribute('data-opened');
+  row.dataset.opened = '';
 }
 const screenOf = ({ phase, items }) => {
   if (phase === 'closed') return 'before';

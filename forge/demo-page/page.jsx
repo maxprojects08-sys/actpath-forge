@@ -5,10 +5,11 @@ import { BACKLOG } from './backlog.js';
 import { Home } from './home.jsx';
 import { focusHeading, useKeptFocus } from './kept-focus.js';
 import { inOrder, move, passClicksOn } from './moves.js';
-import { Panel, RECORDED } from './panel.jsx';
+import { howAnswered, Panel, RECORDED } from './panel.jsx';
 import { ANSWER, inAddress, placeAt, PLACES, QUIZ, XRAY } from './places.js';
 import { Quiz } from './quiz.jsx';
 import { saved } from './saved.js';
+import { heardAbout } from './service.js';
 import { SiteFooter } from './showcase.jsx';
 import { useTabIcon } from './tab-icon.js';
 import { Ticket, Turn } from './ticket.jsx';
@@ -17,14 +18,17 @@ import { Top } from './top.jsx';
 import { answerIn, ASKS_FIRST, isVerdict, NO_AI, NOT_SURE, NoVerdict, OTHER_LAW, Question, spoken, titleOf, unlessNothingFound, Verdict, wordFor } from './verdict.jsx';
 import { BacklogXray } from './xray.jsx';
 
-/** The recorded answer to an example, as the app's resolver returns it, or null for any other text. */
-function recordedReply(text) {
-  const recorded = text && saved.replyTo(text);
-  return recorded ? { ok: true, result: recorded.response, request: recorded.request } : null;
+/**
+ * The answer that is there before the panel asks, as the app's resolver returns it: the recorded one to an example, or what the
+ * X-ray has heard about a ticket. Null for any other text, also for a visitor's own, which has more to it (answerToOwn).
+ */
+function knownReply(text) {
+  const known = text && (saved.replyTo(text) ?? (text.summary === OWN.summary ? null : heardAbout(text)));
+  return known ? { ok: true, result: known.response, request: known.request } : null;
 }
-/** What the page shows as soon as a text is on screen: the recorded answer to an example, or nothing yet. */
+/** What the page shows as soon as a text is on screen, or nothing yet. */
 function atOnce(text) {
-  const reply = recordedReply(text);
+  const reply = knownReply(text);
   return reply && answerIn(viewState(reply));
 }
 const isTicket = (place) => !place.feature && place !== OWN && place !== ANSWER;
@@ -39,7 +43,7 @@ let runs = 0;
 const checkOf = (place, text = textOf(place), variant = 'original', before = null) => ({
   place, text, variant, before, run: ++runs, answer: atOnce(text), given: [],
   // Said at once, so that no line of the verdict moves again a moment later.
-  status: recordedReply(text) ? `${RECORDED} Checking live…` : null,
+  status: text && saved.replyTo(text) ? `${RECORDED} Checking live…` : howAnswered(knownReply(text)),
 });
 /**
  * The page puts the title "AI tool" above what a visitor writes. So for a text without any AI ("Move the printers"), or one
@@ -120,7 +124,8 @@ export function Page({ early = {} }) {
     const from = step.current;
     step.current = visitedBefore ? history.state.step ?? 0 : from + 1;
     history.replaceState({ known: true, step: step.current }, '', next === wanted ? undefined : '#own');
-    const way = next.feature || (place.feature && next === OWN) ? 'side' : (visitedBefore ? step.current < from : next === OWN) ? 'back' : 'on';
+    // From a ticket of the X-ray, the way to it is back: the card goes into its row again.
+    const way = next === XRAY && BACKLOG.includes(place) ? 'back' : next.feature || (place.feature && next === OWN) ? 'side' : (visitedBefore ? step.current < from : next === OWN) ? 'back' : 'on';
     move(way, () => open(next, known), () => window.scrollTo(0, known ? scrolled.current.get(next) ?? 0 : 0));
   };
   useEffect(() => {
@@ -202,7 +207,7 @@ export function Page({ early = {} }) {
     const { run, place: { key }, text } = checks[kind];
     return (
       <div key={kind} data-check={kind} hidden={kind !== which || !explained}>
-        <Panel check={run} ticketKey={key} text={text} recorded={text.linked ? null : recordedReply(text)} reply={press[kind]} folded={Boolean(checks[kind].answer?.unsure)}
+        <Panel check={run} ticketKey={key} text={text} recorded={text.linked ? null : knownReply(text)} reply={press[kind]} folded={Boolean(checks[kind].answer?.unsure)}
           onAnswer={(next, answers) => learn(kind, run, { given: answeredSummary(answers), ...(kind === 'own' ? answerToOwn(next, text) : { answer: answerIn(next) }) })} onStatus={(said) => learn(kind, run, { status: said })} />
       </div>
     );
