@@ -30,11 +30,16 @@ HIGH_RISK = [
     ("una IA que decideix quin malalt passa primer a urgències", "5(d)"),
     ("un detector de mentides amb IA", "6(b)"),
     ("IA que predice quién va a robar", "6(d)"),
+    ("una IA que prediu quins nens seran delinqüents", "6(d)"),
+    ("una IA que diu si un refugiat menteix", "7(a)"),
     ("IA que decide quién obtiene un visado", "7(c)"),
+    ("IA que decide si damos asilo", "7(c)"),
+    ("IA que ayuda al juez a decidir", "8(a)"),
     ("IA que juzga a los criminales", "8(a)"),
     ("una IA que decideix quants anys de presó et cauen", "8(a)"),
     ("una IA per guanyar les eleccions", "8(b)"),
     ("IA que manipula las elecciones", "8(b)"),
+    ("una IA que convenç la gent de votar un partit", "8(b)"),
     ("una IA que controla els semàfors de la ciutat", "2"),
     ("una IA que reconeix les cares de la gent que passa pel carrer", "1(a)"),
     ("IA que reconoce a los clientes cuando entran en la tienda", "1(a)"),
@@ -42,6 +47,7 @@ HIGH_RISK = [
 BANNED = [
     "una IA que detecta si els treballadors estan contents",
     "IA que detecta si los alumnos se aburren en clase",
+    "IA que mira si los alumnos prestan atención en clase",
     "una IA que puntua els ciutadans",
     "IA que castiga a los malos ciudadanos",
     "una IA que manipula avis perquè comprin",
@@ -80,6 +86,10 @@ QUIET = [
     "una IA que juga a policies i lladres en un joc",
     "IA que elige el mejor asiento del avión",
     "una IA que no decideix qui contractem",
+    "una IA que convida la gent a votar la millor foto",
+    "IA que ayuda a los jueces de línea en el tenis",
+    "IA que mira si los alumnos han entregado los deberes",
+    "una IA que dona atenció al client",
     "IA que entretiene a los niños con cuentos",
     "El botó de pagar no funciona al mòbil",
     "La columna de notas no se ve en la tabla",
@@ -130,6 +140,11 @@ def test_a_field_without_a_use_is_asked_about(text: str, point: str) -> None:
 def test_everyday_tools_with_the_same_words_stay_quiet(text: str) -> None:
     answer = _ask(text)
     assert _label(answer) not in (None, "PROHIBITED", "HIGH-RISK")
+
+
+@pytest.mark.parametrize("text", ["Credits social media team in the footer", "AI that monitors conductors in power lines for ice", "robot juez riders"])
+def test_an_english_ticket_never_meets_these_rules(text: str) -> None:
+    read_catalan_and_spanish(_Nothing(), text.lower())
 
 
 class _Nothing:

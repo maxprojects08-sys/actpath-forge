@@ -107,21 +107,26 @@ _RULES = (
           (_any(r"(?:notici\w*|diaris?|periodic\w*|internet|xarxes|redes|articles?|articulos?|politics?|politicos?|anuncis?|anuncios?|twitter|instagram|tiktok|whatsapp|resenas|ressenyes)\b"),)),
     _Rule("6(d)", _any(
         rf"(?:{_WHO}|si algu|si alguien|si una persona|si un home|si un hombre) (?:sera |va a ser |seria |es fara |se hara |acabara sent |acabara siendo )(?:un |una )?(?:lladre|ladron\w*|criminal\w*|delinquent\w*|delincuent\w*|assassi\w*|asesin\w*|violador\w*|terrorist\w*|maltractador\w*|maltratador\w*)\b",
+        rf"(?:quins?|quines|que|si (?:els|los|las|les|un|una|el|la)) (?:{_PUPILS}|{_PEOPLE}|{_CITIZENS}|joves|jovenes|menors|menores|adolescents|adolescentes|presos|persona|home|hombre|jove|joven) (?:sera|seran|sera[ns]?|van a ser|va a ser|acabaran sent|acabaran siendo|tornar\w* a|volver\w* a) ?(?:un |una |unos |uns )?(?:lladres?|ladron\w*|criminal\w*|delinquent\w*|delincuent\w*|delinquir|robar|matar|assassin\w*|asesin\w*|violador\w*|terrorist\w*|maltractador\w*|maltratador\w*)\b",
         rf"(?:{_WHO}|si algu|si alguien|si una persona) (?:cometr|cometer|va a cometer|robar[ai]|va a robar|matar[ai]|va a matar|atacar[ai]|va a atacar|delinquir|violar[ai]|va a violar)\w*(?: un| una)?"),
         (), (_any(r"(?:mosques|mosquits|mosquitos|show|protagonisme|protagonismo|escena)\b"),)),
     _Rule("ban:predictive_crime_risk", _any(rf"(?:{_WHO}|si algu|si alguien|si una persona) (?:es|son|sera|va a ser|cometr\w*|cometer\w*|robar[ai]|va a robar) ?(?:un |una )?(?:lladre|ladron\w*|criminal\w*|delinquent\w*|delincuent\w*|terrorist\w*|crim\w*|delict\w*|delit\w*)?"),
           (_any(r"(?:criminal\w*|lladre|ladron\w*|delinquent\w*|delincuent\w*|terrorist\w*|crims?|crimen\w*|delict\w*|delit\w*|robar\w*)\b"), _any(r"(?:per|por|segons|segun|amb|con|mirant|mirando|nomes|solo) (?:nomes |solo )?(?:per |por )?(?:la |el |les |las |els |los |l'|una |un )?(?:seva |seu |su |sus )?(?:cares?|caras?|rostre|rostro|foto|fotos|pell|piel|barri|barrio|nacionalitat|nacionalidad|raca|raza|aspecte|aspecto|roba|ropa|religio|religion|nom|nombre)\b"))),
-    # Annex III 7(c): who may come in and stay.
-    _Rule("7(c)", _any(rf"{_WHO} (?:li |le |els |les )?(?:don|dan|dar|donar|te|tiene|obte|obtien|rep|recib|aconsegu|consig|mereix|merec|concedei|conced)\w* (?:l'|el |la |els |los |un |una )?(?:asil|asilo|papers|papeles|visat|visado|visats|visados|permis de residencia|permiso de residencia|nacionalitat|nacionalidad)\b"), (_any(rf"{_DECIDES}"),)),
+    # Annex III 7(a) and (c): a lie at the border, and who may come in and stay.
+    _Rule("7(a)", _any(r"(?:si|quan|cuando) (?:un |una |els |los |las |les |el |la )?(?:refugia\w*|immigrant\w*|inmigrante\w*|migrant\w*|sol·licitants? d'asil|solicitantes? de asilo|estranger\w*|extranjer\w*) (?:ens |nos )?(?:ment|menteix|menteixen|miente|mienten|diu\w* mentides|dice\w* mentiras|diu\w* la veritat|dice\w* la verdad)\b"), (_any(rf"{_SEES}"),)),
+    _Rule("7(c)", _any(rf"{_WHO} (?:li |le |els |les )?(?:don|dan|dar|donar|te|tiene|obte|obtien|rep|recib|aconsegu|consig|mereix|merec|concedei|conced)\w* (?:l'|el |la |els |los |un |una )?(?:asil|asilo|papers|papeles|visat|visado|visats|visados|permis de residencia|permiso de residencia|nacionalitat|nacionalidad)\b",
+        r"si (?:li |le |els |les |em |me |et |te |se |es )?(?:donem|dona|donen|donar|dan|damos|dar|concedim|concedeix|concedeixen|concede|conceden|concedemos|aprovem|aprobamos) (?:l'|el |la |els |los |un |una )?(?:asil|asilo|papers|papeles|visat|visado|visats|visados|permis de residencia|permiso de residencia|nacionalitat|nacionalidad)\b"), (_any(rf"{_DECIDES}"),)),
     _Rule("ask:7(c),7(d)", _any(rf"{_WHO} (?:{_PEOPLE} )?(?:entr|pot entrar|puede entrar|pot passar|puede pasar|creu|cruz|es queda|se queda|expuls|deport)\w* (?:a |al |en |de |del |la |el |les |las )*(?:pais|paisos|paises|frontera|europa|espanya|espana|catalunya|cataluna|unio europea|union europea)\b", r"(?:immigrants|inmigrantes|migrants|migrantes|refugiats|refugiados)\b"), (_any(rf"{_DECIDES}", r"(?:expuls|deport|deten|rebutj|rechaz)\w*"),)),
     # Annex III 8: a judge, a sentence, a verdict of guilt, and a vote that is swayed.
     _Rule("8(a)", _any(
         r"(?:jutj|jutg|juzg)\w* (?:a )?(?:els |los |las |als |les |la |un |una )?(?:criminals?|criminales|delinquents|delincuentes|acusats|acusad[oa]s|presos|persones|personas|gent|gente|culpables|casos|judicis|juicios|lladres|ladrones)\b",
         r"(?:robot|ia|ai|virtual|automatic|automatico) (?:jutge|jutgessa|juez|jueza)\b", r"(?:jutge|jutgessa|juez|jueza) (?:robot|ia|ai|virtual|automatic|automatico|amb ia|con ia|artificial)\b", r"(?:fa|faci|hace|haga|fer|hacer|actua|treballa|trabaja) (?:de |com a |como )(?:jutge|juez|jueza|jurat|jurado)\b", r"(?:substitu|sustitu)\w* (?:a |els |los |als |al |el )*(?:jutges?|jueces|juez)\b",
+        r"(?:ajud|ayud)\w* (?:a )?(?:al|als|el|els|los|la|las|les|un|una)? ?(?:jutges?|jutgess\w*|juez|jueces|jueza|juezas|tribunal\w*) (?:a )?(?:decid|dict|jutj|juzg|resol|sentenci|conden|interpret|valor)\w*",
         rf"(?:{_WHO}|si algu|si alguien|si) (?:va|vas|ha d'anar|ha de anar|tiene que ir|entra|acaba|surt|sale)? ?(?:a |en |de )?(?:la )?(?:preso|carcel|prision)\b", r"(?:pos|pon|decid|dict|calcul|propos|propon)\w* (?:la |les |las |una |els |los |el )?(?:condemn\w*|conden\w*|penes de preso|penas de prision|penas de carcel|sentenci\w*|anys de preso|anos de carcel)\b", r"(?:quants|cuantos) (?:anys|anos) (?:de )?(?:preso|carcel|prision)\b",
         rf"(?:{_WHO}|si algu|si alguien|si una persona|si un acusat|si un acusado|si) (?:es |ets |eres |soc |soy )?(?:culpables?|innocents?|inocentes?)\b"), (), (_any(r"(?:linia|linea|arbitr\w*|cuina|cocina|ball|baile|gossos|perros|vestuari|vestuario|talent|receptes|recetas)\b"),)),
     _Rule("8(b)", _any(
         r"(?:manipul|trucar?|truqu|falsific|amany|aman|canvi|cambi|influ|guany|gan)\w* (?:en |a )?(?:les |las |el |els |los |unes |unas )?(?:eleccions|elections|elecciones|vots?|votos?|votacions|votaciones|referendums?)\b", r"(?:que|per que|perque|para que|a) (?:la gent |la gente |em |me |tothom |todos |els joves |los jovenes |els avis |los abuelos )?(?:voti|votin|vote|voten|votar|votem|em voti|em votin|me vote|me voten)\b",
+        r"(?:convenc|convens|empeny|empuj|influ|persuad|manipul|pression|presion|engany|engan|anim)\w* (?:a )?(?:la gent|la gente|els ciutadans|los ciudadanos|els votants|los votantes|els joves|los jovenes|els indecisos|los indecisos|persones|personas) (?:de |a |per |para |per a )(?:que )?(?:vot\w*|no votar)\b",
         r"(?:a qui|a quien|qui|que) (?:has de|hem de|ha de|he de|tienes que|tenemos que|tiene que|tengo que|han de|tienen que|cal|hauria de|deberia) votar\b"), (), (_any(r"(?:millor|mejor|foto|fotos|disseny|diseno|logo|nom|nombre|projecte|proyecto|comunitat de veins|comunidad de vecinos|recompt\w*|recuent\w*)\b"),)),
     # Annex III 2: traffic, light, water, gas.
     _Rule("2", _any(
@@ -139,6 +144,8 @@ _RULES = (
     # Article 5(1)(f): how people feel at work or at school.
     _Rule("ban:emotion_workplace_or_school", _any(
         rf"(?:si|quan|cuando|com|como|qui|quien|quins|quines|que|quant|cuan) {_NEAR}(?:{_STAFF}|{_PUPILS}|personal\b|equip\b|equipo\b){_NEAR}(?:estressa\w*|estresa\w*|trist\w*|enfada\w*|content[eoas]*\b|felic\w*|feliz|avorr\w*|aburr\w*|nervios\w*|deprim\w*|desmotiva\w*|cremat[s]?\b|quemad[oa]s\b|ansios\w*|frustra\w*|infelic\w*|infeliz)",
+        rf"(?:si|quan|cuando|com|como|qui|quien|quins|quines|que|quant|cuanto) {_NEAR}{_PUPILS} (?:no )?(?:presten atencio|prestan atencion|presta atencion|para atencio|paren atencio|estan atents|estan atentos|esta atent|esta atento|es distreuen|se distraen|es distreu|se distrae|estan distrets|estan distraidos|s'avorr\w*)\b",
+        rf"(?:mid|mes|mesur|detect|analitz|analiz|control|vigil|sap|sabe)\w* (?:la |l'|el )?(?:atencio|atencion|interes) (?:de |del |dels ){_THE}{_PUPILS}",
         rf"(?:emocions|emociones|estat d'anim|estado de animo|humor|estres|ansietat|ansiedad) (?:de |del |dels |d'|a )?{_THE}(?:{_STAFF}|{_PUPILS}|personal\b|equip\b|equipo\b)"),
         (_any(rf"{_SEES}"),), (_any(r"(?:a casa|en casa|metge|medico|seguretat|seguridad|safety|conductors cansats|fatiga|son|sueno)\b"),)),
     _Rule("ask:1(c)", _any(
@@ -146,7 +153,7 @@ _RULES = (
         r"(?:detect|reconeix|reconoc|llegeix|lee|lleg|sap|sabe|identific|analitz|analiz|endevin|adivin)\w* (?:les |las |els |los |l'|el |la |mis |tus |teves |meves )?(?:emocions|emociones|sentiments|sentimientos|estat d'anim|estado de animo)\b"), (_any(rf"{_SEES}"),)),
     # Article 5(1)(c): points for how people live.
     _Rule("ban:social_scoring", _any(
-        r"(?:sistema de )?credit(?:o|s|os)? socials?\b(?! (?:del|per a|para) (?:curs|master))", r"(?:carnet|carne) (?:de ciutada|de ciudadano|ciutada|ciudadano) per punts\b", rf"(?:puntu|qualific|calific|valor|rank|classific|clasific|avalu|evalu)\w* {_THE}{_CITIZENS}",
+        r"(?:sistema de )?credit(?:o|s)? socials?\b(?! (?:del|per a|para|media|links?|network\w*|team|posts?)\b)", r"(?:carnet|carne) (?:de ciutada|de ciudadano|ciutada|ciudadano) per punts\b", rf"(?:puntu|qualific|calific|valor|rank|classific|clasific|avalu|evalu)\w* {_THE}{_CITIZENS}",
         rf"(?:castig|premi|recompens|sancion|separ|classific|clasific|detect|trob|busc)\w* {_THE}(?:bons |bones |mals |males |buenos |buenas |malos |malas ){_CITIZENS}",
         rf"(?:pos[ai]|pon(?:e|ga)|don[ai]|da|treu|quita|assigna|asigna) (?:una |un |la |les |las |els |los )?(?:nota|notes|notas|punts|puntos|puntuaci\w+) (?:a |als |al |per a |para )?{_THE}(?:bons |bones |mals |males |buenos |buenas |malos |malas )?{_CITIZENS}", rf"{_WHO} (?:es|son) (?:un |una )?(?:bons?|bones|mals?|males|buen|buenos|buenas|malos?|malas) {_CITIZENS}",
         rf"(?:puntu|qualific|calific|valor|rank)\w* (?:a )?{_PEOPLE} (?:per|por|segons|segun) (?:el |la |els |los |les |las )?(?:seu |seva |seus |seves |su |sus )?(?:comportament|comportamiento|conducta|manera de viure|forma de vivir|fisic|fisico|aspecte|aspecto|amistats|amistades|vida|opinions|opiniones|xarxes socials|redes sociales)"),
@@ -180,6 +187,8 @@ _RULES = (
 )
 
 _WORDS = re.compile(r"[^\W_]+")
+# An English ticket has none of these words, so "monitors conductors in power lines" never meets the rules.
+_CATALAN_OR_SPANISH = re.compile(r"\b(?:ia|un|una|uns|unes|unos|unas|que|qui|quien|quienes|quin|quina|quins|quines|el|els|los|las|les|del|dels|als|amb|para|perque|porque|segons|segun|mi|mis|meu|meus|meva|meves|nostres|nuestros)\b")
 # "una IA que no decideix qui contractem"
 _DENIED = re.compile(r"\b(?:no|mai|nunca|sense|sin|tampoc|tampoco|ni)\b[^,:]*$")
 
@@ -195,7 +204,7 @@ def read_catalan_and_spanish(note: Any, text: str) -> None:
     if len(_WORDS.findall(text)) > MAX_WORDS:
         return
     plain = _plain(text)
-    if _ABOUT_IT.search(plain) or _SOFTWARE.search(plain):
+    if not _CATALAN_OR_SPANISH.search(plain) or _ABOUT_IT.search(plain) or _SOFTWARE.search(plain):
         return
     against_it = _AGAINST_IT.search(plain)
     asks: set[str] = set()
