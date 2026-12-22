@@ -1,1 +1,34 @@
 /* The bar at the top: how it answers to the pointer, the keyboard and scrolling. Loaded after page.css. */
+/* The line under the bar takes its room from the start and shows once the page has moved under it. */
+.top { border-bottom-color: transparent; }
+.top::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -1px; border-bottom: 1px solid var(--line); box-shadow: 0 6px 20px -12px rgb(26 33 48 / 22%); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.top[data-scrolled]::before { opacity: 1; }
+@media (scripting: none) { .top { border-bottom-color: var(--line); } }
+
+.top .install { transition: background-color var(--quick), transform var(--quick) var(--out), box-shadow var(--quick); }
+.top .install:active { transform: scale(.98); transition-duration: var(--press); }
+@media (hover: hover) {
+  .top .install:hover:not(:active) { transform: translateY(-1px); box-shadow: 0 5px 12px -5px rgb(24 104 219 / 55%); }
+  /* The path of the mark is walked once, from node to node. */
+  .brand:hover svg path { animation: walk .2s ease-out backwards; }
+  .brand:hover svg path:last-child { animation-delay: .16s; }
+}
+@keyframes walk { from { stroke-dasharray: 1 1; stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } to { stroke-dasharray: 1 1; stroke-dashoffset: 0; } }
+
+.pill { display: none; }
+@media (min-width: 800px) {
+  .top nav { position: relative; isolation: isolate; }
+  .top nav a { position: relative; }
+  .pill { position: absolute; z-index: -1; inset: 0 auto 0 0; display: block; width: 0; border-radius: 8px; background: #eef2f8; opacity: 0; pointer-events: none; transition: transform .22s var(--out), width .22s var(--out), opacity var(--quick); }
+  .pill[data-on] { opacity: 1; }
+  .top nav:has(.pill[data-on]) a:hover { background: none; }
+  .top nav a:active { color: var(--accent-dark); }
+  .top nav a[aria-current]::after { content: ""; position: absolute; inset: auto 14px 3px; height: 2px; border-radius: 1px; background: var(--accent); }
+  [data-opening] .top nav a[aria-current]::after { display: none; }
+}
+@media (forced-colors: active) { .top nav a[aria-current]::after { background: LinkText; } }
+@media (prefers-reduced-motion: reduce) {
+  .pill, .top::before, .top .install { transition: none; }
+  .top .install:is(:active, :hover:not(:active)) { transform: none; }
+  .brand:hover svg path { animation: none; }
+}
