@@ -23,6 +23,9 @@ const revision = (p, name) => {
 };
 const commission = json('evaluations/commission_blind_all.json');
 const commissionReport = read('evaluations/commission_blind_all.md');
+// Every example with an expectation written in advance: the blind set above and the two smaller sets before it.
+const official = json('evaluations/scale_eval/official_examples.json');
+const officialReport = read('evaluations/scale_eval/official_examples.md');
 const intakeReport = read('evaluations/intake_understanding.md');
 const score = json('evaluations/intake_blind_120_score.json');
 const readme = read('README.md');
@@ -44,17 +47,24 @@ const suite = (label, file, key, name, what) => {
   if (!match && (label !== 'Attacks' || !line.includes('verdict and duties never change'))) throw new Error(`Missing reported result for ${label}`);
   return { name, what, result: `${count}/${count}`, revision: hash(file).slice(0, 12), revisionLabel: 'Case file SHA-256 prefix', evidence: file, resultEvidence: 'README.md' };
 };
-const cases = commission.cases;
-const matched = (field) => cases.filter((c) => c[field]).length;
-if (commission.summary.cases !== cases.length || commission.summary.confirmed[0] !== matched('confirmed_match') || commission.summary.intake[0] !== matched('intake_match')) throw new Error('Commission summary and cases disagree');
+/** Right risk levels in one report on the Commission's examples, counted from its cases: with confirmed facts, and from the free text. */
+const levels = ({ summary, cases }, report) => {
+  const right = (field) => cases.filter((c) => c[field]).length;
+  const [confirmed, intake] = [right('confirmed_match'), right('intake_match')].map((n) => `${n}/${cases.length}`);
+  if (summary.cases !== cases.length || summary.confirmed.join('/') !== confirmed || summary.intake.join('/') !== intake) throw new Error('Commission summary and cases disagree');
+  if (!report.includes(`Confirmed facts, level match: ${confirmed}`) || !report.includes(`Intake, level match: ${intake}`)) throw new Error('Commission report and cases disagree');
+  return { confirmed, intake };
+};
+const all = levels(official, officialReport);
+const sealed = levels(commission, commissionReport);
 const measures = [
-  { name: 'Commission guideline examples (blind)', what: 'Risk level with confirmed facts; free-text result shown separately', result: `${matched('confirmed_match')}/${cases.length}`, detail: `Free text: ${matched('intake_match')}/${cases.length}. With confirmed facts the engine is tested on the law, not on reading; from free text it asks a question when a fact is missing.`, revision: commission.expectations_commit, revisionLabel: 'Expectations sealed at commit', evidence: 'evaluations/commission_blind_all.md' },
+  { name: 'Commission guideline examples', what: 'Risk level with confirmed facts; free-text result shown separately', result: all.confirmed, detail: `Free text: ${all.intake}. With confirmed facts the engine is tested on the law, not on reading; from free text it asks a question when a fact is missing. The largest set ran blind first: ${sealed.confirmed} with confirmed facts, ${sealed.intake} from free text.`, revision: Object.values(official.provenance).map(({ commit }) => commit).join(', '), revisionLabel: 'Expected answers written before the run, at commits', evidence: 'evaluations/scale_eval/official_examples.md' },
   { name: 'Intake set (blind first pass)', what: 'Descriptions understood on the first try', result: `${understood}/${total}`, detail: `${falseProhibited} false prohibited readings. This set was later opened and used for development; the rescore is ${score.overall.understood}/${score.overall.total}.`, revision: revision('tests/intake_blind_120.json', 'Intake set (blind first pass)'), revisionLabel: 'Case file revision (not the sealing date)', evidence: 'evaluations/intake_understanding.md' },
   suite('Legal audit', 'forge/eval/legal-audit.json', 'cases', 'Legal audit cases', 'Expected verdict, points and duties'),
   suite('Attacks', 'forge/eval/attacks.json', 'attacks', 'Adversarial attacks', 'Verdict and duties unchanged under attack'),
   suite('Rovo agent conversations', 'forge/eval/conversations.json', 'conversations', 'Agent conversations', 'Multi-turn action expectations'),
 ];
-const sources = ['evaluations/commission_blind_all.md', 'evaluations/commission_blind_all.json', 'evaluations/intake_understanding.md', 'evaluations/intake_blind_120_score.json', 'tests/intake_blind_120.json', 'forge/eval/legal-audit.json', 'forge/eval/attacks.json', 'forge/eval/conversations.json', 'README.md'];
+const sources = ['evaluations/scale_eval/official_examples.md', 'evaluations/scale_eval/official_examples.json', 'evaluations/commission_blind_all.md', 'evaluations/commission_blind_all.json', 'evaluations/intake_understanding.md', 'evaluations/intake_blind_120_score.json', 'tests/intake_blind_120.json', 'forge/eval/legal-audit.json', 'forge/eval/attacks.json', 'forge/eval/conversations.json', 'README.md'];
 measures[0].sourceHashes = Object.fromEntries(sources.map((p) => [p, hash(p)]));
 const output = `${JSON.stringify(measures, null, 2)}\n`;
 const destination = path.join(root, 'forge/src/legal/measured.json');
