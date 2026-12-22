@@ -69,6 +69,12 @@ _PHRASES: tuple[tuple[str, str], ...] = (
     (r"\b(?:tls|ssl|session|rpc|process|connection|pod|abnormal)[- ]termination\b", "end"),
     (r"\b(?:race conditions?|data races?)\b", "timing bug"),
     (r"\b(?:stress|load)[- ]test\w*\b", "load check"),
+    # A loan laptop is lent by the office and a mortgage page has a layout. "The loan form is rejected" may be a decision and stays.
+    # "Loan tools that decide who is refused" are a lender's tools, and a loan module that rejects applicants decides on credit.
+    (r"\bloans? (?:phones?|laptops?|projectors?|tablets?|monitors?|headsets?|bikes?|cars?)\b|\bloans? of (?:(?:the|a|an|our|this|one) )?(?:\w+ )?(?:phones?|laptops?|projectors?|tablets?|monitors?|cameras?|headsets?|devices?|equipment|books?|bikes?|cars?|tools?)\b", "borrowed thing"),
+    (r"\b(?:loan|mortgage) (?:pages?|screens?|widgets?|modules?|tabs?|buttons?|menus?|endpoints?|banners?|icons?|calculators?|forms?)\b(?![^.;!?\n]{0,90}\b(?:reject|refus|approv|den(?:y|ies|ied)|declin|decid|scor|rank|rat(?:e|es|ing)|assess|eligib|creditworth|turn)\w*)"
+     r"(?=[^.;!?\n]{0,60}\b(?:dark mode|log-?in|fonts?|layout|mobile|browser|css|typos?|url|load(?:s|ing)?|colou?rs?|align\w*|render\w*|responsive|crash\w*|broken|scroll\w*|overlap\w*|translat\w*|[45]0\d|footer|header)\b)", "finance page"),
+    (r"\b(?:disease|illness|condition)s? (?:you|they|users?|he|she) (?:have |has |had )?(?:selected|chosen|picked|entered|typed|clicked)\b", "option"),
 )
 # Office words next to "HR", "employees" or "staff". Ranking, rating or choosing a thing judges nobody: "rate the answer",
 # "help articles for employees", "sort HR documents". Only the verb is replaced, and only when the thing is nobody's work:
@@ -116,7 +122,7 @@ _OFFICE_PHRASES: tuple[tuple[str, str], ...] = (
     (r"\bperformance reviews? (?=(?:trainings?|templates?|slides?|guides?|calendar|reminders?|deadlines?|workshops?|season|faqs?|pages?|polic\w+)\b)", "yearly talk "),
     # Assigning a ticket is no school assignment, and an agent that goes on has no CV.
     (r"\bmak(?:e|es|ing) (?=(?:(?:the|a|an|your|our|task|ticket|issue|bug|case|lead|work|reviewer|automatic) )*assignments?\b)", "handling "),
-    (r"\b(agent|bot|assistant|workflow|process|script|session|sync|automation|pipeline|they|it|we|you) resumes?\b(?! (?:screen|pars|review|rank|scor|filter|match|sort|upload|build|writ|check|analy|data|text|file)\w*)", r"\1 continue"),
+    (r"\b(agent|bot|assistant|workflow|process|script|session|sync|automation|pipeline|game|app|player|timer|music|stream|service|device|they|it|we|you) resumes?\b(?! (?:screen|pars|review|rank|scor|filter|match|sort|upload|build|writ|check|analy|data|text|file)\w*)", r"\1 continue"),
     # An X-ray of a backlog, and the press as media or as a verb for a key.
     (r"\bx-?rays? (?:(?:view|look|vision|mode|scan) )?(?:of|into|for|through) (?=(?:(?:the|our|your|my|a|an|this|every|all|whole|entire) )*(?:\w+ )?(?:backlogs?|code ?bases?|code|repo\w*|jira|confluence|projects?|boards?|sites?|spaces?|portfolios?|architecture|pipelines?|databases?|work items?|tickets?|issues?|tech stack|dependenc\w*|apps?|workflows?)\b)", "overview of "),
     (r"\bx-?ray (?=(?:my|our|your|the) (?:\w+ )?(?:backlogs?|code ?bases?|repo\w*|jira|projects?|boards?|portfolios?)\b)", "check "),
