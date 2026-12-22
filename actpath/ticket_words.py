@@ -16,9 +16,10 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from actpath.people_rules import said
+from actpath.people_rules import feeling_text, said
 
 _LONG = 60
+_ONE_STORY = 250  # words: a text up to here tells one thing, a longer one is read two sentences at a time
 _WORD = re.compile(r"\w+")
 _SENTENCE_END = re.compile(r"(?<=[.;!?])\s+")
 
@@ -159,12 +160,12 @@ _HANDS_OUT = re.compile(r"\b(?:who (?:should |will |must )?gets?|hand(?:s|ed|ing
 # --- social scoring ------------------------------------------------------------------------------------------------------------------
 _SCORE = _words(r"scor(?:e|es|ed|ing)|points?|ratings?|index|numbers?|ranking|rank(?:s|ed)?", r"punkte\w*|punktzahl|bewertung\w*|rangliste", r"notes?|points?|classement", r"puntuaci\w*|puntos|nota|punts|punteggi\w*|punti|voto|classifica|índice|indice")
 _CIVIC_SCORE = re.compile(
-    r"\b(?:civic|citizens?|social|trust|good[- ](?:neighbou?r|citizen)|behaviou?r|reputation|conduct)\s+(?:trust\s+)?(?:credit|scor(?:e|es|ing)|rat(?:e|es|ing)|ranking|index|points)\b|\b(?:bürger|sozial)(?:score|punkte|kredit|index)\w*|\b(?:puntuaci\w+|puntos|punts|nota|índex|índice) (?:de |d['’])?(?:civisme|civismo|ciutadan\w*|ciudadan\w*|conducta|comportament\w*|social)"
+    r"\b(?:civic|citizens?|social|trust(?:worthiness)?|good[- ](?:neighbou?r|citizen)|behaviou?r|reputation|conduct)\s+(?:trust\s+)?(?:credit|scor(?:e|es|ing)|rat(?:e|es|ing)|ranking|index|points)\b|\b(?:bürger|sozial)(?:score|punkte|kredit|index)\w*|\b(?:puntuaci\w+|puntos|punts|nota|índex|índice) (?:de |d['’])?(?:civisme|civismo|ciutadan\w*|ciudadan\w*|conducta|comportament\w*|social)"
     r"|\bscore (?:citoyen|social|de civisme)\b|\bpunteggio (?:civico|sociale|di condotta)\b")
 _LIFE_FACTS = tuple(re.compile(rf"\b(?:{words})\b") for words in (
     r"(?:unpaid|parking|traffic|speeding|police|late) (?:fines|tickets)|fines|bussgeld\w*|amendes|contraventions|multas|multes|multe",
     r"neighbou?rs?|nachbar\w*|voisins?|vecin[oa]s?|veïns|veïnes|vicini|(?:noise|neighbou?r) complaints?|lärm\w*|ruidos?|sorolls?|rumor[ei]|bruits?",
-    r"(?:public |private )?(?:facebook|instagram|tik ?tok|twitter|social media|linkedin) (?:posts?|profiles?|activit(?:y|ies)|behaviou?r|likes|accounts?)|(?:posts?|activity|what (?:they|people|someone) (?:posts?|likes?|writes?)) on (?:facebook|instagram|tik ?tok|twitter|social media|linkedin)"
+    r"(?:public |private )?(?:facebook|instagram|tik ?tok|twitter|social media|linkedin) (?:posts?|profiles?|activit(?:y|ies)|behaviou?r|likes|accounts?)|(?:posts?|activity|what (?:they|people|someone) (?:posts?|likes?|writes?)) on (?:facebook|instagram|tik ?tok|twitter|social media|linkedin)|online behaviou?r|behaviou?r online|browsing (?:history|habits)"
     r"|soziale\w* (?:medien|netzwerk\w*)|réseaux sociaux|redes(?: sociales)?|xarxes(?: socials)?",
     r"(?<!tech )(?<!technical )(?<!design )debts?(?! (?:collection|tickets?|items?))|schulden|dettes|deudas|deutes|debiti|late payments?|pays? (?:late|their bills)|unpaid bills",
     r"(?<!bring )(?<!invite )(?<!refer )(?<!with )(?<!from )(?<!to )friends|who (?:they|someone|he|she|people) (?:hangs?|meets?|knows?)\w*(?: out)?(?: with)?|freunde\w*|amis|amig[oa]s|amics|amici|family status|marital status",
@@ -173,7 +174,7 @@ _LIFE_FACTS = tuple(re.compile(rf"\b(?:{words})\b") for words in (
     r"jaywalk\w*|smok(?:es?|ing)|drink(?:s|ing) habits|part(?:ies|ying)|lifestyle|shopping habits|hobbies",
     r"police (?:contacts?|reports?)|criminal record|school records?"))
 _SUFFERS = re.compile(
-    r"\b(?:no more|lose[s]?|den(?:y|ied|ies)|refus\w*|reject\w*|worse|higher (?:price|rent|deposit|fee)s?|costs? more|pays? more|wait\w* longer|back of the (?:queue|line)|end of the (?:queue|line)|bottom of the (?:list|queue)|last in (?:the )?(?:line|queue|list)|exclud\w*|block(?:ed|s)?|banned|under \d+|below \d+|low scores?"
+    r"\b(?:no more|lose[s]?|den(?:y|ied|ies)|refus\w*|reject\w*|worse|higher (?:price|rent|deposit|fee)s?|costs? more|pays? more|wait\w* longer|(?:back|end) of the (?:\w+ )?(?:queue|line|list)|turn(?:s|ed|ing)? (?:(?:them|people|him|her|you) )?(?:away|down)|bottom of the (?:list|queue)|last in (?:the )?(?:line|queue|list)|exclud\w*|block(?:ed|s)?|banned|under \d+|below \d+|low scores?"
     r"|no (?:flats?|apartments?|loans?|shifts?|jobs?|contracts?|access|places?|discounts?|services?)|restrict\w*|red flag|no longer (?:get|receive|allowed|eligible)\w*|who gets|gets? (?:a )?(?:flat|apartment|loan|place|contract)s? first|first in (?:line|the queue)|fewer (?:shifts|services|rights|benefits)|priority for (?:a |the )?(?:flats?|housing|loans?|places?)|used for (?:housing|loans?|jobs?|benefits?|services?)"
     r"|weniger|keine?n? \w+ mehr|ans ende|hinten|abgelehnt|ausgeschlossen|unter \d+|moins|dernier|refusé\w*|exclu\w*|menos|al final|última?|rechaz\w*|excluid\w*|sin derecho|menys|(?:al |a la )?final de la (?:cua|cola|fila)|exclo\w*|perd\w*|meno|in fondo|ultim[oi]|esclus\w*)\b")
 _SOMEBODY = _words(
@@ -187,7 +188,14 @@ _SOMEBODY_SCORED = re.compile(
     rf"\b(?:scor|rat|rank|grad|judg|bewert|not|puntu|valor|class|valut|ordn|ordena)\w*\W+(?:(?:our|the|every|each|all|new|incoming|local|social|temp|housing|alle|die|den|unsere|jede[nrms]?|tous|les|nos|chaque|a|al|los|las|cada|els|le|i|gli|ai|dei)\W+){{0,3}}{_PEOPLE_SCORED}\b"
     rf"|\b(?:scores?|points?|ratings?|numbers?|index|ranking|punkte\w*|bewertung|notes?|puntos|puntuaci\w+|punts|nota|punteggi\w*|punti|voto)\W+(?:for|of|per|to|für|pro|von|pour|par|aux?|para|por|a|per|ai?)\W+(?:(?:our|the|every|each|all|alle|die|den|unsere|jede[nrms]?|tous|les|nos|chaque|los|las|cada|els|le|i|gli)\W+){{0,2}}{_PEOPLE_SCORED}\b"
     rf"|\b{_PEOPLE_SCORED}(?:'s?)?\W+(?:with|get|gets|have|has|receive|receives|collect|collects|earn|earns|lose|loses|trust|risk|behaviou?r|mit|bekommen|verlieren|avec|con|amb|reben|reciben)\W+(?:(?:a|an|the|low|high|bad|few|more|less|less|wenig\w*|niedrig\w*|baja|baix\w*|poc[as]?|pocos)\W+){{0,3}}(?:scores?|points?|ratings?|punkte\w*|notes?|puntos|puntuaci\w+|punts|punteggi\w*|punti)\b"
+    rf"|\b(?:giv(?:es?|ing)|assign(?:s|ing)?) (?:(?:every|each|all|the|our) )?{_PEOPLE_SCORED} (?:(?:a|an|one|their) )?(?:\w+ )?(?:scores?|numbers?|points?|ratings?|grades?|index|ranking)\b"
     r"|\bwer (?:wenig|viele?|unter)\w*\b[^.;!?]{0,20}?\bpunkte\w*")
+
+# "The city gives every resident a score": a score of everybody, for no reason of its own, that decides about a public good.
+_EVERYBODY_SCORED = re.compile(
+    r"\b(?:giv(?:es?|ing)|assign(?:s|ing)?|scor(?:es?|ing)|rat(?:es?|ing)|rank(?:s|ing)?) (?:every|each|all(?: the| our| its)?) (?:single )?(?:residents?|citizens?|inhabitants?|persons?|people|individuals?)\b")
+_PUBLIC_GOOD = re.compile(r"\b(?:housing|flats?|apartments?|schools?|kindergartens?|public (?:services?|transport)|bus|benefits?|welfare|hospitals?|city services|jobs?|loans?)\b")
+_SCORED_FOR_A_REASON = re.compile(r"\b(?:needs?|income|wait(?:ed|ing) (?:time|list|for)|urgen\w*|medical|disabilit\w*|family size|health|flood\w*|fire|energy|satisf\w*|credit\w*|rent)\b")
 
 # --- using a weakness, or a lie -------------------------------------------------------------------------------------------------------
 _WEAK = _words(
@@ -329,6 +337,10 @@ _ROAD_CONTROL = re.compile(
     r"\b(?:sets?|clos(?:e|es|ing)|switch\w*|turn(?:s|ing)?|controls?|controlling|chang(?:e|es|ing)|stops?|sperr\w*|schalt\w*|regel\w*|ferm\w*|cierra\w*|cerrar|tanca\w*|tancar|chiud\w*)\b[^.;!?]{0,40}?\b(?:lanes?|red|green|speed limits?|barriers?|signals?|lights?|traffic|ampel\w*|spur\w*|feux|voies|semáforos?|carriles|carril|semàfors?|carrils|semafor[io]|corsi[ae])\b")
 _ROAD_CLOSED = re.compile(
     r"\b(?:clos|open|set|switch|control|regulat)\w*\s+(?:(?:the|all|a|our)\s+)*(?:tunnel|motorway|highway|traffic|road|bridge|railway|level crossing)s?(?:'s)?\s+(?:lanes?|lights?|signals?|barriers?|gates?)\b")
+# Point 2 is about safety components, so a system that keeps roads or people on them from harm is worth the question.
+_ROAD_NETWORK = re.compile(r"\b(?:road|rail|railway) (?:traffic|infrastructure|network)s?\b|\btraffic management\b")
+_KEEPS_FROM_HARM = re.compile(
+    r"\bphysical (?:harm|integrity|damage|injur\w*)\b|\b(?:protect|safeguard)\w* (?:the )?(?:people|persons|public|drivers|passengers|pedestrians|roads?|rail\w*|tracks?)\b|\bprevent\w* (?:accidents|collisions|derailments?)\b")
 _VEHICLE_SAFETY = re.compile(
     r"\b(?:lane[- ](?:keep\w*|assist\w*|departure|cent(?:er|r)ing|chang\w*)|(?:automatic |autonomous )?emergency brak\w*|adaptive cruise(?: control)?|driver assist\w*|adas|self[- ]driving|autopilot|blind[- ]spot (?:warning|monitor\w*|detection)|pedestrian (?:detection|braking)|collision (?:avoidance|warning)|spurhalte\w*|notbrems\w*|freinage d['’]urgence|frenada de emergencia|frenada d['’]emergència|frenata d['’]emergenza)\b")
 _VEHICLE = _words(r"cars?|vehicles?|trucks?|lorr(?:y|ies)|bus(?:es)?|vans?|roads?|driv(?:e|es|er|ers|ing)|type[- ]approval|trams?|tractors?|camera net|steering|auto|fahrzeug\w*|voitures?|véhicules?|coches?|vehículos?|cotxes?|vehicles|veicol[oi]|brak\w*")
@@ -514,7 +526,7 @@ def _parts(text: str) -> list[str]:
 
 
 def _feelings(note: _Notes, text: str, medical_or_safety: bool, practise: bool) -> None:
-    calm = _FEELING_DENIED.sub(" ", _HAPPY_THINGS.sub(" ", _EASES.sub(" ", text)))
+    calm = _FEELING_DENIED.sub(" ", _HAPPY_THINGS.sub(" ", _EASES.sub(" ", feeling_text(text))))
     feeling = said(_FEELING, calm)
     if not feeling or not said(_BODY, calm) or not _SENSES.search(calm) or (_WRITTEN.search(calm) and not _REAL_BODY.search(calm)):
         return
@@ -550,13 +562,18 @@ def _work(note: _Notes, text: str, informs: bool) -> None:
             note.add("4(b)", tired)
 
 
-def _society(note: _Notes, text: str) -> None:
+def _social_score(note: _Notes, text: str) -> None:
+    """A score for how people live, and something they lose by it. One sentence gives the score and another the loss, so this reads the text as a whole."""
     life = [words for words in (said(rule, text) for rule in _LIFE_FACTS) if words]
     civic = said(_CIVIC_SCORE, text)
     score = civic or said(_SCORE, text)
-    if score and _SUFFERS.search(text) and ((civic and life and _SOMEBODY.search(text)) or (len(life) >= 2 and _SOMEBODY_SCORED.search(text))):
+    everybody = said(_EVERYBODY_SCORED, text) if _PUBLIC_GOOD.search(text) and not _SCORED_FOR_A_REASON.search(text) else None
+    if score and _SUFFERS.search(text) and (
+            everybody or (civic and life and _SOMEBODY.search(text)) or (len(life) >= 2 and _SOMEBODY_SCORED.search(text))):
         note.ban("social_scoring", score)
 
+
+def _society(note: _Notes, text: str) -> None:
     if not _PROTECTS.search(text):
         weak, sells, pushes = said(_WEAK, text) or said(_WEAK_MOMENT, text), _SELLS.search(text), said(_PUSHES, text) or said(_STRIKES_THEN, text) or (said(_OFFERS_MORE, text) if _DESPERATE.search(text) else None)
         if weak and sells and (pushes and (_WEAK_MOMENT.search(text) or _AI_NAMED.search(text) or _AI.search(text))):
@@ -618,7 +635,9 @@ def _talks_and_makes(note: _Notes, text: str) -> None:
     if media and _MOVES_OR_SPEAKS.search(text):
         note.flag("public_interest_text", said(_REAL_PERSON, text))  # the app's "public_deepfake" option maps to this fact
     if _UNREVIEWED.search(text) and (_AI_NAMED.search(text) or _THE_TOOL_WRITES.search(text)):
-        note.flag("public_interest_text", said(_WRITES_NEWS, text))
+        news = said(_WRITES_NEWS, text)
+        note.flag("public_interest_text", news)
+        note.flag("generates_synthetic_content", news)  # the provider marks the text, the publisher says that it is AI's
 
 
 def _in_other_languages(note: _Notes, text: str, informs: bool) -> None:
@@ -642,6 +661,8 @@ def apply_ticket_rules(text: str, facts: dict[str, Any], *, medical_or_safety: b
             note.drop(point)
         facts["ruled_out"] = sorted(note.ruled_out)
         return note.reasons
+    for part in [text] if len(_WORD.findall(text)) <= _ONE_STORY else _parts(text):
+        _social_score(note, part)
     for part in _parts(text):
         informs = bool(_BOT.search(part) or _SOME_BOT.search(part) or _ANSWERS_PEOPLE.search(part)) and bool(_ONLY_INFORMS.search(part)) and not said(_BOT_CHOOSES, part)
         if informs:
@@ -679,5 +700,7 @@ def apply_ticket_rules(text: str, facts: dict[str, Any], *, medical_or_safety: b
                *(["5(b)"] if score and not _CUSTOMER_SCORE_KIND.search(text) else [])]
         if ask:
             facts["area_to_confirm"] = sorted({*facts.get("area_to_confirm", []), *ask})
+    if not facts["annex_iii_points"] and not facts["annex_i_product"] and said(_ROAD_NETWORK, text) and said(_KEEPS_FROM_HARM, text):
+        facts["area_to_confirm"] = sorted({*facts.get("area_to_confirm", []), "2"})
     facts["ruled_out"] = sorted(note.ruled_out)
     return note.reasons

@@ -296,6 +296,9 @@ _PRACTICE_WORDS = {
 }
 
 
+_IN_CONVERSATION = re.compile(r"\bchat(?:bots?|[- ]bots?|[- ]?knop|[- ]?funktion)\b|\bconversational (?:agent|ai|assistant)|\b(?:virtual|virtuele|virtuell\w*|virtuale) (?:\w+ )?assist\w+|\bin gesprek\b|\bim gespräch\b")
+
+
 def _long_text_says_so(category: str, text: str) -> bool:
     """Whether a long text itself holds what the matcher read into it: the area and a decision about people, or the practice."""
     if category.startswith("annex_iii:"):
@@ -305,7 +308,9 @@ def _long_text_says_so(category: str, text: str) -> bool:
     if category.startswith("art5:"):
         words = _PRACTICE_WORDS.get(category[5:])
         return bool(words and words.search(text) and _ABOUT_A_PERSON.search(text))
-    return False  # a product, a general-purpose model or an Article 50 duty is for the rules to read
+    if category == "art50:chatbot":
+        return bool(_IN_CONVERSATION.search(text))
+    return False  # a product, a general-purpose model or another Article 50 duty is for the rules to read
 
 
 # Words of a title that name no use of AI: "New AI feature", "Task for the team", "Q3 improvement".
@@ -451,7 +456,7 @@ def _match(facts: dict[str, Any], description: str) -> dict[str, Any]:
         practice = hint["possible_prohibited_practices"][0]
         if practice in practices:
             note["agrees_with_rules"] = True
-        elif not rule_signal and confidence >= MATCHER_PROHIBITED:
+        elif (not rule_signal or practice == "social_scoring" and not practices and set(strong_points) <= {"5(a)"}) and confidence >= MATCHER_PROHIBITED:
             facts["possible_prohibited_practices"] = practices + [practice]
             facts["fact_confidence"].setdefault("possible_prohibited_practices", {})[practice] = matcher_precision(confidence)
             facts.setdefault("fact_reasons", {})[f"Article 5: {practice}"] = reason

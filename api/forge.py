@@ -624,7 +624,13 @@ _VERDICT_ARTICLES = {
 _TRANSPARENCY_FACTS = ("direct_human_interaction", "generates_synthetic_content", "emotion_recognition", "biometric_categorisation", "public_interest_text")
 _LEADING_ARTICLE = re.compile(r"^Articles?\s+(\d+)\b(?!.*, Regulation \(EU\) (?!2024/1689))")
 _GDPR_POINT = re.compile(r"^Article 4, point \d+$")  # GDPR Article 4(4), profiling: Article 4 of the AI Act has no points
-_POINTS_WITH_EXCEPTION = {"1(a)", "5(b)", "7(d)", "8(b)"}  # a minimal-risk result can rest on the exception
+# A minimal-risk result can rest on the exception that these points name, when the text is about it.
+_POINTS_WITH_EXCEPTION = {
+    "1(a)": re.compile(r"biometr|\bfac(?:e|es|ial)\b|fingerprint|iris|voice|identit|unlock|\blog ?in|gesicht|visage|rostro|\bcara|empremt|huella|volto", re.IGNORECASE),
+    "5(b)": re.compile(r"credit|kredit|crédit|crèdit|fraud|frau|betrug|frod|loan|lend|financ|bank|banc", re.IGNORECASE),
+    "7(d)": re.compile(r"travel|passport|visa|border|migra|asyl", re.IGNORECASE),
+    "8(b)": re.compile(r"elect|élect|elecc|elett|\bvot|\bwahl|wähler|campaign|politic|referend|\bpart(?:y|ies)\b", re.IGNORECASE),
+}
 
 
 def _tier_applies(article: int, entry: str, payload: AuditProfilePayload) -> bool:
@@ -664,8 +670,10 @@ def relevant_basis(legal_basis: list[str], payload: AuditProfilePayload, label: 
         annex = _ANNEX_III_POINT.match(str(entry))
         if annex and points and annex.group(1) not in points:
             continue
-        if annex and not points and label in {"MINIMAL", "TRANSPARENCY", "PROHIBITED"} and annex.group(1) not in _POINTS_WITH_EXCEPTION:
-            continue
+        if annex and not points and label in {"MINIMAL", "TRANSPARENCY", "PROHIBITED"}:
+            exception = _POINTS_WITH_EXCEPTION.get(annex.group(1))
+            if exception is None or not exception.search(payload.system_description):
+                continue
         kept.append(entry)
     return kept
 

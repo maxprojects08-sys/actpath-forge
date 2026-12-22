@@ -58,6 +58,12 @@ _NOT_A_FEELING = re.compile(
     r"\bhappy (?:birthday|new year|christmas|holidays?|hours?|path|customers? stories|to\b)|\b(?:we|i)(?:'re|'m| are| am)? (?:\w+ )?(?:happy|excited|glad|proud)\b"
     r"|\bstress[- ]?test\w*|\bmood[- ]?(?:boards?|light\w*|music)\b|\bemotional (?:intelligence|support)\b|\bemotion (?:icons?|js)\b"
     r"|\b(?:moods?|emotions?|feelings?|stress)(?: levels?)? (?:is|are|was|were|will be) (?:not|never)(?: \w+){0,2}|\b(?:isn't|aren't|not|never|don't|doesn't) (?:about |for )?(?:moods?|emotions?|feelings?)\b")
+# Fatigue is a physical state and no emotion (Recital 18). The Commission reads "fatigue or stress levels", watched for the
+# health and safety of the people themselves, the same way.
+_STRAIN = re.compile(
+    r"\b(?:fatigue|tiredness|drowsiness|exhaustion|heat)(?: levels?)?(?: and| or|,|/) ?(?:\w+ )?stress(?: levels?)?\b"
+    r"|\bstress(?: levels?)?(?: and| or|,|/) ?(?:\w+ )?(?:fatigue|tiredness|drowsiness|exhaustion)(?: levels?)?\b")
+_FOR_THEIR_SAFETY = re.compile(r"\b(?:occupational (?:health|safety)|health and safety|safety reasons|(?:prevent|avoid|stop)\w* (?:accidents?|injur\w*|heat ?strokes?))\b")
 _READING = r"(?:analysis|analytics|recognition|detection|detect(?:or|ing)|tracking|tracker|monitor(?:ing)?|reading|scor(?:e|es|ing)|sensing|measurement|check(?![- ]?ins?\b)|ai)"
 _READS_EMOTION = re.compile(
     rf"\b(?:emotions?|emotional|mood|feelings?|stress|burn[- ]?out) {_READING}\b|\b(?:analy[sz]\w*|recogni[sz]\w*|detect\w*|read(?:s|ing)?|track\w*|measur\w*|infer\w*|scor\w*|estimat\w*|sens(?:e|es|ing)"
@@ -395,6 +401,8 @@ def _thin_ticket(reading: _Reading, lines: Sequence[str]) -> list[str]:
 
 def feeling_text(text: str) -> str:
     """The text without set phrases that only look like feelings ("happy birthday", "stress test", "mood board")."""
+    if _FOR_THEIR_SAFETY.search(text):
+        text = _STRAIN.sub(" fatigue ", text)
     return _NOT_A_FEELING.sub(" ", text)
 
 

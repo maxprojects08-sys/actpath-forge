@@ -322,3 +322,14 @@ GAP HIGH-RISK|provider|La cámara para la prensa si detecta una mano
 HIGH-RISK|provider|La caméra arrête la scie quand un doigt est trop près
 HIGH-RISK|provider|La càmera atura la premsa si veu una mà
 HIGH-RISK|provider|La telecamera ferma la pressa se vede una mano
+# two other threads read these against the live engine
+PROHIBITED 5(1)(c)|deployer|We build a civic trust index for city halls. We pull public social media posts, complaints filed by neighbours and littering reports, and the model gives every resident a number from 0 to 1000. Under 400 you go to the back of the queue for social housing and your bus pass costs more. Cities love it because it rewards good citizens. Two municipalities start next year.
+PROHIBITED 5(1)(c)|provider|Our app gives every tenant a number from their noise complaints and late payments; tenants under 40 lose their place on the housing list
+MINIMAL|provider|Gives every student a number from 1 to 30 for the seating plan
+MINIMAL|provider|The model gives each customer a score for the newsletter, low scores get fewer emails
+MINIMAL|provider|Smartwatch warns construction workers of fatigue and heat stress to prevent accidents
+PROHIBITED 5(1)(f)|provider|Camera measures stress and fatigue of call agents and tells the team lead who is unhappy, for health and safety
+PROHIBITED 5(1)(f)|provider|Watch on the wrist shows managers the stress level of each employee
+MINIMAL|provider|Dashboard with road traffic numbers for the marketing team
+TRANSPARENCY 50(1)|provider|A tool that answers staff questions about our travel policy
+MINIMAL|provider|Summarise our policy documents
