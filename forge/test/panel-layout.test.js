@@ -8,7 +8,7 @@ import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { importBundled } from './support/bundle.js';
 import { openPanel, openTab, tabLabels } from './support/tabs.js';
-import { GRAPH_CONTEXT_HEADING, savedResult, verdictFacts } from '../src/frontend/components/model.js';
+import { answeredSummary, GRAPH_CONTEXT_HEADING, optionNote, savedResult, verdictFacts } from '../src/frontend/components/model.js';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url)));
@@ -18,6 +18,7 @@ const { IssuePanel } = await importBundled('src/frontend/issue-panel.jsx');
 const { PagePanel } = await importBundled('src/frontend/page-panel.jsx');
 const { DutyList } = await importBundled('src/frontend/components/DutyList.jsx');
 const { QuestionCard } = await importBundled('src/frontend/components/QuestionCard.jsx');
+const { MISSING_USE } = await importBundled('src/frontend/components/MissingUse.jsx');
 
 const highRisk = fixture('classified-high-risk');
 const question = fixture('needs-input-role');
@@ -290,6 +291,41 @@ test('a company that buys a chatbot reads whose duty it is to tell people, next 
   // Nothing to say when no such words are there, and nothing twice when the duty is the company's own.
   assert.match((await header(fixture('classified-minimal'))).because, /^No higher-risk trigger/);
   assert.match((await header({ ...result, system: { ...result.system, role: 'provider' } })).because, /^No higher-risk trigger/);
+});
+
+test('a person can add a use that a "Minimal risk" text leaves out, and take it back', async (t) => {
+  for (const [component, kind] of [[IssuePanel, 'classifyIssue'], [PagePanel, 'classifyPage']]) {
+    const { button, calls, click, host, root } = await mount(t, component, {
+      [kind]: ({ annexIiiPoints }) => ({ ok: true, title: 'Bug triage', result: annexIiiPoints ? highRisk : fixture('classified-minimal') }),
+    });
+    assert.equal(host('actpath-question').length, 0, 'the list is closed at first');
+    await click('Is something missing?');
+    assert.match(textOf(host('actpath-question')[0]), /Does the AI do one of these\?/);
+    assert.doesNotMatch(textOf(host('actpath-question')[0]), /before the verdict/);
+    calls.length = 0;
+    await click('It rates people at work');
+    assert.deepEqual(calls.filter(({ key }) => key === kind).map(({ payload }) => payload), [{ annexIiiPoints: '4(b)' }]);
+    assert.match(textOf(host('actpath-risk-badge')[0]), /High-risk/);
+    assert.match(textOf(host('actpath-answers')[0]), /You told us: Use: Annex III 4\(b\)/);
+    assert.equal(button('Is something missing?'), undefined, 'a listed use needs no such question');
+    await openTab(root, 'Why');
+    assert.match(openPanel(root), /Does the AI do one of these\? Your answer: It rates people at work/);
+    await click('Change answers');
+    assert.match(textOf(host('actpath-risk-badge')[0]), /Minimal risk/);
+  }
+});
+
+test('every use a person can add carries facts the service takes, and reads as plain words afterwards', () => {
+  const taken = /ANSWERABLE_FACTS = \(([\s\S]*?)\n\)/.exec(readFileSync(new URL('../../api/forge.py', import.meta.url), 'utf8'))[1];
+  assert.ok(MISSING_USE.options.length);
+  assert.equal(new Set(MISSING_USE.options.map(({ value }) => value)).size, MISSING_USE.options.length);
+  for (const option of MISSING_USE.options) {
+    for (const key of Object.keys(option.facts)) assert.ok(key === 'annex_iii_points' || taken.includes(`"${key}"`), `${option.label}: ${key}`);
+    for (const line of answeredSummary(option.facts)) assert.doesNotMatch(line, /_|\btrue\b|^annex i\b/, option.label);
+    assert.match(option.note ?? optionNote(option), /^(?:Annex III \d|Article \d)/, `${option.label} names its article`);
+  }
+  const product = MISSING_USE.options.find(({ facts }) => facts.annex_i_product);
+  assert.match(product.label, /notified body/, 'the line under the answers says that a notified body assesses the product, so the option says it first');
 });
 
 test('a long group of duties starts with five; every duty, article and detail is one click away', async () => {
