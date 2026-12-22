@@ -226,7 +226,11 @@ details > :not(summary) { padding-bottom: 20px; }
 @keyframes turn { to { transform: rotate(1turn); } }
 @keyframes arrive { from { opacity: 0; } }
 
-/* What holds on every screen. On narrow phones the longest verdict needs a little more room. */
+/* What holds on every screen: the foot is at the bottom of the window when a screen is shorter, and no headline ends with one lonely word. */
+.page { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+main { flex: 1; }
+.page h2 { text-wrap: balance; }
+/* On narrow phones the longest verdict needs a little more room. */
 @media (max-width: 399px) {
   .verdict .large { width: clamp(68px, 21.5vw, 84px); }
   .word { font-size: clamp(27px, 8.2vw, 32px); }

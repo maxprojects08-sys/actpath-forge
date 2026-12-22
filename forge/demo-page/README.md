@@ -1,18 +1,30 @@
-# The page where anyone can try the panel
+# The page where anyone can try ActPath
 
-<https://actpath-forge-api.vercel.app/> shows the app's Jira panel in a normal web page: pick or write a ticket and get
-the verdict, the article, the words behind it, the duties with their dates, and the question ActPath asks when a fact is
-missing. Nothing to install, no sign-in. The first screen holds one ticket, its sign, the verdict with its reason and two
-buttons; everything else opens when a visitor asks for it. Two features of the register are there too: "X-ray my backlog", on an example
-backlog of 48 tickets, and the quiz "Beat the law".
+<https://actpath-forge-api.vercel.app/> is a normal website with one question: "Is your AI legal in the EU?" A visitor describes
+an AI in a box, as they would in a Jira ticket, presses "Check this ticket" and gets the answer: the verdict, the words that
+decide, the duties with their dates and the articles. Nothing to install, no sign-in.
 
-It is a preview. Saving, the register, reading your own tickets and the work linked to them through Teamwork Graph, Rovo
-and MCP need the installed app.
+It is a preview. Saving, the register, reading your own tickets and the work linked to them through Teamwork Graph, Rovo and
+MCP need the installed app.
 
-Every example has its own address: [`#mood`](https://actpath-forge-api.vercel.app/#mood),
-[`#epic`](https://actpath-forge-api.vercel.app/#epic) and so on, by its `id` in `tickets.js`. `#own` opens the form,
-[`#xray`](https://actpath-forge-api.vercel.app/#xray) the X-ray and `#quiz` the quiz. A ticket of the example backlog opens
-by its key, as in `#HR-83`.
+## The screens
+
+One screen follows the other, and each has an address, so Back, Forward and a shared link work as on any website.
+
+| Screen | Address | What it shows |
+| --- | --- | --- |
+| The box (`home.jsx`) | `/` and `#own` | The question, the box with its button, a few examples that only fill the box, and the four possible answers |
+| A question (`verdict.jsx`) | that of the ticket | When a fact is missing, for example who builds the AI. The answers press the buttons of the app's own panel |
+| The answer (`verdict.jsx`, `ticket.jsx`, `panel.jsx`) | `#answer`, or that of a ticket | A light band with the sign, the verdict and the reason, then the ticket with the deciding words marked, then the app's panel. Its other features are closed until someone opens them (`more.jsx`) |
+| Backlog X-ray (`xray.jsx`) | `#xray` | "X-ray my backlog" from the app's register, on an example backlog of 48 tickets |
+| Quiz (`quiz.jsx`) | `#quiz` | The app's quiz "Beat the law" |
+
+Every example has its own address, by its `id` in `tickets.js`: [`#mood`](https://actpath-forge-api.vercel.app/#mood), `#epic`,
+`#assign`, `#trick`, `#loan`, `#chatbot` and `#summary`. A ticket of the example backlog opens by its key, as in `#HR-83`, and so
+do the two epics, `#DEMO-20` and `#DEMO-21`. `#answer` belongs to the visitor's own text. That text is only kept in the tab, so
+in another tab this address opens the box.
+
+`page.jsx` decides which screen is on, and `page.css` holds the look in one block for each part.
 
 ## What is real
 
@@ -23,60 +35,52 @@ The page is not a copy of the panel. It bundles the app's own code and swaps onl
 | Panel, X-ray and quiz (`src/frontend`), resolvers (`src/index.js`), request building, "no AI described" check, error messages | The app's own files, unchanged |
 | Verdicts, duties, dates and quotes | Live from `POST /api/forge/classify` on the same address |
 | `@forge/react` | Atlassian's open source Atlaskit components, which UI Kit draws with (`ui/forge-react.jsx`) |
-| `@forge/api`, `@forge/bridge`, `@forge/kvs`, `@forge/resolver`, `@forge/teamwork-graph` | Small stand-ins in `stand-ins/`: one ticket in memory, nothing stored. The bridge says "This page could not reach the ActPath service" where the app names Forge |
-| The backlog of the X-ray | Example data, 48 tickets in `backlog.js`. The app's own code decides which ones to check, and every verdict is live |
-| Linked work, in the example `#epic` | Example data. The ticket says nothing about hiring; its epic does. The stand-in returns that epic in the shape of a Teamwork Graph answer, and the app's own code reads it, screens the ticket with and without it, and shows what it changed |
+| `@forge/api`, `@forge/bridge`, `@forge/kvs`, `@forge/resolver`, `@forge/teamwork-graph` | Small stand-ins in `stand-ins/`: one ticket in memory, nothing stored |
+| The backlog of the X-ray | Example data in `backlog.js`. The app's own code decides which tickets to check, and every verdict is live |
+| Linked work, in the example `#epic` | Example data. The ticket says nothing about hiring; its epic does. The stand-in returns that epic in the shape of a Teamwork Graph answer, and the app's own code does the rest |
 | The answer to an example, in the first moment | Recorded in `saved-answers.json`, see below |
 
-## Answers at once
+## Recorded and live answers
 
-An example's answer is on screen with the click: it is the recorded one, and the page says so ("Recorded on 22 Dec 2026.
-Checking live…"). At the same time the service is asked, and its answer takes the place of the recorded one ("Answered live
-in 0.4 s"). If the service does not reply, the recorded answer stays and the page says that too. The first ticket is even
-drawn into `index.html`, so it needs no script.
+The answer to an example is on screen with the click. It is the recorded one, and the page says so: "Recorded on 22 Dec 2026.
+Checking live…". At the same time the service is asked, and its answer takes the place of the recorded one: "Answered live in
+0.4 s". If the service does not reply, the recorded answer stays and the page says that too.
 
-A typed ticket and the X-ray never get a recorded answer. When a typed ticket gets a question, the page asks the service
-about each possible reply while the visitor reads, so the next verdict is live and still there with the click.
-
-## The signs
-
-Every ticket wears a sign, and the page takes the colour of the verdict. Shapes and colours are those of the EU's safety
-signs at work (Directive 92/58/EEC, Annex II): a red ring with a diagonal line forbids, a yellow triangle warns, a blue disc
-says what you must do, a green square shows the safe way. A white disc with a dashed edge is ours: not decided yet. The
-signs are not official, and the page says so.
-
-`signs.jsx` holds the shapes and which picture belongs to which provision; `pictures.jsx` holds the pictures, drawn for this
-page on a grid of 64 by 64; `tab-icon.js` shows the sign in the browser tab. The page speaks in Sofia Sans, whose capital I
-has bars, so "AI" cannot be read as "Al"; the ticket and the panel keep Atlassian's typeface.
+A visitor's own text and the X-ray never get a recorded answer. When such a text gets a question, the page asks the service about
+each possible reply while the visitor reads, so the next verdict is live and still there with the click.
 
 ## What happens to typed text
 
 It goes to `/api/forge/classify`, which runs in Frankfurt, does not store or log it and calls no AI model
-([PRIVACY.md](../docs/PRIVACY.md)). The page keeps nothing: no cookies, no browser storage, no analytics, no other address.
-Its Content-Security-Policy allows only its own. Browsers remember the titles of tabs, so the page's holds no typed words.
+([PRIVACY.md](../docs/PRIVACY.md)). The page keeps nothing: no cookies, no browser storage, no analytics, no other address. Its
+Content-Security-Policy allows only its own. Browsers remember the titles of tabs, so the page's title holds no typed words.
 
-## Keyboard and screen readers
+## The signs
 
-A screen reader hears each new answer once (`Announcer` in `page.jsx`). When a button goes away after a press, as many of the
-app's do, the keyboard and the window go to what comes next (`kept-focus.js`).
+Each verdict has a sign in the shape and colour of the EU's safety signs at work (Directive 92/58/EEC, Annex II): a red ring with
+a diagonal line forbids, a yellow triangle warns, a blue disc says what you must do, a green square shows the safe way. They are
+not official, and the page says so. `signs.jsx` holds the shapes and which picture belongs to which provision, `pictures.jsx` the
+pictures, and `tab-icon.js` puts the sign into the browser tab.
 
-"See the full answer" brings the app's panel in beside the ticket, or under it on a small screen, and the keyboard to its
-heading. "Close", Escape and the browser's Back button lead back to that button (`sheet.js`). The panel begins with the verdict
-and the duties; its other features are built when their buttons are pressed (`more.jsx`).
+## Build, record, test
 
-## Change it
-
-Vercel serves the repository root as plain files and runs no build, so the built files are committed: `index.html` and
-`demo/`. Never edit those by hand. From `forge/`, after `npm ci`:
+Vercel serves the repository root as plain files and runs no build, so the built files are committed: `index.html` and `demo/`.
+Never edit those by hand. From `forge/`, after `npm ci`:
 
 ```bash
-node demo-page/record.mjs          # asks the live service, checks every example and the backlog, saves the examples' answers
 npm run build:demo-page            # writes ../index.html and ../demo/
-npm run test:demo-page             # the built page in a browser
-node demo-page/share.mjs           # draws share.png, the picture beside a shared link, from the page's own signs; then build again
 node demo-page/serve.mjs 4173 https://actpath-forge-api.vercel.app   # look at it on http://localhost:4173
+npm run test:demo-page             # the built page in a browser, with the saved answers in place of the service
+node --test test/demo-page.test.js # what needs no browser: texts, saved answers, licences, the Content-Security-Policy
+node demo-page/record.mjs          # asks the live service, checks every example and the backlog, saves the examples' answers
+node demo-page/record.mjs --check  # the same without saving
+node demo-page/share.mjs           # draws share.png, the picture beside a shared link; then build again
 ```
 
-Build again after a change to the panel, or the page keeps showing the old one. Record again after a change to the engine;
-`record.mjs` stops if a text no longer gets the answer that `tickets.js` or `backlog.js` expects. Then deploy the backend
+Build again after a change to the panel, or the page keeps showing the old one. Record again after a change to the engine or to an
+example; `record.mjs` stops if a text no longer gets the answer that `tickets.js` or `backlog.js` expects. Then deploy the backend
 ([RUNBOOK.md](../RUNBOOK.md#vercel-backend-deploys-manual-in-batches)).
+
+There is one test file for each part of the page, and `test/whole-page.spec.js` for what holds on every screen: WCAG 2.2 AA (axe),
+the keyboard, touch targets, high contrast, no movement for those who ask for none, windows from 320 to 1920 px, the page's own
+typeface, and no request to another address.
