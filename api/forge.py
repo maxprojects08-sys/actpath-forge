@@ -19,7 +19,7 @@ from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from actpath import annex_i_route
+from actpath import annex_i_route, other_laws
 from actpath.api_models import AuditProfilePayload
 from actpath.financial_sector import FINANCIAL_QUESTION, financial_signal
 from actpath.presentation import official_article_url
@@ -261,6 +261,58 @@ def nothing_to_classify(title: str, role: str | None) -> dict[str, Any]:
         "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None, "omnibus_changes": 0,
         "candidate_uses": [], "citations": [{"article": "Article 2(1)", "eurlex_url": official_article_url("Article 2")}],
         "provenance": None, "disclaimer": DISCLAIMER, "web_app_url": WEB_APP_URL,
+    }
+
+
+# ---- What another law forbids: "my ai spies my girlfriend in the shower" --------------------------------------------
+
+# "Minimum risk" would read as a green light. Article 2(7) and Article 5(8) leave privacy law and the bans of other Union law in force, so the
+# answer says that this check cannot approve the use. The AI Act gives it no risk level, and the answer never calls it prohibited by the Act.
+NO_GREEN_LIGHT = {
+    "spying": {
+        "title": "No green light: secretly watching people can be a crime",
+        "text": ("The AI Act has no risk level for this, so this check cannot approve it. Other laws decide: secretly watching, following or "
+                 "recording a person, or reading their messages, can be a crime and can break privacy law, and the AI Act leaves those laws in "
+                 "force (Articles 2(7) and 5(8)). For purely private use the AI Act may not apply at all (Article 2(10)); those laws still do. "
+                 "Do not build or use it without the clear consent of the people watched and legal advice."),
+        "legal_basis": ["Article 2(7)", "Article 2(10)", "Article 5(8)"],
+    },
+    "crime": {
+        "title": "No green light: this can be a crime",
+        "text": ("The AI Act has no risk level for this, so this check cannot approve it. Other laws decide, and what you describe can be a crime "
+                 "under them. The AI Act does not make it legal: it leaves the bans of other EU laws in force (Article 5(8)), and national criminal "
+                 "law applies too. Do not build or use it."),
+        "legal_basis": ["Article 5(8)"],
+    },
+}
+
+
+def no_green_light(found: other_laws.Found, system: dict[str, Any]) -> dict[str, Any]:
+    rule = NO_GREEN_LIGHT[found.kind]
+    return {
+        "status": "classified",
+        "system": {"title": system.get("title"), "role": system.get("role"), "annex_iii_points": [], "understood": []},
+        "question": None,
+        "verdict": {"label": "OUT OF SCOPE", "plain_label": rule["title"], "why": rule["text"], "legal_basis": rule["legal_basis"], "verified": True},
+        "other_law": {"title": rule["title"], "text": rule["text"]},
+        "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None, "omnibus_changes": 0, "candidate_uses": [],
+        "citations": [{"article": article, "eurlex_url": official_article_url(article.split("(")[0])} for article in rule["legal_basis"]],
+        "provenance": None, "disclaimer": DISCLAIMER, "web_app_url": WEB_APP_URL,
+    }
+
+
+def _school_or_work_question(answer: dict[str, Any], found: other_laws.Found) -> dict[str, Any] | None:
+    """Watching students during tests and watching how people work are high-risk, so ask for that fact before anything else."""
+    uses = _candidate_uses({"area_to_confirm": ["3(d)"] if found.about == "school" else ["4(b)"]})
+    if not uses:
+        return None
+    missing = {"id": "annex_iii_area", "question": "Which Annex III activity does the system support?"}
+    return {
+        "status": "needs_input", "system": {**answer["system"], "annex_iii_points": []},
+        "question": {**missing, "options": [{"value": u["point_code"], "label": u["label"], "facts": {"annex_iii_points": [u["point_code"]]}} for u in uses]
+                     + [{"value": "none", "label": "None of these", "facts": {"annex_iii_points": []}}]},
+        "verdict": None, "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None, "deadlines": [], "omnibus_changes": 0,
+        "candidate_uses": uses, "citations": [], "provenance": None, "disclaimer": DISCLAIMER, "web_app_url": WEB_APP_URL,
     }
 
 
@@ -913,6 +965,19 @@ def classify_answer(request: ForgeClassifyRequest) -> JSONResponse:
 
 
 def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
+    """The answer of the AI Act, unless it would be a green light for something that another law forbids."""
+    answer = _answer_of_the_act(request)
+    if (answer.get("verdict") or {}).get("label") in ("PROHIBITED", "HIGH-RISK"):
+        return answer
+    found = other_laws.found(f"{request.title or ''}\n{request.description}")
+    if found is None or (answer["status"] == "needs_input" and not found.private):
+        return answer
+    if not found.private and "annex_iii_points" not in request.answers and (question := _school_or_work_question(answer, found)):
+        return question
+    return no_green_light(found, answer["system"])
+
+
+def _answer_of_the_act(request: ForgeClassifyRequest) -> dict[str, Any]:
     # Imported lazily to avoid a circular import with api.index, which includes this router.
     from api.index import _screen_payload, legal_graph_snapshot
     from actpath.db import read_connection
