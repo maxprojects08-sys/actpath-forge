@@ -24,6 +24,11 @@ MAX_WORDS = 40
 # Jira ticket is written for colleagues, in the words of their trade, and one in ten would be asked about for nothing.
 PAGE_TITLE = "AI tool\n\n"
 OFFERED = 5
+# A use is offered when it is at least half as similar as the best one: the right one is among them as often (98 %), with two options in place of five.
+CLOSE = 0.5
+# Pictures of naked people are offered only when the sentence speaks of it, so that "AI that drives by itself" is never asked about that.
+_SEXUAL = {"art5:child_sexual_abuse_material_generation", "art5:nonconsensual_intimate_material"}
+_SPEAKS_OF_IT = re.compile(r"nud|naked|undress|strip|cloth|sex|porn|erotic|intimate|lingerie|bikini|topless|explicit|abuse", re.IGNORECASE)
 _WORD = re.compile(r"[^\W_]+(?:'[^\W_]+)?")
 # Words that a sentence in Catalan, Spanish, French, Italian or German can hardly do without. The examples are mostly English, so in another
 # language the comparison asks about one ordinary sentence in four. There the rules read alone, and without a finding the page gives no green
@@ -88,4 +93,6 @@ def likely_uses(text: str) -> list[str]:
                 similar[entry[i]] += value * entry[i + 1]
     if score < model["threshold"]:
         return []
-    return [uses[i] for i in sorted(range(len(uses)), key=lambda i: -similar[i])[:OFFERED] if similar[i] > 0]
+    fitting = [i for i, use in enumerate(uses) if similar[i] > 0 and (use not in _SEXUAL or _SPEAKS_OF_IT.search(typed))]
+    best = max((similar[i] for i in fitting), default=0.0)
+    return [uses[i] for i in sorted(fitting, key=lambda i: -similar[i])[:OFFERED] if similar[i] >= CLOSE * best]

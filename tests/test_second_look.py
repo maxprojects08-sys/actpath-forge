@@ -73,6 +73,16 @@ def test_a_ticket_in_jira_or_confluence_is_never_asked(text):
         assert not question or question["question"] != SECOND_LOOK, title
 
 
+@pytest.mark.parametrize(("text", "use"), [
+    ("a robot judge", "8(a)"), ("AI that controls my workers", "4(b)"), ("AI that drives by itself", "annex_i"), ("AI that decides the salaries", "4(b)"),
+    ("AI that recognises people who enter the shop", "1(a)"),
+])
+def test_only_uses_that_fit_the_words_are_offered(text, use):
+    values = [option["value"] for option in ask(text)["question"]["options"]]
+    assert use in values and len(values) <= 6
+    assert not {"child_sexual_abuse_material_generation", "nonconsensual_intimate_material"} & set(values)
+
+
 @pytest.mark.parametrize("text", CALM)
 def test_ordinary_uses_are_not_asked(text):
     assert ask(text)["verdict"]["label"] in ("MINIMAL", "TRANSPARENCY")
