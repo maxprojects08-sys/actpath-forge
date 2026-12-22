@@ -9,11 +9,19 @@ const MAX_ITEMS = 50; // Jira's bulk create limit; the largest role (provider of
 
 const dutyLabel = (id) => `actpath-duty-${String(id).toLowerCase().replace(/[^a-z0-9_-]+/g, '-')}`.slice(0, 255);
 
+/** The body of a Jira answer, or null. An outage answers with a web page: then the HTTP status says what happened. */
+async function read(response) {
+  const text = typeof response.text === 'function' ? await response.text() : JSON.stringify(await response.json());
+  try { return text ? JSON.parse(text) : null; } catch (error) {
+    if (response.ok) throw error;
+    return null;
+  }
+}
+
 async function json(response, what) {
   if (response.status === 404) throw new ActPathError(`${what} was not found, or you do not have permission to see it.`, 404);
   if (response.status === 403 || response.status === 401) throw new ActPathError(`You do not have permission to ${what.toLowerCase()}.`, 403);
-  const text = typeof response.text === 'function' ? await response.text() : JSON.stringify(await response.json());
-  const body = text ? JSON.parse(text) : null;
+  const body = await read(response);
   if (!response.ok) {
     const detail = [...(body?.errorMessages ?? []), ...Object.values(body?.errors ?? {})].join(' ');
     throw new ActPathError(`Jira refused to ${what.toLowerCase()}${detail ? `: ${detail}` : ` (HTTP ${response.status})`}.`, response.status);
@@ -112,16 +120,29 @@ function descriptionAdf(item, result, parentKey) {
 }
 
 /** Sub-tasks of the work item that an earlier plan created, by duty label. */
-async function existingDuties(parentKey, includeStatus = false) {
+async function existingDuties(issue, includeStatus = false) {
   const fields = ['labels', 'summary', 'duedate'];
   if (includeStatus) fields.push('status');
   const response = await api.asUser().requestJira(route`/rest/api/3/search/jql`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ jql: `parent = "${parentKey}" AND labels = "${PLAN_LABEL}"`, maxResults: 100, fields }),
+    body: JSON.stringify({ jql: `parent = "${issue.key}" AND labels = "${PLAN_LABEL}"`, maxResults: 100, fields }),
   });
-  const data = await json(response, `Read the sub-tasks of ${parentKey}`);
-  return data?.issues ?? [];
+  const data = await json(response, `Read the sub-tasks of ${issue.key}`);
+  return upToDate(data?.issues ?? [], issue);
+}
+
+/**
+ * Jira's search is a few seconds behind: a page reloaded right after the plan was made would offer to create the
+ * sub-tasks again. The work item's own list of sub-tasks is always current. `unseen` ones are known by their title only.
+ */
+function upToDate(found, issue) {
+  // An epic does not list its children, and the register's rows come without the list.
+  if (!issue.subtasks || issue.hierarchyLevel > 0) return found;
+  const current = new Set(issue.subtasks.map(({ key }) => key));
+  const known = new Set(found.map(({ key }) => key));
+  const unseen = issue.subtasks.filter(({ key, summary }) => !known.has(key) && /^AI Act: .+\((?:Article|Annex)/.test(summary));
+  return [...found.filter(({ key }) => current.has(key)), ...unseen.map(({ key, summary }) => ({ key, unseen: true, fields: { summary, labels: [PLAN_LABEL] } }))];
 }
 
 /**
@@ -149,14 +170,16 @@ async function dutyType({ projectKey, hierarchyLevel }) {
 export async function readPlanTasks(issue, { includeStatus = false } = {}) {
   refusePlanItem(issue);
   if (issue.isSubtask) throw new ActPathError(`${issue.key} is a sub-task. Run the plan on its parent work item.`, 400, 'is_subtask');
-  return existingDuties(issue.key, includeStatus);
+  return existingDuties(issue, includeStatus);
 }
 
 export async function previewPlan(issue, result, tasks) {
   refusePlanItem(issue);
   if (issue.isSubtask) throw new ActPathError(`${issue.key} is a sub-task. Run the plan on its parent work item.`, 400, 'is_subtask');
   const items = planItems(result);
-  const found = tasks ?? await existingDuties(issue.key);
+  const labels = new Map(items.map((item) => [item.summary, item.label]));
+  const found = (tasks ?? await existingDuties(issue)).map((task) => (task.unseen && labels.has(task.fields.summary)
+    ? { ...task, fields: { ...task.fields, labels: [PLAN_LABEL, labels.get(task.fields.summary)] } } : task));
   const existing = new Map(found.flatMap((task) => (task.fields?.labels ?? []).map((label) => [label, task.key])));
   const withState = items.map((item) => ({ ...item, existingKey: existing.get(item.label) ?? null }));
   return {
@@ -190,28 +213,39 @@ export async function createPlan(issue, result) {
     labels: [PLAN_LABEL, item.label],
     ...(withDue && item.appliesFrom ? { duedate: item.appliesFrom } : {}),
   });
-  const send = (withDue) => api.asUser().requestJira(route`/rest/api/3/issue/bulk`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ issueUpdates: missing.map((item) => ({ fields: fields(item, withDue) })) }),
-  });
-  let response = await send(true);
-  let body = typeof response.text === 'function' ? await response.text() : JSON.stringify(await response.json());
-  let data = body ? JSON.parse(body) : {};
-  // A project whose create screen has no due date rejects the whole batch: retry once without it.
-  if (/duedate/i.test(JSON.stringify(data?.errors ?? []))) {
-    response = await send(false);
-    body = typeof response.text === 'function' ? await response.text() : JSON.stringify(await response.json());
-    data = body ? JSON.parse(body) : {};
+  /**
+   * Send one batch. Jira creates what it can and answers per element: `issues` holds the created ones in the order they
+   * were sent, and each error names its element, so a key is matched to its duty by leaving out the refused ones.
+   */
+  const send = async (items, withDue) => {
+    const response = await api.asUser().requestJira(route`/rest/api/3/issue/bulk`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ issueUpdates: items.map((item) => ({ fields: fields(item, withDue) })) }),
+    });
+    const data = await read(response);
+    const errors = data?.errors ?? [];
+    const issues = data?.issues ?? [];
+    const refusedAt = new Set(errors.map((error) => error.failedElementNumber));
+    // Nothing created: every element was refused, whatever the errors name.
+    const refused = issues.length ? items.filter((_, i) => refusedAt.has(i)) : items;
+    const accepted = items.filter((item) => !refused.includes(item));
+    return { status: response.status, errors, refused, created: issues.map(({ key }, i) => ({ key, dutyId: accepted[i]?.dutyId, summary: accepted[i]?.summary })) };
+  };
+  let outcome = await send(missing, true);
+  const created = [...outcome.created];
+  // A project whose create screen has no due date refuses every duty that has one: send those once more without it.
+  const withoutDueDates = /duedate/i.test(JSON.stringify(outcome.errors));
+  if (withoutDueDates) {
+    outcome = await send(outcome.refused, false);
+    created.push(...outcome.created);
   }
-  if (response.status === 401 || response.status === 403) throw new ActPathError(`You do not have permission to create ${noun} in ${issue.projectKey}.`, 403);
-  const createdIssues = data?.issues ?? [];
-  if (!createdIssues.length) {
-    const detail = (data?.errors ?? []).map((e) => [...(e.elementErrors?.errorMessages ?? []), ...Object.values(e.elementErrors?.errors ?? {})].join(' ')).find(Boolean);
-    throw new ActPathError(`Jira did not create the ${noun}${detail ? `: ${detail}` : ` (HTTP ${response.status})`}.`, response.status >= 400 ? response.status : 502);
+  if (!created.length) {
+    if (outcome.status === 401 || outcome.status === 403) throw new ActPathError(`You do not have permission to create ${noun} in ${issue.projectKey}.`, 403);
+    const detail = outcome.errors.map((e) => [...(e.elementErrors?.errorMessages ?? []), ...Object.values(e.elementErrors?.errors ?? {})].join(' ')).find(Boolean);
+    throw new ActPathError(`Jira did not create the ${noun}${detail ? `: ${detail}` : ` (HTTP ${outcome.status})`}.`, outcome.status >= 400 ? outcome.status : 502);
   }
-  const created = createdIssues.map((c, i) => ({ key: c.key, dutyId: missing[i]?.dutyId, summary: missing[i]?.summary }));
-  return { ...preview, created, failed: (data?.errors ?? []).length };
+  return { ...preview, created, failed: missing.length - created.length, withoutDueDates };
 }
 
 

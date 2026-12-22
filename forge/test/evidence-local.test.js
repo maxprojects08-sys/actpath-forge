@@ -20,6 +20,8 @@ mock.module('@forge/kvs', { namedExports: { kvs: { get: async () => undefined, s
 class FakeResolver { constructor() { this.defs = {}; } define(n, f) { this.defs[n] = f; } getDefinitions() { return this.defs; } }
 mock.module('@forge/resolver', { defaultExport: FakeResolver });
 mock.module('../src/engine/mode.js', { namedExports: { ENGINE_MODE: 'local' } });
+let engineCalls = 0;
+mock.module('../src/engine/local.js', { namedExports: { localCall: async () => { engineCalls++; return { ok: true }; } } });
 
 const { resolver } = await import('../src/index.js');
 const { evidenceRows, prepareExport, serveExport, setExportStore, stashExport, toCsv } = await import('../src/evidence.js');
@@ -82,4 +84,13 @@ test('an empty authorised register still refuses export', async () => {
   const result = await resolver.exportEvidence({ payload: {}, context });
   assert.equal(result.ok, false);
   assert.equal(result.code, 'empty_input');
+});
+
+test('opening the register does not load the local engine, which would hold the list up', async () => {
+  const register = await resolver.registerList({ payload: {}, context });
+  assert.equal(register.ok, true);
+  // The panels do load it early, because a check follows there. By the time this one is through, a call the register
+  // had started would be counted as well.
+  await resolver.warmUp({ payload: {}, context });
+  assert.equal(engineCalls, 1);
 });

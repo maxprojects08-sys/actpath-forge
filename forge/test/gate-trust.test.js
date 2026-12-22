@@ -198,7 +198,8 @@ test('a new verdict saved through ActPath replaces the recorded one, even when J
   verdict = 'MINIMAL';
   text = 'We use a vendor AI that sorts our own holiday photos.';
   commentsAllowed = false;
-  assert.equal((await as('saver', 'saveIssue', { role: 'deployer' })).ok, false);
+  const reply = await as('saver', 'saveIssue', { role: 'deployer' });
+  assert.deepEqual([reply.ok, reply.saved.commentId], [true, null], 'the result is saved, and the answer does not claim the comment');
   assert.equal(properties.get(RESULT).riskLabel, 'MINIMAL');
   assert.deepEqual(await transition(), { result: true });
 });

@@ -1,7 +1,7 @@
 // One-click evidence export: CSV rows, spreadsheet-safe cells, the short-lived download and the web trigger.
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { COLUMNS, reviewCells, csvCell, evidenceRows, exportFilename, exportUrl, serveExport, setExportStore, stashExport, toCsv } from '../src/evidence.js';
+import { COLUMNS, reviewCells, csvCell, evidenceRows, exportFilename, exportUrl, prepareExport, serveExport, setExportStore, stashExport, toCsv } from '../src/evidence.js';
 import { appendDecision, readDecisions, setDecisionStore } from '../src/decisions.js';
 
 let saved;
@@ -34,6 +34,16 @@ test('csv cells are quoted when needed and never run as formulas', () => {
   assert.equal(csvCell(['Article 4', 'Article 26']), '"Article 4; Article 26"');
   assert.equal(csvCell(null), '');
   assert.equal(csvCell(8), '8');
+});
+
+test('the logs of a long register are read together, and the rows keep its order', async () => {
+  const issues = Array.from({ length: 30 }, (_, i) => ({ id: String(i + 1), key: `PLAT-${i + 1}`, riskLabel: 'MINIMAL' }));
+  let open = 0;
+  let most = 0;
+  const readLog = async () => { open += 1; most = Math.max(most, open); await new Promise(setImmediate); open -= 1; return null; };
+  const rows = await evidenceRows({ jira: { ok: true, issues }, confluence: { ok: true, pages: [{ id: '42', riskLabel: 'MINIMAL' }] } }, { readLog });
+  assert.equal(most, 31, 'one after the other this took as long as 31 reads');
+  assert.deepEqual(rows.map((row) => row[1]), [...issues.map(({ key }) => key), '42']);
 });
 
 test('one row per AI system, with links, edit state and the decision-log check', async () => {
@@ -105,4 +115,12 @@ test('review cells: no names, and nothing about independence before a review exi
   assert.deepEqual(reviewCells({ state: 'reviewed', reviewedAt: '2026-12-14T11:00:00Z', independent: false }), ['Reviewed', '2026-12-14', 'No']);
   assert.deepEqual(reviewCells({ state: 'unreviewed', reviewedAt: null, independent: null }), ['Not reviewed', '', '']);
   assert.deepEqual(reviewCells(null), ['n/a', '', '']);
+});
+
+test('an export that Forge storage cannot hold says what to do, and nothing is stored', async () => {
+  // Forge keeps values up to 240 KiB: https://developer.atlassian.com/platform/forge/limits-kvs-ce/
+  const result = await prepareExport([['Jira', 'AI-1', '"'.repeat(130 * 1024)]], 'export.csv');
+  assert.deepEqual([result.ok, result.code, result.retryable], [false, 'invalid_input', false]);
+  assert.match(result.error, /too large.+narrower risk filter/i);
+  assert.equal(saved.size, 0);
 });

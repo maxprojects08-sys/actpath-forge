@@ -204,7 +204,8 @@ always a text label in the lozenge, never colour alone, and green is only used f
 - One classify call per distinct question: results are cached for 6 hours in app storage under a SHA-256 of the
   request (no page text is stored). Saving after a check reuses it; "Check again" bypasses it (`fresh: true`).
 - `warmUp` pings `/api/health` while the panel loads, so a cold serverless start overlaps with reading the page.
-- Timeouts: 12 s first try plus one 10 s retry for timeouts, network errors and 5xx, inside Forge's 25 s resolver limit.
+- Timeouts: 12 s first try plus one retry of up to 10 s for timeouts, network errors and 5xx. In a panel both end 23.5 s after
+  the call started, so the answer or the error arrives before Forge's 25 s resolver limit.
 - One Teamwork Graph read per panel load: the main check returns the context it read (summary, sources, refs),
   and the "Linked work" tab shows that instead of reading the graph again. When the check could not read it, the tab
   asks once, when it is opened.

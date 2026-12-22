@@ -29,7 +29,7 @@ mock.module('@forge/api', {
   defaultExport: { asUser: () => ({ requestJira }) },
   namedExports: { route: (s, ...v) => s.reduce((o, p, i) => o + p + (i < v.length ? encodeURIComponent(v[i]) : ''), ''), fetch: async () => { throw new Error('no network'); } },
 });
-const { planItems, previewPlan, createPlan, updatePlanDates, PLAN_LABEL } = await import('../src/plan.js');
+const { planItems, previewPlan, createPlan, readPlanTasks, updatePlanDates, PLAN_LABEL } = await import('../src/plan.js');
 
 const duty = (id, article, applies) => ({ id, title: `Do ${id}`, summary: `Summary of ${id}`, article, eurlex_url: `https://eur-lex.europa.eu/x#${id}`, applies_from: applies });
 const RESULT = {
@@ -91,6 +91,26 @@ test('running it again creates nothing', async () => {
   assert.ok(calls.every((c) => c.path !== '/rest/api/3/issue/bulk'));
 });
 
+// Jira's search is a few seconds behind its work items, and a page reloaded right after creating the plan asks it at once.
+test('sub-tasks the search does not show yet are not offered or created a second time', async () => {
+  const subtasks = [{ key: 'AI-100', summary: 'AI Act: Do ai_literacy (Article 4(1))' }, { key: 'AI-101', summary: 'AI Act: Do risk_management (Article 9(1))' }, { key: 'AI-102', summary: 'Buy cake' }];
+  existing = [{ key: 'AI-100', fields: { labels: [PLAN_LABEL, 'actpath-duty-ai_literacy'], duedate: '2025-02-02' } }];
+  assert.deepEqual((await readPlanTasks({ ...ISSUE, subtasks })).map(({ key }) => key), ['AI-100', 'AI-101']);
+  const plan = await previewPlan({ ...ISSUE, subtasks }, RESULT);
+  assert.deepEqual(plan.items.map(({ dutyId, existingKey }) => [dutyId, existingKey]), [['ai_literacy', 'AI-100'], ['risk_management', 'AI-101']]);
+  assert.equal(plan.toCreate, 0);
+  assert.deepEqual(plan.drift, { moved: [], missing: [], obsolete: [] }, 'a plan that is complete does not open by itself');
+  assert.deepEqual((await createPlan({ ...ISSUE, subtasks }, RESULT)).created, []);
+  assert.ok(calls.every((c) => c.path !== '/rest/api/3/issue/bulk'));
+});
+
+test('a sub-task that was just deleted is planned again, although the search still shows it', async () => {
+  existing = [{ key: 'AI-50', fields: { labels: [PLAN_LABEL, 'actpath-duty-ai_literacy'] } }];
+  assert.equal((await previewPlan({ ...ISSUE, subtasks: [] }, RESULT)).toCreate, 2);
+  // An epic lists no sub-tasks: its children are only in the search.
+  assert.equal((await previewPlan({ ...ISSUE, hierarchyLevel: 1, subtasks: [] }, RESULT)).toCreate, 1);
+});
+
 test('a project without due dates on its create screen still gets the plan', async () => {
   createReplies = [() => reply(400, { issues: [], errors: [{ status: 400, elementErrors: { errors: { duedate: "Field 'duedate' cannot be set." } } }] })];
   const plan = await createPlan(ISSUE, RESULT);
@@ -98,6 +118,54 @@ test('a project without due dates on its create screen still gets the plan', asy
   const bulks = calls.filter((c) => c.path === '/rest/api/3/issue/bulk');
   assert.equal(bulks.length, 2);
   assert.ok(!('duedate' in bulks[1].body.issueUpdates[0].fields));
+});
+
+// Jira's bulk create answers 201 when only some elements were refused: `issues` holds the created ones in the order
+// they were sent, and every error names the element it is about (failedElementNumber, counted from 0).
+test('when Jira refuses part of the batch, every created key still belongs to its own duty', async () => {
+  createReplies = [() => reply(201, {
+    issues: [{ key: 'AI-100' }],
+    errors: [{ status: 400, elementErrors: { errors: { summary: 'Not this one.' } }, failedElementNumber: 0 }],
+  })];
+  const plan = await createPlan(ISSUE, RESULT);
+  // In date order ai_literacy is sent first: it was refused, so AI-100 is the risk management duty.
+  assert.deepEqual(plan.created, [{ key: 'AI-100', dutyId: 'risk_management', summary: 'AI Act: Do risk_management (Article 9(1))' }]);
+  assert.equal(plan.failed, 1);
+  assert.equal(plan.withoutDueDates, false);
+});
+
+test('a plan created without due dates says so', async () => {
+  const noDueDate = (body) => reply(400, { issues: [], errors: body.issueUpdates.map((_, i) => ({ status: 400, elementErrors: { errors: { duedate: "Field 'duedate' cannot be set." } }, failedElementNumber: i })) });
+  createReplies = [noDueDate];
+  const plan = await createPlan(ISSUE, RESULT);
+  assert.deepEqual(plan.created.map(({ dutyId }) => dutyId), ['ai_literacy', 'risk_management']);
+  assert.equal(plan.withoutDueDates, true);
+  assert.equal(plan.failed, 0);
+  assert.equal((await createPlan(ISSUE, RESULT)).withoutDueDates, false, 'and only then');
+});
+
+test('a second try without due dates sends only what Jira refused, so nothing is created twice', async () => {
+  // A duty without a date is sent without a due date, so Jira accepts that one the first time.
+  const undated = { ...RESULT, duties: [duty('undated', 'Article 50(1)', null), ...RESULT.duties] };
+  const refuseDated = (body) => {
+    const dated = body.issueUpdates.map(({ fields }) => 'duedate' in fields);
+    return reply(201, {
+      issues: dated.flatMap((has, i) => (has ? [] : [{ key: `AI-${200 + i}` }])),
+      errors: dated.flatMap((has, i) => (has ? [{ status: 400, elementErrors: { errors: { duedate: "Field 'duedate' cannot be set." } }, failedElementNumber: i }] : [])),
+    });
+  };
+  createReplies = [refuseDated];
+  const plan = await createPlan(ISSUE, undated);
+  const sent = calls.filter((c) => c.path === '/rest/api/3/issue/bulk').map((c) => c.body.issueUpdates.map(({ fields }) => fields.labels[1]));
+  assert.deepEqual(sent, [['actpath-duty-undated', 'actpath-duty-ai_literacy', 'actpath-duty-risk_management'], ['actpath-duty-ai_literacy', 'actpath-duty-risk_management']]);
+  assert.deepEqual(plan.created.map(({ key, dutyId }) => [key, dutyId]), [['AI-200', 'undated'], ['AI-100', 'ai_literacy'], ['AI-101', 'risk_management']]);
+  assert.equal(plan.withoutDueDates, true);
+});
+
+test('an outage of Jira while creating the plan is a retryable Jira error, not an unknown one', async () => {
+  const html = (status) => ({ ok: false, status, text: async () => '<!DOCTYPE html><title>Service Unavailable</title>' });
+  createReplies = [() => html(503)];
+  await assert.rejects(createPlan(ISSUE, RESULT), (error) => error.name === 'ActPathError' && error.status === 503 && error.code === 'site_error');
 });
 
 test('clear errors: sub-task parent, project without sub-tasks, Jira refusal', async () => {

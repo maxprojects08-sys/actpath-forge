@@ -53,7 +53,7 @@ Vercel keeps standard request metadata (time, path, status, IP address) in its p
 
 The same request is sent, as the app, when a work item or page that already carries a saved result is edited, to re-check its new text.
 
-A health check (`GET /api/health`) is sent when a panel opens, to wake the backend. It carries no content.
+A health check (`GET /api/health`) is sent when a panel or the AI Act register opens, when samples are created and by the setup check, to wake the backend. It carries no content.
 
 ## What the app stores, and where
 
@@ -63,6 +63,7 @@ A health check (`GET /api/health`) is sent when a panel opens, to wake the backe
 | Saved result on a page | Confluence content property `actpath_classification` and an `aiact-*` label | Same fields plus the page title | Deleting the property or label, or the page |
 | Teamwork Graph finding (only when a project admin clicks Publish or asks the agent) | Teamwork Graph, through the app's connector, as an `atlassian:document` | Work item key and link, verdict, duties, articles, dates. Never the work item's description, comments or context | "Withdraw" in the panel, or disconnecting the connector |
 | Recent answers (cache) | Forge storage (`storage:app`), key `classify:v1:<SHA-256 of the request>` | The API's answer to one request: verdict, duties, articles, dates and the short phrases ActPath matched (for example "job applicants"). The title the API derives from the text is dropped before storing, so no sentence of the work item or page is kept. Used for 6 hours, then ignored. The entry expires at the same time, and Forge deletes it within 48 hours | Uninstalling the app deletes all Forge storage |
+| Work items saved a moment ago | Forge storage (`storage:app`), key `saved-now:<work item id>` | The time of the last save, so the register can list the result before Jira's search knows it. No key, name, verdict or account ID | Expires after 10 minutes; uninstalling the app deletes all Forge storage |
 | Guided tour preference | Forge storage (installation-scoped, key `tour:v1:<SHA-256 of account ID>`) | Dismissal flag and current step number under the same prefix; no content, never sent to the backend | Uninstalling the app deletes all Forge storage |
 | Linked-context snapshot (Jira panel only) | Forge storage (`storage:app`), key `twg-panel-v1:<random token>` | The exact enriched work item description, bounded linked work item/comment/page text, source summaries and work item identity, together with the current account ID, cloud ID and a fingerprint of the work item text and parent. Scope: the same signed-in user and site, same work item, unchanged text and parent. Used to keep the context consistent for follow-up answers, saves, date comparisons and compliance plans | Logical expiry after 10 minutes; Forge KVS TTL requests deletion after 10 minutes (physical deletion is asynchronous). Uninstalling removes Forge storage |
 | Connector connection ids | Forge storage (`storage:app`, key `twg-connections`) | Opaque ids Atlassian sends when an admin connects the connector | Disconnecting; all Forge storage is deleted when the app is uninstalled |

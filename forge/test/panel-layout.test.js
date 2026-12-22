@@ -276,6 +276,22 @@ test('a verdict that comes from linked work says so in the header', async (t) =>
   assert.deepEqual(own.tabs, ['To do', 'Why', 'Review', 'Linked work']);
 });
 
+test('a company that buys a chatbot reads whose duty it is to tell people, next to "Minimal risk"', async (t) => {
+  const { description, result } = fixture('route-cases')['chatbot-deployer'];
+  const header = async (shown) => {
+    const { host } = await mount(t, IssuePanel, { classifyIssue: { ok: true, result: shown, request: { description } } });
+    return { badge: textOf(host('actpath-risk-badge')[0]), because: textOf(host('actpath-because')[0]) };
+  };
+  const bought = await header(result);
+  assert.match(bought.badge, /Minimal risk/);
+  assert.match(bought.because, /^People must be told that they are dealing with AI, unless that is obvious \(Article 50\(1\), because of “…[^”]*chatbot[^”]*…”\)\. That is the provider’s duty: ask yours how it is done\.$/);
+  const synthetic = await header({ ...result, verdict: { ...result.verdict, triggers: [{ quote: 'AI writes the posts', phrase: 'writes', provision: 'Article 50(2)' }] } });
+  assert.match(synthetic.because, /^What AI makes must carry a mark that software can read \(Article 50\(2\), because of “…AI writes the posts…”\)\. That is the provider’s duty: ask yours how it is done\.$/);
+  // Nothing to say when no such words are there, and nothing twice when the duty is the company's own.
+  assert.match((await header(fixture('classified-minimal'))).because, /^No higher-risk trigger/);
+  assert.match((await header({ ...result, system: { ...result.system, role: 'provider' } })).because, /^No higher-risk trigger/);
+});
+
 test('a long group of duties starts with five; every duty, article and detail is one click away', async () => {
   const { duties, duty_count: count } = recorded('spike-1');
   let view;
