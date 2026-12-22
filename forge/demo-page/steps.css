@@ -5,6 +5,8 @@
 :root { view-transition-name: none; }
 [data-way="on"] { --from-x: 28px; --from-y: 0px; --to-x: -20px; }
 [data-way="back"] { --from-x: -28px; --from-y: 0px; --to-x: 20px; }
+/* What comes in from the side does not make a phone's page wider, which would end the change. */
+.page { overflow-x: clip; }
 [data-leaving] main { view-transition-name: screen; }
 [data-leaving] .site-foot { view-transition-name: foot; }
 :is([data-leaving="card"], [data-arriving="card"]) :is(.home .box, main > .wide > .ticket) { view-transition-name: words; }

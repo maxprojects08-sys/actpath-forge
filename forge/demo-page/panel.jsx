@@ -81,7 +81,7 @@ function Answer({ ticketKey, text, recorded: first, picture, reply, onAnswer, on
     return () => clearTimeout(timer);
   }, [fading]);
   useEffect(() => { if (view.kind !== 'loading' && view.kind !== 'idle') onAnswer(view, answers); }, [view.kind, response]);
-  useEffect(() => { onStatus(early || (live.loading && checks.current < 2 && saved.replyTo(text)) ? `${RECORDED} Checking live…` : live.loading ? 'Checking…' : howAnswered(live.response)); }, [early, live.loading, live.response]);
+  useEffect(() => { onStatus(early && !saved.replyTo(text) ? howAnswered(early) : early || (live.loading && checks.current < 2 && saved.replyTo(text)) ? `${RECORDED} Checking live…` : live.loading ? 'Checking…' : howAnswered(live.response)); }, [early, live.loading, live.response]);
   // While the visitor reads a question, the service is asked about each answer to it, so that the next verdict is there at
   // once. The answers to the examples are recorded and need no head start.
   useEffect(() => {
@@ -121,8 +121,8 @@ function Answer({ ticketKey, text, recorded: first, picture, reply, onAnswer, on
   );
 }
 
-/** How the answer on screen came about: how long the service took, or that it did not reply. */
-function howAnswered(response) {
+/** How the answer on screen came about: how long the service took, or that it did not reply. Null when there is nothing to say. */
+export function howAnswered(response) {
   const { kind, ms } = sourceOf(response?.request) ?? {};
   if (kind === 'live') return `Answered live in ${Math.max(ms / 1000, 0.1).toFixed(1)} s`;
   return kind === 'silent' ? `${RECORDED} The service did not reply.` : null;
