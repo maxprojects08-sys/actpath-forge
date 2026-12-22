@@ -23,6 +23,9 @@ test('the whole first screen is in the first view of a small laptop, with the ex
   for (const item of row) await inView(item);
   const tops = await Promise.all(row.map(async (item) => Math.round((await item.boundingBox()).y)));
   expect(new Set(tops).size).toBe(1);
+  // Another browser may draw the letters wider: the row still holds.
+  await page.addStyleTag({ content: '.first button { letter-spacing: .04em; }' });
+  await expect.poll(async () => Math.round((await row.at(-1).boundingBox()).y)).toBe(tops[0]);
 });
 
 test('a typed ticket is sent as it is, to this address only, and opens its answer', async ({ page, baseURL }) => {
@@ -162,6 +165,10 @@ test('what a visitor typed is still in the box after a look at another part, and
   await box(page).fill('Half of a');
   await parts(page).getByRole('link', { name: 'Quiz' }).click();
   await expect(screen(page)).toHaveAttribute('data-screen', 'quiz');
+  await parts(page).getByRole('link', { name: 'Check a ticket' }).click();
+  await expect(box(page)).toHaveValue('Half of a');
+  await parts(page).getByRole('link', { name: 'Backlog X-ray' }).click();
+  await expect(screen(page)).toHaveAttribute('data-screen', 'xray');
   await page.goBack();
   await expect(box(page)).toHaveValue('Half of a');
   await expect(box(page)).toBeFocused();
@@ -262,8 +269,11 @@ test.describe('on a phone', () => {
     await expect(parts(page)).toBeHidden();
     await expect(menu).toBeFocused();
     await menu.tap();
-    await page.touchscreen.tap(200, 640);
+    // The tap lands where an example is, which must not be chosen by it.
+    const { x, y } = await page.getByRole('button', { name: FIRST.loan }).boundingBox();
+    await page.touchscreen.tap(x + 30, y + 15);
     await expect(parts(page)).toBeHidden();
+    await expect(box(page)).toHaveValue('');
     await menu.tap();
     await menu.tap();
     await expect(parts(page)).toBeHidden();

@@ -17,22 +17,22 @@ export function Top({ at, onHome }) {
   const [open, setOpen] = useState(false);
   const [bar, menu] = [useRef(null), useRef(null)];
   useEffect(() => { setOpen(false); }, [at]);
-  // The open menu closes with Escape, with a tap beside it, and when the keyboard moves on to the page.
+  // The open menu closes with Escape, with a tap on the page behind it, and when the keyboard moves on to that.
   useEffect(() => {
     if (!open) return undefined;
     const leave = ({ target }) => { if (!bar.current.contains(target)) setOpen(false); };
     const escape = ({ key }) => { if (key === 'Escape') { setOpen(false); menu.current.focus(); } };
-    document.addEventListener('pointerdown', leave);
     document.addEventListener('focusin', leave);
     document.addEventListener('keydown', escape);
     return () => {
-      document.removeEventListener('pointerdown', leave);
       document.removeEventListener('focusin', leave);
       document.removeEventListener('keydown', escape);
     };
   }, [open]);
   const inXray = at === XRAY || BACKLOG.includes(at);
   const parts = [[OWN, 'Check a ticket', !at.feature && !inXray], [XRAY, 'Backlog X-ray', inXray], [QUIZ, 'Quiz', at === QUIZ]];
+  // After an answer the box is empty for a new ticket. After the X-ray or the quiz it still has what was typed before.
+  const home = at.feature ? undefined : onHome;
   const stay = (event) => { event.preventDefault(); setOpen(false); window.scrollTo(0, 0); };
   const about = (event) => {
     event.preventDefault();
@@ -42,12 +42,12 @@ export function Top({ at, onHome }) {
     focusHeading(foot);
   };
   return (
-    <header className="top" ref={bar}>
+    <header className="top" ref={bar} onClick={({ target, currentTarget }) => { if (target === currentTarget) setOpen(false); }}>
       <div className="wide">
-        <a className="brand" href="#own" onClick={at === OWN ? stay : onHome}><Mark />ActPath <span>for Jira and Confluence</span></a>
+        <a className="brand" href="#own" onClick={at === OWN ? stay : home}><Mark />ActPath <span>for Jira and Confluence</span></a>
         <button type="button" className="menu" ref={menu} aria-expanded={open} aria-controls="parts" onClick={() => setOpen(!open)}>Menu</button>
         <nav id="parts" className={open ? 'open' : undefined} aria-label="Parts of this page">
-          {parts.map(([place, name, here]) => <a key={place.id} href={`#${place.id}`} aria-current={here ? 'page' : undefined} onClick={place === at ? stay : place === OWN ? onHome : undefined}>{name}</a>)}
+          {parts.map(([place, name, here]) => <a key={place.id} href={`#${place.id}`} aria-current={here ? 'page' : undefined} onClick={place === at ? stay : place === OWN ? home : undefined}>{name}</a>)}
           <a href="#about" onClick={about}>About</a>
         </nav>
         <a className="button install" href={INSTALL}>Install</a>
