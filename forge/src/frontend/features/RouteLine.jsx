@@ -12,7 +12,7 @@ const CALM = 'color.background.accent.gray.subtle';
 const FAINT = 'color.background.accent.gray.subtlest';
 const HIGH_RISK = verdictLine({ status: 'classified', verdict: { label: 'HIGH-RISK' } })?.colors;
 const GREY = { bold: CALM, soft: FAINT };
-// A verdict's colour as a line. The yellow of a warning is too faint for 4 px on white, so its line takes the deepest step
+// A verdict's colour as a line. The yellow of a warning is too faint for a thin line on white, so its line takes the deepest step
 // of the same token, an orange; the verdict at the end keeps the yellow every other screen shows.
 const lineColor = (colors) => (colors?.bold === 'color.background.warning.bold' ? 'color.background.warning.bold.pressed' : colors?.bold);
 /** The width kept for the verdict at the end of a line, the same for every line. */
@@ -22,7 +22,8 @@ const column = xcss({ flexGrow: 1, width: '0px', minWidth: '0px' });
 const endColumn = xcss({ width: END_WIDTH, minWidth: END_WIDTH });
 // A strut gives every row the height of a verdict on two lines, so stops of every size sit on the same axis as the bar.
 const strut = xcss({ width: '0px', height: '40px' });
-const bar = (backgroundColor) => xcss({ flexGrow: 1, height: '4px', ...(backgroundColor ? { backgroundColor } : {}) });
+const thick = (isSmall) => (isSmall ? '4px' : '6px');
+const bar = (backgroundColor, isSmall) => xcss({ flexGrow: 1, height: thick(isSmall), ...(backgroundColor ? { backgroundColor } : {}) });
 
 // A disc has a size of its own; a ring only adds padding around it, so both measure the same whatever the box model. The
 // padding is always a space token: UI Kit takes a length of our own there only behind a switch of Atlassian's, and would
@@ -40,11 +41,11 @@ function Rings({ discs }) {
 function Stop({ state, colors, track, lit, isSmall }) {
   if (!lit) return <Box xcss={disc(isSmall ? 8 : 12, FAINT)} />;
   const own = lineColor(colors);
-  if (state === 'decides' || state === 'asked') return <Rings discs={isSmall ? [[8, SURFACE], ['space.075', own]] : [[12, SURFACE], ['space.100', own], ['space.050', colors.soft]]} />;
-  if (state === 'also') return <Box xcss={disc(isSmall ? 12 : 18, own)} />;
-  if (state === 'noted') return <Rings discs={[[isSmall ? 4 : 10, colors.soft], ['space.050', own]]} />;
-  if (state === 'skipped') return <Rings discs={[[isSmall ? 2 : 4, SURFACE], ['space.025', track]]} />;
-  return <Rings discs={[[isSmall ? 4 : 8, SURFACE], ['space.050', track]]} />;
+  if (state === 'decides' || state === 'asked') return <Rings discs={isSmall ? [[8, SURFACE], ['space.075', own]] : [[14, SURFACE], ['space.100', own], ['space.050', colors.soft]]} />;
+  if (state === 'also') return <Box xcss={disc(isSmall ? 12 : 20, own)} />;
+  if (state === 'noted') return <Rings discs={[[isSmall ? 4 : 12, colors.soft], ['space.050', own]]} />;
+  if (state === 'skipped') return <Rings discs={[[isSmall ? 2 : 6, SURFACE], ['space.025', track]]} />;
+  return <Rings discs={[[isSmall ? 4 : 10, SURFACE], ['space.050', track]]} />;
 }
 
 /** The colours of a station: a stop takes the colour it gives to the rest of the route, also where the exception then lifts it. */
@@ -61,15 +62,15 @@ export function StopRow({ route, id, lit = Infinity, isSmall = false }) {
   const passedBefore = route.stations.filter((station) => ORDER.indexOf(station.id) < ORDER.indexOf(id)).length;
   const before = passedBefore ? trackColor(route, passedBefore - 1) : null;
   const height = <Box xcss={strut} />;
-  if (index < 0) return <Inline alignBlock="center" grow="fill">{height}<Box xcss={bar(lit > passedBefore ? before : FAINT)} /></Inline>;
+  if (index < 0) return <Inline alignBlock="center" grow="fill">{height}<Box xcss={bar(lit > passedBefore ? before : FAINT, isSmall)} /></Inline>;
   const colors = stationColors(route, index) ?? GREY;
   const after = trackColor(route, index);
   return (
     <Inline alignBlock="center" grow="fill">
       {height}
-      <Box xcss={bar(before && (lit > index ? before : FAINT))} />
+      <Box xcss={bar(before && (lit > index ? before : FAINT), isSmall)} />
       <Stop state={route.stations[index].state} colors={colors} track={before ?? after} lit={lit > index} isSmall={isSmall} />
-      <Box xcss={bar(lit > index + 1 ? after : FAINT)} />
+      <Box xcss={bar(lit > index + 1 ? after : FAINT, isSmall)} />
     </Inline>
   );
 }
@@ -86,7 +87,7 @@ export function EndStop({ route, lit = Infinity, isSmall = false }) {
   return (
     <Inline alignBlock="center" grow="fill">
       <Box xcss={strut} />
-      <Box xcss={xcss({ width: '8px', minWidth: '8px', height: '4px', backgroundColor: reached ? trackColor(route, route.stations.length - 1) : FAINT })} />
+      <Box xcss={xcss({ width: '8px', minWidth: '8px', height: thick(isSmall), backgroundColor: reached ? trackColor(route, route.stations.length - 1) : FAINT })} />
       <Box xcss={plate}>
         <Stack alignInline="center">
           <Text size="small" weight="bold" align="center" color={/** @type {any} */ ((isSmall ? colors?.text : colors?.onBold) ?? 'color.text')}>{`${reached ? route.end.name : 'Verdict'} `}</Text>

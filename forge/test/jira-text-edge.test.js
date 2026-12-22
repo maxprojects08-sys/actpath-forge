@@ -15,12 +15,15 @@ const context = {
 };
 const { question } = JSON.parse(readFileSync(new URL('./fixtures/needs-input-role.json', import.meta.url)));
 let issue;
+let linkedEpic = null;
 
 mock.module('@forge/api', {
   defaultExport: {
     asUser: () => ({
       requestJira: async (path) => {
         issue.reads.push(path);
+        if (linkedEpic && path.includes(linkedEpic.key)) return Response.json(linkedEpic);
+        if (linkedEpic && path.includes('/search/jql')) return Response.json({ issues: [] });
         const fields = path.endsWith('?fields=security') ? { security: null } : issue.fields;
         return Response.json({ id: '1056', key: 'LAB-56', fields });
       },
@@ -109,6 +112,13 @@ test('Jira: a title that names an AI use is checked without a description, and t
   assert.deepEqual(reply.notices, ['title_only']);
   assert.match(rendered, /Only the title was read/);
   assert.ok(rendered.includes(question.question));
+  // The epic above it was read as well, and the notice says so.
+  linkedEpic = { key: 'LAB-1', fields: { summary: 'Hiring assistant', description: doc(paragraph(text('We rank job applicants for our HR team.'))) } };
+  const linked = await openPanel({ summary: 'AI scoring service', description: null, parent: { key: 'LAB-1' } });
+  linkedEpic = null;
+  assert.match(linked.requests[0].description, /We rank job applicants for our HR team/);
+  assert.deepEqual(linked.reply.notices, ['title_and_linked']);
+  assert.match(linked.rendered, /Only the title and linked work were read/);
   // With a description there is nothing to say about the title.
   assert.doesNotMatch((await openPanel({ description: doc(paragraph(text('It ranks applicants.'))) })).rendered, /Only the title was read/);
 });

@@ -82,11 +82,25 @@ test('people making posts and videos about AI are not a system that generates co
   assert.equal((await checkWorkItem({ summary, body, text }, { classify, buildRequest })).outcome, 'general');
 });
 
+test('a finding carries the ids of its duties, because Article 50 asks for a mark in one case and for a notice in another', async () => {
+  const body = 'We are building an AI that generates photos of people wearing our winter coats.';
+  const classify = async () => ({ status: 'classified', system: { role: 'provider' }, duty_count: 2, duty_ids: ['ai_literacy', 'synthetic_content_marking'],
+    verdict: { label: 'TRANSPARENCY', triggers: [{ phrase: 'generates photos', provision: 'Article 50(2)' }] } });
+  const found = await checkWorkItem({ summary: 'Coats', body, text: `Coats\n\n${body}` }, { classify, buildRequest });
+  assert.deepEqual([found.label, found.dutyIds], ['TRANSPARENCY', ['ai_literacy', 'synthetic_content_marking']]);
+});
+
 test('no AI, no engine call: a text without AI or one that says so never leaves the site', async () => {
   const classify = () => assert.fail('the engine was asked');
   assert.equal((await checkWorkItem({ summary: 'New monitor', body: '', text: 'New monitor' }, { classify, buildRequest })).outcome, 'unrelated');
   const sorted = 'A tool sorts CVs by date. No AI is used to rank applicants.';
   assert.equal((await checkWorkItem({ summary: 'CVs', body: sorted, text: `CVs\n\n${sorted}` }, { classify, buildRequest })).outcome, 'no-ai');
+});
+
+test('a ticket about code that a panel turns away is no finding either', async () => {
+  const classify = () => assert.fail('the engine was asked');
+  const body = 'Seen in production since May. Two customers wrote to us. The chatbot waits for the same lock, see OrderDao.java.';
+  assert.equal((await checkWorkItem({ summary: 'Order export is slow', body, text: `Order export is slow\n\n${body}` }, { classify, buildRequest })).outcome, 'unrelated');
 });
 
 test('a prohibited verdict is never dropped because the engine names no words for its article', async () => {
@@ -129,6 +143,29 @@ test('an open question about a listed use is listed with the likely answers and 
   assert.deepEqual([asked.outcome, asked.quote.before, asked.quote.provision], ['question', body, 'Annex III point 3(b)']);
   assert.deepEqual(asked.answers.map(({ answer }) => answer), ['Evaluating learning outcomes', 'None of these']);
   assert.equal((await check([uses[1]])).outcome, 'general');
+});
+
+test('a listed or banned use the engine knows by its meaning is not lost, unless the text is about something else', async () => {
+  const roles = [{ label: 'We build it', facts: { role: 'provider' } }, { label: 'Someone else does', facts: { role: 'deployer' } }];
+  const answer = (role, label) => ({ status: 'classified', system: { role }, duty_count: 9, verdict: { label, plain_label: label, triggers: [] } });
+  const ask = (question, fact, uses = []) => ({ status: 'needs_input', question, system: { role: null, understood: [{ fact, phrase: 'Similar to: words of another text' }] }, candidate_uses: uses });
+  const check = (summary, classify) => checkWorkItem({ summary, body: '', text: summary }, { buildRequest, classify });
+
+  const ban = await check('AI that notices when viewers get upset and pushes a coupon',
+    async ({ role }) => (role ? answer(role, 'PROHIBITED') : ask({ id: 'role', options: roles }, 'Article 5: exploits a weakness')));
+  assert.deepEqual([ban.outcome, ban.label, ban.titleOnly], ['finding', 'PROHIBITED', true]);
+
+  // Without words it could quote, the engine asks who builds the system and then which listed use it is.
+  const use = async (summary, code) => {
+    const uses = [{ point_code: code, confidence: 0.8 }];
+    const area = { id: 'annex_iii_area', options: [{ value: code, label: code, facts: { annex_iii_points: [code] } }, { value: 'none', label: 'None', facts: { annex_iii_points: [] } }] };
+    return (await check(summary, async ({ role, annex_iii_points: points }) => (!role ? ask({ id: 'role', options: roles }, `Annex III ${code}`, uses)
+      : !points ? ask(area, `Annex III ${code}`, uses) : answer(role, points.length ? 'HIGH-RISK' : 'MINIMAL')))).outcome;
+  };
+  assert.equal(await use('Camera AI that checks how fast warehouse staff pick orders', '4(b)'), 'question');
+  assert.equal(await use('AI that sorts 112 calls by urgency', '5(d)'), 'question');
+  assert.equal(await use('AI agent performance is slow, monitor the latency', '4(b)'), 'general');
+  assert.equal(await use('Use AI to triage support tickets by urgency', '5(d)'), 'general');
 });
 
 test('a failed check is an error of this work item, never a quiet "nothing found"', async () => {

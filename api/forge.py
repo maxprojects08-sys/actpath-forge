@@ -16,6 +16,7 @@ import re
 from typing import Any, Literal
 
 from fastapi import APIRouter
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from actpath import annex_i_route
@@ -48,6 +49,9 @@ ANSWERABLE_FACTS = (
     "financial_sector",
 )
 PROFILE_FACTS = ("annex_iii_areas",) + ANSWERABLE_FACTS
+# Answers read before the profile is validated, so their type is checked with the request.
+LIST_ANSWERS = ("annex_iii_points", "possible_prohibited_practices", "exception_task_codes")
+CODE_ANSWERS = ("role", "scope_exclusion")
 
 ROLE_OPTIONS = [
     {"value": "provider", "label": "We build it, or have it built, under our name", "facts": {"role": "provider"}},
@@ -370,6 +374,10 @@ class ForgeClassifyRequest(BaseModel):
     def small_answers(cls, value: dict[str, Any]) -> dict[str, Any]:
         """Answers are booleans, short codes or short lists of codes; anything bigger is not a fact."""
         for key, item in value.items():
+            if key in LIST_ANSWERS and not isinstance(item, (list, type(None))):
+                raise ValueError(f"Answer '{key}' must be a short list of codes.")
+            if key in CODE_ANSWERS and not isinstance(item, (str, type(None))):
+                raise ValueError(f"Answer '{key}' must be one code.")
             if isinstance(item, str) and len(item) > 200:
                 raise ValueError(f"Answer '{key}' is too long.")
             if isinstance(item, list) and (len(item) > 20 or any(not isinstance(x, str) or len(x) > 60 for x in item)):
@@ -881,6 +889,12 @@ def product_route(result: dict[str, Any], text: str, answer: Any, payload: Audit
 
 
 @router.post("/api/forge/classify")
+def classify_answer(request: ForgeClassifyRequest) -> JSONResponse:
+    """The answer as it is sent. FastAPI would check a dict in a second turn of the worker thread, and that turn comes
+    after all the checks already waiting: ten people asking at once would all get their answer at the very end."""
+    return JSONResponse(forge_classify(request))
+
+
 def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
     # Imported lazily to avoid a circular import with api.index, which includes this router.
     from api.index import _screen_payload, legal_graph_snapshot

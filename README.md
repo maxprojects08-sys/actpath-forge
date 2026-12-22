@@ -55,7 +55,7 @@ You need a Jira site with Rovo, such as a Forge demo site. The panels and the re
    work item per duty. In Confluence, create a design page with the hiring description in a space
    you can edit, check and save it, and choose **Create system dossier** in the **Documents** tab. Finish in the AI Act register with
    **Export evidence (CSV)**. The sample reset is Jira-only and does not remove Confluence documents.
-4. **Try the linked-context bonus**, on the story. A Jira admin can run **ActPath settings > Check my setup** to check the demo prerequisites.
+4. **Try the linked-context bonus**, on the story. For a Jira admin, **ActPath settings** opens with a setup check of the demo prerequisites.
    - **Apps** button under the title > **EU AI Act check**. The verdict is **High-risk**, Annex III point 4(a),
      with the **Graph-checked** tag. Each duty shows its start date and an EUR-Lex link. The story alone says
      nothing about hiring: when the epic is returned through Teamwork Graph, the verdict uses that context and the panel tells you so. If the context is unavailable, the hiring epic itself is enough for the core path.
@@ -86,7 +86,7 @@ More checks, one per bonus prize, including Atlassian MCP: [forge/docs/BONUS-EVI
 | **Find a version you can ship** | Under a possibly prohibited or high-risk verdict | Changes the design, runs the whole law again on every new wording and shows the versions with a lighter verdict: what goes, what replaces it, which duties are left. It also tests what people believe in and shows that it does not help, such as keeping a person in the loop |
 | **What the Teamwork Graph changed** | Under the verdict of a work item with linked work | The same work item checked alone and with its linked work, side by side, and the linked item that changed the verdict, found by checking again without it and with only it |
 | **X-ray my backlog** | **Apps > AI Act register** in Jira | Searches every work item you can see for AI systems nobody has checked, also where nobody wrote "AI", and runs the law on each while you watch. Worst first, with the words that decided. Add one or all to the register |
-| **Beat the law** | **Apps > AI Act register** | Five real cases from the European Commission's guidelines in one minute: guess, then read the law's words. Helps train a team for Article 4, AI literacy. It counts rounds, never who played |
+| **Beat the law** | **Apps > AI Act register** | Five cases from the European Commission's guidelines in one minute: guess, then read the law's words. Helps train a team for Article 4, AI literacy. It counts rounds, never who played |
 
 No language model writes any of this. Every design change in the library and every quiz case is checked against the engine
 in CI ([`ship-version-library.live.test.js`](forge/test/ship-version-library.live.test.js),
@@ -126,7 +126,7 @@ To try steps 6 and 7 on a demo site with a single account: in Jira settings > Ap
 off **Independent reviewer** (the panel then shows "Self-review"), and add the validator to a transition as
 described in [forge/docs/REVIEW_GATE.md](forge/docs/REVIEW_GATE.md). A HIGH-RISK item also needs its plan: create it in
 the panel, then close the item for the duty already in force (Article 4). To test the review alone, turn off
-**Require a compliance plan for High-risk** on the same page.
+**Compliance plan** for High-risk in the table on the same page.
 
 ## Measured, not claimed
 

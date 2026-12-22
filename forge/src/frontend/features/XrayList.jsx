@@ -26,8 +26,11 @@ function Actions({ item, busy, adding, onAnswer, onAdd }) {
   if (canAdd(item)) return onAdd && <Button spacing="compact" isDisabled={busy || adding} onClick={onAdd}>{adding ? 'Adding…' : 'Add to the register'}</Button>;
   const answers = answerButtons(item);
   if (!answers.length) return item.outcome === 'question' ? <Link href={browseUrl(item.key)} openNewTab>Answer in the work item</Link> : null;
+  // An open question stands in front of its answers already (Finding); who builds the AI is asked only here.
+  const asksWho = item.outcome !== 'question' && answers.some(({ facts }) => facts?.role);
   return (
-    <Inline space="space.075" rowSpace="space.075" shouldWrap>
+    <Inline space="space.075" rowSpace="space.075" alignBlock="center" shouldWrap>
+      {asksWho ? <Text size="small" weight="semibold">Who builds it?</Text> : null}
       {answers.map(({ label, facts }) => <Button key={label} spacing="compact" isDisabled={busy} onClick={() => onAnswer(facts)}>{label}</Button>)}
     </Inline>
   );
@@ -64,7 +67,7 @@ function Finding({ item, busy, adding, live, onAnswer, onAdd }) {
             </Inline>
           ) : null}
           <Text size="small">
-            <Strong>{meaningOf(item)}</Strong>
+            <Strong>{meaningOf(item)}</Strong>{item.titleOnly ? ' Only a title to go on.' : null}
             {law ? <>{' '}{law.url ? <Link href={law.url} openNewTab>{law.provision}</Link> : law.provision}</> : null}
             {law?.text ? <>{': '}<Em>{`“${law.text}”`}</Em></> : null}
           </Text>

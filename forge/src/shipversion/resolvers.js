@@ -80,7 +80,7 @@ export function defineShipVersionResolvers(resolver, { classify, buildRequest, u
       const { item, before, found } = await search(req, id);
       const version = found.versions.find((one) => one.id === id);
       if (!version || seen(before, version) !== payload?.seen) throw new ActPathError('The work item or its linked work has changed since these versions were made. Look for versions again, then add one.', 409, 'ship_changed');
-      return { ok: true, ...await comment(item, versionCommentAdf({ before, main: found.main, version }), version) };
+      return { ok: true, ...await comment(item, versionCommentAdf({ before, main: found.main, version, linked: found.linked }), version) };
     } catch (error) { return panelFailure(error, 'save'); }
   });
 }

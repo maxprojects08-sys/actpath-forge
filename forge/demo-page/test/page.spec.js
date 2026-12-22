@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { BACKLOG } from '../backlog.js';
-import { OWN, TICKETS } from '../tickets.js';
+import { EPICS, OWN, TICKETS } from '../tickets.js';
 
 const { answers } = JSON.parse(readFileSync(new URL('../saved-answers.json', import.meta.url), 'utf8'));
 const NAMES = { 'POSSIBLY PROHIBITED': 'Possibly prohibited', 'HIGH-RISK': 'High-risk', TRANSPARENCY: 'Transparency duties', MINIMAL: 'Minimal risk' };
@@ -106,6 +106,21 @@ test('linked work is read like a Teamwork Graph answer, and the panel shows what
   await expect(page.getByTestId('actpath-graph-publish')).toHaveCount(0);
 });
 
+test('the epic that decided can be opened, and it gets the verdict by itself', async ({ page }) => {
+  await service(page);
+  await page.goto('/#epic');
+  const [epic] = EPICS;
+  await expect(page.getByTestId('actpath-graph-impact').locator('a[href^="#"]').first()).toHaveAttribute('href', `#${epic.key}`);
+  await page.locator('.linked').getByRole('link', { name: epic.summary }).click();
+  await expect(page.locator('.ticket .text')).toContainText(epic.description);
+  await expect(page.locator('.linked')).toHaveCount(0);
+  await expect(badge(page)).toHaveText(NAMES[epic.expect.label]);
+  await expect(page.locator('.ticket .text mark b').first()).toBeVisible();
+  await expect(page.getByRole('navigation').locator('[aria-current]')).toContainText(example('epic').summary);
+  await page.goBack();
+  await expect(page.locator('.linked')).toContainText(epic.description);
+});
+
 test('an edited ticket keeps its epic', async ({ page }) => {
   const asked = await service(page, (request) => answerTo(request) ?? answers.find(({ response }) => response.verdict?.label === 'HIGH-RISK').response);
   await page.goto('/#epic');
@@ -125,6 +140,40 @@ test('a version that can ship is found, and nothing offers to post it to a work 
   await expect(page.getByRole('button', { name: 'Choose this version' }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: /Add this version/ })).toHaveCount(0);
   await expect(page.getByText('in your name')).toHaveCount(0);
+});
+
+test('choosing a version brings the map with both routes into view', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await service(page, (request) => answerTo(request) ?? answers.find(({ response }) => response.verdict?.label === 'MINIMAL').response);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Find a version you can ship' }).click();
+  const choose = page.getByRole('button', { name: 'Choose this version' }).first();
+  await choose.scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollBy(0, 400));
+  await expect(page.getByTestId('actpath-route')).not.toBeInViewport();
+  await choose.click();
+  await expect(page.getByTestId('actpath-route').getByText(/^This version: /)).toBeInViewport();
+});
+
+test('a changed fact also shows how a question became a verdict', async ({ page }) => {
+  await service(page);
+  await page.goto('/#loan');
+  await expect(page.getByText('One question before the verdict')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Change two facts' })).toBeVisible();
+  await page.getByRole('button', { name: example('loan').change.ask }).click();
+  await expect(page.locator('.moved .risk')).toHaveText(['Asks first', NAMES[example('loan').change.expect.label]]);
+});
+
+test('a text that no longer describes an AI is not shown as a question', async ({ page }) => {
+  await service(page);
+  await page.goto('/#summary');
+  await expect(badge(page)).toHaveText('Minimal risk');
+  await page.getByRole('button', { name: 'Edit the text' }).click();
+  await page.getByLabel('Title').fill('Broken button');
+  await page.getByLabel('Description').fill('The save button on the invoice form does nothing in Safari.');
+  await page.getByRole('button', { name: 'Check this ticket' }).click();
+  await expect(page.getByText('No AI system described')).toBeVisible();
+  await expect(page.locator('.moved .risk')).toHaveText(['Minimal risk', 'No AI']);
 });
 
 test('a typed ticket is sent as it is, to this address only, and its answer is never a saved one', async ({ page, baseURL }) => {
@@ -277,6 +326,39 @@ test('the X-ray finds what the law is about in the example backlog, and a findin
   await expect(ticket.getByRole('button', { name: 'X-ray my backlog' })).toBeVisible();
 });
 
+test('a ticket opened from the end of the list is shown from its top, and Back returns to the finished X-ray', async ({ page }) => {
+  const asked = await service(page, answerToBacklog);
+  await page.goto('/#xray');
+  await runXray(page);
+  const sent = asked.length;
+  const { key, description } = BACKLOG.at(-1);
+  const last = page.getByRole('link', { name: new RegExp(`^${key} `) });
+  await last.scrollIntoViewIfNeeded();
+  const left = await page.evaluate(() => window.scrollY);
+  expect(left).toBeGreaterThan(200);
+  await last.click();
+  await expect(page.locator('.ticket')).toContainText(description);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await page.goBack();
+  await expect(page.getByRole('button', { name: 'X-ray again' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(left);
+  expect(asked).toHaveLength(sent);
+});
+
+test('an X-ray goes on while the visitor looks at a ticket', async ({ page }) => {
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  await service(page, async (request) => { if (answerTo(request)) return answerTo(request); await held; return answerToBacklog(request); });
+  await page.goto('/#xray');
+  await page.getByRole('button', { name: 'X-ray my backlog' }).click();
+  await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible();
+  await page.getByRole('link', { name: TICKETS[0].summary }).click();
+  await expect(badge(page)).toHaveText(NAMES[TICKETS[0].expect.label]);
+  release();
+  await page.getByRole('link', { name: /^X-ray a backlog/ }).click();
+  await expect(page.getByRole('button', { name: 'X-ray again' })).toBeVisible();
+});
+
 test('when the service is down, the X-ray says so and can be started again', async ({ page }) => {
   let down = true;
   await service(page, (request) => (down ? null : answerToBacklog(request)));
@@ -299,6 +381,7 @@ test('the quiz opens on its first case and plays a whole round without asking th
     await quiz.getByRole('button', { name: at < 5 ? 'Next case' : 'See the score' }).click();
   }
   await expect(quiz.getByRole('heading', { name: 'The law wins 3 to 2' })).toBeVisible();
+  await expect(quiz.getByText(/totals of your site/)).toHaveCount(0);
   expect(asked).toEqual([]);
   await page.getByRole('link', { name: TICKETS[0].summary }).click();
   await expect(badge(page)).toHaveText(NAMES[TICKETS[0].expect.label]);
@@ -350,6 +433,27 @@ test('answering a question keeps the keyboard in the panel and announces the ver
   await expect(badge(page)).toHaveText('High-risk');
   await expect(page.getByRole('heading', { name: 'EU AI Act check' })).toBeFocused();
   await expect(page.getByRole('status').filter({ hasText: 'Annex III point 5(b)' })).toBeAttached();
+});
+
+test('on a phone, nothing is wider than the screen when everything is open', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await service(page, (request) => answerTo(request) ?? (BACKLOG.some(({ summary }) => request.description.startsWith(summary)) ? answerToBacklog(request)
+    : answers.find(({ response }) => response.verdict?.label === 'MINIMAL').response));
+  const tooWide = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  await page.goto('/#xray');
+  await runXray(page);
+  await page.getByRole('button', { name: /^Show all/ }).click();
+  await page.getByRole('button', { name: /with only general duties$/ }).click();
+  expect(await tooWide()).toBeLessThanOrEqual(0);
+  for (const { id } of TICKETS.filter(({ expect: { label } }) => ['POSSIBLY PROHIBITED', 'HIGH-RISK'].includes(label))) {
+    await page.goto(`/#${id}`);
+    await expect(status(page)).toHaveText(/live/);
+    await page.getByRole('button', { name: 'Find a version you can ship' }).click();
+    await expect(page.getByText(/^Tried|^The deciding words are not in/)).toBeVisible();
+    const more = page.getByRole('button', { name: /^Show (the new wording|\d+ more)/ });
+    while (await more.count()) await more.first().click();
+    expect(await tooWide(), id).toBeLessThanOrEqual(0);
+  }
 });
 
 for (const [size, viewport] of [['a laptop', { width: 1280, height: 720 }], ['a phone', PHONE]]) {

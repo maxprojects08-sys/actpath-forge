@@ -11,7 +11,7 @@ const fixture = JSON.parse(readFileSync(new URL('./fixtures/xray-run.json', impo
 const byKey = Object.fromEntries(fixture.results.map((item) => [item.key, item]));
 const quiet = fixture.results.filter(({ outcome }) => outcome === 'general').map(({ key }) => key);
 
-const textOf = (node) => (typeof node === 'string' ? node : (node.children ?? []).map(textOf).join(''));
+const textOf = (node) => (typeof node === 'string' ? node : (node.children ?? []).map(textOf).join('')).replaceAll('\u00a0', ' ');
 const tick = () => new Promise((resolve) => { setTimeout(resolve, 0); });
 const settle = () => act(async () => { for (let i = 0; i < 60; i += 1) await tick(); });
 const deferred = () => { let release; const promise = new Promise((resolve) => { release = resolve; }); return { promise, release }; };
@@ -91,7 +91,7 @@ test('after "Stop" a late answer changes nothing, and going on checks only what 
   await card.press('Stop');
   const stopped = card.text();
   assert.match(stopped, /1 AI system nobody has checked/);
-  assert.match(stopped, /ran the AI Act on 8 of the 12 that could involve AI/);
+  assert.match(stopped, /in 1 second and ran the AI Act on 8 of the 12 that could involve AI/);
   assert.match(stopped, /4 more work items could involve AI and are not checked yet\./);
   slow = false;
   gate.release();
@@ -166,7 +166,7 @@ test('nothing found is never claimed when nothing could be checked', async () =>
   await card.press('X-ray my backlog');
   await settle();
   assert.match(card.text(), /Forge could not reach the ActPath service/);
-  assert.doesNotMatch(card.text(), /Clear X-ray|Nothing found/);
+  assert.doesNotMatch(card.text(), /Nothing found|No unchecked/);
 });
 
 test('a refused search says so and can be tried again', async () => {
@@ -190,15 +190,48 @@ test('without a register to add to, no button offers it and the questions can st
   assert.ok(card.buttons('We build it').length > 0);
 });
 
-test('a clear X-ray feels good, stays honest and points to "Start here"', async () => {
-  for (const [keys, words] of [[quiet.slice(0, 5), /Clear X-ray: nothing beyond the general duties\..*ran the AI Act on the 5/], [[], /Clear X-ray: no unchecked AI system found\..*None that you can see describes AI/]]) {
-    const card = await open({ xrayStart: starting(keys) });
-    await card.press('X-ray my backlog');
-    await settle();
-    assert.match(card.text(), words);
-    assert.match(card.text(), /“Start here” below on this page adds sample work items/);
-    assert.match(card.text(), /AI that nobody wrote down stays invisible/);
+test('the two answers about the builder stand behind their question', async () => {
+  const card = await open({ xrayStart: starting(['SALES-28', 'CX-10']) });
+  await card.press('X-ray my backlog');
+  await settle();
+  assert.match(textOf(card.row('SALES-28')), /Who builds it\?We build itSomeone else does/);
+  assert.doesNotMatch(textOf(card.row('CX-10')), /Who builds it/);
+});
+
+test('an X-ray without a finding stays honest and points to "Start here", if the page has it', async () => {
+  for (const [keys, words] of [[quiet.slice(0, 5), /Nothing found beyond the general duties\..*ran the AI Act on the 5/], [[], /No unchecked AI system found\..*None that you can see describes AI/]]) {
+    for (const startHere of [true, false]) {
+      const card = await open({ xrayStart: starting(keys) }, { startHere });
+      await card.press('X-ray my backlog');
+      await settle();
+      assert.match(card.text(), words);
+      assert.equal(/“Start here” below on this page adds sample work items/.test(card.text()), startHere);
+      assert.match(card.text(), /Its linked work, which can change a verdict, is read when you open it or add it to the register\. AI that nobody wrote down stays invisible/);
+    }
   }
+});
+
+test('a filter hides the card but not a run, and never while results are being written', async () => {
+  const gate = deferred();
+  const card = await open({ xrayStart: starting(['HR-214', 'HR-209']), xraySave: async ({ items }) => { await gate.promise; return { ok: true, results: items.map(({ key }) => ({ key, outcome: 'saved' })) }; } });
+  const filter = (hidden) => act(async () => { card.tree.update(React.createElement(Xray, { ...card.tree.root.props, hidden })); });
+  await card.press('X-ray my backlog');
+  await settle();
+  await filter(true);
+  assert.equal(card.text(), '');
+  await filter(false);
+  assert.match(card.text(), /2 AI systems nobody has checked/);
+  await card.press('Add all 2 to the register');
+  await card.press('Add 2 now');
+  await filter(true);
+  assert.match(card.text(), /Adding to the register: 0 of 2/);
+  gate.release();
+  await settle();
+  assert.match(card.text(), /Added all 2 to the register/);
+  await filter(false);
+  await filter(true);
+  assert.equal(card.text(), '');
+  assert.equal(card.calls.filter(({ key }) => key === 'xrayStart').length, 1);
 });
 
 test('a large backlog: how many are left, and the next page is read from where Jira stopped', async () => {
@@ -254,16 +287,47 @@ test('"Add all" asks first, saves only settled verdicts, and names the one that 
   assert.equal(card.row('HR-187').findAll((node) => node.type === 'Button' && textOf(node) === 'Add to the register').length, 1);
 });
 
-test('a save that never reached Atlassian leaves everything open and does not reload the register', async () => {
+test('a save without an answer is not called added or lost: the register is read again and the button stays', async () => {
   const card = await open({ xrayStart: starting(['HR-214']), xraySave: () => { throw new Error('bridge gone'); } });
   await card.press('X-ray my backlog');
   await settle();
   await card.press('Add to the register');
   await settle();
-  assert.match(card.text(), /Added 0 of 1 to the register.*HR-214 was not added/);
+  assert.match(card.text(), /Added 0 of 1 to the register.*HR-214 may be in the register: no answer came back/);
   assert.doesNotMatch(card.text(), /bridge gone|now carries the verdict/);
+  assert.equal(card.reloads.length, 1);
+  assert.equal(card.buttons('Add to the register').length, 1);
+});
+
+test('a refused save leaves everything open and does not reload the register', async () => {
+  const card = await open({ xrayStart: starting(['HR-214']), xraySave: () => ({ ok: false, code: 'forbidden', error: 'No.' }) });
+  await card.press('X-ray my backlog');
+  await settle();
+  await card.press('Add to the register');
+  await settle();
+  assert.match(card.text(), /Added 0 of 1 to the register.*HR-214 was not added/);
+  assert.doesNotMatch(card.text(), /now carries the verdict/);
   assert.equal(card.reloads.length, 0);
   assert.equal(card.buttons('Add to the register').length, 1);
+});
+
+test('a result somebody else saved in the meantime is in the register, but not added by this click', async () => {
+  const card = await open({ xrayStart: starting(['HR-214']), xraySave: () => ({ ok: true, results: [{ key: 'HR-214', outcome: 'already' }] }) });
+  await card.press('X-ray my backlog');
+  await settle();
+  await card.press('Add to the register');
+  await settle();
+  assert.match(card.text(), /Added 0 of 1 to the register.*HR-214 was not added, because it got a result in the meantime\./);
+  assert.doesNotMatch(card.text(), /now carries the verdict/);
+  assert.match(textOf(card.row('HR-214')), /In the register/);
+});
+
+test('a verdict from a title alone says so', async () => {
+  const card = await open({ xrayStart: starting(['HR-214', 'HR-209']), xrayCheck: ({ keys }) => ({ ok: true, results: keys.map((key) => ({ ...byKey[key], ...(key === 'HR-214' ? { titleOnly: true } : {}) })) }) });
+  await card.press('X-ray my backlog');
+  await settle();
+  assert.match(textOf(card.row('HR-214')), /Only a title to go on\./);
+  assert.doesNotMatch(textOf(card.row('HR-209')), /Only a title/);
 });
 
 test('answers settle a finding in place, step by step, until it can be added', async () => {

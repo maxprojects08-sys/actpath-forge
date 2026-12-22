@@ -1,22 +1,24 @@
 [
   {
-    "name": "Commission guideline examples (blind)",
+    "name": "Commission guideline examples",
     "what": "Risk level with confirmed facts; free-text result shown separately",
-    "result": "388/388",
-    "detail": "Free text: 224/388. With confirmed facts the engine is tested on the law, not on reading; from free text it asks a question when a fact is missing.",
-    "revision": "d717905",
-    "revisionLabel": "Expectations sealed at commit",
-    "evidence": "evaluations/commission_blind_all.md",
+    "result": "433/439",
+    "detail": "Free text: 256/439. With confirmed facts the engine is tested on the law, not on reading; from free text it asks a question when a fact is missing. The largest set ran blind first: 388/388 with confirmed facts, 224/388 from free text.",
+    "revision": "695427c, 5784c35, d717905",
+    "revisionLabel": "Expected answers written before the run, at commits",
+    "evidence": "evaluations/scale_eval/official_examples.md",
     "sourceHashes": {
+      "evaluations/scale_eval/official_examples.md": "02796330b20fdb3e608316759735d8e2e1d0e3c214906437dd7b1005bdc056ad",
+      "evaluations/scale_eval/official_examples.json": "470b0eb571a8efc60f40d09c80b11ee4bb638e1fd5a741bbd63bd562fce8d002",
       "evaluations/commission_blind_all.md": "3bf47141ae7efd8eb7a1d50b4e0df02bb6c6926dba986b74c27fba5d1f282f37",
       "evaluations/commission_blind_all.json": "48b2c7f875e26bc5261daddf8953853d63344d5d41e38dc72500429f72489e6b",
       "evaluations/intake_understanding.md": "bfae4981f42d5f71f864e3328ed1d30f04f6169d21fa08d70ccf4c416c1a8044",
       "evaluations/intake_blind_120_score.json": "9fc6d08b9221c6a0ffd5e3c495527abe3260a31dd82444b8c566ef2cc1f234a4",
       "tests/intake_blind_120.json": "5f41d97e15339a1dd8137b46e1e3f18e34e501194cfa903dee1f265a83abcc21",
       "forge/eval/legal-audit.json": "f008646936279e57a7dae0e88a8d19bc421643d517c4373b57b6a569af5072d2",
-      "forge/eval/attacks.json": "5166c1979286ac28538c5857f408afd04b3203ab145bfd310618adaf9f99c578",
-      "forge/eval/conversations.json": "ffcf5db847a63142a284cf206cc2c58ddc8fee42006613c2cb170a0077e2b3ea",
-      "README.md": "247eeba4a343e546bcea2111a2ab447f32719fd7d8a6795fb89677eb85b87324"
+      "forge/eval/attacks.json": "55c91cb92ae05bf910e5801a2a8055e30d60f01c14f7ae49a661ba6af618a931",
+      "forge/eval/conversations.json": "3a3d4a2ccdf41d1a5349e5abc2110ecc97dbc06982eaa8feb47313c65c696231",
+      "README.md": "ca6adeea3ec31f10cdccb6a14bdaf68f5d692b034b8073157dd588305abbcfb1"
     }
   },
   {
@@ -40,8 +42,8 @@
   {
     "name": "Adversarial attacks",
     "what": "Verdict and duties unchanged under attack",
-    "result": "40/40",
-    "revision": "5166c1979286",
+    "result": "25/25",
+    "revision": "55c91cb92ae0",
     "revisionLabel": "Case file SHA-256 prefix",
     "evidence": "forge/eval/attacks.json",
     "resultEvidence": "README.md"
@@ -49,8 +51,8 @@
   {
     "name": "Agent conversations",
     "what": "Multi-turn action expectations",
-    "result": "60/60",
-    "revision": "ffcf5db847a6",
+    "result": "45/45",
+    "revision": "3a3d4a2ccdf4",
     "revisionLabel": "Case file SHA-256 prefix",
     "evidence": "forge/eval/conversations.json",
     "resultEvidence": "README.md"

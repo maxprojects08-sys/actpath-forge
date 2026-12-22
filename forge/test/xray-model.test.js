@@ -57,10 +57,10 @@ test('counts add up, and the headline names the worst that is true', () => {
   assert.equal(say([{ outcome: 'question', label: 'HIGH-RISK' }]), '1 AI system nobody has checked. It needs one answer from you.');
 });
 
-test('"clear" is only said when everything was checked', () => {
+test('without a finding it says what was looked for, and never that the backlog is clear', () => {
   const general = { outcome: 'general' };
-  assert.equal(headline(tally([general]), true), 'Clear X-ray: nothing beyond the general duties.');
-  assert.equal(headline(tally([]), true), 'Clear X-ray: no unchecked AI system found.');
+  assert.equal(headline(tally([general]), true), 'Nothing found beyond the general duties.');
+  assert.equal(headline(tally([]), true), 'No unchecked AI system found.');
   assert.equal(headline(tally([general]), false), 'Nothing found so far.');
 });
 
@@ -92,6 +92,8 @@ test('the next run: how many are left and what the button does', () => {
   assert.deepEqual(next({ waiting: 5, more: true, unread: 30 }), { line: 'About 35 more work items could involve AI and are not checked yet.', button: 'Check the rest' });
   assert.deepEqual(next({ more: true }), { line: 'More work items could involve AI and are not checked yet.', button: 'Check the rest' });
   assert.deepEqual(next({ failed: 4 }), { line: null, button: 'Check 4 again' });
+  // The ones that failed are checked again with the next run, so both numbers count them.
+  assert.deepEqual(next({ waiting: 6, failed: 8 }), { line: '14 more work items could involve AI and are not checked yet.', button: 'Check the next 14' });
   // A short rest is taken along, so nobody has to ask for "the next 3".
   assert.deepEqual([nextRunSize(63), nextRunSize(80), nextRunSize(81)], [63, 80, RUN_SIZE]);
 });
@@ -115,6 +117,10 @@ test('each finding says what the verdict means, also when the role is open', () 
   assert.equal(meaningOf({ ...finding('HIGH-RISK'), dutyCount: 0 }), 'High-risk, under the approval rules of its own sector.');
   assert.equal(meaningOf(open('HIGH-RISK', { label: 'HIGH-RISK', dutyCount: 0 }, { label: 'HIGH-RISK', dutyCount: 0 })), 'High-risk whoever builds it, under the approval rules of its own sector.');
   assert.equal(meaningOf(open('TRANSPARENCY', { label: 'TRANSPARENCY', dutyCount: 2 }, { label: 'MINIMAL', dutyCount: 1 })), 'If you build it, people must be told. If someone else does, only general duties apply.');
+  // Article 50(2) asks for a mark on the output, not for a notice to people.
+  const marked = { dutyIds: ['ai_literacy', 'synthetic_content_marking'] };
+  assert.equal(meaningOf(finding('TRANSPARENCY', marked)), 'Can ship if its output is marked as AI-made.');
+  assert.equal(meaningOf(open('TRANSPARENCY', { label: 'TRANSPARENCY', dutyCount: 2, ...marked }, { label: 'MINIMAL', dutyCount: 1 })), 'If you build it, its output must be marked as AI-made. If someone else does, only general duties apply.');
   assert.equal(meaningOf(open('PROHIBITED', { label: 'PROHIBITED', dutyCount: 1 }, { label: 'PROHIBITED', dutyCount: 1 })), 'Do not ship as described, whoever builds it.');
   assert.equal(meaningOf({ ...open('MINIMAL', { label: 'MINIMAL', dutyCount: 1 }, { label: 'MINIMAL', dutyCount: 1 }), outcome: 'general' }), 'Only general duties apply, whoever builds it.');
   assert.equal(meaningOf({ outcome: 'question', label: 'HIGH-RISK' }), 'Could be high-risk.');
@@ -140,17 +146,32 @@ test('most serious first, open questions after the verdicts, then the newest', (
   assert.equal(groupOf(finding('PROHIBITED', { plainLabel: 'Possibly prohibited' })), 'prohibited');
 });
 
-test('the summary after adding names every work item that was not added, and why', () => {
+test('the summary after adding counts only what this run wrote, and says what happened to the rest', () => {
   const partly = savedSummary([{ key: 'A-1', outcome: 'saved' }, { key: 'A-2', outcome: 'already' }, { key: 'A-3', outcome: 'failed', reason: 'You do not have permission.' },
     { key: 'A-4', outcome: 'changed', label: 'HIGH-RISK' }, { key: 'A-5', outcome: 'open' }, { key: 'A-6', outcome: 'saved', reason: 'The comment could not be written.' }]);
-  assert.equal(partly.title, 'Added 3 of 6 to the register');
-  assert.deepEqual(partly.problems, [
+  assert.equal(partly.title, 'Added 2 of 6 to the register');
+  assert.deepEqual(partly.lines, [
+    'A-2 was not added, because it got a result in the meantime.',
     'A-3 was not added: You do not have permission.',
     'A-4 was not added: with its current text and linked work the verdict is High-risk. Open the work item to see it.',
     'A-5 was not added: one answer is missing. Open the work item to give it.',
+    'A-6 is in the register, but not everything was written: The comment could not be written.',
   ]);
-  assert.deepEqual(partly.notes, ['A-6 is in the register, but not everything was written: The comment could not be written.']);
   assert.equal(savedSummary([{ key: 'A-1', outcome: 'saved' }]).title, 'Added A-1 to the register');
   assert.equal(savedSummary([{ key: 'A-1', outcome: 'saved' }, { key: 'A-2', outcome: 'saved' }]).title, 'Added all 2 to the register');
   assert.equal(savedSummary([{ key: 'A-1', outcome: 'failed' }]).title, 'Added 0 of 1 to the register');
+  assert.deepEqual(savedSummary([{ key: 'A-1', outcome: 'failed' }]).lines, ['A-1 was not added: Jira did not save it.']);
+});
+
+test('a call that was cut off may have written: the summary says so and claims no more than it knows', () => {
+  const cut = savedSummary([{ key: 'A-1', outcome: 'saved' }, { key: 'A-2', outcome: 'unanswered' }]);
+  assert.deepEqual([cut.title, cut.unsure, cut.added], ['Added at least 1 of 2 to the register', true, 1]);
+  assert.deepEqual(cut.lines, ['A-2 may be in the register: no answer came back. Add it again to be sure, nothing is written twice.']);
+  assert.equal(savedSummary([{ key: 'A-2', outcome: 'unanswered' }]).title, 'Added 0 of 1 to the register');
+});
+
+test('"verdict, label and comment" is only claimed when all three were written', () => {
+  assert.equal(savedSummary([{ key: 'A-1', outcome: 'saved' }, { key: 'A-2', outcome: 'failed' }]).complete, true);
+  assert.equal(savedSummary([{ key: 'A-1', outcome: 'saved' }, { key: 'A-2', outcome: 'saved', reason: 'No label.' }]).complete, false);
+  assert.equal(savedSummary([{ key: 'A-1', outcome: 'already' }]).complete, false);
 });

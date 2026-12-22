@@ -119,8 +119,7 @@ export function CompliancePlan({ answers, graphSnapshot, variant = 'button', inv
 
   const created = shown.created ?? null;
   const failed = Number(shown.failed) || 0;
-  // When Jira refused part of the batch, its answer no longer says which key belongs to which duty: list the keys instead.
-  const keys = new Map(created && !failed ? created.map((c) => [c.dutyId, c.key]) : []);
+  const keys = new Map((created ?? []).map((c) => [c.dutyId, c.key]));
   const moved = shown.drift?.moved ?? [];
   // A sub-task with another date than its duty says so in its row: it is listed under the date in the law.
   const wrongDue = new Map(moved.map((item) => [item.key, item.oldDue]));
@@ -160,7 +159,7 @@ export function CompliancePlan({ answers, graphSnapshot, variant = 'button', inv
       {obsolete.length ? (
         <Text size="small" color="color.text.subtle">{`No current duty for ${obsolete.map((item) => item.key).join(', ')}. ActPath leaves ${obsolete.length === 1 ? `this ${noun}` : `these ${noun}s`} in Jira: close ${obsolete.length === 1 ? 'it' : 'them'} if the work is no longer needed.`}</Text>
       ) : null}
-      {created?.length || !missing ? <PlanOutcome created={created} failed={failed} noun={noun} /> : null}
+      {created?.length || !missing ? <PlanOutcome created={created} failed={failed} noun={noun} noDueDates={shown.withoutDueDates === true} /> : null}
       {creating.kind === 'error' ? <ActionError title={noun === 'sub-task' ? 'Sub-tasks not created' : 'Child work items not created'} message={creating.message} {...nextStep(creating, preview, onCheckAgain, 'Check the plan again')} testId="actpath-plan-error" /> : null}
       {reading.kind === 'error' ? <ActionError title="Plan not read" message={reading.message} {...nextStep(reading, preview, onCheckAgain)} testId="actpath-plan-error" /> : null}
       {missing && !created ? (
@@ -179,16 +178,14 @@ export function CompliancePlan({ answers, graphSnapshot, variant = 'button', inv
 }
 
 /** What creating did, where the button was. */
-function PlanOutcome({ created, failed, noun }) {
+function PlanOutcome({ created, failed, noun, noDueDates }) {
   if (created?.length) {
+    const about = failed ? 'Check the plan again to see what is missing and add it.'
+      : noDueDates ? 'Each one links to its article on EUR-Lex. This project takes no due date on a new work item, so the day the duty starts is in its description.'
+        : 'Each one links to its article on EUR-Lex. If this project uses due dates, it is due on the day its duty starts.';
     return (
       <Outcome tone={failed ? 'warning' : 'success'} title={`${plural(created.length, noun)} created${failed ? `, ${failed} refused by Jira` : ''}`}>
-        {failed ? (
-          <Text size="small">
-            {created.map((item, i) => <React.Fragment key={item.key}>{i ? ', ' : ''}<Link href={`/browse/${item.key}`}>{item.key}</Link></React.Fragment>)}
-            {'. Check the plan again to see what is missing and add it.'}
-          </Text>
-        ) : <Text size="small" color="color.text.subtle">Each one links to its article on EUR-Lex. If this project uses due dates, it is due on the day its duty starts.</Text>}
+        <Text size="small" color={failed ? undefined : 'color.text.subtle'}>{about}</Text>
       </Outcome>
     );
   }

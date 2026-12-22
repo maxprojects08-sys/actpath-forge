@@ -126,6 +126,8 @@ export function registerFigures(data, rows, today) {
     ...read.map((product) => `${itemsOf(data, product).length}${isCut(data, product) ? '+' : ''} in ${product.name}`),
     ...PRODUCTS.filter((product) => data?.[product.id] && !data[product.id].ok).map((product) => `${product.name} not included`),
   ];
+  // A product that did not answer, or a list that was cut, may hold one that needs action.
+  const someUnread = registerIsCut(data) || PRODUCTS.some((product) => data?.[product.id] && !data[product.id].ok);
   const urgent = rows.filter((row) => row.reasons.length);
   const high = rows.filter((row) => row.label === 'HIGH-RISK').length;
   const next = nextDuties(rows, today);
@@ -137,7 +139,7 @@ export function registerFigures(data, rows, today) {
     { id: 'all', label: 'AI systems checked', value: number(rows.length), note: places.join(', '), filter: null, tone: null },
     {
       id: 'action', label: 'Need action now', value: number(urgent.length),
-      note: urgent.length ? reasonWords(urgent) : 'Nothing is prohibited or out of date',
+      note: urgent.length ? reasonWords(urgent) : someUnread ? 'No result read here is prohibited or out of date' : 'Nothing is prohibited or out of date',
       filter: urgent.length ? 'action' : null,
       tone: !urgent.length ? null : urgent.some(mayBeForbidden) ? 'danger' : 'warning',
     },

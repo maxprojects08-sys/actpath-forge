@@ -6,8 +6,9 @@ import { lawUrl } from '../../quiz/law.js';
 import { AnswerChip, LawQuote, PointChip } from './QuizParts.jsx';
 import { optionFor, OPTIONS } from './quizLook.js';
 
-// Half a space on each side of a word, as wide as the spaces of a large heading: marking the words does not move them.
-const word = (background) => xcss({ paddingInline: '3.4px', ...(background ? { backgroundColor: background } : {}) });
+// About half a space on each side of a word, so marking the words hardly moves them. A token, because UI Kit drops a width
+// in pixels on some sites, and the words would then run together.
+const word = (background) => xcss({ paddingInline: 'space.050', ...(background ? { backgroundColor: background } : {}) });
 
 /**
  * The case text with the words that decide it marked like with a highlighter. A UI Kit heading holds plain text only, so
@@ -35,16 +36,17 @@ const half = xcss({ width: '50%' });
 // Two answers side by side. Two pairs share a line only where every answer still fits on its own lines.
 const pair = xcss({ width: '420px', maxWidth: '100%', flexGrow: 1 });
 const optionStyle = (extra) => xcss({
-  width: '100%', height: '100%', padding: 'space.150', borderRadius: 'radius.medium', borderWidth: '1px', borderStyle: 'solid', ...extra,
+  width: '100%', height: '100%', paddingBlock: 'space.150', paddingInline: 'space.200', borderRadius: 'radius.large', borderWidth: 'border.width', borderStyle: 'solid', ...extra,
 });
 // The browser centres the content of a button; a content as high as the button starts at the top, in line with its neighbour.
 const optionContent = xcss({ height: '100%' });
 const swatch = (color) => xcss({ backgroundColor: color, width: '12px', height: '12px', borderRadius: 'radius.full' });
 
 /**
- * One of the four answers. Before the choice they all look alike; afterwards the right one is filled and says so, and a
- * wrong choice says that it was yours. The chosen button stays enabled, because a button that is switched off loses the
- * keyboard focus, and the player would have to find the way back to the answer.
+ * One of the four answers, each on the soft shade of its own colour, so none stands out before the choice. Afterwards the
+ * right one is filled and says so, a wrong choice says that it was yours, and the others go quiet. The chosen button stays
+ * enabled, because a button that is switched off loses the keyboard focus, and the player would have to find the way back
+ * to the answer.
  * @param {{ option: any, chosen: string | null, correct: string, onChoose: (id: string) => void }} props
  */
 function Option({ option, chosen, correct, onChoose }) {
@@ -57,13 +59,15 @@ function Option({ option, chosen, correct, onChoose }) {
     ? { backgroundColor: colors.bold, borderColor: colors.bold }
     : isMine
       ? { backgroundColor: 'color.background.neutral', borderColor: 'color.border.bold' }
-      : { backgroundColor: 'elevation.surface', borderColor: 'color.border', ...(chosen ? {} : { ':hover': { backgroundColor: 'elevation.surface.hovered' } }) };
+      : chosen
+        ? { backgroundColor: 'elevation.surface', borderColor: 'color.border' }
+        : { backgroundColor: colors.soft, borderColor: colors.border, ':hover': { backgroundColor: `${colors.soft}.hovered` } };
   return (
     <Pressable xcss={optionStyle(style)} isDisabled={Boolean(chosen) && !isMine} onClick={() => onChoose(id)} testId={`actpath-quiz-${id}`}>
       <Box xcss={optionContent}>
         <Stack space="space.050">
           <Inline space="space.100" alignBlock="center">
-            {isRight ? <Icon glyph="check-mark" size="small" label="" color="color.icon.inverse" /> : <Box xcss={swatch(chosen ? 'color.background.neutral' : colors.bold)} />}
+            {isRight ? <Icon glyph="check-mark" size="small" label="" color={/** @type {any} */ (colors.onBold.replace('color.text', 'color.icon'))} /> : <Box xcss={swatch(chosen ? 'color.background.neutral' : colors.bold)} />}
             <Text weight="semibold" color={text}>{label}</Text>
           </Inline>
           <Text size="small" color={isRight ? colors.onBold : 'color.text.subtle'}>{note}</Text>

@@ -12,6 +12,8 @@ const GUIDELINES = {
 const SHORT_REST = 160;
 const MOST_DUTIES = 8;
 const MOST_REMOVED = 4;
+/** Up to this many duties on each side stand next to each other, under the old and the new wording. */
+const SIDE_BY_SIDE = 2;
 
 /** @param {{ line: any, children?: any }} props a verdict as a coloured label; its words carry the meaning */
 export const ShipVerdict = ({ line, children }) => (
@@ -82,13 +84,15 @@ function Wording({ version, was, now }) {
   const rest = kept.join(' ');
   return (
     <Stack space="space.075">
-      <Side {...was} word="Removed" background="color.background.danger" color="color.text.danger">
-        {(more > 1 ? removed.slice(0, MOST_REMOVED) : removed).map((sentence, index) => <Text key={index} as="strike" weight={weight(index)}>{sentence}</Text>)}
-        {more > 1 ? <Text size="small">{`and ${more} more lines`}</Text> : null}
-      </Side>
-      <Side {...now} word="New" background="color.background.success" color="color.text.success">
-        {added.map((sentence, index) => <Text key={index} weight={weight(index)}>{sentence}</Text>)}
-      </Side>
+      <Inline space="space.100" rowSpace="space.100" alignBlock="stretch" shouldWrap>
+        <Side {...was} word="Removed" background="color.background.danger" color="color.text.danger">
+          {(more > 1 ? removed.slice(0, MOST_REMOVED) : removed).map((sentence, index) => <Text key={index} as="strike" weight={weight(index)}>{sentence}</Text>)}
+          {more > 1 ? <Text size="small">{`and ${more} more lines`}</Text> : null}
+        </Side>
+        <Side {...now} word="New" background="color.background.success" color="color.text.success">
+          {added.map((sentence, index) => <Text key={index} weight={weight(index)}>{sentence}</Text>)}
+        </Side>
+      </Inline>
       {rest && (all || rest.length <= SHORT_REST) ? <Text size="small" color="color.text.subtle">{`Stays: ${rest}`}</Text> : null}
       {rest && !all && rest.length > SHORT_REST ? (
         <Inline space="space.100" alignBlock="center" shouldWrap>
@@ -100,10 +104,13 @@ function Wording({ version, was, now }) {
   );
 }
 
+/** Two columns that become one in a narrow panel. */
+const HALF = /** @type {const} */ ({ flexGrow: 1, width: '0px', minWidth: '210px' });
+
 const Side = ({ line, duties, word, background, color, children }) => (
-  <Box xcss={{ backgroundColor: background, borderRadius: 'radius.small', padding: 'space.150' }}>
+  <Box xcss={{ ...HALF, backgroundColor: background, borderRadius: 'radius.medium', padding: 'space.150' }}>
     <Stack space="space.075">
-      <Inline space="space.100" alignBlock="center" spread="space-between">
+      <Inline space="space.100" rowSpace="space.050" alignBlock="center" spread="space-between" shouldWrap>
         <Inline space="space.100" alignBlock="center"><ShipVerdict line={line} />{duties ? <Text>{duties}</Text> : null}</Inline>
         <Text size="small" weight="bold" color={color}>{word}</Text>
       </Inline>
@@ -114,6 +121,8 @@ const Side = ({ line, duties, word, background, color, children }) => (
 
 function Reasons({ version, role }) {
   const { duties, law, example } = version;
+  const left = duties.after ? <Fact label={plural(duties.after, 'duty is left', 'duties are left')}><DutyNames items={version.result.duties ?? []} count={duties.after} added={duties.added} /></Fact> : null;
+  const goes = duties.goneCount ? <Fact label={plural(duties.goneCount, 'duty goes', 'duties go')}><DutyNames items={duties.gone} count={duties.goneCount} /></Fact> : null;
   return (
     <Stack space="space.150">
       <Fact label="Why it helps">
@@ -121,8 +130,9 @@ function Reasons({ version, role }) {
       </Fact>
       {version.task ? <Fact label="What it takes"><Text>{exceptionText(role)}</Text></Fact> : null}
       {example ? <Fact label="The Commission’s own example"><Example example={example} /></Fact> : null}
-      {duties.after ? <Fact label={plural(duties.after, 'duty is left', 'duties are left')}><DutyNames items={version.result.duties ?? []} count={duties.after} added={duties.added} /></Fact> : null}
-      {duties.goneCount ? <Fact label={plural(duties.goneCount, 'duty goes', 'duties go')}><DutyNames items={duties.gone} count={duties.goneCount} /></Fact> : null}
+      {duties.goneCount && duties.after && Math.max(duties.goneCount, duties.after) <= SIDE_BY_SIDE ? (
+        <Inline space="space.200" rowSpace="space.150" shouldWrap><Box xcss={HALF}>{goes}</Box><Box xcss={HALF}>{left}</Box></Inline>
+      ) : <>{left}{goes}</>}
     </Stack>
   );
 }

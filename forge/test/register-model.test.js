@@ -93,6 +93,11 @@ test('figures: what a manager reads first, each with its filter and never more t
   const edited = { ok: true, jira: { ok: true, issues: [{ ...issues[0], stale: true }] } };
   assert.equal(figure(edited, 'action').tone, 'warning', 'red is kept for a practice the law forbids');
 
+  // "Nothing" only when everything was read: a product that is down, or a cut list, may hold one.
+  const unread = 'No result read here is prohibited or out of date';
+  assert.equal(figure({ ...calm, confluence: { ok: false, code: 'site_error', error: 'x' } }, 'action').note, unread);
+  assert.equal(figure({ ...calm, jira: { ...calm.jira, more: true } }, 'action').note, unread);
+
   assert.equal(figure(both({ gateSettings: { gateEnabled: false } }), 'review').value, 'Off');
   assert.equal(figure(both({ jira: { ok: false, code: 'site_error', error: 'x' } }), 'review'), undefined, 'pages carry no review');
   assert.equal(figure(both({ jira: { ok: false, code: 'site_error', error: 'x' } }), 'all').note, '2 in Confluence, Jira not included');

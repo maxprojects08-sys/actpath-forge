@@ -23,7 +23,7 @@ export function DocumentCard({ title, hint, article, button, subject, create, do
         <Outcome title={outcome.title} testId={`${testId}-done`}>
           <IconRow glyph="page"><Text weight="medium"><Link href={creating.reply.url} openNewTab>{creating.reply.title}</Link></Text></IconRow>
           {outcome.children}
-          <Text size="small" color="color.text.subtle">Creating it again updates this page. The page history keeps the earlier version.</Text>
+          <Text size="small" color="color.text.subtle">If you create it again on another visit, ActPath updates this page. The page history keeps the earlier version.</Text>
         </Outcome>
       ) : (
         <Stack space="space.150">

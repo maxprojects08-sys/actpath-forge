@@ -12,6 +12,8 @@ const MAX_TRIES = 4;
 // Whole calls in a row without a single check: the service is down, so the run ends instead of failing on and on.
 const MAX_LOST_CALLS = 2;
 const SAVES_PER_CALL = 3;
+// How a call ends that Forge or the connection cut off: what it wrote before that is unknown (components/model.js).
+const CUT_OFF = new Set(['forge_timeout', 'forge_error']);
 
 /** `read` and `unread` count what the search found in Jira: read so far, and still waiting by Jira's own estimate. */
 const EMPTY = {
@@ -34,6 +36,9 @@ export function useXray({ invoke, initial, busyWaitMs = BUSY_WAIT_MS }) {
   const [state, setState] = useState({ ...EMPTY, ...initial });
   // The number of the current run. Anything that comes back for an older number is ignored.
   const run = useRef(0);
+  // When the current run began, and the seconds the runs before it took.
+  const clock = useRef({ at: 0, before: 0 });
+  const seconds = () => clock.current.before + Math.max(1, Math.round((Date.now() - clock.current.at) / 1000));
   const saving = useRef(false);
   const latest = useRef(state);
   latest.current = state;
@@ -80,10 +85,10 @@ export function useXray({ invoke, initial, busyWaitMs = BUSY_WAIT_MS }) {
   const go = useCallback(async (fresh) => {
     run.current += 1;
     const mine = run.current;
-    const startedAt = Date.now();
     // Work items that failed are waiting again, so going on also retries them.
     const kept = Object.fromEntries(Object.entries(latest.current.results).filter(([, { outcome }]) => outcome !== 'failed'));
     const before = fresh ? EMPTY : { ...latest.current, results: kept };
+    clock.current = { at: Date.now(), before: before.seconds ?? 0 };
     let { candidates, nextPageToken, total, read, unread } = before;
     const waitingIn = (list) => list.filter(({ key }) => !before.results[key]);
     setState({ ...before, phase: 'searching', error: null, added: null, active: [] });
@@ -103,14 +108,15 @@ export function useXray({ invoke, initial, busyWaitMs = BUSY_WAIT_MS }) {
     setState((now) => ({ ...now, phase: 'checking', candidates, nextPageToken, total, read, unread, target: Object.keys(before.results).length + keys.length }));
     const failure = await checkAll(mine, keys);
     if (mine !== run.current) return;
-    const seconds = (fresh ? 0 : before.seconds ?? 0) + Math.max(1, Math.round((Date.now() - startedAt) / 1000));
-    setState((now) => settle(now, failure ? 'error' : 'done', { error: failure, seconds }));
+    const took = seconds();
+    setState((now) => settle(now, failure ? 'error' : 'done', { error: failure, seconds: took }));
   }, [ask, checkAll]);
 
   const stop = useCallback(() => {
     run.current += 1;
     // Stopped before the first answer: there is nothing to show, so the card goes back to its start.
-    setState((now) => (Object.keys(now.results).length ? settle(now, 'stopped') : EMPTY));
+    const took = seconds();
+    setState((now) => (Object.keys(now.results).length ? settle(now, 'stopped', { seconds: took }) : EMPTY));
   }, []);
 
   /** One answer from the person: check that work item again with it. */
@@ -131,7 +137,7 @@ export function useXray({ invoke, initial, busyWaitMs = BUSY_WAIT_MS }) {
     });
   }, [ask]);
 
-  /** Add findings to the register, a few per call. Resolves to true when at least one is in it now. */
+  /** Add findings to the register, a few per call. Resolves to true when the register may have changed. */
   const save = useCallback(async (keys) => {
     // A second click must not write a second comment, also before the disabled button is drawn.
     if (saving.current || !keys.length) return false;
@@ -144,7 +150,8 @@ export function useXray({ invoke, initial, busyWaitMs = BUSY_WAIT_MS }) {
         return { key, facts: { ...facts }, expected: label };
       });
       const response = await ask('xraySave', { items });
-      const results = response?.ok ? response.results : items.map(({ key }) => ({ key, outcome: 'failed', reason: surfaceError(response).message }));
+      const results = response?.ok ? response.results
+        : items.map(({ key }) => ({ key, ...(CUT_OFF.has(response?.code) ? { outcome: 'unanswered' } : { outcome: 'failed', reason: surfaceError(response).message }) }));
       done.push(...results);
       const saved = results.filter(({ outcome }) => outcome === 'saved' || outcome === 'already').map(({ key }) => key);
       setState((now) => ({
@@ -155,7 +162,7 @@ export function useXray({ invoke, initial, busyWaitMs = BUSY_WAIT_MS }) {
     saving.current = false;
     const added = savedSummary(done);
     setState((now) => ({ ...now, adding: null, added }));
-    return added.added > 0;
+    return added.added > 0 || added.unsure;
   }, [ask]);
 
   const items = checkedItems(state);

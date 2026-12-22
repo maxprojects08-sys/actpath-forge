@@ -1,6 +1,7 @@
 // Forge entry points: the UI resolver for the Jira and Confluence panels, and one handler per Rovo/MCP action.
 import * as resolverModule from '@forge/resolver';
-import { ActPathError, ERROR_CODES, userInputs, buildRequest, classify, warmUp } from './actpath.js';
+import { ActPathError, ERROR_CODES, userInputs, buildRequest, classify, warmUp, withTimeLimit } from './actpath.js';
+import { ENGINE_MODE } from './engine/mode.js';
 import { surfaceError } from './frontend/components/model.js';
 import { asUserJira, listClassified, readIssue, readSavedResult, saveResult, writeSavedResult } from './jira.js';
 import { issueTextWithGraph, panelClassifyWithGraph, panelGraphContext, panelPublishFinding, panelWithdrawFinding } from './twg/index.js';
@@ -29,7 +30,7 @@ import { confluenceCoverage } from './confluenceCoverage.js';
 import { setupCheck } from './setupCheck.js';
 import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
-import { REVIEW_PROPERTY, changedResultDecision, currentIndependentReviews, gateDecision, readReview, readSettings, readSettingsState, reviewProblem, reviewRecord, reviewStatus, writeReview, writeSettings } from './review.js';
+import { REVIEW_PROPERTY, asksForReview, changedResultDecision, currentIndependentReviews, gateDecision, readReview, readSettings, readSettingsState, reviewProblem, reviewRecord, reviewStatus, writeReview, writeSettings } from './review.js';
 import { planGateDecision } from './gatePlan.js';
 import { gatePolicyFor } from './gatePolicy.js';
 import { confirmedReview, readIndependentReviews, writeIndependentReview } from './independentReviews.js';
@@ -66,9 +67,9 @@ function panelFailure(error, action = 'check') {
  * Checks before a panel sends text to ActPath, so a panel never shows a confident verdict for text that is not an AI
  * system description: nothing to read, or nothing that sounds like AI (the user can still say "check anyway"). A title
  * alone is enough when it names an AI use ("AI that ranks job applicants"), as many tickets start that way.
- * Returns notices for the panel, such as non-English text.
+ * Returns notices for the panel, such as non-English text. `linked` says that `text` holds linked work as well.
  */
-function screenForPanel(thing, body, text, payload) {
+function screenForPanel(thing, body, text, payload, { linked = false } = {}) {
   const titleOnly = !String(body ?? '').trim();
   if (titleOnly && !mentionsAiSystem(text)) {
     throw new ActPathError(`This ${thing} has no description to read yet. Describe the AI system: what it does, who uses it and on whom.`, 400, 'empty_input');
@@ -80,7 +81,7 @@ function screenForPanel(thing, body, text, payload) {
   if (payload?.force !== true && !mentionsAiSystem(text)) {
     throw new ActPathError(`This ${thing} does not seem to describe an AI system, so there is nothing to check under the AI Act. If it does use AI, check it anyway or add what the AI does.`, 400, 'no_ai_described');
   }
-  return [...screeningNotices(text), ...(titleOnly ? ['title_only'] : [])];
+  return [...screeningNotices(text), ...(titleOnly ? [linked ? 'title_and_linked' : 'title_only'] : [])];
 }
 
 const issueKeyFrom = (payload) => payload?.issueKey || payload?.context?.jira?.issueKey || payload?.context?.jira?.issue?.key;
@@ -132,6 +133,19 @@ export async function classifyConfluencePage(payload) {
   } catch (error) { return failure(error); }
 }
 
+/**
+ * A tool call brings answers as well as a key. For the same text it may not replace a result the workflow rule holds
+ * with one it does not hold: that would open the rule without a person. A person can still do it in the panel.
+ */
+async function refuseLowerSave(issue, result) {
+  const [log, settings] = await Promise.all([gateLog(issue.id), readSettings(kvs)]);
+  const before = recordedSave(log);
+  const held = (label) => { const rule = gatePolicyFor(settings, label); return rule.review || rule.plan; };
+  if (settings.gateEnabled && before?.textHash === textHash(issue.text) && held(before.riskLabel) && !held(result.verdict?.label)) {
+    throw new ActPathError(`${issue.key} is saved as ${before.riskLabel} and its text has not changed. An agent cannot replace that with a lower result. A person can check it again in the EU AI Act check panel.`, 400);
+  }
+}
+
 export async function saveClassificationToIssue(payload, context) {
   try {
     const key = issueKeyFrom(payload);
@@ -142,8 +156,9 @@ export async function saveClassificationToIssue(payload, context) {
     const request = buildRequest({ ...userInputs(payload), description });
     const result = await classifyForPlan(classify, request);
     if (result.status !== 'classified') return { ...forRovo(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, request, { text: issue.text }), teamworkGraph };
+    await refuseLowerSave(issue, result);
     // Who asked the agent to save counts as the saver: the human review must come from someone else.
-    const saved = await saveResult(issue, result, request, { savedBy: callerAccountId(context) });
+    const saved = await saveResult(issue, result, request, { savedBy: callerAccountId(context), partly: true });
     const citations = verdictCitations(result);
     return {
       status: 'saved',
@@ -178,7 +193,7 @@ export async function compareWhatIf(payload, context) {
   } catch (error) { return failure(error); }
 }
 
-const runExportChecklist = makeExportChecklist({ classify, readIssue: readSystemIssue, readPage: (id) => readRegistrationSafePage(id, readFriaSourcePage), withContext: withGraphContext });
+const runExportChecklist = makeExportChecklist({ classify: (request) => classifyForPlan(classify, request), readIssue: readSystemIssue, readPage: (id) => readRegistrationSafePage(id, readFriaSourcePage), withContext: withGraphContext });
 
 export async function exportObligationsChecklist(payload, context) {
   try {
@@ -210,6 +225,8 @@ export async function createCompliancePlan(payload, context) {
       dutyCount: plan.dutyCount,
       notListed: plan.notListed,
       created: plan.created ?? [],
+      ...(plan.failed ? { refusedNote: `Jira refused ${plan.failed} of ${plan.toCreate}. Running the plan again adds only what is missing.` } : {}),
+      ...(plan.withoutDueDates ? { dueDateNote: 'This project does not accept a due date on new work items, so they were created without due dates. Each one names the day its duty applies from in its description.' } : {}),
       items: plan.items.map((i) => {
         const quote = legalCitation(i.article, i.url, result.provenance?.graph_version)?.quote;
         return { summary: i.summary, article: i.article, url: i.url, dueDate: i.appliesFrom, existingKey: i.existingKey,
@@ -228,6 +245,9 @@ export async function createCompliancePlan(payload, context) {
 // import the whole exports object, so `new Resolver()` threw "is not a constructor" in production. Unwrap both shapes.
 const Resolver = /** @type {any} */ (resolverModule).default?.default ?? /** @type {any} */ (resolverModule).default;
 const uiResolver = new Resolver();
+// Every resolver, those of the features included, tells its checks when Forge will stop the call.
+const defineResolver = uiResolver.define.bind(uiResolver);
+uiResolver.define = (key, handler) => defineResolver(key, (request) => withTimeLimit(() => handler(request)));
 
 uiResolver.define('warmUp', async () => ({ ok: await warmUp() }));
 uiResolver.define('incidentState', async (req) => { try { return await incidentState(req); } catch (error) { return panelFailure(error); } });
@@ -241,10 +261,12 @@ uiResolver.define('issueState', async ({ context }) => {
   try {
     const key = context?.extension?.issue?.key;
     if (!key) throw new ActPathError('Open a work item to check it.', 400);
-    const saved = await readSavedResult(key);
+    // The saved result comes with the work item, in one call: it is the first thing the panel shows.
+    const [issue, settings] = await Promise.all([readIssue(key, undefined, { property: PROPERTY_KEY }), readSettings(kvs)]);
+    const saved = issue.stored ? issue.stored[PROPERTY_KEY] ?? null : await readSavedResult(key);
     // Compare with the text now, so an edit shows at once even before the edit trigger has run.
-    const freshness = saved?.textHash ? freshnessFor(saved, (await readIssue(key)).text) : null;
-    return { ok: true, issueKey: key, saved, freshness };
+    const freshness = saved?.textHash ? freshnessFor(saved, issue.text) : null;
+    return { ok: true, issueKey: key, saved, freshness, reviewAsked: asksForReview(settings, saved) };
   } catch (error) { return panelFailure(error); }
 });
 
@@ -264,7 +286,7 @@ uiResolver.define('classifyIssue', async ({ payload, context }) => {
     // Linked work, comments and pages often say what the work item alone does not (who the AI decides about), so
     // the headline verdict uses the Teamwork Graph context whenever it can be read.
     const { description, graphContext, graphSnapshot } = await panelIssueText(issue, context, payload);
-    const notices = screenForPanel('work item', issue.body, description, payload);
+    const notices = screenForPanel('work item', issue.body, description, payload, { linked: description !== issue.text });
     const request = buildRequest({ ...userInputs(payload), description });
     const graph = graphForPanel(graphContext, graphSnapshot);
     return { ok: true, issueKey: key, request, notices, graph, textTruncated, result: await classifyForPanel(request, payload) };
@@ -276,14 +298,14 @@ uiResolver.define('saveIssue', async ({ payload, context }) => {
     if (payload?.asOf) throw new ActPathError('A what-if date check cannot be saved to the work item.', 400);
     const key = context?.extension?.issue?.key;
     if (!key) throw new ActPathError('Open a work item to save the result.', 400);
-    const issue = await readIssue(key);
+    const issue = await readIssue(key, undefined, { property: REVIEW_PROPERTY });
     refusePlanItem(issue);
     // Request the full duty schedule from the graph for the saved portfolio record.
     const { description } = await panelIssueText(issue, context, payload);
     const request = buildRequest({ ...userInputs(payload), description });
-    const result = await classifyForPlan(classify, request);
-    const saved = await saveResult(issue, result, request, { savedBy: context?.accountId ?? null });
-    return { ok: true, saved, result };
+    const [result, settings] = await Promise.all([classifyForPlan(classify, request), readSettings(kvs)]);
+    const saved = await saveResult(issue, result, request, { savedBy: context?.accountId ?? null, partly: true });
+    return { ok: true, saved, result, reviewAsked: asksForReview(settings, saved.property) };
   } catch (error) { return panelFailure(error, 'save'); }
 });
 
@@ -428,8 +450,11 @@ uiResolver.define('pageState', async ({ context }) => {
   try {
     const id = context?.extension?.content?.id;
     if (!id) throw new ActPathError('Open a page to check it.', 400);
+    // The page is only needed next to a saved result, but reading it at the same time shows that result sooner.
+    const reading = readPage(id);
+    reading.catch(() => {}); // a page that cannot be read matters only when there is a result to compare it with
     const [saved, settings] = await Promise.all([readSavedPageResult(id), readSettings(kvs)]);
-    const freshness = saved?.textHash ? freshnessFor(saved, (await readPage(id)).text) : null;
+    const freshness = saved?.textHash ? freshnessFor(saved, (await reading).text) : null;
     const view = { ok: true, pageId: String(id), saved, freshness };
     if (!settings.registrationDraftEnabled) return view;
     const eligible = savedRegistrationEligible(saved) && !(freshness?.stale ?? saved?.stale);
@@ -446,7 +471,7 @@ uiResolver.define('savePage', async ({ payload, context }) => {
     // Re-run the classification server-side (usually a cache hit from the check just shown), so what is saved comes
     // from the graph, not from what the browser sent.
     const request = buildRequest({ ...userInputs(payload), description: page.text });
-    const [result, settings] = await Promise.all([classify(request), readSettings(kvs)]);
+    const [result, settings] = await Promise.all([classifyWhole(request), readSettings(kvs)]);
     const saved = await savePageResult(page, result, request, undefined, settings.registrationDraftEnabled);
     return { ok: true, saved, result };
   } catch (error) { return panelFailure(error, 'save'); }
@@ -493,7 +518,7 @@ uiResolver.define('createDossier', async ({ payload, context }) => {
     const page = await readRegistrationSafePage(id);
     notDossier(page);
     const request = buildRequest({ ...userInputs(payload), description: page.text });
-    const result = await classify(request);
+    const result = await classifyWhole(request);
     if (result.status !== 'classified') throw new ActPathError('Answer the open question first, then create the dossier.', 400);
     const dossier = buildDossier({ page, request, result, pageUrl: `/wiki/pages/viewpage.action?pageId=${page.id}` });
     const written = await publishDossier(page, dossier);
@@ -540,7 +565,7 @@ async function loadRegister(payload, context) {
     }
   };
   const [jira, confluence, gateSettings] = await Promise.all([
-    settle('jira', () => listClassified(filter)),
+    settle('jira', () => listClassified(filter, { current: true })),
     settle('confluence', () => listClassifiedPages({ riskLabel: filter.riskLabel })),
     readSettings(kvs),
   ]);
@@ -551,7 +576,12 @@ uiResolver.define('confluenceCoverage', async ({ payload }) => {
   try { return { ok: true, ...await confluenceCoverage(payload?.space) }; } catch (error) { return panelFailure(error); }
 });
 
-uiResolver.define('registerList', async ({ payload, context }) => loadRegister(payload, context));
+uiResolver.define('registerList', async ({ payload, context }) => {
+  // Not awaited: the samples and other checks start from here, and a service that slept needs a moment to wake. The
+  // local engine would load inside this very call and hold the list up.
+  if (ENGINE_MODE === 'remote' && !payload?.riskLabel) warmUp();
+  return loadRegister(payload, context);
+});
 
 // One-click evidence export: the register as a CSV file (what the user can see, with log checks), downloaded
 // directly to the local twin UI, or through the judged app's short-lived web trigger link.
@@ -588,7 +618,7 @@ uiResolver.define('createSampleData', async ({ payload, context }) => {
       const request = buildRequest({ description: issue.text });
       const result = await classifyForPlan(classify, request);
       if (result.status !== 'classified') return { verdict: null, question: result.question?.question ?? null };
-      await saveResult(issue, result, request, { savedBy: context?.accountId ?? null });
+      await saveResult(issue, result, request, { savedBy: context?.accountId ?? null, partly: true });
       return { verdict: result.verdict?.label ?? null, plainLabel: result.verdict?.plain_label ?? null };
     };
     return { ok: true, ...await checkSample(payload.projectKey, payload.role, { classifyAndSave }) };

@@ -46,12 +46,13 @@ function Comparison({ before, after }) {
   const { day, was, will, added, removed, sameVerdict, difference, sentence, verdictLine } = compareDates(before, after);
   const today = before.provenance?.as_of;
   const count = ({ count: n, total, exact }) => `${exact ? '' : 'at least '}${n} of ${total}`;
-  const note = (result) => (sameVerdict ? 'duties in force' : (
-    <Stack space="space.075"><Text size="small" color="color.text.subtle">duties in force</Text><Inline><RiskLozenge label={result.verdict?.label} plainLabel={result.verdict?.plain_label} /></Inline></Stack>
+  const words = ({ total }) => (total === 1 ? 'duty in force' : 'duties in force');
+  const note = (facts, result) => (sameVerdict ? words(facts) : (
+    <Stack space="space.075"><Text size="small" color="color.text.subtle">{words(facts)}</Text><Inline><RiskLozenge label={result.verdict?.label} plainLabel={result.verdict?.plain_label} /></Inline></Stack>
   ));
   const tile = (label, facts, result) => (sameVerdict
-    ? <FactTile label={label} value={count(facts)} note={note(result)} />
-    : <FactTile label={label} value={count(facts)}>{note(result)}</FactTile>);
+    ? <FactTile label={label} value={count(facts)} note={note(facts, result)} />
+    : <FactTile label={label} value={count(facts)}>{note(facts, result)}</FactTile>);
   const list = added.length ? added : removed;
   return (
     <Lines space="space.150" testId="actpath-date-comparison">

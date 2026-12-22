@@ -2,7 +2,7 @@
 // design, runs the whole law on every wording and answers once (src/shipversion); nothing is judged in the browser.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { invoke as bridgeInvoke } from '@forge/bridge';
-import { Box, Button, Heading, Inline, SectionMessage, SectionMessageAction, Spinner, Stack, Text } from '@forge/react';
+import { Box, Button, Heading, Icon, Inline, SectionMessage, SectionMessageAction, Spinner, Stack, Text, Tile, xcss } from '@forge/react';
 import { planChanges } from '../../shipversion/plan.js';
 import { bridgeErrorResponse, plural, requestPayload, surfaceError } from '../components/model.js';
 import { verdictLine } from './lines.js';
@@ -13,6 +13,14 @@ import { ShipStrip } from './ShipStrip.jsx';
 const TITLE = 'Find a version you can ship';
 /** Versions on screen before "Show more". */
 const SHOWN = 3;
+const noWayOut = xcss({ backgroundColor: 'color.background.neutral', borderRadius: 'radius.large', padding: 'space.200' });
+// The way out is green and has the shape of the verdict above it: a card with one solid icon.
+const wayOut = xcss({
+  backgroundColor: 'color.background.success', borderColor: 'color.border.success', borderStyle: 'solid', borderWidth: 'border.width', borderRadius: 'radius.large', padding: 'space.200',
+});
+const words = xcss({ flexGrow: 1, width: '0px', minWidth: '0px' });
+// A default button has no surface of its own and would take the green of the card.
+const onSurface = xcss({ backgroundColor: 'elevation.surface', borderRadius: 'radius.small' });
 
 /**
  * Selecting a version calls `onVersion({ id, title, result })`, which draws its route on the map above; null takes it back.
@@ -26,10 +34,16 @@ export function ShipVersion({ kind, result, evidence, answers, graphSnapshot, ve
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
-  // A design that can already ship needs no other version.
-  if (!plan.count) return null;
   const before = verdictLine(result);
-  const banned = before.rank === 0;
+  const banned = before?.rank === 0;
+  // A design that can already ship needs no other version. A banned one for which there is none must not end in silence.
+  if (!plan.count) {
+    return banned ? (
+      <Box testId="actpath-ship" xcss={noWayOut}>
+        <Text>This design should not ship as described, and ActPath has no other version to suggest for this case. Take it to a legal review.</Text>
+      </Box>
+    ) : null;
+  }
 
   const look = async () => {
     setSearch({ step: 'busy' });
@@ -44,12 +58,17 @@ export function ShipVersion({ kind, result, evidence, answers, graphSnapshot, ve
 
   if (search.step === 'closed') {
     return (
-      <Box testId="actpath-ship" xcss={{ backgroundColor: 'color.background.neutral', borderRadius: 'radius.medium', padding: 'space.200' }}>
-        <Stack space="space.150" alignInline="start">
-          <Text>{banned ? 'This design should not ship as described. ActPath can look for one that can.' : `${before.ship.replace(/^Can/, 'This design can')}. ActPath can look for a lighter version.`}</Text>
-          {/* A design that can ship has its own first step, "Save to work item". A banned one has only this one. */}
-          <Button appearance={banned ? 'primary' : 'default'} onClick={look}>{TITLE}</Button>
-        </Stack>
+      <Box testId="actpath-ship" xcss={wayOut}>
+        <Inline space="space.150">
+          <Tile size="large" label="" backgroundColor="color.background.success.bold"><Icon glyph="compass" label="" color="color.icon.inverse" /></Tile>
+          <Box xcss={words}>
+            <Stack space="space.150" alignInline="start">
+              <Text weight="medium">{banned ? 'This design should not ship as described. ActPath can look for one that can.' : `${before.ship.replace(/^Can/, 'This design can')}. ActPath can look for a lighter version.`}</Text>
+              {/* A design that can ship has its own first step, "Save to work item". A banned one has only this one. */}
+              <Box xcss={banned ? undefined : onSurface}><Button appearance={banned ? 'primary' : 'default'} onClick={look}>{TITLE}</Button></Box>
+            </Stack>
+          </Box>
+        </Inline>
       </Box>
     );
   }

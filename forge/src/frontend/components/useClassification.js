@@ -11,6 +11,7 @@ export function useClassification(resolverKey, { autoRun = true, invoke = bridge
   const [answers, setAnswers] = useState({});
   const [response, setResponse] = useState(null);
   const [loading, setLoading] = useState(autoRun);
+  const [checks, setChecks] = useState(0);
   const latest = useRef(0);
   const graphSnapshot = useRef(null);
   // Once the user says "check anyway" for text that does not look like AI, every later run (answers, retries) keeps it.
@@ -30,6 +31,7 @@ export function useClassification(resolverKey, { autoRun = true, invoke = bridge
       if (ticket === latest.current) {
         graphSnapshot.current = result?.graph?.snapshot ?? null;
         setResponse(result);
+        setChecks((n) => n + 1);
       }
     } catch (error) {
       if (ticket === latest.current) {
@@ -66,5 +68,5 @@ export function useClassification(resolverKey, { autoRun = true, invoke = bridge
   }, [run]);
 
   const view = loading ? { kind: 'loading' } : viewState(response);
-  return { view, response, answers, loading, run, answer, retry, startOver, checkAnyway };
+  return { view, response, answers, loading, checks, run, answer, retry, startOver, checkAnyway };
 }

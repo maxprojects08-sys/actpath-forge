@@ -99,6 +99,7 @@ test('ordinary work with the same words is no candidate', () => {
     'Social score cards for LinkedIn posts', 'Customers are unhappy with the new chat window', 'Recognize staff achievements in the newsletter', 'Identify the owner of the old servers',
     'Emergency calls dashboard: show open calls', 'Health insurance form: date of birth picker broken on Safari', 'Block gambling sites on the guest wifi', 'Students cheat sheet for the library',
     'The data model sets the default values', 'Religion field in the payroll form', 'Assign the tasks of the sales team to the new employee', 'Post the photo of the race on the intranet',
+    'new disk in srv-14 is GPT, old BIOS only boots MBR',
   ]) assert.equal(aiSignal(text), null, text);
 });
 

@@ -6,7 +6,7 @@ import { OWN } from './tickets.js';
  * The ticket on screen: read it with the deciding words marked, or edit it (`draft` is the text in the form) and check it
  * again. Without a `text` there is nothing to go back to, so the form has no Cancel.
  */
-export function Ticket({ ticketKey, text, words, draft, onDraft, onCheck }) {
+export function Ticket({ ticketKey, type = 'Task', text, words, draft, onDraft, onCheck }) {
   const edit = useRef(null);
   const wasEditing = useRef(false);
   useEffect(() => {
@@ -18,7 +18,7 @@ export function Ticket({ ticketKey, text, words, draft, onDraft, onCheck }) {
   return (
     <article className="ticket">
       <header>
-        <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><rect width="16" height="16" rx="3" fill="#1868DB" /><path d="M4.5 8.2 7 10.7l4.7-5" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        <TypeIcon type={type} />
         <span>{ticketKey}</span>
         {draft ? null : <button type="button" ref={edit} className="quiet" onClick={start}>Edit the text</button>}
       </header>
@@ -36,13 +36,22 @@ export function Ticket({ ticketKey, text, words, draft, onDraft, onCheck }) {
   );
 }
 
+/** Jira's icon for a kind of work item. */
+const TypeIcon = ({ type }) => (
+  <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16">
+    <rect width="16" height="16" rx="3" fill={type === 'Epic' ? '#964AC0' : '#1868DB'} />
+    {type === 'Epic' ? <path d="M8.9 3 4.8 8.7h2.9L7.1 13l4.1-5.7H8.3z" fill="#fff" />
+      : <path d="M4.5 8.2 7 10.7l4.7-5" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />}
+  </svg>
+);
+
 /** The work item this one belongs to. ActPath reads it too, and the words that decide can be in there. */
 function Linked({ item: { key, type, summary, description }, words }) {
   return (
     <section className="linked">
       <h3>
-        <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><rect width="16" height="16" rx="3" fill="#964AC0" /><path d="M8.9 3 4.8 8.7h2.9L7.1 13l4.1-5.7H8.3z" fill="#fff" /></svg>
-        <span>{type} {key}</span> <Marked text={summary} words={words} />
+        <TypeIcon type={type} />
+        <span>{type} {key}</span> <a href={`#${key}`}><Marked text={summary} words={words} /></a>
       </h3>
       <p><Marked text={description} words={words} /></p>
       <p className="note">In Jira, ActPath reads linked work through Teamwork Graph. Here it is part of the example.</p>

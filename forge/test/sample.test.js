@@ -8,6 +8,7 @@ const unrelated = [];
 const deleted = [];
 const storage = new Map();
 const reads = [];
+const links = [];
 let nextId = 1;
 /** Return a reply (or throw) to change what Jira does for one call; undefined keeps the default. */
 let jiraOverride;
@@ -58,6 +59,8 @@ async function requestJira(path, init = {}) {
     const pending = label.startsWith('actpath-attempt-');
     return reply(200, { issues: pending && hidePending ? [] : all.filter((i) => i.fields.project.key === inProject && i.fields.labels?.includes(label)) });
   }
+  if (bare === '/rest/api/3/issueLinkType') return reply(200, { issueLinkTypes: [{ id: '7', name: 'Blocks' }, { id: '9', name: 'Relates' }] });
+  if (method === 'POST' && bare === '/rest/api/3/issueLink') { links.push(body); return reply(201); }
   if (method === 'POST' && bare === '/rest/api/3/issue') {
     const marker = body.fields.labels.find((label) => label.startsWith('actpath-attempt-'));
     assert.ok([...storage.values()].some((record) => record?.pending === marker), 'the attempt marker is stored before the create call');
@@ -81,7 +84,10 @@ mock.module('@forge/kvs', { namedExports: { kvs: {
     storage.set(key, structuredClone(value));
   },
   delete: async (key) => { kvsFailure?.('delete', key); storage.delete(key); },
-} } });
+  query: () => ({ where: (field, { beginsWith }) => ({ limit: () => ({ getMany: async () => ({
+    results: [...storage].filter(([key]) => key.startsWith(beginsWith)).map(([key, value]) => ({ key, value: structuredClone(value) })),
+  }) }) }) }),
+}, WhereConditions: { beginsWith: (value) => ({ beginsWith: value }) } } });
 const { createSampleData, checkSample, resetSampleData, pickTypes, sampleFor, sampleProjects, sampleStart, SAMPLE, SAMPLE_LABEL } = await import('../src/sample.js');
 
 const ROLES = Object.keys(SAMPLE);
@@ -96,7 +102,7 @@ const isCreate = ({ method, path }, body, role) => method === 'POST' && path ===
 
 beforeEach(() => {
   storage.clear();
-  for (const list of [calls, created, unrelated, deleted, reads]) list.length = 0;
+  for (const list of [calls, created, unrelated, deleted, reads, links]) list.length = 0;
   nextId = 1; jiraOverride = undefined; kvsFailure = undefined; hidePending = false;
 });
 
@@ -252,12 +258,28 @@ test('an epic type that Jira refuses falls back to a task, and a refused parent 
   assert.equal(issueOf('story').fields.parent, undefined);
   assert.equal(created.length, ROLES.length);
   assert.equal(creates().length, ROLES.length + 2);
+  // Without an epic above it, a link tells ActPath what the story is for. Alone it would read as minimal risk.
+  const linked = (made) => [{ type: { id: '9' }, inwardIssue: { key: byRole(made, 'story').key }, outwardIssue: { key: byRole(made, 'epic').key } }];
+  assert.deepEqual(links, linked(result));
   // A project without epics gets the same work items without a parent.
-  storage.clear(); created.length = 0; calls.length = 0;
+  storage.clear(); created.length = 0; calls.length = 0; links.length = 0;
   jiraOverride = ({ path }) => (path.includes('/issuetypes') ? reply(200, { values: TYPES.slice(1) }) : undefined);
   const flat = await createSampleData('AI');
   assert.equal(flat.items.length, ROLES.length);
   assert.ok(created.every((issue) => !issue.fields.parent));
+  assert.deepEqual(links, linked(flat));
+  assert.deepEqual(flat.failed, []);
+});
+
+test('a story under its epic needs no link, and one that Jira does not link says what its check would miss', async () => {
+  await createSampleData('AI');
+  assert.deepEqual([links, calls.filter(({ path }) => path.includes('issueLink'))], [[], []]);
+  storage.clear(); created.length = 0;
+  jiraOverride = ({ path }) => (path.includes('/issuetypes') ? reply(200, { values: TYPES.slice(1) }) : path.endsWith('/issueLink') ? reply(404, { errorMessages: ['Issue linking is off'] }) : undefined);
+  const { items, failed } = await createSampleData('AI');
+  assert.equal(items.length, ROLES.length, 'the story is there');
+  assert.deepEqual(failed.map(({ role }) => role), ['story']);
+  assert.match(failed[0].reason, /did not link it to Hiring assistant.*Link the two, then check it/);
 });
 
 test('a lost create answer is never repeated while Jira search catches up, and is found by its marker later', async () => {
@@ -487,6 +509,23 @@ test('opening the register finds the samples made last that the user can still s
   assert.equal((await sampleStart()).samples.projectKey, 'LAB');
   created.splice(0, created.length, ...created.filter((i) => i.fields.project.key === 'AI'));
   assert.equal((await sampleStart()).samples.projectKey, 'AI');
+});
+
+test('samples that an earlier version made are found by the record of their creation, under the title they had, and can be removed', async () => {
+  await createSampleData('AI');
+  const { fields } = issueOf('workplaceEmotion');
+  fields.summary = 'Workplace emotion recognition';
+  created.find((issue) => issue.fields === fields).properties = { 'actpath-classification': { riskLabel: 'PROHIBITED' } };
+  // That version kept only the ID and the marker of each work item, and no index.
+  storage.delete(INDEX);
+  for (const role of ROLES) { const { id, marker } = storage.get(ledger(role)); storage.set(ledger(role), { id, marker }); }
+  const { samples } = await sampleStart();
+  assert.deepEqual([samples.projectKey, samples.items.map((i) => i.role)], ['AI', ROLES]);
+  assert.deepEqual([byRole(samples, 'workplaceEmotion').summary, byRole(samples, 'workplaceEmotion').verdict], ['Workplace emotion recognition', 'PROHIBITED']);
+  // Asking for the samples again makes no second one next to it.
+  assert.ok((await createSampleData('AI')).items.every((i) => !i.created));
+  const { deleted: gone, skipped } = await resetSampleData('AI', { confirmed: true });
+  assert.deepEqual([gone.length, skipped, created], [ROLES.length, [], []]);
 });
 
 test('a failure to find earlier samples never hides the project list, and a lost index never blocks a create', async () => {

@@ -1,4 +1,4 @@
-# Panel load budgets
+# Panel and click budgets
 
 Run from `forge/` after `npm ci`:
 
@@ -30,18 +30,18 @@ built at once, also those of the closed tabs (`support/forge-react-eager-tabs.js
 | Jira | Cached | 5 | 4 | 1 | 4 | 60 |
 | Jira + linked pages | Cold | 5 | 4 | 2 | 5 | 110 |
 | Jira + linked pages | Cached | 5 | 4 | 1 | 5 | 60 |
-| Jira, saved result | Cached | 5 | 5 | 1 | 4 | 60 |
-| Confluence | Cold | 3 | 2 | 2 | 0 | 60 |
-| Confluence | Cached | 3 | 2 | 1 | 0 | 10 |
+| Jira, saved result | Cached | 5 | 4 | 1 | 4 | 60 |
+| Confluence | Cold | 3 | 3 | 2 | 0 | 60 |
+| Confluence | Cached | 3 | 3 | 1 | 0 | 10 |
 
 | Panel | Cache | Bridge requests (B) | Bridge replies (B) | Backend bodies (B) | TWG queries (B) |
 |---|---|---:|---:|---:|---:|
-| Jira | Cold | 80 | 11,426 | 440 | 1,561 |
-| Jira | Cached | 80 | 11,403 | 0 | 1,561 |
-| Jira + linked pages | Cold | 80 | 11,640 | 497 | 2,245 |
-| Jira + linked pages | Cached | 80 | 11,617 | 0 | 2,245 |
-| Jira, saved result | Cached | 80 | 13,705 | 0 | 1,561 |
-| Confluence | Cold | 2 | 10,269 | 152 | 0 |
+| Jira | Cold | 80 | 11,441 | 458 | 1,561 |
+| Jira | Cached | 80 | 11,418 | 0 | 1,561 |
+| Jira + linked pages | Cold | 80 | 11,669 | 515 | 2,245 |
+| Jira + linked pages | Cached | 80 | 11,646 | 0 | 2,245 |
+| Jira, saved result | Cached | 80 | 13,720 | 0 | 1,561 |
+| Confluence | Cold | 2 | 10,269 | 170 | 0 |
 | Confluence | Cached | 2 | 10,246 | 0 | 0 |
 
 Bytes are totals per load, measured as UTF-8 compact JSON for bridge arguments
@@ -58,12 +58,40 @@ parallel TWG query 30 ms, backend health 5 ms and classification 50 ms. Bridge,
 KVS and rendering have no simulated delay. The time ceilings above catch
 accidentally serialized calls, **not** real-world latency, cold starts or SLAs.
 
+## Clicks after the check
+
+One check answers everything a person does with it. The panel asks for the full list
+of duties once, and save, plan and dossier find that answer in Forge storage. The
+numbers left of the arrow come from the same clicks on commit `600fffd`, 22 Dec 2026.
+
+| Click | Product REST | Backend | Mock ms |
+|---|---:|---:|---:|
+| Jira: save | 5 → 4 | 0 | 50 → 40 |
+| Jira: preview the plan | 2 | 0 | 20 |
+| Jira: create the plan | 4 | 0 | 40 |
+| Jira: read the saved state | 2 → 1 | 0 | 20 → 10 |
+| Confluence: save | 5 | 1 → 0 | 100 → 40 |
+| Confluence: create the dossier | 3 | 1 → 0 | 80 → 30 |
+| Confluence: read the saved state | 2 | 0 | 20 → 10 |
+| Register: 12 work items, 3 pages | 5 | 0 → 1 | 20 |
+| Register: export them as CSV | 5 | 0 | 20 |
+| Slowest check: graph and backend silent | 3 | 2 | 30,200 → 23,500 |
+
+- Confluence save and dossier: only the first of the two asked the backend again. It
+  got the short list, so a dossier named at most 12 duties. It now names all of them.
+- The call of the register is the wake-up (`GET /api/health`, no content). It is not
+  awaited: the test keeps it silent for a minute and the list is as fast as before.
+- Forge stops a panel call after 25 seconds. The slowest check used to run into that
+  limit. It now ends before, with ActPath's own message, and still tries twice.
+- The export reads the decision logs together, no longer one after the other. The
+  table does not show it, because storage has no simulated delay.
+
 ## Closed tabs
 
 A work item with a saved result used to load its human review, its incident clock
 and, without context from the check, the Teamwork Graph strip as well. They are now
 read when their tab is opened. The same case measured with the panel as it was
-before the tabs: 6 bridge calls and 8 product REST calls; now 5 and 5. A provider's
+before the tabs: 6 bridge calls and 8 product REST calls; now 5 and 4. A provider's
 high-risk result saves one more bridge call (`incidentState`).
 
 UI Kit does not do this by itself. `Tabs` is a host element there: the components
@@ -88,5 +116,8 @@ instead of asking the user again.
   and rejects restricted work items; a separate test checks that boundary.
 - The plan resolver must re-read the work item as the current user and validate
   its snapshot before looking up an existing plan. It does not trust browser
-  input or repeat the TWG reads. The other product read checks the saved
-  classification. Confluence reads the page and the saved property.
+  input or repeat the TWG reads. The other product read is the work item with its
+  saved classification, in one call.
+- Confluence reads the page for the check, and the page and the saved property for
+  the saved state. The last two run at the same time: one read more on a page without
+  a saved result, one round trip less on a page that has one.
