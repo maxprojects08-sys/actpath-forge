@@ -4,6 +4,7 @@ import { levelOf, pictureOf, Sign } from './signs.jsx';
 
 /** Answers without a verdict, in the words of the list. */
 export const [ASKS_FIRST, NO_AI] = ['Asks first', 'No AI'];
+const [ONE_QUESTION, NOT_ABOUT_AI] = ['One question first', 'No AI in this text'];
 /**
  * What the page itself needs from the panel's answer: the verdict's label (or `ASKS_FIRST` or `NO_AI`, or null when the
  * service gave none), its sign, the words of the ticket to mark, and the words that decided.
@@ -20,14 +21,23 @@ export function answerIn({ kind, result }) {
     words: verdict ? triggers : (system?.understood ?? []).map(({ phrase }) => ({ quote: phrase })),
   };
 }
+/**
+ * How a verdict is set beside its sign on a large screen: on how many lines, and how wide the longer one is in its own type
+ * size. It gets as large as the space there allows. Any other word stays on one line, with half its type size per letter.
+ */
+const SET = {
+  'Possibly prohibited': [2, 4.35], Prohibited: [1, 4.4], 'High-risk': [1, 3.95], 'Not high-risk': [2, 3.85], 'Transparency duties': [2, 5.7], 'General-purpose AI': [2, 4.45],
+  'Minimal risk': [1, 5.05], 'Outside the AI Act': [2, 4.15], [ONE_QUESTION]: [2, 5.55], [NOT_ABOUT_AI]: [2, 3.6], 'Checking…': [1, 4.75],
+};
 /** The answer at a glance: the sign, the verdict, the words of the ticket that lead to it, and whether it is live. */
 export function Verdict({ sign, answer, status, before, children }) {
   const word = answer ? wordFor(answer.label) : 'Checking…';
+  const [lines, wide] = SET[word] ?? [1, word.length / 2];
   return (
     <div className="verdict" data-waiting={answer ? undefined : ''}>
       <Sign key={`${sign.level} ${sign.picture}`} {...sign} className="large" />
       <div>
-        <p className="word" style={{ '--chars': before && answer ? word.length : longestLine(word) }}>{word}</p>
+        <p className="word" style={{ '--lines': lines, '--wide': wide }}>{word}</p>
         {answer ? <p className="because"><Because answer={answer} /></p> : null}
         {before && answer ? <p className="moved"><Sign level={before.level} picture={before.picture} /> Before: {wordFor(before.label)}</p> : null}
         <div className="next">{children}{answer && status ? <p className="status">{status}</p> : null}</div>
@@ -35,12 +45,7 @@ export function Verdict({ sign, answer, status, before, children }) {
     </div>
   );
 }
-export const wordFor = (label) => ({ [ASKS_FIRST]: 'One question first', [NO_AI]: 'No AI in this text' }[label] ?? (label ? riskStyle(label).short : 'No answer'));
-/** The characters in the longer line of a verdict on two lines. On a large screen the word is as large as this line allows. */
-function longestLine(word) {
-  const words = word.replace('…', '...').split(' ');
-  return Math.min(...words.map((_, i) => Math.max(words.slice(0, i).join(' ').length, words.slice(i).join(' ').length)));
-}
+export const wordFor = (label) => ({ [ASKS_FIRST]: ONE_QUESTION, [NO_AI]: NOT_ABOUT_AI }[label] ?? (label ? riskStyle(label).short : 'No answer'));
 function Because({ answer: { label, triggers, level } }) {
   if (label === ASKS_FIRST) return 'A fact is missing that changes the answer.';
   if (label === NO_AI) return 'The AI Act is about AI systems.';
