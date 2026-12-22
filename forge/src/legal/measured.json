@@ -18,7 +18,7 @@
       "forge/eval/legal-audit.json": "f008646936279e57a7dae0e88a8d19bc421643d517c4373b57b6a569af5072d2",
       "forge/eval/attacks.json": "55c91cb92ae05bf910e5801a2a8055e30d60f01c14f7ae49a661ba6af618a931",
       "forge/eval/conversations.json": "3a3d4a2ccdf41d1a5349e5abc2110ecc97dbc06982eaa8feb47313c65c696231",
-      "README.md": "0ecc7109b58b0a3d8199dc638504bf9f071271617878dae0a8b6f269ad926d15"
+      "README.md": "bf1fa4406312a60f62c738e2512689863875cfa4d19a7258c762725c20a96df6"
     }
   },
   {
@@ -50,7 +50,7 @@
   },
   {
     "name": "Agent conversations",
-    "what": "Multi-turn action expectations",
+    "what": "Scripted conversations, some with a follow-up",
     "result": "45/45",
     "revision": "3a3d4a2ccdf4",
     "revisionLabel": "Case file SHA-256 prefix",
