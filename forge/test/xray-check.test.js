@@ -118,10 +118,12 @@ test('a word that means something else in most backlogs is no finding: release c
     ['AI picks the release candidate with the fewest open bugs', 'candidate', 'Annex III point 4(a)'],
     ['AI assistant that generates weekly status reports for our team', 'our team', 'Annex III point 4(b)'],
     ['AI estimates the risk of a cloud migration', 'risk', 'Annex III point 7(b)'],
+    ['AI finds the termination clauses in the contracts of our team', 'our team', 'Annex III point 4(b)'],
   ]) assert.equal((await check(summary, phrase, provision)).outcome, 'general', summary);
   for (const [summary, phrase, provision] of [
     ['AI ranks every candidate who applied for the job', 'candidate', 'Annex III point 4(a)'],
     ['AI rates how our team performs', 'our team', 'Annex III point 4(b)'],
+    ['AI proposes which contracts of our team to terminate', 'our team', 'Annex III point 4(b)'],
     ['AI estimates the risk of irregular migration at the border', 'risk', 'Annex III point 7(b)'],
     ['AI scores who gets a loan', 'loan', 'Annex III point 5(b)'],
   ]) assert.deepEqual([(await check(summary, phrase, provision)).outcome, (await check(summary, phrase, provision)).quote.phrase], ['finding', phrase], summary);
@@ -143,6 +145,7 @@ test('an open question about a listed use is listed with the likely answers and 
   assert.deepEqual([asked.outcome, asked.quote.before, asked.quote.provision], ['question', body, 'Annex III point 3(b)']);
   assert.deepEqual(asked.answers.map(({ answer }) => answer), ['Evaluating learning outcomes', 'None of these']);
   assert.equal((await check([uses[1]])).outcome, 'general');
+  assert.equal((await check([{ point_code: '8(a)', confidence: 0.8 }])).outcome, 'general', 'nothing in the text is about a court');
 });
 
 test('a listed or banned use the engine knows by its meaning is not lost, unless the text is about something else', async () => {
@@ -162,10 +165,23 @@ test('a listed or banned use the engine knows by its meaning is not lost, unless
     return (await check(summary, async ({ role, annex_iii_points: points }) => (!role ? ask({ id: 'role', options: roles }, `Annex III ${code}`, uses)
       : !points ? ask(area, `Annex III ${code}`, uses) : answer(role, points.length ? 'HIGH-RISK' : 'MINIMAL')))).outcome;
   };
-  assert.equal(await use('Camera AI that checks how fast warehouse staff pick orders', '4(b)'), 'question');
-  assert.equal(await use('AI that sorts 112 calls by urgency', '5(d)'), 'question');
-  assert.equal(await use('AI agent performance is slow, monitor the latency', '4(b)'), 'general');
-  assert.equal(await use('Use AI to triage support tickets by urgency', '5(d)'), 'general');
+  for (const [code, listed, ordinary] of [
+    ['1(a)', 'AI that finds a person again in our camera footage', 'AI that finds duplicate customers in the CRM'],
+    ['2', 'AI that steers the pumps of the drinking water network', 'AI that restarts our servers when they fail'],
+    ['3(b)', 'AI that marks the essays of first-year students', 'Book the exam slots for the AI certification of the platform team'],
+    ['4(b)', 'Camera AI that checks how fast warehouse staff pick orders', 'AI agent performance is slow, monitor the latency'],
+    ['5(a)', 'AI that decides who can claim a housing allowance', 'AI that decides which feature requests we accept'],
+    ['5(b)', 'AI that decides who can pay later', 'The credits for our AI service run out on Friday'],
+    ['5(c)', 'AI that sets what people pay for life insurance', 'Add the new AI servers to our insurance'],
+    ['5(d)', 'AI that sorts 112 calls by urgency', 'Use AI to triage support tickets by urgency'],
+    ['6(a)', 'AI that tells the police who may become a victim', 'AI that tells us which services may fail next'],
+    ['7(b)', 'AI that rates the risk of people who ask for a visa', 'AI that rates the risk of every release'],
+    ['8(a)', 'AI that proposes a ruling to the judge', 'Legal risk plan for our AI infrastructure'],
+    ['8(b)', 'AI that tells voters whom to vote for', 'AI that tells users which plan to choose'],
+  ]) {
+    assert.equal(await use(listed, code), 'question', listed);
+    assert.equal(await use(ordinary, code), 'general', ordinary);
+  }
 });
 
 test('a failed check is an error of this work item, never a quiet "nothing found"', async () => {
