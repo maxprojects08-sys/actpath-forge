@@ -23,13 +23,15 @@ export function move(way, update, after) {
     return;
   }
   waiting = [{ update, after }];
-  dataset.moves = '';
-  dataset.leaving = way;
+  // The visitor's words travel between two screens that both show them.
+  const card = way !== 'side' && document.querySelector('.home .box, main > .wide > .ticket') ? 'card' : '';
+  dataset.leaving = card;
   const change = document.startViewTransition(() => {
     const all = waiting;
     waiting = null;
     delete dataset.leaving;
-    dataset.arriving = '';
+    dataset.arriving = card;
+    dataset.moves = card;
     dataset.way = way;
     flushSync(() => all.forEach((one) => one.update()));
     all.forEach((one) => one.after?.());

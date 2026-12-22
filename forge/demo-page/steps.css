@@ -7,7 +7,7 @@
 [data-way="back"] { --from-x: -28px; --from-y: 0px; --to-x: 20px; }
 [data-leaving] main { view-transition-name: screen; }
 [data-leaving] .site-foot { view-transition-name: foot; }
-:is([data-leaving]:not([data-leaving="side"]), [data-arriving]) :is(.home .box, main > .wide > .ticket) { view-transition-name: words; }
+:is([data-leaving="card"], [data-arriving="card"]) :is(.home .box, main > .wide > .ticket) { view-transition-name: words; }
 /* Under the bar at the top, and never in the way of a click */
 ::view-transition { clip-path: inset(calc(var(--bar) + 1px) 0 0); pointer-events: none; }
 ::view-transition-group(*) { animation-duration: var(--screen); animation-timing-function: var(--settle); }
@@ -18,8 +18,8 @@
 ::view-transition-group(words) { z-index: 1; overflow: clip; border-radius: 15px; background: #fff; box-shadow: 0 0 0 1px var(--line), var(--high); }
 ::view-transition-old(words), ::view-transition-new(words) { width: 100%; height: 100%; object-fit: none; object-position: 0 0; }
 @media (prefers-reduced-motion: no-preference) {
-  /* The card arrives by travelling. */
-  [data-moves] main > .wide, [data-moves] main > .wide > .ticket { animation: none; }
+  /* A card that travels needs no other entrance. */
+  [data-moves="card"] main > .wide, [data-moves="card"] main > .wide > .ticket { animation: none; }
   [data-way] main > .full > :is(.xray, .cases) { animation: step-in var(--screen) var(--settle) backwards; }
   [data-way] .site-foot { animation: fade var(--screen) ease-out; }
 }
