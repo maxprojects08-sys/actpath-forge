@@ -7,28 +7,35 @@
 // the law shown next to it come from law.js, which quotes src/legal.
 // `example` is the European Commission's own example of that kind of tool, word for word, with the page printed on it:
 //   'outside'  : the Commission lists it as outside the point of Annex III or outside the prohibition;
-//   'exempted' : inside the point, but able to use the Article 6(3) exception.
+//   'exempted' : inside the point, but able to use the Article 6(3) exception;
+//   'said'     : the words themselves say why the rule does not reach it.
 // Sources: data/commission_benchmarks/annex_iii.pdf (draft guidelines on high-risk systems, 19 May 2026, not binding)
 // and prohibited_practices.pdf (guidelines on prohibited practices, not binding).
 // `task` marks a version that stays inside Annex III and relies on Article 6(3): only the provider can do that, it must
 // document its assessment (Article 6(4)) and register the system (Article 49(2)).
 // `when` and `unless` keep an entry to texts of its own world: nobody watching office calls needs a drowsiness alarm.
+// An entry made for the world of the text goes before the general ones (plan.js).
 //
 // Known limit of the engine: a function that is denied still counts ("it does not rank applicants"), so `does` always
 // says what the system does, never what it does not do.
 
 /**
- * @typedef {{ doc: 'annex_iii' | 'prohibited', page: number, words: string, status: 'outside' | 'exempted' }} CommissionExample
+ * @typedef {{ doc: 'annex_iii' | 'prohibited', page: number, words: string, status: 'outside' | 'exempted' | 'said' }} CommissionExample
  * @typedef {{ id: string, answers: string[], title: string, name: string, does: string, also?: string, givesUp: string,
- *   because: string, leavesOut?: Record<string, string>, example?: CommissionExample, when?: RegExp, unless?: RegExp,
+ *   because: string, leavesOut?: Record<string, string>, covers?: string, example?: CommissionExample, when?: RegExp, unless?: RegExp,
  *   task?: 'narrow_procedural' | 'improve_human_work' | 'pattern_detection' | 'preparatory' }} Redesign
  */
 
-const SCHOOL = /\b(?:schools?|pupils?|students?|teachers?|lessons?|classrooms?|universit(?:y|ies)|college)\b/i;
-const DRIVING = /\b(?:drivers?|driving|vehicles?|trucks?|lorr(?:y|ies)|buses|cars?|cabs?|pilots?|forklifts?|cranes?|trains?)\b/i;
-const SHOP = /\b(?:customers?|shops?|shoppers?|stores?|buyers?|orders?|purchases?|clients?)\b/i;
-const DELIVERY = /\b(?:couriers?|deliver(?:y|ies)|parcels?|packages?|drivers?|riders?|warehouses?|logistics)\b/i;
+// Each word list leaves out what the same word means elsewhere: "lessons learned", "a pilot", "in order to", "stores data".
+const SCHOOL = /\b(?:schools?|pupils?|students?|teachers?|lessons?(?!\s+learn)|classrooms?|universit(?:y|ies)|colleges?)\b/i;
+const DRIVING = /\b(?:drivers?|driving|vehicles?|trucks?|lorr(?:y|ies)|buses|cars?|cabs?|forklifts?|cranes?)\b/i;
+const SHOP = /\b(?:customers?|(?:web)?shops?|shoppers?|shopping|shoplift\w*|supermarkets?|retail\w*|(?:our|the|each|every|all|of|in|online) stores?|buyers?|purchases?|clients?)\b/i;
+const DELIVERY = /\b(?:couriers?|parcels?|drivers?|riders?|warehouses?|logistics|postal)\b/i;
 const MONEY = /\b(?:debts?|loans?|credit|gambl\w*|casino|betting|bets?|payday)\b/i;
+const SHELVES = /\b(?:shops?|shoplift\w*|supermarkets?|retail\w*|(?:our|the|each|every|all|of|in) stores?|theft|thie(?:f|ves)|steal\w*)\b/i;
+const DOOR = /\b(?:doors?|gates?|entrances?|turnstiles?|badges?|access (?:control|cards?)|offices?|(?:our|the) buildings?)\b/i;
+// A hospital that sorts its patients, not a control room that takes calls.
+const HOSPITAL = /^(?![\s\S]*\b(?:calls?|callers?|dispatch\w*|ambulances?)\b)[\s\S]*\b(?:hospitals?|clinics?|patients?|nurses?|triage)\b/i;
 
 /** @type {Redesign[]} */
 export const REDESIGNS = [
@@ -211,6 +218,28 @@ export const REDESIGNS = [
   },
 
   // ---- Article 5(1)(e), (g) and (h), Annex III 1(a) and 1(b): faces and bodies ----------------------------------
+  {
+    id: 'watch-the-shelf',
+    answers: ['Annex III point 1(a)'],
+    when: SHELVES,
+    title: 'Watch the shelf, not the shopper',
+    name: 'Shelf alert',
+    does: 'warns when many goods leave a shelf at once',
+    givesUp: 'No face recognition and no watch list',
+    because: 'The camera looks at goods. It recognises nobody.',
+    example: { doc: 'annex_iii', page: 0, words: 'An AI system used in supermarkets to detect whether a product is being put into a basket, cart or into a bag is not based on biometric data when it only performs object recognition', status: 'said' },
+  },
+  {
+    id: 'check-the-badge',
+    answers: ['Annex III point 1(a)'],
+    when: DOOR,
+    title: 'Check the person against their own badge',
+    name: 'Badge check at the door',
+    does: 'compares the face of a person at the door with the photo on the badge they hold up',
+    givesUp: 'No recognising people as they walk by',
+    because: 'One face is compared with one photo, and the same person shows both.',
+    leavesOut: { 'Annex III point 1(a)': 'biometric verification the sole purpose of which is to confirm that a specific natural person is the person he or she claims to be' },
+  },
   {
     id: 'check-one-person',
     answers: ['Article 5(1)(e)', 'Annex III point 1(a)'],
@@ -550,8 +579,44 @@ export const REDESIGNS = [
     example: { doc: 'annex_iii', page: 92, words: 'intended to be used in product design for life insurance fall outside the use case of point 5(c) of Annex III', status: 'outside' },
   },
   {
+    id: 'plan-the-beds',
+    answers: ['Annex III point 5(d)'],
+    when: HOSPITAL,
+    title: 'Plan the beds, do not rank the patients',
+    name: 'Bed plan for the week',
+    does: 'estimates how many hospital beds will be free each day of the week',
+    givesUp: 'No automatic priority',
+    because: 'The estimate is about rooms and beds. A person decides who is seen first.',
+    covers: 'emergency healthcare patient triage systems',
+    example: { doc: 'annex_iii', page: 0, words: 'AI systems intended to estimate the healing time for room- and bed-management in a hospital', status: 'outside' },
+  },
+  {
+    id: 'write-down-the-symptoms',
+    answers: ['Annex III point 5(d)'],
+    when: HOSPITAL,
+    title: 'Write down the symptoms, let the nurse decide',
+    name: 'Notes for the front desk',
+    does: 'writes down what patients say at the front desk, so the nurse can read along',
+    givesUp: 'No automatic priority',
+    because: 'The tool copies words. A person decides who is seen first.',
+    covers: 'emergency healthcare patient triage systems',
+  },
+  {
+    id: 'book-the-appointment',
+    answers: ['Annex III point 5(d)'],
+    when: HOSPITAL,
+    title: 'Book appointments, leave emergencies to people',
+    name: 'Appointments with the doctor',
+    does: 'books appointments with the doctor for patients',
+    givesUp: 'No help with emergencies',
+    because: 'An appointment is no emergency. A person decides who is seen first.',
+    covers: 'emergency healthcare patient triage systems',
+    example: { doc: 'annex_iii', page: 0, words: 'AI systems intended to schedule medical appointments', status: 'outside' },
+  },
+  {
     id: 'write-down-the-caller',
     answers: ['Annex III point 5(d)'],
+    unless: HOSPITAL,
     title: 'Write down the call, let the operator decide',
     name: 'Live text for the operator',
     does: 'writes down what callers say, so the operator can read along',
@@ -562,6 +627,7 @@ export const REDESIGNS = [
   {
     id: 'forecast-the-flood',
     answers: ['Annex III point 5(d)'],
+    unless: HOSPITAL,
     title: 'Forecast the flood, do not send the ambulance',
     name: 'Flood forecast for the region',
     does: 'forecasts floods from weather data for the whole region',

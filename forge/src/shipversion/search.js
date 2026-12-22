@@ -107,7 +107,7 @@ function lawFor(change, main) {
   if (change.task) return { provision: 'Article 6(3)', words: EXCEPTION_TEST, url: provisionText('Article 6(3)').url, leavesOut: true, stays: change.provision };
   const leavesOut = change.leavesOut?.[change.provision];
   const provision = change.provision ?? main;
-  return { provision, words: leavesOut ?? COVERS[provision], url: provisionText(provision)?.url ?? null, leavesOut: Boolean(leavesOut) };
+  return { provision, words: leavesOut ?? change.covers ?? COVERS[provision], url: provisionText(provision)?.url ?? null, leavesOut: Boolean(leavesOut) };
 }
 
 /** The article that says who the provider is follows right after it, as a link. */
