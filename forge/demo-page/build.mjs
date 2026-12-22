@@ -14,7 +14,7 @@ const minify = async (css) => (await esbuild.transform(css, { loader: 'css', min
 const early = (await esbuild.transform(read('early.js'), { minify: true, format: 'iife', target: BROWSERS, define: { LEVELS: JSON.stringify(drawn.levels) } })).code.trim();
 const files = {
   'demo/app.js': outputText(result, '.js'),
-  'demo/app.css': await minify([themeCss(modules), read('ui/uikit.css'), sortAtomicCss(outputText(result, '.css')), read('page.css'), read('showcase.css')].join('\n')),
+  'demo/app.css': await minify([themeCss(modules), read('ui/uikit.css'), sortAtomicCss(outputText(result, '.css')), ...['page', 'motion', 'home', 'steps', 'result', 'showcase', 'screens'].map((name) => read(`${name}.css`))].join('\n')),
   'demo/THIRD-PARTY.txt': licences(result.metafile),
   'index.html': read('index.html')
     .replace("script-src 'self'", `script-src 'self' 'sha256-${createHash('sha256').update(early).digest('base64')}'`)
@@ -30,7 +30,9 @@ for (const [file, text] of Object.entries(files)) {
 }
 copyFileSync(path.join(here, 'fonts/inter-latin.woff2'), path.join(root, 'demo/inter-latin.woff2'));
 cpSync(path.join(here, 'showcase'), path.join(root, 'demo/showcase'), { recursive: true });
-copyFileSync(path.join(here, 'share.png'), path.join(root, 'demo/share.png'));
+for (const file of ['share.png', 'icon.svg', 'touch-icon.png']) copyFileSync(path.join(here, file), path.join(root, 'demo', file));
+// Vercel shows this page for an address that leads nowhere.
+copyFileSync(path.join(here, '404.html'), path.join(root, '404.html'));
 if (process.argv.includes('--report')) report(result.metafile);
 
 /** The folder of the npm package a bundled file belongs to, or null for our own files. */

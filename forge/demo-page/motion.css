@@ -1,0 +1,39 @@
+/* How this site moves, and how high things lie. Every part uses these names, so that the whole page feels like one thing.
+   Loaded right after page.css. Each part has a file of its own for the rest (home.css, result.css, steps.css, showcase.css, screens.css). */
+:root {
+  /* Times: a colour under the mouse, a press, something that appears, the change of a screen */
+  --fast: .12s; --press: .08s; --in: .26s; --screen: .32s;
+  /* Things arrive quickly and settle. Only the sign of a verdict and a tick may go a little too far and come back. */
+  --settle: cubic-bezier(.2, .8, .2, 1); --spring: cubic-bezier(.3, 1.45, .5, 1);
+  /* In a list each item comes a little after the one before: set `--i` to its number (0, 1, 2 …). From the seventh on they come together. */
+  --step: 35ms; --rise: 10px;
+  /* Depth: a card at rest, a card under the mouse, the box and other large things */
+  --low: 0 1px 2px rgb(26 33 48 / 5%), 0 2px 6px -2px rgb(26 33 48 / 7%);
+  --high: 0 2px 4px rgb(26 33 48 / 5%), 0 12px 28px -12px rgb(26 33 48 / 22%);
+  --far: 0 1px 2px rgb(26 33 48 / 5%), 0 22px 48px -20px rgb(26 33 48 / 24%);
+}
+@keyframes rise { from { opacity: 0; transform: translateY(var(--rise)); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes stamp { from { opacity: 0; transform: scale(.7) rotate(-9deg); } }
+/* For a `background` that is a plain colour drawn as a picture: linear-gradient(<colour> 0 0) left / 100% 100% no-repeat */
+@keyframes sweep { from { background-size: 0 100%; } }
+
+/* What answers the mouse or the finger. Colours change under a mouse only: on a touch screen they would stay after a tap. */
+.page :is(.button, .quiet, .menu, .brand, .article, .back a, .top nav a, .examples :is(a, button), .question .next button, .ticket header button) {
+  transition: background-color var(--fast), border-color var(--fast), color var(--fast), box-shadow var(--fast), transform var(--fast) var(--settle);
+}
+.page :is(.button, .quiet, .menu, .examples :is(a, button), .question .next button):active { transform: scale(.98); transition-duration: var(--press); }
+@media (hover: hover) {
+  .page .button:not(.second):hover { box-shadow: 0 6px 16px -8px rgb(24 104 219 / 60%); }
+  .page .button.second:hover { box-shadow: var(--low); }
+  .back a::before { transition: translate var(--fast) var(--settle); }
+  .back a:hover::before { translate: -3px 0; }
+}
+.page :is(a, button, textarea, summary):focus-visible { transition: none; }
+
+/* For whoever wants to use them: `arrive` for a thing or a list item that appears, `lifts` for a card that can be pressed. */
+.arrive { animation: rise var(--in) var(--settle) calc(min(var(--i, 0), 6) * var(--step)) both; }
+.lifts { box-shadow: var(--low); transition: box-shadow var(--in) var(--settle), transform var(--in) var(--settle), border-color var(--fast), background-color var(--fast); }
+@media (hover: hover) { .lifts:hover { box-shadow: var(--high); transform: translateY(-2px); } }
+.lifts:active { transform: scale(.99); transition-duration: var(--press); }
+/* page.css ends every animation and transition at once for a visitor who asked for no movement. */
