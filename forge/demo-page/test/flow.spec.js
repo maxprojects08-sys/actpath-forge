@@ -20,7 +20,7 @@ const film = (page) => page.evaluate(() => {
   const shots = [];
   window.film = shots;
   const look = () => {
-    const title = [...document.querySelectorAll('main h1')].find((node) => node.getClientRects().length)?.textContent;
+    const title = [...document.querySelectorAll('main h1')].find((node) => node.getClientRects().length)?.textContent.trim();
     const shot = `${document.querySelector('.page').dataset.screen}: ${title}`;
     if (shots.at(-1) !== shot) shots.push(shot);
   };

@@ -1,10 +1,10 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
 import { answeredSummary, viewState } from '../src/frontend/components/model.js';
 import { mentionsAiSystem } from '../src/screening.js';
 import { BACKLOG } from './backlog.js';
 import { Home } from './home.jsx';
 import { focusHeading, useKeptFocus } from './kept-focus.js';
+import { inOrder, move, passClicksOn } from './moves.js';
 import { Panel, RECORDED } from './panel.jsx';
 import { ANSWER, inAddress, placeAt, PLACES, QUIZ, XRAY } from './places.js';
 import { Quiz } from './quiz.jsx';
@@ -52,6 +52,8 @@ function answerToOwn(view, { description }) {
   if (!onlyTitle) return { answer: unlessNothingFound(answerIn(view), view.result), anyway: null };
   return view.notices.includes('non_english') ? { answer: answerIn({ kind: NOT_SURE }), anyway: null } : { answer: answerIn({ kind: NO_AI }), anyway: answerIn(view) };
 }
+/** Whether two answers have the same screen and headline. The live answer to an example mostly says what the recorded one said. */
+const sameHeadline = (one, other) => Boolean(one) && ['label', 'headline', 'question'].every((part) => one[part] === other[part]);
 /** What the panel says while it waits for an answer that the page has nothing recorded for. */
 const ASKING = 'Checking…';
 
@@ -73,24 +75,35 @@ export function Page({ early = {} }) {
   const [checks, setChecks] = useState(() => ({ own: null, ticket: isTicket(place) ? checkOf(place) : null }));
   const press = { own: useRef(null), ticket: useRef(null) };
   const [main, full] = [useRef(null), useRef(null)];
+  useEffect(passClicksOn, []);
 
   const which = place === ANSWER ? 'own' : 'ticket';
   const shown = place === ANSWER || isTicket(place) ? checks[which] : null;
   const begin = (kind, check) => setChecks((all) => ({ ...all, [kind]: check }));
-  const learn = (kind, run, news) => setChecks((all) => (all[kind]?.run === run ? { ...all, [kind]: { ...all[kind], ...news } } : all));
+  /** What came out of a check. An answer that brings another screen or headline to the visitor moves there. */
+  const learn = (kind, run, news) => {
+    const { run: current, answer: last, given: said } = checks[kind] ?? {};
+    const update = () => setChecks((all) => (all[kind]?.run === run ? { ...all, [kind]: { ...all[kind], ...news } } : all));
+    const onScreen = shown && kind === which && run === current;
+    if (onScreen && news.answer && !sameHeadline(last, news.answer)) move(news.given?.length < said.length ? 'back' : 'on', update);
+    else inOrder(update);
+  };
 
   const scrolled = useRef(new Map());
-  /** Shows a place. `kept`: as it was left, if it still is there. */
-  const open = (next, kept) => {
-    writing.current = false;
+  /** Shows a place. `kept`: as it was left, if it still is there. `write`: with the cursor at the end of the text in the box. */
+  const open = (next, kept, write = false) => {
+    writing.current = write;
     if (next.feature) setVisited((all) => (all.includes(next) ? all : [...all, next]));
     if (isTicket(next) && !(kept && checks.ticket?.place === next)) begin('ticket', checkOf(next));
     setPlace(next);
   };
-  const go = (next) => {
+  // The number of each entry in the browser's history says whether the visitor goes back or on.
+  const step = useRef(0);
+  const go = (next, write) => {
     scrolled.current.set(place, window.scrollY);
-    window.history.pushState({ known: true }, '', `#${next.id}`);
-    open(next);
+    window.history.pushState({ known: true, step: ++step.current }, '', `#${next.id}`);
+    // The box stays on screen until its answer is there, so nothing moves yet.
+    if (next === ANSWER) open(next); else move(next === OWN ? 'back' : 'on', () => open(next, false, write));
   };
   // The link from a found ticket back to the X-ray leads to where the visitor left it, like the browser's Back.
   const returning = useRef(false);
@@ -99,20 +112,24 @@ export function Page({ early = {} }) {
     const { history } = window;
     scrolled.current.set(placeAt(oldURL), window.scrollY);
     // Back and Forward lead to an address this page has marked before; a link leads to a new one.
-    const known = Boolean(history.state?.known) || returning.current;
+    const visitedBefore = Boolean(history.state?.known);
+    const known = visitedBefore || returning.current;
     returning.current = false;
     const wanted = inAddress();
     const next = wanted === ANSWER && !checks.own ? OWN : wanted;
-    flushSync(() => open(next, known));
-    window.scrollTo(0, known ? scrolled.current.get(next) ?? 0 : 0);
-    history.replaceState({ known: true }, '', next === wanted ? undefined : '#own');
+    const from = step.current;
+    step.current = visitedBefore ? history.state.step ?? 0 : from + 1;
+    history.replaceState({ known: true, step: step.current }, '', next === wanted ? undefined : '#own');
+    const way = next.feature || (place.feature && next === OWN) ? 'side' : (visitedBefore ? step.current < from : next === OWN) ? 'back' : 'on';
+    move(way, () => open(next, known), () => window.scrollTo(0, known ? scrolled.current.get(next) ?? 0 : 0));
   };
   useEffect(() => {
     const { history, location } = window;
     // The browser would scroll before the page has drawn what belongs there.
     history.scrollRestoration = 'manual';
     // After a reload there is no answer to one's own text any more, so the address does not claim one.
-    history.replaceState({ known: true }, '', placeAt(location.href) === ANSWER ? '#own' : undefined);
+    step.current = history.state?.step ?? 0;
+    history.replaceState({ known: true, step: step.current }, '', placeAt(location.href) === ANSWER ? '#own' : undefined);
     const listen = (event) => follow.current(event);
     window.addEventListener('hashchange', listen);
     return () => window.removeEventListener('hashchange', listen);
@@ -130,10 +147,11 @@ export function Page({ early = {} }) {
   useEffect(() => { if (early.asked && early.draft.trim()) checkDraft(early.draft.trim()); }, []);
   /** Back to the box with this text, and with the cursor at its end: the visitor asked to write. */
   const writing = useRef(false);
-  const edit = () => { setDraft(shown.text.description); go(OWN); writing.current = true; };
+  const edit = () => { setDraft(shown.text.description); go(OWN, true); };
   const change = () => {
     const { variant, answer: now, text } = shown;
-    begin('ticket', variant === 'original' ? checkOf(place, textOf(changed(place)), 'changed', now && { ...now, text }) : checkOf(place));
+    const next = variant === 'original' ? checkOf(place, textOf(changed(place)), 'changed', now && { ...now, text }) : checkOf(place);
+    move(variant === 'original' ? 'on' : 'back', () => begin('ticket', next));
   };
 
   const { answer = null, status = null, before = null, given = [], variant = 'original' } = shown ?? {};

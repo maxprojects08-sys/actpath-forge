@@ -316,6 +316,31 @@ test.describe('on a phone', () => {
     await expect(screen(page)).toHaveAttribute('data-screen', 'quiz');
     await expect(menu).toHaveAttribute('aria-expanded', 'false');
   });
+
+  test('the menu turns around where it is, and nothing of the closed one can be reached', async ({ page }) => {
+    await open(page);
+    const [menu, sheet] = [page.getByRole('button', { name: 'Menu' }), page.locator('#parts')];
+    const seen = () => sheet.evaluate((node) => Number(getComputedStyle(node).opacity));
+    // Halfway open: the clock of every movement stops there, so a slow machine sees the same.
+    await menu.evaluate((node) => node.click());
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
+    await page.evaluate(() => document.getAnimations().forEach((one) => { one.pause(); one.currentTime = 110; }));
+    const halfway = await seen();
+    expect(halfway).toBeGreaterThan(0.2);
+    expect(halfway).toBeLessThan(1);
+    const after = await menu.evaluate(async (node) => {
+      node.click();
+      await new Promise(requestAnimationFrame);
+      return Number(getComputedStyle(document.querySelector('#parts')).opacity);
+    });
+    expect(after).toBeGreaterThan(0);
+    expect(after).toBeLessThanOrEqual(halfway);
+    await expect(sheet).toBeHidden();
+    await expect.poll(seen).toBe(0);
+    await menu.focus();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('banner').getByRole('link', { name: 'Install', exact: true })).toBeFocused();
+  });
 });
 
 for (const [width, height] of [[320, 568], [360, 640], [390, 664], [768, 1024], [1024, 768], [1440, 810]]) {

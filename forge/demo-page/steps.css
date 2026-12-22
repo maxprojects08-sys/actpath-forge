@@ -1,1 +1,167 @@
 /* The way from one screen to the next, the question, and the phone's menu. Loaded after page.css and motion.css, whose names it uses. */
+
+/* The change of a screen (moves.js). The next screen is there at once, with the entrance of its own part. Where the browser has view
+   transitions, a picture of the last one leaves over it, and the box with the visitor's words becomes the ticket. */
+:root { view-transition-name: none; }
+[data-way="on"] { --from-x: 28px; --from-y: 0px; --to-x: -20px; }
+[data-way="back"] { --from-x: -28px; --from-y: 0px; --to-x: 20px; }
+[data-leaving] main { view-transition-name: screen; }
+[data-leaving] .site-foot { view-transition-name: foot; }
+:is([data-leaving="card"], [data-arriving="card"]) :is(.home .box, main > .wide > .ticket) { view-transition-name: words; }
+/* Under the bar at the top, and never in the way of a click */
+::view-transition { clip-path: inset(calc(var(--bar) + 1px) 0 0); pointer-events: none; }
+::view-transition-group(*) { animation-duration: var(--screen); animation-timing-function: var(--settle); }
+::view-transition-old(*) { mix-blend-mode: normal; animation: leave .12s ease-out both; }
+::view-transition-old(screen) { animation-name: leave-aside; }
+::view-transition-new(words) { mix-blend-mode: normal; animation: fade .18s .08s ease-out both; }
+/* The card changes its size and place while its words keep theirs, so no letter is stretched. */
+::view-transition-group(words) { z-index: 1; overflow: clip; border-radius: 15px; background: #fff; box-shadow: 0 0 0 1px var(--line), var(--high); }
+::view-transition-old(words), ::view-transition-new(words) { width: 100%; height: 100%; object-fit: none; object-position: 0 0; }
+@media (prefers-reduced-motion: no-preference) {
+  /* A card that travels needs no other entrance. */
+  [data-moves="card"] main > .wide, [data-moves="card"] main > .wide > .ticket { animation: none; }
+  [data-way] main > .full > :is(.xray, .cases) { animation: step-in var(--screen) var(--settle) backwards; }
+  [data-way] .site-foot { animation: fade var(--screen) ease-out; }
+}
+@keyframes leave { to { opacity: 0; } }
+@keyframes leave-aside { to { opacity: 0; translate: var(--to-x, 0) 0; } }
+
+/* A question, when a fact is missing */
+.question { padding: 22px 0 0; }
+.question h1 { max-width: 19em; margin-top: 26px; font-size: clamp(27px, 3.6vw, 40px); font-weight: 700; line-height: 1.15; letter-spacing: -.021em; text-wrap: balance; }
+.question .lead { max-width: 760px; margin: 12px 0 0; }
+.question .fuller { max-width: 640px; font-size: 16px; text-wrap: pretty; }
+.question .help { max-width: 640px; margin-top: 14px; color: var(--soft); font-size: 15px; line-height: 1.5; text-wrap: pretty; }
+.question .given { margin-top: 14px; color: var(--soft); font-size: 15px; }
+.question .given .quiet { margin-inline: -10px; color: var(--accent-dark); }
+.question .status { margin-top: 14px; }
+
+/* The answers to choose from, each with a round mark: a ring, and a dot in it */
+.question .next { display: grid; gap: 10px; max-width: 640px; margin-top: 26px; }
+.question .next button { position: relative; width: 100%; padding: 17px 20px 17px 54px; border: 1px solid #c5ccd8; border-radius: 12px; background: #fff; color: var(--ink); font-size: 17px; font-weight: 600; line-height: 1.35; text-align: left; cursor: pointer; }
+.question .next small { display: block; margin-top: 2px; color: var(--soft); font-size: 14px; font-weight: 400; }
+.question .next button::before { content: ""; position: absolute; top: 18px; left: 19px; box-sizing: border-box; width: 20px; height: 20px; border: 2px solid #7d889b; border-radius: 50%; }
+/* The dot under the mouse; for the pressed answer, the full mark with its tick */
+.question .next button::after { content: ""; position: absolute; top: 18px; left: 19px; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); opacity: 0; transform: scale(.2); }
+@media (hover: hover) {
+  .question .next button:not([aria-disabled]):hover { border-color: var(--accent); background: #f4f8fe; box-shadow: 0 6px 18px -10px rgb(24 104 219 / 45%); }
+  .question .next button:not([aria-disabled]):hover::before { border-color: var(--accent); }
+  .question .next button:not([aria-disabled]):hover::after { opacity: .35; transform: scale(.45); }
+}
+.question .next button:not([aria-disabled]):active { border-color: var(--accent); background: #eef4fd; }
+.question .next button:not([aria-disabled]):active::before { border-color: var(--accent); }
+/* Its ring, a little around it, is what turns while the answer is on its way. */
+.question .next [data-pressed]::before { top: 14px; left: 15px; width: 28px; height: 28px; border-color: transparent; }
+.question .next button:not([aria-disabled]):active::after { opacity: 1; transform: scale(.5); }
+.question .next [data-pressed]::after { background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5.8 10.4 2.8 2.8 5.6-6'/%3E%3C/svg%3E") center / 100%; opacity: 1; transform: none; }
+/* While the next answer is on its way: the pressed button keeps its colour, and the others step back */
+.question [aria-disabled] { cursor: default; }
+.question .next [aria-disabled]:not([data-pressed]) { border-color: var(--line); background: #fff; color: var(--soft); }
+.question .next [aria-disabled]:not([data-pressed])::before { border-color: #c5ccd8; }
+.question .next [data-pressed] { border-color: var(--accent); background: #eef4fd; box-shadow: 0 0 0 1px var(--accent); }
+/* The line "Checking…" stands in the space above the ticket, which stays where it is. */
+.question[aria-busy] .next ~ .status { margin-block: 8px calc(-8px - 1.4em); }
+
+/* The buttons of a screen without a verdict. The first one is wide enough for "Checking…" with its ring. */
+.question .ways { display: flex; flex-wrap: wrap; gap: 10px; max-width: none; margin-top: 26px; padding-bottom: 0; }
+/* showcase.css has a part with the same class name, whose padding and lines are not for these. */
+.question .ways > .button { padding-block: 12px; border-top-color: transparent; }
+.question .ways > .second { border-top-color: #c5ccd8; }
+.question .ways > .second:hover { border-top-color: #97a1b3; }
+@media (max-width: 599px) { .question .ways > .button { padding-block: 14px; } }
+.question .ways .button:first-child:not(:last-child) { min-width: 156px; }
+
+/* The ticket in small below it, and air above the foot */
+.question + .wide { padding-bottom: clamp(56px, 10vh, 96px); }
+.question + .wide .ticket { max-width: 640px; box-sizing: border-box; margin-top: 36px; padding: 0; background: var(--ground); }
+.question + .wide .ticket > header { padding: 8px 20px 0; }
+.question + .wide .ticket .text { padding: 0 20px 18px; }
+.question + .wide .ticket h2 { font-size: 16px; }
+.question + .wide .ticket .text p { font-size: 15px; line-height: 1.55; }
+.question + .wide mark { background: #e6ebf3; }
+/* Without a verdict, the way back to the text is one of the two buttons above */
+.question:has(.ways) + .wide .ticket header button { display: none; }
+@media (pointer: coarse) { :is(.question .quiet, .question + .wide .quiet) { min-height: 44px; } }
+
+/* While an answer is on its way: a ring in the button that was pressed, and a line that fills */
+:is(.box[aria-busy], .question[aria-busy] .ways) .button:not(.second) { background: var(--accent-dark); cursor: default; }
+:is(.box[aria-busy], .question[aria-busy] .ways) .button:not(.second)::before { content: ""; display: inline-block; box-sizing: border-box; width: 15px; height: 15px; margin-right: 9px; border: 2px solid rgb(255 255 255 / 38%); border-top-color: #fff; border-radius: 50%; vertical-align: -2px; }
+:is(.box[aria-busy] .under, .verdict[data-waiting]) { position: relative; }
+:is(.box[aria-busy] .under, .verdict[data-waiting])::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: var(--accent); transform-origin: left; pointer-events: none; }
+.verdict[data-waiting]::before { inset: auto 0 0; }
+@media (forced-colors: active) {
+  :is(.box[aria-busy] .under, .verdict[data-waiting])::before, .question .next button::after { background: Highlight; forced-color-adjust: none; }
+  .question .next [data-pressed] { outline: 2px solid Highlight; outline-offset: -4px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .question .next button { transition: border-color var(--fast), background-color var(--fast), box-shadow var(--fast), color var(--fast), transform var(--fast) var(--settle); }
+  .question .next button::after { transition: opacity var(--fast), transform var(--in) var(--spring); }
+  /* Most answers are there before this starts, so nothing flickers. */
+  .question .next [data-pressed]::before { animation: arc .15s .15s linear forwards, wait-turn .8s .15s linear infinite; }
+  .question[aria-busy] .next ~ .status { animation: fade .2s .15s ease-out backwards; }
+  :is(.box[aria-busy], .question[aria-busy] .ways) .button:not(.second)::before { animation: wait-turn .8s linear infinite; }
+  /* It fills once and stops short of the end, because nobody knows how long the answer takes. */
+  :is(.box[aria-busy] .under, .verdict[data-waiting])::before { animation: wait-fill 10s .15s cubic-bezier(.1, .7, .25, 1) both; }
+
+  /* The parts of the screen arrive one after the other, instead of the screen as a whole. */
+  main > .question { animation: none; }
+  .question :is(h1, .lead, .next li, .help, .given, .ways) { animation: step-in var(--in) var(--settle) backwards; }
+  .question h1 { animation-delay: .05s; }
+  .question .lead { animation-delay: .08s; }
+  .question :is(.next li, .ways) { animation-delay: .115s; }
+  .question .next li:nth-child(2) { animation-delay: .15s; }
+  .question .next li:nth-child(3) { animation-delay: .185s; }
+  .question .next li:nth-child(4) { animation-delay: .22s; }
+  .question .next li:nth-child(5) { animation-delay: .255s; }
+  .question .next li:nth-child(n + 6) { animation-delay: .29s; }
+  .question :is(.help, .given) { animation-delay: .2s; }
+}
+@keyframes step-in { from { opacity: 0; translate: var(--from-x, 0) var(--from-y, var(--rise)); } }
+@keyframes arc { to { border-color: var(--accent) #c3d8f7 #c3d8f7; } }
+@keyframes wait-turn { to { rotate: 1turn; } }
+@keyframes wait-fill { from { transform: scaleX(0); } to { transform: scaleX(.9); } }
+
+/* The menu on a small screen: a button with three lines, and the parts of the page in a sheet that comes down from the bar.
+   It opens in 220 ms and is gone in 140. Both are transitions, so a second tap turns the menu around where it is. */
+.menu { --bars: linear-gradient(currentColor 0 0); position: relative; display: flex; align-items: center; min-height: 44px; padding: 0 12px 0 37px; border: 0; border-radius: 10px; background: var(--bars) 12px 50% / 16px 2px no-repeat; color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.25; cursor: pointer; }
+.menu[aria-expanded="true"] { background-color: #eef0f4; background-size: 0 2px; }
+@media (hover: hover) { .menu:hover { background-color: #eef0f4; } }
+.menu:active { background-color: #e3e7ee; }
+/* The line in the middle is the button's own background. The two others turn into the cross. */
+.menu::before, .menu::after { content: ""; position: absolute; top: calc(50% - 1px); left: 12px; width: 16px; height: 2px; background: var(--bars); }
+.menu::before { transform: translateY(-5px); }
+.menu::after { transform: translateY(5px); }
+.menu[aria-expanded="true"]::before { transform: rotate(45deg); }
+.menu[aria-expanded="true"]::after { transform: rotate(-45deg); }
+
+@media (min-width: 800px) { .menu { display: none; } }
+@media (max-width: 799px) {
+  /* Closed, the sheet is out of reach for a finger, the keyboard and a screen reader. */
+  .top nav { position: absolute; inset: calc(100% + 1px) 0 auto; visibility: hidden; padding: 8px max(8px, var(--edge) - 12px) 12px; border-bottom: 1px solid var(--line); background: #fff; opacity: 0; pointer-events: none; translate: 0 -8px; }
+  .top nav.open { visibility: visible; opacity: 1; pointer-events: auto; translate: none; }
+  /* The page behind the open menu: a tap on it only closes the menu, also while that is on its way. */
+  .top::after { content: ""; position: fixed; z-index: -1; inset: var(--bar) 0 0; visibility: hidden; background: rgb(26 33 48 / 22%); opacity: 0; }
+  .top:has(nav.open)::after { visibility: visible; opacity: 1; }
+  .top nav a { position: relative; padding: 12px; font-size: 17px; line-height: 1.4; }
+  .top nav a:active { background: #eef0f4; color: var(--ink); transform: scale(.98); }
+  @media (hover: none) { .top nav a:hover:not(:active) { background: none; } }
+  /* Where the visitor is */
+  .top nav a[aria-current]::before { content: ""; position: absolute; inset: 14px auto 14px 2px; width: 3px; border-radius: 2px; background: linear-gradient(var(--accent) 0 0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .menu { transition: background-color var(--fast), background-size .14s ease-in, transform var(--press); }
+  .menu::before, .menu::after { transition: transform .14s ease-in; }
+  .menu[aria-expanded="true"] { transition: background-color var(--fast), background-size .22s ease-out, transform var(--press); }
+  .menu[aria-expanded="true"]::before, .menu[aria-expanded="true"]::after { transition: transform .22s ease-out; }
+}
+@media (max-width: 799px) and (prefers-reduced-motion: no-preference) {
+  .top nav, .top::after { transition: opacity .14s ease-in, translate .14s ease-in, visibility 0s .14s; }
+  .top nav.open, .top:has(nav.open)::after { transition: opacity .22s ease-out, translate .22s ease-out, visibility 0s; }
+  .top nav a { opacity: 0; translate: 0 -6px; transition: opacity .14s ease-in, translate .14s ease-in, background-color var(--press), color var(--press), transform var(--press); }
+  .top nav.open a { opacity: 1; translate: none; transition: opacity .22s ease-out var(--after, 0s), translate .22s ease-out var(--after, 0s), background-color var(--press), color var(--press), transform var(--press); }
+  .top nav a:nth-child(2) { --after: 30ms; }
+  .top nav a:nth-child(3) { --after: 60ms; }
+  .top nav a:nth-child(n + 4) { --after: 90ms; }
+}

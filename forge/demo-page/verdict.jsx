@@ -135,13 +135,17 @@ function useOnePress(asking, onReply) {
 /** A fact is missing. The answers press the buttons of the app's own panel, and `given` are the ones to the questions before. */
 export function Question({ answer, status, asking, given, onReply, onTakeBack, children }) {
   const press = useOnePress(asking, onReply);
+  // Some questions explain a word of the law first. The headline is the sentence that asks.
+  const explained = answer.question.split(/(?<=[a-z)”]{2}[.?!])\s+(?=[A-Z“])/);
+  const asked = explained.pop();
   return (
     <section className="question" aria-busy={asking || undefined}>
       <div className="wide">
         {children}
-        <h1>{answer.question}</h1>
+        <h1>{asked}</h1>
+        {explained.length ? <p className="lead fuller">{explained.join(' ')}</p> : null}
         <p className="lead">The law treats these cases differently, so ActPath asks before it answers.</p>
-        <ul className="next">{answer.offers.map((name, i) => <li key={name}><button type="button" {...press(i)}>{name}{NOTES[name] ? <small>{NOTES[name]}</small> : null}<Icon name="chevron-right" /></button></li>)}</ul>
+        <ul className="next">{answer.offers.map((name, i) => <li key={name}><button type="button" {...press(i)}>{name}{NOTES[name] ? <small>{NOTES[name]}</small> : null}</button></li>)}</ul>
         {HELP[answer.asks] ? <p className="help">{HELP[answer.asks]}</p> : null}
         {given.length ? <p className="given">You said: {given.join(', ')}. <button type="button" className="quiet" onClick={onTakeBack}>Change answers</button></p> : null}
         {status && !status.startsWith('Answered') ? <p className="status">{status}</p> : null}
