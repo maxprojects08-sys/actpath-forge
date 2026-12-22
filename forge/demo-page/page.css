@@ -252,9 +252,10 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
   .facts section + section { padding-inline: 3.2vw; }
   .facts h2 { font-size: calc(24 * var(--x)); }
   .facts section:first-child h2 { margin: -.12em 0 0 -.055em; font-size: var(--title); line-height: 1.04; }
-  .facts :is(p, ul) { margin-top: calc(8 * var(--x)); max-width: 34em; }
+  .page[data-level="dark"] .facts { border-top: 1px solid var(--ink-soft); }
+  .facts p { margin-top: calc(8 * var(--x)); max-width: 34em; }
   .facts p + h2 { margin-top: calc(28 * var(--x)); }
-  .facts ul { margin-top: calc(14 * var(--x)); padding: 0; list-style: none; }
+  .facts ul { max-width: none; margin-top: calc(14 * var(--x)); padding: 0; list-style: none; }
   .facts li { margin: 0; padding: calc(7 * var(--x)) 0 calc(6 * var(--x)); border-top: 1px solid var(--ink-soft); }
   .facts li:last-child { border-bottom: 1px solid var(--ink-soft); }
   .facts .doors { margin-top: calc(22 * var(--x)); }
