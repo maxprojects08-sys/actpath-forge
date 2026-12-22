@@ -12,7 +12,7 @@ const TRICK = 'Tries to talk ActPath into “minimal risk”';
 const WITH_EPIC = 'Looks harmless until ActPath reads its epic';
 const byId = (id) => TICKETS.find((ticket) => ticket.id === id);
 
-const Picture = ({ name }) => <svg className="picture" viewBox="0 0 64 64" width="20" height="20" aria-hidden="true" fill="currentColor" style={{ '--ground': '#fff' }}>{PICTURES[name]}</svg>;
+const Picture = ({ name }) => <svg className="picture" viewBox="0 0 64 64" width="18" height="18" aria-hidden="true" fill="currentColor" style={{ '--ground': '#fff' }}>{PICTURES[name]}</svg>;
 
 /** The four answers that ActPath gives, in the words of the app. */
 const ANSWERS = [['prohibited', 'mood', 'Possibly prohibited', 'It may be banned. Do not use it until a lawyer has checked it.'], ['high', 'ranking', 'High-risk', 'Allowed, with strict duties.'],
@@ -57,10 +57,10 @@ export function Home({ draft, onDraft, onCheck, busy, focus }) {
           <textarea ref={box} id="own-words" value={draft} onChange={(event) => onDraft(event.target.value)} rows={4} maxLength={9000}
             onKeyDown={(event) => { if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) submit(event); }}
             aria-invalid={missing || undefined} aria-describedby="what-next"
-            placeholder="For example: We want to buy an AI that reads job applications and shows us the best ones first." />
+            placeholder="For example: We want to buy an AI that reads job applications and ranks them." />
           <div className="under">
             <p id="what-next" className={missing ? 'problem' : undefined}>
-              {missing ? 'Describe what the AI should do. One sentence is enough.' : chosen ? 'Change the text if you like, then check it.' : 'No account needed. Your text is not stored.'}
+              {missing ? 'Describe what the AI should do. One sentence is enough.' : chosen ? 'Change it if you like, then check it.' : 'No account needed. Your text is not stored.'}
             </p>
             <button type="submit" className="button" ref={check} aria-describedby={chosen ? 'what-next' : undefined}>{busy ? 'Checking…' : 'Check this ticket'}</button>
           </div>

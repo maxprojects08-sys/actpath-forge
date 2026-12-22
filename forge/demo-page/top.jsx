@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BACKLOG } from './backlog.js';
+import { focusHeading } from './kept-focus.js';
 import { INSTALL } from './links.js';
 import { OWN } from './tickets.js';
 import { QUIZ, XRAY } from './places.js';
@@ -33,7 +34,13 @@ export function Top({ at, onHome }) {
   const inXray = at === XRAY || BACKLOG.includes(at);
   const parts = [[OWN, 'Check a ticket', !at.feature && !inXray], [XRAY, 'Backlog X-ray', inXray], [QUIZ, 'Quiz', at === QUIZ]];
   const stay = (event) => { event.preventDefault(); setOpen(false); window.scrollTo(0, 0); };
-  const about = (event) => { event.preventDefault(); setOpen(false); document.getElementById('about').scrollIntoView({ block: 'start' }); };
+  const about = (event) => {
+    event.preventDefault();
+    setOpen(false);
+    const foot = document.getElementById('about');
+    foot.scrollIntoView({ block: 'start' });
+    focusHeading(foot);
+  };
   return (
     <header className="top" ref={bar}>
       <div className="wide">
