@@ -1,0 +1,2 @@
+/* The first screen in motion: how it comes in once, and how the box, its button and the examples answer. Loaded after page.css. */
+:root { --out: cubic-bezier(.2, .8, .2, 1); --quick: .12s; --press: .08s; }
