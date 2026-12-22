@@ -57,11 +57,11 @@ function dutyWords(result, hasPlan) {
 }
 
 /**
- * A classified result: the verdict's header, the panel's extra features, one row of actions, the tabs and a quiet
- * footer. `extraActions` are the panel's own buttons (the first one is the primary action), `features` draws the extra
- * features (features/) right under the verdict from the result and the text that was read, `todo` follows the duties in
- * the first tab, and `tabs` are the panel's own tabs after "To do" and "Why". `guide` is help for a first visit: it
- * comes after the verdict, never above it.
+ * A classified result: the verdict's header, one row of actions, the panel's extra features, the tabs and a quiet
+ * footer. What to do about the verdict stays next to it, however much the features show. `extraActions` are the panel's
+ * own buttons (the first one is the primary action), `features` draws the extra features (features/) from the result
+ * and the text that was read, `todo` follows the duties in the first tab, and `tabs` are the panel's own tabs after
+ * "To do" and "Why". `guide` is help for a first visit: it comes after the verdict, never above it.
  * @param {{ result: any, answers?: any, evidence?: any, history?: any[], graph?: any, description?: string, saved?: any, review?: string | null,
  *   kind?: 'page' | 'issue', onStartOver?: () => any, onRecheck?: () => any, extraActions?: any,
  *   features?: (shown: { result: any, evidence: any }) => any, guide?: any, todo?: any,
@@ -89,12 +89,12 @@ export function ClassifiedResult({ result, answers, evidence, history, graph, de
       <VerdictHeader result={result} evidence={evidence} saved={saved} review={review} onReview={openReview} thing={thing}>
         <AnsweredBar answers={answers} onStartOver={onStartOver} isBusy={isBusy} />
       </VerdictHeader>
-      {guide}
-      {features?.({ result, evidence })}
       <Inline space="space.100" rowSpace="space.100" alignBlock="center" shouldWrap testId="actpath-actions">
         {extraActions}
         {onRecheck ? <Button appearance="subtle" iconBefore="refresh" isDisabled={isBusy} onClick={onRecheck}>{isBusy ? 'Checking again…' : 'Check again'}</Button> : null}
       </Inline>
+      {guide}
+      {features?.({ result, evidence })}
       <PanelTabs key={jumps} tabs={all} selected={tab} onSelect={onTab} />
       <ProvenanceFooter provenance={result.provenance} disclaimer={result.disclaimer} webAppUrl={result.web_app_url} />
     </Stack>

@@ -224,9 +224,9 @@ test('the first-visit tour never hides the real classification or its actions', 
   const text = () => textOf(r.toJSON());
   assert.match(text(), /Guided tour, step 1 of 6/);
   assert.match(text(), /High-risk/);
-  // The verdict comes first, then the tour, then the actions and the duties it points at.
+  // The verdict comes first with what to do about it, then the tour that names those buttons, then the duties.
   const page = JSON.stringify(r.toJSON());
-  const order = ['actpath-risk-badge', 'Guided tour, step 1 of 6', 'Save to work item', 'In force now'].map((part) => page.indexOf(part));
+  const order = ['actpath-risk-badge', 'Save to work item', 'Guided tour, step 1 of 6', 'In force now'].map((part) => page.indexOf(part));
   assert.ok(order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1])), String(order));
   const buttons = () => r.root.findAll((n) => n.type === 'Button').map((n) => textOf(n.children));
   assert.ok(buttons().includes('Save to work item'));

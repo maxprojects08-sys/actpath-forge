@@ -27,7 +27,6 @@ import { classifyForPlan, createPlan, previewPlan, readPlanTasks, refusePlanItem
 import { freshnessFor } from './freshness.js';
 import { confluenceCoverage } from './confluenceCoverage.js';
 import { setupCheck } from './setupCheck.js';
-import { jiraCoverage } from './jiraCoverage.js';
 import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
 import { REVIEW_PROPERTY, changedResultDecision, currentIndependentReviews, gateDecision, readReview, readSettings, readSettingsState, reviewProblem, reviewRecord, reviewStatus, writeReview, writeSettings } from './review.js';
@@ -246,7 +245,8 @@ uiResolver.define('issueState', async ({ context }) => {
 });
 
 /** The panels list every duty. Saving and the plan ask for the same, so they find this answer in the cache. */
-const classifyForPanel = (request, payload) => classify({ ...request, all_duties: true }, { fresh: payload?.fresh === true });
+const classifyWhole = (request, options) => classify({ ...request, all_duties: true }, options);
+const classifyForPanel = (request, payload) => classifyWhole(request, { fresh: payload?.fresh === true });
 
 uiResolver.define('classifyIssue', async ({ payload, context }) => {
   let textTruncated = false;
@@ -542,11 +542,6 @@ uiResolver.define('confluenceCoverage', async ({ payload }) => {
   try { return { ok: true, ...await confluenceCoverage(payload?.space) }; } catch (error) { return panelFailure(error); }
 });
 
-uiResolver.define('jiraCoverage', async () => {
-  try { return { ok: true, ...await jiraCoverage() }; }
-  catch (error) { return panelFailure(error); }
-});
-
 uiResolver.define('registerList', async ({ payload, context }) => loadRegister(payload, context));
 
 // One-click evidence export: the register as a CSV file (what the user can see, with log checks), downloaded
@@ -629,8 +624,9 @@ uiResolver.define('verifyDecisions', async ({ context }) => {
   } catch (error) { return panelFailure(error); }
 });
 
+// The features ask for every duty, as the panel does, so they find the panel's own answer in the cache.
 defineFeatureResolvers(uiResolver, {
-  classify, buildRequest, userInputs, readIssue, readPage: readRegistrationSafePage, panelIssueText, refusePlanItem, loadRegister, panelFailure,
+  classify: classifyWhole, buildRequest, userInputs, readIssue, readPage: readRegistrationSafePage, panelIssueText, refusePlanItem, loadRegister, panelFailure,
 });
 
 export const resolver = uiResolver.getDefinitions();

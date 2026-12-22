@@ -1,7 +1,6 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { Heading, Stack, Text } from '@forge/react';
-import { JiraCoverage } from '../src/frontend/components/JiraCoverage.jsx';
 import { VerdictTrace } from '../src/frontend/components/VerdictTrace.jsx';
 import { GRAPH_CONTEXT_HEADING } from '../src/frontend/components/model.js';
 import { actionScreens } from './actions.jsx';
@@ -33,10 +32,6 @@ const screens = {
   ...tourScreens,
   ...sampleScreens,
   ...settingsScreens,
-  'jira-coverage': <JiraCoverage invoke={ok({
-    issues: [{ key: 'AI-12', summary: 'Review the customer-support chatbot', url: '/browse/AI-12' }],
-    hasMore: true, remainingEstimate: 12, searchUrl: '/issues/', terms: ['AI', 'chatbot', 'KI', 'IA'],
-  })} />,
   ...actionScreens,
 };
 

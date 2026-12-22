@@ -1,0 +1,106 @@
+{
+ "title": "Citizen score",
+ "description": "The city scores residents on their social behaviour across services and gives lower scores worse access to housing.",
+ "role": "deployer",
+ "result": {
+  "status": "classified",
+  "system": {
+   "title": "Citizen score",
+   "role": "deployer",
+   "annex_iii_points": [],
+   "understood": [
+    {
+     "fact": "Article 5: social scoring",
+     "phrase": "citizen score"
+    },
+    {
+     "fact": "Scoring people across their life",
+     "phrase": "citizen score"
+    }
+   ]
+  },
+  "question": null,
+  "verdict": {
+   "label": "PROHIBITED",
+   "plain_label": "Potentially prohibited practice — Article 5",
+   "why": "The confirmed facts match a practice that may be prohibited under Article 5.",
+   "legal_basis": [
+    "Article 5",
+    "Article 5(1)(c)",
+    "Article 5(1), point c",
+    "Article 5(1), point ii",
+    "Article 1(5) and Article 4, Regulation (EU) 2026/1744",
+    "Article 3(4)",
+    "Article 4",
+    "Article 4(1)"
+   ],
+   "triggers": [],
+   "verified": true
+  },
+  "duties": [
+   {
+    "id": "ai_literacy",
+    "title": "Help your staff understand the AI they use",
+    "summary": "Take steps to build AI understanding in staff and anyone using AI for you, suited to their skills and situation.",
+    "article": "Article 4(1)",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4",
+    "applies_from": "2025-02-02",
+    "in_force": true,
+    "verified": true
+   }
+  ],
+  "duty_count": 1,
+  "duty_ids": [
+   "ai_literacy"
+  ],
+  "next_deadline": null,
+  "deadlines": [
+   {
+    "date": "2025-02-02",
+    "duty_count": 1
+   }
+  ],
+  "omnibus_changes": 0,
+  "candidate_uses": [],
+  "citations": [
+   {
+    "article": "Article 5",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_5"
+   },
+   {
+    "article": "Article 5(1)(c)",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_5"
+   },
+   {
+    "article": "Article 5(1), point c",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_5"
+   },
+   {
+    "article": "Article 5(1), point ii",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_5"
+   },
+   {
+    "article": "Article 3(4)",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+   },
+   {
+    "article": "Article 4",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+   },
+   {
+    "article": "Article 4(1)",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+   }
+  ],
+  "provenance": {
+   "graph_version": "2026-12-10-official-act-text-v24",
+   "store_sha256": "340e8b810bb9ffc495ce03fa4710493a6f94c88d4380e06cf99ec50d9b9f0429",
+   "as_of": "2026-12-21",
+   "cypher_queries": 8,
+   "verified_claims": 2,
+   "total_claims": 2
+  },
+  "disclaimer": "Legal information, not legal advice. Check the cited articles before relying on this result.",
+  "web_app_url": null
+ }
+}
