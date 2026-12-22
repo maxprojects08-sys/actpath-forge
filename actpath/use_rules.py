@@ -30,7 +30,7 @@ CONCEPTS: dict[str, str] = {
     "protected_trait": r"\b(disability status|gender|sex|how old|age (?:groups?|brackets?|ranges?)|their age|man or (?:a )?woman|male or female|disabilit\w*)\b",
     "categorise": r"\b(tag\w*|predict\w*|segment\w*|label\w*|categori[sz]\w*|sorts?|sorting|classif\w*|guess\w*|estimat\w*|groups?|brackets?|works? out|tells?|picks?)\b",
     "emotion": r"\b(emotions?|emotional|moods?|feelings?|angry|anger|annoyed|frustrat\w*|happy|unhappy|sad|excited|bored|stressed|nervous|upset|engaged|"
-               r"disengaged|anxious|calm|scared|afraid|fear|tired|sentiment|irritated|satisfied|dissatisfied|how (?:they|people|customers|students|employees) feel)\b",
+               r"disengaged|anxious|calm|scared|afraid|fear|sentiment|irritated|satisfied|dissatisfied|how (?:they|people|customers|students|employees) feel)\b",
     "sense": r"\b(gauges?|judg\w*|determin\w*|see whether|spots?|picks? up|notic\w*|detect\w*|reads?|reading|measur\w*|analy[sz]\w*|tells?|flags?|guess\w*|estimat\w*|recogni[sz]\w*|infer\w*|track\w*|monitor\w*|see (?:if|whether|how)|listens?|watch\w*|scor\w*|works? out)\b",
     "biometric_channel": r"\b(cameras?|webcams?|cctv|faces?|facial|voices?|microphones?|listens?|listening|tone of voice|expressions?)\b",
     # 2 critical infrastructure

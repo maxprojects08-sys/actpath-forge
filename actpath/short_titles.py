@@ -59,7 +59,9 @@ _FIELDS: tuple[tuple[tuple[str, ...], re.Pattern[str]], ...] = (
                                        r"(?:students?|pupils?|classroom|school) (?:monitoring|surveillance|tracking|scoring|ranking|evaluation|assessment)")),
     (("4(a)", "4(b)"), _titles(r"hr(?: (?:assistant|department|manager|bot))?", r"human resources", r"headhunters?", r"boss(?:es)?", r"(?:hiring )?managers?", r"personality tests?", r"background checks?",
                                r"(?:workforce|people|talent) (?:management|analytics|planning)")),
-    (("4(b)",), _titles(r"shifts?(?: (?:planning|planner|scheduling|scheduler))?", r"rotas?", r"rosters?")),
+    # Tiredness is a physical state and no emotion (Recital 18), but watching it in the staff may be point 4(b).
+    (("4(b)",), _titles(r"shifts?(?: (?:planning|planner|scheduling|scheduler))?", r"rotas?", r"rosters?",
+                        rf"(?:detect|check|see|spot|tell|know|notic|monitor|measur)(?:e?s|ing)? (?:(?:if|when|whether|how) )?(?:tired {_AT_WORK}|{_AT_WORK} (?:is |are |gets? |feels? )?(?:tired|exhausted|sleepy))")),
     (("5(a)",), _titles(r"governments?", r"city council", r"municipalit(?:y|ies)", r"social (?:workers?|services?|housing)", r"food stamps?", r"welfare", r"public (?:services?|administration)")),
     (("5(b)",), _titles(r"banks?", r"banking", r"bankers?", r"lending", r"finance", r"credit")),
     (("5(c)",), _titles(r"insurance(?: (?:claims?|prices?|pricing|agents?|brokers?))?", r"insurers?")),
