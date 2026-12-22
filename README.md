@@ -10,11 +10,11 @@ version you can ship.
 
 ### [Try it in your browser, nothing to install](https://actpath-forge-api.vercel.app/)
 
-Open a ticket or write your own. The page runs the app's own Jira panel with the live service. Or
+Say in one sentence what your AI does, or start from an example. The page runs the app's own Jira panel with the live service. Or
 [**install ActPath on your Jira and Confluence site**](https://developer.atlassian.com/console/install/fd6b7919-80d6-43ce-a303-01f0496311c2?signature=AYABeGZYHC7dOWICUN%2F7q2OGgIoAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBfEpAoqGJfh32BPvvOaFWiwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDNvNhzfv64VtuBfoSwIBEIA7LSUAs1QtdQZ4OoucUso2lxI0DP1IJJCCd9WZxUy9fTIP%2BpnE6IHAD37n7bAlbvv9tPArKUC9OHNraMwAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFLoLEZk74YGWBMylH1WKN4AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMD0HrSEDayxRrSfdYAgEQgDvza6sBLZRn2l7NZy3vrn%2FDN0pKlsZrax6JnET5tylXSJCq5cqaDySDnkBjT0ZEubIzktbeoGzc4mtjvwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATYY8GGWRPOclcqfjPAAlbcAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzAHQb7IYoqO4SRDcECARCAO%2FYTqLvHobnJHrmAxCbiEFlJkp0v8LDaX16ebHaz2aT6rnQPdOrH38g3Yn%2BUQnRdK%2BvhOVJhSUJg6vxzAgAAAAAMAAAQAAAAAAAAAAAAAAAAAAd4RRLx%2F4D6CgMic1LWDrj%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLpj2aXqn%2ByifyZZuqgNhxHAEvKvhyItpWGue7V9T05jKdf%2Bb7KFXSVIMKyGQnsmGZxW3xi2hITgM6bZiIfdAxs1F4%3D&product=confluence&product=jira)
 and follow the [judge quick path](#judge-quick-path).
 
-<a href="https://actpath-forge-api.vercel.app/"><img src="forge/docs/gallery/01-ticket.png" width="860" alt="The Jira ticket Help team leads look after support agents, with the words agents sound stressed marked, and under it the verdict of ActPath: Possibly prohibited, Article 5"></a>
+<a href="https://actpath-forge-api.vercel.app/#mood"><img src="forge/docs/gallery/01-ticket.png" width="860" alt="The Jira ticket Help team leads look after support agents, with the words agents sound stressed marked, and under it the verdict of ActPath: Possibly prohibited, Article 5"></a>
 
 It sounds kind. But AI that reads workers' emotions from their voice or face has been banned in the EU since 2 February 2025,
 with few exceptions, and nothing in the ticket says so. ActPath says "Possibly prohibited" and shows Article 5(1)(f). Then it
@@ -52,9 +52,9 @@ Legal information, not legal advice.
 
 About ten minutes. You need a Jira site where you are an admin, such as an Atlassian demo site. No account or key of ours is needed.
 
-**Nothing to install** (1 min). Open the [demo page](https://actpath-forge-api.vercel.app/) and pick a ticket, or write your own. Say
-what the AI does, who uses it and who it is about: customers, applicants or employees. The page also has the X-ray, on a backlog of
-48 sample tickets, and the quiz. Saving, the review, your own work items, Teamwork Graph, Rovo and MCP need the installed app.
+**Nothing to install** (1 min). Open the [demo page](https://actpath-forge-api.vercel.app/), say in one sentence what the AI does and
+who it affects, and choose **Check this ticket**. Or start from an example. The page also has the X-ray, on a backlog of 48 sample
+tickets, and the quiz. Saving, the review, your own work items, Teamwork Graph, Rovo and MCP need the installed app.
 
 1. **Install** (1 min). Open the [installation link](https://developer.atlassian.com/console/install/fd6b7919-80d6-43ce-a303-01f0496311c2?signature=AYABeGZYHC7dOWICUN%2F7q2OGgIoAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBfEpAoqGJfh32BPvvOaFWiwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDNvNhzfv64VtuBfoSwIBEIA7LSUAs1QtdQZ4OoucUso2lxI0DP1IJJCCd9WZxUy9fTIP%2BpnE6IHAD37n7bAlbvv9tPArKUC9OHNraMwAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFLoLEZk74YGWBMylH1WKN4AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMD0HrSEDayxRrSfdYAgEQgDvza6sBLZRn2l7NZy3vrn%2FDN0pKlsZrax6JnET5tylXSJCq5cqaDySDnkBjT0ZEubIzktbeoGzc4mtjvwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATYY8GGWRPOclcqfjPAAlbcAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzAHQb7IYoqO4SRDcECARCAO%2FYTqLvHobnJHrmAxCbiEFlJkp0v8LDaX16ebHaz2aT6rnQPdOrH38g3Yn%2BUQnRdK%2BvhOVJhSUJg6vxzAgAAAAAMAAAQAAAAAAAAAAAAAAAAAAd4RRLx%2F4D6CgMic1LWDrj%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLpj2aXqn%2ByifyZZuqgNhxHAEvKvhyItpWGue7V9T05jKdf%2Bb7KFXSVIMKyGQnsmGZxW3xi2hITgM6bZiIfdAxs1F4%3D&product=confluence&product=jira),
    choose your site, keep Jira and Confluence selected, and accept.
@@ -255,9 +255,10 @@ What ActPath does not do yet, stated plainly:
   it is no substitute for a conformity assessment.
 - **The law as of 27 July 2026.** That includes the 2026 Digital Omnibus date changes. It does not include national
   implementing law, harmonised standards or guidance published later.
-- **English text.** The matcher reads English. In other languages the panel warns that facts may be missed, and it asks for
-  an English summary instead of showing a low verdict. The Rovo agent translates chat descriptions first and checks a
-  translation of the work item or page.
+- **English text.** The matcher reads English, and short sentences about common uses in German, French, Spanish, Catalan and
+  Italian, such as an AI that decides whom to hire. When a text is not in English, the panel warns that facts may be missed, and
+  it asks for an English summary instead of showing a low verdict. The Rovo agent translates chat descriptions first and
+  checks a translation of the work item or page.
 - **It asks when the text is thin.** The answer is as complete as the work item. Teamwork Graph fills many gaps with the
   epic, linked work, comments, goals, pull requests and the titles of linked pages. When a decisive fact is still missing,
   ActPath asks instead of guessing. The graph gets 8 seconds. If it does not return the epic, the linked work or the
@@ -274,7 +275,7 @@ Next:
 1. Move the rule engine and legal graph into Forge functions, so no data leaves Atlassian and the app qualifies
    for Runs on Atlassian. The local build exists and gave the same answer as the backend's
    engine on 6,259 of 6,259 requests ([parity report](evaluations/forge_local_parity.md)); no installed version uses it yet.
-2. Read Spanish, French, German and Italian work items directly.
+2. Read whole work items in Spanish, French, German and Italian, not only short sentences.
 3. Re-check saved results automatically when the law or the graph changes (edits to the work item or page
    already trigger a re-check), and notify owners when a deadline on the timeline is near.
 4. Add harmonised standards and Commission guidelines to the graph as they are published, each with its source.
