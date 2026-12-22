@@ -27,8 +27,9 @@ body { color: var(--ink); font: 400 17px/1.55 var(--type); }
 .sign { display: block; flex: none; }
 .screws { display: none; }
 .note { color: var(--soft); font-size: 14px; line-height: 1.5; }
-/* While app.js is on its way, an address with a screen of its own shows nothing of the first one (early.js) */
-[data-opening] #page { visibility: hidden; }
+/* While app.js is on its way, an address with a screen of its own shows only the bar, and nothing of the first screen (early.js) */
+[data-opening] :is(main, .facts) { visibility: hidden; }
+[data-opening] .top nav a[aria-current] { color: var(--soft); font-weight: 500; }
 
 .button { display: inline-block; box-sizing: border-box; padding: 12px 20px; border: 1px solid transparent; border-radius: 10px; background: var(--accent); color: #fff; font-size: 16px; font-weight: 600; line-height: 1.25; text-align: center; text-decoration: none; cursor: pointer; }
 .button:hover { background: var(--accent-dark); color: #fff; text-decoration: none; }
@@ -100,7 +101,7 @@ body { color: var(--ink); font: 400 17px/1.55 var(--type); }
 .back a::before { content: ""; width: 8px; height: 8px; margin-left: 2px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(45deg); }
 .question { padding: 22px 0 0; }
 .question h1 { max-width: 19em; margin-top: 26px; font-size: clamp(27px, 3.6vw, 40px); font-weight: 700; line-height: 1.15; letter-spacing: -.028em; text-wrap: balance; }
-.question .lead { max-width: 640px; margin: 12px 0 0; }
+.question .lead { max-width: 760px; margin: 12px 0 0; }
 .question .next { display: grid; gap: 10px; max-width: 640px; margin-top: 26px; }
 .question .next button { width: 100%; padding: 17px 20px; border: 1px solid #c5ccd8; border-radius: 12px; background: #fff; color: var(--ink); font-size: 17px; font-weight: 600; line-height: 1.35; text-align: left; cursor: pointer; }
 .question .next button:hover { border-color: var(--accent); background: #f4f8fe; }
