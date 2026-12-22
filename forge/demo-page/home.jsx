@@ -73,7 +73,7 @@ export function Home({ draft, onDraft, onCheck, busy, note, focus, caret }) {
   return (
     <>
       <section className="home" ref={screen}>
-        <h1>{TITLE.map((word, i) => <React.Fragment key={word}><span style={{ '--i': i }}>{word}</span>{' '}</React.Fragment>)}</h1>
+        <h1>{TITLE.map((word, i) => <React.Fragment key={word}><span style={{ '--i': i }}>{word}</span>{i < TITLE.length - 1 ? ' ' : null}</React.Fragment>)}</h1>
         <p className="lead">Say in one sentence what the AI does and who it affects. ActPath shows what the EU AI Act asks of you.</p>
         <form className="box" ref={form} onSubmit={submit} aria-busy={busy || undefined} data-chosen={chosen || undefined}>
           <label className="hidden" htmlFor="own-words">What should the AI do?</label>

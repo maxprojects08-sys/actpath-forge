@@ -114,6 +114,8 @@ test('every sign has a picture, and there is one for every use that the AI Act n
   for (const use of uses) assert.ok(subjects.some(({ provision }) => use.startsWith(provision)), `no picture for ${use}`);
 });
 
+/** The words of the title stand in spans of their own, because they come in one after the other. */
+const withoutSpans = (html) => html.replace(/<\/?span[^>]*>/g, '');
 test('a link to the page has a picture, of the size and weight that Slack and others show large', () => {
   const page = read('../../index.html');
   const png = readFileSync(new URL('../demo-page/share.png', import.meta.url));
@@ -122,7 +124,7 @@ test('a link to the page has a picture, of the size and weight that Slack and ot
   const tags = Object.fromEntries([...page.matchAll(/<meta (?:property|name)="((?:og|twitter):[^"]+)" content="([^"]+)">/g)].map(([, name, content]) => [name, content]));
   for (const name of ['og:image', 'twitter:image']) assert.equal(tags[name], `${tags['og:url']}demo/share.png`);
   assert.deepEqual([tags['og:image:width'], tags['og:image:height'], tags['twitter:card']], ['1200', '630', 'summary_large_image']);
-  assert.ok(page.includes(`${tags['og:title']}</h1>`) && page.includes(`<title>${tags['og:title']} | ActPath</title>`), 'the title of a shared link is the question on the page');
+  assert.ok(withoutSpans(page).includes(`${tags['og:title']}</h1>`) && page.includes(`<title>${tags['og:title']} | ActPath</title>`), 'the title of a shared link is the question on the page');
   assert.ok(existsSync(new URL('../../demo/share.png', import.meta.url)), 'run npm run build:demo-page');
 });
 
@@ -141,7 +143,7 @@ test('the built page has the current texts and lets nothing in from other addres
   const script = read('../../demo/app.js');
   // The first screen is in the page itself: the question, the box with its button, and what the answers can be.
   for (const text of ['legal in the EU?</h1>', 'id="own-words"', '>Check this ticket</button>', ...['Possibly prohibited', 'High-risk', 'Transparency duties', 'Minimal risk'].map((name) => `<h3>${name}</h3>`)]) {
-    assert.ok(page.includes(text), `run npm run build:demo-page: "${text}" is not in index.html`);
+    assert.ok(withoutSpans(page).includes(text), `run npm run build:demo-page: "${text}" is not in index.html`);
   }
   const has = (text) => assert.ok(script.includes(JSON.stringify(text).slice(1, -1)) || script.includes(text), `run npm run build:demo-page: "${text}" is not in demo/app.js`);
   for (const ticket of TICKETS) for (const { description, linked } of [ticket, changed(ticket)]) for (const text of [description, linked?.description]) if (text) has(text);
