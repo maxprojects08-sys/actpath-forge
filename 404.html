@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Page not found | ActPath</title>
+<link rel="icon" type="image/svg+xml" href="/demo/icon.svg">
+<style>
+/* A page of its own, without the site's script and styles: it has to work when an address leads nowhere. Colours as in page.css. */
+@font-face { font-family: "ActPath Inter"; font-weight: 100 900; font-display: swap; src: url("/demo/inter-latin.woff2") format("woff2"); }
+body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; margin: 0; background: #f7f8fa; color: #1a2130; font: 400 17px/1.55 "ActPath Inter", ui-sans-serif, -apple-system, "Segoe UI", system-ui, sans-serif; }
+header { padding: 16px max(20px, calc(50vw - 580px)); border-bottom: 1px solid #dfe3ea; background: #fff; }
+header a { display: inline-flex; align-items: center; gap: 10px; color: inherit; font-size: 18px; font-weight: 700; letter-spacing: -.015em; text-decoration: none; }
+main { box-sizing: border-box; width: 100%; max-width: 680px; margin: auto; padding: 48px 20px 96px; text-align: center; }
+h1 { margin: 0; font-size: clamp(34px, 5.4vw, 56px); font-weight: 700; line-height: 1.08; letter-spacing: -.03em; text-wrap: balance; }
+p { margin: 16px 0 0; color: #586174; font-size: 18px; text-wrap: balance; }
+nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 32px; }
+nav a { padding: 12px 20px; border: 1px solid #c5ccd8; border-radius: 10px; background: #fff; color: #1a2130; font-size: 16px; font-weight: 600; line-height: 1.25; text-decoration: none; transition: background-color .12s, border-color .12s, transform .12s; }
+nav a:hover { border-color: #97a1b3; }
+nav a:first-child { border-color: transparent; background: #1868db; color: #fff; }
+nav a:first-child:hover { background: #1355b5; }
+nav a:active { transform: scale(.98); }
+a:focus-visible { outline: 3px solid #1868db; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { nav a { transition: none; } }
+</style>
+</head>
+<body>
+<header><a href="/"><img src="/demo/icon.svg" width="28" height="28" alt="">ActPath</a></header>
+<main>
+<h1>There is no page at this address</h1>
+<p>The link may be old, or a letter in it may be wrong.</p>
+<nav aria-label="Pages of this site"><a href="/">Check a ticket</a><a href="/#xray">Backlog X-ray</a><a href="/#quiz">Quiz</a></nav>
+</main>
+</body>
+</html>
