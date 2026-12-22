@@ -11,7 +11,7 @@ import { useFromTop } from './steps.js';
 /** The sign of each answer, so that the quiz and the answers to a ticket speak the same language. */
 const LEVEL = { banned: 'prohibited', 'high-risk': 'high', 'tell-people': 'transparency', 'no-special-rules': 'minimal' };
 /** What stands under an answer. The two that have another name on the rest of this page say so. */
-const HINTS = { 'tell-people': 'Transparency duties: people must know it is AI', 'no-special-rules': 'Minimal risk: only the general duties' };
+const HINTS = { 'tell-people': 'Transparency duties: say that it is AI', 'no-special-rules': 'Minimal risk: only the general duties' };
 /** The sign that the law gives a case, with a picture of what it is about. */
 const signOf = ({ law, answer }) => ({ level: LEVEL[answer], picture: pictureOf([law.provision], LEVEL[answer]) });
 const newRound = ({ cases, seen }) => ({ cases, seen, at: 0, given: [] });
