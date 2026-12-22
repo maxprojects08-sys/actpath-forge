@@ -9,6 +9,8 @@ const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa']
 
 for (const name of states) {
   test(name, async ({ page }, info) => {
+    // The route map and the X-ray fade in. What is checked is the screen that stays, not a moment on the way there.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(`/${name}.html`);
     const setup = interactiveStates[name];
     if (setup?.action) await page.getByRole('button', { name: setup.action }).click();

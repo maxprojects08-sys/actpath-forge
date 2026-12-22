@@ -9,7 +9,6 @@ export const interactiveStates = {
   ...panelStates,
   'verdict-trace': { ready: 'How we got this verdict' },
   ...registerInteractive,
-  'jira-coverage': { action: 'Find unchecked work items', ready: 'About 12 more matches in Jira' },
   ...actionStates,
   'guided-tour': { ready: 'Read the verdict' },
   // Guided tour: one state per step, then the tour closed and a sample the tour does not stop at.

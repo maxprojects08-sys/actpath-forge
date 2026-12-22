@@ -1,4 +1,4 @@
-// The slot the panels' extra features are drawn in (src/frontend/features): under the verdict and above its actions.
+// The slot the panels' extra features are drawn in (src/frontend/features): under the verdict and its actions, above the tabs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -9,7 +9,7 @@ import { importBundled } from './support/bundle.js';
 const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url)));
 const text = (node) => (typeof node === 'string' ? node : (node.children ?? []).map(text).join(''));
 
-test('extra features sit between the verdict and the actions, and get the result and the text it was read from', async () => {
+test('what to do comes right after the verdict, then the extra features, which get the result and the text it was read from', async () => {
   const { ClassificationView } = await importBundled('src/frontend/components/ResultView.jsx');
   const result = fixture('classified-high-risk');
   const seen = [];
@@ -24,9 +24,11 @@ test('extra features sit between the verdict and the actions, and get the result
   });
   const parts = panel.root.findAll((node) => typeof node.type === 'string').map((node) => (node.type === 'Button' ? text(node) : node.type));
   const verdict = parts.indexOf('Lozenge');
+  const actions = parts.indexOf('Check again');
   const feature = parts.indexOf('Feature');
-  assert.ok(verdict >= 0 && verdict < feature, 'after the verdict');
-  assert.ok(feature < parts.indexOf('Check again'), 'before the actions');
+  assert.ok(verdict >= 0 && verdict < actions, 'the actions come after the verdict');
+  assert.ok(actions < feature, 'and before the features');
+  assert.ok(feature < parts.indexOf('Tabs'), 'the tabs come last');
   assert.equal(seen[0].result, result);
   assert.equal(seen[0].evidence.text, 'Rank job applicants');
 });

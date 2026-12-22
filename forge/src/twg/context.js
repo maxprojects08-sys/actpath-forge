@@ -289,7 +289,9 @@ export async function gatherWorkItemContext({ request, ari, queryKeys = {}, fall
 /**
  * Description text for ActPath: the work item's own text first, then a clearly marked block of graph context,
  * capped so the total stays inside ActPath's limit. Returns { description, used } where `used` lists what
- * actually went in, for the panel's "Context used" line and the agent's answer.
+ * actually went in, with each item's reference and link in the order of the lines, for the panel's "Context used"
+ * line, its comparison with and without each item, and the agent's answer. `via: 'jira'` marks a source of which at
+ * least one item was read from Jira because the graph did not have it yet.
  */
 export function describeWithContext(baseText, context, { maxChars = MAX_CONTEXT_CHARS, perSource = MAX_ITEMS_PER_SOURCE } = {}) {
   const base = String(baseText ?? '').trim();
@@ -308,7 +310,13 @@ export function describeWithContext(baseText, context, { maxChars = MAX_CONTEXT_
       budget -= line.length + 1;
       count += 1;
     }
-    if (count) used.push({ id: source.id, label: source.label, count, refs: source.items.slice(0, count).map((i) => i.ref) });
+    const taken = source.items.slice(0, count);
+    if (count) {
+      used.push({
+        id: source.id, label: source.label, count, refs: taken.map((i) => i.ref), urls: taken.map((i) => i.url ?? null),
+        ...(taken.some((i) => i.via === 'jira') ? { via: 'jira' } : {}),
+      });
+    }
   }
   if (!lines.length) return { description: base, used };
   const block = [header, ...lines].join('\n');
