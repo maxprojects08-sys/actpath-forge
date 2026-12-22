@@ -43,7 +43,7 @@ What changed for people who use ActPath, newest first. Every change is a merged 
 **New elsewhere**
 
 - A [demo page](https://actpath-forge-api.vercel.app/) with nothing to install (#174). Write your own ticket, and a new screen gives
-  the answer and the reason. It also runs the app's own Jira panel, the quiz and an X-ray of an example backlog (#217, #221).
+  the answer and the reason. It also runs the app's own Jira panel, the quiz and an X-ray of an example backlog (#217, #221, #225).
 - ActPath has a settings page in Confluence too (#179).
 - The service computes a check in about a tenth of the time, with the same answers (#190).
 - The sample work items open with the EU AI Act check already on them. Before, Jira hid it until somebody added it with the

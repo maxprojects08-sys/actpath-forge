@@ -23,7 +23,6 @@ EXPECTED_FAILURES = {
     "2-district-heating-overheat": "intake selects Annex I instead of point 2 for district heating",
     "2-critical-digital-fault-isolation": "intake selects Annex I instead of point 2 for critical digital infrastructure",
     "2-noncritical-office-log-presentation": "intake selects Annex I for a noncritical log summariser",
-    "3-training-seat-placement": "intake misses assignment to vocational training under point 3(a)",
     "3-apprentice-learning-outcomes": "intake misses evaluation of vocational learning outcomes under point 3(b)",
     "3-language-level-gate": "intake adds recruitment to a point 3(c) education-access decision",
     "3-onsite-test-rule-monitoring": "intake misses monitoring prohibited collaboration during tests under point 3(d)",
