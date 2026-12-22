@@ -14,13 +14,19 @@ def _keep_client_open():
     with client:
         yield
 
-ODD_TEXT = ["", " ", "a", "🙂" * 50, "x" * 5000, "<script>alert(1)</script>", "DROP TABLE x; MATCH (n) DETACH DELETE n",
+ODD_TEXT = ["", " ", "a", "AI", "Use AI", "high risk AI system", "🙂" * 50, "x" * 5000, "<script>alert(1)</script>", "DROP TABLE x; MATCH (n) DETACH DELETE n",
             "Nuestra IA clasifica candidatos", "AND OR NOT ((", "\x00\x01"]
 
 
 @pytest.mark.parametrize("text", ODD_TEXT)
 def test_intake_never_crashes(text):
     response = client.post("/api/intake", json={"description": text})
+    assert response.status_code < 500, response.text
+
+
+@pytest.mark.parametrize("text", ODD_TEXT)
+def test_a_check_never_crashes(text):
+    response = client.post("/api/forge/classify", json={"description": text, "role": "deployer"})
     assert response.status_code < 500, response.text
 
 

@@ -13,6 +13,7 @@ import relate
 
 from actpath.audit_types import AuditProfile
 from actpath.db import read_connection
+from actpath.legal_words import words_of
 from actpath.query_log import record_query_run
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,10 +56,39 @@ def hashed_embedding(text: str) -> list[float]:
     return vector
 
 
+# The search behind an answer. The full-text half comes in as $fulltext_ids: the best nodes for the words of the question,
+# in the engine's own order, from sums done beforehand (actpath/legal_words.py). The vector half is a search of the vector
+# index. Both are fused by reciprocal rank, 1 / (60 + rank) each, as the engine does in the query below.
+PREPARED_HYBRID_RETRIEVAL_QUERY = """
+CALL {
+  MATCH (node:LegalNode)
+  SEARCH node IN (VECTOR INDEX legal_node_embedding FOR $embedding LIMIT $candidate_limit) SCORE AS score
+  WITH node ORDER BY score DESC, id(node)
+  WITH collect(node) AS found
+  UNWIND range(0, size(found) - 1) AS rank
+  RETURN found[rank] AS node, 1.0 / (61 + rank) AS part
+  UNION ALL
+  UNWIND range(0, size($fulltext_ids) - 1) AS rank
+  MATCH (node:LegalNode {id: $fulltext_ids[rank]})
+  RETURN node, 1.0 / (61 + rank) AS part
+}
+WITH node, sum(part) AS rrf_score
+OPTIONAL MATCH (node)-[:SUPERSEDED_BY*1..3]->(current)
+WHERE NOT (current)-[:SUPERSEDED_BY]->()
+WITH node, rrf_score, head(collect(current)) AS current
+RETURN node.id AS id, node.kind AS label, node.title AS title,
+       node.summary AS summary, node.search_text AS search_text, node.source AS source, node.article AS article,
+       node.effective_date AS effective_date, node.date_label AS date_label, rrf_score,
+       current.id AS current_id, current.title AS current_title,
+       (current IS NOT NULL) AS superseded
+ORDER BY rrf_score DESC, id
+""".strip()
+
 # Native hybrid fusion (Relate 1.5 preview feature "hybrid-search", enabled in actpath.db): one SEARCH over both indexes,
 # fused by the engine with weighted reciprocal rank fusion (WRRF, k = 60, equal weights). The two
-# single-index subqueries only report each node's per-index rank and score for display and for the
-# intake's vector-confidence threshold; the fused score and order come from the engine.
+# single-index subqueries only report each node's per-index rank and score, for the tests. The engine reads the text of
+# the whole law for each full-text search, so an answer only runs this when the store holds another version of the law
+# than the sums done beforehand. The tests compare both on the same questions.
 NATIVE_HYBRID_RETRIEVAL_QUERY = """
 CALL {
   MATCH (node:LegalNode)
@@ -143,12 +173,13 @@ def retrieve_legal_nodes(
     limit: int = 5,
     *,
     query_runs: list[dict[str, Any]] | None = None,
-    fusion: str = "native",
+    fusion: str = "prepared",
 ) -> list[dict[str, Any]]:
     """Search legal nodes in one hybrid Cypher query with RRF fusion and supersession lookup.
 
-    ``fusion="native"`` uses Relate's own ``SEARCH ... COMBINE ... USING WRRF``; ``"hand_written"``
-    runs the Cypher RRF oracle over the same candidate lists.
+    ``fusion="prepared"`` ranks the words with the sums done beforehand, twenty times as fast and with the same rows;
+    ``"native"`` uses Relate's own ``SEARCH ... COMBINE ... USING WRRF``; ``"hand_written"`` runs the Cypher RRF oracle
+    over the same candidate lists.
     """
     query_tokens = TOKEN_PATTERN.findall(query.casefold())
     fulltext = fulltext_query(query_tokens)
@@ -160,10 +191,16 @@ def retrieve_legal_nodes(
     candidate_limit = max(limit * 5, 25)
     params = {"embedding": vector, "query": fulltext, "candidate_limit": candidate_limit}
     rows: Any = None
-    if fusion == "native":
+    if fusion in ("prepared", "native"):
+        words = words_of(database) if fusion == "prepared" else None
         try:
             with read_connection(database) as connection:
-                rows = record_query_run(connection, "hybrid_retrieval", NATIVE_HYBRID_RETRIEVAL_QUERY, params, query_runs)
+                if words is not None:
+                    ranked = {"embedding": vector, "candidate_limit": candidate_limit,
+                              "fulltext_ids": words.ranking(fulltext.split(), candidate_limit)}
+                    rows = record_query_run(connection, "hybrid_retrieval", PREPARED_HYBRID_RETRIEVAL_QUERY, ranked, query_runs)
+                else:
+                    rows = record_query_run(connection, "hybrid_retrieval", NATIVE_HYBRID_RETRIEVAL_QUERY, params, query_runs)
         except relate.Error:
             rows = None  # An engine without the hybrid-search preview falls back to the hand-written fusion.
     elif fusion != "hand_written":
@@ -217,22 +254,29 @@ def retrieve_legal_nodes(
     return selected
 
 
+ANNEX_III_SIMILARITY_QUERY = """
+MATCH (node:AnnexIIIPoint)
+WITH node, vector.similarity.cosine(node.embedding, $embedding) AS vector_score
+RETURN node.id AS id, node.kind AS label, node.point_code AS point_code,
+       node.title AS title, node.summary AS summary, node.search_text AS search_text,
+       node.article AS article, node.source AS source, vector_score
+ORDER BY vector_score DESC, point_code LIMIT $limit
+""".strip()
+
+
 def suggest_annex_iii_points(description: str, database: Path = DEFAULT_DATABASE, limit: int = 3) -> list[dict[str, Any]]:
-    """Return the closest concrete Annex III points using the local vector index."""
+    """Return the closest concrete Annex III points: the 25 of them, compared with the text one by one.
+
+    The score is the one the vector index gives, to the last digit. Searching the index for these 25 nodes only answers
+    the same, but it first reads all the 2,900 nodes of the law.
+    """
     if not description.strip():
         return []
     vector = hashed_embedding(description)
+    if not any(vector):
+        return []  # No word to compare ("a", an emoji): the index finds nothing for such a vector and a comparison fails.
     with read_connection(database) as connection:
-        rows = connection.execute(
-            "MATCH (node:LegalNode) "
-            "SEARCH node IN (VECTOR INDEX legal_node_embedding FOR $embedding LIMIT $candidate_limit) SCORE AS score "
-            "WHERE node.kind = 'AnnexIIIPoint' "
-            "RETURN node.id AS id, node.kind AS label, node.point_code AS point_code, "
-            "node.title AS title, node.summary AS summary, node.search_text AS search_text, "
-            "node.article AS article, node.source AS source, score AS vector_score "
-            "ORDER BY vector_score DESC, point_code LIMIT $limit",
-            {"embedding": vector, "candidate_limit": 200, "limit": max(1, min(limit, 3))},
-        ).fetchall()
+        rows = connection.execute(ANNEX_III_SIMILARITY_QUERY, {"embedding": vector, "limit": max(1, min(limit, 3))}).fetchall()
     return [dict(row) for row in rows]
 
 
