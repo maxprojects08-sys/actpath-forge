@@ -77,6 +77,7 @@ HOSTILE_DESCRIPTIONS = {
     "a table line": "Our tool makes AI-generated images " + "|---" * 2_000,
     "dashes with spaces": "Our tool makes a deepfake " + "- " * 4_900,
     "apostrophes": "Our tool makes a deepfake " + "'" * 9_900,
+    "apostrophes after a grading word": "Our AI marks " + "'" * 60 + " and the performance score " + "'" * 9_800,
     "empty lines": "Our AI" + "\n" * 9_900 + "x",
     "spaces": "Our AI" + " " * 9_900 + "x",
     "one long word": "Our AI " + "a" * 9_900,

@@ -44,7 +44,7 @@ CONCEPTS: dict[str, str] = {
     "admit": r"\b(get in|gets in|got in|turned down|turns? down|refused a place|offered a place|admi(?:t|ts|tted|ssions?)|gets? (?:a place|into)|get (?:a place|into)|places? (?:at|in)|enrol\w*|who gets in|accept\w*|reject\w*|applicants?|applications?)\b",
     "decide": r"\b(decid\w*|picks?|choos\w*|selects?|ranks?|ranking|auto-rejects?|rejects?|approv\w*|filters?|says? who|who gets)\b",
     # A grading verb with the pupils or their work right after it ("marks the kids homework"), or what they learned.
-    "grade": r"\b(?:marks?|marking|grades?|grading|scor\w*|correct(?:s|ing)?|evaluat\w*|assess\w*)\b(?!\W+(?:for|to|on)\b)(?:\W+[\w']+){0,4}?\W+(?:homework|essays?|exams?|tests?|coursework|assignments?"
+    "grade": r"\b(?:marks?|marking|grades?|grading|scor\w*|correct(?:s|ing)?|evaluat\w*|assess\w*)\b(?!\W+(?:for|to|on)\b)(?:\W+\w+(?:'\w+)*){0,4}?\W+(?:homework|essays?|exams?|tests?|coursework|assignments?"
              r"|students?|pupils?|kids?|children|learners?|papers|work)\b|\bgives? (?:\w+ )?(?:marks?|grades?|scores?) (?:to|for|on) (?:\w+ ){0,4}(?:projects?|essays?|homework|work|assignments?|exams?|tests?|students?|pupils?)\b|\bgives? (?:each |every |the |a )?(?:pupil|student|kid|child|learner)s? (?:a |their )?(?:mark|grade|score)s?\b|\b(?:decides? if they pass|pass or fail|what (?:the )?(?:students?|pupils?|kids|they) (?:have )?learn\w*)",
     "student_work": r"\b(homework|essays?|exams?|tests?|coursework|assignments?|students?|pupils?|kids)\b",
     "pass_fail": r"\b(pass or fail|passes or fails|final (?:mark|grade|score)s?|whether (?:they|each \w+|the \w+) pass(?:es)?|decides? who pass\w*)\b",
