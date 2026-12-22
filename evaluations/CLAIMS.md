@@ -327,7 +327,7 @@ the total. A new measurement never replaces the sealed reports.
 | 6,000 characters, six items per source, four seconds per graph query and an eight-second total budget. | Match | [context.js](../forge/src/twg/context.js) |
 | 12-second first classifier attempt and one 10-second retry on eligible failures. | Match | [actpath.js](../forge/src/actpath.js) |
 | Default 64 KiB request cap. | Match | [guard.py](../api/guard.py) · [test_api_guard.py](../tests/test_api_guard.py) |
-| Default per-client limit 240 per minute, configurable; 429 carries a retry header. | Fixed | [guard.py](../api/guard.py) · [test_api_guard.py](../tests/test_api_guard.py) |
+| Default per-client limit 600 per minute, configurable; 429 carries a retry header. | Fixed | [guard.py](../api/guard.py) · [test_api_guard.py](../tests/test_api_guard.py) |
 | The product access failure paths distinguish 401/403 and an unavailable 404. | Match | [handlers.test.js](../forge/test/handlers.test.js) |
 | Dependency freshness, audit output and platform checks dated 14 December need fresh runs before reuse. | Historical | [SECURITY.md](../forge/docs/SECURITY.md) |
 | Ed25519 covers the exported bytes before the signature line, separately from the decision chain. | Match | [signing.test.js](../forge/test/signing.test.js) · [verify-evidence.test.js](../forge/test/verify-evidence.test.js) |
