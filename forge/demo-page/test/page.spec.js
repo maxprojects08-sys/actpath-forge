@@ -138,7 +138,7 @@ test('answering a question keeps the keyboard in the panel and announces the ver
 });
 
 for (const [size, viewport] of [['a laptop', { width: 1280, height: 720 }], ['a phone', PHONE]]) {
-  test(`no accessibility problems and no sideways scrolling on ${size}`, async ({ page }) => {
+  test(`no accessibility problems, no sideways scrolling and no verdict cut off on ${size}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await service(page);
@@ -148,6 +148,8 @@ for (const [size, viewport] of [['a laptop', { width: 1280, height: 720 }], ['a 
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
       expect(violations.map(({ id, nodes }) => ({ hash, id, targets: nodes.map(({ target }) => target.join(' ')) }))).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      const hidden = await page.getByTestId('actpath-verdict').evaluateAll((boxes) => boxes.map((box) => box.scrollHeight - box.clientHeight));
+      expect(Math.max(0, ...hidden)).toBeLessThanOrEqual(1);
     }
   });
 }
