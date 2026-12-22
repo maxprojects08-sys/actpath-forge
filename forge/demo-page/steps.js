@@ -4,8 +4,12 @@ import { useLayoutEffect, useRef } from 'react';
 export function useFromTop(step, here = true) {
   const last = useRef(step);
   useLayoutEffect(() => {
-    if (last.current === step) return;
+    if (last.current === step) return undefined;
     last.current = step;
-    if (here) window.scrollTo(0, 0);
+    if (!here) return undefined;
+    window.scrollTo(0, 0);
+    // A smooth scroll that was still on its way can move the page once more.
+    const frame = requestAnimationFrame(() => window.scrollTo(0, 0));
+    return () => cancelAnimationFrame(frame);
   }, [step, here]);
 }
