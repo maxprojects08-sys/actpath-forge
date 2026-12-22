@@ -33,6 +33,8 @@ def test_the_legal_text_lists_machinery_in_section_b() -> None:
     "We build an AI that stops the forklift when a pedestrian walks behind it",
     "AI camera on a press brake stops the blade when a hand is in the danger zone",
     "AI safety function that stops the conveyor belt when a worker is caught",
+    "Robot lawn mower with a camera that detects pets and children and stops the blades.",
+    "AI safety component of a warehouse robot with a barcode scanner that follows the health and safety rules.",
 ])
 def test_machinery_has_no_direct_ai_act_duties(text: str) -> None:
     result = classify(text)

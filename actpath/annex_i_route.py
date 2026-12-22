@@ -103,26 +103,32 @@ def section_a_product(text: str) -> bool:
 
 
 # "Machine" alone is too weak to move a product to Section B: an MRI machine is a medical device.
-_MACHINERY = re.compile(r"\b(?:" + "|".join(word for word in _PRODUCT_WORDS[MACHINERY_ENTRY] if word != r"machines?")
-                        + r"|(?:industrial|packaging|cutting|milling|welding|stamping|printing|sewing|woodworking) machines?|machine tools?)\b", re.IGNORECASE)
-# A machinery word does not decide when the text also names health care, children or another Section A product: a surgical
-# robot is a medical device, a robot for kids is a toy. Stems cover English, Spanish, Catalan, French and German.
+_ONE_KIND_OF_MACHINE = re.compile(
+    r"\b(?:industrial robots?|press brakes?|(?:hydraulic|power) press(?:es)?|chainsaws?|(?:circular|table|band) ?saws?|conveyors?|cranes?|forklifts?|"
+    r"(?:lawn ?)?mowers?|escalators?|(?:industrial|packaging|cutting|milling|welding|stamping|printing|sewing|woodworking) machines?|machine tools?)\b",
+    re.IGNORECASE)
+_ROBOT_OR_MACHINERY = re.compile(r"\b(?:machinery|robot(?:ic)? (?:arms?|cells?)|robots?|cobots?)\b", re.IGNORECASE)
+# Products that keep their own Section A act although a machinery word is near: a toy crane, a lift, a gas appliance.
 _OWN_SECTION_A_ACT = re.compile(
-    r"\b(?:medic\w*|m[\u00e9\u00e8]di\w*|medizin\w*|clini\w*|cl[\u00ed\u00ec]ni\w*|klini\w*|health ?care|surg\w+|quir[u\u00fa]rg\w*|chirurg\w*|scalpel|skalpell|bistur\w+|"
-    r"patient\w*|pa[ck]i[e\u00e8]nte?s?|hospital\w*|h[\u00f4o]pita\w*|krankenh\w*|nurs\w+|doctors?|physicians?|surgeons?|dent(?:al|ists?)|"
-    r"diagn[o\u00f3\u00f2]\w*|implant\w*|prosth\w*|pr[o\u00f3\u00f2]tes\w*|proth\w*|rehab\w*|r[e\u00e9]+ducation|therap\w*|t[e\u00e8]rap\w*|"
-    r"mri|x-?rays?|ultrasound|radiolog\w*|(?:ct|pet|brain|body|medical) scan\w*|scan of the \w+|tumou?r\w*|cancer\w*|biops\w*|catheter\w*|endoscop\w*|"
-    r"needles?|syringes?|injections?|wheelchairs?|hearing aids?|insulin|blood|stroke|"
-    r"toys?|kids?|child(?:ren)?|toddlers?|infants?|babies|baby|playsets?|playrooms?|nursery|dolls?|teddy|"
-    r"juguetes?|joguin\w*|jouets?|spielzeug\w*|ni[n\u00f1][oa]s?|nens?|nenes?|enfants?|kinder\w*|"
-    r"elevators?|ascensor\w*|ascenseurs?|aufz[u\u00fc]g\w*|"
+    r"\b(?:toys?|juguetes?|joguin\w*|jouets?|spielzeug\w*|medical devices?|elevators?|ascensor\w*|ascenseurs?|aufz[u\u00fc]g\w*|"
     r"(?:a|an|the|in|for|of|our|each|every|passenger|goods|home|building) lifts?|lift (?:cars?|cabins?|doors?|shafts?|controllers?|safety)|"
     r"pressure equipment|explosive atmospheres?|atex|protective equipment|gas appliances?|cableways?)\b", re.IGNORECASE)
+# A robot can also be a medical device or a toy, so near these words it is not taken for machinery. The stems cover
+# English, Spanish, Catalan, French and German.
+_HEALTH_OR_CHILDREN = re.compile(
+    r"\b(?:medic\w*|m[\u00e9\u00e8]di\w*|medizin\w*|clini\w*|cl[\u00ed\u00ec]ni\w*|klini\w*|health ?care|surg\w+|quir[u\u00fa]rg\w*|chirurg\w*|scalpel|skalpell|bistur\w+|"
+    r"patient\w*|pa[ck]i[e\u00e8]nte?s?|hospital\w*|h[\u00f4o]pita\w*|krankenh\w*|nurs\w+|doctors?|physicians?|dent(?:al|ists?)|"
+    r"diagn[o\u00f3\u00f2]\w*|implant\w*|prosth\w*|pr[o\u00f3\u00f2]tes\w*|proth\w*|rehab\w*|r[e\u00e9]+ducation|therap\w*|t[e\u00e8]rap\w*|"
+    r"mri|x-?rays?|ultrasound|radiolog\w*|(?:ct|pet|brain|body) scan\w*|tumou?r\w*|cancer\w*|biops\w*|catheter\w*|endoscop\w*|"
+    r"needles?|syringes?|injections?|wheelchairs?|hearing aids?|insulin|blood|stroke|"
+    r"kids?|child(?:ren)?|toddlers?|infants?|babies|baby|playsets?|playrooms?|dolls?|teddy|ni[n\u00f1][oa]s?|nens?|nenes?|enfants?|kinder\w*)\b", re.IGNORECASE)
 
 
 def machinery(text: str) -> bool:
     """True when the text names machinery (entry 21) and no product with its own Section A act or vehicle rules."""
-    return bool(_MACHINERY.search(text)) and not _OWN_SECTION_A_ACT.search(text) and not _VEHICLE_FUNCTION.search(text)
+    if _OWN_SECTION_A_ACT.search(text) or _VEHICLE_FUNCTION.search(text):
+        return False
+    return bool(_ONE_KIND_OF_MACHINE.search(text)) or bool(_ROBOT_OR_MACHINERY.search(text)) and not _HEALTH_OR_CHILDREN.search(text)
 
 
 # Annex I entries are numbered 1-12 in Section A and 13-21 in Section B.
