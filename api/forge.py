@@ -972,6 +972,12 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
     found = other_laws.found(f"{request.title or ''}\n{request.description}")
     if found is None or (answer["status"] == "needs_input" and not found.private):
         return answer
+    # The Act comes first. "Undress my classmates in their photos" is banned by Article 5(1)(ba), so it is not "no risk level"
+    # while only the role is still open: the question about the role stays, and the ban is the answer to it.
+    if (answer.get("question") or {}).get("id") == "role":
+        as_deployer = _answer_of_the_act(request.model_copy(update={"role": "deployer"}))
+        if (as_deployer.get("verdict") or {}).get("label") in ("PROHIBITED", "HIGH-RISK"):
+            return answer
     if not found.private and "annex_iii_points" not in request.answers and (question := _school_or_work_question(answer, found)):
         return question
     return no_green_light(found, answer["system"])

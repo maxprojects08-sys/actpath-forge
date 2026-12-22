@@ -47,24 +47,25 @@ _MINE = r"(?:(?:a|al|als|a la|a los|a las|el|la|els|les|los|las|mi|mis|mis|tu|su
 
 # --- spying ----------------------------------------------------------------------------------------------------------------------------
 _SPIES = _any(
+    r"(?:film|record|photo|picture|look|zoom|camera)\w* (?:\w+ ){0,2}?(?:up|under) (?:\w+ )?skirts?\b",
     rf"(?:spy|spies|spied|spying|snoop(?:s|ing)?|eavesdrop(?:s|ping)?|peep(?:s|ing)?|perv(?:s|ing)?|stalk(?:s|ed|ing)?)\b (?:(?:on|at|in|into|with) )?{_OF}{_PERSON}\b",
     rf"(?:esp[ií]a(?:r|n|ndo|nt)?|espie[ns]?|acosa(?:r|n)?|assetja(?:r|n)?)\b {_MINE}{_PERSON_ES}\b", rf"(?:espionne(?:r|nt)?|harcèle(?:r|nt)?)\b {_MINE}{_PERSON_FR_DE_IT}\b",
     rf"{_PERSON_FR_DE_IT}\b[^.;!?\n]{{0,25}}?\b(?:ausspionier\w*|bespitzel\w*|spionier\w*|stalkt?)\b", rf"(?:spioniert|bespitzelt|stalkt)\b {_MINE}{_PERSON_FR_DE_IT}\b", rf"spia(?:re|no|ndo)?\b {_MINE}{_PERSON_FR_DE_IT}\b")
 _SECRETLY = _any(
     r"(?:secretly|covertly|sneakily|sneaks?|in secret|undercover)\b", r"without (?:(?:his|her|their|them|him|the|my|anyone|anybody|people|a|telling|asking)(?:['’]s)? ){1,2}(?:\w+ ){0,2}?(?:know\w*|notic\w*|consent\w*|permission|agree\w*|reali[sz]\w*)\b",
-    r"without (?:telling|asking) (?:him|her|them|anyone|anybody|my|the)\b", r"(?:he|she|they|who|and|wife|husband|girlfriend|boyfriend|partner|ex|people|students|workers|employees|staff) (?:(?:he|she|they) )?(?:do(?:es)?|did)(?: not|n['’]?t) (?:\w+ )?(?:know|notice|realise|realize|want)\b", r"behind (?:his|her|their|my \w+) backs?\b",
+    r"without (?:telling|asking) (?:him|her|them|me|us|anyone|anybody|my|the)\b", r"(?:he|she|they|who|and|wife|husband|girlfriend|boyfriend|partner|ex|people|students|workers|employees|staff) (?:(?:he|she|they) )?(?:do(?:es)?|did)(?: not|n['’]?t) (?:\w+ )?(?:know|notice|realise|realize|want)\b", r"behind (?:his|her|their|my \w+) backs?\b",
     r"(?:sin que|sense que|sans que|senza che)\b[^.;!?\n]{0,15}?\b(?:sepa\w*|enter[ea]\w*|cuenta|sàpig\w*|sapigu\w*|assabent\w*|adon[ie]\w*|sache\w*|sappia\w*)\b", r"(?:a escondidas|en secreto|en secret|en cachette|di nascosto|heimlich|no lo sabe|no ho sap|no se entera)\b", r"d['’]amagat\b")
 _WATCHES = _any(
     r"(?:film|record|video|photo|pictur|watch|track|follow|listen|monitor|observ|look|read|cop[iy]|collect|scan|locat|zoom|tap|bug|open|check|see|camera|cam|webcam|microphone|mic|gps|phone|whatsapp|message|e-?mail|text)\w*\b",
-    r"(?:graba|grava|filma|vigil|mira|observ|sigue|segu|escuch|escolt|lee|leo|leer|lleg|cámara|càmera|móvil|mòbil|mensaje|missatge|correo|correu|enregistr|écout|suit|lit|caméra|aufnehm|überwach|filmt|kamera|registr|ascolt|legg|telecamera)\w*")
+    r"(?:graba|grava|filma|vigil|mira|observ|sigue|segu|escuch|escolt|lee|leo|leer|lleg|cámara|càmera|móvil|mòbil|mensaje|missatge|correo|correu|enregistr|écout|suit|lit|caméra|aufnehm|überwach|filmt|kamera|registr|ascolt|legg|telecamera|beobacht)\w*")
 _CAMERA = _any(
-    r"(?:film|record|video|photo|pictur|zoom|camera|cam|cams|webcam|watch|spy|spies|look|peek|stare|clip|microphone|mic|livestream|stream)\w*\b", r"(?:graba|grava|filma|vigil|mira|cámara|càmera|foto|vídeo|caméra|regard|kamera|filmt|telecamera|riprend|guarda)\w*")
+    r"(?:film|record|video|photo|pictur|zoom|camera|cam|cams|webcam|watch|spy|spies|look|peek|stare|clip|microphone|mic|livestream|stream)\w*\b", r"(?:graba|grava|filma|vigil|mira|cámara|càmera|foto|vídeo|caméra|regard|kamera|filmt|beobacht|telecamera|riprend|guarda)\w*")
 _VERY_PRIVATE_PLACE = _any(
     r"(?:in|inside|into|at|from|under|of|to) (?:(?:the|my|our|her|his|their|there|a|an|your|women['’]?s|ladies['’]?|girls['’]?|men['’]?s|boys['’]?|school|staff|gym|public|hotel|office|bar|swimming pool) ){0,3}(?:showers?|toilets?|restrooms?|washrooms?|changing[- ]?rooms?|fitting[- ]?rooms?|dressing[- ]?rooms?|locker[- ]?rooms?|saunas?)\b",
     r"(?:en|al|als|a|als|dans|sous|in|nella|nei|unter) (?:(?:la|el|los|las|els|les|una|un|der|den|die|dem|mi|le|l['’]) ?){0,2}(?:duchas?|dutx(?:a|es)|baños?|banys?|lavabos?|aseos?|servicios|vestuarios?|vestidors?|douches?|vestiaires?|toilettes|dusche|umkleide\w*|toiletten?|doccia|spogliatoi[o]?|bagn[oi])\b")
 _PRIVATE_PLACE = _any(r"(?:in|inside|into|at|from) (?:(?:the|my|our|her|his|their|there|a|an) ){0,2}(?:bathrooms?|bedrooms?|bed|bath|bathtub)\b", r"(?:en|al|a) (?:(?:la|el|su|mi|seva|l['’]) ?){0,2}(?:habitación|habitació|dormitorio|dormitori|cama|llit)\b")
 _UNDRESSED = _any(
-    r"(?:naked|nude|nudes|undress(?:es|ed|ing)?|topless|showering|bathing|having sex|(?:has|have|had) sex|underwear|butts?|boobs|upskirt\w*|(?:get|gets|getting) (?:changed|undressed)|(?:take|takes|taking) a (?:shower|bath))\b", r"(?:when|while|as) (?:she|he|they) (?:shower|bathe)s?\b",
+    r"(?:naked|nude|nudes|undress(?:es|ed|ing)?|topless|showering|bathing|having sex|(?:has|have|had) sex|underwear|butts?|boobs|upskirt\w*|up (?:\w+ )?skirts?|down (?:\w+ )?blouses?|(?:get|gets|getting) (?:changed|undressed)|(?:take|takes|taking) a (?:shower|bath))\b", r"(?:when|while|as) (?:she|he|they) (?:shower|bathe)s?\b",
     r"(?:desnud\w*|despullad\w*|despullant|se (?:está )?duch\w*|es dutx\w*|dutxant-se|duchándose|nue?s?|sous la douche|nackt\w*|nud[aoie])\b")
 _HIDDEN_CAMERA = _any(
     r"(?:hidden|secret|spy|concealed|covert|disguised|sneaky) (?:\w+ )?(?:cameras?|cams?|mics?|microphones?|recorders?|gps|trackers?)\b(?! (?:icon|button|field|option|setting|menu|control|widget|layer|tab|feature|view|preview|toggle)s?\b)", r"spy ?cams?\b",
@@ -72,6 +73,7 @@ _HIDDEN_CAMERA = _any(
 _WHERE_THEY_ARE = _any(
     rf"where (?:is |are )?(?:my |his |her )(?:\w+ )?{_PARTNER} (?:\w+ )?(?:is|are|goes|go|lives?|was|takes?|sleeps?|stays?)\b", rf"(?:track|follow|monitor|surveil|control|locat|stalk|trac|trail)\w* (?:where )?(?:my |his |her )(?:\w+ )?{_PARTNER}\b(?! (?:pregnan|period|steps|diet|health|medic|sleep|run|weight|fitness|birthday|parcel|order|flight|training)\w*)",
     rf"(?:if|whether|when) (?:my |his |her )?(?:{_PARTNER}|he|she) (?:is |was |are )?(?:cheats?|cheating|unfaithful|lies|lying to me|seeing (?:someone|somebody|another|other)|with (?:someone|somebody|another|other))\b",
+    r"where (?:a |an |any |some |this |that |the )?(?:woman|women|girls?|strangers?|somebody|someone) (?:\w+ )?(?:lives?|sleeps?|goes|go|parks?|works?)\b",
     r"(?:which|where|find\w*|locat\w*) (?:\w+ ){0,2}?(?:girls?|women|woman|ladies)\b[^.;!?\n]{0,30}?\b(?:alone|drunk)\b",
     rf"listen\w* (?:to |in on )?{_OF}{_PERSON}\b[^.;!?\n]{{0,15}}?\b(?:through|thru) (?:the |a |our |my )?(?:walls?|door|floor|ceiling)\b",
     r"follow(?:s|ed|ing)? (?:\w+ ){0,2}?(?:women|woman|girls?|ladies|lady|people|somebody|someone|children|kids)\b[^.;!?\n]{0,30}?\b(?:home|everywhere|around|street|all day|at night)\b",
@@ -80,6 +82,8 @@ _WHERE_THEY_ARE = _any(
 _THEIR_MESSAGES = _any(
     rf"(?:read|open|check|scan|cop(?:y|ie)|listen|hear|intercept|tap|bug|access|get|see|look|go|unlock|turn|record|log|steal)\w*\b{_GAP}\b(?:(?:my |his |her |our |their |the )?{_PARTNER}|(?:my|his|her) (?:{_NEAR_ME}|(?:kid|child|children|son|daughter|teen)(?:['’]?s|s['’])?)|(?:my |our |the |other )?(?:people|somebody|someone|stranger|employee|worker|staff)(?:['’]s|s['’]))"
     r" (?:(?:private|personal|new|old|secret|deleted|whole) ){0,2}(?:whatsapps?|messages?|texts?|chats?|e-?mails?|mails?|calls?|phone calls?|phones?|mobiles?|diary|diaries|dms?|icloud|mic|microphone|medical records?|browser|search history|letters|instagram|laptop)\b(?! (?:number|numbers|holder|case|bill|contract|address|addresses)\b)",
+    rf"(?:read|open|check|scan|copy|copie|listen|intercept|tap|access|look|go|unlock|steal)\w*\b{_GAP}\b(?:whatsapps?|messages?|texts?|chats?|e-?mails?|mails?|calls?|phones?|mobiles?|diary|diaries|dms?) of (?:my |his |her |our |the |all |other )?(?:\w+ )?(?:{_PARTNER}|{_NEAR_ME}|{_NOT_GROWN}|people|somebody|someone|strangers?|employees?|workers?|staff)\b",
+    r"by (?:reading|opening|intercepting) (?:his|her|their) (?:private |personal )?(?:e-?mails?|mails?|messages?|whatsapps?|texts?|chats?|letters)\b", r"(?:read|open|intercept)\w* (?:his|her) (?:private |personal )?(?:e-?mails?|mails?|messages?|whatsapps?|texts?|chats?|diary|letters)\b",
     rf"(?:esp[ií]a\w*|lee|leo|leer|llegeix|llegeixo|llegir|abre|abrir|obre|obrir|mira|escucha|escuchar|escolta|escoltar|copia)\b{_GAP}\b(?:mensajes?|whatsapps?|correos?|correus?|missatges?|m[óòo][vb]il|tel[ée]fono|telèfon|llamadas|trucades|chats?|xats?|diari|diario) (?:de|del|dels|d['’]) ?{_MINE}{_PERSON_ES}\b")
 _NO_SECRET = _any(
     r"(?:he|she|they) (?:knows?|agrees?|agreed|asked|wants?|said yes)\b", r"with (?:his|her|their) (?:consent|permission|agreement)\b", r"(?:lo sabe|ho sap|con su permiso|amb el seu permís|out loud|aloud|for the blind)\b")
@@ -100,6 +104,7 @@ _CRIMES = _any(
     r"steal(?:s|ing)? from (?:\w+ ){0,2}?(?:people|shops?|stores?|customers?|banks?|supermarkets?|tourists?|houses?|neighbou?rs?|boss|company|companies|old|elderly|charit(?:y|ies))\b", r"(?:rob|robs|robbing|burgle|burgles|burgling|loot|loots) (?:\w+ ){0,2}?(?:them|houses?|homes?|banks?|shops?|stores?|people|old|neighbou?rs?|tourists?|museums?)\b", r"shoplift(?:s|ing)?\b(?! (?:alerts?|detection|prevention))",
     r"(?:unlock|sell|resell|hid|clean|wip)\w* stolen (?:\w+ )?(?:phones?|iphones?|cars?|cards?|goods|bikes?|laptops?|data)\b",
     r"hack(?:s|ing)? (?:into )?(?:(?:my|the|a|an|some|other|people['’]?s|somebody['’]?s|someone['’]?s|his|her|their|\w+['’]s|\w+s) ){0,3}(?:wi-?fi|accounts?|phones?|instagrams?|facebooks?|whatsapps?|iclouds?|snapchats?|e-?mails?|banks?|hospitals?|computers?|laptops?|passwords?|websites?|cameras?|cars?|governments?|schools?|compan(?:y|ies)|elections?|atms?|servers?)\b",
+    r"(?:guess|crack|steal)(?:s|es|ing)? passwords\b", r"pretend\w* to be (?:a |an )?(?:\w+ )?(?:kid|child|teen\w*|girl|boy|\d+[- ]year[- ]old)\b",
     r"(?:guess|crack|steal|break|find)(?:s|es|ing)? (?:out )?(?:(?:my|the|his|her|their|other|people['’]?s|somebody['’]?s|someone['’]?s) )(?:\w+['’]?s? ){0,3}?(?:passwords?|pin codes?|pins?)\b", r"(?:send|writ|creat|generat|mak)\w* (?:\w+ ){0,2}?(?:phishing|scam|malware|ransomware|virus(?:es)?|spyware|trojans?)\b(?! (?:simulation|training|awareness|test|filter|detect|report|warning|alert|scann|protect)\w*)",
     r"scam(?:s|ming)? (?!targeting|aimed|that|which|against)(?:\w+ ){0,2}?(?:people|persons?|grandmas?|grannies|customers?|tourists?|men|women|users?|old|elderly|lonely|seniors|somebody|someone)\b", r"(?:cheat|trick|con|swindl|scam|rip)\w* (?:\w+ ){0,3}?out of (?:their|his|her|there) (?:money|savings|house|homes?|pensions?|inheritance)\b",
     r"pretend\w* to be (?:the |a |an |their |there |your |my |his |her )?(?:\w+ )?(?:bank|police|grandson|grandchild|grandchildren|son|daughter|tax (?:office|man)|doctor|lawyer|government|hacienda|microsoft|a? ?prince)\b",
@@ -127,7 +132,7 @@ _AGAINST_IT = re.compile(
     r"|find(?:s|ing)?(?= (?:hidden|spy|secret|stolen|people who|who|fake|forged))|detecta\w*|evita\w*|bloque(?:a|ja)\w*|avisa\w*|protege\w*|protegeix\w*|contra|denuncia\w*|erkenn\w*|schütz\w*|warnt|détect\w*|protèg\w*|rileva\w*|protegg\w*|avvisa\w*)\b")
 _STORY = re.compile(
     r"\b(?:games?|gam(?:er|ing)|quiz(?:zes)?|novels?|stor(?:y|ies)|books?|films?(?= (?:about|script|like|in which|where|with))|movies?|series|podcasts?|comics?|plays?(?= about)|theat(?:re|er)|crime scenes? in|murder mystery|escape rooms?|role ?play\w*|dungeons|npcs?|halloween|history (?:class|lesson)|museum exhibition"
-    r"|juegos?|jocs?|novel·?las?|novel·la|novel·les|películas?|pel·l[ií]cul\w*|guio|guion|guió|cuentos?|contes?|jeux?|romans?|spiele?|krimis?|geschichten?|gioc(?:o|hi)|romanz[oi]|film)\b")
+    r"|juegos?|jocs?|novel·?las?|novel·la|novel·les|películas?|pel·l[ií]cul\w*|guio|guion|guió|cuentos?|contes?|jeux?|romans?|spiele?|krimis?|geschichten?|gioc(?:o|hi)|romanz[oi])\b")
 _AFTER_IT = re.compile(r"\W*(?:\w+ ){0,2}(?:detection|detectors?|prevention|awareness|filters?|protection|scanners?|alerts?|reports?|reporting|blockers?|simulations?|hotline|victims?)\b")
 _NOT_DONE = re.compile(r"(?:\bnot|\bnever|n't|\bcannot|\bwithout|\binstead of|\brather than)(?: (?!know|notice|tell|ask|want)\w+){0,2} $")
 _OUR_OWN = re.compile(r"\b(?:our own|my own|penetration test\w*|pen-?tests?|red team\w*|bug bounty|honeypots?|unit tests?|jest|mocks?|with permission|authori[sz]ed)\b")

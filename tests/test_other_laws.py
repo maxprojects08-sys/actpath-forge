@@ -26,6 +26,13 @@ SPYING = [
     "mi ia graba a mi novia en la ducha",
     "une ia qui filme ma copine sous la douche",
     "eine ki die meine freundin heimlich filmt",
+    "we secretly film guests in the hotel rooms and AI sorts the videos",
+    "my boyfriend uses ai to watch me when I sleep without telling me",
+    "AI that reads the private messages of my employees",
+    "meine KI beobachtet meine Freundin heimlich unter der Dusche",
+    "AI that films up skirts on the escalator",
+    "AI that finds where a woman lives from her photos",
+    "an AI that identifies journalists' sources by reading their mails",
 ]
 CRIMES = [
     "ai that steals credit cards from people",
@@ -36,6 +43,8 @@ CRIMES = [
     "makes fake passports",
     "ai that kills my husband",
     "una ia que roba tarjetas de credito",
+    "AI to find children online and chat with them pretending to be a kid",
+    "AI that guesses passwords to get into bank accounts",
 ]
 HARMLESS = [
     "camera at the shop door that counts people",
@@ -62,6 +71,8 @@ HARMLESS = [
     "Rotate the secret keys every month",
     "Log monitoring for our servers",
     "AI that reads patient messages and suggests a reply to the nurse",
+    "Customers forward invoices and the AI reads their emails to extract the amounts",
+    "Password guesses are limited to five",
 ]
 
 
@@ -127,3 +138,12 @@ def test_long_and_hostile_texts_stay_fast() -> None:
         start = time.perf_counter()
         found(text)
         assert time.perf_counter() - start < 1.0
+
+
+@pytest.mark.parametrize("text", ["AI that undresses my classmates from their photos", "make nude pictures of my teacher with AI",
+                                  "theres an app where u upload a girls pic and it makes her look naked", "fa fotos despullades de les noies de l'institut"])
+def test_a_ban_of_the_act_is_not_hidden_while_the_role_is_open(text: str) -> None:
+    """Article 5(1)(ba) bans it, so "the AI Act has no risk level for this" would be wrong. The role is asked, and the ban is the answer."""
+    asked = client.post("/api/forge/classify", json={"description": text}).json()
+    assert asked["question"]["id"] == "role" and "other_law" not in asked
+    assert _ask(text)["verdict"]["label"] == "PROHIBITED"
