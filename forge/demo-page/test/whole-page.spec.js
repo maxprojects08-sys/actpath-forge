@@ -280,7 +280,7 @@ test('every screen says in the tab where the visitor is, and has one main headli
     ['the box', 'Is your AI legal in the EU?', 'Is your AI legal in the EU?'],
     ['possibly prohibited', `Possibly prohibited: ${example('mood').summary}`, 'Possibly prohibited'],
     ['the X-ray', 'Backlog X-ray', /backlog/],
-    ['the quiz', 'Quiz', /AI/],
+    ['the quiz', 'Quiz', /webcams and voice recognition/],
   ]) {
     await open(page, name);
     await expect(page).toHaveTitle(`${title} | ActPath`);
