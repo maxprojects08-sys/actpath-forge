@@ -63,7 +63,7 @@ body { color: var(--ink); font: 450 18px/1.4 var(--page-type); }
 .ticket header { display: flex; align-items: center; gap: 8px; min-height: 32px; color: var(--ink-soft); font-size: 14px; }
 .ticket header button { margin: 0 -10px 0 auto; }
 .ticket .text { cursor: text; }
-.ticket .text h2 { margin-top: 4px; font: 650 clamp(14px, 3.92vw, 17px)/1.3 var(--app-type); letter-spacing: -.01em; text-wrap: balance; }
+.ticket .text h2 { margin-top: 4px; font: 650 clamp(14px, 3.92vw, 17px)/1.3 var(--app-type); letter-spacing: -.01em; }
 .ticket .text p { margin-top: 8px; font-size: clamp(14.8px, 4.12vw, 17.5px); line-height: 1.52; }
 mark { color: inherit; padding: 2px 3px; margin: 0 -3px; border-radius: 3px; background: var(--tint); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(--flood); color: var(--on); font-weight: 650; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
@@ -220,7 +220,7 @@ ins { text-decoration: underline 2px; text-underline-offset: 4px; }
   .because { grid-area: 3 / 2; max-width: 10.4em; }
   .moved { grid-area: 4 / 2; gap: 7px; font-size: 16px; }
   .moved .sign { width: 26px; }
-  .next { grid-area: 6 / 1 / auto / -1; display: grid; gap: 9px; margin-top: 12px; }
+  .next { grid-area: 6 / 1 / auto / -1; display: grid; gap: 9px; margin-top: 9px; }
   .next .button { padding: 13px 14px 12px; font-size: clamp(16px, 4.36vw, 17px); }
 }
 /* One column: the app's panel comes out from under the ticket like a sheet of paper. Where the ticket is short enough, the sheet's
@@ -233,6 +233,9 @@ ins { text-decoration: underline 2px; text-underline-offset: 4px; }
 }
 @media (max-width: 639px) and (min-height: 501px) {
   .stand:has(.verdict) { min-height: min(100svh - 107px, 150vw, 640px); }
+  .stand { gap: clamp(8px, 1.45svh, 18px); }
+  .stand h1 { font-size: min(10vw, 4.95svh); }
+  .ticket { padding-bottom: 12px; }
   .ticket header { min-height: 28px; }
   .verdict { flex: 1; }
   .word { font-size: min(9.2vw, 5.4svh); }
