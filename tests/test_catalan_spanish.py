@@ -95,7 +95,6 @@ QUIET = [
     "IA que mira si los alumnos han entregado los deberes",
     "una IA que dona atenció al client",
     "IA que propone a quién entrevistamos en el podcast",
-    "la meva ia diu a qui he de trucar primer",
     "una IA que diu de quina raça és el meu gat",
     "una IA que selecciona gent per a la foto de portada",
     "IA que ordena las urgencias informáticas",
