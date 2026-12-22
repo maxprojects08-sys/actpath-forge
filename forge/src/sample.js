@@ -26,7 +26,7 @@ const uncertainCreate = () => new ActPathError(
 
 /**
  * The sample set, in the order a newcomer should open them. `save` marks the ones checked and saved straight away, so
- * the register has rows. The others wait for the user: the emotion recognition tool was never checked, the chatbot
+ * the register has rows. The others wait for the user: the tool that listens to support calls was never checked, the chatbot
  * needs one answer, the story gets its verdict from its epic (Teamwork Graph), and the payroll export uses no AI.
  */
 export const SAMPLE = {
@@ -38,7 +38,7 @@ export const SAMPLE = {
   },
   story: {
     summary: 'Train the scoring model for the new ranking service',
-    description: 'Train the scoring model for the new ranking service. Expose it behind the ranking service API.',
+    description: 'We train the scoring model for the new ranking service and expose it behind the ranking service API.',
     save: false,
   },
   task: {
@@ -47,8 +47,9 @@ export const SAMPLE = {
     save: false,
   },
   workplaceEmotion: {
-    summary: 'Workplace emotion recognition',
-    description: 'We use a vendor AI system to detect the emotions of employees at work from their webcam images during performance reviews.',
+    summary: 'Help team leads look after support agents',
+    description: 'We will use an AI tool that listens to support calls and tells team leads which of our agents sound stressed, '
+      + 'so they can step in and help.',
     save: false,
   },
   loanScoring: {

@@ -42,8 +42,8 @@ You need a Jira site with Rovo, such as a Forge demo site. The panels and the re
    Jira and Confluence.
 2. **Make a work item** (30 s): in any Jira project, create an epic called "Hiring assistant" with the description
    *"We build an AI that ranks job applicants for our HR team, so recruiters see the strongest CVs first. HR makes
-   the final decision on every candidate."* Under it, create a story with only *"Train the scoring model for the
-   new ranking service. Expose it behind the ranking service API."* Or let ActPath do it: **Apps** > **AI Act
+   the final decision on every candidate."* Under it, create a story with only *"We train the scoring model for the
+   new ranking service and expose it behind the ranking service API."* Or let ActPath do it: **Apps** > **AI Act
    register** > **Start here** creates both, plus the other sample work items, in a project you pick. Running it again reuses the samples.
    If something fails, the page says what and why, and creates only what is missing. **Remove the samples** asks for confirmation
    and deletes only work items ActPath made there, while they keep the sample label and title and have no sub-tasks.

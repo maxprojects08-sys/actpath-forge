@@ -56,5 +56,5 @@ Report anything off to the maintainers, with the step number and a screenshot.
   the panel explains this and the verdict still works.
 - **The review gate** needs the validator added to a transition by a Jira admin ([REVIEW_GATE.md](../docs/REVIEW_GATE.md)).
   By default a HIGH-RISK item needs both a review and a compliance plan with its near-term duties done or waived.
-- **On a slow site**, a Teamwork Graph source can time out (4 s per try, one retry, 8 s in all). The story may then
-  ask for the role once, and **Check again** fixes it.
+- **On a slow site**, a Teamwork Graph source can time out (4 s per try, one retry, 8 s in all). ActPath then reads the
+  epic from Jira. If that fails too, the story comes out as Minimal risk, and **Check again** fixes it.

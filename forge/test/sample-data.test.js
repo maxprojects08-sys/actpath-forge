@@ -62,7 +62,7 @@ test('one click creates and checks; every row is there from the start and each v
   for (const role of ['epic', 'loanScoring', 'modelProvider']) await act(async () => { checks[role].resolve({ ok: true, verdict: role === 'modelProvider' ? 'GPAI' : 'HIGH-RISK' }); });
   assert.match(page.text(), /Your sample work items are in AI systems \(AI\) 4 checked, 3 waiting for you/);
   assert.match(page.text(), /Next: Hiring assistant.*A short guided tour starts there.*Open AI-1/);
-  assert.match(page.text(), /AI-4 Workplace emotion recognition Waiting for your check/);
+  assert.match(page.text(), /AI-4 Help team leads look after support agents Waiting for your check/);
   assert.match(page.text(), /AI-3 Customer support chatbot Needs your answer/);
   assert.match(page.text(), /AI-8 Rules-only payroll export No AI to check/);
   assert.equal(page.reloads(), 1);

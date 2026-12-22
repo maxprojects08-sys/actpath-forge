@@ -129,7 +129,7 @@ const panel = (role, accountId = 'judge') => render((key, payload) => resolver[k
 test('each sample opens its own step, with what to do, why, and a link to the next one', async () => {
   seed();
   const expected = [
-    ['epic', 1, 'Read the verdict', ['Next: Workplace emotion recognition', '/browse/AI-4']],
+    ['epic', 1, 'Read the verdict', ['Next: Help team leads', '/browse/AI-4']],
     ['workplaceEmotion', 2, 'Check a system nobody has checked', ['Next: Customer support chatbot', '/browse/AI-3']],
     ['task', 3, 'Answer one question', ['Next: Loan approval scoring', '/browse/AI-5']],
     ['loanScoring', 4, 'Turn the duties into work', ['Next: Train the scoring model', '/browse/AI-2']],
@@ -174,7 +174,7 @@ test('a missing next sample is named instead of linked', async () => {
   seed({ epic: items.epic });
   const view = await panel('epic');
   assert.deepEqual(view.links(), []);
-  assert.match(view.text(), /Next: open the sample work item "Workplace emotion recognition"/);
+  assert.match(view.text(), /Next: open the sample work item "Help team leads look after support agents"/);
 });
 
 test('a failing backend never opens a tour, and closing it works even when it cannot be stored', async () => {

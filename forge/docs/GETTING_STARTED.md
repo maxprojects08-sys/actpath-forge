@@ -14,7 +14,7 @@ Open the signed installation link in the README, pick your site and approve. The
 ActPath creates eight work items with the label `actpath-sample`, and the list says what each one is for:
 
 - **Four are checked and saved while you watch:** Hiring assistant, Loan approval scoring, General-purpose AI model provider and Internal email spam filter.
-- **Three wait for you to check them:** Workplace emotion recognition, Customer support chatbot, and Train the scoring model for the new ranking service.
+- **Three wait for you to check them:** Help team leads look after support agents, Customer support chatbot, and Train the scoring model for the new ranking service.
 - **One uses no AI:** Rules-only payroll export.
 
 Nothing is created before you select the button. If something fails, the page says what and why, and offers to create only what is missing. [Expected result of each sample](SAMPLE.md)
@@ -26,10 +26,10 @@ Select the **Open** button beside **Next: Hiring assistant**. On the work item, 
 | Step | Where | Do this | You should see |
 | --- | --- | --- | --- |
 | 1 | Hiring assistant | Read the verdict, then open the **Why** tab. | High-risk, Annex III point 4(a), with the words of the work item next to the words of the law. |
-| 2 | Workplace emotion recognition | Nobody has checked it. Opening the panel checks it. Choose **Save to work item**. | Possibly prohibited, Article 5(1)(f). |
+| 2 | Help team leads look after support agents | Nobody has checked it. Opening the panel checks it. Choose **Save to work item**. | Possibly prohibited, Article 5(1)(f). |
 | 3 | Customer support chatbot | Answer who built the AI, then save. | "We build it" gives transparency duties. "We use an AI built by someone else" gives minimal risk. |
 | 4 | Loan approval scoring | Choose **Plan the duties as sub-tasks**, then open the **Review** tab. | A preview with one sub-task per duty, its date and its article. Nothing is created until you confirm. |
-| 5 | Train the scoring model for the new ranking service | Open the **Linked work** tab. | The story does not mention hiring. When Teamwork Graph returns its epic, the verdict is High-risk and the panel says which linked work it used. Otherwise ActPath asks who built the AI. |
+| 5 | Train the scoring model for the new ranking service | Open the **Linked work** tab. | The story does not mention hiring. Alone it would be Minimal risk. ActPath also reads its epic, so the verdict is High-risk, and the panel says which linked work it used. |
 | 6 | AI Act register | Open it from the last step. | What you saved is listed, most serious first, with the date of its next duties. |
 
 - **The panel is closed on the next work item?** A Jira admin can open the ••• menu of the EU AI Act check panel and choose **Show for all work items**.

@@ -162,7 +162,7 @@ test('running it again creates nothing, finds each sample, and only asks for the
 test('sample descriptions cover the planned practice classes with unique summaries', () => {
   const summaries = Object.values(SAMPLE).map((sample) => sample.summary);
   assert.equal(new Set(summaries).size, summaries.length);
-  assert.match(SAMPLE.workplaceEmotion.description, /emotions of employees at work/);
+  assert.match(SAMPLE.workplaceEmotion.description, /listens to support calls and tells team leads which of our agents sound stressed/);
   assert.match(SAMPLE.loanScoring.description, /creditworthiness of people who apply for a loan/);
   assert.match(SAMPLE.modelProvider.description, /general-purpose AI model.*under our name/);
   assert.match(SAMPLE.spamFilter.description, /filter spam/);
