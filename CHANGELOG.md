@@ -25,16 +25,20 @@ What changed for people who use ActPath, newest first. Every change is a merged 
 - **X-ray my backlog** also finds AI named by its product ("Rovo agent that screens job applicants", "Bot that interviews job
   candidates") and a company's own general-purpose model (#203).
 
-**Reads what people really write**
+**Reading what people write**
 
-- More short everyday sentences reach the rule they fall under, in English, German, French, Spanish, Catalan and Italian (#173,
-  #213, #218).
-- A title of a few words gets a question when the use is not clear, instead of a silent "Minimal risk" (#216).
-- Everyday words with a second meaning raise fewer alarms: stress cracks in metal, story points, a film about surgery (#208, #216,
-  #219).
+- Short everyday sentences, the way a visitor types them, are read in English, Catalan, Spanish, French, Italian and German
+  (#173, #208, #213, #216, #218, #226, #227, #230).
 - When a text plainly describes a crime, such as hacking, a scam or secretly watching people, the answer is "No green light" with
   the reason (#215, #223).
-- Tiredness is a physical state and no emotion, as Recital 18 says (#224).
+- On the web page, a sentence that looks like a serious use and that no rule reads gets the question "Is your AI for one of
+  these?" instead of "Minimal risk". "None of these" gives the answer in one press (#228, #229, #230, #231, #233).
+- A title of a few words gets a question when the use is not clear, instead of a silent "Minimal risk" (#216).
+- Police that look for people on camera: live falls under the ban of Article 5(1)(h), afterwards under Annex III point 1(a)
+  (#222). A social credit score is read as social scoring, not as a bank's credit score (#220). Tiredness is a physical state and
+  no emotion, as Recital 18 says (#224).
+- Software tickets, office words and words with a second meaning, such as stress cracks in metal or a film about surgery, raise
+  fewer false alarms (#173, #196, #208, #216, #219, #228).
 
 **New elsewhere**
 

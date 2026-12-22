@@ -14,6 +14,9 @@ Say in one sentence what your AI does, or start from an example. The page runs t
 [**install ActPath on your Jira and Confluence site**](https://developer.atlassian.com/console/install/fd6b7919-80d6-43ce-a303-01f0496311c2?signature=AYABeGZYHC7dOWICUN%2F7q2OGgIoAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBfEpAoqGJfh32BPvvOaFWiwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDNvNhzfv64VtuBfoSwIBEIA7LSUAs1QtdQZ4OoucUso2lxI0DP1IJJCCd9WZxUy9fTIP%2BpnE6IHAD37n7bAlbvv9tPArKUC9OHNraMwAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFLoLEZk74YGWBMylH1WKN4AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMD0HrSEDayxRrSfdYAgEQgDvza6sBLZRn2l7NZy3vrn%2FDN0pKlsZrax6JnET5tylXSJCq5cqaDySDnkBjT0ZEubIzktbeoGzc4mtjvwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATYY8GGWRPOclcqfjPAAlbcAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzAHQb7IYoqO4SRDcECARCAO%2FYTqLvHobnJHrmAxCbiEFlJkp0v8LDaX16ebHaz2aT6rnQPdOrH38g3Yn%2BUQnRdK%2BvhOVJhSUJg6vxzAgAAAAAMAAAQAAAAAAAAAAAAAAAAAAd4RRLx%2F4D6CgMic1LWDrj%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLpj2aXqn%2ByifyZZuqgNhxHAEvKvhyItpWGue7V9T05jKdf%2Bb7KFXSVIMKyGQnsmGZxW3xi2hITgM6bZiIfdAxs1F4%3D&product=confluence&product=jira)
 and follow the [judge quick path](#judge-quick-path).
 
+**[Watch the video](https://youtu.be/Z5o9Br1rPUA)** (4 min 21 s). Its app screens are drawn by ActPath's own interface code, with the
+answers it gave for these tickets on our demo site, so that they stay sharp when the camera moves in. The Rovo chat is a live recording.
+
 <a href="https://actpath-forge-api.vercel.app/#mood"><img src="forge/docs/gallery/00-try-it.gif" width="860" alt="The demo page at normal speed: somebody types that an AI tool listens to support calls and tells team leads which agents sound stressed. The answer is Possibly prohibited, Article 5(1)(f), with the words agents sound stressed marked. Then ActPath tries eight design changes, and three lead to a version you can ship"></a>
 
 *"We will use an AI tool that listens to support calls and tells team leads which of our agents sound stressed, so they can step
@@ -266,7 +269,8 @@ What ActPath does not do yet, stated plainly:
   epic, linked work, comments, goals, pull requests and the titles of linked pages. When a decisive fact is still missing,
   ActPath asks instead of guessing. The graph gets 8 seconds. If it does not return the epic, the linked work or the
   comments, ActPath reads those from Jira and says so. Goals, pull requests and page titles are then left out, and **Check
-  again** reads the graph again.
+  again** reads the graph again. On the demo page, a sentence that looks like a serious use but matches no rule gets the
+  question "Is your AI for one of these?".
 - **One step leaves Atlassian.** Classification runs on an EU-hosted backend (Vercel, Frankfurt), so the app is
   not "Runs on Atlassian" eligible. The backend stores nothing (see [ARCHITECTURE.md](forge/docs/ARCHITECTURE.md)).
 - **Preview platform features.** Teamwork Graph and Rovo MCP are in Preview. Publishing findings needs an org
