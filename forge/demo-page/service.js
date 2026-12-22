@@ -1,4 +1,4 @@
-// The page's only network request: the ActPath service, on the same address the page comes from. It remembers how each
+// The page's only network requests: to the ActPath service, on the same address the page comes from. It remembers how each
 // request was answered, so that the page can say so ("Answered live in 0.3 s"). The answers to the example tickets were
 // recorded: they are there at once while the service is asked, and also when it does not reply. A typed ticket never gets
 // a recorded answer.
@@ -32,6 +32,19 @@ export async function replay({ summary, description }, run) {
     const reply = await run();
     return reply?.ok ? reply : null;
   } finally { replaying.delete(text); }
+}
+
+/** After a pause of this length the service may be asleep again. */
+const AWAKE_MS = 4 * 60_000;
+let woken = -Infinity;
+/**
+ * Wakes the service while the visitor still reads or types: after a quiet hour its first answer takes a few seconds, and
+ * the next ones a fraction of one. The request has no word of the visitor in it. Without an answer nothing is lost.
+ */
+export function wake() {
+  if (performance.now() - woken < AWAKE_MS) return;
+  woken = performance.now();
+  fetch('/api/health', { credentials: 'omit', cache: 'no-store' }).catch(() => {});
 }
 
 /** Stands in for fetch() in the app's API client (src/actpath.js). */

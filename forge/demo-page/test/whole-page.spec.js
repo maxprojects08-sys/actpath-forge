@@ -273,6 +273,23 @@ test('no screen asks another address, reports an error or keeps anything', async
   expect(await page.context().cookies()).toEqual([]);
 });
 
+test('the page wakes the service when it opens and after a long pause, without a word of the visitor', async ({ page }) => {
+  await page.clock.install();
+  await service(page);
+  const asked = [];
+  page.on('request', (request) => { const { pathname } = new URL(request.url()); if (pathname.startsWith('/api/')) asked.push([request.method(), pathname, request.postData()]); });
+  await page.goto('/');
+  await expect.poll(() => asked).toEqual([['GET', '/api/health', null]]);
+  const box = page.locator('#own-words');
+  await box.fill('An AI that ranks');
+  await page.clock.fastForward('03:00');
+  await box.fill('An AI that ranks job');
+  expect(asked).toHaveLength(1);
+  await page.clock.fastForward('02:00');
+  await box.fill('An AI that ranks job applicants');
+  await expect.poll(() => asked).toEqual([['GET', '/api/health', null], ['GET', '/api/health', null]]);
+});
+
 test('every screen says in the tab where the visitor is, and has one main headline', async ({ page }) => {
   await service(page, answerToAll);
   for (const [name, title, headline] of [
