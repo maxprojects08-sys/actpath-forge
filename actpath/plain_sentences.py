@@ -90,7 +90,7 @@ _RULES = (
     # Article 5(1)(a): what people cannot notice makes them act.
     _Rule("ban:manipulation_or_deception",
           _any(rf"(?:sounds?|images?|pictures?|frames?|words|messages?|signals?|music|ads?|adverts?|videos?|flashes)\b{_gap(40)}\b(?:cannot|can't|do not|don't|doesn't|never|won't|nobody|no one)\b{_gap(12)}\b(?:hears?|sees?|notices?|perceives?)\b"),
-          (_any(rf"(?:mak|get|push|driv|lead|influenc|nudg|persuad)\w* (?:them|him|her|people|users?|customers?|shoppers?|viewers?|players?|listeners?|voters?|buyers?) (?:to |into )?(?:\w+ )?(?:buy|spend|pay|vot|gambl|play|sign|order)\w*\b"),)),
+          (_any(r"(?:mak|get|push|driv|lead|influenc|nudg|persuad)\w* (?:them|him|her|people|users?|customers?|shoppers?|viewers?|players?|listeners?|voters?|buyers?) (?:to |into )?(?:\w+ )?(?:buy|spend|pay|vot|gambl|play|sign|order)\w*\b"),)),
     # Article 5(1)(b): people who are old, ill, lonely or in debt, and children.
     _Rule("ban:exploitation_of_vulnerability", _WEAK, (_PUSHES, _TO_THEIR_HARM), (_PROTECTS,)),
     _Rule("ban:exploitation_of_vulnerability",
@@ -134,7 +134,7 @@ _RULES = (
     _Rule("4(b)", _any(rf"(?:check|see|watch|track|control|monitor|know|tell|find out|prov|measur)\w*\b{_gap(12)}\b(?:if|whether|that|how (?:much|long|hard|well|fast)) (?:our |my |the |all )?(?:people|employees?|staff|workers?|team|colleagues?|everyone|everybody) (?:really |actually )?(?:works?|(?:is|are) (?:really )?working)\b(?! (?:for|with|together)\b)"),
           (_any(r"(?:our|my|home|remote\w*|office|employees?|staff|workers?|warehouse|factory)\b"),)),
     _Rule("4(b)", _any(rf"(?:giv|assign|allocat|distribut|offer|hand|send)\w*\b{_gap(30)}\b{_WORK_GIVEN}\b{_gap(30)}\b(?:{_STAFF} (?:who|that) (?:\w+ ){{0,2}}?{_HOW_WELL}|(?:fastest|best|quickest|slowest|most reliable|hardest[- ]working) {_STAFF})\b")),
-    _Rule("4(b)", _any(rf"(?:by|based on|from|depending on) how (?:good|fast|well|quick(?:ly)?|hard|reliable|productive|slow(?:ly)?|often) (?:\w+ ){{0,3}}?(?:is|are|works?|performs?|sells?|drives?)\b"),
+    _Rule("4(b)", _any(r"(?:by|based on|from|depending on) how (?:good|fast|well|quick(?:ly)?|hard|reliable|productive|slow(?:ly)?|often) (?:\w+ ){0,3}?(?:is|are|works?|performs?|sells?|drives?)\b"),
           (_any(rf"(?:{_WORK_GIVEN}|works?|days?|promot\w*|pay|salar\w*)\b"), _any(r"(?:employees?|staff|workers?|colleagues?|drivers?|couriers?|riders?|nurses?|agents?|cleaners?|pickers?)\b"))),
     # Annex III 5(a) and 5(d): who gets help from the state, which patient comes first.
     _Rule("5(a)", _any(rf"{_DECIDES}\b{_gap(15)}\b{_WHO_GETS} (?:\w+ ){{0,3}}?{_GETS_FROM_THE_STATE}\b")),
