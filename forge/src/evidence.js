@@ -103,18 +103,18 @@ export async function stashExport(csv, filename, { token = randomBytes(24).toStr
   return token;
 }
 
+// What one export may weigh: a direct answer must fit Forge's 5 MB response limit, a stored one the 240 KiB of a
+// storage value. Both leave room for the envelope and the signature.
+// https://developer.atlassian.com/platform/forge/limits-invocation/ and /platform/forge/limits-kvs-ce/
+const MAX_EXPORT_BYTES = ENGINE_MODE === 'local' ? 4_500_000 : 235_000;
+
 /** One signed CSV, two delivery mechanisms. Only the build-time mode chooses. */
 export async function prepareExport(rows, filename) {
   const csv = toCsv(rows);
-  if (ENGINE_MODE === 'local') {
-    const result = { ok: true, csv: signedCsv(csv), filename, rows: rows.length };
-    // Leave room for the resolver envelope under Forge's 5 MB response limit.
-    // https://developer.atlassian.com/platform/forge/limits-invocation/
-    if (Buffer.byteLength(JSON.stringify(result), 'utf8') > 4_500_000) {
-      return { ok: false, code: 'invalid_input', retryable: false, error: 'This CSV is too large to return in one export. Choose a narrower risk filter and try again.' };
-    }
-    return result;
+  if (Buffer.byteLength(JSON.stringify(csv), 'utf8') > MAX_EXPORT_BYTES) {
+    return { ok: false, code: 'invalid_input', retryable: false, error: 'This CSV is too large to return in one export. Choose a narrower risk filter and try again.' };
   }
+  if (ENGINE_MODE === 'local') return { ok: true, csv: signedCsv(csv), filename, rows: rows.length };
   const token = await stashExport(csv, filename);
   return { ok: true, url: await exportUrl(token), filename, rows: rows.length, minutes: EXPORT_TTL_MINUTES };
 }
