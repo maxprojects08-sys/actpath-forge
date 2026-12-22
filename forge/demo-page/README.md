@@ -25,10 +25,28 @@ The page is not a copy of the panel. It bundles the app's own code and swaps onl
 | `@forge/api`, `@forge/bridge`, `@forge/kvs`, `@forge/resolver`, `@forge/teamwork-graph` | Small stand-ins in `stand-ins/`: one work item in memory, nothing stored |
 | The backlog of the X-ray | Example data, 48 work items in `backlog.js`. The app's own code decides which ones to check, and every verdict is live |
 | Linked work, in the example `#epic` | Example data. The ticket says nothing about hiring; its epic does. The stand-in returns that epic in the shape of a Teamwork Graph answer, and the app's own code reads it, screens the ticket with and without it, and shows what it changed |
-| The first answer you see | Drawn into `index.html` at build time from `saved-answers.json`, then asked again live |
+| The answer to an example, in the first moment | Recorded in `saved-answers.json`, see below |
 
-If the service does not reply, an example shows its saved answer and the panel says so. A typed ticket and the X-ray never
-get a saved answer.
+## Answers at once
+
+An example's answer is on screen with the click: it is the recorded one, and the page says so ("Recorded on 22 Dec 2026.
+Checking live…"). At the same time the service is asked, and its answer takes the place of the recorded one ("Answered live
+in 0.4 s"). If the service does not reply, the recorded answer stays and the page says that too. The first ticket is even
+drawn into `index.html`, so it needs no script.
+
+A typed ticket and the X-ray never get a recorded answer. When a typed ticket gets a question, the page asks the service
+about each possible reply while the visitor reads, so the next verdict is live and still there with the click.
+
+## The signs
+
+Every ticket wears a sign, and the page takes the colour of the verdict. Shapes and colours are those of the EU's safety
+signs at work (Directive 92/58/EEC, Annex II): a red ring with a diagonal line forbids, a yellow triangle warns, a blue disc
+says what you must do, a green square shows the safe way. A white disc with a dashed edge is ours: not decided yet. The
+signs are not official, and the page says so.
+
+`signs.jsx` holds the shapes and which picture belongs to which provision; `pictures.jsx` holds the pictures, drawn for this
+page on a grid of 64 by 64. The page speaks in Sofia Sans, whose capital I has bars, so "AI" cannot be read as "Al"; the
+ticket and the panel keep Atlassian's typeface.
 
 ## What happens to typed text
 
@@ -42,7 +60,7 @@ Vercel serves the repository root as plain files and runs no build, so the built
 `demo/`. Never edit those by hand. From `forge/`, after `npm ci`:
 
 ```bash
-node demo-page/record.mjs          # asks the live service, checks the examples and the backlog, saves the examples' answers
+node demo-page/record.mjs          # asks the live service, checks every example and the backlog, saves the examples' answers
 npm run build:demo-page            # writes ../index.html and ../demo/
 npm run test:demo-page             # the built page in a browser
 node demo-page/serve.mjs 4173 https://actpath-forge-api.vercel.app   # look at it on http://localhost:4173

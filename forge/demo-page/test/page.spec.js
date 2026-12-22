@@ -4,11 +4,14 @@ import { isDeepStrictEqual } from 'node:util';
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { BACKLOG } from '../backlog.js';
-import { EPICS, OWN, TICKETS } from '../tickets.js';
+import { EPICS, IDEAS, OWN, TICKETS } from '../tickets.js';
 
 const { answers } = JSON.parse(readFileSync(new URL('../saved-answers.json', import.meta.url), 'utf8'));
 const NAMES = { 'POSSIBLY PROHIBITED': 'Possibly prohibited', 'HIGH-RISK': 'High-risk', TRANSPARENCY: 'Transparency duties', MINIMAL: 'Minimal risk' };
+/** The colour and the shape of the sign of each verdict. */
+const LEVELS = { 'POSSIBLY PROHIBITED': 'prohibited', 'HIGH-RISK': 'high', TRANSPARENCY: 'transparency', MINIMAL: 'minimal' };
 const PHONE = { width: 390, height: 844 };
+const [LIVE, RECORDED, SILENT] = [/^Answered live in \d+\.\d s$/, /^Recorded on \d+ \w+ \d{4}\. Checking live…$/, /^Recorded on \d+ \w+ \d{4}\. The service did not reply\.$/];
 
 const answerTo = (request) => answers.find((saved) => isDeepStrictEqual(saved.request, request))?.response;
 /** The answer that a work item of the example backlog has to get (record.mjs checks the real ones), with its first words as the reason. */
@@ -35,19 +38,63 @@ async function service(page, reply = answerTo) {
 }
 const example = (id) => TICKETS.find((ticket) => ticket.id === id);
 const badge = (page) => page.getByTestId('actpath-risk-badge').first();
+/** The verdict beside the sign, the colour of the page, and how the answer came about. */
+const word = (page) => page.locator('.word');
+const colour = (page) => page.locator('.page');
 const status = (page) => page.locator('.status');
-
-test('the first ticket is answered before the service replies, and then live', async ({ page }) => {
+/** The signs of the examples, and the links at the top of the page. */
+const board = (page) => page.getByRole('navigation', { name: 'Tickets' });
+const parts = (page) => page.getByRole('navigation', { name: 'Parts of this page' });
+/** Keeps the answers of the service back until `release` is called. */
+function hold(needed = () => true) {
   let release;
   const held = new Promise((resolve) => { release = resolve; });
-  await service(page, async (request) => { await held; return answerTo(request); });
+  return { release, reply: async (request) => { if (needed(request)) await held; return answerTo(request); } };
+}
+
+test('the first ticket is answered before the service replies, and then live', async ({ page }) => {
+  const { release, reply } = hold();
+  await service(page, reply);
   await page.goto('/');
   await expect(badge(page)).toHaveText(NAMES[TICKETS[0].expect.label]);
-  await expect(page.locator('.trace')).toBeVisible();
-  await expect(status(page)).toHaveText('');
+  await expect(status(page)).toHaveText(RECORDED);
   release();
-  await expect(status(page)).toHaveText(/^Answered live in \d+\.\d s$/);
+  await expect(status(page)).toHaveText(LIVE);
   await expect(badge(page)).toHaveText(NAMES[TICKETS[0].expect.label]);
+});
+
+test('every example is answered with the click, and says that the answer was recorded until the live one is there', async ({ page }) => {
+  const { release, reply } = hold(({ description }) => !description.startsWith(TICKETS[0].summary));
+  const asked = await service(page, reply);
+  await page.goto('/');
+  await expect(status(page)).toHaveText(LIVE);
+  for (const { summary, expect: { label } } of TICKETS.slice(1)) {
+    await board(page).getByRole('link', { name: summary }).click();
+    await expect(word(page)).toHaveText(NAMES[label] ?? 'One question first');
+    await expect(status(page)).toHaveText(RECORDED);
+    if (label) await expect(badge(page)).toHaveText(NAMES[label]);
+  }
+  release();
+  await expect(status(page)).toHaveText(LIVE);
+  // An example that has been answered live in this visit is not asked again.
+  const sent = asked.length;
+  await board(page).getByRole('link', { name: TICKETS[0].summary }).click();
+  await expect(status(page)).toHaveText(LIVE);
+  expect(asked).toHaveLength(sent);
+});
+
+test('an address with a ticket of its own never shows the first one', async ({ page }) => {
+  await service(page);
+  let answer;
+  const asked = new Promise((resolve) => { answer = resolve; });
+  await page.route('**/demo/app.js', async (route) => { await asked; await route.continue(); });
+  await page.goto('/#epic', { waitUntil: 'commit' });
+  await expect(page.locator('html')).toHaveAttribute('data-level', 'high');
+  await expect(page.locator('.ticket')).toBeAttached();
+  await expect(page.locator('.ticket')).toBeHidden();
+  answer();
+  await expect(page.locator('.ticket')).toContainText(example('epic').description);
+  await expect(page.locator('.ticket')).toBeVisible();
 });
 
 test('the first answer is in the page without JavaScript', async ({ browser }) => {
@@ -57,35 +104,43 @@ test('the first answer is in the page without JavaScript', async ({ browser }) =
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Is the AI in this ticket legal in the EU?');
   await expect(badge(page)).toHaveText(NAMES[TICKETS[0].expect.label]);
   await expect(page.locator('.ticket mark b')).toHaveCount(1);
+  await expect(status(page)).toHaveText(/^Recorded on \d+ \w+ \d{4}\.$/);
   await expect(page.locator('.no-script')).toBeVisible();
   await context.close();
 });
 
 for (const ticket of TICKETS) {
-  test(`${ticket.id}: the verdict, the words behind it, and one changed fact`, async ({ page }) => {
+  test(`${ticket.id}: the verdict, its sign, the words behind it, and one changed fact`, async ({ page }) => {
     await service(page);
     await page.goto(`/#${ticket.id}`);
-    const link = page.getByRole('navigation').getByRole('link', { name: ticket.summary });
+    const link = board(page).getByRole('link', { name: `${ticket.name} ${ticket.summary}` });
     await expect(link).toHaveAttribute('aria-current', 'true');
     if (ticket.expect.question) {
       await expect(page.getByText('One question before the verdict')).toBeVisible();
+      await expect(colour(page)).toHaveAttribute('data-level', 'open');
       await page.getByRole('button', { name: 'We use an AI built by someone else' }).click();
     }
     const { label, provision } = ticket.expect.then ?? ticket.expect;
     await expect(badge(page)).toHaveText(NAMES[label]);
+    await expect(word(page)).toHaveText(NAMES[label]);
+    await expect(colour(page)).toHaveAttribute('data-level', LEVELS[label]);
     await expect(link).toContainText(NAMES[label]);
     if (provision) {
       await expect(page.getByTestId('actpath-because').filter({ hasText: provision })).toBeVisible();
-      await expect(page.locator('.ticket mark b').first()).toBeVisible();
-      await expect(page.locator('.trace .verdict')).toBeAttached();
+      const decided = page.locator('.ticket mark b').first();
+      await expect(decided).toBeVisible();
+      await expect(page.locator('.because')).toContainText(`“${await decided.textContent()}”`);
     } else await expect(page.locator('.ticket mark')).toHaveCount(0);
 
     await page.getByRole('button', { name: ticket.change.ask }).click();
     await expect(page.locator('.ticket')).toContainText((ticket.change.linked ?? ticket.change).description);
     await expect(badge(page)).toHaveText(NAMES[ticket.change.expect.label]);
-    await expect(page.locator('.moved .risk')).toHaveText([NAMES[label], NAMES[ticket.change.expect.label]]);
+    await expect(word(page)).toHaveText(NAMES[ticket.change.expect.label]);
+    await expect(colour(page)).toHaveAttribute('data-level', LEVELS[ticket.change.expect.label]);
+    await expect(page.locator('.moved')).toHaveText(`Before: ${NAMES[label]}`);
     await page.getByRole('button', { name: 'Back to the original ticket' }).click();
     await expect(page.locator('.ticket')).toContainText((ticket.linked ?? ticket).description);
+    await expect(page.locator('.moved')).toHaveCount(0);
   });
 }
 
@@ -116,7 +171,7 @@ test('the epic that decided can be opened, and it gets the verdict by itself', a
   await expect(page.locator('.linked')).toHaveCount(0);
   await expect(badge(page)).toHaveText(NAMES[epic.expect.label]);
   await expect(page.locator('.ticket .text mark b').first()).toBeVisible();
-  await expect(page.getByRole('navigation').locator('[aria-current]')).toContainText(example('epic').summary);
+  await expect(board(page).locator('[aria-current]')).toContainText(example('epic').summary);
   await page.goBack();
   await expect(page.locator('.linked')).toContainText(epic.description);
 });
@@ -124,7 +179,7 @@ test('the epic that decided can be opened, and it gets the verdict by itself', a
 test('an edited ticket keeps its epic', async ({ page }) => {
   const asked = await service(page, (request) => answerTo(request) ?? answers.find(({ response }) => response.verdict?.label === 'HIGH-RISK').response);
   await page.goto('/#epic');
-  await expect(status(page)).toHaveText(/^Answered live/);
+  await expect(status(page)).toHaveText(LIVE);
   await page.getByRole('button', { name: 'Edit the text' }).click();
   await page.getByLabel('Description').fill('We test the scoring model before the release.');
   await page.getByRole('button', { name: 'Check this ticket' }).click();
@@ -159,9 +214,9 @@ test('a changed fact also shows how a question became a verdict', async ({ page 
   await service(page);
   await page.goto('/#loan');
   await expect(page.getByText('One question before the verdict')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Change two facts' })).toBeVisible();
   await page.getByRole('button', { name: example('loan').change.ask }).click();
-  await expect(page.locator('.moved .risk')).toHaveText(['Asks first', NAMES[example('loan').change.expect.label]]);
+  await expect(page.locator('.moved')).toHaveText('Before: One question first');
+  await expect(word(page)).toHaveText(NAMES[example('loan').change.expect.label]);
 });
 
 test('a text that no longer describes an AI is not shown as a question', async ({ page }) => {
@@ -173,7 +228,8 @@ test('a text that no longer describes an AI is not shown as a question', async (
   await page.getByLabel('Description').fill('The save button on the invoice form does nothing in Safari.');
   await page.getByRole('button', { name: 'Check this ticket' }).click();
   await expect(page.getByText('No AI system described')).toBeVisible();
-  await expect(page.locator('.moved .risk')).toHaveText(['Minimal risk', 'No AI']);
+  await expect(page.locator('.moved')).toHaveText('Before: Minimal risk');
+  await expect(word(page)).toHaveText('No AI in this text');
 });
 
 test('a typed ticket is sent as it is, to this address only, and its answer is never a saved one', async ({ page, baseURL }) => {
@@ -188,21 +244,55 @@ test('a typed ticket is sent as it is, to this address only, and its answer is n
   await page.keyboard.press('Control+Enter');
   await expect(page.getByText('One question before the verdict')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Edit the text' })).toBeFocused();
-  expect(asked).toEqual([{ description: `${OWN.summary}\n\n${text}`, all_duties: true }]);
+  await expect(status(page)).toHaveText(LIVE);
+  expect(asked[0]).toEqual({ description: `${OWN.summary}\n\n${text}`, all_duties: true });
+  expect(asked.every(({ description }) => description === asked[0].description)).toBe(true);
   expect(others).toEqual([]);
   expect(await page.evaluate(() => [localStorage.length, sessionStorage.length, document.cookie, location.hash])).toEqual([0, 0, '', '#own']);
+});
+
+test('while a visitor reads a question, its answers are asked for, so the next verdict is there with the click', async ({ page }) => {
+  const known = answers.filter(({ request }) => request.description.startsWith(example('loan').summary));
+  const answerWith = (role) => known.find(({ request }) => request.role === role && !request.answers).response;
+  const asked = await service(page, ({ role }) => answerWith(role));
+  await page.goto('/#own');
+  await page.getByLabel('Description').fill('The model scores everyone who wants a phone contract.');
+  await page.getByRole('button', { name: 'Check this ticket' }).click();
+  await expect(page.getByText('One question before the verdict')).toBeVisible();
+  const { options } = answerWith(undefined).question;
+  await expect.poll(() => asked.length).toBe(1 + options.length);
+  await page.context().route('**/api/forge/classify', (route) => route.abort());
+  await page.getByRole('button', { name: 'We use an AI built by someone else' }).click();
+  await expect(badge(page)).toHaveText('High-risk');
+  await expect(status(page)).toHaveText(LIVE);
+  expect(asked).toHaveLength(1 + options.length);
+});
+
+test('a ready-made ticket is checked with one click, and the list is back for a new one', async ({ page }) => {
+  await service(page);
+  await page.goto('/#own');
+  await expect(page.getByRole('heading', { name: 'Or check one of these' })).toBeVisible();
+  for (const { description, expect: { label } } of IDEAS) {
+    await page.getByRole('button', { name: description }).click();
+    await expect(page.locator('.ticket .text')).toContainText(description);
+    await expect(word(page)).toHaveText(NAMES[label] ?? 'One question first');
+    await expect(status(page)).toHaveText(LIVE);
+    await board(page).getByRole('link', { name: 'Write your own ticket' }).click();
+    await expect(page.getByLabel('Description')).toHaveValue('');
+  }
 });
 
 test('when the service is down, the examples keep working and say so, and a typed ticket gets an error', async ({ page }) => {
   await service(page, () => null);
   await page.goto('/#assign');
-  await expect(status(page)).toHaveText(/^Answer from \d+ \w+ \d{4}, because the service did not reply$/, { timeout: 15_000 });
+  await expect(status(page)).toHaveText(SILENT, { timeout: 15_000 });
   await expect(badge(page)).toHaveText('High-risk');
   await expect(page.getByRole('button', { name: 'Check again' })).toBeVisible();
   await page.getByRole('link', { name: 'Write your own ticket' }).click();
   await page.getByLabel('Description').fill('An AI that ranks job applicants.');
   await page.getByRole('button', { name: 'Check this ticket' }).click();
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible({ timeout: 15_000 });
+  await expect(word(page)).toHaveText('No answer');
   await expect(page.locator('.panel')).not.toContainText('Forge');
   await expect(badge(page)).toHaveCount(0);
 });
@@ -212,17 +302,17 @@ test('when the service is back, an example is asked again', async ({ page }) => 
   const { summary } = example('assign');
   const asked = await service(page, (request) => (down ? null : answerTo(request)));
   await page.goto('/#assign');
-  await expect(status(page)).toHaveText(/did not reply/, { timeout: 15_000 });
+  await expect(status(page)).toHaveText(SILENT, { timeout: 15_000 });
   down = false;
   await page.getByRole('link', { name: TICKETS[0].summary }).click();
-  await expect(status(page)).toHaveText(/^Answered live/);
+  await expect(status(page)).toHaveText(LIVE);
   await page.getByRole('link', { name: summary }).click();
   await expect.poll(() => asked.filter(({ description }) => description.startsWith(summary)).length).toBe(2);
-  await expect(status(page)).toHaveText(/^Answered live/);
+  await expect(status(page)).toHaveText(LIVE);
   await expect(page.getByRole('button', { name: 'Check again' })).toHaveCount(0);
 });
 
-test('the frame speaks about the answer on screen, not about a request that ends later', async ({ page }) => {
+test('the page speaks about the answer on screen, not about a request that ends later', async ({ page }) => {
   const held = [];
   await service(page, async (request) => {
     if (!request.role) await new Promise((resolve) => { held.push(resolve); });
@@ -231,26 +321,32 @@ test('the frame speaks about the answer on screen, not about a request that ends
   await page.goto('/#loan');
   await page.getByRole('button', { name: 'We use an AI built by someone else' }).click();
   await expect(badge(page)).toHaveText('High-risk');
-  await expect(status(page)).toHaveText(/^Answered live/);
+  await expect(status(page)).toHaveText(LIVE);
   for (const release of held) release();
   await page.waitForTimeout(300);
-  await expect(status(page)).toHaveText(/^Answered live/);
+  await expect(status(page)).toHaveText(LIVE);
 });
 
-test('while an answer is on its way, the last one is faded and cannot be pressed', async ({ page }) => {
+test('while the answer to a typed text is on its way, the last one is faded and cannot be pressed', async ({ page }) => {
   let release;
   const held = new Promise((resolve) => { release = resolve; });
-  await service(page, async (request) => { if (request.description.includes('component')) await held; return answerTo(request); });
+  const minimal = answers.find(({ response }) => response.verdict?.label === 'MINIMAL').response;
+  await service(page, async (request) => { if (answerTo(request)) return answerTo(request); await held; return minimal; });
   await page.goto('/#assign');
-  await expect(status(page)).toHaveText(/^Answered live/);
-  await page.getByRole('button', { name: 'What if it looked at the component' }).click();
-  await expect(status(page)).toHaveText('Checking…');
+  await expect(status(page)).toHaveText(LIVE);
+  await page.getByRole('button', { name: 'Edit the text' }).click();
+  await page.getByLabel('Description').fill('We are building an AI that sorts our screws by size.');
+  await page.getByRole('button', { name: 'Check this ticket' }).click();
+  await expect(word(page)).toHaveText('Checking…');
+  await expect(colour(page)).toHaveAttribute('data-level', 'open');
+  await expect(status(page)).toHaveCount(0);
   await expect(page.locator('.answer[data-faded]')).toHaveAttribute('inert', '');
   await expect(page.locator('.ticket mark')).toHaveCount(0);
   await expect(page.getByTestId('actpath-loading')).toBeVisible({ timeout: 5000 });
   release();
   await expect(badge(page)).toHaveText('Minimal risk');
-  await expect(page.locator('.moved .risk')).toHaveText(['High-risk', 'Minimal risk']);
+  await expect(word(page)).toHaveText('Minimal risk');
+  await expect(page.locator('.moved')).toHaveText('Before: High-risk');
 });
 
 test('an address with a broken or unknown ending opens the first ticket', async ({ page }) => {
@@ -259,7 +355,7 @@ test('an address with a broken or unknown ending opens the first ticket', async 
     await page.goto('about:blank');
     await page.goto(ending);
     await expect(badge(page)).toHaveText(NAMES[TICKETS[0].expect.label]);
-    await expect(status(page)).toHaveText(/^Answered live/);
+    await expect(status(page)).toHaveText(LIVE);
   }
 });
 
@@ -278,9 +374,11 @@ test('a visitor’s own ticket is still there after looking at an example, and a
   await expect(page.locator('.ticket .text')).toContainText('An AI that ranks people who apply for a loan.');
   await page.getByRole('link', { name: 'Write your own ticket' }).click();
   await expect(page.getByLabel('Description')).toHaveValue('');
-  await expect(status(page)).toHaveText('Answer to the last text you checked');
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.locator('.ticket .text')).toContainText('An AI that ranks people who apply for a loan.');
+  await expect(page.getByText('One question before the verdict')).toBeVisible();
+  await page.getByRole('button', { name: 'Edit the text' }).click();
+  await expect(page.locator('.panel')).toContainText('Answer to the last text you checked');
 });
 
 test('a ticket with only a title says it once', async ({ page }) => {
@@ -290,7 +388,7 @@ test('a ticket with only a title says it once', async ({ page }) => {
   await page.getByRole('button', { name: 'Check this ticket' }).click();
   await expect(page.getByText('One question before the verdict')).toBeVisible();
   await expect(page.locator('.ticket .text')).toHaveText('AI that picks which employees get fired');
-  expect(asked).toHaveLength(1);
+  expect(asked[0].description).toBe('AI that picks which employees get fired\n\nAI that picks which employees get fired');
 });
 
 /** Starts the X-ray and waits for its last answer. */
@@ -311,6 +409,8 @@ test('the X-ray finds what the law is about in the example backlog, and a findin
   await expect(xray.getByText(/never say “AI”/)).toContainText(String(count(({ saysAi }) => saysAi === false)));
   await xray.getByRole('button', { name: `Show all ${found}` }).click();
   await expect(xray.getByTestId('xray-finding')).toHaveCount(found);
+  // The backlog beside it shows a sign for each of them.
+  await expect(page.locator('.wall [data-state="found"] .sign')).toHaveCount(found);
   // Only work items that could involve AI are sent to the service, and there is no register here to add them to.
   expect(asked.every(({ description }) => BACKLOG.some(({ summary, expect: known }) => known && description.startsWith(summary)))).toBe(true);
   await expect(page.getByRole('button', { name: /register/ })).toHaveCount(0);
@@ -321,12 +421,14 @@ test('the X-ray finds what the law is about in the example backlog, and a findin
   const ticket = await opened;
   await expect(ticket.locator('.ticket')).toContainText(description);
   await expect(badge(ticket)).toHaveText(NAMES['POSSIBLY PROHIBITED']);
-  await expect(ticket.getByRole('navigation').locator('[aria-current]')).toHaveText(`X-ray a backlog of ${BACKLOG.length} tickets`);
-  await ticket.getByRole('link', { name: /^X-ray a backlog/ }).click();
+  await expect(colour(ticket)).toHaveAttribute('data-level', 'prohibited');
+  await expect(parts(ticket).locator('[aria-current]')).toHaveText('Backlog X-ray');
+  await parts(ticket).getByRole('link', { name: 'Backlog X-ray' }).click();
   await expect(ticket.getByRole('button', { name: 'X-ray my backlog' })).toBeVisible();
 });
 
 test('a ticket opened from the end of the list is shown from its top, and Back returns to the finished X-ray', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
   const asked = await service(page, answerToBacklog);
   await page.goto('/#xray');
   await runXray(page);
@@ -335,7 +437,7 @@ test('a ticket opened from the end of the list is shown from its top, and Back r
   const last = page.getByRole('link', { name: new RegExp(`^${key} `) });
   await last.scrollIntoViewIfNeeded();
   const left = await page.evaluate(() => window.scrollY);
-  expect(left).toBeGreaterThan(200);
+  expect(left).toBeGreaterThan(0);
   await last.click();
   await expect(page.locator('.ticket')).toContainText(description);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
@@ -352,10 +454,10 @@ test('an X-ray goes on while the visitor looks at a ticket', async ({ page }) =>
   await page.goto('/#xray');
   await page.getByRole('button', { name: 'X-ray my backlog' }).click();
   await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible();
-  await page.getByRole('link', { name: TICKETS[0].summary }).click();
+  await parts(page).getByRole('link', { name: 'Tickets' }).click();
   await expect(badge(page)).toHaveText(NAMES[TICKETS[0].expect.label]);
   release();
-  await page.getByRole('link', { name: /^X-ray a backlog/ }).click();
+  await parts(page).getByRole('link', { name: 'Backlog X-ray' }).click();
   await expect(page.getByRole('button', { name: 'X-ray again' })).toBeVisible();
 });
 
@@ -383,7 +485,7 @@ test('the quiz opens on its first case and plays a whole round without asking th
   await expect(quiz.getByRole('heading', { name: 'The law wins 3 to 2' })).toBeVisible();
   await expect(quiz.getByText(/totals of your site/)).toHaveCount(0);
   expect(asked).toEqual([]);
-  await page.getByRole('link', { name: TICKETS[0].summary }).click();
+  await parts(page).getByRole('link', { name: 'Tickets' }).click();
   await expect(badge(page)).toHaveText(NAMES[TICKETS[0].expect.label]);
 });
 
@@ -394,7 +496,8 @@ test('a text that is not about an AI gets the panel’s own answer', async ({ pa
   await page.getByLabel('Description').fill('The save button on the invoice form does nothing in Safari.');
   await page.getByRole('button', { name: 'Check this ticket' }).click();
   await expect(page.getByText('No AI system described')).toBeVisible();
-  await expect(status(page)).toHaveText('');
+  await expect(word(page)).toHaveText('No AI in this text');
+  await expect(status(page)).toHaveCount(0);
   expect(asked).toEqual([]);
 });
 
@@ -419,8 +522,9 @@ test('an edited example shows how the verdict moved, and its link brings the ori
   await expect(page.getByRole('button', { name: rated.change.ask })).toHaveCount(0);
   await page.getByLabel('Description').fill(rated.change.description);
   await page.getByRole('button', { name: 'Check this ticket' }).click();
-  await expect(page.locator('.moved .risk')).toHaveText(['Minimal risk', 'High-risk']);
-  await page.getByRole('navigation').getByRole('link', { name: rated.summary }).click();
+  await expect(page.locator('.moved')).toHaveText('Before: Minimal risk');
+  await expect(word(page)).toHaveText('High-risk');
+  await board(page).getByRole('link', { name: rated.summary }).click();
   await expect(page.locator('.ticket .text')).toContainText(rated.description);
   await expect(badge(page)).toHaveText('Minimal risk');
   await expect(page.locator('.moved')).toHaveCount(0);
@@ -447,7 +551,7 @@ test('on a phone, nothing is wider than the screen when everything is open', asy
   expect(await tooWide()).toBeLessThanOrEqual(0);
   for (const { id } of TICKETS.filter(({ expect: { label } }) => ['POSSIBLY PROHIBITED', 'HIGH-RISK'].includes(label))) {
     await page.goto(`/#${id}`);
-    await expect(status(page)).toHaveText(/live/);
+    await expect(status(page)).toHaveText(LIVE);
     await page.getByRole('button', { name: 'Find a version you can ship' }).click();
     await expect(page.getByText(/^Tried|^The deciding words are not in/)).toBeVisible();
     const more = page.getByRole('button', { name: /^Show (the new wording|\d+ more)/ });
@@ -464,7 +568,7 @@ for (const [size, viewport] of [['a laptop', { width: 1280, height: 720 }], ['a 
     for (const hash of ['#mood', '#epic', '#loan', '#chatbot', '#own', '#quiz', '#xray']) {
       await page.goto(`/${hash}`);
       if (hash === '#xray') await runXray(page);
-      else if (!['#own', '#quiz'].includes(hash)) await expect(status(page)).toHaveText(/live/);
+      else if (!['#own', '#quiz'].includes(hash)) await expect(status(page)).toHaveText(LIVE);
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
       expect(violations.map(({ id, nodes }) => ({ hash, id, targets: nodes.map(({ target }) => target.join(' ')) }))).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);

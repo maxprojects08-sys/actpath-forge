@@ -1,5 +1,6 @@
 // Builds the demo page: index.html and demo/ at the repository root, which Vercel serves as plain files beside the API.
 // usage: node demo-page/build.mjs [--report]   (from forge/, after npm ci)
+import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import path from 'node:path';
@@ -10,11 +11,16 @@ import { themeCss } from './ui/theme.mjs';
 const read = (file) => readFileSync(path.join(here, file), 'utf8');
 const [result, { drawn }] = await Promise.all([bundle('main.jsx'), importBundled('prerender.jsx')]);
 const minify = async (css) => (await esbuild.transform(css, { loader: 'css', minify: true, legalComments: 'none', target: BROWSERS })).code.trim();
+const early = (await esbuild.transform(read('early.js'), { minify: true, format: 'iife', target: BROWSERS, define: { LEVELS: JSON.stringify(drawn.levels) } })).code.trim();
 const files = {
   'demo/app.js': outputText(result, '.js'),
   'demo/app.css': await minify([themeCss(modules), read('ui/uikit.css'), sortAtomicCss(outputText(result, '.css')), read('page.css')].join('\n')),
   'demo/THIRD-PARTY.txt': licences(result.metafile),
-  'index.html': read('index.html').replace('<!-- styles -->', `<style>${await minify(drawn.css)}</style>`).replace('<!-- page -->', () => drawn.html),
+  'index.html': read('index.html')
+    .replace("script-src 'self'", `script-src 'self' 'sha256-${createHash('sha256').update(early).digest('base64')}'`)
+    .replace('<!-- early -->', () => `<script>${early}</script>`)
+    .replace('<!-- styles -->', `<style>${await minify(drawn.css)}</style>`)
+    .replace('<!-- page -->', () => drawn.html),
 };
 
 mkdirSync(path.join(root, 'demo'), { recursive: true });
@@ -22,7 +28,7 @@ for (const [file, text] of Object.entries(files)) {
   writeFileSync(path.join(root, file), text);
   console.log(`${file}  ${(text.length / 1024).toFixed(0)} KB, ${(gzipSync(text).length / 1024).toFixed(0)} KB compressed`);
 }
-copyFileSync(path.join(here, 'fonts/inter-latin.woff2'), path.join(root, 'demo/inter-latin.woff2'));
+for (const font of ['inter-latin.woff2', 'sofia-sans-latin.woff2']) copyFileSync(path.join(here, 'fonts', font), path.join(root, 'demo', font));
 if (process.argv.includes('--report')) report(result.metafile);
 
 /** The folder of the npm package a bundled file belongs to, or null for our own files. */
@@ -40,7 +46,8 @@ function licences(metafile) {
     const file = readdirSync(folder).find((entry) => /^licen[cs]e/i.test(entry));
     add(file ? readFileSync(path.join(folder, file), 'utf8').trim() : `License: ${license}`, `${name} ${version} (${license})`);
   }
-  add(read('fonts/LICENSE-inter.txt').trim(), 'Inter, the typeface (OFL-1.1)');
+  add(read('fonts/LICENSE-inter.txt').trim(), 'Inter, the typeface of the panel (OFL-1.1)');
+  add(read('fonts/LICENSE-sofia-sans.txt').trim(), 'Sofia Sans Semi Condensed, the typeface of the page (OFL-1.1)');
   return `The page at / contains these open source packages.\n\n${[...texts].map(([text, names]) => `${[...names].sort().join('\n')}\n\n${text}\n`).join(`\n${'-'.repeat(80)}\n\n`)}`;
 }
 function report(metafile) {

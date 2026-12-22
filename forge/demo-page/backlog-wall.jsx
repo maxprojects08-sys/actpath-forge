@@ -1,0 +1,52 @@
+import React, { useCallback, useState } from 'react';
+import { displayLabel } from '../src/frontend/components/model.js';
+import { BACKLOG } from './backlog.js';
+import { levelOf, pictureOf, Sign } from './signs.jsx';
+import { invoke } from './stand-ins/forge-bridge.js';
+
+const NOT_STARTED = { candidates: null, checking: [], results: {} };
+
+/** The app's X-ray asks its own resolvers. This listens to the answers, so that the backlog beside it can show them too. */
+export function useOverheard() {
+  const [heard, setHeard] = useState(NOT_STARTED);
+  const listen = useCallback(async (name, payload) => {
+    const keys = name === 'xrayCheck' ? payload.keys : [];
+    if (name === 'xrayStart') setHeard(NOT_STARTED); else setHeard((now) => ({ ...now, checking: [...now.checking, ...keys] }));
+    const reply = await invoke(name, payload);
+    setHeard((now) => ({
+      candidates: name === 'xrayStart' ? (reply?.candidates ?? []).map(({ key }) => key) : now.candidates,
+      checking: now.checking.filter((key) => !keys.includes(key)),
+      results: { ...now.results, ...Object.fromEntries((name === 'xrayCheck' ? reply?.results ?? [] : []).filter(({ outcome }) => !['busy', 'failed'].includes(outcome)).map((result) => [result.key, result])) },
+    }));
+    return reply;
+  }, []);
+  return [heard, listen];
+}
+
+/** The sign of a work item: none before the X-ray and where it found no AI. */
+function signOf(key, { candidates, checking, results }) {
+  if (!candidates) return { state: 'unread' };
+  const result = results[key];
+  if (!result) return { state: checking.includes(key) ? 'checking' : candidates.includes(key) ? 'waiting' : 'passed' };
+  if (result.outcome === 'question') return { state: 'found', level: 'open', picture: 'question' };
+  if (result.outcome === 'general') return { state: 'passed', level: 'minimal' };
+  if (result.outcome !== 'finding') return { state: 'passed' };
+  const level = levelOf(displayLabel(result.label, result.plainLabel));
+  return { state: 'found', level, picture: pictureOf([result.quote?.provision ?? ''], level) };
+}
+
+/** The work items of the example backlog, each with its sign once the X-ray has read it. */
+export function BacklogWall({ heard }) {
+  return (
+    <ul className="wall">
+      {BACKLOG.map(({ id, key, summary }) => {
+        const { state, level, picture } = signOf(key, heard);
+        return (
+          <li key={id} data-state={state}>
+            <a href={`#${id}`}>{level ? <Sign level={level} picture={picture ?? 'ai'} /> : <span className="no-sign" />}<span className="title"><span className="hidden">{key} </span>{summary}</span></a>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
