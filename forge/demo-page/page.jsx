@@ -10,6 +10,7 @@ import { Panel, RECORDED } from './panel.jsx';
 import { inAddress, placeAt, PLACES, QUIZ, XRAY } from './places.js';
 import { Quiz, QuizStand } from './quiz.jsx';
 import { saved } from './saved.js';
+import { useTabIcon } from './tab-icon.js';
 import { Ticket } from './ticket.jsx';
 import { changed, OWN, textOf, TICKETS } from './tickets.js';
 import { Top } from './top.jsx';
@@ -113,6 +114,7 @@ export function Page() {
   const picture = { original: ticket, changed: changed(ticket) }[shown.variant]?.picture ?? answer?.picture ?? 'ai';
   const sign = { level: answer?.level ?? 'open', picture };
   const level = ticket.feature ? 'dark' : draft ? 'open' : sign.level;
+  useTabIcon(level);
   const link = (id, ...also) => ({
     href: `#${id}`,
     'aria-current': [id, ...also].includes(ticket.id) ? 'true' : undefined,

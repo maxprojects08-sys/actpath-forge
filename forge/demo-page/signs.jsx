@@ -1,7 +1,7 @@
 import React from 'react';
 import { PICTURES } from './pictures.jsx';
 
-const [INK, WHITE, RED, YELLOW, BLUE, GREEN] = ['#1b1b1d', '#fff', '#c4161c', '#ffcb1f', '#0057b8', '#1f8048'];
+export const [INK, WHITE, RED, YELLOW, BLUE, GREEN] = ['#1b1b1d', '#fff', '#c4161c', '#ffcb1f', '#0057b8', '#1f8048'];
 
 /**
  * The signs of this page. Shape and colour are those of the EU's safety signs at work (Directive 92/58/EEC, Annex II): a
