@@ -18,11 +18,16 @@ const word = (pattern, flags = 'iu') => new RegExp(String.raw`(?<![\p{L}\p{N}])(
 // Short names of AI are ordinary words elsewhere: French "j'ai", Italian "ai clienti", English "IA" for information
 // architecture. So "ai" in lower case needs a neighbour that settles it, and KI and IA only count outside English.
 const AI_NAME = word(String.raw`AI|A\.I\.`, 'u');
-const AI_IN_CONTEXT = word(String.raw`ai[- ](?:powered|based|driven|generated|tools?|models?|systems?|agents?|assistants?|features?|service)|(?:uses?|using|with|an|our|the) ai`);
+const AI_IN_CONTEXT = word(String.raw`ai[- ](?:powered|based|driven|generated|tools?|models?|systems?|agents?|assistants?|features?|service|that|which|to|for)|(?:uses?|using|with|an|our|the|their|own|new|vendor|third[- ]party|buy|build) ai`);
 const AI_NAME_ABROAD = word('KI|IA', 'u');
 // A title is often too short to tell its language by counting words, so one letter or word that English does not have will do.
 const NOT_ENGLISH = /[äöüßàâæçéèêëîïíôœùûúñáóòì·¿¡]/i;
 const FOREIGN_WORD = word('der|das|ein|eine|einen|wer|auf|für|mit|und|oder|von|nicht|wird|wir|el|los|las|les|une?|qui|que|quin[ae]?s?|para|por|pour|dans|sur|avec|amb|els|gli|che|una|nella|dei|delle|della');
+
+// Claude, Gemini, Llama and Mistral are also people, places, animals and a wind. What the model does settles it, or a
+// version, or what somebody does with it.
+const MODEL_NAMES = '(?:claude|gemini|llama|mistral)';
+const MODEL_DOES = 'agents?|bots?|assistants?|skills?|code|api|models?|sonnet|opus|haiku|reads|writes|ranks|screens|scores|rates|grades|sorts|picks|selects|decides|answers|replies|drafts|suggests|summari[sz]es|translates|predicts|detects|flags|classifies|generates';
 
 /** Words that name AI itself. @type {Term[]} */
 const AI_TERMS = [
@@ -34,6 +39,9 @@ const AI_TERMS = [
   { jql: ['ML model', 'ML models'], words: word('ML (?:models?|pipelines?|algorithms?)', 'u') },
   { jql: ['gradient boosting', 'random forest', 'XGBoost'], words: word('gradient boost\\p{L}*|random forests?|xgboost') },
   { jql: ['GPT', 'ChatGPT', 'OpenAI', 'Anthropic'], words: word(String.raw`(?:chat)?gpt(?:-?\d[\w.]*)?(?![^\n]{0,60}\b(?:mbr|bios|uefi|partitions?)\b)|openai|anthropic`) },
+  { jql: ['Rovo', 'Copilot'], words: word('rovo|copilot') },
+  { jql: ['Claude', 'Gemini', 'Llama', 'Mistral'], words: word(`${MODEL_NAMES}(?: (?:${MODEL_DOES})|[- ]?\\d[\\w.]*)|(?:use|uses|using|fine-?tun(?:e|es|ed|ing)) ${MODEL_NAMES}`) },
+  { jql: ['foundation model', 'foundation models'], words: word('foundation models?') },
   { jql: ['künstliche Intelligenz', 'künstlicher Intelligenz', 'maschinelles Lernen'], words: word('künstlicher? intelligenz|maschinelle[sn]? lernen') },
   { jql: ['intelligence artificielle', 'apprentissage automatique'], words: word('intelligence artificielle|apprentissage automatique') },
   { jql: ['inteligencia artificial', 'aprendizaje automático'], words: word('inteligencia artificial|aprendizaje autom[aá]tico') },
@@ -41,7 +49,7 @@ const AI_TERMS = [
 
 /** Things that are AI. `hidden` marks the uses the AI Act regulates that people describe without thinking of AI. @type {Term[]} */
 const USE_TERMS = [
-  { jql: ['chatbot', 'chat bot', 'voicebot'], words: word('chat ?bots?|voice ?bots?') },
+  { jql: ['chatbot', 'chat bot', 'voicebot', 'support bot', 'phone bot', 'WhatsApp bot'], words: word('(?:chat|voice) ?bots?|(?:support|phone|whatsapp|tutor|faq) bots?') },
   { jql: ['virtual assistant', 'voice assistant', 'digital assistant'], words: word('(?:virtual|voice|digital) assistants?') },
   { jql: ['computer vision', 'image recognition', 'speech recognition'], words: word('computer vision|(?:image|speech) recognition') },
   { jql: ['facial recognition', 'face recognition', 'face matching'], words: word('(?:facial|face) recognition|face matching'), hidden: true },
@@ -61,18 +69,20 @@ const USE_TERMS = [
   // Named by what the thing does to people. Titles are often no longer than this ("Staff mood monitor").
   { jql: ['trust score', 'social score', 'productivity score'], words: word('(?:trust|social|productivity|activity) scores?(?! ?cards?)'), hidden: true },
   { jql: ['mood', 'burnout', 'stress detector'], words: word('(?:mood|stress|burnout) (?:monitor|tracker|detector|detection|prediction|analysis)s?'), hidden: true },
-  { jql: ['reoffend', 'recidivism', 'crime'], words: word('re-?offend\\p{L}*|recidivis[mt]|commit(?:s|ting)? (?:a )?crimes?'), hidden: true },
+  { jql: ['reoffend', 'recidivism', 'crime'], words: word('re-?offend\\p{L}*|recidivis[mt]|commit(?:s|ting)? (?:a |the )?(?:crimes?|burglar\\p{L}+|thefts?|offen[cs]es?)|predict(?:s|ing)? (?:a |the )?crimes?|becom(?:e|es|ing) (?:a )?criminals?'), hidden: true },
   { jql: ['undress', 'undresses', 'nudify', 'removes clothes', 'remove clothes'], words: word('undress(?:es|ing)?|nudif\\p{L}+|remov(?:e|es|ing) (?:the )?clothes'), hidden: true },
   { jql: ['face search', 'scrape faces', 'mugshot', 'voice ID'], words: word('face (?:search|scan)(?:ner|s)?|scrap(?:e|es|ing) faces|mugshots?|voice ID'), hidden: true },
   { jql: ['resume screener', 'essay grader', 'HireVue'], words: word('(?:resume|cv) screeners?|essay graders?|hirevue'), hidden: true },
   { jql: ['self-driving', 'driverless', 'autonomous vehicle', 'autonomous driving'], words: word('self-?driving|driverless|autonomous (?:vehicles?|cars?|trucks?|driving)'), hidden: true },
   // A model or an algorithm that decides something. A data model only sets defaults.
-  { jql: ['model decides', 'algorithm decides', 'model predicts', 'algorithm predicts', 'model suggests', 'model sets', 'algorithm sets'],
-    words: word('(?<!(?:data|domain|object|view) )(?:model|algorithm) (?:decides|predicts|sets|suggests|scores|ranks|picks|thinks)'), hidden: true },
+  { jql: ['model decides', 'algorithm decides', 'model predicts', 'algorithm predicts', 'model suggests', 'model sets', 'algorithm sets', 'model that decides'],
+    words: word('(?<!(?:data|domain|object|view) )(?:model|algorithm) (?:that |which )?(?:decides|predicts|sets|suggests|scores|ranks|picks|thinks)'), hidden: true },
+  // Named by the person whose voice it is. The "Voice of the Customer" is a survey.
+  { jql: [], words: word("clon(?:e|es|ing) (?:(?:the|a|my|our|his|her|their) )?(?:\\p{L}+['’]s )?(?:own )?voices?(?! (?:of|survey|menu|mail|recordings?))"), hidden: true },
 ];
 
 // Without a word for AI, a text must at least describe something that runs by itself, not a person doing it by hand.
-const SYSTEM = word('tools?|systems?|software|models?|algorithms?|engines?|platforms?|vendors?|automat\\p{L}*|services?|features?|plugins?|integrations?|apps?|claude|gemini|copilot|mistral');
+const SYSTEM = word('tools?|systems?|software|models?|algorithms?|engines?|platforms?|vendors?|automat\\p{L}*|services?|features?|plugins?|integrations?|apps?|bots?|agents? (?:that|which)');
 
 // What Jira is asked for so that the pairs below can be checked. Words that are rare in Jira are asked for alone, the
 // others only next to the people, the credit or the camera they are about. The exact check decides, so these lists may
@@ -80,9 +90,10 @@ const SYSTEM = word('tools?|systems?|software|models?|algorithms?|engines?|platf
 const ASKED_ALONE = ['emociones', 'emocions', 'émotions', 'emozioni', 'Emotionen', 'gay', 'sexual orientation', 'ethnicity', 'religion', 'cancer', 'tumour', 'tumor',
   'fracture', 'mammogram', 'cheating', '112 calls', '911 calls', 'emergency calls', 'health insurance', 'life insurance', 'gambling', 'casino', 'Bewerbungen', 'candidatures', 'currículums'];
 const ASKED_TOGETHER = [
-  [['rank', 'score', 'rating', 'shortlist', 'screen', 'grade', 'predict', 'flag', 'algorithm', 'sort', 'assign', 'recognise', 'recognize', 'identify', 'match', 'detect', 'guess'],
+  [['rank', 'score', 'rating', 'shortlist', 'screen', 'grade', 'predict', 'flag', 'algorithm', 'sort', 'assign', 'recognise', 'recognize', 'identify', 'match', 'detect', 'guess', 'decide', 'interview', 'LinkedIn'],
     ['applicant', 'candidate', 'CV', 'resume', 'employee', 'worker', 'staff', 'driver', 'student', 'pupil', 'people', 'citizen', 'patient', 'tenant', 'borrower',
-      'resident', 'agent', 'engineer', 'visitor', 'suspect', 'faces', 'camera']],
+      'resident', 'agent', 'engineer', 'visitor', 'suspect', 'faces', 'camera', 'loan', 'mortgage']],
+  [['clone'], ['voice']],
   [['score', 'predict', 'algorithm'], ['credit limit', 'credit limits', 'credit application', 'credit applications', 'credit decision', 'credit decisions',
     'loan application', 'loan applications', 'loan decision', 'loan decisions']],
   [['stressed', 'bored', 'frustrated', 'tired', 'engaged', 'attention', 'angry', 'happy', 'unhappy', 'nervous'],
@@ -95,6 +106,14 @@ const PAIRS = [
   {
     words: [word('rank(?:s|ed|ing)?|scor(?:e|es|ed|ing)|rat(?:es|ed|ing|ings)|shortlist(?:s|ed|ing)?|screen(?:s|ed|ing)?(?! ?(?:readers?|shots?|size))|grad(?:e|es|ed|ing)|predict(?:s|ed|ing)?|flag(?:s|ged|ging)|algorithms?'),
       word('applicants?|candidates?|cvs?|r[eé]sum[eé]s?|employees?|workers?|staff|drivers?|students?|pupils?|people|citizens?|patients?|tenants?|borrowers?')],
+    system: SYSTEM,
+  },
+  {
+    words: [word('decides (?:who|if|whether)'), word('loans?|mortgages?')],
+    system: SYSTEM,
+  },
+  {
+    words: [word('(?:interviews|finds|picks|selects|decides (?:who|which|if|whether)) (?:\\p{L}+ ){0,3}(?:applicants?|candidates?)(?! (?:builds?|keys?|releases?|versions?))')],
     system: SYSTEM,
   },
   {

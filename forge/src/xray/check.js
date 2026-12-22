@@ -64,12 +64,22 @@ const ABOUT = {
   '8(a)': /\b(?:courts?|judges?|judicia\w*|tribunals?|magistrates?|arbitrat\w*|mediat(?:ors?|ion)|case law|rulings?|lawsuits?|dispute resolution|justice)\b/i,
   '8(b)': /\b(?:elections?|electoral|referend\w*|voters?|voting|politic\w*|ballots?)\b/i,
 };
+// Two more things the engine knows by their meaning, without a word it could quote: a model of one's own that others build
+// on, and an AI that people talk to. It says the same of an LLM used as a judge and of drafts that a colleague sends, so
+// the text itself has to say that the model is made or given away, or that the AI answers questions.
+const BY_MEANING = [
+  { fact: 'provides gpai model', label: 'GPAI', provision: 'Article 53 (general-purpose AI model)',
+    shows: /\b(?:(?:pre-?)?train(?:s|ed|ing)?(?! data\b)|(?:our|own) (?:\w+ )?(?:foundation|general[- ]purpose)|open[- ]weights?|weights|licen[cs](?:e|es|ing) (?:our|the|it|this|its)|proprietary|our own|anyone can|other (?:companies|businesses|developers)|others (?:to |can |may |will )?(?:build|integrate|use))\b/i },
+  { fact: 'direct human interaction', label: 'TRANSPARENCY', provision: 'Article 50(1)',
+    shows: /\banswer(?:s|ing)\b[^.!?\n]{0,40}\bquestions?\b|\bquestions?\b[^.!?\n]{0,40}\banswered by\b/i },
+];
 const pointOf = (words) => /^Annex III (?:point )?(\d\([a-z]\))/.exec(words ?? '')?.[1];
 const fits = (point, text) => (ABOUT[point] ?? SETTLES[point])?.test(text) ?? true;
+const knownByMeaning = ({ system }, text) => BY_MEANING.filter(({ fact, shows }) => shows.test(text) && system?.understood?.some((one) => one.fact === fact));
 
 /** Whether the first answer of the engine points to a rule beyond the general duties, by words or by meaning. */
 function hasHint({ candidate_uses: uses = [], system }, text) {
-  return uses.some(({ confidence, point_code: point }) => confidence >= LIKELY && fits(point, text))
+  return uses.some(({ confidence, point_code: point }) => confidence >= LIKELY && fits(point, text)) || knownByMeaning({ system }, text).length > 0
     || (system?.understood ?? []).some(({ fact, phrase }) => REGULATED_FACT.test(fact)
       && (holds(text, phrase) || /^Article 5: /.test(fact) || (pointOf(fact) && fits(pointOf(fact), text))));
 }
@@ -82,7 +92,8 @@ const settled = ({ provision }, text) => SETTLES[/^Annex III point (\S+)/.exec(p
  * for every practice of Article 5 (untargeted scraping of faces, for one); then its other words stand. A verdict read by
  * its meaning, or confirmed by the person (`isAnswered`), still is a verdict: its phrase is empty.
  */
-function decisive({ verdict }, text, { annex_iii_points: confirmed = [] } = {}, isAnswered = false) {
+function decisive(result, text, { annex_iii_points: confirmed = [] } = {}, isAnswered = false) {
+  const { verdict } = result;
   const carries = DECIDED_BY[verdict.label];
   if (!carries) return null;
   const isBanned = verdict.label === 'PROHIBITED';
@@ -92,7 +103,8 @@ function decisive({ verdict }, text, { annex_iii_points: confirmed = [] } = {}, 
   const quoted = literal.find((trigger) => fitting.includes(trigger));
   if (quoted) return quoted;
   if (isBanned && literal.length) return { phrase: literal[0].phrase, provision: 'Article 5' };
-  const provision = fitting[0]?.provision ?? (confirmed[0] ? `Annex III point ${confirmed[0]}` : isBanned ? 'Article 5' : null);
+  const provision = fitting[0]?.provision ?? (confirmed[0] ? `Annex III point ${confirmed[0]}` : isBanned ? 'Article 5'
+    : knownByMeaning(result, text).find(({ label }) => label === verdict.label)?.provision ?? null);
   return provision || isAnswered ? { phrase: '', provision } : null;
 }
 
