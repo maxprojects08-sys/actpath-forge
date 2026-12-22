@@ -586,12 +586,15 @@ for (const [width, height] of [[1280, 585], [1280, 650], [1366, 650], [1536, 730
     let [answered, release] = [];
     const holdNext = () => { answered = new Promise((resolve) => { release = resolve; }); };
     const inSight = async (name) => {
+      const places = [];
       for (const words of [RECORDED, LIVE]) {
         await expect(status(page)).toHaveText(words);
         expect(await page.evaluate(faultsOfStand), `${name} (${words})`).toEqual([]);
-        expect((await page.locator('.verdict .large').boundingBox()).width, name).toBeGreaterThan(.29 * height);
+        places.push(await page.locator('.verdict').locator('.large, .word, .button').evaluateAll((parts) => parts.map((part) => part.getBoundingClientRect().toJSON())));
         release();
       }
+      expect(places[1], `${name}: nothing moves when the live answer comes`).toEqual(places[0]);
+      expect(places[0][0].width, `${name}: the sign`).toBeGreaterThan(.29 * height);
       holdNext();
     };
     holdNext();
