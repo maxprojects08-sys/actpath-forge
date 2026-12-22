@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { CASES } from '../../src/quiz/cases.js';
 import { BACKLOG } from '../backlog.js';
-import { answerToBacklog, NAMES, parts, PHONE, service as serve, word } from './helpers.js';
+import { answerToBacklog, NAMES, parts, PHONE, service as serve, still, word } from './helpers.js';
 
 const service = (page, reply = answerToBacklog) => serve(page, reply);
 /** What the X-ray has to find in the example backlog, worst first. */
@@ -162,6 +162,8 @@ test('a ticket of the backlog opens before the X-ray, and Back finds the list as
   await service(page);
   await page.goto('/#xray');
   await xray(page).getByRole('button', { name: `See all ${BACKLOG.length} tickets` }).click();
+  // The list opens downwards.
+  await still(page);
   const last = xray(page).getByRole('link', { name: BACKLOG.at(-1).summary });
   await last.scrollIntoViewIfNeeded();
   const left = await scrollY(page);

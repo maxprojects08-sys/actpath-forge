@@ -121,8 +121,7 @@ function Answer({ ticketKey, text, recorded: first, picture, reply, onAnswer, on
   );
 }
 
-/** How the answer on screen came about: how long the service took, or that it did not reply. */
-/** Says how the answer on screen came about, or null when there is nothing to say. */
+/** How the answer on screen came about: how long the service took, or that it did not reply. Null when there is nothing to say. */
 export function howAnswered(response) {
   const { kind, ms } = sourceOf(response?.request) ?? {};
   if (kind === 'live') return `Answered live in ${Math.max(ms / 1000, 0.1).toFixed(1)} s`;

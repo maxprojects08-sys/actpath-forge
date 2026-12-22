@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { INSTALL } from '../links.js';
 import { IDEAS, OWN, TICKETS } from '../tickets.js';
-import { answerTo, answers, box, check, example, hold, NAMES, parts, PHONE_WITH_BARS, screen, service, word } from './helpers.js';
+import { answerTo, answers, box, check, example, hold, NAMES, parts, PHONE_WITH_BARS, screen, service, still, word } from './helpers.js';
 
 const FIRST = { mood: 'Stress detection', assign: 'Staff monitoring', loan: 'Loan decisions', chatbot: 'Travel chatbot' };
 const button = (page) => page.getByRole('button', { name: 'Check this ticket' });
@@ -21,8 +21,8 @@ test('the whole first screen is in the first view of a small laptop, with the ex
   await inView(button(page));
   const row = [...Object.values(FIRST), 'More examples'].map((name) => page.getByRole('button', { name }));
   for (const item of row) await inView(item);
-  // The row comes in from a little below. It is measured where it stays.
-  await page.evaluate(() => Promise.all(document.querySelector('.home').getAnimations({ subtree: true }).filter(({ effect }) => effect.getTiming().iterations !== Infinity).map(({ finished }) => finished.catch(() => {}))));
+  // The row comes in from a little below.
+  await still(page);
   const tops = await Promise.all(row.map(async (item) => Math.round((await item.boundingBox()).y)));
   expect(new Set(tops).size).toBe(1);
   // Another browser may draw the letters wider: the row still holds.
