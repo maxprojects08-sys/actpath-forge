@@ -578,21 +578,32 @@ function faultsOfStand() {
     .filter((b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2).map((b) => `${a.name} and ${b.name} cover each other`));
   return [...outside, ...covered];
 }
-for (const [width, height] of [[1280, 650], [1366, 650], [1536, 730], [1512, 858], [1920, 960]]) {
+for (const [width, height] of [[1280, 585], [1280, 650], [1366, 650], [1536, 730], [1512, 858], [1920, 960]]) {
   test(`in a window of ${width} by ${height}, every ticket, its big sign and the board are in sight together`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await service(page, (request) => answerTo(request) ?? answerToBacklog(request));
+    // The stand is fullest while it still says that it checks, so every answer waits until that has been looked at.
+    let [answered, release] = [];
+    const holdNext = () => { answered = new Promise((resolve) => { release = resolve; }); };
+    const inSight = async (name) => {
+      for (const words of [RECORDED, LIVE]) {
+        await expect(status(page)).toHaveText(words);
+        expect(await page.evaluate(faultsOfStand), `${name} (${words})`).toEqual([]);
+        expect((await page.locator('.verdict .large').boundingBox()).width, name).toBeGreaterThan(.29 * height);
+        release();
+      }
+      holdNext();
+    };
+    holdNext();
+    await service(page, async (request) => { await answered; return answerTo(request) ?? answerToBacklog(request); });
     await page.goto('/');
     for (const { summary, change } of TICKETS) {
       await board(page).getByRole('link', { name: summary }).click();
-      await expect(status(page)).toHaveText(LIVE);
-      expect(await page.evaluate(faultsOfStand), summary).toEqual([]);
+      await inSight(summary);
       await page.getByRole('button', { name: change.ask }).click();
-      await expect(status(page)).toHaveText(LIVE);
-      expect(await page.evaluate(faultsOfStand), change.ask).toEqual([]);
-      expect((await page.locator('.verdict .large').boundingBox()).width, change.ask).toBeGreaterThan(200);
+      await inSight(change.ask);
     }
+    release();
     for (const { description } of IDEAS) {
       await page.getByRole('link', { name: 'Write your own ticket' }).click();
       expect(await page.evaluate(faultsOfStand), 'the empty form').toEqual([]);
