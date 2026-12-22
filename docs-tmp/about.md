@@ -37,7 +37,7 @@ Rules decide, not a language model, so the same text and answers always give the
 - **Forge app**, Node.js and UI Kit. One manifest holds the Jira panel, the Confluence byline, the register, the workflow rule, JQL and CQL properties, the Rovo agent and skill, the MCP server and the Teamwork Graph connector.
 - **Legal engine**, Python. Rules and read-only Cypher queries run over a graph of the official text, with 2,938 nodes and 5,350 relationships. The engine checks the path behind every claim again before it answers.
 - **Teamwork Graph in both directions.** Four curated queries and one saved Cypher query read the context. The connector can publish a finding back, so that search and Rovo find it.
-- **Checks on every pull request**: 89 legal cases, 45 scripted agent conversations and 25 attempts to trick it, from prompt injection to fake approvals. None of the attempts changed a verdict.
+- **Checks on every pull request**: 89 legal cases, 60 scripted agent conversations and 40 attempts to trick it, from prompt injection to fake approvals. None of the attempts changed a verdict.
 
 The legal engine comes from my own earlier ActPath project, published on 8 December 2026. The Forge app and the API it calls were built for Codegeist from 14 December.
 
