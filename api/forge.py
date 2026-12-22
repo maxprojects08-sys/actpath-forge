@@ -659,6 +659,8 @@ def relevant_basis(legal_basis: list[str], payload: AuditProfilePayload, label: 
         art5 = _ART5_POINT.match(str(entry))
         if art5 and letters and (art5.group(1) or art5.group(2)) not in letters:
             continue
+        if art5 and not letters and label == "TRANSPARENCY" and not (payload.emotion_recognition or payload.biometric_categorisation):
+            continue  # the search also reads the text, so "Annex III" in a comment brings up a neighbour
         annex = _ANNEX_III_POINT.match(str(entry))
         if annex and points and annex.group(1) not in points:
             continue

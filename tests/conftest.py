@@ -8,8 +8,10 @@ import threading
 from pathlib import Path
 from typing import Any, Iterator
 
+import anyio.from_thread
 import pytest
 import relate
+from starlette.testclient import TestClient
 
 # The API's per-client rate limit would throttle the suite's thousands of TestClient calls; test_api_guard.py tests it.
 os.environ.setdefault("ACTPATH_RATE_PER_MINUTE", "0")
@@ -108,6 +110,18 @@ def pool_immutable_store_connections() -> Iterator[None]:
                     pooled._connection.close()
                 except Exception:  # pragma: no cover - best-effort cleanup
                     pass
+
+
+@pytest.fixture(scope="session", autouse=True)
+def share_one_loop_between_test_clients() -> Iterator[None]:
+    """A TestClient used without ``with`` starts a loop and a worker thread for every request, and every new thread opens
+    the legal store again: 0.6 s and some 10 MB for one check. One loop for all of them keeps the worker and its connection."""
+    with anyio.from_thread.start_blocking_portal() as portal:
+        TestClient.portal = portal
+        try:
+            yield
+        finally:
+            TestClient.portal = None
 
 
 @pytest.fixture(autouse=True)

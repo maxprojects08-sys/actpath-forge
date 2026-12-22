@@ -177,9 +177,13 @@ GENERATE_MEDIA_RE = (r"\b(turn(?:s|ing)?|generat\w*|creat(?:e|es|ing)|mak(?:e|es
                      r"(images?|photos?|pictures?|videos?|audio|voices?|songs?|music|speech|avatars?|presenters?|portraits?)\b")
 AI_WRITTEN_RE = r"\b(written|drafted|produced|generated|authored|composed)\b(?:\s+\w+){0,2}\s+by\s+(?:an?\s+|the\s+)?(ai|machine|algorithm|bot|chatgpt|gpt|llm|language model)\b"
 AI_WRITES_RE = r"\b(ai|chatgpt|the model|the bot)\s+(writes|drafts|generates|produces|composes)\b"
+# "Drafts answers to customer questions" leaves the answer to a person, so "answers to" does not count.
+_ASKERS = (r"(?:customers?|callers?|users?|clients?|patients?|people|employees?|staff|colleagues?|(?:new )?hires?|newcomers|joiners|workers?|students?|pupils?|parents?|visitors?|guests?|"
+           r"residents?|citizens?|tenants?|travell?ers?|passengers?|members?|shoppers?|applicants?|candidates?)")
 PEOPLE_CHAT_RE = (r"\b(people|users?|customers?|you|kids|children|students?|visitors?|patients?|fans|players)\s+(?:can\s+)?(chat|talk|speak)\s+(with|to)\b"
                   r"|\b(?:teddy|teddy bear|toy|doll|robot|speaker)\b.{0,30}\b(?:talks?|chats?|speaks?) (?:to|with)\b"
-                  r"|\banswers? (?:the )?(?:questions|calls|queries) (?:of|from) (?:the |our )?(?:customers|callers|users|clients|patients|people)\b"
+                  rf"|\banswers? (?:the |all )?(?:questions|calls|queries) (?:of|from) (?:the |our |all )?(?:\w+ )?{_ASKERS}\b"
+                  rf"|\banswers? (?!to\b)(?:the |our |all )?(?:\w+ )?{_ASKERS}(?:'s?)? (?:questions|queries)\b"
                   r"|\b(bots?|companions?|avatars?|assistants?|characters?)\b.{0,40}\b(to talk to|to chat with|talks? (?:to|with)|chats? with)\b"
                   r"|\b(?:virtual|digital|online)\s+(?:\w+\s+)?(?:assistant|helper|concierge|receptionist|agent)s?\b|\bai\s+(?:assistant|helper|concierge|receptionist)s?\b")
 COMPANION_STEMS = ("robot voice", "robotic voice", "automated voice", "computer voice", "ai concierge", "virtual concierge", "ai helper", "ai girlfriend", "ai boyfriend", "ai friend", "companion bot", "companion app", "chat companion", "chat assistant", "chat widget", "chat window",

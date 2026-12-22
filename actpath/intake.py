@@ -235,6 +235,7 @@ _ABOUT_A_PERSON = re.compile(r"\b(?:who|whose|they|they'?ll|he|she|someone'?s|so
 _LEARNING = re.compile(
     r"student|pupil|school|class|exam|essay|homework|course|teach|learn|universit|colleg|thes[ie]s|dissertation|assignment|test|quiz|certif|kid|child|education|academ|lectur|maths?|spelling|answer"
     r"|schüler|studier|prüf|klausur|aufs[aä]tz|noten|benot|élève|étudiant|copies|devoir|école|alumn|estudiant|deber|escuel|nota|treball|escol|deures|compit|studen|scuol|vot[oi]|verific", re.IGNORECASE)
+_INSURANCE = re.compile(r"insur|underwrit|premium|actuar|cover(?:age)?\b|versicher|police\b|prämie|assur|souscri|mutuelle|segur|prima\b|pòlis|póliza|assegur|assicur|polizz", re.IGNORECASE)
 _FOR_PEOPLE = re.compile(r"\b(?:so(?: that)?|help(?:s|ing)?|let(?:s|ting)?|warn(?:s|ing)?|tell(?:s|ing)?|show(?:s|ing)?|for) (?:the |our |all )?(?:people|residents|citizens|users|customers|tenants|them|they|everyone)\b")
 
 
@@ -248,6 +249,8 @@ def plausible_hint(category: str, hint: dict[str, Any], text: str) -> dict[str, 
         return {}  # "mood is not analysed", "they tap a smiley, no camera"
     if category == "annex_iii:3(b)" and not _LEARNING.search(text):
         return {}  # "marks overdue tickets as urgent"
+    if category == "annex_iii:5(c)" and not _INSURANCE.search(text):
+        return {}  # "summarise our policy documents"
     if category == "annex_iii:5(d)" and not _EMERGENCY.search(text):
         return {}
     if category == "annex_iii:4(b)" and _MACHINE_METRIC.search(text) and not _PEOPLE.search(text):
