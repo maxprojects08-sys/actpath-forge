@@ -114,7 +114,7 @@ test('when the service does not reply to a visitor’s own text, the page says w
   await check(page, 'An AI that ranks job applicants.');
   await expect(word(page)).toHaveText('No answer', { timeout: 15_000 });
   await expect(because(page)).toHaveText(/ActPath service/);
-  await expect(band(page)).not.toContainText('Forge');
+  await expect(page.getByRole('main')).not.toContainText('Forge');
   await expect(page.locator('.panel')).toBeHidden();
   down = false;
   await page.getByRole('button', { name: 'Try again' }).click();
