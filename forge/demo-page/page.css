@@ -207,7 +207,7 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
   .side { padding-top: 0; }
 }
 @media (max-width: 639px) and (min-height: 501px) {
-  .stand:has(.verdict) { min-height: min(100svh - 107px - env(safe-area-inset-bottom), 150vw, 640px); }
+  .stand:has(.verdict) { min-height: min(100svh - 107px, 150vw, 640px); }
   .ticket header { min-height: 28px; }
   .verdict { flex: 1; }
   .word { font-size: min(9.2vw, 5.4svh); }

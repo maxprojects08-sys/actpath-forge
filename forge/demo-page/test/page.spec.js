@@ -565,15 +565,15 @@ test('on a phone, nothing is wider than the screen when everything is open', asy
 test.describe('on a phone', () => {
   test.use({ viewport: PHONE_WITH_BARS, hasTouch: true, isMobile: true });
 
-  test('the first view holds the ticket, its sign, the verdict and its button, above signs with names', async ({ page }) => {
+  test('the first view holds the ticket, its sign, the verdict, its button and the title of the app’s panel, above signs with names', async ({ page }) => {
     await service(page);
-    for (const viewport of [PHONE_WITH_BARS, { width: 360, height: 740 }, { width: 412, height: 915 }]) {
+    for (const viewport of [PHONE_WITH_BARS, { width: 360, height: 664 }, { width: 412, height: 915 }]) {
       await page.setViewportSize(viewport);
       await page.goto('/');
       await expect(status(page)).toHaveText(LIVE);
       const bar = await board(page).boundingBox();
       expect(bar.y + bar.height).toBe(viewport.height);
-      for (const part of [page.getByRole('heading', { level: 1 }), page.locator('.ticket'), page.locator('.verdict .large'), word(page), page.locator('.verdict .button')]) {
+      for (const part of [page.getByRole('heading', { level: 1 }), page.locator('.ticket'), page.locator('.verdict .large'), word(page), page.locator('.verdict .button'), page.getByRole('heading', { name: 'EU AI Act check' })]) {
         const { y, height } = await part.boundingBox();
         expect(y).toBeGreaterThanOrEqual(0);
         expect(y + height).toBeLessThanOrEqual(bar.y);
@@ -586,6 +586,13 @@ test.describe('on a phone', () => {
         expect(text.width, name).toBeGreaterThan(15);
         expect(text.x + text.width, name).toBeLessThanOrEqual(viewport.width);
       }
+    }
+    await page.setViewportSize(PHONE_WITH_BARS);
+    for (const { id } of TICKETS.filter(({ linked }) => !linked)) {
+      await page.goto(`/#${id}`);
+      await expect(status(page)).toHaveText(LIVE);
+      const [last, bar] = [await status(page).boundingBox(), await board(page).boundingBox()];
+      expect(last.y + last.height, id).toBeLessThan(bar.y);
     }
   });
 
@@ -638,7 +645,12 @@ test('on a phone on its side and on a tablet, the ticket and what the law says s
   await expect(status(page)).toBeInViewport({ ratio: 1 });
   await sideBySide(page.locator('.ticket'), page.locator('.verdict'));
   await page.setViewportSize({ width: 1024, height: 768 });
-  await expect(status(page)).toBeInViewport({ ratio: 1 });
+  for (const { id } of TICKETS) {
+    await page.goto(`/#${id}`);
+    await expect(status(page)).toHaveText(LIVE);
+    const [last, bar] = [await status(page).boundingBox(), await board(page).boundingBox()];
+    expect(last.y + last.height, id).toBeLessThan(bar.y);
+  }
   await sideBySide(page.locator('.stand'), page.locator('.panel'));
 });
 
