@@ -18,12 +18,14 @@ export function IssueFeatures(props) {
 /** @param {{ state: any, result: any, evidence: any, saved: any, answers: any, graphSnapshot?: string }} props */
 function Features({ state, result, evidence, saved, answers, graphSnapshot }) {
   const [version, setVersion] = useState(null);
-  const shared = { state, result, evidence, answers };
+  // Linked work that Teamwork Graph did not have yet was read from Jira itself, so the graph gets no credit for it.
+  const fromJira = (state?.response?.graph?.context?.used ?? []).some(({ via }) => via === 'jira');
+  const shared = { state, result, evidence: evidence && { ...evidence, fromJira }, answers };
   return (
     <Stack space="space.200">
       <RouteMap {...shared} kind="issue" version={version} onClearVersion={() => setVersion(null)} />
       <ShipVersion {...shared} kind="issue" saved={saved} graphSnapshot={graphSnapshot} version={version} onVersion={setVersion} />
-      <GraphImpact {...shared} graphSnapshot={graphSnapshot} />
+      <GraphImpact {...shared} graphSnapshot={graphSnapshot} fromJira={fromJira} />
     </Stack>
   );
 }

@@ -110,9 +110,9 @@ function oneCause({ alone, all, change }, item) {
 
 /**
  * A second sentence that says what is at stake, as parts ([{ text, match }], match: in bold), or null when the two
- * cards already say it all.
+ * cards already say it all. `fromJira`: some of the linked work was read from Jira, not from the graph.
  */
-export function consequence({ alone, all, answered, change }) {
+export function consequence({ alone, all, answered, change, fromJira = false }) {
   const plain = (text) => [{ text, match: false }];
   const withBold = (before, bold) => [{ text: before, match: false }, { text: bold, match: true }, { text: '.', match: false }];
   if (alone.status === 'needs_input') {
@@ -124,7 +124,7 @@ export function consequence({ alone, all, answered, change }) {
       `${outcomeName(answered)}, with ${plural(answered.duty_count, 'duty', 'duties')}${instead}`,
     );
   }
-  if (change === 'verdict') return withBold('Without the Teamwork Graph, this check would have said ', outcomeName(alone));
+  if (change === 'verdict') return withBold(`Without ${fromJira ? 'its linked work' : 'the Teamwork Graph'}, this check would have said `, outcomeName(alone));
   if (change === 'uses') {
     const { added, removed } = usesBetween(alone, all);
     return plain(added.length ? `The linked work adds ${joined(added)}.` : `The linked work takes away ${joined(removed)}.`);

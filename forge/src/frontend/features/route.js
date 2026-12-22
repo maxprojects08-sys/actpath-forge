@@ -146,10 +146,14 @@ function saidIn(words) {
   return words.map(({ parts }) => parts);
 }
 
-/** The kind of linked work a quote stands in ("Comments"): describeWithContext writes one "- Label: text" line per item. */
-function linkedLabel(quote, linkedText) {
+/**
+ * Where linked work was read and of what kind it is ("Teamwork Graph: Comments"): describeWithContext writes one
+ * "- Label: text" line per item.
+ */
+function linkedLabel(quote, { linkedText, fromJira = false }) {
   const line = String(linkedText ?? '').split('\n').find((row) => row.includes(quote));
-  return /^- ([^:]{3,40}): /.exec(line ?? '')?.[1] ?? null;
+  const kind = /^- ([^:]{3,40}): /.exec(line ?? '')?.[1];
+  return `${fromJira ? 'Jira' : 'Teamwork Graph'}${kind ? `: ${kind}` : ''}`;
 }
 
 /** Reads the engine's answer once, so every station below asks the same facts. */
@@ -161,7 +165,7 @@ function reader(result, evidence) {
     // "cv" was matched in "CVs": the whole word is set in bold.
     const word = new RegExp(`${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[\\p{L}\\p{N}]*`, 'iu').exec(quote)?.[0] ?? phrase;
     const source = place === 'graph' ? evidence?.linkedText : evidence?.text;
-    return { word, quote, source, parts: emphasise(quote, [word]), place, linked: place === 'graph' ? linkedLabel(quote, evidence?.linkedText) : null };
+    return { word, quote, source, parts: emphasise(quote, [word]), place, linked: place === 'graph' ? linkedLabel(quote, evidence ?? {}) : null };
   };
   // What the engine understood, for words it does not quote (they are in the title, or prove a second condition). A
   // phrase matched by similarity is not in the text, so it is never shown as a quote.

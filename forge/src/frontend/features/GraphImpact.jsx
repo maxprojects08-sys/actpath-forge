@@ -12,17 +12,18 @@ export const START_AFTER_MS = 300;
 
 /**
  * Shown under a verdict that used linked context, once the text it was read from is kept on the server (`graphSnapshot`).
- * @param {{ state: any, result: any, evidence?: any, answers: any, graphSnapshot?: string, invoke?: (key: string, payload?: any) => Promise<any> }} props
+ * `fromJira`: some of that context was read from Jira because the graph did not have it yet.
+ * @param {{ state: any, result: any, evidence?: any, answers: any, graphSnapshot?: string, fromJira?: boolean, invoke?: (key: string, payload?: any) => Promise<any> }} props
  */
-export function GraphImpact({ state, result, answers, graphSnapshot, invoke = bridgeInvoke }) {
+export function GraphImpact({ state, result, answers, graphSnapshot, fromJira = false, invoke = bridgeInvoke }) {
   const used = Number(state?.response?.graph?.used) > 0;
   if (!used || !graphSnapshot || !verdictLine(result)) return null;
-  return <Comparison result={result} answers={answers} graphSnapshot={graphSnapshot} invoke={invoke} />;
+  return <Comparison result={result} answers={answers} graphSnapshot={graphSnapshot} fromJira={fromJira} invoke={invoke} />;
 }
 
 const isSameVerdict = (one, other) => one.verdict?.label === other.verdict?.label && one.duty_count === other.duty_count;
 
-function Comparison({ result, answers, graphSnapshot, invoke }) {
+function Comparison({ result, answers, graphSnapshot, fromJira, invoke }) {
   const [impact, setImpact] = useState(/** @type {any} */ (null));
   const latest = useRef(0);
   const run = useCallback(async () => {
@@ -45,8 +46,8 @@ function Comparison({ result, answers, graphSnapshot, invoke }) {
 
   return (
     <Stack space="space.150" testId="actpath-graph-impact">
-      <Heading as="h3" size="small">What the Teamwork Graph changed</Heading>
-      {impact?.ok ? <Impact impact={impact} /> : null}
+      <Heading as="h3" size="small">{`What ${fromJira ? 'its linked work' : 'the Teamwork Graph'} changed`}</Heading>
+      {impact?.ok ? <Impact impact={{ ...impact, fromJira }} /> : null}
       {impact && !impact.ok ? <Failed code={impact.code} onRetry={run} /> : null}
       {impact ? null : (
         <Inline space="space.100" alignBlock="center">

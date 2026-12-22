@@ -151,16 +151,18 @@ test('a ban without a named practice still shows the law, and never a high-risk 
   assert.equal(at(shown, 'banned').quote.text, 'The following AI practices shall be prohibited:');
 });
 
-test('words from linked work say so, with the kind of work they stand in', () => {
+test('words from linked work say where they were read, with the kind of work they stand in', () => {
   const { text, linkedText, result } = read('route-linked-work');
   const shown = routeOf(result, { evidence: { text, linkedText, hasLinkedWork: true } });
   assert.equal(shown.start, 'banned');
   const found = at(shown, 'banned').matches[0].words;
   assert.ok(found.length);
   for (const word of found) {
-    assert.deepEqual([word.place, word.linked], ['graph', 'Comments']);
+    assert.deepEqual([word.place, word.linked], ['graph', 'Teamwork Graph: Comments']);
     assert.ok(linkedText.includes(plain(word.parts)) && !text.includes(plain(word.parts)));
   }
+  // The graph did not have the comment yet, so Jira was asked.
+  assert.equal(at(routeOf(result, { evidence: { text, linkedText, fromJira: true } }), 'banned').matches[0].words[0].linked, 'Jira: Comments');
   // The same words in both texts, or no text to compare with: we do not claim a place.
   assert.equal(at(routeOf(result, { evidence: { text: `${text} ${linkedText}`, linkedText, hasLinkedWork: true } }), 'banned').matches[0].words[0].place, null);
 });

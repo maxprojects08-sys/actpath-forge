@@ -52,6 +52,14 @@ test('the sample a judge opens first: one epic, one sentence, one line on how it
   assert.match(seen, /How we know: the same check ran 3 times, with and without this linked item\.$/);
 });
 
+test('linked work that was read from Jira is not credited to the graph', async (t) => {
+  const { panel } = await show(t, replies.unseen, undefined, { fromJira: true });
+  const seen = text(panel.root);
+  assert.match(seen, /^What its linked work changed/);
+  assert.match(seen, /Without its linked work, this check would have said No AI system described\./);
+  assert.doesNotMatch(seen, /Teamwork Graph/);
+});
+
 test('a story that does not mention AI: alone the panel would have stopped, with its epic it is high-risk', async (t) => {
   const { panel } = await show(t, replies.unseen);
   const seen = text(panel.root);

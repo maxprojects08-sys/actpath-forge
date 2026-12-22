@@ -215,6 +215,9 @@ test('the checked text splits back into its linked items, and any subset is writ
   assert.equal(textWith(base, []), 'Train the model');
   const comment = { sources: [context.sources[1]] };
   assert.equal(textWith(base, [items[2]]), describeWithContext('Train the model', comment).description);
+  // A source of which an item was read from Jira is marked; the others say nothing.
+  const asked = { sources: context.sources.map((source, index) => (index ? source : { ...source, items: source.items.map((item) => ({ ...item, via: 'jira' })) })) };
+  assert.deepEqual(describeWithContext('Train the model', asked).used.map(({ via }) => via), used.map((_, index) => (index ? undefined : 'jira')));
 });
 
 test('a line is never credited to the wrong item', () => {
