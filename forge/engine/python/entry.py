@@ -26,7 +26,7 @@ def _snapshot():
 
 
 # The build verifies the actual native store and JS checks the bundled graph
-# plan/source hashes before loading. Native source-seal verification still runs.
+# plan/source hashes before loading.
 index.legal_graph_snapshot = _snapshot
 index._article_database_fingerprint = _fingerprint
 

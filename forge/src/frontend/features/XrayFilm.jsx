@@ -64,17 +64,22 @@ export const BlankFilm = () => (
   </Stack>
 );
 
-const tiles = Object.fromEntries(Object.entries(COLORS).map(([id, { soft, border }]) => [id, xcss({
+// Four tiles that do not fit in one row make two rows of two, not three and a long one.
+const tilesOf = (minWidth) => Object.fromEntries(Object.entries(COLORS).map(([id, { soft, border }]) => [id, xcss({
   backgroundColor: soft, borderColor: border, borderWidth: 'border.width', borderStyle: 'solid', borderRadius: 'radius.medium',
-  paddingBlock: 'space.100', paddingInline: 'space.150', minWidth: '156px', flexGrow: 1,
+  paddingBlock: 'space.100', paddingInline: 'space.150', minWidth, flexGrow: 1,
 })]));
+const tiles = tilesOf('156px');
+const tilesOfFour = tilesOf('200px');
 
 /** One tile per outcome that occurs, most serious first, so the numbers add up. @param {{ counts: Record<string, number> }} props */
 export function XrayTiles({ counts }) {
+  const shown = GROUPS.filter(({ id }) => counts[id]);
+  const look = shown.length === 4 ? tilesOfFour : tiles;
   return (
     <Inline space="space.100" rowSpace="space.100" shouldWrap>
-      {GROUPS.filter(({ id }) => counts[id]).map(({ id, name, says }) => (
-        <Box key={id} xcss={tiles[id]} testId={`xray-tile-${id}`}>
+      {shown.map(({ id, name, says }) => (
+        <Box key={id} xcss={look[id]} testId={`xray-tile-${id}`}>
           <Stack space="space.025">
             <Heading as="h4" size="large">{String(counts[id])}</Heading>
             <Text weight="semibold">{name}</Text>

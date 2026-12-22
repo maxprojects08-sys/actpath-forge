@@ -52,11 +52,14 @@ function Progress({ xray: { phase, total, target, items, found } }) {
   );
 }
 
+/** A line may break before a number, never right after it. */
+const withItsNumber = (sentence) => sentence.replace(/(\d) /g, '$1\u00a0');
+
 /** What the X-ray found, in one sentence, and what it looked at. @param {{ xray: any, counts: any, complete: boolean }} props */
 function Outcome({ xray, counts, complete }) {
   return (
     <Stack space="space.075">
-      <Heading as="h3" size="large" color="color.text.inverse">{headline(counts, complete)}</Heading>
+      <Heading as="h3" size="large" color="color.text.inverse">{withItsNumber(headline(counts, complete))}</Heading>
       {counts.unsaid ? <Text color="color.text.inverse">{unsaidLine(counts)}</Text> : null}
       <Text color="color.text.inverse">{searchedLine({
         total: xray.total, checked: counts.checked, candidates: xray.candidates.length, more: xray.more, unread: xray.unread, seconds: xray.seconds,
