@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { parse } from 'yaml';
-import { penaltyFor } from '../src/legal/penalties.js';
 
 const read = (file) => readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
 const json = (file) => JSON.parse(read(file));
@@ -10,20 +9,17 @@ const root = 'README.md';
 const forge = 'forge/README.md';
 const bonus = 'forge/docs/BONUS-EVIDENCE.md';
 const guard = 'forge/docs/AGENT_GUARDRAILS.md';
-const examples = json('evaluations/commission_blind_all.json');
+const official = json('evaluations/scale_eval/official_examples.json').summary;
 const legal = () => json('forge/eval/legal-audit.json').cases.length;
 const attacks = () => json('forge/eval/attacks.json').attacks.length;
 const conversations = () => json('forge/eval/conversations.json').conversations.length;
 const graph = json('data/ai_act.json');
 const manifest = parse(read('forge/manifest.yml'));
 const architecture = 'forge/docs/ARCHITECTURE.md';
-const devpost = 'forge/docs/drafts/DEVPOST-SECTIONS.md';
 const parity = json('evaluations/exhaustive_parity.json');
 const variants = json('evaluations/scale_eval/metamorphic_variants.manifest.json');
-const rerun = () => /gives\s+(\d+)\/(\d+) intake/.exec(read('evaluations/TEST_COUNT.md')).slice(1).map(number);
 const number = (value) => Number(value.replaceAll(',', ''));
 const ratio = (count) => [count(), count()];
-const exampleCount = (field) => examples.cases.filter((item) => item[field]).length;
 
 function firstPass(label, scoreFile) {
   const pattern = new RegExp(`Sealed ${label} set, (\\d+) cases[^\\n]*?\\*\\*(\\d+)\\/(\\d+)[^\\n]*?\\*\\*, (\\d+) false PROHIBITED`);
@@ -40,22 +36,19 @@ const blind = () => firstPass('blind', 'evaluations/intake_blind_120_score.json'
 const holdout = () => firstPass('holdout', 'evaluations/intake_holdout2_200_score.json');
 
 const CLAIMS = [
-  ['Commission examples', root, /guideline examples, blind\*\* \| (\d+) examples/, () => [examples.cases.length]],
-  ['Commission confirmed result', root, /\*\*(\d+)\/(\d+)\*\* right risk level/, () => [exampleCount('confirmed_match'), examples.cases.length]],
-  ['Commission precise points', root, /\*\*(\d+)\/(\d+)\*\* right Article 5 point, Annex III point or Annex I product route/, () => {
-    const points = examples.cases.filter((item) => item.confirmed_point_match !== null);
-    return [points.filter((item) => item.confirmed_point_match).length, points.length];
-  }],
-  ['Commission free text', root, /own free text: (\d+)\/(\d+) right level/, () => [exampleCount('intake_match'), examples.cases.length]],
-  ['Commission questions', root, /on (\d+) of them ActPath asks/, () => [exampleCount('asked')]],
+  ['Commission examples', root, /Commission guideline examples\*\* \| (\d+) examples/, () => [official.cases]],
+  ['Commission confirmed result', root, /expected risk level in \*\*(\d+) of (\d+)\*\*/, () => official.confirmed],
+  ['Commission bans and high-risk', root, /catches all \*\*(\d+)\*\* that are prohibited or high-risk/,
+    () => [official.by_level.PROHIBITED.confirmed[0] + official.by_level.HIGH_RISK.confirmed[0]]],
+  ['Commission free text', root, /right in \*\*(\d+) of (\d+)\*\*/, () => official.intake],
   ['Sealed blind first pass', root, /sealed before tuning: \*\*(\d+)\/(\d+)\*\*/, () => [blind().understood, blind().tested]],
   ['Sealed holdout first pass', root, /and \*\*(\d+)\/(\d+)\*\* descriptions understood/, () => [holdout().understood, holdout().tested]],
   ['Sealed false prohibited', root, /\*\*(\d+) harmless uses read as prohibited\*\*/, () => [blind().falseProhibited + holdout().falseProhibited]],
   ['Legal audit size and result', root, /Legal audit\*\* \| (\d+) systems[^\n]*?\*\*(\d+)\/(\d+)\*\*/, () => [legal(), ...ratio(legal)]],
-  ['Rovo size and result', root, /Rovo agent conversations\*\* \| (\d+) multi-turn[^\n]*?\*\*(\d+)\/(\d+)\*\*/, () => [conversations(), ...ratio(conversations)]],
+  ['Rovo size and result', root, /Rovo agent conversations\*\* \| (\d+) scripted[^\n]*?\*\*(\d+)\/(\d+)\*\*/, () => [conversations(), ...ratio(conversations)]],
   ['Attacks in root README', root, /Attacks\*\* \| (\d+) prompt-injection/, () => [attacks()]],
   ['Rovo evaluation in Forge README', forge, /(\d+)-conversation eval/, () => [conversations()]],
-  ['Commission examples in bonus notes', bonus, /(\d+) Commission guideline examples run blind/, () => [examples.cases.length]],
+  ['Commission examples in bonus notes', bonus, /(\d+) Commission guideline examples/, () => [official.cases]],
   ['Legal audit in bonus notes', bonus, /(\d+)-case legal audit/, () => [legal()]],
   ['Rovo in bonus notes', bonus, /(\d+) agent conversations/, () => [conversations()]],
   ['Attacks in bonus notes', bonus, /and (\d+) attacks/, () => [attacks()]],
@@ -68,13 +61,6 @@ const CLAIMS = [
     () => [graph.nodes.length, graph.edges.length]],
   ['Metamorphic variants and parity profiles', root, /([\d,]+) metamorphic variants and ([\d,]+) engine-parity profiles/,
     () => [variants.variants, parity.profiles]],
-  ['Commission rerun, not the sealed intake', root, /\*\*(\d+)\/(\d+)\*\* on the 15 Dec 2026 rerun/, rerun],
-  ['Draft structured intake', devpost, /risk level in (\d+)\/(\d+) examples/,
-    () => [exampleCount('confirmed_match'), examples.cases.length]],
-  ['Draft sealed intake', devpost, /(\d+)\/(\d+) levels in the sealed run/,
-    () => [exampleCount('intake_match'), examples.cases.length]],
-  ['Draft intake rerun', devpost, /and (\d+)\/(\d+) on the 15 December rerun/, rerun],
-  ['Draft first question', devpost, /in (\d+)\/(\d+) cases in the sealed run/, () => [exampleCount('asked'), examples.cases.length]],
   ['WASM queries, not full classification parity', 'forge/docs/RUNS-ON-ATLASSIAN.md', /(\d+)\/(\d+) identical Cypher results/, () => {
     const { identical, total } = json('evaluations/parity_wasm.json');
     return [identical, total];
@@ -89,7 +75,7 @@ for (const [name, file, pattern, evidence] of CLAIMS) {
   });
 }
 
-test('docs claim: the README and Devpost cite the same measured revision, not a current pass count', () => {
+test('docs claim: the README cites the measured revision, not a current pass count', () => {
   const snapshot = read('evaluations/TEST_COUNT.md');
   const [, revision, total, failures, skips, py, app, live, ui, shared, expected] =
     /on main at `(\w+)` produced\s+`TOTAL: (\d+) passed, (\d+) failed, (\d+) skipped \(pytest (\d+), node (\d+), live (\d+), playwright (\d+)\)`\.\s+The total counts (\d+) shared role checks once and excludes (\d+) expected failures/.exec(snapshot);
@@ -103,7 +89,6 @@ test('docs claim: the README and Devpost cite the same measured revision, not a 
     expected + ' expected failures', skips === '2' ? 'two skips' : skips + ' skips']) {
     assert.ok(summary.includes(phrase), phrase);
   }
-  assert.ok(read(devpost).includes('at `' + revision + '` had ' + pretty(total) + ' passing tests'));
 });
 
 test('docs claim: each listed application date is backed by the named graph record', () => {
@@ -194,18 +179,6 @@ test('docs claim: the eight example names match the sample setup in order, with 
   assert.equal(names.length, 8);
   assert.deepEqual(rows.map((row) => row[1]), names);
   assert.deepEqual(rows.map((row) => row[2] === 'Yes'), saved);
-});
-
-test('docs claim: draft penalty amounts and percentages are the cited article tiers, not predicted liabilities', () => {
-  const draft = read(devpost);
-  const claims = [...draft.matchAll(/Article 99\(([34])\) sets (?:a maximum of )?(€[\d,]+) or (\d+%)/g)];
-  assert.equal(claims.length, 2);
-  for (const [, paragraph, amount, percent] of claims) {
-    const { article, text } = penaltyFor({ label: paragraph === '3' ? 'PROHIBITED' : 'HIGH-RISK' });
-    assert.ok(article.startsWith('Article 99(' + paragraph + ')'));
-    assert.ok(text.includes(amount) && text.includes(' ' + percent + ' '));
-  }
-  assert.ok(draft.includes('Article 99(6a)') && draft.includes('small mid-cap enterprises'));
 });
 
 test('docs claim: security limits and cache times match their owning components', () => {

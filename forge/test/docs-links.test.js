@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const repo = '/maxprojects08-sys/actpath-forge';
-const ignored = new Set(['.git', 'node_modules', 'codex-sync', 'evaluations/llm_baseline']);
+const ignored = new Set(['.git', 'node_modules', 'evaluations/llm_baseline']);
 
 function files(dir, matcher) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
