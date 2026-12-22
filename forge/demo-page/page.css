@@ -216,3 +216,21 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
 @keyframes put { from { transform: scale(.7); opacity: 0; } }
 @keyframes turn { to { transform: rotate(1turn); } }
 @keyframes fade { from { opacity: 1; } }
+
+/* High contrast mode has a few colours of the visitor's own, and no grounds. Edges say what is a button and which ticket is
+   open, and the words that decide are marked as the system marks words. The signs keep their colours. */
+@media (forced-colors: active) {
+  :is(.button, .primary, .quiet) { border: 2px solid ButtonBorder; }
+  .ticket { border: 1px solid CanvasText; }
+  .side { border: solid CanvasText; border-width: 1px 0 0 1px; }
+  .facts { border-top: 1px solid CanvasText; }
+  mark { forced-color-adjust: none; background: none; color: CanvasText; text-decoration: underline; }
+  mark b { background: Mark; color: MarkText; text-decoration: none; }
+  .top nav a:not([aria-current]) { border-color: Canvas; }
+  .board a { border: 3px solid Canvas; }
+  .board .write { border-color: ButtonBorder; }
+  .board a[aria-current] { border-color: Highlight; }
+  .no-sign { forced-color-adjust: none; background: CanvasText; }
+  [data-state="passed"] .no-sign { background: GrayText; }
+  [data-state="waiting"] .no-sign, [data-state="checking"] .no-sign { border-color: CanvasText; }
+}

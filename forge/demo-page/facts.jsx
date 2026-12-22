@@ -10,7 +10,7 @@ export function Facts() {
         <p>It runs the app’s own Jira panel in your browser and saves nothing. On your own site, ActPath also:</p>
         <ul>
           <li>saves the verdict on the ticket, with a log of every decision</li>
-          <li>lists every checked ticket and page in an AI Act register</li>
+          <li>lists every checked ticket and Confluence page in an AI Act register</li>
           <li>reads linked epics, tickets and comments through Teamwork Graph</li>
           <li>answers as a Rovo agent, and in other AI tools over MCP</li>
           <li>can hold a banned or high-risk ticket back until a second person has reviewed it</li>

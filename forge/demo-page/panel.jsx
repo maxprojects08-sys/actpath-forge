@@ -23,7 +23,7 @@ const FADED_MS = 2500;
 export function Panel({ check, ticketKey, text, editing, recorded, onAnswer, onStatus }) {
   const picture = useRef(null);
   return (
-    <div className="panel">
+    <section className="panel" aria-label="EU AI Act check">
       <header>
         <img src="/forge/static/icons/actpath.svg" alt="" width="20" height="20" />
         <h2>EU AI Act check</h2>
@@ -32,7 +32,7 @@ export function Panel({ check, ticketKey, text, editing, recorded, onAnswer, onS
       <div className="panel-body">
         <Answer key={check} ticketKey={ticketKey} text={text} recorded={recorded} picture={picture} onAnswer={onAnswer} onStatus={onStatus} />
       </div>
-    </div>
+    </section>
   );
 }
 

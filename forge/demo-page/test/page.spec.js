@@ -634,6 +634,23 @@ test('on a phone, a ready-made ticket is shown from its top, and the board never
   await expect(page.getByRole('button', { name: 'Edit the text' })).toBeInViewport({ ratio: 1 });
 });
 
+test('in high contrast mode the deciding words can be read, and edges show the buttons and the open ticket', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' });
+  await service(page);
+  await page.goto('/');
+  await expect(status(page)).toHaveText(LIVE);
+  const style = (locator) => locator.evaluate((node) => {
+    const { color, backgroundColor, borderTopWidth, borderTopColor } = getComputedStyle(node);
+    return { color, backgroundColor, borderTopWidth, borderTopColor };
+  });
+  const words = await style(page.locator('.ticket mark b'));
+  expect(words.color).not.toBe(words.backgroundColor);
+  expect(words.backgroundColor).not.toBe((await style(page.locator('.ticket'))).backgroundColor);
+  for (const name of [example('mood').change.ask, 'Edit the text']) expect((await style(page.getByRole('button', { name }))).borderTopWidth).toBe('2px');
+  const [open, other] = await Promise.all(['mood', 'epic'].map((id) => style(board(page).getByRole('link', { name: example(id).summary }))));
+  expect(open.borderTopColor).not.toBe(other.borderTopColor);
+});
+
 test('each new answer is announced once: not the first one, and not again when the live one says the same', async ({ page }) => {
   await service(page);
   await page.addInitScript(() => {
