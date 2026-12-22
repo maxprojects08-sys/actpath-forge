@@ -11,7 +11,7 @@ export const SAMPLE_GUIDE = [
   { role: 'workplaceEmotion', title: 'Help team leads look after support agents', short: 'Help team leads', shows: 'A kind idea, not checked yet. Open it to see the verdict.', waiting: 'Waiting for your check' },
   { role: 'task', title: 'Customer support chatbot', shows: 'ActPath asks one question. Your answer decides the verdict.', waiting: 'Needs your answer' },
   { role: 'loanScoring', title: 'Loan approval scoring', shows: 'Turn its duties into sub-tasks, and see who has to review it.' },
-  { role: 'story', title: 'Train the scoring model for the new ranking service', short: 'Train the scoring model', shows: 'Only its epic mentions hiring. Teamwork Graph links them.', waiting: 'Waiting for your check' },
+  { role: 'story', title: 'Train the scoring model for the new ranking service', short: 'Train the scoring model', shows: 'Only linked work mentions hiring: see what Teamwork Graph adds.', waiting: 'Waiting for your check' },
   { role: 'modelProvider', title: 'General-purpose AI model provider', shows: 'What applies to a company that offers its own AI model.' },
   { role: 'spamFilter', title: 'Internal email spam filter', shows: 'A low-risk result, and what is still left to do.' },
   { role: 'payrollExport', title: 'Rules-only payroll export', shows: 'The text says it uses no AI, so there is nothing to check.', waiting: 'No AI to check' },
@@ -31,7 +31,8 @@ export const SAMPLE_PLAN = {
 export function sampleRows(items) {
   return SAMPLE_GUIDE.flatMap((guide) => {
     const item = (items ?? []).find(({ role }) => role === guide.role);
-    return item ? [{ ...guide, ...item }] : [];
+    // A sample from an earlier version keeps the title it has in Jira.
+    return item ? [{ ...guide, ...item, title: item.summary ?? guide.title }] : [];
   });
 }
 
@@ -84,7 +85,7 @@ export const TOUR_STEPS = [
   {
     role: 'story',
     title: 'See what linked work adds',
-    todo: 'This story never says what the scoring model is for. With Teamwork Graph, ActPath also reads the epic above it, which is about hiring. Open the Linked work tab to see what it used.',
+    todo: 'This story never says what the scoring model is for. ActPath also reads the work it is linked to, Hiring assistant, through Teamwork Graph. Open the Linked work tab to see what it used.',
     why: 'One ticket rarely holds all the facts. ActPath names the linked work behind a verdict, and says so when it could not read it.',
   },
   {

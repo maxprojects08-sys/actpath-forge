@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { importBundled } from './support/bundle.js';
@@ -160,6 +161,34 @@ test('Export evidence (CSV) asks for the current filter, opens the download and 
   assert.equal(r.root.findAll((n) => n.type === 'Link' && n.props.href === url).length, 0, 'no dead link stays on the page');
   await act(async () => { await button.props.onClick(); });
   assert.match(text(), /until 10:15\./, 'a new export starts a new countdown');
+});
+
+test('the message of an export belongs to the risk level it was made for', async () => {
+  globalThis.__opened = [];
+  const url = `https://abc.hello.atlassian-dev.net/x1/zz?t=${'cd'.repeat(24)}`;
+  let exporting = false;
+  const { r, text } = await render(() => (exporting ? { ok: true, url, filename: 'evidence.csv', rows: 3, minutes: 10 } : { ok: true, jira, confluence }));
+  exporting = true;
+  await act(async () => { await buttons(r, 'Export evidence (CSV)')[0].props.onClick(); });
+  assert.match(text(), /It covers 3 AI systems/);
+  exporting = false;
+  await act(async () => { buttons(r, 'High-risk 1').at(-1).props.onClick(); });
+  assert.doesNotMatch(text(), /It covers 3 AI systems/, 'the table now shows one system');
+});
+
+test('the closed "Sample data" tab asks Jira for nothing until it is opened', async () => {
+  const eager = { '@forge/react': fileURLToPath(new URL('./support/forge-react-eager-tabs.js', import.meta.url)) };
+  const { Register: Page } = await importBundled('src/frontend/register.jsx', eager);
+  const calls = [];
+  globalThis.__invoke = async (key) => { calls.push(key); return key === 'registerList' ? { ok: true, home: 'jira', jira, confluence } : { ok: true, projects: [], samples: null }; };
+  let page;
+  await act(async () => { page = TestRenderer.create(React.createElement(Page)); });
+  assert.ok(!calls.includes('sampleProjects'), calls.join(', '));
+  const tabs = page.root.findAll((n) => n.type === 'Tabs').find((n) => n.props.id === 'actpath-register-tabs');
+  const titles = tabs.findAll((n) => n.type === 'Tab').map((n) => textOf(n.children));
+  await act(async () => { tabs.props.onChange(titles.indexOf('Sample data')); });
+  assert.ok(calls.includes('sampleProjects'));
+  await act(async () => { page.unmount(); });
 });
 
 test('a reload that fails keeps the register on screen and says so once', async () => {

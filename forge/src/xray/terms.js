@@ -8,7 +8,7 @@
 //
 // Keep the search short. Above roughly 250 conditions Jira answers with a fraction of the results and no error: on the
 // sample data 246 conditions found all 77 work items, 248 found 13. A test holds the limit.
-import { looksEnglish } from '../screening.js';
+import { looksEnglish } from '../language.js';
 
 /** @typedef {{ jql: string[], words: RegExp, hidden?: boolean }} Term */
 
@@ -33,7 +33,7 @@ const AI_TERMS = [
   { jql: ['LLM', 'language model', 'language models'], words: word('llms?|language models?') },
   { jql: ['ML model', 'ML models'], words: word('ML (?:models?|pipelines?|algorithms?)', 'u') },
   { jql: ['gradient boosting', 'random forest', 'XGBoost'], words: word('gradient boost\\p{L}*|random forests?|xgboost') },
-  { jql: ['GPT', 'ChatGPT', 'OpenAI', 'Anthropic'], words: word(String.raw`(?:chat)?gpt(?:-?\d[\w.]*)?|openai|anthropic`) },
+  { jql: ['GPT', 'ChatGPT', 'OpenAI', 'Anthropic'], words: word(String.raw`(?:chat)?gpt(?:-?\d[\w.]*)?(?![^\n]{0,60}\b(?:mbr|bios|uefi|partitions?)\b)|openai|anthropic`) },
   { jql: ['künstliche Intelligenz', 'künstlicher Intelligenz', 'maschinelles Lernen'], words: word('künstlicher? intelligenz|maschinelle[sn]? lernen') },
   { jql: ['intelligence artificielle', 'apprentissage automatique'], words: word('intelligence artificielle|apprentissage automatique') },
   { jql: ['inteligencia artificial', 'aprendizaje automático'], words: word('inteligencia artificial|aprendizaje autom[aá]tico') },

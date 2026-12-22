@@ -30,7 +30,9 @@ export function savedAnswers(saved) {
 export function useSavedAnswers(state, saved) {
   const [used, setUsed] = useState(false);
   const facts = savedAnswers(saved);
-  const applies = !used && Boolean(facts) && state.view.kind === 'question' && !Object.keys(state.answers ?? {}).length;
+  const given = Object.keys(state.answers ?? {}).length > 0;
+  const applies = !used && !given && Boolean(facts) && state.view.kind === 'question';
+  useEffect(() => { if (given) setUsed(true); }, [given]);
   useEffect(() => {
     if (!applies) return;
     setUsed(true);

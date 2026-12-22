@@ -2,13 +2,14 @@
 // Confluence design pages. The figures first, then the systems, then what changes and when.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import ForgeReconciler, {
-  Box, Button, Code, Heading, Icon, Inline, Label, Link, Spinner, Stack, Tab, TabList, TabPanel, Tabs, Text, Textfield, xcss,
+  Box, Button, Code, Heading, Icon, Inline, Label, Link, Spinner, Stack, Text, Textfield, xcss,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { AuditBinder } from './components/AuditBinder.jsx';
 import { ConfluenceCoverage } from './components/ConfluenceCoverage.jsx';
 import { Line } from './components/Line.jsx';
 import { MeasuredBox } from './components/MeasuredBox.jsx';
+import { PanelTabs } from './components/PanelTabs.jsx';
 import { figureWidth, RegisterFigures } from './components/RegisterFigures.jsx';
 import { RegisterPolicy } from './components/RegisterPolicy.jsx';
 import { RegisterRiskChart } from './components/RegisterRiskChart.jsx';
@@ -25,7 +26,6 @@ import {
 const TODAY = new Date().toISOString().slice(0, 10);
 
 const searchBox = xcss({ width: '320px', maxWidth: '100%' });
-const panel = xcss({ width: '100%', paddingBlockStart: 'space.200' });
 const rest = xcss({ width: '100%' });
 // Puts a small icon in the middle of the first line of the text next to it.
 const firstLine = xcss({ paddingBlockStart: 'space.050' });
@@ -188,7 +188,7 @@ export function RegisterView({ data, loading, openOn = 'all', problem = null, le
     ...(isConfluence ? [{ title: 'Not checked yet', content: <ConfluenceCoverage /> }] : []),
     { title: 'Review rules', content: <RegisterPolicy settings={data.gateSettings} /> },
     { title: 'How accurate is it?', content: <MeasuredBox isOpen /> },
-    ...(isConfluence || startHere ? [] : [{ title: 'Sample data', content: <SampleData onCreated={onRetry} /> }]),
+    ...(isConfluence || startHere ? [] : [{ title: 'Sample data', lazy: true, content: <SampleData onCreated={onRetry} /> }]),
   ];
 
   return (
@@ -199,7 +199,7 @@ export function RegisterView({ data, loading, openOn = 'all', problem = null, le
         <Text>Every AI system your teams have checked with ActPath, across Jira work items and Confluence design pages.</Text>
       </Stack>
 
-      {ready ? <RegisterFeatures data={data} risk={riskLevel} onReload={onRetry} /> : null}
+      {ready ? <RegisterFeatures data={data} risk={riskLevel} startHere={startHere} onReload={onRetry} /> : null}
       {startHere ? <SampleData onCreated={onRetry} /> : null}
 
       {!ready && loading ? <RegisterLoading /> : null}
@@ -218,7 +218,7 @@ export function RegisterView({ data, loading, openOn = 'all', problem = null, le
             aside={loading || level?.loading ? <Inline space="space.050" alignBlock="center"><Spinner size="small" label="Updating the register" /><Line size="small" color="color.text.subtle">Updating…</Line></Inline> : null}>
             <Stack space="space.200">
               <RegisterRiskChart rows={rows} filter={filter} onFilter={choose} isCut={cut} />
-              <ExportEvidence riskLabel={storedLevel(riskLevel)}
+              <ExportEvidence key={riskLevel ?? 'all'} riskLabel={storedLevel(riskLevel)}
                 scope={riskLevel ? `only systems marked ${levelName(riskLevel)}` : cut ? `only the ${rows.length} systems read here` : rows.length === 1 ? 'the one system here' : `all ${rows.length} systems`}
                 binder={data.gateSettings?.auditBinderEnabled === true
                   ? <AuditBinder key={riskLevel ?? 'portfolio'} jira={data.jira} confluence={data.confluence} risk={storedLevel(riskLevel)} /> : null}>
@@ -244,12 +244,7 @@ export function RegisterView({ data, loading, openOn = 'all', problem = null, le
               <SavedSearches data={data} filter={filter} />
             </Stack>
           </Section>
-          <Box>
-            <Tabs id="actpath-register-tabs">
-              <TabList>{tabs.map(({ title }) => <Tab key={title}>{title}</Tab>)}</TabList>
-              {tabs.map(({ title, content }) => <TabPanel key={title}><Box xcss={panel}>{content}</Box></TabPanel>)}
-            </Tabs>
-          </Box>
+          <PanelTabs id="actpath-register-tabs" tabs={tabs.map(({ title, ...tab }) => ({ id: title, label: title, ...tab }))} />
         </>
       ) : null}
 

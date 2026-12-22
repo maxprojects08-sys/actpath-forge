@@ -85,6 +85,8 @@ test('readIssue returns summary, flattened description and labels', async () => 
   assert.equal(issue.hierarchyLevel, null, 'the level is unknown when Jira does not send it');
   jiraRoutes['GET /rest/api/3/issue/AI-7'] = () => reply(200, { ...ISSUE, fields: { ...ISSUE.fields, issuetype: { name: 'Epic', hierarchyLevel: 1, subtask: false } } });
   assert.equal((await readIssue('AI-7')).hierarchyLevel, 1, 'the plan needs it: an epic cannot have sub-tasks');
+  jiraRoutes['GET /rest/api/3/issue/AI-7'] = () => reply(200, { ...ISSUE, fields: { ...ISSUE.fields, subtasks: [{ id: '8', key: 'AI-8', fields: { summary: 'AI Act: Keep logs (Article 26(6))' } }] } });
+  assert.deepEqual((await readIssue('AI-7')).subtasks, [{ key: 'AI-8', summary: 'AI Act: Keep logs (Article 26(6))' }], 'the plan needs them: the search is a few seconds behind');
 });
 
 test('readIssue rejects bad keys before calling Jira and explains 404 and 403', async () => {
@@ -132,6 +134,27 @@ test('Rovo gives an actionable answer if Jira denies access or the classifier fa
   assert.equal(unavailable.status, 'error');
   assert.match(unavailable.error, /Try again/);
   assert.doesNotMatch(unavailable.error, /HTTP|503|at internal/);
+});
+
+test('a label or comment Jira refuses does not make a saved result look unsaved', async () => {
+  jiraRoutes['PUT /rest/api/3/issue/AI-7/properties/actpath-classification'] = () => reply(200, {});
+  const context = { accountId: 'me', extension: { issue: { key: 'AI-7' } } };
+  // A project whose edit screen has no Labels field answers 400, and somebody may edit but not comment.
+  jiraRoutes['PUT /rest/api/3/issue/AI-7'] = () => reply(400, { errors: { labels: "Field 'labels' cannot be set. It is not on the appropriate screen, or unknown." } });
+  jiraRoutes['POST /rest/api/3/issue/AI-7/comment'] = () => reply(201, { id: '10001' });
+  const noLabel = await handlers.resolver.saveIssue({ payload: {}, context });
+  assert.equal(noLabel.ok, true, noLabel.error);
+  assert.equal(noLabel.saved.label, null, 'the panel names only what was written');
+  assert.equal(noLabel.saved.commentId, '10001', 'the comment is still written');
+  jiraRoutes['PUT /rest/api/3/issue/AI-7'] = () => reply(204);
+  jiraRoutes['POST /rest/api/3/issue/AI-7/comment'] = () => reply(403, {});
+  const noComment = await handlers.resolver.saveIssue({ payload: {}, context });
+  assert.equal(noComment.ok, true, noComment.error);
+  assert.deepEqual([noComment.saved.label, noComment.saved.commentId], ['aiact-high-risk', null]);
+  // The result itself is what must not fail silently.
+  jiraRoutes['PUT /rest/api/3/issue/AI-7/properties/actpath-classification'] = () => reply(403, {});
+  const refused = await handlers.resolver.saveIssue({ payload: {}, context });
+  assert.deepEqual([refused.ok, refused.code], [false, 'forbidden']);
 });
 
 test('saveResult accepts the empty body Jira sends when an issue property is created', async () => {
@@ -242,6 +265,24 @@ test('no agent action treats a sub-task of the compliance plan as an AI system',
     assert.match(out.error, /part of the ActPath compliance plan for AI-7/, name);
   }
   assert.equal(calls.filter((c) => c.method !== 'GET').length, 0, 'nothing was classified or written');
+});
+
+test('the plan action says when Jira set no due dates or refused a duty, so the agent does not promise them', async () => {
+  const second = { ...classified().duties[0], id: 'human_oversight', title: 'Oversight', article: 'Article 26(2)', applies_from: '2027-12-02' };
+  fetchReply = () => reply(200, { ...classified(), duties: [...classified().duties, second], duty_count: 2 });
+  jiraRoutes['POST /rest/api/3/search/jql'] = () => reply(200, { issues: [] });
+  jiraRoutes['GET /rest/api/3/issue/createmeta/AI/issuetypes'] = () => reply(200, { issueTypes: [{ id: '3', name: 'Sub-task', subtask: true }] });
+  const refusal = (field, failedElementNumber) => ({ status: 400, elementErrors: { errors: { [field]: 'No.' } }, failedElementNumber });
+  const replies = [() => reply(400, { issues: [], errors: [refusal('duedate', 0), refusal('duedate', 1)] }), () => reply(201, { issues: [{ key: 'AI-9' }], errors: [refusal('summary', 0)] })];
+  jiraRoutes['POST /rest/api/3/issue/bulk'] = (body) => (replies.shift() ?? (() => reply(201, { issues: body.issueUpdates.map((_, i) => ({ key: `AI-${20 + i}` })), errors: [] })))();
+  const out = await handlers.createCompliancePlan({ issueKey: 'AI-7', confirm: true });
+  assert.equal(out.status, 'plan_created');
+  assert.deepEqual(out.created.map(({ key, dutyId }) => [key, dutyId]), [['AI-9', 'human_oversight']], 'the key belongs to the duty Jira accepted');
+  assert.match(out.dueDateNote, /without due dates/);
+  assert.match(out.refusedNote, /1 of 2/);
+  const fine = await handlers.createCompliancePlan({ issueKey: 'AI-7', confirm: true });
+  assert.equal(fine.status, 'plan_created');
+  assert.ok(!('dueDateNote' in fine) && !('refusedNote' in fine));
 });
 
 test('saveClassificationToIssue asks the open question instead of saving', async () => {
@@ -363,6 +404,20 @@ test('registerLinks reads the app and environment from the module localId', () =
 test('a missing user consent is thrown on, so Atlassian can show its "Allow access" prompt', async () => {
   jiraRoutes['GET /rest/api/3/issue/AI-30'] = () => { const e = new Error('Authentication Required'); e.name = 'NEEDS_AUTHENTICATION_ERR'; e.status = 401; throw e; };
   await assert.rejects(handlers.resolver.classifyIssue({ payload: {}, context: { extension: { issue: { key: 'AI-30' } } } }), { name: 'NEEDS_AUTHENTICATION_ERR' });
+});
+
+test('every panel, register and settings call that reads Jira or Confluence lets the "Allow access" prompt through', async () => {
+  const denied = () => { throw Object.assign(new Error('Authentication Required'), { name: 'NEEDS_AUTHENTICATION_ERR', status: 401 }); };
+  jiraRoutes = new Proxy({}, { get: () => denied });
+  confluenceRoutes = new Proxy({}, { get: () => denied });
+  const jira = { accountId: 'me', extension: { type: 'jira:issuePanel', issue: { key: 'AI-30', id: '30' } } };
+  const page = { accountId: 'me', extension: { type: 'confluence:contentBylineItem', content: { id: '30' } } };
+  const calls = [
+    ...['issueState', 'classifyIssue', 'saveIssue', 'reviewState', 'markReviewed', 'planPreview', 'planCreate', 'planUpdateDates', 'verifyDecisions', 'incidentState', 'incidentSubmit',
+      'graphContext', 'registerList', 'exportEvidence', 'sampleProjects', 'setupCheck'].map((key) => [key, jira]),
+    ...['pageState', 'classifyPage', 'savePage', 'createDossier', 'createFria', 'verifyDecisions', 'registerList', 'exportEvidence'].map((key) => [key, page]),
+  ];
+  for (const [key, context] of calls) await assert.rejects(handlers.resolver[key]({ payload: {}, context }), { name: 'NEEDS_AUTHENTICATION_ERR' }, key);
 });
 
 test('every Rovo and MCP action throws a missing consent on too: a first-time user gets the prompt, not "try again"', async () => {

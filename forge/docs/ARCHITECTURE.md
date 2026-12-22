@@ -60,7 +60,7 @@ One page for reviewers. It covers what runs where, what leaves Atlassian and wha
 
 ## Failure behaviour
 
-- **Backend down or slow.** The panel shows a retryable error after 12 s plus one 10 s retry. Nothing is guessed.
+- **Backend down or slow.** The panel shows a retryable error after 12 s plus one retry of up to 10 s. Nothing is guessed.
 - **Teamwork Graph unavailable or not granted.** The check screens the work item's own text and says so.
 - **Text that does not describe an AI system, or no text at all.** The check gives guidance instead of a verdict.
 - **Non-English text.** The panel shows a notice that facts may be missed. The Rovo agent translates chat

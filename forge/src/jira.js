@@ -1,5 +1,6 @@
 // Read Jira work items and write ActPath results back to them.
 import api, { route } from '@forge/api';
+import * as storage from '@forge/kvs';
 import { adfToText, describeWithLimit } from './text.js';
 import { ActPathError, commentAdf, datedDuties, issueProperty, labelFor } from './actpath.js';
 import { textHash, textKey } from './integrity.js';
@@ -31,11 +32,16 @@ async function json(response, what) {
   return text ? JSON.parse(text) : null;
 }
 
-/** Summary, description and labels of a work item, as the current user sees it. */
-export async function readIssue(issueKey, request = asUserJira) {
+/**
+ * Summary, description and labels of a work item, as the current user sees it. With `property`, what ActPath stored
+ * under that key comes along in the same answer, as `stored` (see storedOn).
+ */
+export async function readIssue(issueKey, request = asUserJira, { property = null } = {}) {
   const key = checkKey(issueKey);
   const response = await request(
-    route`/rest/api/3/issue/${key}?fields=summary,description,labels,issuetype,project,reporter,parent`,
+    property
+      ? route`/rest/api/3/issue/${key}?fields=summary,description,labels,issuetype,project,reporter,parent,subtasks&properties=${property}`
+      : route`/rest/api/3/issue/${key}?fields=summary,description,labels,issuetype,project,reporter,parent,subtasks`,
     { headers: { Accept: 'application/json' } },
   );
   const issue = await json(response, `Work item ${key}`);
@@ -52,7 +58,9 @@ export async function readIssue(issueKey, request = asUserJira) {
     isSubtask: issue.fields?.issuetype?.subtask === true,
     hierarchyLevel: issue.fields?.issuetype?.hierarchyLevel ?? null,
     parentKey: issue.fields?.parent?.key ?? null,
+    ...(issue.fields?.subtasks ? { subtasks: issue.fields.subtasks.map(({ key: child, fields }) => ({ key: child, summary: fields?.summary ?? '' })) } : {}),
     reporterId: issue.fields?.reporter?.accountId ?? null,
+    ...(property && issue.properties ? { stored: issue.properties } : {}),
     ...describeWithLimit(summary, body),
   };
 }
@@ -86,8 +94,30 @@ export async function writeSavedResult(issueKey, value, request = asAppJira) {
   }), `Update the saved result of ${key}`);
 }
 
-/** Store the result on the work item: searchable property, verdict label (old ActPath labels replaced) and a comment. */
-export async function saveResult(issue, result, request, { savedBy = null } = {}) {
+// Jira's search can be seconds, sometimes minutes behind. The register opens right after samples or results were saved,
+// so it names the work items saved in the last minutes and Jira checks those ones as they are now (reconcileIssues).
+const SAVED_NOW = 'saved-now:';
+const SAVED_NOW_MINUTES = 10;
+
+async function rememberSave(issueId) {
+  try { await storage.kvs.set(SAVED_NOW + issueId, Date.now(), { ttl: { value: SAVED_NOW_MINUTES, unit: 'MINUTES' } }); } catch { /* the search finds it by itself, later */ }
+}
+
+/** The ids of the work items saved last, newest first, at most the 50 Jira accepts. */
+async function savedNow() {
+  try {
+    const { results } = await storage.kvs.query().where('key', storage.WhereConditions.beginsWith(SAVED_NOW)).limit(100).getMany();
+    return results.filter(({ value }) => Date.now() - value < SAVED_NOW_MINUTES * 60_000).sort((a, b) => b.value - a.value)
+      .slice(0, 50).map(({ key }) => Number(key.slice(SAVED_NOW.length)));
+  } catch { return []; }
+}
+
+/**
+ * Store the result on the work item: searchable property, verdict label (old ActPath labels replaced) and a comment.
+ * A project can refuse the label (no Labels field on its edit screen) or the comment after the result is saved. That is
+ * an error, unless `partly` allows it: then the answer names only what was written.
+ */
+export async function saveResult(issue, result, request, { savedBy = null, partly = false } = {}) {
   refuseIncidentItem(issue);
   if (result.status !== 'classified') throw new ActPathError('Answer the open question before saving a result.', 400);
   const key = issue.key;
@@ -99,31 +129,36 @@ export async function saveResult(issue, result, request, { savedBy = null } = {}
   // Who saved it: the human review must come from someone else (separation of duties, see review.js).
   if (savedBy) value.savedBy = savedBy;
   // Searchable review state (aiActReview): a review of the same verdict and text still counts after a re-save.
-  value.reviewState = reviewIndex(value, await readReviewRecord(key), { textHash: value.textHash, textKey: value.textKey });
+  const review = issue.stored ? issue.stored[REVIEW_PROPERTY] ?? null : await readReviewRecord(key);
+  value.reviewState = reviewIndex(value, review, { textHash: value.textHash, textKey: value.textKey });
   await json(await api.asUser().requestJira(route`/rest/api/3/issue/${key}/properties/${PROPERTY_KEY}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify(value),
   }), `Save the result on ${key}`);
   // Logged as soon as it is saved: the gate compares the two, so a refused label or comment must not part them.
-  const decision = await recordDecision('issue', issue.id, { action: 'saved', riskLabel: value.riskLabel, plainLabel: value.plainLabel, textHash: value.textHash, savedBy });
+  const [decision] = await Promise.all([
+    recordDecision('issue', issue.id, { action: 'saved', riskLabel: value.riskLabel, plainLabel: value.plainLabel, textHash: value.textHash, savedBy }),
+    issue.id ? rememberSave(issue.id) : null,
+  ]);
 
+  // The result is saved from here on, so one refusal does not stop the next write.
+  let refused = null;
+  const alsoWrite = async (what, path, method, body) => {
+    try {
+      const response = await api.asUser().requestJira(path, { method, headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) });
+      return { data: await json(response, what) };
+    } catch (error) {
+      refused ??= error;
+      return null;
+    }
+  };
   const label = labelFor(result.verdict?.label);
   const labelOps = (issue.labels ?? []).filter((l) => l.startsWith('aiact-') && l !== label).map((l) => ({ remove: l }));
   if (label && !(issue.labels ?? []).includes(label)) labelOps.push({ add: label });
-  if (labelOps.length) {
-    await json(await api.asUser().requestJira(route`/rest/api/3/issue/${key}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ update: { labels: labelOps } }),
-    }), `Update the labels of ${key}`);
-  }
-
-  const comment = await json(await api.asUser().requestJira(route`/rest/api/3/issue/${key}/comment`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ body: commentAdf(result, { ownText: issue.text, sentText: request?.description }) }),
-  }), `Comment on ${key}`);
+  const labelled = !labelOps.length || await alsoWrite(`Update the labels of ${key}`, route`/rest/api/3/issue/${key}`, 'PUT', { update: { labels: labelOps } });
+  const comment = (await alsoWrite(`Comment on ${key}`, route`/rest/api/3/issue/${key}/comment`, 'POST',
+    { body: commentAdf(result, { ownText: issue.text, sentText: request?.description }) }))?.data;
   // An action may arrive without an account id. Jira then says who saved it: the author of the comment.
   if (!savedBy && comment?.author?.accountId) {
     value.savedBy = comment.author.accountId;
@@ -131,7 +166,9 @@ export async function saveResult(issue, result, request, { savedBy = null } = {}
     await recordSaver('issue', issue.id, value.savedBy);
   }
 
-  return { issueKey: key, label, property: value, commentId: comment?.id ?? null, decision: decision ? { seq: decision.seq, hash: decision.hash } : null };
+  if (refused && !partly) throw refused;
+  if (refused) console.error('ActPath saved the result, but not everything with it', refused?.message);
+  return { issueKey: key, label: labelled ? label : null, property: value, commentId: comment?.id ?? null, decision: decision ? { seq: decision.seq, hash: decision.hash } : null };
 }
 
 /**
@@ -163,8 +200,11 @@ async function listedReview(issue, saved, reviewsInJira) {
 
 const RISK_LABELS = new Set(['PROHIBITED', 'HIGH-RISK', 'TRANSPARENCY', 'GPAI', 'NOT HIGH-RISK', 'MINIMAL', 'OUT OF SCOPE']);
 
-/** Work items that carry a saved ActPath result, found with the property's JQL alias. */
-export async function listClassified({ projectKey, riskLabel, issueKey } = {}, { portfolio = false, nextPageToken, reviewsInJira = false } = {}) {
+/**
+ * Work items that carry a saved ActPath result, found with the property's JQL alias. `current` also finds the ones saved
+ * a moment ago, which the search may not know yet.
+ */
+export async function listClassified({ projectKey, riskLabel, issueKey } = {}, { portfolio = false, nextPageToken, reviewsInJira = false, current = false } = {}) {
   const clauses = ['aiActRisk IS NOT EMPTY'];
   if (issueKey) {
     if (!/^[A-Z][A-Z0-9_]*-\d+$/.test(issueKey)) throw new ActPathError('Choose a Jira work item from the register.', 400);
@@ -181,11 +221,15 @@ export async function listClassified({ projectKey, riskLabel, issueKey } = {}, {
     clauses.push(`aiActRisk = "${label}"`);
   }
   const jql = `${clauses.join(' AND ')} ORDER BY aiActNextDeadline ASC, updated DESC`;
-  const response = await api.asUser().requestJira(route`/rest/api/3/search/jql`, {
+  const search = (reconcileIssues) => api.asUser().requestJira(route`/rest/api/3/search/jql`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ jql, maxResults: 50, fields: ['summary', 'status'], properties: [PROPERTY_KEY, REVIEW_PROPERTY], nextPageToken }),
+    body: JSON.stringify({ jql, maxResults: 50, fields: ['summary', 'status'], properties: [PROPERTY_KEY, REVIEW_PROPERTY], nextPageToken, reconcileIssues }),
   });
+  const recent = current ? await savedNow() : [];
+  let response = await search(recent.length ? recent : undefined);
+  // The ids only make the list more current: one Jira does not accept, such as a deleted work item, must not empty it.
+  if (recent.length && response.status === 400) response = await search();
   const data = await json(response, 'Search work items');
   const issues = await Promise.all((data.issues ?? []).map(async (issue) => {
     const saved = issue.properties?.[PROPERTY_KEY] ?? {};

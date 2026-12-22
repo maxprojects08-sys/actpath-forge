@@ -91,6 +91,22 @@ test('a sample that failed and a check that failed each say why, and each has it
   assert.doesNotMatch(page.text(), /not created|did not finish/);
 });
 
+test('a sample that is there but could not be linked is not called missing', async () => {
+  const reason = 'It is there, but Jira did not link it to Hiring assistant.';
+  const page = await open({ ...empty, createSampleData: ({ role }) => (role ? { ok: true, verdict: 'HIGH-RISK' } : made(ROLES, [{ role: 'story', summary: SAMPLE.story.summary, reason }])) });
+  await page.press('Create sample work items');
+  assert.match(page.text(), /1 sample not ready.*Train the scoring model for the new ranking service: It is there, but/);
+  assert.equal(page.buttons('Create what is missing').length, 0);
+});
+
+test('a sample from an earlier version is listed under the title it has in Jira', async () => {
+  const old = { ...item('workplaceEmotion', 'PROHIBITED'), summary: 'Workplace emotion recognition' };
+  const page = await open({ sampleProjects: () => ({ ok: true, projects, samples: { projectKey: 'AI', items: [item('epic', 'HIGH-RISK'), old] } }) });
+  await page.press('Show all 2 samples');
+  assert.match(page.text(), /Workplace emotion recognition/);
+  assert.doesNotMatch(page.text(), /Help team leads look after support agents/);
+});
+
 test('when nothing could be created the reason stays next to the project picker', async () => {
   const page = await open({ ...empty, createSampleData: () => ({ ok: false, code: 'invalid_input', retryable: false, error: 'You do not have permission to create work items in this project. Choose another project.' }) });
   await page.press('Create sample work items');

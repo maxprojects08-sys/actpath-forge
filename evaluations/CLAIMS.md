@@ -201,7 +201,7 @@ the total. A new measurement never replaces the sealed reports.
 | About five minutes once you have a Jira Cloud site and a project. | Plan | Estimate, not a timing result. |
 | The register's **Start here** creates samples, including **Hiring assistant**. | Match | [sample.js](../forge/src/sample.js) · [SampleData.jsx](../forge/src/frontend/components/SampleData.jsx) |
 | The hiring example returns **High-risk** with Annex III point 4(a). | Match | The sample text in [sample.js](../forge/src/sample.js) posted to `POST /api/forge/classify` (local `TestClient`, 18 December 2026) returned `HIGH-RISK`, `annex_iii_points` `4(a)`. |
-| **Save to work item**, **Guided tour**, **Check my setup** and **Export evidence (CSV)** exist in the UI. | Match | [SaveResult.jsx](../forge/src/frontend/components/SaveResult.jsx) · [GuidedTour.jsx](../forge/src/frontend/components/GuidedTour.jsx) · [SetupCheck.jsx](../forge/src/frontend/components/SetupCheck.jsx) · [ExportEvidence.jsx](../forge/src/frontend/components/ExportEvidence.jsx) |
+| **Save to work item**, **Guided tour**, the setup check in **ActPath settings** and **Export evidence (CSV)** exist in the UI. | Match | [SaveResult.jsx](../forge/src/frontend/components/SaveResult.jsx) · [GuidedTour.jsx](../forge/src/frontend/components/GuidedTour.jsx) · [SetupCheck.jsx](../forge/src/frontend/components/SetupCheck.jsx) · [ExportEvidence.jsx](../forge/src/frontend/components/ExportEvidence.jsx) |
 | One installation covers Jira and Confluence on a site. | External | Site-specific; see [FRESH-SITE.md](../forge/e2e/FRESH-SITE.md) |
 
 ## [forge/docs/MCP.md](../forge/docs/MCP.md)

@@ -198,7 +198,7 @@ live('the comment about a version does not bring the old verdict back when linke
     await each(found.versions.filter((one) => one.kind === 'redesign' && !one.task), async (version) => {
       const words = [];
       const walk = (node) => { if (node.text) words.push(node.text); (node.content ?? []).forEach(walk); };
-      walk(versionCommentAdf({ before: result, main: found.main, version }));
+      walk(versionCommentAdf({ before: result, main: found.main, version, linked: { status: 'conflict' } }));
       const again = await run({ ...version.request, description: `${version.text}\n\n${GRAPH_CONTEXT_HEADING}\n- Comments: ${words.join(' ').slice(0, 600)}` });
       if (verdictLine(again)?.rank !== verdictLine(version.result).rank) wrong.push(`${version.id}: ${again.status} ${again.verdict?.label} ${JSON.stringify(again.system?.understood?.map(({ fact, phrase }) => `${fact}=${phrase}`))}`);
     });

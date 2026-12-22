@@ -6,8 +6,9 @@ import { lawUrl } from '../../quiz/law.js';
 import { AnswerChip, LawQuote, PointChip } from './QuizParts.jsx';
 import { optionFor, OPTIONS } from './quizLook.js';
 
-// Half a space on each side of a word, as wide as the spaces of a large heading: marking the words does not move them.
-const word = (background) => xcss({ paddingInline: '3.4px', ...(background ? { backgroundColor: background } : {}) });
+// About half a space on each side of a word, so marking the words hardly moves them. A token, because UI Kit drops a width
+// in pixels on some sites, and the words would then run together.
+const word = (background) => xcss({ paddingInline: 'space.050', ...(background ? { backgroundColor: background } : {}) });
 
 /**
  * The case text with the words that decide it marked like with a highlighter. A UI Kit heading holds plain text only, so
@@ -35,7 +36,7 @@ const half = xcss({ width: '50%' });
 // Two answers side by side. Two pairs share a line only where every answer still fits on its own lines.
 const pair = xcss({ width: '420px', maxWidth: '100%', flexGrow: 1 });
 const optionStyle = (extra) => xcss({
-  width: '100%', height: '100%', padding: 'space.150', borderRadius: 'radius.medium', borderWidth: '1px', borderStyle: 'solid', ...extra,
+  width: '100%', height: '100%', padding: 'space.150', borderRadius: 'radius.medium', borderWidth: 'border.width', borderStyle: 'solid', ...extra,
 });
 // The browser centres the content of a button; a content as high as the button starts at the top, in line with its neighbour.
 const optionContent = xcss({ height: '100%' });

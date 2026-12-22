@@ -3,11 +3,12 @@
 // Forge's 25 s limit and the page can show real progress: createSampleData makes (or finds) the work items, then
 // checkSample checks one of them and saves the result. Nothing is created without the user's click or created twice.
 import { randomUUID } from 'node:crypto';
-import { kvs } from '@forge/kvs';
+import * as storage from '@forge/kvs';
 import api, { route } from '@forge/api';
 import { ActPathError } from './actpath.js';
 import { PROPERTY_KEY } from './jira.js';
 
+const { kvs } = storage;
 export const SAMPLE_LABEL = 'actpath-sample';
 const PROJECT_KEY = /^[A-Z][A-Z0-9_]{0,9}$/;
 const INDEX_KEY = 'judge-sample:v1:index';
@@ -16,7 +17,8 @@ const LOCK_ABANDONED_MS = 26_000;
 /** Jira's search shows a new work item within seconds. After this long, one it cannot find was never created. */
 const PENDING_EXPIRED_MS = 120_000;
 
-const ledgerKey = (project, role) => `judge-sample:v1:jira:${project}:${role}`;
+const LEDGER = 'judge-sample:v1:jira:';
+const ledgerKey = (project, role) => `${LEDGER}${project}:${role}`;
 const lockKey = (project) => `judge-sample:v1:lock:${project}`;
 const markerPattern = /^actpath-attempt-[0-9a-f-]{36}$/;
 // These two codes have no general text in the panels (ERROR_MESSAGES in model.js), so the sentences below reach the user.
@@ -74,6 +76,9 @@ export const SAMPLE = {
   },
 };
 const ROLES = Object.keys(SAMPLE);
+/** What a sample was called in an earlier version, so that one made then can still be found and removed. */
+const EARLIER_TITLES = { workplaceEmotion: ['Workplace emotion recognition'] };
+const isTitleOf = (role, summary) => summary === SAMPLE[role].summary || Boolean(EARLIER_TITLES[role]?.includes(summary));
 
 function validProject(projectKey) {
   const project = String(projectKey ?? '').trim().toUpperCase();
@@ -169,7 +174,7 @@ function matchesOwnedIssue(issue, record, project, role) {
   const labels = issue?.fields?.labels ?? [];
   return String(issue?.id) === String(record?.id)
     && issue.fields?.project?.key === project
-    && issue.fields?.summary === SAMPLE[role].summary
+    && isTitleOf(role, issue.fields?.summary)
     && labels.includes(SAMPLE_LABEL)
     && (!record.marker || labels.includes(record.marker));
 }
@@ -190,7 +195,7 @@ function sampleItem(role, issue, extra = {}) {
   const saved = issue.properties?.[PROPERTY_KEY];
   const verdict = saved?.riskLabel ?? null;
   return {
-    role, key: issue.key, summary: SAMPLE[role].summary, verdict, plainLabel: saved?.plainLabel ?? null,
+    role, key: issue.key, summary: issue.fields?.summary ?? SAMPLE[role].summary, verdict, plainLabel: saved?.plainLabel ?? null,
     check: SAMPLE[role].save && !verdict, ...extra,
   };
 }
@@ -222,9 +227,24 @@ export async function sampleFor(issueId, store = kvs) {
   return null;
 }
 
+/** The samples ActPath made before it kept the index, from the record of each creation, in the shape of the index. */
+async function recordedSamples() {
+  const { results } = await kvs.query().where('key', storage.WhereConditions.beginsWith(LEDGER)).limit(100).getMany();
+  const projects = {};
+  for (const { key, value } of results) {
+    const [project, role] = key.slice(LEDGER.length).split(':');
+    if (value?.id && Object.hasOwn(SAMPLE, role)) (projects[project] ??= { at: 0, items: {} }).items[role] = { id: value.id, marker: value.marker };
+  }
+  return projects;
+}
+
 /** The samples made last that the user can still see, or null when there are none. */
 async function existingSamples() {
-  const projects = Object.entries(await readIndex()).sort(([, a], [, b]) => b.at - a.at);
+  return await visibleSamples(await readIndex()) ?? visibleSamples(await recordedSamples());
+}
+
+async function visibleSamples(byProject) {
+  const projects = Object.entries(byProject).sort(([, a], [, b]) => b.at - a.at);
   const issues = await readIssues(projects.flatMap(([, { items }]) => Object.values(items).map(({ id }) => id)));
   for (const [projectKey, { items }] of projects) {
     const visible = ROLES.filter((role) => items[role] && matchesOwnedIssue(issues.get(items[role].id), items[role], projectKey, role))
@@ -304,6 +324,17 @@ async function createIssue(project, role, type, extra) {
   return { id: String(made.id), key: made.key };
 }
 
+/** Link two samples as related, with the link type Jira has for that ("Relates"), or its first one. */
+async function linkWorkItems(from, to) {
+  const found = await body(await jiraRequest(route`/rest/api/3/issueLinkType`), 'read the link types');
+  const types = found?.issueLinkTypes ?? [];
+  const type = types.find(({ name }) => /^relates?$/i.test(name)) ?? types[0];
+  if (!type) throw new ActPathError('Jira has no link types.', 400);
+  await body(await jiraRequest(route`/rest/api/3/issueLink`, {
+    method: 'POST', body: JSON.stringify({ type: { id: type.id }, inwardIssue: { key: from }, outwardIssue: { key: to } }),
+  }), 'link the samples');
+}
+
 async function createInProject(project) {
   const get = (path, what) => jiraRequest(path).then((response) => body(response, what));
   const [meta, found, records] = await Promise.all([
@@ -321,7 +352,7 @@ async function createInProject(project) {
   const findOrCreate = async (role, type, extra) => {
     const earlier = await trackedSample(project, role, ledger.get(role), tracked);
     if (earlier) return { id: String(earlier.id), item: sampleItem(role, earlier, { created: false, owned: true }) };
-    const other = ledger.get(role) ? null : untracked.find((issue) => issue.fields?.summary === SAMPLE[role].summary);
+    const other = ledger.get(role) ? null : untracked.find((issue) => isTitleOf(role, issue.fields?.summary));
     if (other) return { item: { ...sampleItem(role, other), created: false, owned: false, check: false } };
     if (ledger.get(role)) await kvs.delete(ledgerKey(project, role));
     const made = await createIssue(project, role, type, extra);
@@ -348,9 +379,16 @@ async function createInProject(project) {
       errors.push({ role: 'story', error: new ActPathError('It belongs under Hiring assistant, which is not there yet.', 400) });
       return;
     }
-    await attempt('story', () => (types.epic
-      ? withFallback(() => findOrCreate('story', types.story, { parent: { key: epic.item.key } }), () => findOrCreate('story', types.story))
-      : findOrCreate('story', types.story)));
+    let apart = !types.epic;
+    const alone = () => { apart = true; return findOrCreate('story', types.story); };
+    const story = await attempt('story', () => (apart ? alone()
+      : withFallback(() => findOrCreate('story', types.story, { parent: { key: epic.item.key } }), alone)));
+    // Without an epic above it, a link tells ActPath the same. On its own words the story would read as minimal risk.
+    if (story?.item.created && apart) {
+      try { await linkWorkItems(story.item.key, epic.item.key); } catch {
+        errors.push({ role: 'story', error: new ActPathError('It is there, but Jira did not link it to Hiring assistant, so a check of it misses what that work item says. Link the two, then check it.', 400) });
+      }
+    }
   };
   // Only the story depends on another sample (its epic), so everything else is created at the same time. Wait for all of
   // them before the lock is released, also after a failure.

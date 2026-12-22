@@ -240,6 +240,7 @@ export function SampleData({ onCreated, invoke = bridgeInvoke }) {
     const counts = sampleCounts(samples.items);
     const unfinished = samples.items.filter((item) => item.check);
     const next = nextSample(samples.items);
+    const missing = (samples.failed ?? []).filter(({ role }) => !samples.items.some((item) => item.role === role));
     content = (
       <Stack space="space.200" testId="actpath-sample-done">
         <Stack space="space.025">
@@ -248,7 +249,8 @@ export function SampleData({ onCreated, invoke = bridgeInvoke }) {
         </Stack>
         <NextStep next={next} isFirst={next?.role === SAMPLE_GUIDE[0].role} />
         {samples.failed?.length ? (
-          <StateCard isInset tone="warning" title={`${plural(samples.failed.length, 'sample')} not created`} actions={<Button onClick={create}>Create what is missing</Button>}>
+          <StateCard isInset tone="warning" title={`${plural(samples.failed.length, 'sample')} not ${missing.length === samples.failed.length ? 'created' : 'ready'}`}
+            actions={missing.length ? <Button onClick={create}>Create what is missing</Button> : null}>
             {samples.failed.map((item) => <Text key={item.role}>{`${item.summary}: ${item.reason}`}</Text>)}
           </StateCard>
         ) : null}

@@ -21,13 +21,26 @@ const LINES = {
   'OUT OF SCOPE': { rank: 3, colors: grey },
 };
 
+/**
+ * What Article 50 asks for, by the ids of the duties: `tell` people (paragraphs 1, 3 and 4), `mark` what the AI makes
+ * (paragraph 2), or both. Without ids it is telling people.
+ */
+export function noticeOf(dutyIds = []) {
+  const mark = dutyIds.includes('synthetic_content_marking');
+  return { mark, tell: !mark || ['ai_interaction_notice', 'emotion_biometric_notice', 'deepfake_disclosure'].some((id) => dutyIds.includes(id)) };
+}
+const told = (dutyIds) => {
+  const { tell, mark } = noticeOf(dutyIds);
+  return [tell && 'people are told', mark && 'its output is marked as AI-made'].filter(Boolean).join(' and ');
+};
+
 const ship = {
   PROHIBITED: () => 'Do not ship as described',
   'POSSIBLY PROHIBITED': () => 'Do not ship as described',
   // Cars, aircraft and other Section B products are high-risk with no duty listed here, so "once 0 duties are met" would be nonsense.
   'HIGH-RISK': (duties, count) => (count ? `Can ship once ${duties} are met` : 'High-risk, under the approval rules of its own sector'),
   GPAI: (duties) => `Can ship once ${duties} are met`,
-  TRANSPARENCY: () => 'Can ship if people are told',
+  TRANSPARENCY: (_, __, dutyIds) => `Can ship if ${told(dutyIds)}`,
   'NOT HIGH-RISK': () => 'Can ship, with the assessment on file',
   MINIMAL: () => 'Can ship, only general duties apply',
   'OUT OF SCOPE': () => 'Outside the AI Act as described',
@@ -44,5 +57,5 @@ export function verdictLine(result) {
   const line = LINES[key];
   if (!line) return null;
   const count = result.duty_count ?? 0;
-  return { key, short: riskStyle(key).short, ...line, ship: ship[key](plural(count, 'duty', 'duties'), count) };
+  return { key, short: riskStyle(key).short, ...line, ship: ship[key](plural(count, 'duty', 'duties'), count, result.duty_ids) };
 }

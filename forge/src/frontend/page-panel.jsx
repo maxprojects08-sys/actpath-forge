@@ -29,7 +29,7 @@ export function PagePanel() {
   const answering = useSavedAnswers(state, current);
 
   const title = state.response?.title;
-  const checked = JSON.stringify(state.answers);
+  const checked = JSON.stringify([state.answers, state.checks]);
   const hasResult = state.view.kind === 'result';
   const fria = <FriaButton key={`fria-${JSON.stringify(saved)}`} saved={(freshness?.stale ?? saved?.stale) ? null : saved} />;
   const verdict = hasResult ? state.view.result.verdict : null;
@@ -79,9 +79,8 @@ export function PagePanel() {
           <PageFeatures state={state} result={result} evidence={evidence} saved={saved} answers={state.answers} />
         )}
         tabs={tabs}
+        record={saved?.riskLabel ? <DecisionLog /> : null}
       />
-      {/* Without a verdict there are no tabs, but a saved result keeps its log within reach. */}
-      {!hasResult && !state.loading && saved?.riskLabel ? <DecisionLog /> : null}
     </Stack>
   );
 }

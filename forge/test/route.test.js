@@ -226,6 +226,17 @@ test('a passed station says what ActPath found, never that the law does not appl
   }
 });
 
+test('Article 50(4) is quoted by what is published: a deep fake, or a text on public matters', () => {
+  // The engine names "public interest text" for both.
+  const shown = (phrase) => routeOf({ status: 'classified', verdict: { label: 'TRANSPARENCY', triggers: [] }, duty_ids: ['deepfake_disclosure'], duty_count: 1,
+    system: { role: 'deployer', understood: [{ fact: 'generates synthetic content', phrase }, { fact: 'public interest text', phrase }] } }).stations.find(({ id }) => id === 'notice').matches[0];
+  const text = shown('AI writes');
+  assert.equal(text.provision, 'Article 50(4)');
+  assert.match(text.law.text, /^Deployers of an AI system that generates or manipulates text which is published .* shall disclose that the text has been artificially generated or manipulated/);
+  assert.equal(text.law.label, 'Article 50(4)');
+  for (const phrase of ['deepfake', 'generates synthetic video']) assert.match(shown(phrase).law.text, /constituting a deep fake/);
+});
+
 test('the words that travel are the ones that decide, or your answers, or what the text is about', () => {
   const EXPECT = {
     webcam: '“bored” + “employees”', 'social-score': '“Citizen score”', cv: '“job applicants”', loan: '“creditworthiness”', exam: '“proctoring”', product: '“safety component”',

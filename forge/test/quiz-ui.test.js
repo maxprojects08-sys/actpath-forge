@@ -17,11 +17,11 @@ const RIGHT = OPENING.map((item) => item.answer);
 const site = { rounds: 14, share: 68, since: '2026-12-21', hardest: { name: 'Angry callers', wrong: 6, played: 8 } };
 
 /** The game with its two resolvers; every call is kept. `finish` may return a promise to answer late. */
-async function game(t, { open, stats = async () => ({ ok: true, stats: { rounds: 0 } }), finish = async () => ({ ok: true, stats: { rounds: 1 } }) } = {}) {
+async function game(t, { open, counts, stats = async () => ({ ok: true, stats: { rounds: 0 } }), finish = async () => ({ ok: true, stats: { rounds: 1 } }) } = {}) {
   const calls = [];
   const invoke = (key, payload) => { calls.push({ key, payload }); return key === 'quizStats' ? stats() : finish(payload); };
   let view;
-  await act(async () => { view = TestRenderer.create(React.createElement(BeatTheLaw, { invoke, open })); });
+  await act(async () => { view = TestRenderer.create(React.createElement(BeatTheLaw, { invoke, open, counts })); });
   t.after(() => act(async () => view.unmount()));
   const button = (label) => view.root.findAllByType('Button').find((item) => text(item) === label);
   const press = async (label) => { assert.ok(button(label), `no button "${label}"`); await act(async () => { button(label).props.onClick(); }); };
@@ -35,7 +35,7 @@ async function game(t, { open, stats = async () => ({ ok: true, stats: { rounds:
 
 test('closed: the title, one sentence and Play, and the totals of the site once there are enough rounds', async (t) => {
   const fresh = await game(t);
-  assert.match(fresh.shown(), /^Beat the law Can you spot a banned AI\? Five real cases, one minute\. You 0 The law 0 Play$/);
+  assert.match(fresh.shown(), /^Beat the law Can you spot a banned AI\? Five cases from the European Commission’s guidelines, one minute\. You 0 The law 0 Play$/);
   const played = await game(t, { stats: async () => ({ ok: true, stats: site }) });
   assert.ok(played.shown().includes('Played 14 times on this site since 21 Dec 2026, 68% right. Most people get “Angry callers” wrong.'));
   assert.equal(played.sent().length, 0);
@@ -50,6 +50,14 @@ test('open: the first case is on screen at once, and the next round shows other 
   assert.match(shown(), /You beat the law 5 to 0/);
   await press('Play again');
   assert.ok(!OPENING.some((item) => item.text === asked()));
+});
+
+test('where nobody counts the rounds, nothing is asked or said about totals', async (t) => {
+  const { calls, playRound, shown } = await game(t, { open: true, counts: false });
+  await playRound(RIGHT);
+  assert.match(shown(), /You beat the law 5 to 0/);
+  assert.doesNotMatch(shown(), /counts rounds|totals|could not be added/);
+  assert.deepEqual(calls, []);
 });
 
 test('a question shows the case and four answers that do not give anything away', async (t) => {

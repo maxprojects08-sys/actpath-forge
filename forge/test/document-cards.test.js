@@ -24,7 +24,7 @@ test('a double click creates one dossier, and the first thing after it is the li
   await act(async () => { reply.resolve(DOSSIER); });
   assert.match(card.text(), /System dossier created AI Act dossier: CV ranking 23 Annex IV points: 1 pre-filled, 6 linked to your duties, 16 for the team to complete\./);
   assert.match(card.text(), /Fingerprint abababababababab \. It changes when/);
-  assert.match(card.text(), /Creating it again updates this page\. The page history keeps the earlier version\./);
+  assert.match(card.text(), /If you create it again on another visit, ActPath updates this page\. The page history keeps the earlier version\./);
   await card.update({ answers: { role: 'deployer' } });
   assert.doesNotMatch(card.text(), /System dossier created/, 'the dossier was for the earlier answers');
   assert.ok(card.find('Create system dossier'));

@@ -5,7 +5,7 @@ const PROJECTS = { Web: 'WEB', Support: 'SUP', HR: 'HR', Operations: 'OPS', Mark
 
 /** @type {[project: keyof PROJECTS, number: number, summary: string, description: string, expect?: object][]} */
 const WORK = [
-  ['Web', 90, 'Log in with your face', 'Let customers log in to the app with facial recognition instead of a password.', { outcome: 'question', question: 'biometric_verification', label: 'HIGH-RISK', provision: 'Annex III point 1(a)', saysAi: false }],
+  ['Web', 90, 'Basket is empty after a restart', 'Happens when customers close the app and open it again.'],
   ['Marketing', 71, 'Product videos in twelve languages', 'We are building a tool that reads our product videos aloud with synthetic voices in twelve languages.', { outcome: 'finding', label: 'TRANSPARENCY', provision: 'Article 50(2)' }],
   ['IT', 112, 'Renew the certificate of the shop', 'It runs out on 14 January.'],
   ['HR', 83, 'Report after every video meeting', 'We want to buy meeting software that reads from the camera which employees look unhappy or angry, and tells their manager.', { outcome: 'finding', label: 'PROHIBITED', provision: 'Article 5(1)(f)', saysAi: false }],
@@ -26,7 +26,7 @@ const WORK = [
   ['Support', 138, 'Where is my parcel?', 'We are building a chatbot that tells customers where their parcel is.', { outcome: 'finding', label: 'TRANSPARENCY', provision: 'Article 50(1)' }],
   ['Web', 83, 'Find products despite typos', 'A language model corrects typing mistakes in the search box.', { outcome: 'general' }],
   ['Finance', 38, 'Rounding error in the VAT report', 'One cent too much on every tenth invoice.'],
-  ['Security', 14, 'Know shoplifters at the door', 'We are building our own facial recognition database of shoplifters from photos that we scrape from social media.', { outcome: 'finding', label: 'PROHIBITED', provision: 'Article 5(1)(e)', saysAi: false }],
+  ['Security', 14, 'Know shoplifters at the door', 'We are building a facial recognition database from every profile photo we can scrape from social media, to spot known shoplifters at the door.', { outcome: 'finding', label: 'PROHIBITED', provision: 'Article 5(1)(e)', saysAi: false }],
   ['HR', 73, 'New parental leave rules', 'Update the page for staff and tell all team leads.'],
   ['IT', 106, 'Coding assistant for the web team', 'Buy ten licences of an AI coding assistant.', { outcome: 'general' }],
   ['Operations', 88, 'Who gets the busy shifts', 'We are testing an AI that assigns shifts to workers based on how they performed last month.', { outcome: 'finding', label: 'HIGH-RISK', provision: 'Annex III point 4(b)' }],
@@ -36,12 +36,12 @@ const WORK = [
   ['Support', 131, 'Bonus for the best agents', 'The new tool scores how each employee performs in chat, and the score decides who gets the bonus.', { outcome: 'finding', label: 'HIGH-RISK', provision: 'Annex III point 4(b)', saysAi: false }],
   ['IT', 103, 'Printers on floor 2', 'Replace all three.'],
   ['Finance', 35, 'Reminder for unpaid invoices', 'Send it after 14 days instead of 30.'],
-  ['HR', 70, 'Who is ready for promotion', 'We want to buy an AI that reads the performance reviews and suggests whom to promote.', { outcome: 'question', question: 'annex_iii_area', label: 'HIGH-RISK', provision: 'Annex III point 4(b)' }],
+  ['HR', 70, 'Who is ready for promotion', 'We want to buy an AI that suggests which employees to promote, based on their performance reviews.', { outcome: 'finding', label: 'HIGH-RISK', provision: 'Annex III point 4(b)' }],
   ['Operations', 84, 'Stock count in week 2', 'By hand, in all four halls.'],
   ['Web', 74, 'Size chart opens behind the menu', 'Only in Safari.'],
   ['Marketing', 60, '500 tote bags', 'Same print as last year.'],
   ['IT', 100, 'Spam in the shared inboxes', 'Machine learning sorts the spam out of our shared inboxes.', { outcome: 'general' }],
-  ['Support', 127, 'Phone line after 18:00', 'A voicebot from our phone company answers customers in the evening.', { outcome: 'finding', label: 'TRANSPARENCY', provision: 'Article 50(1)' }],
+  ['Support', 127, 'Phone line after 18:00', 'We are building a voicebot that answers customers on the phone in the evening.', { outcome: 'finding', label: 'TRANSPARENCY', provision: 'Article 50(1)' }],
   ['Security', 11, 'New badges for the warehouse', 'The old ones open every door.'],
   ['HR', 67, 'Payroll moves to the new provider', 'First pay slips in February.'],
   ['Finance', 32, 'Close the books for November', 'Two bank statements are still missing.'],

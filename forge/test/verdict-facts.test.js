@@ -19,7 +19,7 @@ test('a high-risk result gives the four key facts, counted from the given day', 
     { id: 'role', label: 'Your role', value: 'Deployer', note: 'You use it' },
     { id: 'duties', label: 'Duties', value: '8', note: '1 in force now' },
     { id: 'date', label: 'Next date', value: '2 Dec 2027', note: '345 days left' },
-    { id: 'fine', label: 'Maximum fine', value: '€15 million', note: 'or 3% of turnover' },
+    { id: 'fine', label: 'Maximum fine', value: '€15 million', note: 'for a breach, or 3% of turnover' },
   ]);
   // Without a day it repeats the number the check itself counted, so the panel never disagrees with the answer.
   assert.equal(verdictFacts(result).find((f) => f.id === 'date').note, `${result.next_deadline.days} days left`);
@@ -41,7 +41,7 @@ test('a banned practice shows the role and the fine only: the answer is to stop,
     const result = recorded(name);
     const facts = verdictFacts({ ...result, next_deadline: { date: '2027-12-02', days: 5 } });
     assert.deepEqual(ids(facts), ['role', 'fine'], name);
-    assert.deepEqual(facts[1], { id: 'fine', label: 'Maximum fine', value: '€35 million', note: 'or 7% of turnover' });
+    assert.deepEqual(facts[1], { id: 'fine', label: 'Maximum fine', value: '€35 million', note: 'if confirmed, or 7% of turnover' });
   }
 });
 

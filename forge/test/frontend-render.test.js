@@ -54,7 +54,7 @@ test('a high-risk page shows the badge, the next date, duties by date and EUR-Le
   assert.match(fact(renderer, 'role'), /Your role Deployer You use it/);
   assert.match(fact(renderer, 'duties'), /Duties 8 1 in force now/);
   assert.match(fact(renderer, 'date'), /Next date 2 Dec 2027 353 days left/);
-  assert.match(fact(renderer, 'fine'), /Maximum fine €15 million or 3% of turnover/);
+  assert.match(fact(renderer, 'fine'), /Maximum fine €15 million for a breach, or 3% of turnover/);
   assert.match(page, /In force now/);
   assert.match(page, /From 2 Dec 2027/);
   assert.match(page, /Legal information, not legal advice/);

@@ -48,6 +48,12 @@ test('unreachable backend, a sample with no verdict, broken Jira and unknown rev
   assert.doesNotMatch(JSON.stringify(report), /sensitive details/);
 });
 
+test('an admin who has not allowed access yet gets the prompt of Atlassian, not a broken Jira', async () => {
+  // Settings is often the first page of a new install, so this can be the first call ActPath makes as this person.
+  const denied = async () => { throw Object.assign(new Error('Authentication Required'), { name: 'NEEDS_AUTHENTICATION_ERR', status: 401 }); };
+  await assert.rejects(setupCheck({}, { dependencies: { ...healthy, jira: denied } }), { name: 'NEEDS_AUTHENTICATION_ERR' });
+});
+
 test('missing graph key and connection, an empty Jira and Confluence, and the current Jira reporter each get a specific fix', async () => {
   const report = await setupCheck({ accountId: 'reporter' }, { dependencies: {
     ...healthy,

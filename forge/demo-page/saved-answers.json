@@ -4469,6 +4469,514 @@
      "why_closed": "An AI system that performs profiling of natural persons within the meaning of Article 4(4) GDPR is always considered high-risk under Article 6(3), regardless of the exception conditions. The description says the system evaluates people (\"rates how much each employee\"). Evaluating people's personal aspects, such as ranking or scoring them, is profiling, so the exception cannot apply while the system does that. If it does not evaluate people, describe what it does more precisely and check again."
     }
    }
+  },
+  {
+   "request": {
+    "description": "Talent portal\n\nWe build an AI that ranks job applicants for our HR team, so recruiters see the strongest CVs first.",
+    "all_duties": true
+   },
+   "response": {
+    "status": "classified",
+    "system": {
+     "title": "Talent portal",
+     "role": "provider",
+     "annex_iii_points": [
+      {
+       "point_code": "4(a)",
+       "title": "Annex III point 4(a)",
+       "area": "Employment, workers management and access to self-employment"
+      }
+     ],
+     "understood": [
+      {
+       "fact": "You build the AI, or have it built, under your name",
+       "phrase": "we build"
+      },
+      {
+       "fact": "used at workplace",
+       "phrase": "our hr team"
+      },
+      {
+       "fact": "deployer is employer",
+       "phrase": "our hr team"
+      },
+      {
+       "fact": "Annex III 4(a)",
+       "phrase": "job applicants"
+      },
+      {
+       "fact": "Hiring and CV screening",
+       "phrase": "cvs"
+      },
+      {
+       "fact": "HR and workplace admin",
+       "phrase": "hr"
+      }
+     ]
+    },
+    "question": null,
+    "verdict": {
+     "label": "HIGH-RISK",
+     "plain_label": "Potential high-risk AI system — Article 6(2) and Annex III",
+     "why": "The confirmed use is listed as high-risk in Annex III (Article 6(2)).",
+     "legal_basis": [
+      "Annex III",
+      "Annex III, point 4(a)",
+      "Articles 6(2), 113; Annex III",
+      "Article 1(5) and Article 4, Regulation (EU) 2026/1744",
+      "Article 3(3)",
+      "Article 4",
+      "Article 4(1)",
+      "Article 9"
+     ],
+     "triggers": [
+      {
+       "quote": "that ranks job applicants for our",
+       "phrase": "job applicants",
+       "provision": "Annex III point 4(a)"
+      }
+     ],
+     "verified": true
+    },
+    "duties": [
+     {
+      "id": "ai_literacy",
+      "title": "Help your staff understand the AI they use",
+      "summary": "Take steps to build AI understanding in staff and anyone using AI for you, suited to their skills and situation.",
+      "article": "Article 4(1)",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4",
+      "applies_from": "2025-02-02",
+      "in_force": true,
+      "verified": true
+     },
+     {
+      "id": "risk_management",
+      "title": "Manage risks across the whole lifecycle",
+      "summary": "Set up, run, document and keep updating a risk management process for the system's entire life.",
+      "article": "Article 9",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_9",
+      "applies_from": "2027-12-02",
+      "in_force": false,
+      "verified": true
+     },
+     {
+      "id": "data_governance",
+      "title": "Control the data used to build and test",
+      "summary": "Apply the required rules for managing data to the datasets used to train, validate and test the system.",
+      "article": "Article 10",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_10",
+      "applies_from": "2027-12-02",
+      "in_force": false,
+      "verified": true
+     },
+     {
+      "id": "technical_documentation",
+      "title": "Write and maintain the technical file",
+      "summary": "Draw up and keep updated the technical documentation required to show how the high-risk system works and complies.",
+      "article": "Article 11",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_11",
+      "applies_from": "2027-12-02",
+      "in_force": false,
+      "verified": true
+     },
+     {
+      "id": "record_keeping",
+      "title": "Build in automatic logging of events",
+      "summary": "Design the system so it records events automatically, and keep the logs you control.",
+      "article": "Article 12",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_12",
+      "applies_from": "2027-12-02",
+      "in_force": false,
+      "verified": true
+     },
+     {
+      "id": "transparency_instructions",
+      "title": "Give users clear instructions and information",
+      "summary": "Supply the companies using your system with the information and instructions they need to understand and use it correctly.",
+      "article": "Article 13",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_13",
+      "applies_from": "2027-12-02",
+      "in_force": false,
+      "verified": true
+     },
+     {
+      "id": "human_oversight",
+      "title": "Design the system so people can intervene",
+      "summary": "Build the system and its controls so that a person can effectively oversee how it works.",
+      "article": "Article 14",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_14",
+      "applies_from": "2027-12-02",
+      "in_force": false,
+      "verified": true
+     },
+     {
+      "id": "accuracy_robustness_cybersecurity",
+      "title": "Keep the system accurate, robust and secure",
+      "summary": "Meet the accuracy, robustness and cybersecurity requirements that apply to your system throughout its whole life.",
+      "article": "Article 15",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_15",
+      "applies_from": "2027-12-02",
+      "in_force": false,
+      "verified": true
+     },
+     {
+      "id": "provider_obligations",
+      "title": "Make sure your high-risk system complies",
+      "summary": "Ensure the high-risk system meets the listed requirements and that you meet every duty placed on the company building it.",
+      "article": "Article 16",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_16",
+      "applies_from": "2027-12-02",
+      "in_force": false,
+      "verified": true
+     },
+     {
+      "id": "provider_quality_management",
+      "title": "Run a documented quality management system",
+      "summary": "Put a documented quality management system in place.",
+      "article": "Article 17",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_17",
+      "applies_from": "2027-12-02",
+      "in_force": false,
+      "verified": true
+     },
+     {
+      "id": "provider_documentation_retention",
+      "title": "Keep your technical and compliance records",
+      "summary": "Keep the technical file, the compliance-check records and the EU declaration available for the required retention period.",
+      "article": "Article 18",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_18",
+      "applies_from": "2027-12-02",
+      "in_force": false,
+      "verified": true
+     },
+     {
+      "id": "provider_logs_retention",
+      "title": "Keep the logs your system generates",
+      "summary": "Keep the automatically generated logs that you control for the period the rules require.",
+      "article": "Article 19",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_19",
+      "applies_from": "2027-12-02",
+      "in_force": false,
+      "verified": true
+     },
+     {
+      "id": "provider_corrective_action",
+      "title": "Fix systems that break the rules",
+      "summary": "Take corrective action and give the required information and cooperation when your system is non-compliant or creates a risk.",
+      "article": "Article 20",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_20",
+      "applies_from": "2027-12-02",
+      "in_force": false,
+      "verified": true
+     },
+     {
+      "id": "provider_authority_cooperation",
+      "title": "Give regulators the evidence they request",
+      "summary": "On a reasoned request, give the authority the information and documents proving compliance in a usable form, and cooperate.",
+      "article": "Article 21",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_21",
+      "applies_from": "2027-12-02",
+      "in_force": false,
+      "verified": true
+     },
+     {
+      "id": "provider_conformity_assessment",
+      "title": "Get the required compliance check before launch",
+      "summary": "Complete the required conformity assessment — the formal check that the system meets the rules — before selling or first using it.",
+      "article": "Article 43",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_43",
+      "applies_from": "2027-12-02",
+      "in_force": false,
+      "verified": true
+     },
+     {
+      "id": "provider_eu_declaration",
+      "title": "Write an EU declaration for each system",
+      "summary": "Draw up a written EU declaration of conformity stating the system meets the rules, for each high-risk system.",
+      "article": "Article 47",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_47",
+      "applies_from": "2027-12-02",
+      "in_force": false,
+      "verified": true
+     },
+     {
+      "id": "provider_ce_marking",
+      "title": "Add the CE mark to your system",
+      "summary": "Attach the CE marking so it is visible, readable and permanent, following the applicable rules.",
+      "article": "Article 48",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_48",
+      "applies_from": "2027-12-02",
+      "in_force": false,
+      "verified": true
+     },
+     {
+      "id": "provider_registration",
+      "title": "Register yourself and your system before launch",
+      "summary": "Register the company and the high-risk AI system in the EU database wherever registration is required.",
+      "article": "Article 49",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_49",
+      "applies_from": "2027-12-02",
+      "in_force": false,
+      "verified": true
+     },
+     {
+      "id": "provider_post_market_monitoring",
+      "title": "Keep watching the system after launch",
+      "summary": "Set up and document post-market monitoring — a planned watch on how the system behaves once sold — proportionate to its risks.",
+      "article": "Article 72",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_72",
+      "applies_from": "2027-12-02",
+      "in_force": false,
+      "verified": true
+     },
+     {
+      "id": "provider_serious_incidents",
+      "title": "Report serious incidents to the authorities",
+      "summary": "Report serious incidents to the national authorities who police product safety, within the applicable deadlines.",
+      "article": "Article 73",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_73",
+      "applies_from": "2027-12-02",
+      "in_force": false,
+      "verified": true
+     }
+    ],
+    "duty_count": 20,
+    "duty_ids": [
+     "ai_literacy",
+     "risk_management",
+     "data_governance",
+     "technical_documentation",
+     "record_keeping",
+     "transparency_instructions",
+     "human_oversight",
+     "accuracy_robustness_cybersecurity",
+     "provider_obligations",
+     "provider_quality_management",
+     "provider_documentation_retention",
+     "provider_logs_retention",
+     "provider_corrective_action",
+     "provider_authority_cooperation",
+     "provider_conformity_assessment",
+     "provider_eu_declaration",
+     "provider_ce_marking",
+     "provider_registration",
+     "provider_post_market_monitoring",
+     "provider_serious_incidents"
+    ],
+    "next_deadline": {
+     "date": "2027-12-02",
+     "days": 345,
+     "duty_count": 19
+    },
+    "deadlines": [
+     {
+      "date": "2025-02-02",
+      "duty_count": 1
+     },
+     {
+      "date": "2027-12-02",
+      "duty_count": 19
+     }
+    ],
+    "omnibus_changes": 1,
+    "candidate_uses": [],
+    "citations": [
+     {
+      "article": "Annex III",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#anx_III"
+     },
+     {
+      "article": "Annex III, point 4(a)",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#anx_III"
+     },
+     {
+      "article": "Articles 6(2), 113; Annex III",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_6"
+     },
+     {
+      "article": "Article 3(3)",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+     },
+     {
+      "article": "Article 4",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+     },
+     {
+      "article": "Article 4(1)",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+     },
+     {
+      "article": "Article 9",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_9"
+     },
+     {
+      "article": "Article 10",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_10"
+     },
+     {
+      "article": "Article 11",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_11"
+     },
+     {
+      "article": "Article 12",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_12"
+     },
+     {
+      "article": "Article 13",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_13"
+     },
+     {
+      "article": "Article 14",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_14"
+     }
+    ],
+    "provenance": {
+     "graph_version": "2026-12-10-official-act-text-v24",
+     "store_sha256": "340e8b810bb9ffc495ce03fa4710493a6f94c88d4380e06cf99ec50d9b9f0429",
+     "as_of": "2026-12-22",
+     "cypher_queries": 17,
+     "verified_claims": 21,
+     "total_claims": 21
+    },
+    "disclaimer": "Legal information, not legal advice. Check the cited articles before relying on this result.",
+    "web_app_url": null,
+    "article_6_3": {
+     "open": false,
+     "blocked_by": "profiling",
+     "role": "provider",
+     "test": "3. By derogation from paragraph 2, an AI system referred to in Annex III shall not be considered to be high-risk where it does not pose a significant risk of harm to the health, safety or fundamental rights of natural persons, including by not materially influencing the outcome of decision making.",
+     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#art_6.par_3",
+     "tasks": [],
+     "if_used": [
+      {
+       "article": "Article 6(4)",
+       "text": "4. A provider who considers that an AI system referred to in Annex III is not high-risk shall document its assessment before that system is placed on the market or put into service. Such provider shall be subject to the registration obligation set out in Article 49(2). Upon request of national competent authorities, the provider shall provide the documentation of the assessment.",
+       "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#art_6.par_4"
+      },
+      {
+       "article": "Article 49(2)",
+       "text": "2. Before placing on the market or putting into service an AI system for which the provider has concluded that it is not high-risk according to Article 6(3), that provider or, where applicable, the authorised representative shall register themselves and that system in the EU database referred to in Article 71.",
+       "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727#art_49.par_2"
+      }
+     ],
+     "caveat": "Article 6(3) is a narrow exception for Annex III systems. Only the provider can rely on it: it must assess the system, document that assessment before placing it on the market or putting it into service (Article 6(4)) and register the system in the EU database (Article 49(2)). A market surveillance authority can review the classification (Article 80). This is a hypothetical check, not a finding that the exception applies. Legal information, not legal advice.",
+     "why_closed": "An AI system that performs profiling of natural persons within the meaning of Article 4(4) GDPR is always considered high-risk under Article 6(3), regardless of the exception conditions. The description says the system evaluates people (\"ranks job applicants\"). Evaluating people's personal aspects, such as ranking or scoring them, is profiling, so the exception cannot apply while the system does that. If it does not evaluate people, describe what it does more precisely and check again."
+    }
+   }
+  },
+  {
+   "request": {
+    "description": "Help center search\n\nWe build an AI that ranks help articles, so customers find the right answer first.",
+    "all_duties": true
+   },
+   "response": {
+    "status": "classified",
+    "system": {
+     "title": "Help center search",
+     "role": "provider",
+     "annex_iii_points": [],
+     "understood": [
+      {
+       "fact": "You build the AI, or have it built, under your name",
+       "phrase": "we build"
+      }
+     ]
+    },
+    "question": null,
+    "verdict": {
+     "label": "MINIMAL",
+     "plain_label": "Minimum-risk screening baseline — no higher-risk trigger selected",
+     "why": "No higher-risk trigger was selected from the supplied facts. Other Act requirements may still apply.",
+     "legal_basis": [
+      "Article 50",
+      "Article 1(5) and Article 4, Regulation (EU) 2026/1744",
+      "Article 3(3)",
+      "Article 4",
+      "Article 4(1)",
+      "Article 78",
+      "Article 86",
+      "Article 90"
+     ],
+     "triggers": [],
+     "verified": true
+    },
+    "duties": [
+     {
+      "id": "ai_literacy",
+      "title": "Help your staff understand the AI they use",
+      "summary": "Take steps to build AI understanding in staff and anyone using AI for you, suited to their skills and situation.",
+      "article": "Article 4(1)",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4",
+      "applies_from": "2025-02-02",
+      "in_force": true,
+      "verified": true
+     }
+    ],
+    "duty_count": 1,
+    "duty_ids": [
+     "ai_literacy"
+    ],
+    "next_deadline": null,
+    "deadlines": [
+     {
+      "date": "2025-02-02",
+      "duty_count": 1
+     }
+    ],
+    "omnibus_changes": 0,
+    "candidate_uses": [
+     {
+      "point_code": "5(b)",
+      "label": "Essential private services: creditworthiness and credit scoring",
+      "confidence": 0.157
+     },
+     {
+      "point_code": "5(d)",
+      "label": "Emergency calls, dispatch and emergency triage",
+      "confidence": 0.151
+     }
+    ],
+    "citations": [
+     {
+      "article": "Article 50",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_50"
+     },
+     {
+      "article": "Article 3(3)",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+     },
+     {
+      "article": "Article 4",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+     },
+     {
+      "article": "Article 4(1)",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+     },
+     {
+      "article": "Article 78",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_78"
+     },
+     {
+      "article": "Article 86",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_86"
+     },
+     {
+      "article": "Article 90",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_90"
+     }
+    ],
+    "provenance": {
+     "graph_version": "2026-12-10-official-act-text-v24",
+     "store_sha256": "340e8b810bb9ffc495ce03fa4710493a6f94c88d4380e06cf99ec50d9b9f0429",
+     "as_of": "2026-12-22",
+     "cypher_queries": 5,
+     "verified_claims": 2,
+     "total_claims": 2
+    },
+    "disclaimer": "Legal information, not legal advice. Check the cited articles before relying on this result.",
+    "web_app_url": null
+   }
   }
  ]
 }
