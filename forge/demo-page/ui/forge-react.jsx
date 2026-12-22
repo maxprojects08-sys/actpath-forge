@@ -38,6 +38,7 @@ import { Inline as AkInline } from '@atlaskit/primitives/compiled/inline';
 import { Stack as AkStack } from '@atlaskit/primitives/stack';
 import { Text as AkText } from '@atlaskit/primitives/compiled/text';
 import { DATA_NOTICE } from '../../src/frontend/components/model.js';
+import { opensHere } from '../ticket-store.js';
 import icons from 'demo:icons';
 
 /* ---- xcss ------------------------------------------------------------------------------------------------------- */
@@ -104,7 +105,7 @@ export const Bleed = ({ children, ...props }) => <AkBleed {...props}>{children}<
 
 /* ---- text ------------------------------------------------------------------------------------------------------- */
 /** The one sentence of the panel that is about Atlassian's site, said for this page. */
-const PAGE_NOTICE = 'What leaves this page: the text being checked and your answers, sent to the ActPath API in the EU (Frankfurt). They are not stored there, and the API calls no AI model.';
+const PAGE_NOTICE = 'What leaves this page: the text being checked and your answers, sent to the ActPath API in the EU (Frankfurt) each time ActPath checks. E-mail addresses and links are replaced first. The text is not stored there, and the API calls no AI model.';
 export const Text = ({ children, as, align, color, maxLines, size, weight, testId }) => (as === 'strike'
   ? <s>{children}</s>
   : <AkText {...{ as, align, color, maxLines, size, weight, testId }}>{children === DATA_NOTICE ? PAGE_NOTICE : children}</AkText>);
@@ -121,7 +122,12 @@ export const CodeBlock = ({ text, language, shouldShowLineNumbers = true, showLi
     </div>
   );
 };
-export const Link = ({ href, children, openNewTab, testId }) => <a href={href} data-testid={testId} target={openNewTab ? '_blank' : undefined} rel={openNewTab ? 'noopener noreferrer' : undefined}>{children}</a>;
+/** A path such as /browse/HR-78 leads to a Jira site. This page has none, but it can open its own work items. */
+export function Link({ href = '', children, openNewTab, testId }) {
+  const address = href.startsWith('/') ? opensHere(href) : href;
+  if (!address) return <span data-testid={testId}>{children}</span>;
+  return <a href={address} data-testid={testId} target={openNewTab ? '_blank' : undefined} rel={openNewTab ? 'noopener noreferrer' : undefined}>{children}</a>;
+}
 export const List = ({ type = 'unordered', children, testId }) => React.createElement(type === 'ordered' ? 'ol' : 'ul', { className: 'uikit-list', 'data-testid': testId }, children);
 export const ListItem = ({ children }) => <li>{children}</li>;
 

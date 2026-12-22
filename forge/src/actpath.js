@@ -344,6 +344,10 @@ export function dutyDates(result) {
   return [...counts.entries()].map(([date, count]) => ({ date, count })).sort((a, b) => a.date.localeCompare(b.date));
 }
 
+/** The duties with a date, by name and article, as they are saved for the audit binder, the agent and the incident clock. */
+export const datedDuties = (result) => (result?.duties ?? []).filter(({ applies_from }) => applies_from)
+  .map((duty) => ({ id: duty.id, title: duty.title ?? null, article: duty.article, date: duty.applies_from, source: duty.eurlex_url ?? null }));
+
 /** What is stored on the work item as the searchable issue property. */
 export function issueProperty(result, request) {
   return {

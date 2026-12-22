@@ -82,8 +82,9 @@ export async function prepareAuditBinder(payload, { siteUrl, now = new Date(), l
   const { register, plans, missingSources } = await loadEvidence(payload);
   const rows = await evidenceRows(register, { siteUrl: site });
   const issuedOn = now.toISOString().slice(0, 10);
-  const datedDuties = new Map(register.jira.issues.map(({ key, datedDuties }) => [key, datedDuties]));
-  const { pdf } = buildAuditBinder(rows, { key: signingKey, issuedOn, siteUrl: site, plans, datedDuties, missingSources });
+  const duties = new Map([...register.jira.issues, ...register.confluence.pages]
+    .map((item) => [item.key ?? item.id, { dated: item.datedDuties ?? [], counts: item.dutyDates ?? [] }]));
+  const { pdf } = buildAuditBinder(rows, { key: signingKey, issuedOn, siteUrl: site, plans, duties, missingSources });
   if (pdf.length > PDF_LIMIT) throw new ActPathError('The PDF is too large for a Forge download. Choose a risk level or export one system.', 400);
 
   const token = randomBytes(24).toString('hex');
