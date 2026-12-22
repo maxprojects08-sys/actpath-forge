@@ -129,13 +129,13 @@ export function SettingsView({ settings, product = 'jira', configured = true, on
             {inJira ? (
               <>
                 <Setting id="actpath-audit-binder" label="Audit binder export" isChecked={draft.auditBinderEnabled ?? false} isDisabled={saving} onChange={flip('auditBinderEnabled')}>
-                  People who use the AI Act register can download the audit evidence as a PDF.
+                  People who use the AI Act register can download its evidence as a PDF, with the evidence CSV attached inside.
                 </Setting>
-                <Text size="small" color="color.text.subtle">EU database registration drafts are made on Confluence pages: a Confluence admin turns them on in Confluence settings &gt; ActPath settings.</Text>
+                <Text size="small" color="color.text.subtle">EU database registration drafts are made on Confluence pages: a Confluence admin can switch them off in Confluence settings &gt; ActPath settings.</Text>
               </>
             ) : (
               <Setting id="actpath-registration-draft" label="EU database registration drafts" isChecked={draft.registrationDraftEnabled ?? false} isDisabled={saving} onChange={flip('registrationDraftEnabled')}>
-                Eligible checks can create a draft for the EU database registration.
+                On a high-risk page that has to be registered, the panel can create a draft with the Annex VIII information.
               </Setting>
             )}
           </Stack>

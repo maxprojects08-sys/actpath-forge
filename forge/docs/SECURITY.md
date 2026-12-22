@@ -23,8 +23,8 @@ working days and fix confirmed issues before disclosing them.
   `ACTPATH_FORGE_KEYS`. Without configured backend keys the endpoint requires no shared key. The optional
   export signing key is separate. Neither setting can be inferred for a live deployment from this repository.
 - **One web trigger.** `actpath-evidence-download` serves the CSV a person has just exported from the AI Act register. It
-  uses a random 192-bit token. CSV links expire after 10 minutes. The same trigger serves the optional audit
-  binder download when enabled.
+  uses a random 192-bit token. CSV links expire after 10 minutes. The same trigger serves the audit binder
+  PDF, which also expires after 10 minutes.
 - **The panel cannot be pointed elsewhere.** UI resolvers take the work item key or page id from the Forge
   extension context, not from the browser payload, and keep only the person's answers from the payload
   (`userInputs`). Publishing to Teamwork Graph re-reads and re-classifies the work item on the server; it never
@@ -36,7 +36,7 @@ working days and fix confirmed issues before disclosing them.
 | --- | --- |
 | `read:jira-work` | Read the work item's summary and description; JQL search for the register |
 | `write:jira-work` | Save a result (issue property, `aiact-*` label, one comment) and record a human review, only when a person asks; create the compliance plan's sub-tasks, a linked serious incident report or the sample work items, and remove those samples, only when a person asks for it; the edit trigger updates ActPath's own property on an item that already has one |
-| `read:page:confluence`, `write:page:confluence` | Read a page; save its result as a content property; create or update the Annex IV dossier, the FRIA draft or, when enabled, the EU database registration draft as a child page, only when a person clicks its button |
+| `read:page:confluence`, `write:page:confluence` | Read a page; save its result as a content property; create or update the Annex IV dossier, the FRIA draft or the EU database registration draft as a child page, only when a person clicks its button |
 | `read:confluence-content.summary` | Receive page-edit events (`avi:confluence:updated:page`) so a saved result is re-checked when its page changes |
 | `read:label:confluence`, `write:label:confluence` | Add or replace the page's `aiact-*` label |
 | `search:confluence` | CQL search for pages with a saved result, for the AI Act register (read-only; this endpoint has no granular scope) |

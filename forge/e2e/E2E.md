@@ -22,7 +22,7 @@ with the texts of the same id in [`cases.json`](cases.json).
 | 1.1 | `forge install --site one-atlas-swun.atlassian.net --product jira`, then `--product confluence` | Both succeed; the app appears under Apps > Manage apps. |
 | 1.2 | Open the [install link](../../README.md#judge-quick-path) in a private window with a second site | Consent screen lists Jira, Confluence, Teamwork Graph scopes and the egress to `actpath-forge-api.vercel.app`. |
 | 1.3 | Atlassian Administration > Apps > Connected apps > ActPath, then organization > Connectors > Add connector > "ActPath EU AI Act findings" | Teamwork Graph read scopes granted; findings connector connected; MCP tools turned on. |
-| 1.4 | Confluence settings > ActPath settings, turn on "EU database registration drafts", save, then open a page whose result is HIGH-RISK for a provider | The page panel offers "Create EU database registration draft". |
+| 1.4 | Open a Confluence page whose result is HIGH-RISK for a provider. Then switch "EU database registration drafts" off in Confluence settings > ActPath settings, save, and open the page again | The page panel offers "Create EU database registration draft" the first time and not the second. Switch it on again afterwards. |
 
 ## 2. Jira panel (no Rovo needed)
 
