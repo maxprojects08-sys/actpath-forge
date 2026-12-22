@@ -1,6 +1,7 @@
 # ActPath for Jira and Confluence: privacy
 
-Unless explicitly marked Marketplace edition, this page describes the judged/demo app.
+This page describes the app in this repository and the version submitted to the Atlassian Marketplace. Both send the
+text to the ActPath API in Frankfurt.
 
 ActPath screens a description of an AI system against the EU AI Act (Regulation (EU) 2024/1689) and shows the
 risk class, the duties, their dates and the exact articles. This page says what data the Forge app reads, where it
@@ -22,7 +23,7 @@ Reads that a person starts run as that person (`asUser`), so the app never sees 
 | --- | --- | --- |
 | Jira work item | Summary, description, labels, issue type, project key, issue security level | Someone opens the "EU AI Act check" panel, or asks the Rovo agent or an MCP client to classify it |
 | Confluence page | Title and body | Someone opens the byline item or asks the agent about the page |
-| Teamwork Graph | For one work item: parent, child and linked work items (key, type, parent, summary, description), comments from the last 90 days, goals, pull requests, linked Confluence page titles. Linked work items and comments the graph does not return yet are read from Jira instead | Only the "with context" check, the panel's Teamwork Graph box and publishing |
+| Teamwork Graph | For one work item: parent, child and linked work items (key, type, parent, summary, description), comments from the last 90 days, goals, pull requests, linked Confluence page titles. Linked work items and comments the graph does not return yet are read from Jira instead | Someone opens the "EU AI Act check" panel on a work item, saves or plans its result, asks the Rovo agent or an MCP client about it, or publishes a finding |
 | Jira and Confluence search | Work items and pages that already carry a saved ActPath result | The AI Act register page and the "list classified" action |
 | "X-ray my backlog" on the AI Act register | How many work items the person can see, and the key, summary, description, labels, last change and saved ActPath result of the work items whose text names AI or a use the Act regulates, 60 checked per run. A work item added to the register is read again first, with its linked work as in the panel | Only when someone clicks **X-ray my backlog**, and **Add to the register** for the second reading |
 | Edited work item or page (as the app) | The same fields as above, and the saved ActPath result | Only when an item that already carries a saved result is edited (automatic re-check) |
@@ -32,8 +33,9 @@ Reads that a person starts run as that person (`asUser`), so the app never sees 
 One kind of request: `POST https://actpath-forge-api.vercel.app/api/forge/classify`, declared as the app's only external
 fetch (`permissions.external.fetch.backend`, marked `inScopeEUD`). It carries:
 
-- the text being classified: the work item summary and description, or the page title and body, and for the "with
-  context" check a marked block of Teamwork Graph context capped at 6,000 characters (10,000 characters in total);
+- the text being classified: the work item summary and description, or the page title and body, and for a Jira work item
+  a marked block with its linked work, from Teamwork Graph or Jira,
+  capped at 6,000 characters (10,000 characters in total);
 - the answers the person gave to ActPath's follow-up questions (role, Annex III points, yes/no facts) and
   an optional evaluation date.
 
@@ -41,9 +43,9 @@ Three features send this same request more than once for one click or view: "X-r
 item it checks, "Find a version you can ship" for each changed wording of the same text, and "What the Teamwork Graph
 changed" for the same text with parts of its linked context left out.
 
-Names, account ids, email addresses, the site URL and work item keys are not separate classification fields.
-Jira mentions are replaced by a neutral placeholder. E-mail addresses, web links and Atlassian account ids written in
-the text are replaced by `[email]`, `[link]` and `@person` before it is sent. Names and other personal information in
+Names, account ids, e-mail addresses, the site URL and work item keys are not separate classification fields. Before the
+text is sent, @mentions become `@person`, e-mail addresses become `[email]` and web links become `[link]`. An account id
+typed as text is replaced when it has the current form (`123456:` and a UUID). Names and other personal information in
 ordinary text go with it, including in linked context. Remove anything unnecessary before running a check.
 
 The backend classifies the text with a rule-based matcher and a legal graph. It does not call a language model or
@@ -105,23 +107,14 @@ Confluence, where everything the app saves lives. No data is sold or used to tra
 
 Changes to this page are made in the repository and listed in its history.
 
-## Marketplace edition (ActPath EU AI Act)
+## Planned: a version that runs entirely inside Atlassian
 
-The sections above describe the judged/demo app, which still processes classification text on the documented
-Vercel backend in Frankfurt (EU region `fra1`). The next Marketplace twin version has a different data flow,
-described in [RUNS-ON-ATLASSIAN.md](RUNS-ON-ATLASSIAN.md).
+This version is not deployed. The version in use today, and the one submitted to the Marketplace, sends the text to the
+ActPath API in Frankfurt as described above. In the planned version ([RUNS-ON-ATLASSIAN.md](RUNS-ON-ATLASSIAN.md)):
 
-- The same rule engine and legal graph run inside Atlassian Forge (bundled Pyodide and Relate WebAssembly).
-  Work item and page text, linked context and follow-up answers stay in Atlassian for processing; there is no
-  external fetch or remote classifier at runtime. Build-time dependencies are downloaded and verified before
-  packaging, not while handling customer data.
-- The twin retains the normal Atlassian product permissions and Forge storage described above. It reads and
-  writes Jira, Confluence and Teamwork Graph on the same permission basis; no new external processing or
-  storage is introduced. There is no model training on customer data.
-- For the twin, a user-requested evidence CSV is returned directly to that signed-in user's browser from the
-  resolver, not stashed behind a download token or web trigger. The browser may save the file locally; its
-  handling thereafter is up to the customer. This is an intentional export, not app egress to a remote service.
-
-The Marketplace edition is **built to qualify for Runs on Atlassian; eligibility is confirmed by `forge eligibility`
-after deploy**. This describes the next twin version, not a deployed or verified badge. The judged/demo app's
-Vercel flow and existing evidence web trigger remain as documented above.
+- The same rules and the same legal graph run inside Atlassian Forge, with Pyodide and Relate as WebAssembly. Work item and
+  page text, linked context and answers stay in Atlassian. There is no external address at run time. Packages are
+  downloaded and checked when the app is built, not while it handles customer data.
+- The app keeps the Atlassian permissions and the Forge storage described above. It adds no new processing or storage, and
+  no data is used to train models.
+- An evidence CSV goes straight from the resolver to the browser of the person who asked for it, without a download link.

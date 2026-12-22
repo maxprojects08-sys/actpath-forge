@@ -2,6 +2,11 @@
 
 A saved ActPath result is a screening. On transitions with the validator enabled, the default policy requires
 a human review for HIGH-RISK and PROHIBITED results. A HIGH-RISK result also needs a compliance plan by default.
+The gate looks at saved results: it does not stop a work item that nobody has checked and saved.
+
+<img src="screenshots/review-and-gate.png" width="480" alt="The review card says that a colleague must press Mark reviewed, and shows what Jira would say when the gate blocks Done">
+
+The picture is the app's own component with sample data.
 
 ## Review (issue panel)
 
@@ -23,6 +28,10 @@ a human review for HIGH-RISK and PROHIBITED results. A HIGH-RISK result also nee
   Validate details > EU AI Act review (ActPath).
 - An item ActPath never saved a result on passes. A site admin can set review and plan requirements separately for
   PROHIBITED, HIGH-RISK, TRANSPARENCY and MINIMAL. A two-reviewer policy always requires independent reviewers.
+- The gate follows the last saved result. A person who saves again with other answers in the panel replaces that result,
+  and the decision log keeps every save. A review of the earlier result is then out of date. The Rovo agent and MCP
+  clients cannot do this: while the text is the same, they cannot replace a result the gate holds with one it does not
+  hold.
 - Deleting the saved result or rewriting its risk level outside ActPath does not lift the gate. The decision log in
   Forge storage still holds the last verdict the app saved. If the policy covers that verdict, the transition is
   blocked until someone saves the result again in the panel. The same happens after the Rovo agent or an MCP client
@@ -39,7 +48,7 @@ a human review for HIGH-RISK and PROHIBITED results. A HIGH-RISK result also nee
 |---|---|---|
 | Workflow gate | On | Off: the validator always passes. |
 | Independent reviewer | On | Off: the reporter or saver may review under a single-reviewer policy. |
-| Compliance plan | On for HIGH-RISK | A per-level policy can override this default. |
+| Review rules, one row per risk level | Human review for PROHIBITED and HIGH-RISK, compliance plan for HIGH-RISK | Each row has three switches: **Human review**, **Second reviewer** and **Compliance plan**. |
 
 Settings live in Forge app storage (`actpath-settings`) and can only be changed from the admin page. That storage is not
 shared between Jira and Confluence, so Confluence has its own page, Confluence settings > ActPath settings, for the EU

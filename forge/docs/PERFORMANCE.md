@@ -36,13 +36,13 @@ built at once, also those of the closed tabs (`support/forge-react-eager-tabs.js
 
 | Panel | Cache | Bridge requests (B) | Bridge replies (B) | Backend bodies (B) | TWG queries (B) |
 |---|---|---:|---:|---:|---:|
-| Jira | Cold | 80 | 11,441 | 458 | 1,561 |
-| Jira | Cached | 80 | 11,418 | 0 | 1,561 |
-| Jira + linked pages | Cold | 80 | 11,669 | 515 | 2,245 |
-| Jira + linked pages | Cached | 80 | 11,646 | 0 | 2,245 |
-| Jira, saved result | Cached | 80 | 13,720 | 0 | 1,561 |
-| Confluence | Cold | 2 | 10,269 | 170 | 0 |
-| Confluence | Cached | 2 | 10,246 | 0 | 0 |
+| Jira | Cold | 80 | 11,461 | 458 | 1,561 |
+| Jira | Cached | 80 | 11,438 | 0 | 1,561 |
+| Jira + linked pages | Cold | 80 | 11,689 | 515 | 2,245 |
+| Jira + linked pages | Cached | 80 | 11,666 | 0 | 2,245 |
+| Jira, saved result | Cached | 80 | 14,131 | 0 | 1,561 |
+| Confluence | Cold | 2 | 10,321 | 170 | 0 |
+| Confluence | Cached | 2 | 10,298 | 0 | 0 |
 
 Bytes are totals per load, measured as UTF-8 compact JSON for bridge arguments
 and replies, the actual serialized backend request bodies, and TWG
