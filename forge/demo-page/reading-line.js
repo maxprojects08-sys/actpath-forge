@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
+import { BACKLOG } from './backlog.js';
 import { calm } from './moving.js';
 
 /** How long the line takes to pass over one work item. */
@@ -6,6 +7,12 @@ const PACE_MS = 45;
 /** From one sign of an answer to the next, and how long one takes to come down. */
 const [NEXT_STAMP_MS, STAMP_MS] = [60, 220];
 const STAMP = [{ transform: 'scale(1.9) rotate(-10deg)', opacity: 0 }, { opacity: 1, offset: 0.3 }, { transform: 'none', opacity: 1 }];
+
+/** How far the X-ray has read, as the number of a work item: up to the last one it has asked about, and in the end all of them. */
+export function frontOf({ candidates, checking, results }) {
+  if (!candidates) return -1;
+  return checking.length && !calm() ? BACKLOG.findLastIndex(({ key }) => checking.includes(key) || results[key]) : BACKLOG.length - 1;
+}
 
 /** The way of the line over `items`: down a list, or along each row of dots on a small screen. */
 function wayOver(items, list) {

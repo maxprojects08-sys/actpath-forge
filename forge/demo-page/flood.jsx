@@ -15,7 +15,7 @@ function pageRules() {
  * is a closed shadow root, so nothing in it can be found, focused or pressed.
  */
 function pictureOf(stand, level, plain) {
-  const picture = Object.assign(document.createElement('div'), { className: 'picture' });
+  const picture = Object.assign(document.createElement('div'), { className: 'wave' });
   const page = Object.assign(document.createElement('div'), { className: `page pictured${plain ? ' plain' : ''}` });
   page.dataset.level = level;
   page.append(stand.cloneNode(true));

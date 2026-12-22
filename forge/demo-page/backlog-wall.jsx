@@ -1,8 +1,7 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { displayLabel } from '../src/frontend/components/model.js';
 import { BACKLOG } from './backlog.js';
-import { calm } from './moving.js';
-import { useReadingLine } from './reading-line.js';
+import { frontOf, useReadingLine } from './reading-line.js';
 import { levelOf, pictureOf, Sign } from './signs.jsx';
 import { invoke } from './stand-ins/forge-bridge.js';
 
@@ -23,12 +22,6 @@ export function useOverheard() {
     return reply;
   }, []);
   return [heard, listen];
-}
-
-/** How far the X-ray has read, as the number of a work item: up to the last one it has asked about, and in the end all of them. */
-function frontOf({ candidates, checking, results }) {
-  if (!candidates) return -1;
-  return checking.length && !calm() ? BACKLOG.findLastIndex(({ key }) => checking.includes(key) || results[key]) : BACKLOG.length - 1;
 }
 
 /** The sign of a work item: none before the X-ray and where it found no AI. */
