@@ -118,6 +118,9 @@
 /* From the list to the result: the list fades, and the finds go to their places above everything else. */
 [data-morph="xray"] :is(.backlog, .reading) { view-transition-name: list; }
 [data-morph="xray"] .reading { view-transition-name: reading; }
+[data-names="xray"] .xray a b { view-transition-name: var(--find, none); view-transition-class: find; }
+/* When the screen itself changes, it goes as one part. */
+[data-leaving] :is(.xray a b, .case, .score, .steps) { view-transition-name: none !important; }
 [data-morph="xray"]::view-transition-group(*) { animation-duration: .46s; animation-timing-function: cubic-bezier(.3, .1, .2, 1); }
 [data-morph="xray"]::view-transition-group(.find) { background: #fff; box-shadow: 0 0 0 5px #fff; }
 [data-morph="xray"]::view-transition-new(*) { mix-blend-mode: normal; animation: fade .2s .1s ease-out both; }
@@ -248,11 +251,11 @@
   .cases .choices button:not([data-state]):active { transform: scale(.98); transition-duration: .08s; }
 }
 /* What was on screen leaves to the left and what is next comes from the right. steps.css keeps the bar and the rest of the page as they are. */
-[data-morph^="quiz-"] .site-foot { view-transition-name: foot; }
-[data-morph^="quiz-"] .case[data-answered], [data-morph="quiz-again"] .score { view-transition-name: quiz-leaves; }
-[data-morph^="quiz-"] .case:not([data-answered]), [data-morph="quiz-score"] .score { view-transition-name: quiz-comes; }
+[data-names^="quiz-"] .site-foot { view-transition-name: foot; }
+[data-names^="quiz-"] .case[data-answered], [data-names="quiz-again"] .score { view-transition-name: quiz-leaves; }
+[data-names^="quiz-"] .case:not([data-answered]), [data-names="quiz-score"] .score { view-transition-name: quiz-comes; }
 /* From one case to the next, the name of the quiz and its bar stay where they are. The score has none. */
-:is([data-morph="quiz-score"], [data-morph="quiz-again"]) .steps { view-transition-name: quiz-steps; }
+:is([data-names="quiz-score"], [data-names="quiz-again"]) .steps { view-transition-name: quiz-steps; }
 [data-morph^="quiz-"]::view-transition-old(quiz-leaves), [data-morph^="quiz-"]::view-transition-old(quiz-steps) { animation: quiz-leaves .12s ease-in both; }
 [data-morph^="quiz-"]::view-transition-new(quiz-comes), [data-morph^="quiz-"]::view-transition-new(quiz-steps) { animation: quiz-comes .22s cubic-bezier(.2, .7, .2, 1) .12s both; }
 @keyframes quiz-leaves { to { opacity: 0; transform: translateX(-24px); } }

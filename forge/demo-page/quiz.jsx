@@ -4,7 +4,7 @@ import { lawUrl } from '../src/quiz/law.js';
 import { caseById, dealRound, ROUND_SIZE, scoreRound } from '../src/quiz/round.js';
 import { optionFor, OPTIONS } from '../src/frontend/features/quizLook.js';
 import { INSTALL } from './links.js';
-import { morph } from './morph.js';
+import { morph, useNamesWhileShown } from './morph.js';
 import { calm } from './moving.js';
 import { pictureOf, Sign } from './signs.jsx';
 import { useFromTop } from './steps.js';
@@ -32,6 +32,7 @@ export function Quiz({ hidden }) {
   const [round, setRound] = useState(() => newRound(dealRound([], { opening: true })));
   const { cases, at, given } = round;
   useFromTop(`${cases[0].id} ${at}`, !hidden);
+  useNamesWhileShown(hidden);
   // The first answer to a case counts. A second click, however fast, changes nothing.
   const choose = (answer) => setRound((now) => (now.given.length > now.at ? now : { ...now, given: [...now.given, { id: now.cases[now.at].id, answer }] }));
   // What is on screen leaves to the left, and what comes next comes from the right (screens.css). The change itself comes a

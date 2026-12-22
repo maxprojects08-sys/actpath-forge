@@ -5,7 +5,7 @@ import { groupOf, GROUPS, headline, lawOf, progressLine, searchedLine, tally, un
 import { useXray } from '../src/frontend/features/xrayRun.js';
 import { BACKLOG } from './backlog.js';
 import { INSTALL } from './links.js';
-import { morph } from './morph.js';
+import { morph, useNamesWhileShown } from './morph.js';
 import { pictureOf, Sign } from './signs.jsx';
 import { invoke } from './stand-ins/forge-bridge.js';
 import { useFromTop } from './steps.js';
@@ -33,6 +33,7 @@ export function BacklogXray({ hidden }) {
     if (screen === now) show(now); else sortFinds(section.current, () => show(now));
   }, [shown, now, screen]);
   useFromTop(screen, !hidden);
+  useNamesWhileShown(hidden);
   const Screen = { before: Before, reading: Reading, result: Result, 'no answer': NoAnswer }[screen];
   return <section className="xray" hidden={hidden} ref={section}><Screen xray={xray} /></section>;
 }
@@ -42,7 +43,7 @@ const screenOf = ({ phase, items }) => {
   return tally(items).checked ? 'result' : 'no answer';
 };
 
-/** The finds in view leave the list for their places in the result. The names are gone with the list, or right after. */
+/** The finds in view leave the list for their places in the result. Their words get the name and not the link, which would take no click while it moves. */
 function sortFinds(section, change) {
   const list = section.querySelector('.backlog');
   const { top, bottom } = list.getBoundingClientRect();
@@ -50,12 +51,9 @@ function sortFinds(section, change) {
     const box = link.getBoundingClientRect();
     return box.top >= top && box.bottom <= Math.min(bottom, window.innerHeight);
   }).map((link) => link.getAttribute('href'));
-  const name = (words, href) => { if (words) { words.style.viewTransitionName = `find-${href.slice(1)}`; words.style.viewTransitionClass = 'find'; } };
+  const name = (words, href) => words?.style.setProperty('--find', `find-${href.slice(1)}`);
   for (const href of found) name(list.querySelector(`a[href="${href}"] b`), href);
-  // The words get the name and not the link: what has a name takes no click while it moves.
-  const places = () => found.map((href) => section.querySelector(`.group a[href="${href}"] b`));
-  morph('xray', change, () => places().forEach((words, i) => name(words, found[i])));
-  setTimeout(() => places().forEach((words) => words?.style.removeProperty('view-transition-name')), 900);
+  morph('xray', change, () => found.forEach((href) => name(section.querySelector(`.group a[href="${href}"] b`), href)));
 }
 
 function Before({ xray: { start } }) {
