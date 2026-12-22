@@ -1,6 +1,8 @@
 import { flushSync } from 'react-dom';
 import { calm } from './moving.js';
 
+/** Where the words of a ticket are: in the box, in its card, or in the row of the X-ray that was opened. */
+const CARDS = '.home .box, main > .wide > .ticket, .xray:not([hidden]) [data-opened]';
 /** What is waiting for the browser to have its picture of the last screen, which takes one frame. Null when nothing is. */
 let waiting = null;
 /** The change that is on its way. */
@@ -24,7 +26,7 @@ export function move(way, update, after) {
   }
   waiting = [{ update, after }];
   // The visitor's words travel between two screens that both show them.
-  const card = way !== 'side' && document.querySelector('.home .box, main > .wide > .ticket') ? 'card' : '';
+  const card = way !== 'side' && document.querySelector(CARDS) ? 'card' : '';
   delete dataset.arriving;
   dataset.leaving = card;
   const change = document.startViewTransition(() => {

@@ -3,6 +3,8 @@
 .showcase > header { max-width: 660px; }
 .showcase h2 { font-size: clamp(29px, 3.7vw, 44px); font-weight: 700; line-height: 1.1; letter-spacing: -.026em; text-wrap: balance; }
 .showcase header p { margin-top: 14px; color: var(--soft); font-size: clamp(17px, 1.5vw, 19px); line-height: 1.5; text-wrap: pretty; }
+/* With room for it, what a heading says and what it means stand side by side, and the picture comes into view earlier. */
+@media (min-width: 1000px) { .showcase > header { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; column-gap: 64px; max-width: none; } .showcase > header p { margin: 0 0 3px; } }
 .showcase h3 { font-size: 22px; font-weight: 650; line-height: 1.25; letter-spacing: -.018em; }
 .showcase article > p { margin-top: 6px; color: var(--soft); font-size: 16.5px; line-height: 1.5; text-wrap: pretty; }
 .shot { margin: 0; }
@@ -22,6 +24,8 @@
 /* A picture stands a little lower until it comes into view, and lifts under the mouse. A press shows it in full size. */
 .frame { transition: transform calc(1.6 * var(--screen)) var(--settle), box-shadow var(--in) var(--settle), border-color var(--fast); }
 .frame[data-below] { transform: translateY(36px) scale(.975); transition: none; }
+.shot figcaption { transition: transform calc(1.6 * var(--screen)) var(--settle); }
+.frame[data-below] + figcaption { transform: translateY(36px); transition: none; }
 .enlarge { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: flex-end; box-sizing: border-box; width: 100%; padding: 0 18px; border: 0; border-radius: inherit; background: none; cursor: zoom-in; }
 /* On the edge of the picture, where it covers no words */
 .enlarge span { margin-bottom: -17px; padding: 7px 13px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 600; line-height: 1.3; opacity: 0; transform: translateY(6px); transition: opacity var(--fast), transform var(--in) var(--settle); }
