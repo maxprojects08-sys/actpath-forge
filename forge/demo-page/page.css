@@ -57,7 +57,9 @@ body { color: var(--ink); font: 400 17px/1.55 var(--type); }
   .top nav { position: absolute; inset: 100% 0 auto; display: none; padding: 8px max(8px, var(--edge) - 12px) 12px; border-block: 1px solid var(--line); background: #fff; box-shadow: 0 18px 30px -14px rgb(26 33 48 / 22%); }
   .top nav.open { display: block; }
   .top nav a { padding: 12px; font-size: 17px; line-height: 1.4; }
-  .top .install { padding-block: 12px; }
+  /* Drawn a little lower than a finger needs, so it can be hit above and below */
+  .top .install { position: relative; padding: 9px 16px; }
+  .top .install::after { content: ""; position: absolute; inset: -6px 0; }
 }
 @media (min-width: 800px) {
   :root { --bar: 68px; --edge: 32px; }
@@ -79,7 +81,7 @@ body { color: var(--ink); font: 400 17px/1.55 var(--type); }
 .under { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 12px 12px 22px; }
 .under p { color: var(--soft); font-size: 15px; line-height: 1.4; text-wrap: pretty; }
 .under .problem { color: #ae141a; font-weight: 500; }
-.under .button { flex: none; }
+.under .button { flex: none; min-width: 172px; }
 .box[aria-busy] .button { opacity: .7; }
 /* The text of an example is in the box: the button is next */
 .box[data-chosen] .under p { color: var(--ink); font-weight: 500; }
@@ -87,18 +89,21 @@ body { color: var(--ink); font: 400 17px/1.55 var(--type); }
 .examples { margin-top: 28px; }
 .examples h2 { color: var(--soft); font-size: 15px; font-weight: 500; line-height: 1.4; }
 .examples :is(a, button) { display: flex; align-items: center; gap: 8px; box-sizing: border-box; width: 100%; border: 1px solid var(--line); background: #fff; color: var(--ink); font-size: 15px; font-weight: 500; line-height: 1.35; text-align: left; text-decoration: none; cursor: pointer; }
-.examples :is(a, button):hover { border-color: #97a1b3; background: var(--ground); color: var(--ink); text-decoration: none; }
+@media (hover: hover) { .examples :is(a, button):hover { border-color: #97a1b3; background: var(--ground); color: var(--ink); text-decoration: none; } }
 .examples .picture { flex: none; color: var(--soft); }
 .first { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
 .first button { gap: 7px; min-height: 38px; padding: 4px 13px 4px 10px; border-radius: 999px; font-size: 14px; }
-.first .all button { justify-content: center; padding-inline: 10px; border-color: transparent; color: var(--accent-dark); }
-.first .all button:hover { border-color: transparent; background: none; color: var(--accent-dark); text-decoration: underline; text-underline-offset: 3px; }
+.first .all button { justify-content: center; min-width: 9.5em; padding-inline: 8px; }
+.examples .all button, .examples .all button:hover { border-color: transparent; background: none; color: var(--accent-dark); }
+.first .all button:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* The other examples: a plain list under the four */
-.others { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; margin-top: 20px; border-top: 1px solid var(--line); }
+.others { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; margin-top: 20px; }
 .others[hidden] { display: none; }
 .others li { border-bottom: 1px solid var(--line); }
+.others li:nth-child(-n + 2) { border-top: 1px solid var(--line); }
 .others :is(a, button) { gap: 12px; min-height: 52px; height: 100%; padding: 8px; border: 0; }
 .examples [aria-pressed="true"]:is(button, :hover) { border-color: var(--accent); background: #eef4fd; }
+@media (forced-colors: active) { .examples [aria-pressed="true"] { outline: 2px solid; outline-offset: -4px; } }
 .others small { display: block; color: var(--soft); font-size: 14px; font-weight: 400; }
 @media (max-width: 799px) {
   .examples { text-align: left; }
@@ -242,6 +247,7 @@ details > :not(summary) { padding-bottom: 20px; }
   .box textarea { min-height: 118px; padding: 16px 18px 6px; }
   .examples { margin-top: 24px; }
   .others { grid-template-columns: minmax(0, 1fr); }
+  .others li:nth-child(2) { border-top: 0; }
   .verdict { padding: 12px 0 26px; }
   .verdict > .wide { gap: 14px 18px; }
   .ticket { margin-top: 20px; padding: 10px 18px 18px; }

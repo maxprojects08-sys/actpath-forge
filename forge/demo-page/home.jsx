@@ -59,9 +59,8 @@ export function Home({ draft, onDraft, onCheck, busy, focus }) {
             aria-invalid={missing || undefined} aria-describedby="what-next"
             placeholder="For example: We want to buy an AI that reads job applications and ranks them." />
           <div className="under">
-            <p id="what-next" className={missing ? 'problem' : undefined}>
-              {missing ? 'Describe what the AI should do. One sentence is enough.' : chosen ? 'Change it if you like, then check it.' : 'No account needed. Your text is not stored.'}
-            </p>
+            {missing ? <p key="missing" id="what-next" className="problem" role="alert">Describe what the AI should do. One sentence is enough.</p>
+              : <p key="next" id="what-next">{chosen ? 'Change it if you like, then check it.' : 'No account needed. Your text is not stored.'}</p>}
             <button type="submit" className="button" ref={check} aria-describedby={chosen ? 'what-next' : undefined}>{busy ? 'Checking…' : 'Check this ticket'}</button>
           </div>
         </form>

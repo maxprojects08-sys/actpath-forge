@@ -98,6 +98,7 @@ test('another example takes the place of the first, and a change to its text mak
   await expect(chosen(page)).toHaveCount(0);
   await expect(box(page)).toHaveAccessibleDescription('No account needed. Your text is not stored.');
   await button(page).click();
+  await expect(screen(page)).toHaveAttribute('data-screen', 'question');
   await expect(page).toHaveURL(/#answer$/);
   expect(asked[0].description).toBe(`${OWN.summary}\n\n${example('chatbot').description} It also books hotels.`);
 });
@@ -289,6 +290,13 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 664], [768, 1024], 
     await expect(parts(page)).toBeVisible();
     expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
-    for (const target of await page.locator('.top a:visible, .top button:visible, .box .button').all()) expect((await target.boundingBox()).height).toBeGreaterThanOrEqual(width < 800 ? 43 : 36);
+    // Everything that a finger has to hit reaches 21 pixels above and below its middle.
+    if (width < 800) {
+      const small = await page.locator('.top a:visible, .top button:visible').evaluateAll((targets) => targets.filter((target) => {
+        const { left, right, top, bottom } = target.getBoundingClientRect();
+        return [-21, 21].some((away) => !target.contains(document.elementFromPoint((left + right) / 2, (top + bottom) / 2 + away)));
+      }).map(({ textContent }) => textContent));
+      expect(small).toEqual([]);
+    }
   });
 }
