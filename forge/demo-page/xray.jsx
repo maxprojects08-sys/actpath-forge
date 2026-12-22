@@ -115,7 +115,7 @@ function Result({ xray }) {
       <Ordinary results={xray.results} />
       <section className="own-backlog">
         <h2>In Jira, it reads your own backlog</h2>
-        <p>One click searches every work item you can see. A second one adds what it finds to the AI Act register.</p>
+        <p>One click searches every work item you can see. What it finds can go straight into the AI Act register.</p>
         <p className="next"><a className="button" href={INSTALL}>Install the app</a><button type="button" className="button second" onClick={xray.start}>X-ray again</button></p>
       </section>
       <InJira xray={xray} />
