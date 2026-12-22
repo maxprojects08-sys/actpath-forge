@@ -130,7 +130,7 @@ function Group({ id, name, says, items }) {
     <section className="group" data-level={LEVEL[id]}>
       <header>
         <Sign level={LEVEL[id]} picture="ai" />
-        <h2>{name}</h2>
+        <h2>{name} <span>{items.length}</span></h2>
         <p>{says}</p>
       </header>
       <ul>

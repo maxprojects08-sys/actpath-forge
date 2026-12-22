@@ -5,6 +5,7 @@
 :is(.xray, .cases) h2 { font-size: 22px; font-weight: 650; line-height: 1.25; letter-spacing: -.018em; }
 :is(.xray, .cases) details { max-width: none; margin: 0; border-top: 1px solid var(--line); border-bottom: 0; }
 :is(.xray, .cases) details:last-of-type { border-bottom: 1px solid var(--line); }
+:is(.xray, .cases) :is(p, small) { text-wrap: pretty; }
 :is(.xray, .cases) mark { margin: 0; padding: .06em .16em; font-weight: 600; }
 
 /* --- The X-ray: before it, and while it reads --- */
@@ -38,6 +39,7 @@
 .group { margin-top: 40px; }
 .group > header { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 14px; }
 .group > header .sign { grid-row: 1 / 3; width: 46px; }
+.group > header h2 span { margin-left: 4px; color: var(--soft); font-weight: 400; }
 .group > header p { color: var(--soft); font-size: 16px; line-height: 1.35; }
 .group > ul { margin-top: 16px; border: 1px solid var(--line); border-radius: 14px; }
 .group li { position: relative; padding: 16px 48px 17px 20px; }
@@ -55,7 +57,6 @@
 .unsaid { padding: 1px 8px; border-radius: 999px; background: #f1ebfb; color: #5b3aa6; font-size: 13px; font-weight: 600; letter-spacing: 0; }
 .quote { margin-top: 5px; font-size: 16px; line-height: 1.5; }
 .law { margin-top: 5px; color: var(--soft); font-size: 14.5px; line-height: 1.45; }
-.ordinary { margin-top: 40px; }
 .xray .ordinary { margin-top: 40px; }
 .ordinary h3 { margin: 6px 0 6px; font-size: 15px; font-weight: 600; }
 .own-backlog { margin: 40px 0; padding: 28px 28px 30px; border-radius: 16px; background: var(--ground); }
@@ -66,8 +67,9 @@
 
 /* --- The quiz: one case per screen --- */
 .cases { max-width: 800px; margin-inline: auto; padding-top: clamp(24px, 4.6vh, 44px); }
-.steps { display: flex; align-items: center; gap: 16px; color: var(--soft); font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
-.steps ol { display: flex; flex: 1; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.steps { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; color: var(--soft); font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.steps b { margin-right: 8px; color: var(--ink); font-weight: 650; }
+.steps ol { display: flex; flex: 1 1 200px; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .steps li { flex: 1; height: 6px; border-radius: 3px; background: #e6eaf1; }
 .steps [data-now] { background: #a9c6ef; }
 .steps [data-right="true"] { background: var(--accent); }
@@ -97,22 +99,22 @@
 .then .sign { width: 28px; }
 .case > .next { margin-top: 22px; }
 .cases details { margin-top: 30px; }
-.cases .case details { margin-top: 30px; }
 .cases blockquote { margin: 0; font-size: 16px; line-height: 1.6; }
 .cases details a, .after a { color: var(--accent-dark); text-decoration: underline; text-underline-offset: 3px; }
 .cases details blockquote { padding-bottom: 10px; }
 .cases details p { padding-bottom: 10px; }
+.score details .banned { padding: 8px 0 24px; }
 
 /* --- The end of a round --- */
 .score { padding-top: clamp(8px, 2.4vh, 26px); text-align: center; }
 .score h1 { font-size: clamp(36px, 5.4vw, 60px); font-weight: 700; line-height: 1.05; letter-spacing: -.036em; text-wrap: balance; }
 .score ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 38px 0 0; padding: 0; list-style: none; }
-.score li { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.score li .sign { width: 92px; }
-.score li div { display: grid; gap: 1px; font-size: 14.5px; line-height: 1.35; }
-.score li b { font-size: 16px; font-weight: 650; }
-.score li span { color: var(--soft); }
-.score .mine { margin-top: 6px; color: var(--ink); font-weight: 600; }
+.score ol > li { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.score ol .sign { width: 92px; }
+.score ol div { display: grid; gap: 1px; font-size: 14.5px; line-height: 1.35; }
+.score ol b { font-size: 16px; font-weight: 650; }
+.score ol span { color: var(--soft); }
+.score ol .mine { margin-top: 6px; color: var(--ink); font-weight: 600; }
 .point { margin-right: 6px; color: #7b879c; vertical-align: -2.5px; }
 .score [data-right="true"] .point { color: var(--accent); }
 .cases .score .next { justify-content: center; margin-top: 36px; }
@@ -148,18 +150,18 @@
   .says .large { width: 66px; }
   .flip { flex-direction: column; align-items: flex-start; }
   .score ol { grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 28px; text-align: left; }
-  .score li { flex-direction: row; gap: 16px; }
-  .score li .sign { width: 62px; }
-  .score .mine { margin-top: 2px; }
+  .score ol > li { flex-direction: row; gap: 16px; }
+  .score ol .sign { width: 62px; }
+  .score ol .mine { margin-top: 2px; }
   .after { grid-template-columns: minmax(0, 1fr); padding: 22px 20px 24px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   /* The X-ray reads: a line goes over the tickets, and a sign comes down where it has found something. */
   .backlog[data-reading]::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 2px; background: var(--accent); box-shadow: 0 0 0 5px rgb(24 104 219 / 10%); animation: read 1.5s ease-in-out infinite alternate; }
-  .backlog .sign, .score .sign { animation: stamp .24s ease-out backwards; }
-  .score .sign { animation-delay: calc(var(--nth) * 110ms + 120ms); }
-  .result > * { animation: arrive .22s ease-out; }
+  .backlog .sign, .score ol .sign { animation: stamp .24s ease-out backwards; }
+  .score ol .sign { animation-delay: calc(var(--nth) * 110ms + 120ms); }
+  .result > *, .outcome, .group { animation: arrive .22s ease-out; }
 }
 @keyframes read { to { transform: translateY(326px); } }
 @keyframes stamp { from { opacity: 0; transform: scale(1.5) rotate(-8deg); } }

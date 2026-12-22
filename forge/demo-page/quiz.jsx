@@ -12,7 +12,8 @@ import { useFromTop } from './steps.js';
 const LEVEL = { banned: 'prohibited', 'high-risk': 'high', 'tell-people': 'transparency', 'no-special-rules': 'minimal' };
 /** What stands under an answer. The two that have another name on the rest of this page say so. */
 const HINTS = { 'tell-people': 'Transparency duties: people must know it is AI', 'no-special-rules': 'Minimal risk: only the general duties' };
-const signOf = ({ law }, answer) => ({ level: LEVEL[answer], picture: pictureOf([law.provision], LEVEL[answer]) });
+/** The sign that the law gives a case, with a picture of what it is about. */
+const signOf = ({ law, answer }) => ({ level: LEVEL[answer], picture: pictureOf([law.provision], LEVEL[answer]) });
 const newRound = ({ cases, seen }) => ({ cases, seen, at: 0, given: [] });
 
 /** The app's quiz "Beat the law", one case per screen: the same cases, rules and answers (src/quiz). */
@@ -31,11 +32,11 @@ export function Quiz({ hidden }) {
   );
 }
 
-/** How far the round is, and what the answers so far were. */
+/** The name of the quiz, how far the round is, and what the answers so far were. */
 function Steps({ at, given }) {
   return (
     <div className="steps">
-      <p>Case {at + 1} of {ROUND_SIZE}</p>
+      <p><b>Beat the law</b> <span>Case {at + 1} of {ROUND_SIZE}</span></p>
       <ol aria-hidden="true">
         {Array.from({ length: ROUND_SIZE }, (_, i) => <li key={i} data-now={i === at ? '' : undefined} data-right={given[i] ? String(given[i].answer === caseById(given[i].id).answer) : undefined} />)}
       </ol>
@@ -87,7 +88,7 @@ function Answer({ item, right }) {
   return (
     <>
       <div className="says">
-        <Sign {...signOf(item, item.answer)} className="large" />
+        <Sign {...signOf(item)} className="large" />
         <div>
           <h2>{right ? 'Right.' : 'Not this time.'} {optionFor(item.answer).says}</h2>
           <p>{item.why}</p>
@@ -138,7 +139,7 @@ function Score({ score: { right, total, cases }, onAgain }) {
       <ol>
         {cases.map((entry, i) => (
           <li key={entry.id} data-right={String(entry.right)} style={{ '--nth': i }}>
-            <Sign {...signOf(caseById(entry.id), entry.correct)} />
+            <Sign {...signOf(caseById(entry.id))} />
             <div>
               <b>{caseById(entry.id).name}</b>
               <span>{optionFor(entry.correct).label}</span>
