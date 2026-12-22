@@ -73,11 +73,12 @@ test('work that only mentions AI is counted, not listed, and costs one check', a
 
 test('people making posts and videos about AI are not a system that generates content', async () => {
   const text = 'Campaign about automation\n\nWe explain our AI work. This includes creating engaging posts, infographics, and videos.';
-  const trigger = { phrase: 'creating engaging posts, infographics, and videos', provision: 'Article 50(2)' };
+  const trigger = { phrase: 'creating engaging posts, infographics, and videos' };
+  // The same words stand under the marking duty of a provider and, when they inform the public, under the one of a deployer.
   const classify = async ({ role }) => (role
-    ? { status: 'classified', system: { role }, verdict: { label: 'TRANSPARENCY', triggers: [trigger] }, duty_count: 2 }
+    ? { status: 'classified', system: { role }, verdict: { label: 'TRANSPARENCY', triggers: [{ ...trigger, provision: role === 'deployer' ? 'Article 50(4)' : 'Article 50(2)' }] }, duty_count: 2 }
     : { status: 'needs_input', system: { role: null, understood: [{ fact: 'generates synthetic content', phrase: trigger.phrase }] },
-      question: { id: 'role', options: [{ label: 'We build it', facts: { role: 'provider' } }] } });
+      question: { id: 'role', options: [{ label: 'We build it', facts: { role: 'provider' } }, { label: 'We use it', facts: { role: 'deployer' } }] } });
   const [summary, body] = text.split('\n\n');
   assert.equal((await checkWorkItem({ summary, body, text }, { classify, buildRequest })).outcome, 'general');
 });

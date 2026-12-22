@@ -108,9 +108,9 @@ function decisive(result, text, { annex_iii_points: confirmed = [] } = {}, isAns
   return provision || isAnswered ? { phrase: '', provision } : null;
 }
 
-/** Making posts and videos about AI is a person's work, not a system that generates content (Article 50(2)). */
+/** Making posts and videos about AI is a person's work, not a system that generates content (Article 50(2) and (4)). */
 function isPeopleWork({ provision, phrase }, text) {
-  if (provision !== 'Article 50(2)' || !phrase) return false;
+  if (!/^Article 50\([24]\)$/.test(provision ?? '') || !phrase) return false;
   const at = text.toLowerCase().indexOf(phrase.toLowerCase());
   const { from, to } = sentenceBounds(text, at, at + phrase.length);
   return !aiSignal(text.slice(from, to));
