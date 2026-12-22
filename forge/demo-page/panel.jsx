@@ -4,7 +4,7 @@ import { useShownView } from '../src/frontend/components/useShownView.js';
 import { ClassificationView } from '../src/frontend/components/ResultView.jsx';
 import { MISSING_USE } from '../src/frontend/components/MissingUse.jsx';
 import { formatDate, leadTrigger, mergeAnswers, requestPayload, viewState } from '../src/frontend/components/model.js';
-import { More } from './more.jsx';
+import { Fold, More, Opener } from './more.jsx';
 import { invoke as runResolver } from './stand-ins/forge-bridge.js';
 import { saved } from './saved.js';
 import { replay, sourceOf } from './service.js';
@@ -22,17 +22,21 @@ const FADED_MS = 2500;
  * `folded`: ActPath found nothing yet, so what applies then is behind a button.
  * `recorded` is the reply to show while the first check runs, and `reply` gets a way to press a button of the open question. `onStatus` hears how the answer on screen came about.
  */
-export function Panel({ check, ticketKey, text, recorded, reply, folded, onAnswer, onStatus }) {
+export function Panel({ check, ticketKey, text, recorded, reply, folded = false, onAnswer, onStatus }) {
   const picture = useRef(null);
   const inside = useId();
-  const [unfolded, setUnfolded] = useState(false);
+  // The check that the visitor opened the panel of. The next one starts closed again.
+  const [opened, setOpened] = useState(null);
+  const open = !folded || opened === check;
   return (
     <section className="panel" aria-label="The app’s own panel" data-folded={folded ? '' : undefined}>
-      {folded ? <h2><button type="button" aria-expanded={unfolded} aria-controls={inside} onClick={() => setUnfolded(!unfolded)}>What applies if nothing else is added</button></h2>
+      {folded
+        ? <h2><Opener open={open} inside={inside} onToggle={() => setOpened(open ? null : check)}>What applies if nothing else is added</Opener></h2>
         : <header><h2>What the law asks of you</h2><p className="note">Drawn by the app’s own Jira panel.</p></header>}
-      <div className="panel-body" id={inside} hidden={folded && !unfolded}>
+      {/* The fold is there for every answer, so the panel in it stays the same one when the page learns that nothing was found. */}
+      <Fold id={inside} className="panel-body" open={open}>
         <Answer key={check} ticketKey={ticketKey} text={text} recorded={recorded} picture={picture} reply={reply} onAnswer={onAnswer} onStatus={onStatus} />
-      </div>
+      </Fold>
     </section>
   );
 }
@@ -67,6 +71,9 @@ function Answer({ ticketKey, text, recorded: first, picture, reply, onAnswer, on
   const state = early ? { ...live, view: viewState(early), response: early, loading: false } : live;
   const { view, response, answers } = state;
   const fading = Boolean(faded) && state.loading;
+  // An answer that takes the place of a faded one comes out of it, and does not arrive as on a new screen.
+  const returned = useRef(false);
+  if (fading) returned.current = true;
 
   useEffect(() => {
     if (!fading) return undefined;
@@ -104,7 +111,7 @@ function Answer({ ticketKey, text, recorded: first, picture, reply, onAnswer, on
   // the tabs). Saving and planning need the installed app.
   // The page has said the deciding words and their article already, so `page.css` leaves the panel's line about them out.
   return (
-    <div className="answer" ref={box} data-decided={leadTrigger(view.result?.verdict) ? '' : undefined}>
+    <div className="answer" ref={box} data-returned={returned.current ? '' : undefined} data-decided={leadTrigger(view.result?.verdict) ? '' : undefined}>
       <ClassificationView
         state={{ ...state, answer, startOver, retry }}
         kind="issue"

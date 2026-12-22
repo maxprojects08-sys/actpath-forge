@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { DateWhatIf } from '../src/frontend/components/DateWhatIf.jsx';
 import { GraphContext } from '../src/frontend/components/GraphContext.jsx';
 import { WhyTab } from '../src/frontend/components/WhyTab.jsx';
@@ -63,10 +63,38 @@ function Part({ id, name, open, onToggle, children }) {
   const inside = useId();
   return (
     <section data-part={id}>
-      <h3>
-        <button type="button" aria-expanded={Boolean(open)} aria-controls={inside} onClick={onToggle}>{name}</button>
-      </h3>
-      <div id={inside} className="inside" hidden={!open}>{open === undefined ? null : children}</div>
+      <h3><Opener open={open} inside={inside} onToggle={onToggle}>{name}</Opener></h3>
+      <Fold id={inside} className="inside" open={Boolean(open)}>{open === undefined ? null : children}</Fold>
     </section>
+  );
+}
+
+/** The button of a part: its name, and a plus that turns into a minus (`result.css`). */
+export function Opener({ open, inside, onToggle, children }) {
+  return <button type="button" className="opener" aria-expanded={Boolean(open)} aria-controls={inside} onClick={onToggle}><span>{children}</span></button>;
+}
+
+/**
+ * What a button opens and closes. `result.css` moves its height. While it moves, it is cut off at its edge (no `data-still`);
+ * once it is still, it is either there without any edge, or gone for the keyboard and for screen readers too.
+ */
+export function Fold({ open, children, ...inside }) {
+  const box = useRef(null);
+  const [last, setLast] = useState(open);
+  const [still, setStill] = useState(true);
+  if (last !== open) { setLast(open); setStill(false); }
+  useLayoutEffect(() => {
+    if (still) return undefined;
+    // Nothing moves for a visitor who wants no movement, nor while the fold is not on screen.
+    const moves = box.current.getAnimations();
+    if (!moves.length) { setStill(true); return undefined; }
+    let over = false;
+    Promise.allSettled(moves.map(({ finished }) => finished)).then(() => { if (!over) setStill(true); });
+    return () => { over = true; };
+  }, [open, still]);
+  return (
+    <div className="fold" ref={box} data-open={open ? '' : undefined} data-still={still ? '' : undefined} inert={open ? undefined : ''}>
+      <div><div {...inside} hidden={still && !open}>{children}</div></div>
+    </div>
   );
 }
