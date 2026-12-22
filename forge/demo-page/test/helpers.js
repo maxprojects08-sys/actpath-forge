@@ -28,6 +28,7 @@ export function answerToBacklog({ description: sent }) {
 /** Plays the service: `reply` gets the request and returns an answer, or null for "service unavailable". Returns the requests. */
 export async function service(page, reply = answerTo) {
   const requests = [];
+  await page.context().route('**/api/health', (route) => route.fulfill({ json: { ok: true } }));
   await page.context().route('**/api/forge/classify', async (route) => {
     const request = route.request().postDataJSON();
     requests.push(request);
