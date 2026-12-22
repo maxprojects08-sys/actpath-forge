@@ -249,8 +249,8 @@ main { flex: 1; }
 :is(.panel-body, .feature) button > span { white-space: normal; }
 /* High contrast: the browser takes the colours away, so edges and its own colours say what is what. */
 @media (forced-colors: active) {
-  :is(.button, .menu, .quiet), .question .next button, .examples button { border: 1px solid ButtonBorder; }
+  :is(.button, .menu, .quiet), .question .next button, .examples button, :is(.panel-body, .feature) button { border: 1px solid ButtonBorder; }
   .examples [aria-pressed="true"], .top nav a[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; }
-  mark { background: none; color: CanvasText; text-decoration: underline; }
-  mark b { background: Highlight; color: HighlightText; text-decoration: none; }
+  .page mark { background: none !important; color: CanvasText; text-decoration: underline; }
+  .page mark b { background: Highlight !important; color: HighlightText; text-decoration: none; }
 }

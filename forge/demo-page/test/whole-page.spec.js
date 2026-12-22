@@ -176,6 +176,12 @@ test('in high contrast mode the box, the buttons and the deciding words have an 
   expect(words.backgroundColor).not.toBe((await style(page.locator('.ticket'))).backgroundColor);
   await open(page, 'a question');
   expect((await style(page.locator('.question .next button').first())).edge).toBeGreaterThanOrEqual(1);
+  // The words that ActPath has understood so far are underlined, on the ground of the ticket.
+  const understood = await style(page.locator('.ticket mark').first());
+  expect(understood.color).toBe((await style(page.locator('.ticket'))).color);
+  expect(understood.backgroundColor).toMatch(/, 0\)$/);
+  await open(page, 'the X-ray');
+  expect((await style(page.getByRole('button', { name: 'X-ray my backlog' }))).edge).toBeGreaterThanOrEqual(1);
 });
 
 test('nothing moves for a visitor who asked for no movement, and very little for anyone else', async ({ page }) => {
