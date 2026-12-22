@@ -25,7 +25,6 @@ body { color: var(--ink); font: 400 17px/1.55 var(--type); }
 .skip { position: absolute; z-index: 6; top: 10px; left: 10px; }
 .skip:not(:focus) { width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .sign { display: block; flex: none; }
-.screws { display: none; }
 .note { color: var(--soft); font-size: 14px; line-height: 1.5; }
 /* While app.js is on its way, an address with a screen of its own shows nothing of the first one (early.js) */
 [data-opening] #page { visibility: hidden; }
