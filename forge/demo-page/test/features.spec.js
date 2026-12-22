@@ -73,6 +73,17 @@ test('all that was found opens with a button, and so do the ordinary tickets', a
   await expect(page.getByRole('button', { name: /register/ })).toHaveCount(0);
 });
 
+test('after the X-ray, the list of all tickets shows a sign beside each one with an AI system', async ({ page }) => {
+  await service(page, answerToBacklog);
+  await page.goto('/#xray');
+  await page.getByText(`See all ${BACKLOG.length} tickets`).click();
+  await expect(page.locator('.tickets li')).toHaveCount(BACKLOG.length);
+  await expect(page.locator('.tickets .sign')).toHaveCount(0);
+  await runXray(page);
+  await expect(page.locator('.tickets .sign')).toHaveCount(FOUND);
+  await expect(page.locator('.tickets').getByRole('link', { name: `${BANNED.key} ` })).toHaveAccessibleName(`${BANNED.key} ${BANNED.summary} Possibly prohibited`);
+});
+
 test('only tickets that could involve AI are sent to the service', async ({ page }) => {
   const asked = await service(page, answerToBacklog);
   await page.goto('/#xray');
@@ -252,6 +263,23 @@ test('a round goes on where it was after a look at another part of the page', as
   await expect(start(page)).toBeVisible();
   await page.goBack();
   await expect(page.getByText('Case 2 of 5')).toBeVisible();
+});
+
+test('in a low window, the verdict and the next case come into view by themselves', async ({ page }) => {
+  for (const viewport of [PHONE_WITH_BARS, { width: 1366, height: 650 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto('/');
+    await page.goto('/#quiz');
+    await page.getByTestId('actpath-quiz-high-risk').click();
+    await expect(page.getByText('Not this time. This is banned.')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: 'Next case' })).toBeInViewport({ ratio: 1 });
+    await page.getByRole('button', { name: 'Next case' }).click();
+    const question = page.locator('.cases').getByRole('heading', { level: 3 }).first();
+    await expect(question).toBeFocused();
+    const bar = await page.locator('.top').boundingBox();
+    await expect.poll(async () => (await question.boundingBox()).y).toBeGreaterThanOrEqual(bar.height);
+    await expect(page.getByTestId('actpath-quiz-no-special-rules')).toBeInViewport({ ratio: 1 });
+  }
 });
 
 for (const viewport of SIZES) {

@@ -10,7 +10,8 @@ export function focusHeading(part, heading = headingsIn(part)[0]) {
   heading.tabIndex = -1;
   heading.focus({ preventScroll: true });
   const { top, bottom } = heading.getBoundingClientRect();
-  if (top < 0 || bottom > window.innerHeight) heading.scrollIntoView({ block: 'start' });
+  // A heading under the bar at the top is out of sight too.
+  if (top < (document.querySelector('.top')?.getBoundingClientRect().bottom ?? 0) || bottom > window.innerHeight) heading.scrollIntoView({ block: 'start' });
 }
 
 /** Past the links at the top: to the heading of `side`, or while that is closed to the verdict or the first button on the `stand`. */

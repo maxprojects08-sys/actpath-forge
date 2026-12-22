@@ -1,6 +1,9 @@
-import React from 'react';
+import React, { useCallback, useState } from 'react';
+import { displayLabel } from '../src/frontend/components/model.js';
 import { Xray } from '../src/frontend/features/Xray.jsx';
+import { groupOf, GROUPS } from '../src/frontend/features/xrayModel.js';
 import { BACKLOG } from './backlog.js';
+import { levelOf, pictureOf, Sign } from './signs.jsx';
 import { invoke } from './stand-ins/forge-bridge.js';
 import { opensHere } from './ticket-store.js';
 
@@ -12,19 +15,39 @@ function openHere(event) {
   window.location.hash = address.split('#')[1];
 }
 
+/** The app's X-ray asks its own resolvers. This listens to the answers, so that the list of all tickets can show them too. */
+function useOverheard() {
+  const [results, setResults] = useState({});
+  const listen = useCallback(async (name, payload) => {
+    if (name === 'xrayStart') setResults({});
+    const reply = await invoke(name, payload);
+    if (name === 'xrayCheck' && reply?.results) setResults((now) => ({ ...now, ...Object.fromEntries(reply.results.map((result) => [result.key, result])) }));
+    return reply;
+  }, []);
+  return [results, listen];
+}
+/** The sign of a ticket in which the X-ray found an AI system, with the name of its verdict for a screen reader. */
+function Found({ result }) {
+  if (!['finding', 'question'].includes(result?.outcome)) return null;
+  const level = result.outcome === 'question' ? 'open' : levelOf(displayLabel(result.label, result.plainLabel));
+  const picture = level === 'open' ? 'question' : pictureOf([result.quote?.provision ?? ''], level);
+  return <>{' '}<Sign level={level} picture={picture ?? 'ai'} /><span className="hidden">{GROUPS.find(({ id }) => id === groupOf(result))?.name}</span></>;
+}
+
 /** The app's X-ray of a whole backlog. It searches the example backlog, and the service checks what it finds. */
 export function BacklogXray({ hidden }) {
+  const [results, listen] = useOverheard();
   return (
     <section className="xray" hidden={hidden}>
       <h1>What AI is hiding in this backlog?</h1>
       <p className="lead">{BACKLOG.length} tickets of a made-up web shop. Nobody has checked them for AI.</p>
       <div className="feature" onClick={openHere}>
-        <Xray invoke={invoke} onReload={() => {}} canSave={false} />
+        <Xray invoke={listen} onReload={() => {}} canSave={false} />
         <p className="note">Every answer is live. The installed app can also add what it finds to its AI Act register.</p>
       </div>
       <details>
         <summary>See all {BACKLOG.length} tickets</summary>
-        <ul className="tickets">{BACKLOG.map(({ id, key, summary }) => <li key={id}><a href={`#${id}`}><span>{key}</span> {summary}</a></li>)}</ul>
+        <ul className="tickets">{BACKLOG.map(({ id, key, summary }) => <li key={id}><a href={`#${id}`}><span>{key}</span> {summary}<Found result={results[key]} /></a></li>)}</ul>
       </details>
     </section>
   );
