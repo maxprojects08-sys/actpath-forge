@@ -83,6 +83,16 @@
 /* Every title is readable to its end, also in a narrow window. */
 @media (max-width: 799px) { .xray .backlog ul { columns: 1; } }
 
+/* --- How the X-ray moves --- */
+@media (prefers-reduced-motion: no-preference) {
+  /* It reads: a line goes over the tickets, and a sign comes down where it has found something. */
+  .xray .backlog[data-reading]::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 2px; background: var(--accent); box-shadow: 0 0 0 5px rgb(24 104 219 / 10%); animation: read 1.5s ease-in-out infinite alternate; }
+  .xray .backlog .sign { animation: stamp .24s ease-out backwards; }
+  .xray .outcome, .xray .group { animation: arrive .22s ease-out; }
+}
+@keyframes read { to { transform: translateY(326px); } }
+@keyframes stamp { from { opacity: 0; transform: scale(1.5) rotate(-8deg); } }
+
 /* --- The quiz: one case per screen --- */
 .cases { max-width: 800px; margin-inline: auto; padding-top: clamp(24px, 4.6vh, 44px); }
 .cases .steps { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; color: var(--soft); font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
@@ -175,12 +185,8 @@
   .cases .banned { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* --- How the quiz moves --- */
 @media (prefers-reduced-motion: no-preference) {
-  /* The X-ray reads: a line goes over the tickets, and a sign comes down where it has found something. */
-  .xray .backlog[data-reading]::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 2px; background: var(--accent); box-shadow: 0 0 0 5px rgb(24 104 219 / 10%); animation: read 1.5s ease-in-out infinite alternate; }
-  .xray .backlog .sign, .cases .score ol .sign { animation: stamp .24s ease-out backwards; }
-  .cases .score ol .sign { animation-delay: calc(var(--nth) * 110ms + 120ms); }
-  .cases .result > *, .xray .outcome, .xray .group { animation: arrive .22s ease-out; }
+  .cases .score ol .sign { animation: stamp .24s ease-out backwards; animation-delay: calc(var(--nth) * 110ms + 120ms); }
+  .cases .result > * { animation: arrive .22s ease-out; }
 }
-@keyframes read { to { transform: translateY(326px); } }
-@keyframes stamp { from { opacity: 0; transform: scale(1.5) rotate(-8deg); } }
