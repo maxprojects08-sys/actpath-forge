@@ -48,7 +48,7 @@ def test_a_title_that_names_a_banned_practice_is_never_calm(title, provision):
 
 @pytest.mark.parametrize("title, points", [
     ("AI for the police", {"6(c)", "6(d)", "6(e)"}), ("AI police officer", {"6(c)", "6(d)", "6(e)"}), ("AI border guard", {"7(b)", "7(c)", "7(d)"}), ("AI jury", {"8(a)"}), ("AI for courts", {"8(a)"}), ("AI for elections", {"8(b)"}),
-    ("AI triage", {"5(d)"}), ("Our new AI-powered triage tool", {"5(d)"}), ("AI for banks", {"5(b)"}), ("AI social worker", {"5(a)"}), ("AI boss", {"4(a)", "4(b)"}), ("AI HR assistant", {"4(a)", "4(b)"}), ("AI for schools", {"3(a)", "3(b)", "3(d)"}),
+    ("AI triage", {"5(d)"}), ("AI that prioritises patients", {"5(d)"}), ("AI decides which patient goes first", {"5(d)"}), ("Our new AI-powered triage tool", {"5(d)"}), ("AI for banks", {"5(b)"}), ("AI social worker", {"5(a)"}), ("AI boss", {"4(a)", "4(b)"}), ("AI HR assistant", {"4(a)", "4(b)"}), ("AI for schools", {"3(a)", "3(b)", "3(d)"}),
     ("AI teacher", {"3(a)", "3(b)", "3(d)"}), ("AI traffic lights", {"2"}), ("Mass surveillance", {"1(a)", "1(c)", "4(b)"}), ("face search engine", {"1(a)"}),
 ])
 def test_a_title_that_names_a_field_gets_the_question_about_the_use(title, points):
@@ -90,3 +90,15 @@ def test_a_longer_text_is_not_read_as_a_title():
 
 def test_credits_that_pay_for_use_are_still_units_of_use():
     assert label(ask("Show how many AI credits each team has used this month and warn before the credits run out")) == "MINIMAL"
+
+
+@pytest.mark.parametrize("title", ["AI sorts patients by urgency", "Rank incoming patients by how sick they are", "AI prioritises emergency patients based on severity"])
+def test_patients_put_in_order_by_urgency_are_triage(title):
+    answer = ask(title)
+    assert label(answer) == "HIGH-RISK", answer.get("question")
+    assert "Annex III point 5(d)" in provisions(answer)
+
+
+@pytest.mark.parametrize("title", ["AI video about robotic surgery for our website", "AI makes the rota using the sales performance of the shop", "Sort the patients by last name", "Remind patients by order of priority of their check-up"])
+def test_the_neighbours_of_the_first_phrases_stay_calm(title):
+    assert label(ask(title)) in {"MINIMAL", "TRANSPARENCY"}
