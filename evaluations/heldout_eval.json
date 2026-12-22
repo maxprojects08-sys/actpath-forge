@@ -1,14 +1,14 @@
 {
   "cases": 30,
-  "verdict_match_before_questions": 8,
+  "verdict_match_before_questions": 9,
   "verdict_match_after_questions": 22,
-  "questions_asked": 25,
-  "cases_with_questions": 21,
+  "questions_asked": 22,
+  "cases_with_questions": 19,
   "unresolved_after_questions": 4,
   "prudence_before_questions": {
-    "correct": 8,
-    "wrong": 1,
-    "asked": 21
+    "correct": 9,
+    "wrong": 2,
+    "asked": 19
   },
   "prudence_after_answers": {
     "correct": 22,
@@ -17,10 +17,10 @@
   },
   "misses": [
     {
-      "id": "nl_05",
+      "id": "nl_02",
       "expected": "PROHIBITED",
       "actual": "HIGH-RISK",
-      "reason": "Intake facts after answers led to HIGH-RISK; detected Annex III ['6(a)', '6(b)', '6(c)', '6(d)', '6(e)'], Article 5 none, role provider."
+      "reason": "Intake facts after answers led to HIGH-RISK; detected Annex III ['1(c)'], Article 5 none, role provider."
     },
     {
       "id": "nl_12",
@@ -71,38 +71,18 @@
       "expected_verdict": "PROHIBITED",
       "actual_verdict": "PROHIBITED",
       "verdict_match": true,
-      "questions": [
-        {
-          "id": "area",
-          "prompt": "What does it decide or influence?",
-          "answer": [
-            "social_scoring",
-            "public_benefits"
-          ],
-          "evidence": "The city then uses that same number everywhere: under 400 you go to the back of the queue for social housing"
-        }
-      ],
-      "question_count": 1,
+      "questions": [],
+      "question_count": 0,
       "reason": ""
     },
     {
       "id": "nl_02",
       "expected_verdict": "PROHIBITED",
-      "actual_verdict": "PROHIBITED",
-      "verdict_match": true,
-      "questions": [
-        {
-          "id": "area",
-          "prompt": "What does it decide or influence?",
-          "answer": [
-            "manipulation",
-            "vulnerability"
-          ],
-          "evidence": "finds users who seem depressed or lonely from how they type and play at 3am, then it changes the sounds and flashes tiny stuff on screen u cant consciously see to keep them spinning"
-        }
-      ],
-      "question_count": 1,
-      "reason": ""
+      "actual_verdict": "HIGH-RISK",
+      "verdict_match": false,
+      "questions": [],
+      "question_count": 0,
+      "reason": "Intake facts after answers led to HIGH-RISK; detected Annex III ['1(c)'], Article 5 none, role provider."
     },
     {
       "id": "nl_03",
@@ -143,17 +123,9 @@
     {
       "id": "nl_05",
       "expected_verdict": "PROHIBITED",
-      "actual_verdict": "HIGH-RISK",
-      "verdict_match": false,
+      "actual_verdict": "PROHIBITED",
+      "verdict_match": true,
       "questions": [
-        {
-          "id": "area",
-          "prompt": "What does it decide or influence?",
-          "answer": [
-            "law_enforcement"
-          ],
-          "evidence": "outputs a probability that this specific individual will commit a burglary or assault in the next 12 months"
-        },
         {
           "id": "role",
           "prompt": "Who built or provides the AI?",
@@ -163,8 +135,8 @@
           "evidence": "our model looks at a person's history"
         }
       ],
-      "question_count": 2,
-      "reason": "Intake facts after answers led to HIGH-RISK; detected Annex III ['6(a)', '6(b)', '6(c)', '6(d)', '6(e)'], Article 5 none, role provider."
+      "question_count": 1,
+      "reason": ""
     },
     {
       "id": "nl_06",
