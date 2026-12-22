@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { BACKLOG } from '../backlog.js';
 import { EPICS, OWN } from '../tickets.js';
-import { answers, answerTo, answerToBacklog, box, check, example, hold, LIVE, parts, PHONE_WITH_BARS, said, screen, SILENT, service, status, verdictOf, word } from './helpers.js';
+import { answers, answerTo, answerToBacklog, box, check, example, hold, LIVE, parts, PHONE_WITH_BARS, said, screen, SILENT, service, status, still, verdictOf, word } from './helpers.js';
 
 const TEXT = 'An AI that ranks people who want to work for us.';
 const OTHER = 'An AI that writes the texts for our product pages.';
@@ -436,6 +436,8 @@ test('Back from a ticket of the backlog returns to the same place in the list', 
   await service(page, answerToBacklog);
   await page.goto('/#xray');
   await page.getByText(`See all ${BACKLOG.length} tickets`).click();
+  // The list opens downwards.
+  await still(page);
   const { key, description } = BACKLOG.at(-1);
   const link = page.getByRole('link', { name: new RegExp(`^${key} `) });
   await link.scrollIntoViewIfNeeded();
