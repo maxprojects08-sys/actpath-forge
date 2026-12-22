@@ -36,6 +36,9 @@ export function useXray({ invoke, initial, busyWaitMs = BUSY_WAIT_MS }) {
   const [state, setState] = useState({ ...EMPTY, ...initial });
   // The number of the current run. Anything that comes back for an older number is ignored.
   const run = useRef(0);
+  // When the current run began, and the seconds the runs before it took.
+  const clock = useRef({ at: 0, before: 0 });
+  const seconds = () => clock.current.before + Math.max(1, Math.round((Date.now() - clock.current.at) / 1000));
   const saving = useRef(false);
   const latest = useRef(state);
   latest.current = state;
@@ -82,10 +85,10 @@ export function useXray({ invoke, initial, busyWaitMs = BUSY_WAIT_MS }) {
   const go = useCallback(async (fresh) => {
     run.current += 1;
     const mine = run.current;
-    const startedAt = Date.now();
     // Work items that failed are waiting again, so going on also retries them.
     const kept = Object.fromEntries(Object.entries(latest.current.results).filter(([, { outcome }]) => outcome !== 'failed'));
     const before = fresh ? EMPTY : { ...latest.current, results: kept };
+    clock.current = { at: Date.now(), before: before.seconds ?? 0 };
     let { candidates, nextPageToken, total, read, unread } = before;
     const waitingIn = (list) => list.filter(({ key }) => !before.results[key]);
     setState({ ...before, phase: 'searching', error: null, added: null, active: [] });
@@ -105,14 +108,15 @@ export function useXray({ invoke, initial, busyWaitMs = BUSY_WAIT_MS }) {
     setState((now) => ({ ...now, phase: 'checking', candidates, nextPageToken, total, read, unread, target: Object.keys(before.results).length + keys.length }));
     const failure = await checkAll(mine, keys);
     if (mine !== run.current) return;
-    const seconds = (fresh ? 0 : before.seconds ?? 0) + Math.max(1, Math.round((Date.now() - startedAt) / 1000));
-    setState((now) => settle(now, failure ? 'error' : 'done', { error: failure, seconds }));
+    const took = seconds();
+    setState((now) => settle(now, failure ? 'error' : 'done', { error: failure, seconds: took }));
   }, [ask, checkAll]);
 
   const stop = useCallback(() => {
     run.current += 1;
     // Stopped before the first answer: there is nothing to show, so the card goes back to its start.
-    setState((now) => (Object.keys(now.results).length ? settle(now, 'stopped') : EMPTY));
+    const took = seconds();
+    setState((now) => (Object.keys(now.results).length ? settle(now, 'stopped', { seconds: took }) : EMPTY));
   }, []);
 
   /** One answer from the person: check that work item again with it. */

@@ -2,7 +2,7 @@
 // design, runs the whole law on every wording and answers once (src/shipversion); nothing is judged in the browser.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { invoke as bridgeInvoke } from '@forge/bridge';
-import { Box, Button, Heading, Inline, SectionMessage, SectionMessageAction, Spinner, Stack, Text } from '@forge/react';
+import { Box, Button, Heading, Inline, SectionMessage, SectionMessageAction, Spinner, Stack, Text, xcss } from '@forge/react';
 import { planChanges } from '../../shipversion/plan.js';
 import { bridgeErrorResponse, plural, requestPayload, surfaceError } from '../components/model.js';
 import { verdictLine } from './lines.js';
@@ -13,6 +13,7 @@ import { ShipStrip } from './ShipStrip.jsx';
 const TITLE = 'Find a version you can ship';
 /** Versions on screen before "Show more". */
 const SHOWN = 3;
+const closed = xcss({ backgroundColor: 'color.background.neutral', borderRadius: 'radius.medium', padding: 'space.200' });
 
 /**
  * Selecting a version calls `onVersion({ id, title, result })`, which draws its route on the map above; null takes it back.
@@ -26,10 +27,16 @@ export function ShipVersion({ kind, result, evidence, answers, graphSnapshot, ve
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
-  // A design that can already ship needs no other version.
-  if (!plan.count) return null;
   const before = verdictLine(result);
-  const banned = before.rank === 0;
+  const banned = before?.rank === 0;
+  // A design that can already ship needs no other version. A banned one for which there is none must not end in silence.
+  if (!plan.count) {
+    return banned ? (
+      <Box testId="actpath-ship" xcss={closed}>
+        <Text>This design should not ship as described, and ActPath has no other version to suggest for this case. Take it to a legal review.</Text>
+      </Box>
+    ) : null;
+  }
 
   const look = async () => {
     setSearch({ step: 'busy' });
@@ -44,7 +51,7 @@ export function ShipVersion({ kind, result, evidence, answers, graphSnapshot, ve
 
   if (search.step === 'closed') {
     return (
-      <Box testId="actpath-ship" xcss={{ backgroundColor: 'color.background.neutral', borderRadius: 'radius.medium', padding: 'space.200' }}>
+      <Box testId="actpath-ship" xcss={closed}>
         <Stack space="space.150" alignInline="start">
           <Text>{banned ? 'This design should not ship as described. ActPath can look for one that can.' : `${before.ship.replace(/^Can/, 'This design can')}. ActPath can look for a lighter version.`}</Text>
           {/* A design that can ship has its own first step, "Save to work item". A banned one has only this one. */}

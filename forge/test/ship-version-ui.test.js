@@ -52,6 +52,14 @@ test('one line and one button for a banned and for a high-risk design, nothing a
   assert.equal((await open({ evidence: undefined })).all('Button', FIND).length, 1);
 });
 
+test('a banned design without another version is told so, instead of ending in silence', async () => {
+  // Intimate images without consent: no redesign in the library answers this practice.
+  const result = { ...webcam.result, verdict: { label: 'PROHIBITED', plain_label: 'Potentially prohibited practice', triggers: [], legal_basis: ['Article 5(1)(ba)'] }, system: { role: 'provider' } };
+  const screen = await open({ result, evidence: { text: 'We build an app that removes the clothes from photos of women with AI.' } });
+  assert.equal(screen.text().trim(), 'This design should not ship as described, and ActPath has no other version to suggest for this case. Take it to a legal review.');
+  assert.equal(screen.all('Button').length, 0);
+});
+
 test('while it works the screen says how many changes are checked, then each version with both verdicts in words', async () => {
   let finish;
   const screen = await open({ invoke: () => new Promise((resolve) => { finish = resolve; }) });
@@ -62,9 +70,9 @@ test('while it works the screen says how many changes are checked, then each ver
   await act(async () => { finish(await answerFor(webcam)); });
   const text = screen.text();
   assert.match(text, /Tried 10 design changes\. 5 lead to a version you can ship\./);
-  assert.match(text, /Measure the meeting, not the person Possibly prohibited Removed Webcam engagement analytics We buy a tool that watches employees .* Minimal risk 1 duty New Meeting balance report We buy an AI tool that shows each team/);
+  assert.match(text, /Measure the meeting, not the person Possibly prohibited Removed Webcam engagement analytics We buy a tool that watches employees .* Minimal risk 1 duty New Call length report We buy an AI tool that shows each team/);
   assert.match(text, /Ask people how it went Possibly prohibited becomes Minimal risk 1 duty/);
-  assert.match(text, /Trade-off: No engagement score per person/);
+  assert.match(text, /Trade-off: No score per person/);
   assert.match(text, /What does not help Keep a person in the loop Still possibly prohibited/);
   assert.match(text, /A version is a proposal until the description itself is changed and checked again\. Legal information, not legal advice\./);
   assert.ok(screen.all('Link').every((link) => /^https:\/\/(?:eur-lex|digital-strategy\.ec)\.europa\.eu\//.test(link.props.href)));

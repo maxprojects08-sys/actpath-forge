@@ -92,6 +92,8 @@ test('the next run: how many are left and what the button does', () => {
   assert.deepEqual(next({ waiting: 5, more: true, unread: 30 }), { line: 'About 35 more work items could involve AI and are not checked yet.', button: 'Check the rest' });
   assert.deepEqual(next({ more: true }), { line: 'More work items could involve AI and are not checked yet.', button: 'Check the rest' });
   assert.deepEqual(next({ failed: 4 }), { line: null, button: 'Check 4 again' });
+  // The ones that failed are checked again with the next run, so both numbers count them.
+  assert.deepEqual(next({ waiting: 6, failed: 8 }), { line: '14 more work items could involve AI and are not checked yet.', button: 'Check the next 14' });
   // A short rest is taken along, so nobody has to ask for "the next 3".
   assert.deepEqual([nextRunSize(63), nextRunSize(80), nextRunSize(81)], [63, 80, RUN_SIZE]);
 });

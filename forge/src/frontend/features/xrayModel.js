@@ -112,7 +112,7 @@ export function restLine(counts) {
 /** What a next run would do: { line, button }, or null when everything has been checked. */
 export function nextRun({ waiting, failed, more, unread }) {
   if (!waiting && !more) return failed ? { line: null, button: `Check ${failed} again` } : null;
-  const left = waiting + (unread ?? 0);
+  const left = waiting + failed + (unread ?? 0);
   const count = more && unread === null ? 'More work items' : `${more ? 'About ' : ''}${formatCount(left)} more work item${left === 1 ? '' : 's'}`;
   const size = waiting + failed + (more ? unread ?? RUN_SIZE : 0);
   // The estimate counts words, not systems, so a last small run gets no number it may not reach.

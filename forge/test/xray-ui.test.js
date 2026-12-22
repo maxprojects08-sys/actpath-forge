@@ -91,7 +91,7 @@ test('after "Stop" a late answer changes nothing, and going on checks only what 
   await card.press('Stop');
   const stopped = card.text();
   assert.match(stopped, /1 AI system nobody has checked/);
-  assert.match(stopped, /ran the AI Act on 8 of the 12 that could involve AI/);
+  assert.match(stopped, /in 1 second and ran the AI Act on 8 of the 12 that could involve AI/);
   assert.match(stopped, /4 more work items could involve AI and are not checked yet\./);
   slow = false;
   gate.release();
