@@ -21,7 +21,7 @@ from fastapi.responses import JSONResponse
 
 MAX_BODY_BYTES = int(os.getenv("ACTPATH_MAX_BODY_BYTES", str(64 * 1024)))
 RATE_PER_MINUTE = int(os.getenv("ACTPATH_RATE_PER_MINUTE", "600"))  # 0 turns the limit off (the test suite does)
-BURST = int(os.getenv("ACTPATH_RATE_BURST", "240"))
+BURST = int(os.getenv("ACTPATH_RATE_BURST", "120"))
 MAX_TRACKED_CLIENTS = 10_000
 
 

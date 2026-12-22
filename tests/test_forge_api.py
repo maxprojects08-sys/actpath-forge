@@ -128,6 +128,20 @@ def test_oversized_answers_are_rejected():
     assert status == 422
 
 
+def test_answers_of_the_wrong_type_are_refused_by_name():
+    """These used to end in a server error: the answers are read before the profile is validated."""
+    wrong = {
+        "annex_iii_points": 5, "possible_prohibited_practices": "5(1)(f)", "exception_task_codes": True,
+        "scope_exclusion": ["2(3)"], "role": 1,
+    }
+    for name, value in wrong.items():
+        status, data = classify(description="We build an AI tool that ranks job applicants.", answers={name: value})
+        assert status == 422, name
+        assert name in str(data), name
+    status, _ = classify(description="We build an AI tool that ranks job applicants.", answers={"annex_iii_points": None})
+    assert status == 200
+
+
 INVOICES = ("Invoice capture: design. We use an AI model to read supplier invoices, extract amounts and VAT numbers, "
             "and pre-fill entries in our accounting system. Finance staff approve every entry.")
 
