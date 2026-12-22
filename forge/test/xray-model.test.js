@@ -111,6 +111,9 @@ test('each finding says what the verdict means, also when the role is open', () 
   assert.equal(meaningOf(finding('PROHIBITED')), 'Do not ship as described.');
   assert.equal(meaningOf(finding('HIGH-RISK')), 'Can ship once 8 duties are met.');
   assert.equal(meaningOf(open('HIGH-RISK', { label: 'HIGH-RISK', dutyCount: 20 }, { label: 'HIGH-RISK', dutyCount: 8 })), 'High-risk whoever builds it: 20 duties if you do, 8 if someone else does.');
+  // Cars and other Section B products: no duty to count.
+  assert.equal(meaningOf({ ...finding('HIGH-RISK'), dutyCount: 0 }), 'High-risk, under the approval rules of its own sector.');
+  assert.equal(meaningOf(open('HIGH-RISK', { label: 'HIGH-RISK', dutyCount: 0 }, { label: 'HIGH-RISK', dutyCount: 0 })), 'High-risk whoever builds it, under the approval rules of its own sector.');
   assert.equal(meaningOf(open('TRANSPARENCY', { label: 'TRANSPARENCY', dutyCount: 2 }, { label: 'MINIMAL', dutyCount: 1 })), 'If you build it, people must be told. If someone else does, only general duties apply.');
   assert.equal(meaningOf(open('PROHIBITED', { label: 'PROHIBITED', dutyCount: 1 }, { label: 'PROHIBITED', dutyCount: 1 })), 'Do not ship as described, whoever builds it.');
   assert.equal(meaningOf({ ...open('MINIMAL', { label: 'MINIMAL', dutyCount: 1 }, { label: 'MINIMAL', dutyCount: 1 }), outcome: 'general' }), 'Only general duties apply, whoever builds it.');

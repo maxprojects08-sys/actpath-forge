@@ -128,14 +128,16 @@ export function unsaidLine({ unsaid }) {
 
 const lower = (sentence) => sentence.charAt(0).toLowerCase() + sentence.slice(1);
 
+// Section B products, such as cars and aircraft: high-risk with no duty listed here.
+const OWN_SECTOR = 'under the approval rules of its own sector';
 // What a verdict asks for, to finish the sentence "If you build it, ...".
 const CONSEQUENCE = {
-  prohibited: () => 'do not ship it as described', high: (duties) => `it is high-risk, with ${duties}`, gpai: (duties) => `${duties} apply`,
+  prohibited: () => 'do not ship it as described', high: (duties, count) => `it is high-risk, ${count ? `with ${duties}` : OWN_SECTOR}`, gpai: (duties) => `${duties} apply`,
   transparency: () => 'people must be told', general: () => 'only general duties apply',
 };
 const consequence = (answer) => {
   const group = groupOf({ outcome: 'finding', ...answer });
-  return CONSEQUENCE[group]?.(plural(answer.dutyCount, 'duty', 'duties')) ?? null;
+  return CONSEQUENCE[group]?.(plural(answer.dutyCount, 'duty', 'duties'), answer.dutyCount) ?? null;
 };
 
 /** What the verdict means for a finding, in one plain sentence. Says what the role changes when the text leaves it open. */
@@ -147,6 +149,7 @@ export function meaningOf(item) {
   if (!build || !use) return `${line?.ship ?? 'Only general duties apply'}.`;
   if (build.label === use.label && groupOf(item) === 'general') return 'Only general duties apply, whoever builds it.';
   if (build.label !== use.label) return `If you build it, ${consequence(build)}. If someone else does, ${consequence(use)}.`;
+  if (groupOf(item) === 'high' && !build.dutyCount && !use.dutyCount) return `High-risk whoever builds it, ${OWN_SECTOR}.`;
   return groupOf(item) === 'prohibited' ? `${line.ship}, whoever builds it.`
     : `${line.short} whoever builds it: ${plural(build.dutyCount, 'duty', 'duties')} if you do, ${use.dutyCount} if someone else does.`;
 }

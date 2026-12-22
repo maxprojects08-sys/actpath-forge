@@ -434,8 +434,6 @@ function endOf(result, line, stations, read) {
   const says = {
     MINIMAL: `No station stopped the route. ${ship}`,
     'OUT OF SCOPE': `The route ends at “${decided?.name}”. ${ship}`,
-    // Section B products are high-risk with no duty listed here, so "once 0 duties are met" would be nonsense.
-    'HIGH-RISK': count ? ship : 'High-risk, under the approval rules of its own sector.',
   }[line.key] ?? ship;
   // With nothing decided on the way, the card shows what was read and the one duty that is left for everyone.
   const literacy = !decided && (result.duties ?? []).find((duty) => /^Article 4\(1\)/.test(String(duty.article ?? '')));

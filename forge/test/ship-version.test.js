@@ -205,6 +205,17 @@ test('a design nobody can save says so, and a banned text never comes back as a 
   assert.ok(found.noBetter.length >= 3);
 });
 
+test('a ban the engine knows by its meaning, with no phrase to point to, gets versions as well', async () => {
+  const similar = verdict('PROHIBITED', 2, { verdict: { label: 'PROHIBITED', plain_label: 'PROHIBITED', triggers: [], legal_basis: ['Article 5', 'Article 5(1)(f)', 'Article 5(1), point f'] } });
+  similar.system.understood = [{ fact: 'You use the AI', phrase: 'We bought it' }, { fact: 'Article 5: emotion workplace or school', phrase: 'Similar to: emotion tracking of remote workers through their webcam' }];
+  assert.deepEqual(decidingProvisions(similar), ['Article 5(1)(f)']);
+  const description = 'Burnout detector\n\nWe bought it in Oslo. The camera tells us who is close to a burnout. A colleague looks after it.';
+  const found = await findVersions({ title: 'Burnout detector', description, result: similar, request: { description, role: 'deployer' }, run: async () => verdict('MINIMAL') });
+  assert.equal(found.status, 'found');
+  // Nobody can say which sentence describes the old design, so none of them stays, whatever the engine says without it.
+  for (const { text } of found.versions.filter(({ kind }) => kind === 'redesign')) assert.doesNotMatch(text, /burnout|Oslo|colleague/i);
+});
+
 test('deciding words in linked work are named, never rewritten', async () => {
   const description = `Meeting helper\n\nWe buy a gadget for calls.\n\n${GRAPH_CONTEXT_HEADING}\n- Parent epic: Read the moods of the sales team\n- Comments: Fine by me`;
   const { found, asked } = await banned(description, 'Meeting helper', 'moods');

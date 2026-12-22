@@ -59,8 +59,10 @@ export function provisionName(provision) {
 /** The provisions of a verdict that decide whether it can ship: the banned practices first, then the high-risk uses. */
 export function decidingProvisions(result) {
   const cited = (result?.verdict?.triggers ?? []).map(({ provision }) => String(provision ?? ''));
+  // A practice the engine knows by its meaning has no phrase to point to. Only the legal basis names it then.
+  const basis = (result?.verdict?.legal_basis ?? []).map(String).filter((name) => name.startsWith('Article 5('));
   const points = (result?.system?.annex_iii_points ?? []).map(({ point_code: code }) => `Annex III point ${code}`);
-  const all = [...new Set([...cited, ...points])].filter((name) => provisionText(name));
+  const all = [...new Set([...cited, ...basis, ...points])].filter((name) => provisionText(name));
   const banned = all.filter((name) => name.startsWith('Article 5('));
   const highRisk = all.filter((name) => name.startsWith('Annex III'));
   return result?.verdict?.label === 'PROHIBITED' ? [...banned, ...highRisk] : highRisk;

@@ -24,11 +24,14 @@ const exceptionFacts = (task) => ({
 
 const pointCode = (provision) => String(provision).replace('Annex III point ', '');
 
+/** The uses and practices the engine understood. By words, or by meaning: "Similar to: ..." then names an example of its own. */
+const usesOf = (result) => (result?.system?.understood ?? []).filter(({ fact }) => /^(?:Annex III |Article 5:)/.test(String(fact)));
+const byMeaning = ({ phrase }) => /^similar to\b/i.test(String(phrase));
+
 /** The words that made a verdict apply: the quoted triggers first, then every phrase the engine understood as a use or a practice. */
 function evidenceOf(result) {
   const triggers = (result?.verdict?.triggers ?? []).filter(({ provision }) => /^(?:Article 5\(|Annex III|Article 6\(1\))/.test(String(provision)));
-  const understood = (result?.system?.understood ?? []).filter(({ fact, phrase }) => /^(?:Annex III |Article 5:)/.test(String(fact)) && !/^similar to\b/i.test(String(phrase)));
-  return [...triggers, ...understood];
+  return [...triggers, ...usesOf(result).filter((use) => !byMeaning(use))];
 }
 
 /** The author's own text, and the linked work the panel read with it: as it was, and without the comments ActPath wrote itself. */
@@ -148,6 +151,8 @@ export async function findVersions({ title = '', description, result, request, o
   // "We build", "we use a vendor's AI": the sentence that brings the system in makes way for the one that brings in the new one.
   const said = (fact) => sentencesWith(pieces, text, (result.system?.understood ?? []).filter((one) => fact.test(String(one.fact))));
   const drop = oldDesign(pieces, new Set([...deciding, ...said(/^You (?:build|use)/i)]), hasTitle);
+  // Known by its meaning only, so nobody can say which sentence describes the old design: none of them stays, nor the title.
+  if (!evidence.length && usesOf(result).some(byMeaning)) pieces.forEach((_, index) => drop.add(index));
   // The verdict came from an answer and no sentence says what the system does: the whole description makes way.
   if (!drop.size) pieces.forEach((_, index) => { if (!(hasTitle && index === 0) || pieces.length === 1) drop.add(index); });
   // "HR makes the final decision on every candidate": a design that no longer decides about people has no use for it.

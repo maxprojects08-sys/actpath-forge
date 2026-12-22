@@ -24,7 +24,8 @@ const LINES = {
 const ship = {
   PROHIBITED: () => 'Do not ship as described',
   'POSSIBLY PROHIBITED': () => 'Do not ship as described',
-  'HIGH-RISK': (duties) => `Can ship once ${duties} are met`,
+  // Cars, aircraft and other Section B products are high-risk with no duty listed here, so "once 0 duties are met" would be nonsense.
+  'HIGH-RISK': (duties, count) => (count ? `Can ship once ${duties} are met` : 'High-risk, under the approval rules of its own sector'),
   GPAI: (duties) => `Can ship once ${duties} are met`,
   TRANSPARENCY: () => 'Can ship if people are told',
   'NOT HIGH-RISK': () => 'Can ship, with the assessment on file',
@@ -42,5 +43,6 @@ export function verdictLine(result) {
   const key = String(label ?? '').toUpperCase();
   const line = LINES[key];
   if (!line) return null;
-  return { key, short: riskStyle(key).short, ...line, ship: ship[key](plural(result.duty_count ?? 0, 'duty', 'duties')) };
+  const count = result.duty_count ?? 0;
+  return { key, short: riskStyle(key).short, ...line, ship: ship[key](plural(count, 'duty', 'duties'), count) };
 }
