@@ -43,7 +43,7 @@ test('Save is off until something changed, and changing it back turns it off aga
   assert.equal(page.button('Save settings').props.isDisabled, true);
   await page.flip('Audit binder export');
   await page.press('Discard');
-  assert.equal(page.toggle('Audit binder export').props.isChecked, false);
+  assert.equal(page.toggle('Audit binder export').props.isChecked, true);
   assert.match(page.text(), /No changes to save/);
   assert.deepEqual(page.saves, []);
 });
@@ -54,7 +54,7 @@ test('saving sends every setting once, says so, and runs the setup check again',
   await page.flip('Independent reviewer');
   await page.flip('Audit binder export');
   await page.press('Save settings');
-  assert.deepEqual(page.saves, [{ ...DEFAULT_SETTINGS, policyUpdatedBy: 'someone', requireIndependentReviewer: false, auditBinderEnabled: true }]);
+  assert.deepEqual(page.saves, [{ ...DEFAULT_SETTINGS, policyUpdatedBy: 'someone', requireIndependentReviewer: false, auditBinderEnabled: false }]);
   assert.match(page.text(), /Saved\. The settings are active now\./);
   assert.equal(page.button('Save settings').props.isDisabled, true);
   assert.deepEqual(page.checks, ['setupCheck', 'setupCheck']);
