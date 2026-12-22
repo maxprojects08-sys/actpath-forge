@@ -66,7 +66,7 @@ const SCENARIOS = {
     },
   },
   comment: {
-    issue: { key: 'SUP-41', summary: 'Call quality dashboard', description: 'We buy a tool that gives every customer call a quality score, so team leads can plan coaching.', parent: 'SUP-40' },
+    issue: { key: 'SUP-41', summary: 'Call quality dashboard', description: 'We buy an AI tool that gives every customer call a quality score, so team leads can plan coaching.', parent: 'SUP-40' },
     linked: {
       workItems: [{ key: 'SUP-40', type: 'Epic', summary: 'Contact centre renewal', description: 'Move the contact centre to a new phone provider this year.' }],
       comments: [

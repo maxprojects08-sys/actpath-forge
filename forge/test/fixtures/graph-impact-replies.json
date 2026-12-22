@@ -602,11 +602,14 @@
   "issueKey": "SUP-41",
   "linked": 3,
   "alone": {
-   "status": "no_ai",
-   "verdict": null,
-   "duty_count": 0,
+   "status": "classified",
+   "verdict": {
+    "label": "MINIMAL",
+    "plain_label": "Minimum-risk screening baseline — no higher-risk trigger selected"
+   },
+   "duty_count": 1,
    "system": {
-    "role": null,
+    "role": "deployer",
     "annex_iii_points": []
    },
    "basis": [],
@@ -649,11 +652,14 @@
      "enough": true
     },
     "without": {
-     "status": "no_ai",
-     "verdict": null,
-     "duty_count": 0,
+     "status": "classified",
+     "verdict": {
+      "label": "MINIMAL",
+      "plain_label": "Minimum-risk screening baseline — no higher-risk trigger selected"
+     },
+     "duty_count": 1,
      "system": {
-      "role": null,
+      "role": "deployer",
       "annex_iii_points": []
      },
      "basis": [],
