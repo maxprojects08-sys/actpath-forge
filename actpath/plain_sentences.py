@@ -57,6 +57,12 @@ class _Rule(NamedTuple):
     never: tuple[re.Pattern[str], ...] = ()
 
 
+# Whom the police look for in a crowd, live or afterwards in a recording.
+_LOOKED_FOR = r"(?:wanted (?:\w+ )?(?:people|persons?|men|criminals?|suspects?|terrorists?)|suspects?|criminals?|terrorists?|fugitives?|hooligans?|protest[eo]rs?|demonstrators?|rioters?|(?:people|persons?) (?:at|in|during) (?:a |the )?(?:protests?|demonstrations?|marches|march|rally|rallies|crowds?|riots?))\b(?!['’])"
+_LIVE = _any(r"(?:live|real[- ]time|realtime|instantly|immediately|as they (?:walk|pass|go)|the moment)\b")
+_LATER = _any(r"(?:afterwards?|later|recorded|recordings?|old (?:videos?|footage))\b")
+_FOR_THE_POLICE = _any(r"(?:for|by|with|to|at) (?:the )?police\b", r"police (?:cameras?|officers?|use|want)\b")
+
 _WILL_COMMIT = _any(
     rf"(?:who|which (?:\w+ )?(?:people|persons?|teenagers?|teens?|kids|residents?|men|women|citizens?|neighbou?rs?|pupils?)|(?:whether|if) {_SOMEBODY}|(?:people|persons?|teenagers?|kids|men) (?:who|that))\b"
     rf"{_gap(15)}\b(?:will|might|may|could|would|going to|likely to)\b{_gap(20)}"
@@ -111,8 +117,12 @@ _RULES = (
     # Article 5(1)(h): the police recognise whoever passes, live.
     _Rule("ban:real_time_remote_biometric",
           _any(rf"(?:recogni[sz]|identif)\w*\b{_gap(25)}\b(?:passers?-by|passersby|pedestrians?|everyone|everybody|(?:every|each|any|all) (?:person|face|faces|people|visitors?|citizens?))\b", rf"(?:finds?|finding) out who {_gap(20)}\b(?:is|are)\b"),
-          (_CAMERA, _any(r"(?:live|real[- ]time|realtime|instantly|immediately|as they (?:walk|pass|go))\b"), _any(r"(?:for|by|with|to|at) (?:the )?police\b", r"police (?:cameras?|officers?|use|want)\b")),
-          (_NO_POLICE,)),
+          (_CAMERA, _LIVE, _FOR_THE_POLICE), (_NO_POLICE,)),
+    _Rule("ban:real_time_remote_biometric",
+          _any(rf"(?:recogni[sz]|identif)\w*\b{_gap(20)}\b{_LOOKED_FOR}", rf"(?:finds?|finding|spots?|spotting|locat\w*|catch\w*) (?:\w+ ){{0,2}}?(?:wanted|known) {_gap(12)}\b(?:people|persons?|men|criminals?|suspects?|offenders?|terrorists?)\b"),
+          (_CAMERA, _LIVE, _any(_FOR_THE_POLICE.pattern, r"wanted\b")), (_NO_POLICE, _MADE_UP, _LATER)),
+    # Annex III 1(a): the same afterwards, from a recording.
+    _Rule("1(a)", _any(rf"(?:recogni[sz]|identif)\w*\b{_gap(20)}\b{_LOOKED_FOR}"), (_CAMERA, _any(_POLICE.pattern, r"(?:wanted|suspects?|protest\w*|demonstrat\w*|riot\w*|hooligans?)\b")), (_NO_POLICE, _MADE_UP)),
     # Annex III 1(a): somebody on a list of banned people, or who the people in a video are.
     _Rule("1(a)", _any(rf"(?:find|spot|recogni[sz]|identif|catch|flag)\w*\b{_gap(20)}\b(?:people|persons?|fans?|visitors?|guests?|customers?|players?|someone|somebody|hooligans?|thieves) (?:who )?(?:with|under|on|have|has|got) (?:an? |the |our )?(?:\w+ )?"
                        r"(?:ban|bans|banning orders?|black ?lists?|ban lists?)\b"), (_CAMERA,)),
