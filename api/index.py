@@ -16,6 +16,7 @@ import time
 from typing import Any
 
 import relate
+from anyio import to_thread
 from fastapi import FastAPI, HTTPException, Query, Request
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -62,6 +63,10 @@ from scripts.build_graph import DEFAULT_SOURCE, load_graph_data, source_fingerpr
 app = FastAPI(title="ActPath API", version="1.0.0", description="Read-only EU AI Act screening backed by Relate.")
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 API_VERSION = app.version
+# Every worker thread opens its own Relate connection with its own copy of the graph (60 MB and more). The server's
+# default of 40 threads would need more memory than the function has (2 GB), and the engine is busy computing, not
+# waiting, so more threads would not answer sooner. Further requests wait for a free thread.
+WORKER_THREADS = 8
 API_RUNTIME_PATHS = (
     Path("data/ai_act.rl"),
     Path("data/ai_act.json"),
@@ -97,7 +102,8 @@ async def guard(request: Request, call_next: Any) -> Any:
 
 @app.middleware("http")
 async def cache_relate_reads_for_request(request: Request, call_next: Any) -> Any:
-    """Share a serialized process-local Relate connection across API queries."""
+    """Share the Relate connection of each worker thread across API queries."""
+    to_thread.current_default_thread_limiter().total_tokens = WORKER_THREADS
     with cached_reads():
         return await call_next(request)
 

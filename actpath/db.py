@@ -8,15 +8,32 @@ from functools import lru_cache
 from pathlib import Path
 from threading import RLock, local
 from typing import Any, Iterator
+from weakref import WeakSet
 
 import relate
 
 _LOCK = RLock()
-_CONNECTIONS: list[Any] = []
+_CONNECTIONS: WeakSet[Any] = WeakSet()
 _LOCAL = local()
 _CACHE_READS: ContextVar[bool] = ContextVar("actpath_cache_reads", default=False)
 # A connection with an open (to-be-rolled-back) transaction that serves every read of one store path.
 _ROUTED: ContextVar[tuple[str, Any] | None] = ContextVar("actpath_routed_connection", default=None)
+
+
+class _ThreadConnections(dict[str, Any]):
+    """The open connections of one worker thread, closed when that thread ends.
+
+    The server stops worker threads that had nothing to do for ten seconds and starts new ones for the next requests.
+    A connection only works on the thread that opened it and holds its own copy of the graph, so one that outlives its
+    thread is lost memory: every burst of requests added about 250 MB, until the function ran out.
+    """
+
+    def __del__(self) -> None:
+        for connection in self.values():
+            try:
+                connection.close()
+            except Exception:  # pragma: no cover - best-effort cleanup
+                pass
 
 
 @contextmanager
@@ -68,24 +85,25 @@ def read_connection(database: str | Path) -> Iterator[Any]:
         with relate.connect(key, read_only=True, preview=read_preview()) as connection:
             yield connection
         return
-    connections: dict[str, Any] = getattr(_LOCAL, "connections", {})
-    _LOCAL.connections = connections
+    connections: _ThreadConnections | None = getattr(_LOCAL, "connections", None)
+    if connections is None:
+        connections = _LOCAL.connections = _ThreadConnections()
     cached_connection: Any = connections.get(key)
     if cached_connection is None:
         cached_connection = relate.connect(key, read_only=True, preview=read_preview())
         connections[key] = cached_connection
         with _LOCK:
-            _CONNECTIONS.append(cached_connection)
+            _CONNECTIONS.add(cached_connection)
     yield cached_connection
 
 
 def clear_read_connections() -> None:
     """Close and clear cached connections (used by tests and process shutdown)."""
     with _LOCK:
-        for connection in _CONNECTIONS:
+        for connection in list(_CONNECTIONS):
             try:
                 connection.close()
             except Exception:  # pragma: no cover - best-effort cleanup
                 pass
         _CONNECTIONS.clear()
-        _LOCAL.connections = {}
+        _LOCAL.connections = _ThreadConnections()
