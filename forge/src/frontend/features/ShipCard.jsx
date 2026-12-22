@@ -84,7 +84,7 @@ function Wording({ version, was, now }) {
     <Stack space="space.075">
       <Side {...was} word="Removed" background="color.background.danger" color="color.text.danger">
         {(more > 1 ? removed.slice(0, MOST_REMOVED) : removed).map((sentence, index) => <Text key={index} as="strike" weight={weight(index)}>{sentence}</Text>)}
-        {more > 1 ? <Text size="small">{`and ${more} more lines about the old design`}</Text> : null}
+        {more > 1 ? <Text size="small">{`and ${more} more lines`}</Text> : null}
       </Side>
       <Side {...now} word="New" background="color.background.success" color="color.text.success">
         {added.map((sentence, index) => <Text key={index} weight={weight(index)}>{sentence}</Text>)}

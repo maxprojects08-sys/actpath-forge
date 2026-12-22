@@ -69,6 +69,15 @@ const DOES = new RegExp(`\\b(?:${['rank', 'scor', 'rat(?:es?|ed|ing|ings)\\b', '
 const SYSTEM = /\b(?:AI|artificial intelligence|machine learning|systems?|tools?|models?|algorithms?|software|bots?|chatbots?|assistants?|applications?|apps?|platforms?|solutions?|products?|cameras?|webcams?)\b|^\W*as an? [^.]{1,60}\bI (?:want|need|can|would like)\b/i;
 // "It flags noise" goes on about the old system; "It runs in Frankfurt" is true of the new one as well.
 const GOES_ON = /^\W*(?:it|they|this|these|that)\b(?!\s+(?:runs?|works?|costs?|lives?|starts?|launch(?:es)?|(?:is|are) (?:hosted|stored|paid|due|live))\b)/i;
+// What a line can be about and still be true of the new design: where it runs, what is stored, when it is due, who pays.
+const STILL_TRUE = new RegExp(`(?:\\b(?:${['runs? (?:on|in)\\b', 'host(?:s|ed|ing)?\\b', 'stor(?:es?|ed|age|ing)\\b', 'delet', 'retention', 'encrypt', 'backups?\\b', 'servers?\\b', 'cloud\\b', 'on-?prem', 'data cent(?:re|er)',
+  'EU region', 'GDPR', 'DPIA', 'deadline', 'due\\b', 'launch', 'roll-?out', 'go[- ]live', 'releases?\\b', 'sprint', 'quarter', 'Q[1-4]\\b',
+  'budget', 'costs?\\b', 'licen[cs]e', 'pays? for', 'paid (?:by|from)', 'owners?\\b', 'API\\b', 'SSO\\b', 'browsers?\\b', 'dark mode', 'WCAG', 'translat'].join('|')})|[€$£])`, 'i');
+const MONTH = /\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\b/;
+// Not when it speaks of people, or of a limit that decides about them: "Below 500 we say no".
+const ABOUT_PEOPLE = new RegExp(`\\b(?:${['applicants?', 'candidates?', 'customers?', 'clients?', 'employees?', 'staff', 'agents?', 'students?', 'pupils?', 'patients?', 'users?', 'people', 'persons?', 'colleagues?', 'workers?',
+  'drivers?', 'citizens?', 'residents?', 'tenants?', 'borrowers?', 'claimants?', 'members?', 'families', 'child(?:ren)?', 'parents?', 'women', 'men', 'them', 'they', 'those', 'who(?:ever|m)?', 'everyone', 'anyone', 'nobody',
+  'below', 'above', 'under', 'over', 'lowest', 'highest', 'top', 'bottom', 'best', 'worst', 'slowest', 'fastest', 'reject\\w*', 'declin\\w*', 'refus\\w*', 'den(?:y|ied|ies)', 'approv\\w*', 'invit\\w*', 'priorit\\w*', 'bonus\\w*'].join('|')})\\b`, 'i');
 
 const isListItem = (text) => /^\s*(?:[-*•–]|\d+[.)])\s/.test(text);
 const isHeading = ({ text, gap }) => text.length <= 60 && /\n/.test(gap) && !/[.!?;,]$/.test(text) && !isListItem(text);
@@ -76,17 +85,21 @@ const isHeading = ({ text, gap }) => text.length <= 60 && /\n/.test(gap) && !/[.
 /**
  * Which pieces describe what the old system is and does, whether or not the engine reacted to their words. The new
  * sentence takes the place of all of them: "it rates every agent" may not stay in a design that no longer rates
- * anybody, even if the law would let the rest of the text pass. What is left is about something else, such as hosting,
- * storage or dates.
+ * anybody, even if the law would let the rest of the text pass. A line can say so in any words ("Below 500 we say no"),
+ * so only what is clearly about something else stays, such as hosting, storage, dates or money, and headings.
  * @param {{ text: string, gap: string }[]} pieces
  * @param {Set<number>} drop indexes that go already
  * @param {boolean} hasTitle whether the first piece is the title; it goes only when it names what the system does
+ * @param {Set<number>} [decision] indexes of the lines that say who decides, which some redesigns still need
  * @returns {Set<number>}
  */
-export function oldDesign(pieces, drop, hasTitle = false) {
+export function oldDesign(pieces, drop, hasTitle = false, decision = new Set()) {
   const gone = new Set(drop);
-  pieces.forEach(({ text }, index) => {
-    if (DOES.test(text) || (!(hasTitle && index === 0) && (SYSTEM.test(text) || GOES_ON.test(text)))) gone.add(index);
+  pieces.forEach((piece, index) => {
+    const { text } = piece;
+    const isTitle = hasTitle && index === 0;
+    const isElse = isHeading(piece) || decision.has(index) || ((STILL_TRUE.test(text) || MONTH.test(text)) && !ABOUT_PEOPLE.test(text));
+    if (DOES.test(text) || (!isTitle && (SYSTEM.test(text) || GOES_ON.test(text) || !isElse))) gone.add(index);
   });
   return gone;
 }

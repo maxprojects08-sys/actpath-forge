@@ -59,6 +59,10 @@ test('every sentence about the old system goes, also one the engine did not reac
   const pieces = sentences('As a team lead I want to know how my team performs. We use a vendor’s AI that rates each agent. The score feeds into the review. It runs in Frankfurt. It keeps a list. Calls are deleted after 30 days.');
   const gone = oldDesign(pieces, new Set([1]));
   assert.deepEqual(pieces.filter((_, index) => !gone.has(index)).map((piece) => piece.text), ['It runs in Frankfurt.', 'Calls are deleted after 30 days.']);
+  // A line can describe the old use in any words, so only what is clearly about something else stays.
+  const stays = (line) => !oldDesign([{ text: line, gap: '' }], new Set()).has(0);
+  for (const line of ['Launch is in May.', 'Oslo pays for the pilot.', 'Data is stored in the EU region.', 'Deadline: 3 March', 'It costs €900 a month.']) assert.equal(stays(line), true, line);
+  for (const line of ['Below 500 we say no.', 'The lowest 30 go home first.', 'Team leads see how each person is doing.', 'The ten best are invited in May.', 'Customers under the limit pay for it.', 'We may drop the slowest five.']) assert.equal(stays(line), false, line);
   // A title goes when it names what the system does to people, not because it holds the word "assistant".
   const titled = (title) => oldDesign([{ text: title, gap: '\n\n' }], new Set(), true).has(0);
   assert.equal(titled('Call quality scoring'), true);
@@ -178,24 +182,34 @@ test('answers about the old design are dropped, facts about the organisation sta
   assert.deepEqual([belief.answers.human_final_decision, belief.answers.possible_prohibited_practices, belief.annex_iii_points], [true, ['emotion'], ['1(c)']]);
 });
 
-/** A small engine for texts nobody recorded: it bans every text that still holds one of the words. */
-const wordEngine = (...words) => async ({ description }) => {
+/** A small engine for texts nobody recorded: it gives the verdict to every text that still holds one of the words. */
+const wordEngine = (label, provision, words) => async ({ description }) => {
   const hit = words.find((word) => description.includes(word));
-  return hit ? verdict('PROHIBITED', 2, { verdict: { label: 'PROHIBITED', plain_label: 'PROHIBITED', triggers: [{ provision: 'Article 5(1)(f)', phrase: hit, quote: hit }] } }) : verdict('MINIMAL');
+  return hit ? verdict(label, label === 'PROHIBITED' ? 2 : 20, { verdict: { label, plain_label: label, triggers: [{ provision, phrase: hit, quote: hit }] } }) : verdict('MINIMAL');
 };
-const banned = async (description, title = '', ...words) => {
-  const run = wordEngine(...words);
+const judged = async (label, provision, description, title, words) => {
+  const run = wordEngine(label, provision, words);
   const result = await run({ description });
   const asked = [];
   return { asked, found: await findVersions({ title, description, result, request: { description, role: 'deployer' }, run: (one) => { asked.push(one.description); return run(one); } }) };
 };
+const banned = (description, title = '', ...words) => judged('PROHIBITED', 'Article 5(1)(f)', description, title, words);
 
 test('a sentence that brings the old verdict back goes as well, and the law runs again', async () => {
-  const { found, asked } = await banned('Pulse\n\nWe buy a gadget for moods. Colleagues call it the feelings meter. Oslo pays for it.', 'Pulse', 'moods', 'feelings');
-  assert.equal(found.versions[0].text, 'Pulse\n\nWe buy an AI tool that shows each team how long its calls last and how speaking time is split across the call. Oslo pays for it.');
-  assert.match(asked[0], /feelings meter/);
+  const { found, asked } = await judged('HIGH-RISK', 'Annex III point 4(a)', 'Pulse\n\nWe buy a gadget for vacancies. The talent budget is EUR 900. Oslo pays for it.', 'Pulse', ['vacancies', 'talent']);
+  assert.match(found.versions[0].text, /^Pulse\n\nWe buy an AI tool that [^]+ Oslo pays for it\.$/);
+  assert.match(asked[0], /talent budget/);
   // The other redesigns start from the same cut, so the extra round is paid once.
-  assert.ok(asked.slice(1).filter((text) => text.includes('AI tool that') && text.includes('feelings')).length === 0);
+  assert.ok(asked.slice(1).filter((text) => text.includes('AI tool that') && text.includes('talent')).length === 0);
+});
+
+test('under a ban nothing of the old description stays, also words the engine does not know; a neutral title does', async () => {
+  const text = 'We buy a gadget for moods. Team leads see how each person is doing. Oslo pays for it.';
+  const [version] = (await banned(`Pulse\n\n${text}`, 'Pulse', 'moods')).found.versions;
+  assert.equal(version.text, 'Pulse\n\nWe buy an AI tool that shows each team how long its calls last and how speaking time is split across the call.');
+  assert.deepEqual(version.parts.filter(({ kind }) => kind === 'removed').map((part) => part.text), sentences(text).map((piece) => piece.text));
+  const [renamed] = (await banned(`Wellbeing of agents\n\n${text}`, 'Wellbeing of agents', 'moods')).found.versions;
+  assert.match(renamed.text, /^Meeting balance report\n\n/);
 });
 
 test('a design nobody can save says so, and a banned text never comes back as a version', async () => {
@@ -243,7 +257,8 @@ test('a verdict that came from an answer: the sentence that brings the system in
   const result = verdict('HIGH-RISK', 8, { system: { role: 'deployer', annex_iii_points: [{ point_code: '4(b)' }], understood: [{ fact: 'You use an AI built by someone else', phrase: 'We buy' }] } });
   const texts = async (description) => (await findVersions({ description, result, request: { description, role: 'deployer', annex_iii_points: ['4(b)'] }, run: async () => verdict('MINIMAL') })).versions.find(({ kind }) => kind === 'redesign').text;
   assert.match(await texts('We buy Falcon for the depot. Oslo pays for it.'), /^We buy an AI tool that .*\. Oslo pays for it\.$/);
-  assert.match(await texts('Falcon for the depot. Oslo pays for it.'), /^We buy an AI tool that [^.]*\.$/);
+  assert.match(await texts('Falcon for the depot. Oslo pays for it.'), /^We buy an AI tool that .*\. Oslo pays for it\.$/);
+  assert.match(await texts('Oslo pays for Falcon.'), /^We buy an AI tool that [^.]*\.$/);
 });
 
 test('linked work that still describes the old design is pointed out, ActPath’s own comments are not', async () => {

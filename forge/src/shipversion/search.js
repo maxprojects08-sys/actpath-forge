@@ -16,6 +16,11 @@ const AT_ONCE = 6;
 /** Confirmed facts about the organisation stay true whatever the system does. Every other answer described the old design. */
 const ORGANISATION_FACTS = ['deployer_is_public_body', 'deployer_is_employer', 'used_at_workplace', 'deployer_provides_public_services'];
 
+/** What the practices of Article 5 are about, for a title: "Mood radar for support agents" may not name the new design. */
+const BANNED_TOPIC = new RegExp(`\\b(?:${['manipulat', 'subliminal', 'persua', 'nudg', 'exploit', 'vulnerab', 'addict', 'social', 'trust', 'scor', 'reputation', 'crim', 'offen[cd]', 'polic(?:e|ing)\\b',
+  'faces?\\b', 'facial', 'biometric', 'scrap', 'emotion', 'mood', 'feel', 'stress', 'sentiment', 'morale', 'happ(?:y|i)', 'engag', 'bored', 'attenti', 'well-?being', 'burnout', 'frustrat',
+  'ethnic', 'rac(?:e|ial)\\b', 'religi', 'politic', 'orientation', 'surveil'].join('|')})`, 'i');
+
 /** The facts an Article 6(3) version stands on, the same ones the engine's own what-if uses (api/forge.py, fill_article_6_3). */
 const exceptionFacts = (task) => ({
   exception_task_codes: [task], exception_no_significant_risk: true, exception_no_material_influence: true,
@@ -150,13 +155,16 @@ export async function findVersions({ title = '', description, result, request, o
   }
   // "We build", "we use a vendor's AI": the sentence that brings the system in makes way for the one that brings in the new one.
   const said = (fact) => sentencesWith(pieces, text, (result.system?.understood ?? []).filter((one) => fact.test(String(one.fact))));
-  const drop = oldDesign(pieces, new Set([...deciding, ...said(/^You (?:build|use)/i)]), hasTitle);
+  // "HR makes the final decision on every candidate": a design that no longer decides about people has no use for it.
+  const decision = said(/^human final decision$/);
+  const drop = oldDesign(pieces, new Set([...deciding, ...said(/^You (?:build|use)/i)]), hasTitle, decision);
+  // Under a ban nothing of the old description stays, whatever its words: "team leads see each person's mood" names no
+  // system, so the law would let it pass. Only a title that says nothing about the banned use stays.
+  if (verdictLine(result)?.rank === 0) pieces.forEach((_, index) => { if (!(hasTitle && index === 0) || BANNED_TOPIC.test(heading)) drop.add(index); });
   // Known by its meaning only, so nobody can say which sentence describes the old design: none of them stays, nor the title.
   if (!evidence.length && usesOf(result).some(byMeaning)) pieces.forEach((_, index) => drop.add(index));
   // The verdict came from an answer and no sentence says what the system does: the whole description makes way.
   if (!drop.size) pieces.forEach((_, index) => { if (!(hasTitle && index === 0) || pieces.length === 1) drop.add(index); });
-  // "HR makes the final decision on every candidate": a design that no longer decides about people has no use for it.
-  const decision = said(/^human final decision$/);
 
   const role = result.system?.role ?? request?.role ?? null;
   const kept = Object.fromEntries(Object.entries(request?.answers ?? {}).filter(([key]) => ORGANISATION_FACTS.includes(key)));
