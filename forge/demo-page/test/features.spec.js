@@ -108,7 +108,7 @@ test('a found ticket still opens in a new tab for a visitor who asks for one', a
   await service(page, answerToBacklog);
   await page.goto('/#xray');
   await runXray(page);
-  const opened = page.waitForEvent('popup');
+  const opened = page.context().waitForEvent('page');
   await finding(page, BANNED).click({ modifiers: ['ControlOrMeta'] });
   await expect((await opened).locator('.ticket')).toContainText(BANNED.description);
   await expect(card(page).getByRole('heading', { name: RESULT })).toBeVisible();
@@ -131,12 +131,12 @@ test('while it runs, the X-ray says how far it is, and it goes on while the visi
 });
 
 test('the X-ray can be stopped, and started again', async ({ page }) => {
-  let left = 6;
+  let left = 4; // the app sends four at a time
   const { reply, release } = held();
   await service(page, (request) => ((left -= 1) < 0 ? reply(request) : answerToBacklog(request)));
   await page.goto('/#xray');
   await start(page).click();
-  await expect(card(page)).toContainText('6 done');
+  await expect(card(page)).toContainText('4 done');
   await card(page).getByRole('button', { name: 'Stop' }).click();
   release();
   await expect(again(page)).toBeVisible();
