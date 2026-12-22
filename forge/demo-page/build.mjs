@@ -14,7 +14,7 @@ const minify = async (css) => (await esbuild.transform(css, { loader: 'css', min
 const early = (await esbuild.transform(read('early.js'), { minify: true, format: 'iife', target: BROWSERS, define: { LEVELS: JSON.stringify(drawn.levels) } })).code.trim();
 const files = {
   'demo/app.js': outputText(result, '.js'),
-  'demo/app.css': await minify([themeCss(modules), read('ui/uikit.css'), sortAtomicCss(outputText(result, '.css')), read('page.css'), read('showcase.css'), read('foot.css')].join('\n')),
+  'demo/app.css': await minify([themeCss(modules), read('ui/uikit.css'), sortAtomicCss(outputText(result, '.css')), ...['page', 'motion', 'home', 'steps', 'result', 'showcase', 'screens'].map((name) => read(`${name}.css`))].join('\n')),
   'demo/THIRD-PARTY.txt': licences(result.metafile),
   'index.html': read('index.html')
     .replace("script-src 'self'", `script-src 'self' 'sha256-${createHash('sha256').update(early).digest('base64')}'`)
@@ -49,6 +49,7 @@ function licences(metafile) {
     add(file ? readFileSync(path.join(folder, file), 'utf8').trim() : `License: ${license}`, `${name} ${version} (${license})`);
   }
   add(read('fonts/LICENSE-inter.txt').trim(), 'Inter, the typeface of the page (OFL-1.1)');
+  add(read('icons/LICENSE-lucide.txt').trim(), 'Lucide, three icons of the page (ISC)');
   return `The page at / contains these open source packages.\n\n${[...texts].map(([text, names]) => `${[...names].sort().join('\n')}\n\n${text}\n`).join(`\n${'-'.repeat(80)}\n\n`)}`;
 }
 function report(metafile) {

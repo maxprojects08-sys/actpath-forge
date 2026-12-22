@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { displayLabel, eurlexUrlFor, leadTrigger, riskStyle, tidyQuote } from '../src/frontend/components/model.js';
+import { Icon } from './icons.jsx';
 import { decidingWords } from './marks.js';
 import { reasonFor } from './reasons.js';
 import { levelOf, pictureOf, Sign } from './signs.jsx';
@@ -34,7 +35,7 @@ export function answerIn({ kind, result, message, retryable }) {
   };
 }
 /** The one button that the panel has in these states. The stand has it too, so nobody has to open the panel for it. */
-const ONLY_BUTTON = { [NO_AI]: ['Check anyway'], error: ['Try again'], 'no-verdict': ['Check again'] };
+const ONLY_BUTTON = { [NO_AI]: ['It does use AI, check it'], error: ['Try again'], 'no-verdict': ['Check again'] };
 const WITHOUT_VERDICT = { [ASKS_FIRST]: 'One question first', [NO_AI]: 'No AI system described', [NOT_SURE]: 'No verdict yet', [OTHER_LAW]: 'Another law forbids this' };
 /** What the company that built the AI has to do, by the article that says so. */
 const THEIR_DUTY = {
@@ -66,6 +67,8 @@ function Article({ name }) {
 }
 /** The answer at a glance: the sign, the verdict, the words of the ticket that lead to it, and whether it is live. */
 export function Verdict({ sign, answer, status, before, onReply, onEdit, children }) {
+  // What the service says about another law is a paragraph. Its first sentence is the answer.
+  const [, first, rest] = /^(.*?[.!?])\s+(.*)$/s.exec(answer?.label === OTHER_LAW ? answer.problem : '') ?? [null, answer && meaningOf(answer)];
   return (
     <section className="verdict" data-waiting={answer ? undefined : ''}>
       <div className="wide">
@@ -73,9 +76,10 @@ export function Verdict({ sign, answer, status, before, onReply, onEdit, childre
         <Sign key={`${sign.level} ${sign.picture}`} {...sign} className="large" />
         <div className="words">
           <h1 className="word">{answer ? titleOf(answer) : 'Checking…'}</h1>
-          {answer ? <p className="means">{meaningOf(answer)}</p> : null}
+          {answer ? <p className="means">{first}</p> : null}
+          {rest ? <p className="because">{rest}</p> : null}
           {answer?.decided ? <p className="because">{because(answer)}, <Article name={articleOf(answer.decided)} /></p> : null}
-          {answer?.unsure ? <p className="next"><button type="button" className="button" onClick={onEdit}>Add a detail</button></p> : null}
+          {answer?.unsure ? <p className="next"><button type="button" className="button" onClick={onEdit}><Icon name="pencil" />Add a detail</button></p> : null}
           {before && answer ? <p className="moved"><Sign level={before.level} picture={before.picture} /> Before: {wordFor(before.label)}</p> : null}
           {answer?.offers ? <p className="next">{answer.offers.map((name, i) => <button key={name} type="button" className="button" onClick={() => onReply(i)}>{name}</button>)}</p> : null}
           {answer && status ? <p className="status">{status}</p> : null}
@@ -102,7 +106,7 @@ export function Question({ answer, status, asking, given, onReply, onTakeBack, c
         {children}
         <h1>{answer.question}</h1>
         <p className="lead">The law treats these cases differently, so ActPath asks before it answers.</p>
-        <ul className="next">{answer.offers.map((name, i) => <li key={name}><button type="button" {...press(i)}>{name}{NOTES[name] ? <small>{NOTES[name]}</small> : null}</button></li>)}</ul>
+        <ul className="next">{answer.offers.map((name, i) => <li key={name}><button type="button" {...press(i)}>{name}{NOTES[name] ? <small>{NOTES[name]}</small> : null}<Icon name="chevron-right" /></button></li>)}</ul>
         {HELP[answer.asks] ? <p className="help">{HELP[answer.asks]}</p> : null}
         {given.length ? <p className="given">You said: {given.join(', ')}. <button type="button" className="quiet" onClick={onTakeBack}>Change answers</button></p> : null}
         {status && !status.startsWith('Answered') ? <p className="status">{status}</p> : null}
@@ -144,13 +148,13 @@ export const MEANINGS = {
   PROHIBITED: 'It may be banned in the EU. Stop until a lawyer has checked it.',
   'POSSIBLY PROHIBITED': 'It may be banned in the EU. Stop until a lawyer has checked it.',
   TRANSPARENCY: 'Allowed, if people know it is AI.',
-  [NO_AI]: 'This text does not seem to describe an AI, and the AI Act is only about AI.',
+  [NO_AI]: 'This text does not say that it uses AI, and the AI Act is only about AI.',
   [NOT_SURE]: 'This text does not look like English, so ActPath may have missed something.',
   'HIGH-RISK': 'Allowed, with strict duties.',
-  MINIMAL: 'Nothing in this text is on the AI Act’s lists, so only the general duties apply.',
+  MINIMAL: 'ActPath found nothing in this text that is on the AI Act’s lists, so only the general duties apply.',
   'OUT OF SCOPE': 'The AI Act does not apply to this as described.',
 };
-const NOTHING_FOUND = 'Nothing in this text is on the AI Act’s lists. Say who the AI affects and what it decides, and check again.';
+const NOTHING_FOUND = 'ActPath found nothing in this text that is on the AI Act’s lists. Say who the AI affects and what it decides, and check again.';
 function meaningOf({ label, question, problem, unsure, theirs }) {
   if (question || problem) return question ?? problem;
   return unsure ? NOTHING_FOUND : THEIR_DUTY[theirs] ?? MEANINGS[label] ?? riskStyle(label).meaning;

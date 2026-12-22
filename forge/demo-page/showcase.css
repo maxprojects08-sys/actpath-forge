@@ -6,14 +6,110 @@
 .showcase h3 { font-size: 22px; font-weight: 650; line-height: 1.25; letter-spacing: -.018em; }
 .showcase article > p { margin-top: 6px; color: var(--soft); font-size: 16.5px; line-height: 1.5; text-wrap: pretty; }
 .shot { margin: 0; }
-.shot picture { display: block; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.frame { position: relative; border: 1px solid var(--line); border-radius: 14px; background: #fff; box-shadow: var(--low); }
+.shot picture { position: relative; display: block; overflow: hidden; border-radius: 13px; }
 .shot img { display: block; width: 100%; height: auto; }
 .shot figcaption { margin-top: 12px; color: var(--soft); font-size: 14px; line-height: 1.45; }
 .showcase > .shot { margin-top: clamp(26px, 3.4vw, 44px); }
-.showcase > .shot-jira picture { padding: clamp(0px, 1.6vw, 20px); }
+.showcase > .shot-jira .frame { padding: clamp(0px, 1.6vw, 20px); }
 .pair { display: grid; gap: 56px; margin-block: clamp(56px, 7vw, 88px) clamp(72px, 10vw, 128px); }
 .pair .shot { margin-top: 22px; }
 @media (min-width: 700px) { .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; } .pair article { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; } }
 @media (min-width: 1000px) { .pair { gap: 64px; } }
 /* On a phone the small picture is the app's own card, which has its own border. */
-@media (max-width: 699px) { .showcase > .shot-jira picture { padding: 0; border: 0; border-radius: 8px; } }
+@media (max-width: 699px) { .showcase > .shot-jira .frame { padding: 0; border: 0; } .showcase > .shot-jira :is(.frame, picture) { border-radius: 8px; } }
+
+/* A picture stands a little lower until it comes into view, and lifts under the mouse. A press shows it in full size. */
+.frame { transition: transform calc(1.6 * var(--screen)) var(--settle), box-shadow var(--in) var(--settle), border-color var(--fast); }
+.frame[data-below] { transform: translateY(36px) scale(.975); transition: none; }
+.enlarge { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: flex-end; box-sizing: border-box; width: 100%; padding: 14px; border: 0; border-radius: inherit; background: none; cursor: zoom-in; }
+.enlarge span { padding: 7px 13px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 600; line-height: 1.3; opacity: 0; transform: translateY(6px); transition: opacity var(--fast), transform var(--in) var(--settle); }
+.page .enlarge:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.enlarge:focus-visible span { opacity: 1; transform: none; }
+@media (hover: hover) {
+  .frame:not([data-below]):hover { border-color: #c5ccd8; box-shadow: var(--high); transform: translateY(-4px); transition-duration: var(--in), var(--in), var(--fast); }
+  .enlarge:hover span { opacity: 1; transform: none; }
+}
+.frame:not([data-below]):has(.enlarge:active) { transform: scale(.992); transition-duration: var(--press); }
+
+/* The parts of the Jira picture: the chosen one stays clear, and the light glides from one to the next. */
+.parts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 26px; }
+.parts ul { display: flex; flex-wrap: wrap; gap: 8px; }
+.parts button { padding: 8px 15px; border: 1px solid #c5ccd8; border-radius: 999px; background: #fff; color: var(--ink); font-size: 15px; font-weight: 500; line-height: 1.3; cursor: pointer; transition: background-color var(--fast), border-color var(--fast), color var(--fast), transform var(--fast) var(--settle); }
+.parts button:active { transform: scale(.97); transition-duration: var(--press); }
+.parts [aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #fff; }
+@media (hover: hover) { .parts button:not([aria-pressed="true"]):hover { border-color: var(--accent); color: var(--accent-dark); } .parts [aria-pressed="true"]:hover { background: var(--accent-dark); } }
+@media (pointer: coarse) { .parts button { min-height: 44px; } }
+.parts p { min-height: 1.5em; color: var(--soft); font-size: 16px; line-height: 1.5; }
+.parts p span { display: inline-block; animation: rise var(--in) var(--settle); --rise: 6px; }
+.showcase > .parts + .shot { margin-top: 24px; }
+.light { position: absolute; left: var(--wide-x); top: var(--wide-y); width: var(--wide-w); height: var(--wide-h); border-radius: 10px; box-shadow: 0 0 0 3px var(--accent), 0 0 0 200vmax rgb(255 255 255 / 74%); opacity: 0; pointer-events: none; transition: opacity var(--in), left var(--screen) var(--settle), top var(--screen) var(--settle), width var(--screen) var(--settle), height var(--screen) var(--settle); }
+.light[data-on] { opacity: 1; }
+@media (max-width: 699px) { .light { left: var(--small-x); top: var(--small-y); width: var(--small-w); height: var(--small-h); } .parts p { min-height: 3em; } }
+
+.enlarged { box-sizing: border-box; width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: none; cursor: zoom-out; }
+.enlarged::backdrop { background: rgb(26 33 48 / 72%); animation: fade var(--in); }
+.enlarged[data-leaving]::backdrop { opacity: 0; transition: opacity var(--screen); }
+.enlarged .room { display: grid; box-sizing: border-box; width: 100%; height: 100%; padding: 76px 24px 24px; overflow: auto; }
+.enlarged img { width: auto; max-width: 100%; height: auto; max-height: calc(100dvh - 100px); margin: auto; border-radius: 12px; background: #fff; transform-origin: 0 0; cursor: default; }
+.enlarged .button { position: fixed; top: 16px; right: 24px; animation: fade var(--in); }
+.enlarged[data-leaving] .button { opacity: 0; }
+@media (max-width: 699px) {
+  .enlarged .room { padding-inline: 12px; }
+  /* The wide pictures keep a size that can be read, and move under the finger. */
+  .enlarged img[width="1887"], .enlarged img[width="2160"] { max-width: none; width: 880px; max-height: none; }
+}
+
+/* The foot of every screen */
+.site-foot { border-top: 1px solid var(--line); background: var(--ground); }
+.site-foot .facts { border: 0; }
+.site-foot .ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 24px; max-width: calc(1160px + 2 * var(--edge)); padding-bottom: calc(48px + env(safe-area-inset-bottom)); }
+.site-foot .ways > * { padding-top: 32px; border-top: 1px solid var(--line); }
+.site-foot .ways > div { grid-column: 1 / -1; }
+.site-foot .ways > nav { padding-top: 0; border-top: 0; }
+.site-foot .ways p { max-width: 24em; color: var(--soft); font-size: 15px; line-height: 1.5; }
+.site-foot .ways .name { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; color: var(--ink); font-size: 18px; font-weight: 700; letter-spacing: -.015em; }
+.site-foot .ways .name svg { color: var(--accent); }
+.site-foot .ways h2 { font-size: 15px; font-weight: 600; line-height: 1.4; }
+.site-foot .ways ul { margin-top: 6px; }
+.site-foot .ways a { display: inline-block; padding: 6px 0; color: var(--soft); font-size: 15px; text-decoration: none; }
+.site-foot .ways a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+@media (pointer: coarse) { .site-foot .ways a { min-width: 44px; padding-block: 11px; } }
+@media (min-width: 800px) {
+  .site-foot .ways { grid-template-columns: minmax(0, 1fr) 180px 180px; gap: 0; }
+  .site-foot .ways > div { grid-column: auto; }
+  .site-foot .ways > * , .site-foot .ways > nav { padding-top: 40px; border-top: 1px solid var(--line); }
+}
+
+/* What answers to the mouse, the keyboard and a finger */
+.site-foot .ways a:hover { text-decoration: none; }
+.site-foot .ways a { transition: color var(--fast), transform var(--fast) var(--settle); }
+.site-foot .ways a:active { transform: scale(.98); transform-origin: left; transition-duration: var(--press); }
+.site-foot .ways a span { background: linear-gradient(currentColor 0 0) left 100% / 0 1.5px no-repeat; transition: background-size var(--in) var(--settle); }
+.site-foot .ways a:is(:focus-visible, :active) { color: var(--accent-dark); }
+.site-foot .ways a:is(:focus-visible, :active) span { background-size: 100% 1.5px; }
+/* The row is wider than its words, so its ground has air around them, and nothing moves. */
+.facts summary { width: calc(100% + 24px); margin-inline: -12px; padding-inline: 14px; border-radius: 10px; transition: background-color var(--fast), color var(--fast), transform var(--fast) var(--settle); }
+.facts summary, .facts summary:hover { color: var(--ink); }
+.facts summary:focus-visible { color: var(--accent-dark); outline-offset: -3px; }
+.page .facts summary:active { background: #e3e9f3; color: var(--accent-dark); transform: scale(.99); transition-duration: var(--press); }
+/* The upright line of the plus goes down to nothing, and a minus stays. */
+.facts summary::after { transition: background-size var(--in) var(--settle), transform var(--in) var(--settle); }
+.facts [open] > summary::after { background-size: 100% 2px, 2px 0; transform: rotate(180deg); }
+@media (hover: hover) {
+  .site-foot .ways a:hover { color: var(--accent-dark); }
+  .site-foot .ways a:hover span { background-size: 100% 1.5px; }
+  .facts summary:hover { background: #eef1f6; color: var(--accent-dark); }
+  .facts .five .sign { transition: transform var(--fast) var(--settle); }
+  .facts .five .sign:hover { transform: scale(1.14); }
+}
+/* Where the browser can, a part opens to its own height. Elsewhere it is open at once. */
+@supports (interpolate-size: allow-keywords) and selector(::details-content) {
+  .facts details { interpolate-size: allow-keywords; }
+  .facts details::details-content { block-size: 0; overflow-y: clip; opacity: 0; transition: block-size var(--in) var(--settle), opacity var(--in), content-visibility var(--in) allow-discrete; }
+  .facts [open]::details-content { block-size: auto; opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .facts details::details-content { transition: none; } }
+}
+.facts details > ul:last-child { padding-bottom: 20px; }
+/* Without JavaScript these buttons would do nothing. */
+@media (scripting: none) { .parts, .enlarge { display: none; } }
