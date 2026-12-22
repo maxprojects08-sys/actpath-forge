@@ -16,6 +16,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from actpath.everyday_bans import read_everyday_bans
 from actpath.people_rules import feeling_text, said
 from actpath.other_languages import read_other_languages
 from actpath.plain_sentences import read_plain_sentences
@@ -708,6 +709,7 @@ def apply_ticket_rules(text: str, facts: dict[str, Any], *, medical_or_safety: b
         if model and _RELEASES.search(part) and _FROM_SCRATCH.search(part):
             note.flag("provides_gpai_model", model)
         read_plain_sentences(note, part, medical_or_safety)
+        read_everyday_bans(note, part)
         read_other_languages(note, part, medical_or_safety)
     read_typed_sentences(note, text, medical_or_safety)
     if practise and "4(a)" in facts["annex_iii_points"] and not said(_DECIDES, text):
