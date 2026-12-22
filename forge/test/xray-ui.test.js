@@ -11,7 +11,7 @@ const fixture = JSON.parse(readFileSync(new URL('./fixtures/xray-run.json', impo
 const byKey = Object.fromEntries(fixture.results.map((item) => [item.key, item]));
 const quiet = fixture.results.filter(({ outcome }) => outcome === 'general').map(({ key }) => key);
 
-const textOf = (node) => (typeof node === 'string' ? node : (node.children ?? []).map(textOf).join(''));
+const textOf = (node) => (typeof node === 'string' ? node : (node.children ?? []).map(textOf).join('')).replaceAll('\u00a0', ' ');
 const tick = () => new Promise((resolve) => { setTimeout(resolve, 0); });
 const settle = () => act(async () => { for (let i = 0; i < 60; i += 1) await tick(); });
 const deferred = () => { let release; const promise = new Promise((resolve) => { release = resolve; }); return { promise, release }; };
