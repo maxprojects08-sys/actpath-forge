@@ -57,12 +57,12 @@ export function SettingsView({ settings, configured = true, onSave, checkSetup }
       <Inline space="space.100" alignBlock="center">
         <Toggle id="actpath-financial-sector" isChecked={draft.financialSectorEnabled ?? false}
           onChange={flip('financialSectorEnabled')} label="Financial-sector rules" />
-        <Text>For banks, insurers and investment firms, ask once and show how duties are met under financial services law (Articles 17(4), 26(5), 74(6))</Text>
+        <Text>In Jira, for banks, insurers and investment firms: ask once and show how duties are met under financial services law (Articles 17(4), 26(5), 74(6))</Text>
       </Inline>
       <Inline space="space.100" alignBlock="center">
         <Toggle id="actpath-product-route" isChecked={draft.productRouteEnabled ?? false}
           onChange={flip('productRouteEnabled')} label="Annex I product route" />
-        <Text>For AI in regulated products, name the Annex I product law and its conformity route (Articles 43(3), 11(2), 2(2))</Text>
+        <Text>In Jira, for AI in regulated products: name the Annex I product law and its conformity route (Articles 43(3), 11(2), 2(2))</Text>
       </Inline>
       <Inline space="space.100" alignBlock="center">
         <Button appearance="primary" isDisabled={status === 'saving'} onClick={save}>Save settings</Button>
