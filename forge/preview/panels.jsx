@@ -8,11 +8,15 @@ import { GRAPH_CONTEXT_HEADING } from '../src/frontend/components/model.js';
 import highRisk from '../test/fixtures/classified-high-risk.json';
 import roleCheck from '../test/fixtures/needs-input-role.json';
 import { cases } from '../engine/native-oracle.json';
+import { answers } from '../demo-page/saved-answers.json';
 
 const recorded = (id) => {
   const { body, result } = cases.find((item) => item.id === id);
   return { text: body.description, result: result.body ?? result };
 };
+// A provider's answer with every duty, as the panel asks for it, recorded for the demo page.
+const provider = answers.map(({ request, response }) => ({ text: request.description, result: response }))
+  .find(({ result }) => result.verdict?.label === 'HIGH-RISK' && result.system.role === 'provider');
 const ranking = {
   title: 'Candidate ranking service',
   text: 'Candidate ranking service\n\nWe use an AI service that ranks job applicants and filters CVs for our HR team, so recruiters see the strongest CVs first.',
@@ -97,7 +101,7 @@ export const panelScreens = {
   'jira-panel-plan': <Screen panel={IssuePanel} {...ranking} graph />,
   'jira-panel-changed': <Screen panel={IssuePanel} {...ranking} saved={{ ...saved, riskLabel: 'MINIMAL', plainLabel: null, classifiedOn: '2026-12-01', reviewState: 'not-required' }} />,
   'jira-panel-stale': <Screen panel={IssuePanel} {...ranking} saved={{ ...saved, reviewState: 'stale' }} freshness={{ stale: true, recheck: { status: 'classified', changed: false, riskLabel: 'HIGH-RISK' } }} />,
-  'jira-panel-provider': <Screen panel={IssuePanel} {...recorded('spike-1')} />,
+  'jira-panel-provider': <Screen panel={IssuePanel} {...provider} />,
   'jira-panel-prohibited': <Screen panel={IssuePanel} {...recorded('spike-5')} saved={property(recorded('spike-5').result)} />,
   'jira-panel-offline': <Screen panel={IssuePanel} {...ranking} saved={saved} checking={{ ok: false, code: 'api_server', retryable: true, error: 'The ActPath API did not answer in time.' }} />,
   'jira-panel-question': <Screen panel={IssuePanel} text={ranking.text} result={roleCheck} graph />,

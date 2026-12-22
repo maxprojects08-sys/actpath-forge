@@ -20,7 +20,7 @@ function answerIn({ result }) {
 }
 /** The saved answer to an example, as the app's resolver would return it. */
 function savedReply({ summary, description }) {
-  const request = { description: `${summary}\n\n${description}` };
+  const request = { description: `${summary}\n\n${description}`, all_duties: true };
   const result = saved.answerTo(request);
   return result ? { ok: true, result, request } : null;
 }

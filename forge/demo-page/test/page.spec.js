@@ -88,7 +88,7 @@ test('a typed ticket is sent as it is, to this address only, and its answer is n
   await page.keyboard.press('Control+Enter');
   await expect(page.getByText('One question before the verdict')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Edit the text' })).toBeFocused();
-  expect(asked).toEqual([{ description: `New AI feature\n\n${text}` }]);
+  expect(asked).toEqual([{ description: `New AI feature\n\n${text}`, all_duties: true }]);
   expect(others).toEqual([]);
   expect(await page.evaluate(() => [localStorage.length, sessionStorage.length, document.cookie, location.hash])).toEqual([0, 0, '', '#own']);
 });

@@ -65,11 +65,13 @@ function panelFailure(error, action = 'check') {
 
 /**
  * Checks before a panel sends text to ActPath, so a panel never shows a confident verdict for text that is not an AI
- * system description: no description at all, or nothing that sounds like AI (the user can still say "check anyway").
+ * system description: nothing to read, or nothing that sounds like AI (the user can still say "check anyway"). A title
+ * alone is enough when it names an AI use ("AI that ranks job applicants"), as many tickets start that way.
  * Returns notices for the panel, such as non-English text.
  */
 function screenForPanel(thing, body, text, payload) {
-  if (!String(body ?? '').trim()) {
+  const titleOnly = !String(body ?? '').trim();
+  if (titleOnly && !mentionsAiSystem(text)) {
     throw new ActPathError(`This ${thing} has no description to read yet. Describe the AI system: what it does, who uses it and on whom.`, 400, 'empty_input');
   }
   const noAi = payload?.force === true ? null : saysNoAi(text);
@@ -79,7 +81,7 @@ function screenForPanel(thing, body, text, payload) {
   if (payload?.force !== true && !mentionsAiSystem(text)) {
     throw new ActPathError(`This ${thing} does not seem to describe an AI system, so there is nothing to check under the AI Act. If it does use AI, check it anyway or add what the AI does.`, 400, 'no_ai_described');
   }
-  return screeningNotices(text);
+  return [...screeningNotices(text), ...(titleOnly ? ['title_only'] : [])];
 }
 
 const issueKeyFrom = (payload) => payload?.issueKey || payload?.context?.jira?.issueKey || payload?.context?.jira?.issue?.key;
@@ -243,6 +245,9 @@ uiResolver.define('issueState', async ({ context }) => {
   } catch (error) { return panelFailure(error); }
 });
 
+/** The panels list every duty. Saving and the plan ask for the same, so they find this answer in the cache. */
+const classifyForPanel = (request, payload) => classify({ ...request, all_duties: true }, { fresh: payload?.fresh === true });
+
 uiResolver.define('classifyIssue', async ({ payload, context }) => {
   let textTruncated = false;
   try {
@@ -258,7 +263,7 @@ uiResolver.define('classifyIssue', async ({ payload, context }) => {
     const notices = screenForPanel('work item', issue.body, description, payload);
     const request = buildRequest({ ...userInputs(payload), description });
     const graph = graphForPanel(graphContext, graphSnapshot);
-    return { ok: true, issueKey: key, request, notices, graph, textTruncated, result: await classify(request, { fresh: payload?.fresh === true }) };
+    return { ok: true, issueKey: key, request, notices, graph, textTruncated, result: await classifyForPanel(request, payload) };
   } catch (error) { return { ...panelFailure(error), textTruncated }; }
 });
 
@@ -404,7 +409,7 @@ uiResolver.define('classifyPage', async ({ payload, context }) => {
     notDossier(page);
     const notices = screenForPanel('page', page.body, page.text, payload);
     const request = buildRequest({ ...userInputs(payload), description: page.text });
-    const [result, settings] = await Promise.all([classify(request, { fresh: payload?.fresh === true }), readSettings(kvs)]);
+    const [result, settings] = await Promise.all([classifyForPanel(request, payload), readSettings(kvs)]);
     const view = { ok: true, pageId: page.id, title: page.title, request, notices, result };
     return settings.registrationDraftEnabled ? { ...view, registrationDraft: registrationDuties(result).length > 0 } : view;
   } catch (error) { return panelFailure(error); }

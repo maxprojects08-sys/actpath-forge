@@ -165,14 +165,20 @@ export function NotAiState({ kind = 'page', message, onCheckAnyway }) {
   );
 }
 
-/** Above a result: the text may not be in English, or it may not describe AI that is really in use. */
+/** Above a result: only a title was read, the text may not be in English, or it may not describe AI that is really in use. */
 /** @param {{ notices?: string[] }} props */
 export function Notices({ notices }) {
   const language = notices?.includes('non_english');
   const notReal = notices?.includes('not_real_use');
-  if (!language && !notReal) return null;
+  const titleOnly = notices?.includes('title_only');
+  if (!language && !notReal && !titleOnly) return null;
   return (
     <Stack space="space.100">
+      {titleOnly ? (
+        <StateCard tone="information" size="xsmall" title="Only the title was read" testId="actpath-notice-title-only">
+          <Text size="small">There is no description yet. Add what the AI does, who uses it and on whom, then check again for a more reliable result.</Text>
+        </StateCard>
+      ) : null}
       {language ? (
         <StateCard tone="warning" size="xsmall" title="This text may not be in English" testId="actpath-notice-language">
           <Text size="small">ActPath reads English best. In other languages it can miss facts, so the result below may be incomplete. An English summary of the AI system gives a more reliable check.</Text>
