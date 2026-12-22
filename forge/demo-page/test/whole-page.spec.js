@@ -116,7 +116,8 @@ test.describe('with a finger', () => {
     const small = () => page.locator('.page').evaluate((node) => [...node.querySelectorAll('a, button, summary, textarea')]
       // The app's own cards keep the sizes that they have in Jira, and a link inside of a sentence is as high as its line.
       .filter((part) => part.checkVisibility() && !part.closest('.panel-body, .feature, .skip, .because, .facts li, .facts p, .linked, .note'))
-      .map((part) => ({ text: part.textContent.slice(0, 30), box: part.getBoundingClientRect() }))
+      // A press anywhere on the row of a found ticket opens it.
+      .map((part) => ({ text: part.textContent.slice(0, 30), box: (part.closest('[data-testid="xray-finding"]') ?? part).getBoundingClientRect() }))
       .filter(({ box }) => box.width > 1 && (box.height < 43.5 || box.width < 43.5)).map(({ text, box }) => `${text}: ${Math.round(box.width)} by ${Math.round(box.height)}`));
     for (const name of Object.keys(SCREENS)) {
       await open(page, name);
