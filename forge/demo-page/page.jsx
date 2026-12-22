@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { answeredSummary, viewState } from '../src/frontend/components/model.js';
 import { mentionsAiSystem } from '../src/screening.js';
+import { BACKLOG } from './backlog.js';
 import { Facts } from './facts.jsx';
 import { Home } from './home.jsx';
 import { focusHeading, useKeptFocus } from './kept-focus.js';
@@ -85,12 +86,15 @@ export function Page() {
     window.history.pushState({ known: true }, '', `#${next.id}`);
     open(next);
   };
+  // The link from a found ticket back to the X-ray leads to where the visitor left it, like the browser's Back.
+  const returning = useRef(false);
   const follow = useRef(null);
   follow.current = ({ oldURL }) => {
     const { history } = window;
     scrolled.current.set(placeAt(oldURL), window.scrollY);
     // Back and Forward lead to an address this page has marked before; a link leads to a new one.
-    const known = Boolean(history.state?.known);
+    const known = Boolean(history.state?.known) || returning.current;
+    returning.current = false;
     const wanted = inAddress();
     const next = wanted === ANSWER && !checks.own ? OWN : wanted;
     flushSync(() => open(next, known));
@@ -159,7 +163,8 @@ export function Page() {
 
   // The box is empty for another ticket. Only what was not checked yet is still in it.
   const again = () => setDraft((text) => (text.trim() === sent.current ? '' : text));
-  const back = <p className="back"><a href="#own" onClick={again}>Check another ticket</a></p>;
+  const found = visited.includes(XRAY) && BACKLOG.includes(place);
+  const back = <p className="back">{found ? <a href="#xray" onClick={() => { returning.current = true; }}>Back to the X-ray</a> : <a href="#own" onClick={again}>Check another ticket</a>}</p>;
   const pressed = { answer, status, asking, onReply: (i) => { if (shown.anyway) learn(which, shown.run, { answer: shown.anyway, anyway: null }); else press[which].current?.(i); } };
   /** The app's own panel has the button that takes the answers back. */
   const takeBack = () => full.current.querySelector(`[data-check="${which}"] [data-testid="actpath-answers"] button`)?.click();
