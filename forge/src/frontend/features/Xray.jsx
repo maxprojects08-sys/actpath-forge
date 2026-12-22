@@ -15,14 +15,14 @@ const frame = xcss({
   borderRadius: 'radius.large', padding: 'space.250',
 });
 
-/** The card before the first click. @param {{ onStart: () => void }} props */
-const Closed = ({ onStart }) => (
+/** The card before the first click. @param {{ onStart: () => void, canSave: boolean }} props */
+const Closed = ({ onStart, canSave }) => (
   <Stack space="space.150">
     <Heading as="h2" size="medium">X-ray my backlog</Heading>
     <Text>One click searches every work item you can see, finds the AI systems nobody has checked, and runs the EU AI Act on each one.</Text>
     <Inline space="space.150" rowSpace="space.100" alignBlock="center" shouldWrap>
       <Button appearance="primary" onClick={onStart}>X-ray my backlog</Button>
-      <Text size="small" color="color.text.subtle">Takes seconds. Nothing is written until you add a result to the register.</Text>
+      <Text size="small" color="color.text.subtle">{`Takes seconds. Nothing is written${canSave ? ' until you add a result to the register' : ''}.`}</Text>
     </Inline>
   </Stack>
 );
@@ -53,10 +53,11 @@ function Outcome({ xray, counts, complete }) {
 }
 
 /**
- * `startHere`: the page offers sample work items below. `hidden`: another part of the page has the stage.
- * @param {{ data?: any, hidden?: boolean, startHere?: boolean, onReload: () => void, invoke?: (key: string, payload?: any) => Promise<any>, initial?: any, busyWaitMs?: number }} props
+ * `startHere`: the page offers sample work items below. `hidden`: another part of the page has the stage. `canSave` is false
+ * where there is no register to add a result to.
+ * @param {{ data?: any, hidden?: boolean, startHere?: boolean, onReload: () => void, invoke?: (key: string, payload?: any) => Promise<any>, initial?: any, busyWaitMs?: number, canSave?: boolean }} props
  */
-export function Xray({ hidden = false, startHere = false, onReload, invoke = bridgeInvoke, initial, busyWaitMs }) {
+export function Xray({ hidden = false, startHere = false, onReload, invoke = bridgeInvoke, initial, busyWaitMs, canSave = true }) {
   const xray = useXray({ invoke, initial, busyWaitMs });
   const { phase, items, found, waiting, more, adding } = xray;
   const add = async (keys) => { if (await xray.save(keys)) onReload(); };
@@ -65,7 +66,7 @@ export function Xray({ hidden = false, startHere = false, onReload, invoke = bri
   writing.current = hidden && (writing.current || Boolean(adding));
   if (hidden && !writing.current) return null;
 
-  if (phase === 'closed') return <Box xcss={frame} testId="xray"><Closed onStart={xray.start} /></Box>;
+  if (phase === 'closed') return <Box xcss={frame} testId="xray"><Closed onStart={xray.start} canSave={canSave} /></Box>;
 
   const live = phase === 'searching' || phase === 'checking';
   const counts = tally(items);
@@ -97,8 +98,8 @@ export function Xray({ hidden = false, startHere = false, onReload, invoke = bri
         {finished && restLine(counts) ? <Text size="small">{restLine(counts)}</Text> : null}
         {finished && !found.length && startHere ? <Text>Want to see a verdict? “Start here” below on this page adds sample work items.</Text> : null}
 
-        {finished ? <XrayAdd ready={ready} unanswered={found.filter((item) => !item.saved).length - ready.length} adding={adding} added={xray.added} onAdd={add} /> : null}
-        {found.length ? <XrayList items={found} active={xray.active} adding={adding?.keys ?? []} live={live} onAnswer={xray.answer} onAdd={(key) => add([key])} /> : null}
+        {finished && canSave ? <XrayAdd ready={ready} unanswered={found.filter((item) => !item.saved).length - ready.length} adding={adding} added={xray.added} onAdd={add} /> : null}
+        {found.length ? <XrayList items={found} active={xray.active} adding={adding?.keys ?? []} live={live} onAnswer={xray.answer} onAdd={canSave ? (key) => add([key]) : null} /> : null}
         {finished ? <XrayOthers items={items.filter((item) => item.outcome === 'general' && !item.answered)} /> : null}
         {next ? (
           <Inline space="space.150" rowSpace="space.075" alignBlock="center" shouldWrap>
@@ -106,7 +107,7 @@ export function Xray({ hidden = false, startHere = false, onReload, invoke = bri
             {next.line ? <Text>{next.line}</Text> : null}
           </Inline>
         ) : null}
-        {finished ? <Text size="small" color="color.text.subtle">The X-ray reads the title and description of each work item. Its linked work, which can change a verdict, is read when you open it or add it to the register. AI that nobody wrote down stays invisible. Legal information, not legal advice.</Text> : null}
+        {finished ? <Text size="small" color="color.text.subtle">{`The X-ray reads the title and description of each work item. Its linked work, which can change a verdict, is read when you open it${canSave ? ' or add it to the register' : ''}. AI that nobody wrote down stays invisible. Legal information, not legal advice.`}</Text> : null}
       </Stack>
     </Box>
   );

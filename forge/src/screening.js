@@ -39,8 +39,12 @@ const OTHER_WORDS = new Set([
  * other languages are still sent, with a notice that facts may be missed. Twelve words or more: judged by the share
  * of English words. Six to eleven words: not English only when no English word and at least two words of another
  * language appear, so a terse English ticket ("CV ranking tool scores candidates automatically") still counts.
+ * A text mostly in another script (Japanese, Arabic, Cyrillic, Greek) has no words for these counts, so it goes first.
  */
 export function looksEnglish(text) {
+  const latin = String(text ?? '').match(/\p{Script=Latin}/gu)?.length ?? 0;
+  const letters = String(text ?? '').match(/\p{L}/gu)?.length ?? 0;
+  if (letters - latin > Math.max(latin, 5)) return false;
   const words = String(text ?? '').toLowerCase().match(/[a-zà-ÿ·']+/g) ?? [];
   if (words.length < 6) return true;
   const hits = words.filter((w) => ENGLISH_WORDS.has(w)).length;

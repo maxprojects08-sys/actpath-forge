@@ -3,7 +3,7 @@ import React from 'react';
 import { Box, Button, Heading, Inline, Stack, Text, xcss } from '@forge/react';
 import { caseById, ROUND_SIZE, scoreRound } from '../../quiz/round.js';
 import { QuizCase } from './QuizCase.jsx';
-import { CaseTiles, Scoreboard } from './QuizParts.jsx';
+import { CaseTiles, oneLine, Scoreboard } from './QuizParts.jsx';
 import { QuizScore, statsSentence } from './QuizScore.jsx';
 
 const card = xcss({
@@ -46,10 +46,10 @@ export function QuizCard({ round, stats, onPlay, onChoose, onNext, onClose }) {
             <Heading as="h2" size="small">Beat the law</Heading>
             <CaseTiles given={rights} at={round.at} total={ROUND_SIZE} />
           </Inline>
-          <Inline space="space.150" alignBlock="center">
+          <Inline space="space.150" rowSpace="space.100" alignBlock="center" shouldWrap>
             {ended ? null : (
               <>
-                <Text color="color.text.subtle">{`Case ${round.at + 1} of ${ROUND_SIZE}`}</Text>
+                <Text color="color.text.subtle">{oneLine(`Case ${round.at + 1} of ${ROUND_SIZE}`)}</Text>
                 <Scoreboard you={you} law={rights.length - you} />
               </>
             )}
