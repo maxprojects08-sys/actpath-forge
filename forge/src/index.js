@@ -550,7 +550,7 @@ async function loadRegister(payload, context) {
     }
   };
   const [jira, confluence, gateSettings] = await Promise.all([
-    settle('jira', () => listClassified(filter)),
+    settle('jira', () => listClassified(filter, { current: true })),
     settle('confluence', () => listClassifiedPages({ riskLabel: filter.riskLabel })),
     readSettings(kvs),
   ]);
