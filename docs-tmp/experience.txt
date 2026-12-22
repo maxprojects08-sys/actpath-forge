@@ -1,0 +1,5 @@
+What worked well: one manifest gave me a Jira panel, a Confluence byline, a Rovo agent and an MCP server. The same ten action modules feed the agent and the MCP tools, so I wrote and tested that logic once. asUser() runs every read that a person starts, with that person's permissions. The install link stays the same after every deploy.
+
+What was hard: Teamwork Graph queries refuse API tokens, so I could test them only from the deployed app while signed in. When a scope was missing, I got an empty list and no error. One wrong trigger name (avi:jira:updated-issue instead of avi:jira:updated:issue) passed forge lint, was deployed, and never fired.
+
+What I would improve: check trigger names in forge lint, return a clear error when a Teamwork Graph scope is missing, allow Teamwork Graph queries with an API token during development, and warn before a deploy that a manifest change will need a new major version.

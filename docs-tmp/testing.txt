@@ -1,0 +1,45 @@
+About 10 minutes. You need a Jira site where you are an admin. Your Atlassian demo site is fine. No account or key is needed.
+
+NOTHING TO INSTALL (1 min)
+Open https://actpath-forge-api.vercel.app/ and pick a ticket, or write your own. Say what the AI does, who uses it and who it is about: customers, applicants or employees. The page runs the app's own Jira panel with the live service. Saving, the review, Teamwork Graph, Rovo and MCP need the installed app.
+
+INSTALL (1 min)
+Open the installation link (the long developer.atlassian.com address in the field "Installation link"), choose your site, keep Jira and Confluence selected, and accept.
+
+1. SAMPLE WORK ITEMS (1 min)
+In Jira open Apps > AI Act register. If Atlassian asks for access, allow it.
+Under "Start here", keep the project that is already selected and click "Create sample work items". (Step 4 needs a project with epics. Most service projects have none.) ActPath adds eight work items and checks four of them while you watch. The register then shows their verdicts, the next deadline and the law timeline. If a verdict is missing there, wait a few seconds and reload the page.
+
+2. THE ONES NOBODY CHECKED (1 min)
+At the top of the register click "X-ray my backlog". ActPath searches the work items on your site, finds the AI systems nobody has checked and lists the most serious first. "Help team leads look after support agents" should be on top as "Possibly prohibited". (If it is not there yet, wait a few seconds and click "X-ray again".) Open it. It opens in a new tab.
+
+3. A KIND IDEA THAT MAY BE BANNED (2 min)
+Scroll down to EU AI Act check. If you do not see it, click the apps icon under the title (a small hexagon) and choose EU AI Act check. (Jira hides app panels on a new item until you do this once. "Show for all work items" in the panel's ••• menu opens it on the other items too.) You can ignore the "Guided tour" card or click "End tour".
+The ticket asks for an AI tool that tells team leads which agents sound stressed, so they can help. You should see "Stop before anyone uses this in the EU" and "Possibly prohibited", Article 5(1)(f), because the text says "agents sound stressed".
+"Route through the AI Act" shows how those words lead to the article.
+Click "Find a version you can ship". You should see three designs that become "Minimal risk" and a list of what does not help. On "Ask people how it went" click "Choose this version" and scroll up to the route: the red line is the ticket as written, the green line is the new version.
+
+4. CONTEXT FROM TEAMWORK GRAPH (2 min)
+Go back to the register tab. In the table of samples open "Train the scoring model for the new ranking service", then its EU AI Act check. (After a reload the table is in the last tab, "Sample data", behind "Show all 8 samples".)
+You should see "High-risk", Annex III point 4(a), 20 duties. The story never mentions hiring. Its epic does. Two boxes show the difference: "This work item alone" is "Minimal risk", "With its linked work" is "High-risk".
+Teamwork Graph can need several minutes to learn about a new work item. Until then ActPath reads the epic from Jira, says so and gives the same verdict. Click "Check again" later to see it come from Teamwork Graph.
+Click "Plan the duties as sub-tasks" to see the 20 duties with their legal dates. Nothing is created until you click "Create 20 sub-tasks", and this test does not need it.
+
+5. ROVO AGENT (1 min)
+On the same story click "Ask Rovo". It opens the ActPath agent with a question about this item: which duties come first, and what changes if you buy the system instead. Press Enter if the question is not sent yet. Allow access if Rovo asks. If there is no "Ask Rovo" button, Rovo is off on your site.
+You should see the same verdict with its articles, and a shorter list of duties for a buyer.
+Then write: "Mark it as reviewed." The agent refuses, because a person must do that.
+
+6. CONFLUENCE (1 min, optional)
+Paste this into a page, publish it, and click "EU AI Act check" under the page title: "We will use an AI tool that listens to support calls and tells team leads which of our agents sound stressed, so they can step in and help." You should see the same verdict as in step 3.
+
+7. ATLASSIAN MCP (optional, needs a site or organisation admin)
+Do step 5 first: the access you give the agent also covers these tools. In admin.atlassian.com open Apps > Sites > your site > Connected apps > ActPath > Details. At the bottom, under Tools, find "Expose tools to MCP-compatible apps" and click "Enable tools". If ActPath is listed for both Jira and Confluence, do it for both. Then add this server to an MCP client and sign in:
+https://mcp.atlassian.com/forge/fd6b7919-80d6-43ce-a303-01f0496311c2
+Ask it to check the work item from step 3 by its key. You should see the same verdict.
+
+CLEAN UP
+In the register open the last tab, "Sample data", click "Remove the samples" and confirm. (If you did not reload the page, the samples are still in their own block near the top.) A sample with sub-tasks stays. If you created the 20 sub-tasks in step 4, delete that story in Jira.
+
+A first check can take a few seconds while the service wakes up. If something looks wrong, click "Check again". Help: peulapeulapeula@gmail.com. One check for each bonus prize: https://github.com/maxprojects08-sys/actpath-forge/blob/main/forge/docs/BONUS-EVIDENCE.md
+ActPath is legal information, not legal advice.

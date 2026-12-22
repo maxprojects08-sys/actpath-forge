@@ -1,0 +1,9 @@
+ActPath is a new Atlassian Forge app, built during the submission period. It is in production, runs on the Node.js runtime with UI Kit, and installs in Jira and Confluence from one link.
+
+Its manifest (https://github.com/maxprojects08-sys/actpath-forge/blob/main/forge/manifest.yml) declares 16 module types:
+- Jira and Confluence: jira:issuePanel and confluence:contentBylineItem (the EU AI Act check), jira:globalPage and confluence:globalPage (the AI Act register), jira:workflowValidator (the review gate), jira:adminPage and confluence:globalSettings, jira:entityProperty and confluence:contentProperty (results you can search with JQL and CQL), trigger and webtrigger.
+- Rovo: rovo:agent and rovo:skill, with ten action modules.
+- Atlassian MCP: rovo:mcp exposes the same ten actions as tools, with an open SKILL.md.
+- Teamwork Graph: the app reads the epic, linked items, comments, goals, pull requests and the titles of linked pages as the current user, and graph:connector publishes findings back.
+
+Verdicts come from my legal engine, which the app calls through one external address declared in the manifest. The engine comes from my earlier ActPath project, published on 8 December 2026, also inside the submission period. The Forge app and the API it calls were built for Codegeist from 14 December 2026.

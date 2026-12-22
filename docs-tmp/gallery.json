@@ -1,0 +1,54 @@
+[
+ {
+  "file": "01-ticket.png",
+  "caption": "The ticket sounds kind. ActPath marks the word that matters and says: possibly prohibited, Article 5 of the EU AI Act."
+ },
+ {
+  "file": "02-route.png",
+  "caption": "From the words of your ticket to the sentence of the law. Each stop on the line is one question of the AI Act."
+ },
+ {
+  "file": "03-version.png",
+  "caption": "Same goal, another design: an anonymous survey instead of listening to voices. Possibly prohibited becomes minimal risk."
+ },
+ {
+  "file": "04-context.png",
+  "caption": "On its own this story is minimal risk. Its epic says the model ranks job applicants, so it is high-risk, with 20 duties."
+ },
+ {
+  "file": "05-rovo.png",
+  "caption": "Ask the agent in Rovo. It reads the work item and its linked work, and asks for the one fact that is missing."
+ },
+ {
+  "file": "06-xray.png",
+  "caption": "X-ray my backlog finds the AI systems nobody has checked, the most serious first. Some of the tickets never say “AI”."
+ },
+ {
+  "file": "07-review.png",
+  "caption": "No agent action can approve. With the workflow rule, a high-risk item stays out of Done until someone else has reviewed it."
+ },
+ {
+  "file": "08-binder.png",
+  "caption": "One click, one PDF: every checked system, its duties by date and the law behind them. The signed evidence file is inside."
+ },
+ {
+  "file": "09-results.png",
+  "caption": "439 test cases from the Commission’s own examples. With the facts and the listed use confirmed, 433 come out right."
+ },
+ {
+  "file": "10-how.png",
+  "caption": "One Forge app in Jira, Confluence, Rovo and the Atlassian MCP server. Rules and a graph of the law decide, not an AI model."
+ },
+ {
+  "file": "11-quiz.png",
+  "caption": "“Beat the law” trains the team: five cases from the Commission’s guidelines. You guess, then you read what the law says."
+ },
+ {
+  "file": "12-two-routes.png",
+  "caption": "Red is the ticket as written. Green is the new version: same law, another design, minimal risk."
+ },
+ {
+  "file": "13-no-help.png",
+  "caption": "Consent, a pilot or a person in the loop do not lift this ban. ActPath tests those changes too, and says why they fail."
+ }
+]
