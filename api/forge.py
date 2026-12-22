@@ -598,6 +598,13 @@ def _candidate_uses(facts: dict[str, Any]) -> list[dict[str, Any]]:
     return out[:3]
 
 
+def _uses_no_rule_confirms(facts: dict[str, Any]) -> list[dict[str, Any]]:
+    """The use that the matcher alone is sure of. Without it "AI that recognises people in the street" got a question whose only answer was "None of these"."""
+    names = load_bank()["categories"]
+    return [{"point_code": code, "label": str(names[f"annex_iii:{code}"]["label"])}
+            for code in facts.get("annex_iii_points") or [] if f"annex_iii:{code}" in names][:3]
+
+
 # Article 6(1) makes an Annex I product's AI high-risk only when the product needs a third-party conformity
 # assessment. Most toys are self-assessed under the Toy Safety Directive, so "a talking toy" alone is asked, not assumed.
 ANNEX_I_QUESTION = {
@@ -632,7 +639,7 @@ def _question(missing: dict[str, Any], facts: dict[str, Any]) -> dict[str, Any]:
         options = YES_NO
     elif missing["id"] == "annex_iii_area":
         options = [{"value": c["point_code"], "label": c["label"], "facts": {"annex_iii_points": [c["point_code"]]}}
-                   for c in _candidate_uses(facts)]
+                   for c in _candidate_uses(facts) or _uses_no_rule_confirms(facts)]
         options.append({"value": "none", "label": "None of these", "facts": {"annex_iii_points": []}})
     else:
         options = []
@@ -1036,7 +1043,9 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
     found = other_laws.found(f"{request.title or ''}\n{request.description}")
     if found is None:
         green = (answer.get("verdict") or {}).get("label") in ("MINIMAL", "TRANSPARENCY")
-        return (green and second_look(request, answer)) or answer
+        # A question from the matcher's guess alone names one point of Annex III. The second look knows the bans too, such as collecting faces from the internet.
+        guess = (answer.get("question") or {}).get("id") == "annex_iii_area" and not answer["candidate_uses"]
+        return ((green or guess) and second_look(request, answer)) or answer
     if answer["status"] == "needs_input" and not found.private:
         return answer
     # A killer robot may be a weapon of an army, which the Act leaves out. That question comes first, and a "yes" ends there.

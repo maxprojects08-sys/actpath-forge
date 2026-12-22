@@ -75,3 +75,29 @@ def test_what_only_sounds_like_a_ban_stays_calm(text):
 def test_a_ticket_about_code_is_not_read_for_bans():
     answer = client.post("/api/forge/classify", json={"description": "Score API\n\nThe endpoint gives every citizen a score of 0 when the page is refreshed. Expected: the last score.", "role": "provider"}).json()
     assert (answer["verdict"] or {}).get("label") != "PROHIBITED"
+
+
+@pytest.mark.parametrize(("text", "use"), [
+    ("AI that recognises people in the street", "1(a)"), ("AI that identifies everyone in the street", "1(a)"), ("AI that identifies everyone in the street", "real_time_remote_biometric"),
+    ("AI that builds a face database from the internet", "untargeted_facial_scraping"), ("AI that builds a face database from CCTV", "1(a)"),
+    ("AI that downloads profile pictures to recognise people", "untargeted_facial_scraping"), ("AI that searches a face on the internet", "1(a)"),
+])
+def test_a_question_about_the_use_always_names_a_use(text, use):
+    """These had one answer to choose from: "None of these"."""
+    question = ask(text)["question"]
+    assert question["id"] == "annex_iii_area"
+    assert use in [option["value"] for option in question["options"]]
+    assert question["options"][-1]["value"] == "none"
+
+
+def test_a_work_item_also_gets_the_use_that_was_read():
+    options = ask("AI that recognises people in the street", title="An idea")["question"]["options"]
+    assert [option["value"] for option in options] == ["1(a)", "none"]
+
+
+def test_every_answer_to_that_question_leads_to_a_verdict():
+    def label(facts):
+        body = {"description": "AI tool\n\nAI that builds a face database from the internet", "role": "deployer", "answers": facts}
+        return client.post("/api/forge/classify", json=body).json()["verdict"]["label"]
+    assert label({"annex_iii_points": [], "possible_prohibited_practices": ["untargeted_facial_scraping"]}) == "PROHIBITED"
+    assert label({"annex_iii_points": []}) == "MINIMAL"
