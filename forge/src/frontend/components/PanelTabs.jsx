@@ -20,19 +20,22 @@ export function PanelTabs({ tabs, selected = 0, onSelect }) {
     onSelect?.(index);
   };
   return (
-    <Tabs id="actpath-tabs" defaultSelected={selected < tabs.length ? selected : 0} onChange={open} testId="actpath-tabs">
-      <TabList>
-        {tabs.map((tab) => <Tab key={tab.id}>{tab.count ? <Inline space="space.050" alignBlock="center">{tab.label}<Badge appearance={tab.waiting ? 'primary' : 'default'}>{tab.count}</Badge></Inline> : tab.label}</Tab>)}
-      </TabList>
-      {tabs.map((tab) => (
-        <TabPanel key={tab.id}>
-          <Box xcss={panel}>
-            {!tab.lazy || opened.includes(tab.id) ? tab.content : (
-              <Inline space="space.100" alignBlock="center"><Spinner size="small" label="Opening" /><Text as="span" color="color.text.subtle">Opening…</Text></Inline>
-            )}
-          </Box>
-        </TabPanel>
-      ))}
-    </Tabs>
+    // In a box: tabs ask for the full height of their parent, and in a frame with a set height the verdict above would shrink.
+    <Box>
+      <Tabs id="actpath-tabs" defaultSelected={selected < tabs.length ? selected : 0} onChange={open} testId="actpath-tabs">
+        <TabList>
+          {tabs.map((tab) => <Tab key={tab.id}>{tab.count ? <Inline space="space.050" alignBlock="center">{tab.label}<Badge appearance={tab.waiting ? 'primary' : 'default'}>{tab.count}</Badge></Inline> : tab.label}</Tab>)}
+        </TabList>
+        {tabs.map((tab) => (
+          <TabPanel key={tab.id}>
+            <Box xcss={panel}>
+              {!tab.lazy || opened.includes(tab.id) ? tab.content : (
+                <Inline space="space.100" alignBlock="center"><Spinner size="small" label="Opening" /><Text as="span" color="color.text.subtle">Opening…</Text></Inline>
+              )}
+            </Box>
+          </TabPanel>
+        ))}
+      </Tabs>
+    </Box>
   );
 }

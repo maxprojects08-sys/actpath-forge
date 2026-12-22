@@ -246,10 +246,12 @@ export function RegisterView({ data, loading, openOn = 'all', problem = null, le
               <SavedSearches data={data} filter={filter} />
             </Stack>
           </Section>
-          <Tabs id="actpath-register-tabs">
-            <TabList>{tabs.map(({ title }) => <Tab key={title}>{title}</Tab>)}</TabList>
-            {tabs.map(({ title, content }) => <TabPanel key={title}><Box xcss={panel}>{content}</Box></TabPanel>)}
-          </Tabs>
+          <Box>
+            <Tabs id="actpath-register-tabs">
+              <TabList>{tabs.map(({ title }) => <Tab key={title}>{title}</Tab>)}</TabList>
+              {tabs.map(({ title, content }) => <TabPanel key={title}><Box xcss={panel}>{content}</Box></TabPanel>)}
+            </Tabs>
+          </Box>
         </>
       ) : null}
 
