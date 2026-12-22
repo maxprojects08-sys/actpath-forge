@@ -7,7 +7,7 @@ import { OWN } from './tickets.js';
 export function Ticket({ ticketKey, type = 'Task', text, was, words, onEdit, children }) {
   return (
     <article className="ticket">
-      <header><TypeIcon type={type} /><span>{ticketKey}</span><button type="button" className="quiet" onClick={onEdit}>Edit the text</button></header>
+      <header><TypeIcon type={type} /><span>{ticketKey}</span>{was ? <span className="version">Changed text</span> : null}<button type="button" className="quiet" onClick={onEdit}>Edit the text</button></header>
       <div className="text">
         {text.summary === OWN.summary ? null : <h2><Marked text={text.summary} was={was?.summary} words={words} /></h2>}
         {text.description === text.summary ? null : text.description.split('\n').filter((line) => line.trim()).map((line, i) => <p key={i}><Marked text={line} was={was?.description} words={words} /></p>)}
@@ -33,7 +33,7 @@ function Linked({ item: { key, type, summary, description }, was, words }) {
     <section className="linked">
       <h3>
         <TypeIcon type={type} />
-        <span>{type} {key}</span> <a href={`#${key}`}><Marked text={summary} words={words} /></a>
+        <span>{type} {key}</span> <a href={`#${key}`}><Marked text={summary} was={was?.summary} words={words} /></a>
       </h3>
       <p><Marked text={description} was={was?.description} words={words} /></p>
       <p className="note">Example data. In Jira, ActPath reads linked work through Teamwork Graph.</p>

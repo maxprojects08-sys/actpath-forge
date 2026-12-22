@@ -3,7 +3,7 @@ import { useClassification } from '../src/frontend/components/useClassification.
 import { useShownView } from '../src/frontend/components/useShownView.js';
 import { ClassificationView } from '../src/frontend/components/ResultView.jsx';
 import { MISSING_USE } from '../src/frontend/components/MissingUse.jsx';
-import { formatDate, mergeAnswers, requestPayload, viewState } from '../src/frontend/components/model.js';
+import { formatDate, leadTrigger, mergeAnswers, requestPayload, viewState } from '../src/frontend/components/model.js';
 import { More } from './more.jsx';
 import { invoke as runResolver } from './stand-ins/forge-bridge.js';
 import { saved } from './saved.js';
@@ -98,8 +98,9 @@ function Answer({ ticketKey, text, recorded: first, picture, reply, onAnswer, on
   const retry = view.kind === 'result' && sourceOf(response?.request)?.kind !== 'silent' ? undefined : state.retry;
   // First the verdict and its duties. The rest is behind buttons, also what the app has in its second tab (`page.css` hides
   // the tabs). Saving and planning need the installed app.
+  // The page has said the deciding words and their article already, so `page.css` leaves the panel's line about them out.
   return (
-    <div className="answer" ref={box}>
+    <div className="answer" ref={box} data-decided={leadTrigger(view.result?.verdict) ? '' : undefined}>
       <ClassificationView
         state={{ ...state, answer, startOver, retry }}
         kind="issue"

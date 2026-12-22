@@ -107,30 +107,38 @@ body { color: var(--ink); font: 400 17px/1.55 var(--type); }
 .status { color: var(--soft); font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums; }
 .question .status { margin-top: 14px; }
 
-/* The answer: its colour is a light band under the bar, and in full only on the sign */
-.verdict { padding: 20px 0 38px; background: var(--tint); }
-.verdict > .wide { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 20px 28px; }
+/* The answer: its colour is a light band under the bar, and in full only on the sign and the words that decide */
+.verdict { padding: 20px 0 40px; background: var(--tint); }
+.verdict > .wide { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 20px 30px; }
 .verdict .large { width: clamp(84px, 13vw, 136px); }
 .word { font-size: clamp(32px, 5.2vw, 56px); font-weight: 700; line-height: 1.06; letter-spacing: -.034em; text-wrap: balance; }
-.because { margin-top: 10px; font-size: clamp(16.5px, 1.6vw, 19px); line-height: 1.45; text-wrap: pretty; }
-.moved { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--soft); font-size: 15.5px; font-weight: 500; }
-.moved .sign { width: 24px; }
+.because { margin-top: 10px; font-size: clamp(17px, 1.6vw, 19px); line-height: 1.45; text-wrap: pretty; }
+.article { color: inherit; font-weight: 600; text-decoration: underline 1px; text-underline-offset: 4px; white-space: nowrap; }
+.article:hover { text-decoration-thickness: 2px; }
+.moved { display: flex; align-items: center; gap: 8px; width: fit-content; margin-top: 14px; padding: 5px 16px 5px 6px; border-radius: 999px; background: #fff; font-size: 15px; font-weight: 500; line-height: 1.35; }
+.moved .sign { width: 28px; }
 .verdict .next { margin-top: 18px; }
 .verdict .status { margin-top: 10px; }
 
-.ticket { margin-top: 32px; padding: 14px 24px 22px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
-.ticket header { display: flex; align-items: center; gap: 8px; min-height: 36px; color: var(--soft); font-size: 14px; }
+.ticket { margin-top: 32px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.ticket > header { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 14px 24px 0; color: var(--soft); font-size: 14px; }
 .ticket header button { margin: 0 -10px 0 auto; }
+.version { padding: 2px 9px; border-radius: 999px; background: #e6effc; color: var(--accent-dark); font-weight: 600; }
+.ticket .text { padding: 0 24px 22px; }
 .ticket h2 { margin-top: 4px; font-size: 19px; font-weight: 650; line-height: 1.35; letter-spacing: -.012em; }
 .ticket .text p { margin-top: 6px; font-size: 17px; line-height: 1.65; }
-.ticket footer { margin-top: 18px; }
+/* A try-out, apart from the ticket itself */
+.ticket footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 14px 24px; border-top: 1px solid var(--line); border-radius: 0 0 13px 13px; background: var(--ground); }
+.ticket footer p { color: var(--soft); font-size: 15px; line-height: 1.4; }
 mark { padding: 2px 3px; margin: 0 -3px; border-radius: 4px; background: var(--tint); color: inherit; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 4px; background: var(--flood); color: var(--on); font-weight: 600; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .ticket mark b:has(+ b) { margin-right: 0; padding-right: 0; border-radius: 4px 0 0 4px; }
 .ticket mark b + b { margin-left: 0; padding-left: 0; border-radius: 0 4px 4px 0; }
 /* A new word in a changed ticket */
 ins { text-decoration: underline 2px; text-underline-offset: 4px; }
-.linked { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.ticket ins { text-decoration-color: var(--accent); }
+.ticket b ins { text-decoration-color: currentColor; }
+.linked { padding: 16px 24px 20px; border-top: 1px solid var(--line); }
 .linked h3 { font-size: 16px; font-weight: 600; line-height: 1.4; }
 .linked h3 svg { margin-right: 6px; vertical-align: -2.5px; }
 .linked h3 a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
@@ -143,9 +151,21 @@ ins { text-decoration: underline 2px; text-underline-offset: 4px; }
 .panel { margin-top: 44px; }
 .panel > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; }
 .panel h2 { font-size: 24px; font-weight: 650; line-height: 1.25; letter-spacing: -.02em; }
-.panel-body { padding-top: 16px; overflow-wrap: anywhere; font: var(--ds-font-body); color: var(--ds-text); }
+/* Its type is a little larger than in Jira, next to the type of this page. */
+.panel-body { --ds-font-body: 400 .9375rem/1.4rem var(--type); --ds-font-body-small: 400 .8125rem/1.15rem var(--type); --ds-font-heading-xsmall: 650 1rem/1.4rem var(--type); padding-top: 14px; overflow-wrap: anywhere; font: var(--ds-font-body); color: var(--ds-text); }
+@media (min-width: 800px) { .panel-body { zoom: 1.1; } }
 .answer[data-faded] { opacity: .38; }
 .answer [data-testid="actpath-actions"]:empty { display: none; }
+/* The band has said the verdict, its sign and the words that decide. So the panel begins with what the verdict means, and its
+   other words (the kind of case, "Graph-checked", the role, the fine, the dates) follow without a frame and a colour of their own. */
+.answer :is([data-testid="actpath-prohibited"], [data-testid="actpath-risk-badge"]), .answer[data-decided] [data-testid="actpath-because"] { display: none; }
+.answer [data-testid="actpath-verdict"] { overflow: visible; border: 0; border-radius: 0; background: none; }
+.answer [data-testid="actpath-verdict"] > :last-child { padding: 0; }
+.answer [data-testid="actpath-verdict"] > :last-child > div > :first-child > :first-child { display: none; }
+.answer [data-testid="actpath-verdict"] > :last-child > div > :nth-child(2) { order: -1; font: 400 1.0625rem/1.55 var(--type); }
+.answer [data-testid="actpath-verdict"] > :last-child > div > :nth-child(2) > :first-child { font: inherit; }
+/* Only the band has a colour, so what is in force now says it in words. */
+.answer :has(> [role="list"] > [data-testid="actpath-duty"]) { --ds-border-warning: var(--line); --ds-background-warning: var(--ground); }
 /* The app's two tabs are the duties and the reasons. Here the reasons are one of the parts behind buttons. */
 .answer [role="tablist"] { display: none; }
 .more { margin-top: 12px; }
@@ -209,8 +229,12 @@ details > :not(summary) { padding-bottom: 20px; }
   .examples ul { justify-content: flex-start; }
   .examples { text-align: left; }
   .verdict { padding: 12px 0 26px; }
-  .verdict > .wide { gap: 14px 18px; }
-  .ticket { margin-top: 20px; padding: 10px 18px 18px; }
+  .verdict > .wide { align-items: start; gap: 12px 18px; }
+  .ticket { margin-top: 20px; }
+  .ticket > header { padding: 10px 18px 0; }
+  .ticket .text { padding: 0 18px 18px; }
+  .linked { padding: 14px 18px 18px; }
+  .ticket footer { padding: 14px 18px 18px; }
   .button { padding-block: 14px; }
   .top .install { padding-block: 9px; }
   .ticket footer .button { width: 100%; }

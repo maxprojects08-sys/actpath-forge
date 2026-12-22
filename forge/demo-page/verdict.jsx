@@ -1,5 +1,5 @@
 import React from 'react';
-import { displayLabel, leadTrigger, riskStyle, tidyQuote } from '../src/frontend/components/model.js';
+import { displayLabel, eurlexUrlFor, leadTrigger, riskStyle, tidyQuote } from '../src/frontend/components/model.js';
 import { decidingWords } from './marks.js';
 import { levelOf, pictureOf, Sign } from './signs.jsx';
 
@@ -31,6 +31,13 @@ const WITHOUT_VERDICT = { [ASKS_FIRST]: 'One question first', [NO_AI]: 'No AI sy
 /** Whether the app has a verdict, with its duties. Without one there is nothing to explain yet. */
 export const isVerdict = (answer) => Boolean(answer?.label) && !Object.hasOwn(WITHOUT_VERDICT, answer.label);
 
+/** The place in the law, without the engine's own word for the topic behind it: "Annex III point 4(a)". */
+const articleOf = ({ provision = '' }) => provision.replace(/\s+\([a-z][^)]*\)$/, '');
+/** It opens on EUR-Lex, like every article in the app's panel. */
+function Article({ name }) {
+  const url = eurlexUrlFor(name);
+  return url ? <a className="article" href={url} target="_blank" rel="noopener noreferrer">{name}<span className="hidden"> (opens EUR-Lex in a new tab)</span></a> : <span className="article">{name}</span>;
+}
 /** The answer at a glance: the sign, the verdict, the words of the ticket that lead to it, and whether it is live. */
 export function Verdict({ sign, answer, status, before, onReply, children }) {
   return (
@@ -40,7 +47,7 @@ export function Verdict({ sign, answer, status, before, onReply, children }) {
         <Sign key={`${sign.level} ${sign.picture}`} {...sign} className="large" />
         <div className="words">
           <h1 className="word">{answer ? wordFor(answer.label) : 'Checking…'}</h1>
-          {answer ? <p className="because">{because(answer)}</p> : null}
+          {answer ? <p className="because">{because(answer)}{answer.decided ? <> <Article name={articleOf(answer.decided)} /></> : null}</p> : null}
           {before && answer ? <p className="moved"><Sign level={before.level} picture={before.picture} /> Before: {wordFor(before.label)}</p> : null}
           {answer?.offers ? <p className="next">{answer.offers.map((name, i) => <button key={name} type="button" className="button" onClick={() => onReply(i)}>{name}</button>)}</p> : null}
           {answer && status ? <p className="status">{status}</p> : null}
@@ -80,6 +87,6 @@ function because({ label, decided, question, problem }) {
 /** The answer as a screen reader hears it, once: the verdict first, then the ticket's `name` and why. */
 export function spoken(answer, name, before) {
   const { label, decided } = answer;
-  const why = decided ? `${because(answer)}, ${decided.provision}.` : because(answer);
+  const why = decided ? `${because(answer)}, ${articleOf(decided)}.` : because(answer);
   return [`${wordFor(label)}: ${name}.`, why, before && `Before: ${wordFor(before.label)}.`].filter(Boolean).join(' ');
 }
