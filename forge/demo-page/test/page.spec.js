@@ -1056,6 +1056,21 @@ test('in high contrast mode the deciding words can be read, and edges show the b
   expect(open.borderTopColor).not.toBe(other.borderTopColor);
 });
 
+test('the words on a button stay readable while the mouse is on it, on every colour of the page', async ({ page }) => {
+  await service(page);
+  await page.setViewportSize({ width: 1440, height: 810 });
+  for (const address of ['/', '/#assign', '/#chatbot', '/#summary', '/#own']) {
+    await page.goto(address);
+    await expect(word(page)).toBeVisible();
+    for (const button of await page.locator('.stand .button:visible').all()) {
+      await page.mouse.move(0, 0);
+      const letters = () => button.evaluate((el) => getComputedStyle(el).color);
+      const before = await letters();
+      await button.hover();
+      expect(await letters(), `${address}: ${await button.innerText()}`).toBe(before);
+    }
+  }
+});
 test('each new answer is announced once: not the first one, and not again when the live one says the same', async ({ page }) => {
   await service(page);
   await page.addInitScript(() => {

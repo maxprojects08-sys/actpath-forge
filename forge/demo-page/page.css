@@ -37,7 +37,7 @@ body { color: var(--ink); font: 450 18px/1.4 var(--page-type); }
 .button { display: inline-block; padding: 11px 16px 10px; border: 0; border-radius: 6px; background: var(--button); color: var(--on-button); font-size: 18px; font-weight: 700; line-height: 1.2; text-align: start; text-decoration: none; cursor: pointer; }
 .second { background: none; box-shadow: inset 0 0 0 2px var(--on); color: var(--on); }
 .second:hover { color: var(--on); }
-.button:not(.second):hover { color: var(--on-button); }
+.button:not(.second, .write):hover { color: var(--on-button); }
 .button:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 
 /* While app.js is on its way, an address with a ticket of its own shows only that ticket's colour (early.js) */
