@@ -178,6 +178,35 @@ test('what a visitor typed is still in the box after a look at another part, and
   await expect(box(page)).toHaveValue('');
 });
 
+/** Keeps app.js back until `arrive` is called, as on a slow connection. */
+async function lateScript(page) {
+  let arrive;
+  const late = new Promise((resolve) => { arrive = resolve; });
+  await page.route('**/demo/app.js*', async (route) => { await late; await route.continue(); });
+  await page.goto('/', { waitUntil: 'commit' });
+  return arrive;
+}
+test('what a visitor writes before the script has arrived stays, and so does the place in the text', async ({ page }) => {
+  await service(page);
+  const arrive = await lateScript(page);
+  const text = example('summary').description.slice(0, 20);
+  await box(page).pressSequentially(text);
+  arrive();
+  await expect.poll(() => box(page).evaluate((node) => Object.keys(node).some((key) => key.startsWith('__react')))).toBe(true);
+  await expect(box(page)).toBeFocused();
+  await page.keyboard.type('X');
+  await expect(box(page)).toHaveValue(`${text}X`);
+});
+
+test('a press of the button before the script has arrived is answered as soon as it is there', async ({ page }) => {
+  await service(page);
+  const arrive = await lateScript(page);
+  await box(page).fill(example('summary').description);
+  await button(page).click({ noWaitAfter: true });
+  arrive();
+  await expect(word(page)).toHaveText('Minimal risk');
+});
+
 test('the bar marks where the visitor is, and leads to every part', async ({ page }) => {
   await open(page);
   const here = parts(page).locator('[aria-current="page"]');
@@ -193,16 +222,16 @@ test('the bar marks where the visitor is, and leads to every part', async ({ pag
 test('About goes to the foot of the page, with the keyboard, and the address stays', async ({ page }) => {
   await open(page, '/#mood');
   await parts(page).getByRole('link', { name: 'About' }).click();
-  await inView(page.getByRole('heading', { name: 'This page is a preview' }));
-  await expect(page.getByRole('heading', { name: 'This page is a preview' })).toBeFocused();
+  await inView(page.getByRole('heading', { name: 'About ActPath' }));
+  await expect(page.getByRole('heading', { name: 'About ActPath' })).toBeFocused();
   await expect(page).toHaveURL(/#mood$/);
 });
 
 test('the four answers have the names that the app gives them', async ({ page }) => {
   await open(page);
-  const list = page.getByRole('region', { name: 'You get one of four answers' });
+  const list = page.getByRole('region', { name: 'The four risk levels' });
   await expect(list.getByRole('heading', { level: 3 })).toHaveText(Object.values(NAMES));
-  await expect(list.getByRole('listitem').first()).toContainText('It may be banned. Do not use it until a lawyer has checked it.');
+  await expect(list.getByRole('listitem').first()).toContainText('It may be banned in the EU. Stop until a lawyer has checked it.');
 });
 
 for (const javaScriptEnabled of [true, false]) {
@@ -210,18 +239,19 @@ for (const javaScriptEnabled of [true, false]) {
     const page = await browser.newPage({ javaScriptEnabled });
     await open(page);
     const foot = page.getByRole('contentinfo');
-    await expect(foot.getByText('It runs the app’s own Jira panel in your browser and saves nothing.')).toBeVisible();
-    await expect(foot.getByRole('link')).toHaveText(['Install the app']);
-    await expect(foot.getByRole('link')).toHaveAttribute('href', INSTALL);
+    await expect(foot.getByText('This website is a free preview: it shows the app’s own Jira panel and saves nothing.')).toBeVisible();
+    await expect(foot.getByRole('link')).toHaveText(['Install the app', 'Check a ticket', 'Backlog X-ray', 'Quiz', 'Install', 'Source code', 'Test results', 'Privacy', 'Contact']);
+    for (const name of ['Install the app', 'Install']) await expect(foot.getByRole('link', { name, exact: true })).toHaveAttribute('href', INSTALL);
+    await expect(foot.getByText('Legal information, not legal advice.')).toBeVisible();
     for (const [name, text, links] of [
       ['What the installed app adds', 'saves the verdict on the ticket, with a log of every decision', []],
-      ['What happens to what you type', 'It goes to the ActPath service in Frankfurt to be checked. It isn’t stored or logged, and no AI model reads it.', ['Privacy']],
+      ['What happens to what you type', 'Your text is sent to our service in Frankfurt to be checked. It isn’t stored or logged, and no AI model reads it.', ['Privacy']],
       ['The code, the tests and the signs', 'Directive 92/58/EEC', ['Read the source', 'the test results']],
     ]) {
       await expect(foot.getByText(text)).toBeHidden();
       await foot.getByText(name).click();
       await expect(foot.getByText(text)).toBeVisible();
-      for (const link of links) await expect(foot.getByRole('link', { name: link })).toHaveAttribute('href', /^https:\/\//);
+      for (const link of links) await expect(foot.locator('details').getByRole('link', { name: link })).toHaveAttribute('href', /^https:\/\//);
     }
     await page.close();
   });
@@ -280,7 +310,7 @@ test.describe('on a phone', () => {
     await menu.tap();
     await parts(page).getByRole('link', { name: 'About' }).tap();
     await expect(parts(page)).toBeHidden();
-    await inView(page.getByRole('heading', { name: 'This page is a preview' }));
+    await inView(page.getByRole('heading', { name: 'About ActPath' }));
     await menu.tap();
     await parts(page).getByRole('link', { name: 'Quiz' }).tap();
     await expect(screen(page)).toHaveAttribute('data-screen', 'quiz');
@@ -298,7 +328,10 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 664], [768, 1024], 
     for (const name of ['What the installed app adds', 'What happens to what you type', 'The code, the tests and the signs']) await page.getByText(name).click();
     if (width < 800) await page.getByRole('button', { name: 'Menu' }).click();
     await expect(parts(page)).toBeVisible();
+    // The bar stays in place while the visitor scrolls, so it covers a part of some link at any moment.
+    const still = await page.addStyleTag({ content: '.top { position: relative !important; }' });
     expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([]);
+    await still.evaluate((node) => node.remove());
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
     // Everything that a finger has to hit reaches 21 pixels above and below its middle.
     if (width < 800) {

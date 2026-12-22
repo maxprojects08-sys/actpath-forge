@@ -272,6 +272,19 @@ test('a missing fact is asked for, and an answer shows at once that it was press
   await expect(headline(page)).toHaveText('High-risk');
 });
 
+test('the question about who built the AI helps a visitor who only tries an idea', async ({ page }) => {
+  await service(page, () => QUESTION);
+  await page.goto('/');
+  await check(page, TEXT);
+  await expect(page.getByText('Just trying out an idea? Choose the second one. You can change it later.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^We provide the general-purpose AI model itself/ })).toContainText('Only for makers of models like GPT or Claude.');
+  // Nothing is answered yet, and nothing in the text has decided anything.
+  await expect(page.getByText(/^Answered/)).toHaveCount(0);
+  await expect(page.locator('.ticket mark')).toHaveCount(0);
+  await expect(page.locator('.ticket')).toContainText('Your text');
+  await expect(page.locator('.ticket')).not.toContainText(OWN.key);
+});
+
 test('several questions come one after the other, and the answers can be taken back', async ({ page }) => {
   const next = { status: 'needs_input', question: { id: 'human_final_decision', question: 'Does a person make the final decision?', options: [{ value: 'yes', label: 'Yes, always', facts: { human_final_decision: true } }, { value: 'no', label: 'No', facts: { human_final_decision: false } }] } };
   await service(page, (request) => (!request.role ? QUESTION : request.answers ? verdictOf('HIGH-RISK') : next));
@@ -313,6 +326,7 @@ test('after a reload the answer to one’s own text is gone, and the address doe
   await expect(box(page)).toBeVisible();
   await expect(page).toHaveURL(/#own$/);
   await expect(page).toHaveTitle('Is your AI legal in the EU? | ActPath');
+  await expect(page.getByText('Your text is not stored, so a reload empties the box.')).toBeVisible();
 });
 
 test('an address with a screen of its own never shows the first one, however late the script comes', async ({ page }) => {
@@ -374,7 +388,7 @@ test('each new screen starts at its top, with the keyboard on its headline, its 
   await expect(headline(page)).toHaveText('High-risk');
   await expect(headline(page)).toBeFocused();
   await top(page);
-  await expect(said(page)).toHaveText(`High-risk: ${example('mood').summary}. The words that decide: “customers sound stressed”, Annex III point 1(c). Before: Possibly prohibited.`);
+  await expect(said(page)).toHaveText(`High-risk: ${example('mood').summary}. Allowed, with strict duties. Reading people’s emotions is on the law’s high-risk list. ActPath noticed “customers sound stressed”, Annex III point 1(c). Before: Possibly prohibited.`);
 });
 
 test('Back from a ticket of the backlog returns to the same place in the list', async ({ page }) => {
@@ -402,7 +416,7 @@ test('without JavaScript the first screen says that a check needs it, and offers
   await expect(page.locator('.no-script')).toContainText('Checking a ticket needs JavaScript');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Is your AI legal in the EU?');
   await expect(page.getByRole('heading', { name: 'Possibly prohibited' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Install', exact: true })).toBeVisible();
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Install', exact: true })).toBeVisible();
   await expect(box(page)).toBeHidden();
   await expect(page.getByRole('button')).toHaveCount(0);
   await context.close();

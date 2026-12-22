@@ -7,3 +7,6 @@ if (Object.hasOwn(LEVELS, window.location.hash.slice(1))) {
   // When app.js does not come, the first screen is better than nothing.
   setTimeout(() => { delete dataset.opening; }, 8000);
 }
+// Until app.js is there, the browser itself would try to send the form. The page forbids that, but the attempt alone stops
+// app.js from loading, and then no button works. main.jsx does what was asked for as soon as it runs.
+window.addEventListener('submit', (event) => { event.preventDefault(); dataset.asked = ''; });

@@ -42,8 +42,9 @@ export function hold(needed = () => true) {
   const held = new Promise((resolve) => { release = resolve; });
   return { release, reply: async (request) => { if (needed(request)) await held; return answerTo(request); } };
 }
-/** The recorded answer with this verdict, for any text. */
-export const verdictOf = (label) => answers.find((saved) => saved.response.verdict?.label === label).response;
+/** The recorded answer with this verdict, for any text. "Minimal risk" is one for a use that the service knows. */
+export const verdictOf = (label) => answers.find(({ response: { verdict, system } }) => verdict?.label === label && (label !== 'MINIMAL' || understands(system, 'Document summarisation'))).response;
+const understands = ({ understood }, use) => understood.some(({ fact }) => fact === use);
 export const example = (id) => TICKETS.find((ticket) => ticket.id === id);
 
 /** The box of the first screen and its button, the verdict on the screen of the answer, and how it came about. */

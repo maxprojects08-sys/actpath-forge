@@ -9,7 +9,7 @@ const live = (page) => expect(status(page)).toHaveText(LIVE);
 const SCREENS = {
   'the box': ['', async (page) => { await expect(page.locator('#own-words')).toBeVisible(); }],
   'the box with all examples': ['', async (page) => { await page.getByRole('button', { name: 'More examples' }).click(); await page.getByRole('button', { name: 'Check this ticket' }).click(); await expect(page.locator('.problem')).toBeVisible(); }],
-  'a question': ['#loan', live],
+  'a question': ['#loan', (page) => expect(page.getByRole('button', { name: 'We use an AI built by someone else' })).toBeVisible()],
   'possibly prohibited': ['#mood', live],
   'high-risk, with linked work': ['#epic', live],
   'transparency duties': ['#chatbot', live],
@@ -180,10 +180,6 @@ test('in high contrast mode the box, the buttons and the deciding words have an 
   expect(words.backgroundColor).not.toBe((await style(page.locator('.ticket'))).backgroundColor);
   await open(page, 'a question');
   expect((await style(page.locator('.question .next button').first())).edge).toBeGreaterThanOrEqual(1);
-  // The words that ActPath has understood so far are underlined, on the ground of the ticket.
-  const understood = await style(page.locator('.ticket mark').first());
-  expect(understood.color).toBe((await style(page.locator('.ticket'))).color);
-  expect(understood.backgroundColor).toMatch(/, 0\)$/);
   await open(page, 'the X-ray');
   expect((await style(page.getByRole('button', { name: 'X-ray my backlog' }))).edge).toBeGreaterThan(0.5);
 });

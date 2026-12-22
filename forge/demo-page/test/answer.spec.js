@@ -6,6 +6,7 @@ import { answerTo, badge, box, check, example, hold, LEVELS, LIVE, NAMES, openPa
 
 const BY_OTHERS = 'We use an AI built by someone else';
 const band = (page) => page.locator('.verdict');
+const means = (page) => page.locator('.means');
 const because = (page) => page.locator('.because');
 const panel = (page) => page.getByTestId('actpath-verdict');
 const PARTS = { 'How ActPath got there': 'actpath-route', 'Find a version you can ship': 'actpath-ship', 'What its epic changed': 'actpath-graph-impact', 'The law behind the verdict': 'actpath-penalty', 'What applies on another date': 'actpath-date-what-if' };
@@ -139,8 +140,79 @@ test('the panel starts with what the verdict means and keeps everything that onl
   await expect(panel(page)).toContainText('2 Dec 2027');
   // Without deciding words, the app's reason is the only one.
   await page.goto('/#summary');
-  await expect(because(page)).toHaveText('Only the general duties apply.');
+  await expect(means(page)).toHaveText('Nothing in this text is on the AI Act’s lists, so only the general duties apply.');
+  await expect(because(page)).toHaveCount(0);
   await expect(page.getByTestId('actpath-because')).toBeVisible();
+});
+
+test('the band says what the verdict means, why, and which words led there', async ({ page }) => {
+  await service(page);
+  for (const [id, meaning, reason] of [
+    ['mood', 'It may be banned in the EU. Stop until a lawyer has checked it.', 'Reading emotions at work or school is on the law’s list of banned practices. ActPath noticed “agents sound stressed”, Article 5(1)(f)'],
+    ['epic', 'Allowed, with strict duties.', 'Choosing job applicants is on the law’s high-risk list. ActPath noticed “ranks job applicants”, Annex III point 4(a)'],
+    ['chatbot', 'Allowed, if people know it is AI.', 'ActPath noticed “Rovo chatbot”, Article 50(1)'],
+  ]) {
+    await page.goto(`/#${id}`);
+    await expect(means(page)).toHaveText(meaning);
+    await expect(because(page)).toContainText(reason);
+  }
+});
+
+/** What the service says about a text in which it found nothing on the law's lists. `facts` is what it understood. */
+const nothingFound = (...facts) => { const answer = verdictOf('MINIMAL'); return { ...answer, system: { ...answer.system, understood: facts.map((fact) => ({ fact, phrase: 'some words' })) } }; };
+test('a text in which nothing was found gets no green sign, but a way to say more', async ({ page }) => {
+  let facts = [];
+  await service(page, () => nothingFound(...facts));
+  for (const [text, understood] of [['killer robot with AI', ['Machines, robots and lifts']], ['AI fires people', []], ['an AI that spies on my wife', ['You use an AI built by someone else', 'An everyday tool that does not decide about people']]]) {
+    facts = understood;
+    await page.goto('/');
+    await check(page, text);
+    await expect(word(page)).toHaveText('Nothing found yet');
+    await expect(means(page)).toHaveText('Nothing in this text is on the AI Act’s lists. Say who the AI affects and what it decides, and check again.');
+    await expect(screen(page)).toHaveAttribute('data-level', 'open');
+    await expect(page).toHaveTitle('Nothing found yet: your own ticket | ActPath');
+    await page.getByRole('button', { name: 'Add a detail' }).click();
+    await expect(box(page)).toHaveValue(text);
+    await expect(box(page)).toBeFocused();
+  }
+});
+
+test('a use that the service knows to be harmless stays green', async ({ page }) => {
+  await service(page, () => nothingFound('You build the AI, or have it built, under your name', 'Email spam filtering'));
+  await page.goto('/');
+  await check(page, 'We are building an AI that filters spam.');
+  await expect(word(page)).toHaveText('Minimal risk');
+  await expect(screen(page)).toHaveAttribute('data-level', 'minimal');
+  await expect(page.getByRole('button', { name: 'Add a detail' })).toHaveCount(0);
+});
+
+test('who uses a chatbot reads what its builder has to do', async ({ page }) => {
+  const answer = nothingFound('You use an AI built by someone else', 'Chatbot or virtual assistant');
+  await service(page, () => ({ ...answer, verdict: { ...answer.verdict, triggers: [{ quote: 'a bot that calls', phrase: 'bot', provision: 'Article 50(1)' }] } }));
+  await page.goto('/');
+  await check(page, 'We use a bot that calls customers with an AI voice.');
+  await expect(word(page)).toHaveText('Minimal risk');
+  await expect(means(page)).toHaveText('The company that built it has to make sure that people are told it is an AI. Ask them how.');
+});
+
+test('a use that another law forbids gets a stop sign and that law’s reason, and nothing that sounds like a yes', async ({ page }) => {
+  const other = { title: 'No green light: secretly watching people can be a crime', text: 'The AI Act has no risk level for this, so this check cannot approve it.' };
+  const answer = nothingFound();
+  await service(page, () => ({ ...answer, verdict: { ...answer.verdict, label: 'OUT OF SCOPE', plain_label: other.title, triggers: [] }, other_law: other, duties: [], duty_count: 0, duty_ids: [] }));
+  await page.goto('/');
+  await check(page, 'An AI that films my flatmate in secret.');
+  await expect(word(page)).toHaveText(other.title);
+  await expect(word(page)).toBeFocused();
+  await expect(means(page)).toHaveText(other.text);
+  await expect(screen(page)).toHaveAttribute('data-level', 'stop');
+  await expect(page).toHaveTitle('Another law forbids this: your own ticket | ActPath');
+  await expect(page.locator('.ticket')).toContainText('An AI that films my flatmate in secret.');
+  // No risk level, no duties, no version that can ship and no word of approval.
+  await expect(panel(page)).toBeHidden();
+  await expect(page.locator('main')).not.toContainText(/Minimal risk|Outside the AI Act|can ship/i, { useInnerText: true });
+  await expect(page.locator('main').getByRole('link', { name: 'Check another ticket' })).toHaveCount(2);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
 test('a change goes back to the top, to the new verdict, and the new words are underlined', async ({ page }) => {
@@ -284,7 +356,7 @@ test('on a phone, the verdict and the beginning of the ticket are in the first v
   for (const { id } of TICKETS) {
     await openVerdict(page, id);
     await expect(word(page)).toBeInViewport({ ratio: 1 });
-    await expect(because(page)).toBeInViewport({ ratio: 1 });
+    await expect(means(page)).toBeInViewport({ ratio: 1 });
     await expect(page.locator('.ticket h2')).toBeInViewport({ ratio: 1 });
   }
 });

@@ -3,11 +3,11 @@ import { newLetters } from './changes.js';
 import { markedGroups } from './marks.js';
 import { OWN } from './tickets.js';
 
-/** The ticket that was checked, with the deciding words marked. After a change, `was` is the text before. */
+/** The ticket that was checked, with the deciding words marked. After a change, `was` is the text before. A visitor's own text is no ticket, so it has no key. */
 export function Ticket({ ticketKey, type = 'Task', text, was, words, onEdit, children }) {
   return (
     <article className="ticket">
-      <header><TypeIcon type={type} /><span>{ticketKey}</span>{was ? <span className="version">Changed text</span> : null}<button type="button" className="quiet" onClick={onEdit}>Edit the text</button></header>
+      <header>{text.summary === OWN.summary ? <span>Your text</span> : <><TypeIcon type={type} /><span>{ticketKey}</span></>}{was ? <span className="version">Changed text</span> : null}<button type="button" className="quiet" onClick={onEdit}>Edit the text</button></header>
       <div className="text">
         {text.summary === OWN.summary ? null : <h2><Marked text={text.summary} was={was?.summary} words={words} /></h2>}
         {text.description === text.summary ? null : text.description.split('\n').filter((line) => line.trim()).map((line, i) => <p key={i}><Marked text={line} was={was?.description} words={words} /></p>)}

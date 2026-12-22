@@ -14,7 +14,7 @@ import { useTabIcon } from './tab-icon.js';
 import { Ticket } from './ticket.jsx';
 import { changed, OWN, textOf, TICKETS } from './tickets.js';
 import { Top } from './top.jsx';
-import { answerIn, ASKS_FIRST, isVerdict, NO_AI, NOT_SURE, NoVerdict, Question, spoken, Verdict, wordFor } from './verdict.jsx';
+import { answerIn, ASKS_FIRST, isVerdict, NO_AI, NOT_SURE, NoVerdict, OTHER_LAW, Question, spoken, titleOf, unlessNothingFound, Verdict, wordFor } from './verdict.jsx';
 import { BacklogXray } from './xray.jsx';
 
 /** The recorded answer to an example, as the app's resolver returns it, or null for any other text. */
@@ -49,19 +49,24 @@ const checkOf = (place, text = textOf(place), variant = 'original', before = nul
 function answerToOwn(view, { description }) {
   const onlyTitle = view.kind === 'question' && !mentionsAiSystem(description)
     && (view.result.system?.understood ?? []).every(({ phrase }) => phrase.toLowerCase().startsWith(`${OWN.summary.toLowerCase()}\n`));
-  if (!onlyTitle) return { answer: answerIn(view), anyway: null };
+  if (!onlyTitle) return { answer: unlessNothingFound(answerIn(view), view.result), anyway: null };
   return view.notices.includes('non_english') ? { answer: answerIn({ kind: NOT_SURE }), anyway: null } : { answer: answerIn({ kind: NO_AI }), anyway: answerIn(view) };
 }
 /** What the panel says while it waits for an answer that the page has nothing recorded for. */
 const ASKING = 'Checking…';
 
-/** One screen after the other, as on any website: the box for a ticket, a question if a fact is missing, and the answer. */
-export function Page() {
+/**
+ * One screen after the other, as on any website: the box for a ticket, a question if a fact is missing, and the answer.
+ * `early` is what the visitor did on the page while this script was on its way (main.jsx).
+ */
+export function Page({ early = {} }) {
   const [place, setPlace] = useState(atStart);
   // The X-ray and the quiz stay as they were left, and an X-ray goes on, while the visitor looks at a ticket.
   const [visited, setVisited] = useState(() => [place].filter(({ feature }) => feature));
   // The visitor's own words are only kept in this tab: what is in the box, and what was checked last.
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useState(early.draft ?? '');
+  // A reload empties the box, which looks like a mistake when nobody says why.
+  const [emptied, setEmptied] = useState(() => inAddress() === ANSWER);
   const sent = useRef(null);
   // The last check of a text of one's own and the last one of any other ticket. Both stay as they were left, with their
   // answered questions, so Back and Forward find them again. An answer that comes late goes to its own check only.
@@ -115,11 +120,13 @@ export function Page() {
   /** A text that is one of the examples opens that example, which also has a second version to try. */
   const checkDraft = (description) => {
     sent.current = description;
+    setEmptied(false);
     const example = TICKETS.find((ticket) => !ticket.linked && ticket.description === description);
     if (example) { go(example); return; }
     begin('own', checkOf(ANSWER, { summary: OWN.summary, description }));
     go(ANSWER);
   };
+  useEffect(() => { if (early.asked && early.draft.trim()) checkDraft(early.draft.trim()); }, []);
   const edit = () => { setDraft(shown.text.description); go(OWN); };
   const change = () => {
     const { variant, answer: now, text } = shown;
@@ -132,6 +139,7 @@ export function Page() {
   const screen = place.feature ? place.id : place === OWN || busy ? 'home' : answer?.label === ASKS_FIRST ? 'question' : 'result';
   const slow = useSlow(busy);
   const explained = screen === 'result' && isVerdict(answer);
+  const forbidden = screen === 'result' && answer?.label === OTHER_LAW;
   const picture = { original: place, changed: changed(place) }[variant]?.picture ?? answer?.picture ?? 'ai';
   const sign = { level: answer?.level ?? 'open', picture };
   const level = screen === 'result' ? sign.level : 'open';
@@ -154,7 +162,7 @@ export function Page() {
 
   // A browser keeps titles in its history, so what a visitor typed stays out of them.
   const name = place === ANSWER ? 'your own ticket' : (variant === 'changed' ? changed(place) : place).summary;
-  const title = { xray: 'Backlog X-ray', quiz: 'Quiz', home: 'Is your AI legal in the EU?' }[screen] ?? (answer ? `${wordFor(answer.label)}: ${name}` : `Checking ${name}`);
+  const title = { xray: 'Backlog X-ray', quiz: 'Quiz', home: 'Is your AI legal in the EU?' }[screen] ?? (answer ? `${answer.label === OTHER_LAW ? wordFor(answer.label) : titleOf(answer)}: ${name}` : `Checking ${name}`);
   useEffect(() => { document.title = `${title} | ActPath`; }, [title]);
   // After an answered question, "Try again" or "Check anyway", the last answer stays on screen until the next one is there.
   const asking = Boolean(answer) && status === ASKING;
@@ -165,6 +173,7 @@ export function Page() {
   const again = () => setDraft((text) => (text.trim() === sent.current ? '' : text));
   const found = visited.includes(XRAY) && BACKLOG.includes(place);
   const back = <p className="back">{found ? <a href="#xray" onClick={() => { returning.current = true; }}>Back to the X-ray</a> : <a href="#own" onClick={again}>Check another ticket</a>}</p>;
+  const onward = <p className="onward"><a className="button" href="#own" onClick={again}>Check another ticket</a></p>;
   const pressed = { answer, status, asking, onReply: (i) => { if (shown.anyway) learn(which, shown.run, { answer: shown.anyway, anyway: null }); else press[which].current?.(i); } };
   /** The app's own panel has the button that takes the answers back. */
   const takeBack = () => full.current.querySelector(`[data-check="${which}"] [data-testid="actpath-answers"] button`)?.click();
@@ -182,13 +191,13 @@ export function Page() {
       <button type="button" className="button skip" onClick={() => focusHeading(main.current)}>Skip to the content</button>
       <Top at={place} onHome={busy ? undefined : again} />
       <main ref={main}>
-        {screen === 'home' ? <Home draft={busy ? shown.text.description : draft} onDraft={busy ? () => {} : setDraft} onCheck={checkDraft} busy={busy} note={slow ? 'Still checking. The first check can take a few seconds.' : undefined} focus={!first.current} /> : null}
+        {screen === 'home' ? <Home draft={busy ? shown.text.description : draft} onDraft={busy ? () => {} : setDraft} onCheck={checkDraft} busy={busy} note={slow ? 'Still checking. The first check can take a few seconds.' : emptied && !draft ? 'Your text is not stored, so a reload empties the box.' : undefined} focus={!first.current} caret={first.current ? early.caret : null} /> : null}
         {screen === 'question' ? <Question key={view} {...pressed} given={given} onTakeBack={takeBack}>{back}</Question> : null}
-        {screen === 'result' && answer && !explained ? <NoVerdict {...pressed} onEdit={edit}>{back}</NoVerdict> : null}
-        {screen === 'result' && (explained || !answer) ? <Verdict sign={sign} answer={answer} status={status} before={before} onReply={pressed.onReply}>{back}</Verdict> : null}
+        {screen === 'result' && answer && !explained && !forbidden ? <NoVerdict {...pressed} onEdit={edit}>{back}</NoVerdict> : null}
+        {screen === 'result' && (explained || forbidden || !answer) ? <Verdict sign={sign} answer={answer} status={forbidden ? null : status} before={before} onReply={pressed.onReply} onEdit={edit}>{back}</Verdict> : null}
         {screen === 'question' || screen === 'result' ? (
           <div className="wide">
-            <Ticket ticketKey={place.key} type={place.type} text={shown.text} was={before?.text} words={answer?.words} onEdit={edit}>
+            <Ticket ticketKey={place.key} type={place.type} text={shown.text} was={before?.text} words={explained ? answer.words : undefined} onEdit={edit}>
               {explained && place.change ? <footer><p>{variant === 'original' ? 'See what one change does to the verdict.' : 'The new words are underlined.'}</p><button type="button" className="button second" onClick={change}>{variant === 'original' ? place.change.ask : 'Back to the original ticket'}</button></footer> : null}
             </Ticket>
           </div>
@@ -197,8 +206,9 @@ export function Page() {
           {visited.includes(XRAY) ? <BacklogXray hidden={place !== XRAY} /> : null}
           {visited.includes(QUIZ) ? <Quiz hidden={place !== QUIZ} /> : null}
           {[which, which === 'own' ? 'ticket' : 'own'].filter((kind) => checks[kind]).map(panel)}
-          {explained ? <p className="onward"><a className="button" href="#own" onClick={again}>Check another ticket</a></p> : null}
+          {explained ? onward : null}
         </div>
+        {forbidden ? <div className="wide alone">{onward}</div> : null}
         <Announcer text={news} />
       </main>
       <SiteFooter at={place} onHome={again} />

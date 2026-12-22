@@ -32,6 +32,8 @@ const SIGNS = {
     under: <><rect x="4.5" y="4.5" width="91" height="91" rx="7" fill={WHITE} /><rect x="7" y="7" width="86" height="86" rx="4.5" fill={GREEN} /></>,
     place: [16.5, 16.5, 67], ink: WHITE, ground: GREEN,
   },
+  // For a use that another law forbids: the sign "no entry", which needs no picture.
+  stop: { under: <><circle cx="50" cy="50" r="49" fill={WHITE} /><circle cx="50" cy="50" r="46.5" fill={RED} /><rect x="19" y="41.5" width="62" height="17" rx="1.5" fill={WHITE} /></>, place: [21, 21, 58], ink: WHITE, ground: RED },
   open: {
     under: <><circle cx="50" cy="50" r="49" fill={WHITE} /><circle className="undecided" cx="50" cy="50" r="44" fill="none" stroke={INK} strokeWidth="4.5" strokeDasharray="11.43 7" /></>,
     place: [21, 21, 58], ink: INK, ground: WHITE,

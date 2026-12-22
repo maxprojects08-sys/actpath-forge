@@ -16,11 +16,11 @@ const byId = (id) => TICKETS.find((ticket) => ticket.id === id);
 const Picture = ({ name }) => <svg className="picture" viewBox="0 0 64 64" width="18" height="18" aria-hidden="true" fill="currentColor" style={{ '--ground': '#fff' }}>{PICTURES[name]}</svg>;
 
 /** The four answers that ActPath gives, in the words of the app. */
-const ANSWERS = [['prohibited', 'mood', 'Possibly prohibited', 'It may be banned. Do not use it until a lawyer has checked it.'], ['high', 'ranking', 'High-risk', 'Allowed, with strict duties.'],
+const ANSWERS = [['prohibited', 'mood', 'Possibly prohibited', 'It may be banned in the EU. Stop until a lawyer has checked it.'], ['high', 'ranking', 'High-risk', 'Allowed, with strict duties.'],
   ['transparency', 'chatbot', 'Transparency duties', 'Allowed, if people know it is AI.'], ['minimal', 'summary', 'Minimal risk', 'Only the general duties apply.']];
 
 /** The first screen: say what the AI should do, and check it. */
-export function Home({ draft, onDraft, onCheck, busy, note, focus }) {
+export function Home({ draft, onDraft, onCheck, busy, note, focus, caret }) {
   const [form, box, check] = [useRef(null), useRef(null), useRef(null)];
   const [more, setMore] = useState(false);
   const [tried, setTried] = useState(false);
@@ -28,7 +28,12 @@ export function Home({ draft, onDraft, onCheck, busy, note, focus }) {
   const missing = tried && !draft.trim();
   const chosen = [...TICKETS, ...IDEAS].some(({ description }) => description === draft);
   // On a touch screen the keyboard would cover half of the page, so the box waits for a tap.
-  useEffect(() => { if (focus && window.matchMedia('(hover: hover)').matches) box.current.focus({ preventScroll: true }); }, []);
+  useEffect(() => {
+    const writing = Number.isInteger(caret);
+    if (writing || (focus && window.matchMedia('(hover: hover)').matches)) box.current.focus({ preventScroll: true });
+    // The visitor was already writing when the page woke up, and goes on at the same place.
+    if (writing) box.current.setSelectionRange(caret, caret);
+  }, []);
   // An example may stand far below the box. Its text and the button that comes next have to be in sight.
   useEffect(() => {
     if (!filled) return;
@@ -52,7 +57,7 @@ export function Home({ draft, onDraft, onCheck, busy, note, focus }) {
     <>
       <section className="home">
         <h1>Is your AI legal in the EU?</h1>
-        <p className="lead">Describe it, or paste a Jira ticket. See what the EU AI Act asks of you.</p>
+        <p className="lead">Say in one sentence what the AI does and who it affects. ActPath shows what the EU AI Act asks of you.</p>
         <form className="box" ref={form} onSubmit={submit} aria-busy={busy || undefined} data-chosen={chosen || undefined}>
           <label className="hidden" htmlFor="own-words">What should the AI do?</label>
           <textarea ref={box} id="own-words" value={draft} onChange={(event) => onDraft(event.target.value)} rows={4} maxLength={9000} readOnly={busy}
@@ -80,7 +85,7 @@ export function Home({ draft, onDraft, onCheck, busy, note, focus }) {
         </div>
       </section>
       <section className="answers" aria-labelledby="answers">
-        <h2 id="answers">You get one of four answers</h2>
+        <h2 id="answers">The four risk levels</h2>
         <ul>{ANSWERS.map(([level, picture, name, meaning]) => <li key={level}><Sign level={level} picture={picture} /><div><h3>{name}</h3><p>{meaning}</p></div></li>)}</ul>
       </section>
       <Showcase />
