@@ -1,5 +1,6 @@
 // The way from screen to screen: the box, a question, the answer, and Back and Forward between them.
 import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { BACKLOG } from '../backlog.js';
 import { EPICS, OWN } from '../tickets.js';
 import { answers, answerTo, answerToBacklog, box, check, example, hold, LIVE, parts, PHONE_WITH_BARS, said, screen, SILENT, service, status, verdictOf, word } from './helpers.js';
@@ -224,8 +225,13 @@ test('a text that is not in English gets no low verdict, but a way to write it a
   await expect(headline(page)).toHaveText('No verdict yet');
   await expect(page.locator('.because')).toHaveText('This text does not look like English, so ActPath may have missed something.');
   await expect(screen(page)).toHaveAttribute('data-level', 'open');
-  await page.locator('.ways').getByRole('button', { name: 'Edit the text' }).click();
+  await button(page, 'Edit the text').click();
   await expect(box(page)).toHaveValue(french);
+  // The same when the service asks who built "the AI" because the title of this page was all that it could read.
+  await page.context().route('**/api/forge/classify', (route) => route.fulfill({ json: { ...QUESTION, system: { ...QUESTION.system, understood: [{ phrase: `ai tool\n\nnotre` }] } } }));
+  await check(page, `Notre équipe : ${french}`);
+  await expect(headline(page)).toHaveText('No verdict yet');
+  await expect(page.locator('.ways button')).toHaveText(['Edit the text']);
 });
 
 test('an answer without a verdict says so and can be checked again', async ({ page }) => {
@@ -272,7 +278,7 @@ test('several questions come one after the other, and the answers can be taken b
   await page.goto('/');
   await check(page, TEXT);
   await expect(page.locator('.given')).toHaveCount(0);
-  await button(page, 'We use an AI built by someone else').click();
+  await button(page, 'We use an AI built by someone else').dblclick();
   await expect(headline(page)).toHaveText(next.question.question);
   await expect(headline(page)).toBeFocused();
   await button(page, 'Change answers').click();
@@ -401,6 +407,33 @@ test('without JavaScript the first screen says that a check needs it, and offers
   await expect(page.getByRole('button')).toHaveCount(0);
   await context.close();
 });
+
+for (const [size, viewport] of [['a laptop', { width: 1280, height: 720 }], ['a small phone', { width: 320, height: 568 }]]) {
+  test(`waiting, a question and no verdict have no accessibility problems and fit on ${size}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const held = hold(({ role }) => !role);
+    let reply = QUESTION;
+    await service(page, async (request) => { await held.reply(request); return reply; });
+    const clean = async () => {
+      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+      expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target).join(', ')}`)).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    };
+    await page.goto('/');
+    await check(page, TEXT);
+    await expect(button(page, 'Checking…')).toBeVisible();
+    await clean();
+    held.release();
+    await shows(page, 'question');
+    await clean();
+    reply = { ...verdictOf('MINIMAL'), verdict: null };
+    await another(page).click();
+    await check(page, OTHER);
+    await expect(headline(page)).toHaveText('No answer');
+    await clean();
+  });
+}
 
 test.describe('on a phone', () => {
   test.use({ viewport: PHONE_WITH_BARS, hasTouch: true, isMobile: true });

@@ -54,7 +54,8 @@ function useOnePress(asking, onReply) {
   const [pressed, setPressed] = useState(null);
   return (i) => ({
     'data-pressed': asking && pressed === i ? '' : undefined, 'aria-disabled': asking || undefined,
-    onClick: () => { if (!asking) { setPressed(i); onReply(i); } },
+    // The next question can be there before the second click of a double click, which is no answer to it.
+    onClick: ({ detail }) => { if (!asking && detail < 2) { setPressed(i); onReply(i); } },
   });
 }
 /** A fact is missing. The answers press the buttons of the app's own panel, and `given` are the ones to the questions before. */

@@ -75,7 +75,7 @@ body { color: var(--ink); font: 400 17px/1.55 var(--type); }
 .under p { color: var(--soft); font-size: 14.5px; line-height: 1.35; }
 .under .problem { color: #ae141a; font-weight: 500; }
 .under .button { flex: none; }
-.box[aria-busy] .button { opacity: .7; }
+:is(.box[aria-busy], .question[aria-busy] .ways) .button:not(.second) { background: var(--soft); cursor: default; }
 .examples { margin-top: 26px; }
 .examples h2 { color: var(--soft); font-size: 15px; font-weight: 500; }
 .examples ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }

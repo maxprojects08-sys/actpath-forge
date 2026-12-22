@@ -13,7 +13,7 @@ import { useTabIcon } from './tab-icon.js';
 import { Ticket } from './ticket.jsx';
 import { changed, OWN, textOf, TICKETS } from './tickets.js';
 import { Top } from './top.jsx';
-import { answerIn, ASKS_FIRST, isVerdict, NO_AI, NoVerdict, Question, spoken, Verdict, wordFor } from './verdict.jsx';
+import { answerIn, ASKS_FIRST, isVerdict, NO_AI, NOT_SURE, NoVerdict, Question, spoken, Verdict, wordFor } from './verdict.jsx';
 import { BacklogXray } from './xray.jsx';
 
 /** The recorded answer to an example, as the app's resolver returns it, or null for any other text. */
@@ -41,11 +41,16 @@ const checkOf = (place, text = textOf(place), variant = 'original', before = nul
   status: recordedReply(text) ? `${RECORDED} Checking live…` : null,
 });
 /**
- * The page puts the title "AI tool" above what a visitor writes. So for a text without any AI ("Move the printers") the
- * service asks who built "the AI", and all that it has read is that title. The page says so before it passes the question on.
+ * The page puts the title "AI tool" above what a visitor writes. So for a text without any AI ("Move the printers"), or one
+ * that it cannot read, the service asks who built "the AI", and all that it has read is that title. The page says so first,
+ * and passes the question on to who wants it checked `anyway`.
  */
-const isAboutNoAi = ({ kind, result }, { description }) => kind === 'question' && !mentionsAiSystem(description)
-  && (result.system?.understood ?? []).every(({ phrase }) => phrase.toLowerCase().startsWith(`${OWN.summary.toLowerCase()}\n`));
+function answerToOwn(view, { description }) {
+  const onlyTitle = view.kind === 'question' && !mentionsAiSystem(description)
+    && (view.result.system?.understood ?? []).every(({ phrase }) => phrase.toLowerCase().startsWith(`${OWN.summary.toLowerCase()}\n`));
+  if (!onlyTitle) return { answer: answerIn(view), anyway: null };
+  return view.notices.includes('non_english') ? { answer: answerIn({ kind: NOT_SURE }), anyway: null } : { answer: answerIn({ kind: NO_AI }), anyway: answerIn(view) };
+}
 /** What the panel says while it waits for an answer that the page has nothing recorded for. */
 const ASKING = 'Checking…';
 
@@ -163,7 +168,7 @@ export function Page() {
     return (
       <div key={kind} data-check={kind} hidden={kind !== which || !explained}>
         <Panel check={run} ticketKey={key} text={text} recorded={text.linked ? null : recordedReply(text)} reply={press[kind]}
-          onAnswer={(next, answers) => learn(kind, run, { given: answeredSummary(answers), ...(kind === 'own' && isAboutNoAi(next, text) ? { answer: answerIn({ kind: NO_AI }), anyway: answerIn(next) } : { answer: answerIn(next), anyway: null }) })} onStatus={(said) => learn(kind, run, { status: said })} />
+          onAnswer={(next, answers) => learn(kind, run, { given: answeredSummary(answers), ...(kind === 'own' ? answerToOwn(next, text) : { answer: answerIn(next) }) })} onStatus={(said) => learn(kind, run, { status: said })} />
       </div>
     );
   };
