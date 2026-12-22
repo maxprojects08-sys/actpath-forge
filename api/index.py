@@ -63,10 +63,11 @@ from scripts.build_graph import DEFAULT_SOURCE, load_graph_data, source_fingerpr
 app = FastAPI(title="ActPath API", version="1.0.0", description="Read-only EU AI Act screening backed by Relate.")
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 API_VERSION = app.version
-# Every worker thread opens its own Relate connection with its own copy of the graph (60 MB and more). The server's
-# default of 40 threads would need more memory than the function has (2 GB), and the engine is busy computing, not
-# waiting, so more threads would not answer sooner. Further requests wait for a free thread.
-WORKER_THREADS = 8
+# One worker thread answers the requests one after the other. An answer is computing, not waiting, and the function has
+# one processor: several threads at work finish no sooner. Each of them would first open its own Relate connection with
+# its own copy of the graph (half a second and 60 MB), and again after every ten quiet seconds, when the server stops the
+# threads it did not need. With one, the connection opened by the first request serves all the others.
+WORKER_THREADS = 1
 API_RUNTIME_PATHS = (
     Path("data/ai_act.rl"),
     Path("data/ai_act.json"),
@@ -432,8 +433,21 @@ async def unexpected_error_handler(_request: Request, _exc: Exception) -> JSONRe
                         content={"error": {"message": "Internal API error."}, "cypher_queries": 0})
 
 
+@lru_cache(maxsize=1)
+def _warm_up() -> None:
+    """Prepare what every check needs and only the first one of a process has to wait for.
+
+    That is the seal of the store, the word patterns and the index of examples. A panel asks for the health when it opens,
+    so a server that just started does this while the person still reads. The sentence is fixed: no text of a person.
+    """
+    integrity_seal()
+    text = "Our team uses an online tool that sorts the photos of a building site by date."
+    apply_intent_matcher(suggest_analysis_facts(text, legal_graph_snapshot()[0]), text)
+
+
 @app.get("/api/health", response_model=HealthResponse)
 def health() -> HealthResponse:
+    _warm_up()
     database, _ = legal_graph_snapshot()
     graph = _graph_metadata(database)
     return HealthResponse(ok=True, **graph, relate_version=_relate_version(), api_version=API_VERSION,

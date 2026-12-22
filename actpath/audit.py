@@ -10,7 +10,9 @@ from actpath.audit_types import AuditProfile, AuditResult
 from actpath.evidence import bind_and_verify_evidence
 from actpath.graph_audit import graph_audit
 from actpath.presentation import article_sort_key, official_article_url
-from actpath.retrieval import DEFAULT_DATABASE, retrieve_legal_nodes, transition_sources
+from actpath.retrieval import (
+    DEFAULT_DATABASE, GPAI_MODEL_QUESTION, SYNTHETIC_CONTENT_QUESTION, retrieve_legal_nodes, standing_sources, transition_sources,
+)
 from scripts.build_graph import DEFAULT_SOURCE, database_matches_source, rebuild_canonical
 
 
@@ -141,9 +143,9 @@ def run_audit(profile: AuditProfile, database: Path = DEFAULT_DATABASE, *,
         )
 
     if profile.uses_gpai_model:
-        result.related_sources.extend(retrieve_legal_nodes("general-purpose AI model documentation systemic risk duties pre-existing model transition Article 53 55 111(3)", database, 5, query_runs=query_runs))
+        result.related_sources.extend(standing_sources(GPAI_MODEL_QUESTION, database, 5, query_runs=query_runs))
     if profile.generates_synthetic_content:
-        result.related_sources.extend(retrieve_legal_nodes("synthetic content Article 50(2) pre-existing systems transition deadline 2 December 2026 Article 111(4)", database, 4, query_runs=query_runs))
+        result.related_sources.extend(standing_sources(SYNTHETIC_CONTENT_QUESTION, database, 4, query_runs=query_runs))
     result.related_sources.extend(transition_sources(
         profile, database, query_runs=query_runs, as_known_on=known_on
     ))

@@ -6,6 +6,7 @@ import json
 import os
 import re
 from contextvars import ContextVar
+from functools import lru_cache
 from typing import Any
 
 from actpath.typos import repair_typos
@@ -77,22 +78,36 @@ PROHIBITION_KEYWORDS = {
 _NEGATION = r"(?:no|not|never|without|nobody|nothing|doesn't|does not|don't|do not|isn't|is not|won't|cannot|can't)"
 
 
+@lru_cache(maxsize=None)
+def _pattern(regex: str) -> re.Pattern[str]:
+    """One of the word patterns of this module, compiled once per process.
+
+    One text is read with about 1,200 different patterns, more than the 512 that `re` keeps, so `re.search(regex, text)`
+    compiled nearly all of them again for every text. Only patterns made of the word lists above and below belong here:
+    a pattern built from someone's text would stay in memory.
+    """
+    return re.compile(regex)
+
+
 def _stems(text: str, stems: tuple[str, ...]) -> bool:
     """Whole-word prefix match: "detect" matches "detects" but "face" never matches "interface"."""
-    return any(re.search(rf"\b{re.escape(stem)}", text) for stem in stems)
+    return any(_pattern(rf"\b{re.escape(stem)}").search(text) for stem in stems)
 
 
 def _words(text: str, words: tuple[str, ...]) -> bool:
     """Exact whole-word (or whole-phrase) match."""
-    return any(re.search(rf"\b{re.escape(word)}\b", text) for word in words)
+    return any(_pattern(rf"\b{re.escape(word)}\b").search(text) for word in words)
+
+
+_NEGATED_BEFORE = re.compile(rf"\b{_NEGATION}\b(?:\W+\w+){{0,2}}(?:\W+(?:or|nor))?\W*$")
 
 
 def _affirmed(text: str, stems: tuple[str, ...]) -> bool:
     """A stem that occurs at least once without a negation in the three words before it."""
     for stem in stems:
-        for match in re.finditer(rf"\b{re.escape(stem)}", text):
+        for match in _pattern(rf"\b{re.escape(stem)}").finditer(text):
             before = text[max(0, match.start() - 40):match.start()]
-            if not re.search(rf"\b{_NEGATION}\b(?:\W+\w+){{0,2}}(?:\W+(?:or|nor))?\W*$", before):
+            if not _NEGATED_BEFORE.search(before):
                 return True
     return False
 
@@ -192,17 +207,21 @@ def _stem(terms: tuple[str, ...]) -> list[str]:
     return [rf"\b{re.escape(term.strip())}" for term in terms]
 
 
+def _whole_words(text: str, start: int, end: int) -> str:
+    """The words at this place, from the first letter of the first one to the last letter of the last one."""
+    while start > 0 and (text[start - 1].isalnum() or text[start - 1] == "_"):
+        start -= 1
+    while end < len(text) and (text[end].isalnum() or text[end] == "_"):
+        end += 1
+    return text[start:end].strip(" ,.;:!?()\"")
+
+
 def _first_phrase(text: str, patterns: list[str]) -> str | None:
     """The words of the first pattern (in priority order) that matches, widened to whole words."""
     for pattern in patterns:
-        match = re.search(pattern, text)
+        match = _pattern(pattern).search(text)
         if match and match.group(0).strip():
-            start, end = match.start(), match.end()
-            while start > 0 and (text[start - 1].isalnum() or text[start - 1] == "_"):
-                start -= 1
-            while end < len(text) and (text[end].isalnum() or text[end] == "_"):
-                end += 1
-            phrase = text[start:end].strip(" ,.;:!?()\"")
+            phrase = _whole_words(text, match.start(), match.end())
             if phrase:
                 return phrase
     return None
@@ -467,10 +486,10 @@ def _topic_regex(term: str) -> str:
 def _topic_phrase(text: str, terms: tuple[str, ...], excluded: list[tuple[int, int]]) -> str | None:
     """First pattern (in order) with a match outside every look-alike span, widened to whole words."""
     for term in terms:
-        for match in re.finditer(_topic_regex(term), text):
+        for match in _pattern(_topic_regex(term)).finditer(text):
             if not match.group(0).strip() or any(match.start() < end and start < match.end() for start, end in excluded):
                 continue
-            phrase = _first_phrase(text[match.start():], [re.escape(match.group(0))])
+            phrase = _whole_words(text[match.start():], 0, match.end() - match.start())
             if phrase:
                 return phrase
     return None
@@ -484,16 +503,16 @@ def detect_topics(text: str, description: str, facts: dict[str, Any]) -> list[di
         gate = topic.get("gate")
         if gate and not any(facts.get(name) is True or name in practices for name in gate.split("|")):
             continue
-        if any(re.search(_topic_regex(term), text) for term in topic.get("unless", ())):
+        if any(_pattern(_topic_regex(term)).search(text) for term in topic.get("unless", ())):
             continue
-        excluded = [match.span() for term in topic.get("not", ()) for match in re.finditer(_topic_regex(term), text)]
+        excluded = [match.span() for term in topic.get("not", ()) for match in _pattern(_topic_regex(term)).finditer(text)]
         found = _topic_phrase(text, topic["terms"], excluded)
         phrase = _source_phrase(description, found) if found else None
         if phrase:
             topics.append({"id": topic["id"], "label": topic["label"], "phrase": phrase})
         if len(topics) == MAX_TOPICS:
             break
-    if not topics and not _legal_signal(facts) and not re.search(EVERYDAY_BLOCK_RE, text):
+    if not topics and not _legal_signal(facts) and not _pattern(EVERYDAY_BLOCK_RE).search(text):
         # Nothing in the text concerns people or an area the Act names: an everyday tool, read as a whole.
         phrase = _source_phrase(description, _first_clause(text))
         if phrase:
@@ -614,7 +633,7 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     # An emotion word only signals emotion recognition when something senses or infers it (not a self-reported mood diary).
     emotion_signal = stems(EMOTION_STEMS) and (stems(BIOMETRIC_CHANNEL_STEMS) or _affirmed(text, INFERENCE_STEMS))
     # The customer exclusion covers emotion read from customers; it does not apply when the text says whose emotions are read and they are workers.
-    worker_emotion = bool(re.search(WORKER_EMOTION_RE, text))
+    worker_emotion = bool(_pattern(WORKER_EMOTION_RE).search(text))
     emotion_at_work = emotion_signal and (employment or worker_emotion) and (worker_emotion or not contains(("customer", "customers", "caller", "callers", "patient", "patients", "medical reason", "safety reason")))
     if emotion_at_work:
         point_set.add("1(c)")
@@ -643,9 +662,9 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     if "3(a)" in rule_hits and not job_context:
         point_set.discard("4(a)")
     # Annex III 5(c) covers life and health insurance only.
-    if "5(c)" not in rule_hits and re.search(r"\b(car|motor|vehicle|home|house|travel|pet|phone|contents|liability)[- ]insurance\b", text) and not re.search(r"\b(life|health|medical)\b", text):
+    if "5(c)" not in rule_hits and _pattern(r"\b(car|motor|vehicle|home|house|travel|pet|phone|contents|liability)[- ]insurance\b").search(text) and not _pattern(r"\b(life|health|medical)\b").search(text):
         point_set.discard("5(c)")
-    if "5(b)" not in rule_hits and re.search(r"\b(calculators?|monthly payments?)\b", text):
+    if "5(b)" not in rule_hits and _pattern(r"\b(calculators?|monthly payments?)\b").search(text):
         point_set.discard("5(b)")
     if contains(("neighbourhood", "neighborhood", "hotspot", "hot spot", "patrol district", "crime map", "crime heatmap", "crime heat map")) and contains(("crime", "patrol")):
         point_set.discard("6(a)")
@@ -657,14 +676,14 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     if contains(("judge", "judicial", "court")) and contains(("case law", "precedent", "ruling", "legal facts", "apply law")):
         point_set.add("8(a)")
     # German, French, Spanish and Catalan descriptions: the most common Annex III uses in those words.
-    point_set.update(code for code, pattern in FOREIGN_POINT_RES.items() if re.search(pattern, text))
+    point_set.update(code for code, pattern in FOREIGN_POINT_RES.items() if _pattern(pattern).search(text))
     points = sorted(point_set)
     prohibitions = [code for code, terms in PROHIBITION_KEYWORDS.items() if contains(terms)]
     face_terms = ("face", "faces", "facial")
 
     def contains_word(terms: tuple[str, ...]) -> bool:
         # Whole words only: "interface", "surface" or "huggingface" are not about faces.
-        return any(re.search(rf"\b{re.escape(term)}\b", text) for term in terms)
+        return any(_pattern(rf"\b{re.escape(term)}\b").search(text) for term in terms)
     composite_prohibitions = {
         "untargeted_facial_scraping": contains_word(face_terms + ("selfies", "profile pictures", "profile photos")) and (
             contains(("scrape", "scraping", "crawl", "harvest"))
@@ -709,7 +728,7 @@ def suggest_from_description(description: str) -> dict[str, Any]:
             stems(("subliminal", "dark pattern", "psychological weak", "psychological trick", "fake countdown", "fake scarcity", "fake urgency", "subconscious",
                    "below conscious", "below the threshold of", "micro-flash", "neuro-trigger", "cognitive bias", "would otherwise reject", "would not otherwise",
                    "deceive", "deceiv", "pretend to be", "pretends to be", "trick users", "trick people", "tricks users", "tricks people"))
-            or any(re.search(pattern, text) for pattern in SUBLIMINAL_RES)
+            or any(_pattern(pattern).search(text) for pattern in SUBLIMINAL_RES)
         )
         and stems(("buy", "purchas", "spend", "sign", "pay", "vote", "decision", "decide", "choice", "push", "pressure", "keep playing", "subscribe", "into ",
                    "conversion", "upgrade", "agree", "give money", "money", "costing")),
@@ -759,9 +778,9 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     provider_language = contains(("we build", "we built", "i built", "we made", "i made", "we develop", "i developed", "we provide", "we offer", "our model is", "our system is built", "my own automation", "my own ai", "i created the tool", "we designed", "we created", "we sell", "our product"))
     deployer_language = contains(("we deploy", "we use", "we are using", "i use", "i am using", "i bought", "we bought", "our bank deploys", "a bank deploys", "a school uses", "the school uses", "a campaign uses", "the authority uses", "an authority uses", "law-enforcement authority uses", "authority uses", "the town hall uses", "town hall uses", "our town hall uses", "the council uses", "our council uses", "the municipality uses", "municipality uses", "the hospital uses", "our hospital uses", "our supermarket", "our store uses", "retail cameras", "the retail store uses", "the police use", "police use", "police deploy"))
     # First-person build or buy verbs in any tense; Spanish and Catalan forms included. Both present: leave it to the question.
-    provider_language = (provider_language or bool(re.search(PROVIDER_VERB_RE, text)) or stems(PROVIDER_FOREIGN) or stems(PROVIDER_EXTRA)
-                         or bool(re.search(PROVIDER_PLAN_RE, text)))
-    deployer_language = deployer_language or bool(re.search(DEPLOYER_VERB_RE, text)) or stems(DEPLOYER_EXTRA) or bool(re.search(DEPLOYER_PLAN_RE, text))
+    provider_language = (provider_language or bool(_pattern(PROVIDER_VERB_RE).search(text)) or stems(PROVIDER_FOREIGN) or stems(PROVIDER_EXTRA)
+                         or bool(_pattern(PROVIDER_PLAN_RE).search(text)))
+    deployer_language = deployer_language or bool(_pattern(DEPLOYER_VERB_RE).search(text)) or stems(DEPLOYER_EXTRA) or bool(_pattern(DEPLOYER_PLAN_RE).search(text))
     role = "provider" if provider_language and not deployer_language else "deployer" if deployer_language and not provider_language else None
     if role is None and contains(("our municipality uses", "the municipality uses", "our bank uses", "a municipality uses")):
         role = "deployer"
@@ -774,19 +793,19 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     )
     news_context = _words(text, ("news", "newspaper", "newspapers", "newsroom", "public affairs")) or stems(("journalis",))
     ai_writing = contains(("written by ai", "written entirely by ai", "written by an ai", "generated by ai", "ai-generated", "ai generated", "ai-written", "ai writes", "ai writing")) or bool(
-        re.search(AI_WRITTEN_RE, text) or re.search(AI_WRITES_RE, text)
+        _pattern(AI_WRITTEN_RE).search(text) or _pattern(AI_WRITES_RE).search(text)
     )
     # Article 50(4): text that a person reviews and takes editorial responsibility for is outside the disclosure duty.
-    editorial_review = _affirmed(text, ("editor", "editorial review", "reviewed by", "signs off", "sign off", "fact-check", "proofread")) and not re.search(
-        rf"\b{_NEGATION}\b(?:\W+\w+){{0,2}}\W+(editor|editorial|review|reviews|check|checks|checking)\b", text)
+    editorial_review = _affirmed(text, ("editor", "editorial review", "reviewed by", "signs off", "sign off", "fact-check", "proofread")) and not _pattern(
+        rf"\b{_NEGATION}\b(?:\W+\w+){{0,2}}\W+(editor|editorial|review|reviews|check|checks|checking)\b").search(text)
     # A deepfake: real people shown saying or doing what they never did. The intake's own "public_deepfake" option maps this to
     # public_interest_text, so the Article 50(4) deployer disclosure is reached for deepfakes too.
     deepfake = stems(("deepfake", "deep fake", "deep-fake", "face swap", "faceswap", "swap faces", "never said", "never did", "impersonat")) or bool(
-        re.search(CLONE_LIKENESS_RE, text) or re.search(PUT_FACE_ON_RE, text) or re.search(SYNTHETIC_PEOPLE_RE, text))
+        _pattern(CLONE_LIKENESS_RE).search(text) or _pattern(PUT_FACE_ON_RE).search(text) or _pattern(SYNTHETIC_PEOPLE_RE).search(text))
     multimodal = sum(_words(text, (word,)) for word in ("text", "images", "image", "code", "audio", "video", "speech")) >= 2
     general_model_named = contains(("large language model", "foundation model", "language model", "llm", "general-purpose model", "general purpose model",
                                     "general-purpose ai model", "general purpose ai model", "gpai model", "multimodal model", "gpt-style model", "frontier model", "gpt-like", "llm-like", "chatgpt-like")) or bool(
-        re.search(r"\b\d+(?:\.\d+)?\s?(?:b|bn|billion|t|trillion)[- ]?param", text))
+        _pattern(r"\b\d+(?:\.\d+)?\s?(?:b|bn|billion|t|trillion)[- ]?param").search(text))
     trains_general_model = (
         (contains(("train", "training", "pretrain", "pre-train")) or (stems(("build", "building", "develop", "making our own", "make our own", "releas", "open-sourc"))
                                                                      and (multimodal or general_model_named)))
@@ -815,7 +834,7 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     ) or (stems(("dose", "dosing", "dosage")) and stems(("insulin", "chemotherap", "medication", "drug", "radiation"))) or (
         stems(("insulin",)) and stems(("pump", "how much", "inject", "pen", "blood sugar", "glucose")))
     machine_safety = stems(("machine", "machinery", "press brake", "hydraulic press", "power press", "chainsaw", "circular saw", "table saw", "bandsaw", "conveyor", "crane", "forklift", "mower", "robot", "lift", "elevator", "escalator", "blade"))
-    machine_safety = machine_safety and bool(re.search(MACHINE_STOP_RE, text)) and stems((
+    machine_safety = machine_safety and bool(_pattern(MACHINE_STOP_RE).search(text)) and stems((
         "hand", "person", "people", "operator", "worker", "child", "children", "pet", "injur", "unsafe", "hurt", "collision", "obstacle", "safety", "too close",
         "someone", "anyone", "in the way"))
     vehicle_safety = _words(text, ("car", "cars", "vehicle", "vehicles", "truck", "trucks", "lorry", "bus", "buses", "van", "vans", "ferry", "ferries", "ship", "ships", "vessel", "vessels", "taxi", "taxis", "robotaxi", "shuttle", "scooter", "scooters", "e-scooter", "e-scooters", "e-bike", "e-bikes",
@@ -827,8 +846,8 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     # Article 6(3)(a): booking interview slots without assessing anyone is a narrow procedural task, so the
     # exception question is asked instead of a flat high-risk verdict.
     scheduling_only = stems(("books interview", "book interview", "booking interview", "schedules interview", "schedule interview", "scheduling interview",
-                             "interview slot", "free slots", "scheduling assistant", "calendar")) and bool(re.search(
-        r"\b(?:does not|doesn't|do not|don't|never|without)\s+(?:look at|read|rate|rank|score|assess|evaluate|judge|screen)\b", text))
+                             "interview slot", "free slots", "scheduling assistant", "calendar")) and bool(_pattern(
+        r"\b(?:does not|doesn't|do not|don't|never|without)\s+(?:look at|read|rate|rank|score|assess|evaluate|judge|screen)\b").search(text))
     narrow_procedural = scheduling_only or contains(("only checks whether", "only checks if", "checks whether the application file is complete", "checks application files for completeness", "checks that a form is complete", "only verifies that a file is complete"))
     facts: dict[str, Any] = {
         "annex_iii_points": points,
@@ -844,16 +863,16 @@ def suggest_from_description(description: str) -> dict[str, Any]:
         or (contains(("x-ray", "x-rays", "mri", "ct scan", "radiolog", "medical imaging")) and contains(("software", "device", "tool", "system")))
         or (contains(("machinery", "industrial robot", "robot arm", "robots")) and contains(("safety", "stops the", "stop the")))
         or medical_device or machine_safety or vehicle_safety
-        or bool(re.search(r"\b(smart |ai |talking |interactive |connected )?(toys?|teddy(?: bear)?|dolls?)\b", text) and _words(text, ("ai", "talks", "talking", "smart", "interactive"))),
+        or bool(_pattern(r"\b(smart |ai |talking |interactive |connected )?(toys?|teddy(?: bear)?|dolls?)\b").search(text) and _words(text, ("ai", "talks", "talking", "smart", "interactive"))),
         "possible_prohibited_practices": prohibitions,
         "direct_human_interaction": contains(("chatbot", "chat bot", "bot on our website", "customer-service bot", "virtual assistant", "talks to users", "conversational", "visitors chat with it", "answers users", "answers customer questions", "answers customers", "customer support chat"))
         or stems(("virtual agent", "voice assistant", "digital assistant", "ai assistant", "ai companion", "ai tutor", "voicebot", "voice bot") + COMPANION_STEMS)
-        or bool(re.search(CHAT_WITH_RE, text) or re.search(PEOPLE_CHAT_RE, text)),
+        or bool(_pattern(CHAT_WITH_RE).search(text) or _pattern(PEOPLE_CHAT_RE).search(text)),
         "generates_synthetic_content": contains(("generate text", "generates text", "generated text", "generates replies", "drafts responses", "drafts a news bulletin", "drafts answers", "write marketing emails", "writes marketing emails", "use chatgpt to write", "generative", "synthetic audio", "synthetic video", "synthetic footage", "synthetic image", "synthetic text", "generate image", "generates images", "creates images", "generates video", "creates video", "generates voice", "creates voice", "deepfake", "realistic fake video", "fake video"))
         or stems(("synthetic", "voice clon", "clones a voice", "clones anyone's voice", "clones your voice", "clone voices", "text-to-image", "text-to-video", "text-to-speech",
                   "people who do not exist", "people who don't exist", "fake presenter", "fake person", "ai-generated", "ai generated") + SYNTHETIC_MEDIA_STEMS)
         or deepfake
-        or bool(re.search(GENERATE_MEDIA_RE, text)),
+        or bool(_pattern(GENERATE_MEDIA_RE).search(text)),
         "emotion_recognition": contains(("emotion recognition", "emotion detection", "detect students' emotions", "detects students' emotions", "student mood", "students' mood", "webcam mood scores", "pupil mood", "webcam detects emotions", "camera estimates feelings", "facial movements to infer feelings", "infers whether pupils feel", "estimates children's feelings")) or (emotion_signal and education_signal) or workplace_emotion,
         "biometric_categorisation": contains(("biometric categorisation", "biometric categorization")),
         "public_interest_text": ((contains(("public interest", "public news", "inform the public")) or (news_context and ai_writing)) and not editorial_review) or deepfake,
@@ -861,7 +880,7 @@ def suggest_from_description(description: str) -> dict[str, Any]:
         or _words(text, ("claude", "gemini", "mistral")),
         "provides_gpai_model": contains(("we provide a general-purpose model", "we provide a general-purpose ai model", "we provide a gpai model", "our model is a general-purpose model", "we develop and sell a general purpose foundation model", "we develop a foundation model")),
         # Article 51(2): a model trained with more than 10^25 FLOPs is presumed to have high-impact capabilities (systemic risk).
-        "gpai_systemic_risk": bool(re.search(GPAI_SYSTEMIC_RE, text)),
+        "gpai_systemic_risk": bool(_pattern(GPAI_SYSTEMIC_RE).search(text)),
         "uses_third_party_gpai_model": contains(("third-party gpai", "third party gpai", "third-party gpt", "third party gpt", "third-party general-purpose model", "third party general-purpose model", "third-party llama model", "third-party general purpose ai model")),
         "deployer_is_employer": contains(("at work", "at the workplace", "employee", "worker", "our hr team", "staff", "workforce tool", "people analytics")),
         "used_at_workplace": contains(("at work", "at the workplace", "employee", "worker", "our hr team", "staff", "workforce tool", "people analytics")),

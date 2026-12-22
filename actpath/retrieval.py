@@ -2,17 +2,19 @@
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import math
 import re
 from datetime import date
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 import relate
 
 from actpath.audit_types import AuditProfile
-from actpath.db import read_connection
+from actpath.db import read_connection, reads_are_routed
 from actpath.query_log import record_query_run
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -56,9 +58,26 @@ def hashed_embedding(text: str) -> list[float]:
 
 
 # Native hybrid fusion (Relate 1.5 preview feature "hybrid-search", enabled in actpath.db): one SEARCH over both indexes,
-# fused by the engine with weighted reciprocal rank fusion (WRRF, k = 60, equal weights). The two
-# single-index subqueries only report each node's per-index rank and score for display and for the
-# intake's vector-confidence threshold; the fused score and order come from the engine.
+# fused by the engine with weighted reciprocal rank fusion (WRRF, k = 60, equal weights). Every full-text search reads
+# the text of the whole law again, which is most of the time of an answer, so this query searches it once.
+FUSED_RETRIEVAL_QUERY = """
+MATCH (node:LegalNode)
+SEARCH node IN (COMBINE (VECTOR INDEX legal_node_embedding FOR $embedding LIMIT $candidate_limit,
+                         FULLTEXT INDEX legal_node_text FOR $query LIMIT $candidate_limit) USING WRRF)
+       SCORE AS rrf_score
+OPTIONAL MATCH (node)-[:SUPERSEDED_BY*1..3]->(current)
+WHERE NOT (current)-[:SUPERSEDED_BY]->()
+WITH node, rrf_score, head(collect(current)) AS current
+RETURN node.id AS id, node.kind AS label, node.title AS title,
+       node.summary AS summary, node.search_text AS search_text, node.source AS source, node.article AS article,
+       node.effective_date AS effective_date, node.date_label AS date_label, rrf_score,
+       current.id AS current_id, current.title AS current_title,
+       (current IS NOT NULL) AS superseded
+ORDER BY rrf_score DESC, id
+""".strip()
+
+# The same search, with two more subqueries that report each node's rank and score in each index. It shows how the engine
+# ranks (the tests and the offline retrieval check use it); it takes twice as long, so no answer runs it.
 NATIVE_HYBRID_RETRIEVAL_QUERY = """
 CALL {
   MATCH (node:LegalNode)
@@ -147,8 +166,8 @@ def retrieve_legal_nodes(
 ) -> list[dict[str, Any]]:
     """Search legal nodes in one hybrid Cypher query with RRF fusion and supersession lookup.
 
-    ``fusion="native"`` uses Relate's own ``SEARCH ... COMBINE ... USING WRRF``; ``"hand_written"``
-    runs the Cypher RRF oracle over the same candidate lists.
+    ``fusion="native"`` uses Relate's own ``SEARCH ... COMBINE ... USING WRRF``; ``"ranked"`` does the same and also
+    reports each index's own ranks; ``"hand_written"`` runs the Cypher RRF oracle over the same candidate lists.
     """
     query_tokens = TOKEN_PATTERN.findall(query.casefold())
     fulltext = fulltext_query(query_tokens)
@@ -160,10 +179,11 @@ def retrieve_legal_nodes(
     candidate_limit = max(limit * 5, 25)
     params = {"embedding": vector, "query": fulltext, "candidate_limit": candidate_limit}
     rows: Any = None
-    if fusion == "native":
+    if fusion in ("native", "ranked"):
+        cypher = FUSED_RETRIEVAL_QUERY if fusion == "native" else NATIVE_HYBRID_RETRIEVAL_QUERY
         try:
             with read_connection(database) as connection:
-                rows = record_query_run(connection, "hybrid_retrieval", NATIVE_HYBRID_RETRIEVAL_QUERY, params, query_runs)
+                rows = record_query_run(connection, "hybrid_retrieval", cypher, params, query_runs)
         except relate.Error:
             rows = None  # An engine without the hybrid-search preview falls back to the hand-written fusion.
     elif fusion != "hand_written":
@@ -217,22 +237,59 @@ def retrieve_legal_nodes(
     return selected
 
 
+ANNEX_III_SIMILARITY_QUERY = """
+MATCH (node:AnnexIIIPoint)
+WITH node, vector.similarity.cosine(node.embedding, $embedding) AS vector_score
+RETURN node.id AS id, node.kind AS label, node.point_code AS point_code,
+       node.title AS title, node.summary AS summary, node.search_text AS search_text,
+       node.article AS article, node.source AS source, vector_score
+ORDER BY vector_score DESC, point_code LIMIT $limit
+""".strip()
+
+# Two questions every screening of a general-purpose model or of synthetic content asks, always in these words.
+GPAI_MODEL_QUESTION = (
+    "general-purpose AI model documentation systemic risk duties pre-existing model transition Article 53 55 111(3)")
+SYNTHETIC_CONTENT_QUESTION = (
+    "synthetic content Article 50(2) pre-existing systems transition deadline 2 December 2026 Article 111(4)")
+
+
+@lru_cache(maxsize=8)
+def _standing_answer(question: str, limit: int, store: tuple[str, int, int]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    runs: list[dict[str, Any]] = []
+    return retrieve_legal_nodes(question, Path(store[0]), limit, query_runs=runs), runs
+
+
+def standing_sources(
+    question: str, database: Path = DEFAULT_DATABASE, limit: int = 5, *, query_runs: list[dict[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
+    """The sources for one of the two fixed questions above, searched once per process and store.
+
+    Their words never change, so neither do their sources; the run recorded is the one that found them. Text that a
+    person wrote must not come here, because what comes here stays in memory.
+    """
+    if question not in (GPAI_MODEL_QUESTION, SYNTHETIC_CONTENT_QUESTION):
+        raise ValueError("Only the fixed questions of this module are kept in memory.")
+    if reads_are_routed(database):  # A what-if reads a store with changes that will be rolled back.
+        return retrieve_legal_nodes(question, database, limit, query_runs=query_runs)
+    info = Path(database).stat()
+    sources, runs = _standing_answer(question, limit, (str(database), info.st_mtime_ns, info.st_size))
+    if query_runs is not None:
+        for run in copy.deepcopy(runs):
+            query_runs.append({**run, "id": f"qr_{len(query_runs) + 1}_{run['name']}"})
+    return copy.deepcopy(sources)
+
+
 def suggest_annex_iii_points(description: str, database: Path = DEFAULT_DATABASE, limit: int = 3) -> list[dict[str, Any]]:
-    """Return the closest concrete Annex III points using the local vector index."""
+    """Return the closest concrete Annex III points: the 25 of them, compared with the text one by one.
+
+    The score is the one the vector index gives, to the last digit (see tests/test_retrieval_fusion.py). A search of the
+    index filtered to these 25 nodes answers the same, but first reads all the 2,900 nodes of the law.
+    """
     if not description.strip():
         return []
     vector = hashed_embedding(description)
     with read_connection(database) as connection:
-        rows = connection.execute(
-            "MATCH (node:LegalNode) "
-            "SEARCH node IN (VECTOR INDEX legal_node_embedding FOR $embedding LIMIT $candidate_limit) SCORE AS score "
-            "WHERE node.kind = 'AnnexIIIPoint' "
-            "RETURN node.id AS id, node.kind AS label, node.point_code AS point_code, "
-            "node.title AS title, node.summary AS summary, node.search_text AS search_text, "
-            "node.article AS article, node.source AS source, score AS vector_score "
-            "ORDER BY vector_score DESC, point_code LIMIT $limit",
-            {"embedding": vector, "candidate_limit": 200, "limit": max(1, min(limit, 3))},
-        ).fetchall()
+        rows = connection.execute(ANNEX_III_SIMILARITY_QUERY, {"embedding": vector, "limit": max(1, min(limit, 3))}).fetchall()
     return [dict(row) for row in rows]
 
 
