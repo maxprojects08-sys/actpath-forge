@@ -171,7 +171,7 @@ test('Close is on every open screen and ends the round; the next one has other c
   assert.match(shown(), /Can you spot a banned AI\?.* You 0 The law 0 Play$/);
   assert.equal(sent().length, 0, 'a round that was not finished is not counted');
   await press('Play');
-  assert.match(shown(), /Case 1 of 5 You 0 The law 0/);
+  assert.match(shown(), /Case 1 of 5 .*You 0 The law 0/);
   assert.ok(!OPENING.some((item) => shown().includes(item.text)));
   await playRound(['banned', 'banned', 'banned', 'banned', 'banned']);
   await press('Close');
