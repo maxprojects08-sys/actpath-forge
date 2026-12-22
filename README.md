@@ -4,72 +4,83 @@
 [![Health check](https://github.com/maxprojects08-sys/actpath-forge/actions/workflows/healthcheck.yml/badge.svg?branch=main)](https://github.com/maxprojects08-sys/actpath-forge/actions/workflows/healthcheck.yml)
 [![License](https://img.shields.io/github/license/maxprojects08-sys/actpath-forge)](LICENSE)
 
-**ActPath is an Atlassian Forge app that checks the AI systems described in your Jira work items and Confluence pages
-against the EU AI Act: the risk level, what your team must do, by when, and the exact article.** Every verdict, duty, date
-and article comes from a rule engine and a legal knowledge graph built from the official text of Regulation (EU) 2024/1689,
-not from a language model.
+**Is the AI in this ticket legal in the EU?** ActPath answers inside Jira and Confluence: the risk level under the EU AI Act,
+the words that decided it, the exact article, what your team must do and by when. If the answer is no, it looks for a
+version you can ship.
+
+### [Try it in your browser, nothing to install](https://actpath-forge-api.vercel.app/)
+
+Open a ticket or write your own. The page runs the app's own Jira panel with the live service. Or
+[**install ActPath on your Jira and Confluence site**](https://developer.atlassian.com/console/install/fd6b7919-80d6-43ce-a303-01f0496311c2?signature=AYABeGZYHC7dOWICUN%2F7q2OGgIoAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBfEpAoqGJfh32BPvvOaFWiwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDNvNhzfv64VtuBfoSwIBEIA7LSUAs1QtdQZ4OoucUso2lxI0DP1IJJCCd9WZxUy9fTIP%2BpnE6IHAD37n7bAlbvv9tPArKUC9OHNraMwAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFLoLEZk74YGWBMylH1WKN4AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMD0HrSEDayxRrSfdYAgEQgDvza6sBLZRn2l7NZy3vrn%2FDN0pKlsZrax6JnET5tylXSJCq5cqaDySDnkBjT0ZEubIzktbeoGzc4mtjvwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATYY8GGWRPOclcqfjPAAlbcAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzAHQb7IYoqO4SRDcECARCAO%2FYTqLvHobnJHrmAxCbiEFlJkp0v8LDaX16ebHaz2aT6rnQPdOrH38g3Yn%2BUQnRdK%2BvhOVJhSUJg6vxzAgAAAAAMAAAQAAAAAAAAAAAAAAAAAAd4RRLx%2F4D6CgMic1LWDrj%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLpj2aXqn%2ByifyZZuqgNhxHAEvKvhyItpWGue7V9T05jKdf%2Bb7KFXSVIMKyGQnsmGZxW3xi2hITgM6bZiIfdAxs1F4%3D&product=confluence&product=jira)
+and follow the [judge quick path](#judge-quick-path).
+
+<a href="https://actpath-forge-api.vercel.app/"><img src="forge/docs/gallery/01-ticket.png" width="860" alt="The Jira ticket Help team leads look after support agents, with the words agents sound stressed marked, next to the verdict of ActPath: Possibly prohibited, Article 5"></a>
+
+It sounds kind. But AI that reads workers' emotions from their voice or face has been banned in the EU since 2 February 2025,
+with few exceptions, and nothing in the ticket says so.
+
+| From words to law | A version you can ship | What does not help |
+| --- | --- | --- |
+| <a href="forge/docs/gallery/02-route.png"><img src="forge/docs/gallery/02-route.png" width="250" alt="Route through the AI Act: six questions on one line, stopping at Article 5, with the words of the ticket next to the sentence of the law"></a> | <a href="forge/docs/gallery/03-version.png"><img src="forge/docs/gallery/03-version.png" width="250" alt="Find a version you can ship: eight design changes tried, three lead to a version with a minimal risk"></a> | <a href="forge/docs/gallery/04-no-help.png"><img src="forge/docs/gallery/04-no-help.png" width="250" alt="What does not help: a person in the loop, consent, a pilot, telling people and building it yourself all stay possibly prohibited"></a> |
+| The words of the ticket, next to the sentence of the law they match. | ActPath changes the design, runs the law again on each one and shows those that work. | It also tests what teams often reach for, and says which changes leave the verdict as it was. |
 
 - **Who it is for:** product, engineering and compliance teams that build or buy AI used in the EU.
-- **Why now:** the transparency duties of Article 50 have applied since 2 August 2026, and the duties for high-risk uses
-  such as ranking job applicants (Annex III) apply from 2 December 2027. The maximum fine for breaching them is €15,000,000
-  or 3% of worldwide annual turnover (Article 99(4)); for prohibited practices it is €35,000,000 or 7% (Article 99(3)).
-- **Try it:** [**install ActPath on your Jira and Confluence site**](https://developer.atlassian.com/console/install/fd6b7919-80d6-43ce-a303-01f0496311c2?signature=AYABeGZYHC7dOWICUN%2F7q2OGgIoAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBfEpAoqGJfh32BPvvOaFWiwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDNvNhzfv64VtuBfoSwIBEIA7LSUAs1QtdQZ4OoucUso2lxI0DP1IJJCCd9WZxUy9fTIP%2BpnE6IHAD37n7bAlbvv9tPArKUC9OHNraMwAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFLoLEZk74YGWBMylH1WKN4AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMD0HrSEDayxRrSfdYAgEQgDvza6sBLZRn2l7NZy3vrn%2FDN0pKlsZrax6JnET5tylXSJCq5cqaDySDnkBjT0ZEubIzktbeoGzc4mtjvwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATYY8GGWRPOclcqfjPAAlbcAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzAHQb7IYoqO4SRDcECARCAO%2FYTqLvHobnJHrmAxCbiEFlJkp0v8LDaX16ebHaz2aT6rnQPdOrH38g3Yn%2BUQnRdK%2BvhOVJhSUJg6vxzAgAAAAAMAAAQAAAAAAAAAAAAAAAAAAd4RRLx%2F4D6CgMic1LWDrj%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLpj2aXqn%2ByifyZZuqgNhxHAEvKvhyItpWGue7V9T05jKdf%2Bb7KFXSVIMKyGQnsmGZxW3xi2hITgM6bZiIfdAxs1F4%3D&product=confluence&product=jira),
-  then follow the [judge quick path](#judge-quick-path). Allow about five minutes for the first verdict.
+- **Why now:** the bans of Article 5 have applied since 2 February 2025 and the transparency duties of Article 50 since 2 August
+  2026. The duties for high-risk uses such as ranking job applicants (Annex III) apply from 2 December 2027. The maximum fine for
+  breaching them is €15,000,000 or 3% of worldwide annual turnover (Article 99(4)); for prohibited practices it is €35,000,000 or
+  7% (Article 99(3)).
+- **Rules decide, not a language model:** every verdict, duty, date and article comes from a rule engine and a legal knowledge
+  graph built from the official text of Regulation (EU) 2024/1689. The same text and answers always give the same verdict.
 
-[Getting started](forge/docs/GETTING_STARTED.md) · [Changelog](CHANGELOG.md) · [Support](SUPPORT.md)
-
-## See it
-
-Production demo captured on 15 December 2026, before the latest release, so a few labels have changed since. Select a
-screenshot to open it at full size.
-
-| Jira and Teamwork Graph | Confluence and verification |
-| --- | --- |
-| <a href="forge/docs/screenshots/01-jira-panel-high-risk.png"><img src="forge/docs/screenshots/01-jira-panel-high-risk.png" width="420" alt="Jira panel showing a high-risk verdict for an applicant ranking system and its cited duties"></a><br>The Jira panel cites Annex III point 4(a) and shows the duties for ranking job applicants. | <a href="forge/docs/screenshots/02-asks-instead-of-guessing.png"><img src="forge/docs/screenshots/02-asks-instead-of-guessing.png" width="420" alt="Deciding question about who makes the final decision, followed by the resulting verdict"></a><br>The panel asks who makes the final decision, then explains the Article 6(3) result. |
-| <a href="forge/docs/screenshots/03-teamwork-graph-context.png"><img src="forge/docs/screenshots/03-teamwork-graph-context.png" width="420" alt="Jira check using linked work and the Candidate ranking model spec in Confluence"></a><br>Teamwork Graph brings the hiring epic and the Candidate ranking model spec into the Jira check. | <a href="forge/docs/screenshots/04-confluence-prohibited.png"><img src="forge/docs/screenshots/04-confluence-prohibited.png" width="420" alt="Confluence page Agent wellbeing monitor showing a possibly prohibited outcome"></a><br>The Confluence page Agent wellbeing monitor shows a possible Article 5(1)(f) prohibition. |
-| <a href="forge/docs/screenshots/05-register.png"><img src="forge/docs/screenshots/05-register.png" width="420" alt="AI Act register with the law timeline and checked Jira and Confluence systems"></a><br>The register brings checked systems, upcoming duties and evidence export together. | <a href="forge/docs/screenshots/06-workflow-gate-blocks-done.jpg"><img src="forge/docs/screenshots/06-workflow-gate-blocks-done.jpg" width="420" alt="Jira transition blocked on PLAT-33515 pending independent review"></a><br>The workflow gate blocks Done on PLAT-33515 and explains how to obtain independent review. |
-| <a href="forge/docs/screenshots/07-rovo-agent-teamwork-graph.jpg"><img src="forge/docs/screenshots/07-rovo-agent-teamwork-graph.jpg" width="420" alt="Rovo agent citing linked Teamwork Graph context and a high-risk result for PLAT-33511"></a><br>Rovo explains the high-risk result for PLAT-33511 using linked work, a comment and a Confluence page. | |
+[Getting started](forge/docs/GETTING_STARTED.md) · [How it works](#how-it-works) · [Measured results](#measured-not-claimed) ·
+[Prize requirements](forge/README.md#codegeist-2026-prize-requirements) · [Changelog](CHANGELOG.md) · [Support](SUPPORT.md)
 
 Legal information, not legal advice.
 
-Prize requirements and where the app meets them: [forge/README.md](forge/README.md#codegeist-2026-prize-requirements). To see each bonus prize live in a minute: [forge/docs/BONUS-EVIDENCE.md](forge/docs/BONUS-EVIDENCE.md).
-
 ## Judge quick path
 
-You need a Jira site with Rovo, such as a Forge demo site. The panels and the register also work on a site without Rovo.
+About ten minutes. You need a Jira site where you are an admin, such as an Atlassian demo site. No account or key of ours is needed.
 
-1. **Install**: open the [installation link](https://developer.atlassian.com/console/install/fd6b7919-80d6-43ce-a303-01f0496311c2?signature=AYABeGZYHC7dOWICUN%2F7q2OGgIoAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBfEpAoqGJfh32BPvvOaFWiwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDNvNhzfv64VtuBfoSwIBEIA7LSUAs1QtdQZ4OoucUso2lxI0DP1IJJCCd9WZxUy9fTIP%2BpnE6IHAD37n7bAlbvv9tPArKUC9OHNraMwAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFLoLEZk74YGWBMylH1WKN4AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMD0HrSEDayxRrSfdYAgEQgDvza6sBLZRn2l7NZy3vrn%2FDN0pKlsZrax6JnET5tylXSJCq5cqaDySDnkBjT0ZEubIzktbeoGzc4mtjvwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATYY8GGWRPOclcqfjPAAlbcAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzAHQb7IYoqO4SRDcECARCAO%2FYTqLvHobnJHrmAxCbiEFlJkp0v8LDaX16ebHaz2aT6rnQPdOrH38g3Yn%2BUQnRdK%2BvhOVJhSUJg6vxzAgAAAAAMAAAQAAAAAAAAAAAAAAAAAAd4RRLx%2F4D6CgMic1LWDrj%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLpj2aXqn%2ByifyZZuqgNhxHAEvKvhyItpWGue7V9T05jKdf%2Bb7KFXSVIMKyGQnsmGZxW3xi2hITgM6bZiIfdAxs1F4%3D&product=confluence&product=jira), pick your site, and approve. That one install covers
-   Jira and Confluence.
-2. **Make a work item** (30 s): in any Jira project, create an epic called "Hiring assistant" with the description
-   *"We build an AI that ranks job applicants for our HR team, so recruiters see the strongest CVs first. HR makes
-   the final decision on every candidate."* Under it, create a story with only *"We train the scoring model for the
-   new ranking service and expose it behind the ranking service API."* Or let ActPath do it: **Apps** > **AI Act
-   register** > **Start here** creates both, plus the other sample work items, in a project you pick. Running it again reuses the samples.
-   If something fails, the page says what and why, and creates only what is missing. **Remove the samples** asks for confirmation
-   and deletes only work items ActPath made there, while they keep the sample label and title and have no sub-tasks.
-3. **Try the core workflow without an org-admin connector step.** Start on the hiring epic. Open **EU AI Act check**,
-   follow the **Guided tour** under the verdict of the sample work items (**Show the guided tour** opens it again),
-   save the cited result, and open the chatbot sample to answer its role question. The **Review** tab says who has to
-   review the result, and that Done stays blocked until then if the ActPath validator is attached to that transition.
-   **Plan the duties as sub-tasks** works here too: Jira has no sub-tasks directly under an epic, so ActPath adds one child
-   work item per duty. In Confluence, create a design page with the hiring description in a space
-   you can edit, check and save it, and choose **Create system dossier** in the **Documents** tab. Finish in the AI Act register with
-   **Export evidence (CSV)**. The sample reset is Jira-only and does not remove Confluence documents.
-4. **Try the linked-context bonus**, on the story. For a Jira admin, **ActPath settings** opens with a setup check of the demo prerequisites.
-   - **Apps** button under the title > **EU AI Act check**. The verdict is **High-risk**, Annex III point 4(a),
-     with the **Graph-checked** tag. Each duty shows its start date and an EUR-Lex link. The story alone says
-     nothing about hiring: when the epic is returned through Teamwork Graph, the verdict uses that context and the panel tells you so. If the context is unavailable, the hiring epic itself is enough for the core path.
-   - **Ask Rovo** next to the verdict opens Rovo chat with the ActPath agent and a question about this work item. Or open it
-     by hand: **Ask Rovo** in the top bar > **Agents** > **ActPath EU AI Act** > "Is the AI system in this work item high-risk
-     under the EU AI Act?" The agent gives the same answer and cites the articles.
-   - **Plan the duties as sub-tasks** in the panel: a preview lists one sub-task per duty, due on the date the
-     duty starts, with its article and EUR-Lex link. Create them; a second run adds nothing that already exists. If the
-     epic's context was unavailable, create a task with the hiring description and plan its duties there.
-   - **Optional: Publish to Teamwork Graph** in the **Linked work** tab. Skip this step on a clean site without an org admin; the cited decision and plan still work. Publishing needs an org admin to connect the "ActPath EU AI Act findings"
-     connector once in admin.atlassian.com > Connectors. The finding is then linked to the work item in Atlassian
-     search and Rovo.
+1. **Install** (1 min). Open the [installation link](https://developer.atlassian.com/console/install/fd6b7919-80d6-43ce-a303-01f0496311c2?signature=AYABeGZYHC7dOWICUN%2F7q2OGgIoAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBfEpAoqGJfh32BPvvOaFWiwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDNvNhzfv64VtuBfoSwIBEIA7LSUAs1QtdQZ4OoucUso2lxI0DP1IJJCCd9WZxUy9fTIP%2BpnE6IHAD37n7bAlbvv9tPArKUC9OHNraMwAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFLoLEZk74YGWBMylH1WKN4AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMD0HrSEDayxRrSfdYAgEQgDvza6sBLZRn2l7NZy3vrn%2FDN0pKlsZrax6JnET5tylXSJCq5cqaDySDnkBjT0ZEubIzktbeoGzc4mtjvwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATYY8GGWRPOclcqfjPAAlbcAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzAHQb7IYoqO4SRDcECARCAO%2FYTqLvHobnJHrmAxCbiEFlJkp0v8LDaX16ebHaz2aT6rnQPdOrH38g3Yn%2BUQnRdK%2BvhOVJhSUJg6vxzAgAAAAAMAAAQAAAAAAAAAAAAAAAAAAd4RRLx%2F4D6CgMic1LWDrj%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLpj2aXqn%2ByifyZZuqgNhxHAEvKvhyItpWGue7V9T05jKdf%2Bb7KFXSVIMKyGQnsmGZxW3xi2hITgM6bZiIfdAxs1F4%3D&product=confluence&product=jira),
+   choose your site, keep Jira and Confluence selected, and accept.
+2. **Sample work items** (1 min). In Jira open **Apps** > **AI Act register**. Under **Start here** keep the project that is
+   selected and choose **Create sample work items**. ActPath adds eight work items and checks four of them while you watch.
+   Running it again reuses them. If something fails, the page says what and why, and creates only what is missing.
+3. **The ones nobody checked** (1 min). In the register choose **X-ray my backlog**. ActPath searches the work items you can see,
+   finds the AI systems nobody has checked and lists the most serious first. "Help team leads look after support agents" should be
+   on top. Open it.
+4. **A kind idea that may be banned** (2 min). Choose the apps icon under the title, then **EU AI Act check**. You should see
+   "Possibly prohibited", Article 5(1)(f), because the text says "agents sound stressed". **Route through the AI Act** shows how
+   those words lead to the article. **Find a version you can ship** shows three designs that become "Minimal risk", and what does
+   not help.
+5. **Context from Teamwork Graph** (2 min). Back in the register, open the sample "Train the scoring model for the new ranking
+   service" and its **EU AI Act check**. You should see "High-risk", Annex III point 4(a), 20 duties. The story never mentions
+   hiring; its epic does, and **What the Teamwork Graph changed** shows both verdicts side by side. Teamwork Graph can need several
+   minutes to learn about a new work item. Until then ActPath reads the epic from Jira, says so and gives the same verdict.
+   **Plan the duties as sub-tasks** previews the 20 duties with their legal dates and creates nothing until you confirm.
+6. **Rovo agent** (1 min). On the same story choose **Ask Rovo**. The ActPath agent opens with a question about this work item and
+   gives the same verdict with its articles. Then write "Mark it as reviewed". The agent refuses, because a person must do that.
+7. **Confluence** (1 min, optional). Paste the text of the ticket from step 4 into a page, publish it and choose **EU AI Act
+   check** under the title. You should see the same verdict.
+8. **Atlassian MCP** (optional, needs a site or organisation admin). [Enable the tools and connect a client](forge/docs/MCP.md).
+   The same ten actions answer with the same verdict.
 
-More checks, one per bonus prize, including Atlassian MCP: [forge/docs/BONUS-EVIDENCE.md](forge/docs/BONUS-EVIDENCE.md).
+To clean up, open **Sample data**, the last tab of the register, and choose **Remove the samples**. It deletes only work items
+ActPath made there, while they keep the sample label and title and have no sub-tasks. To see each bonus prize live in a minute:
+[forge/docs/BONUS-EVIDENCE.md](forge/docs/BONUS-EVIDENCE.md).
+
+## How it works
+
+<a href="forge/docs/ARCHITECTURE.md"><img src="forge/docs/gallery/10-how.png" width="860" alt="Jira, Confluence, Rovo and Atlassian MCP lead to one Forge app, which reads Teamwork Graph and asks the ActPath API in Frankfurt; rules over the legal graph decide, not an AI model"></a>
+
+The checked text, its linked work and your answers leave Atlassian for the ActPath API in the EU (Frankfurt). They are not stored
+there. What runs where, and what is stored: [ARCHITECTURE.md](forge/docs/ARCHITECTURE.md). The work around the verdict happens in
+Jira: here the workflow gate stops a high-risk work item until someone else has reviewed it, and the Rovo agent answers inside the
+work item (demo site, 15 December 2026).
+
+| Workflow gate | Rovo agent |
+| --- | --- |
+| <a href="forge/docs/screenshots/06-workflow-gate-blocks-done.jpg"><img src="forge/docs/screenshots/06-workflow-gate-blocks-done.jpg" width="420" alt="Jira transition blocked on PLAT-33515 pending independent review"></a> | <a href="forge/docs/screenshots/07-rovo-agent-teamwork-graph.jpg"><img src="forge/docs/screenshots/07-rovo-agent-teamwork-graph.jpg" width="420" alt="Rovo agent citing linked Teamwork Graph context and a high-risk result for PLAT-33511"></a> |
 
 ## How to verify
 
@@ -134,6 +145,8 @@ Every number below comes from a file in this repository that you can re-run.
 
 | What | Result | Where |
 | --- | --- | --- |
+| **All 439 Commission examples together** | With the facts confirmed, 433 of 439 get the expected risk level, and all 178 that are banned or high-risk are caught. From the bare text alone it is right in 256 of 439, which is why ActPath shows the words it used and asks for missing facts. | [One benchmark over every example](evaluations/scale_eval/official_examples.md) |
+| **Why not ask a chatbot?** | Four general AI models got the same 30 cases with the facts confirmed. Risk level, provisions and date were all right in 13 to 22 of the 30, and the same model asked twice scored 22 and then 14. ActPath: 30 of 30. We wrote the cases, so read this as a check, not a ranking. | [Method and raw answers](evaluations/llm_baseline.md) |
 | **Commission guideline examples, blind** | 388 examples with expectations committed before the run. The structured check with guideline-stated facts returned **388/388** right risk level and **155/155** right Article 5 point, Annex III point or Annex I product route across the applicable cases. Out-of-scope Annex III examples have no trigger in their structured profiles, so that part largely checks the rules against supplied facts. From the example's own free text: 224/388 right level in the sealed run and **223/388** on the 15 Dec 2026 rerun. In the sealed run, on 186 of them ActPath asks a deciding question first. | [Sealed Commission report](evaluations/commission_blind_all.md) · [Rerun record](evaluations/TEST_COUNT.md) |
 | **Understanding what people type, sealed sets** | Two sets written by a separate agent that never saw the code, sealed before tuning: **95/120** and **172/200** descriptions understood on the first try, **0 harmless uses read as prohibited** | [`evaluations/intake_understanding.md`](evaluations/intake_understanding.md) |
 | **Legal audit** | 89 systems, each with the expected verdict, Annex III points, the duties that must and must not appear, and the deciding provision: **89/89** | [`forge/eval/legal-audit.json`](forge/eval/legal-audit.json), run in CI |

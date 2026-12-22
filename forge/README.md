@@ -4,6 +4,9 @@ EU AI Act screening where AI features are planned. ActPath reads a Jira work ite
 describes an AI system and returns its risk level, the duties for your role, the dates they apply and the exact
 article, each linked to EUR-Lex. When a decisive fact is missing it asks one question instead of guessing.
 
+**[Try it in your browser, nothing to install](https://actpath-forge-api.vercel.app/)**: the app's own Jira panel with the live
+service.
+
 ActPath is legal information, not legal advice.
 
 Built for Atlassian Codegeist 2026 (Apps for Business Teams).
