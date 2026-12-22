@@ -62,7 +62,7 @@ export const TOUR_STEPS = [
     title: 'Read the verdict',
     todo: 'The card at the top says how risky this system is, what your role is and when its duties start. Open the Why tab to see the words in this work item next to the words of the law.',
     why: 'Every claim links to its article on EUR-Lex, so you can check it yourself.',
-    tip: 'Jira admins: open the ••• menu of this panel and choose Show for all work items. The check is then already open on the next samples.',
+    tip: 'Jira admins: open the ••• menu of this panel and choose Show for all work items. The check is then open on your own work items too.',
   },
   {
     role: 'workplaceEmotion',

@@ -2,7 +2,7 @@
 // with `node --test` and shared by every panel: the same verdict looks and reads the same everywhere.
 import { ANNEX_III } from '../../legal/annex-iii.js';
 import { ARTICLE_QUOTES } from '../../legal/article-quotes.js';
-import { penaltyFor } from '../../legal/penalties.js';
+import { hasOwnSectorLaw, penaltyFor } from '../../legal/penalties.js';
 
 /** EUR-Lex consolidated text of Regulation (EU) 2024/1689, the version the legal graph cites. */
 export const EURLEX_BASE = 'https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727';
@@ -67,6 +67,11 @@ export function riskStyle(label) {
   if (!label) return { ...UNKNOWN_STYLE, label: null };
   const key = String(label).toUpperCase();
   return { ...(RISK_STYLES[key] ?? { ...UNKNOWN_STYLE, short: String(label) }), label: key };
+}
+
+/** What a verdict means, in one plain sentence. A car or a machine is high-risk without a duty of the AI Act itself. */
+export function verdictMeaning(label, plainLabel) {
+  return hasOwnSectorLaw(plainLabel) ? 'This product counts as high-risk, but its duties come from the law of its own sector, not from the AI Act.' : riskStyle(label).meaning;
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

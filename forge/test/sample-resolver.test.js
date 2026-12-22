@@ -23,7 +23,7 @@ async function requestJira(path, init = {}) {
     if (refuseCreate) return refuseCreate;
     const id = String(10001 + issues.size);
     const key = `AI-${issues.size + 1}`;
-    issues.set(key, { id, key, fields: body.fields });
+    issues.set(key, { id, key, fields: body.fields, opened: body.properties?.map((property) => property.key) });
     return reply(201, { id, key });
   }
   if (method !== 'GET') { writes.push({ method, path, body }); return reply(204); }
@@ -47,7 +47,8 @@ class FakeResolver {
 }
 mock.module('@forge/resolver', { defaultExport: FakeResolver });
 const { resolver } = await import('../src/index.js');
-const call = (key, payload) => resolver[key]({ context: { accountId: 'judge' }, payload });
+const REGISTER = 'ari:cloud:ecosystem::extension/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/static/actpath-register';
+const call = (key, payload) => resolver[key]({ context: { accountId: 'judge', localId: REGISTER }, payload });
 
 beforeEach(() => { issues.clear(); storage.clear(); writes.length = 0; asked.length = 0; answers = []; refuseCreate = undefined; });
 
@@ -56,6 +57,7 @@ test('creating returns the work items at once, and checking one saves its verdic
   assert.equal(made.ok, true);
   assert.equal(made.items.length, 8);
   assert.deepEqual(asked, [], 'creating waits for no check');
+  assert.ok([...issues.values()].every(({ opened }) => opened?.[0] === REGISTER.replace('actpath-register', 'actpath-issue-panel')), 'the check is open on each');
   answers = [fixture('classified-high-risk')];
   const checked = await call('createSampleData', { projectKey: 'AI', role: 'epic' });
   assert.deepEqual([checked.ok, checked.role, checked.key, checked.verdict], [true, 'epic', made.items[0].key, 'HIGH-RISK']);

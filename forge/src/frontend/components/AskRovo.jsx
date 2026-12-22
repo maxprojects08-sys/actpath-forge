@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { rovo as bridgeRovo } from '@forge/bridge';
 import { Button, Text, Tooltip } from '@forge/react';
+import { hasOwnSectorLaw } from '../../legal/penalties.js';
 import { Lines } from './ActionCard.jsx';
 
 /** ActPath's own agent, as manifest.yml declares it. The bridge opens agents of the same app only. */
@@ -11,12 +12,12 @@ const ROLE = { provider: 'We built this AI. ', deployer: 'We use an AI built by 
 /**
  * The first question of the chat. It carries the item and the role the person already gave, so the agent does not ask
  * for them again.
- * @param {{ item: string, label?: string, role?: string }} about `item` is a work item key or "this Confluence page"
+ * @param {{ item: string, label?: string, plainLabel?: string, role?: string }} about `item` is a work item key or "this Confluence page"
  */
-export function rovoQuestion({ item, label, role }) {
+export function rovoQuestion({ item, label, plainLabel, role }) {
   const start = `Use ActPath on ${item}. ${ROLE[role] ?? ''}`;
   if (label === 'PROHIBITED') return `${start}Which words led to Article 5, and which facts would change the answer?`;
-  if (label === 'HIGH-RISK' && ROLE[role]) return `${start}Which duties come first, and what changes if we ${role === 'provider' ? 'buy it instead' : 'build it ourselves'}?`;
+  if (label === 'HIGH-RISK' && ROLE[role] && !hasOwnSectorLaw(plainLabel)) return `${start}Which duties come first, and what changes if we ${role === 'provider' ? 'buy it instead' : 'build it ourselves'}?`;
   return `${start}Why this verdict, and which facts would change it?`;
 }
 

@@ -12,6 +12,7 @@ import { ProvenanceFooter } from './ProvenanceFooter.jsx';
 import { Fold } from './Toggle.jsx';
 import { EmptyPageState, ErrorState, LanguageUnsureState, LoadingState, NoVerdictState, NotAiState, Notices } from './States.jsx';
 import { answeredSummary, displayLabel, GRAPH_CONTEXT_HEADING, isProhibited, savedResult } from './model.js';
+import { hasOwnSectorLaw } from '../../legal/penalties.js';
 
 /** The answers the user gave, with a way to undo them. */
 /** @param {{ answers: any, onStartOver?: () => any, isBusy?: boolean }} props */
@@ -51,7 +52,8 @@ function dutyWords(result, hasPlan) {
   const label = String(result.verdict?.label ?? '').toUpperCase();
   return {
     hint: isProhibited(label) ? 'Article 5 comes first. These duties from other articles apply as well.' : undefined,
-    empty: label === 'OUT OF SCOPE' ? 'No duties for this use as described. Check again if the use changes.' : undefined,
+    empty: label === 'OUT OF SCOPE' ? 'No duties for this use as described. Check again if the use changes.'
+      : hasOwnSectorLaw(result.verdict?.plain_label) ? 'The AI Act lists no duties for this product. Check the approval rules of its own sector.' : undefined,
     rest: hasPlan ? `“Plan the duties as sub-tasks” lists all ${result.duty_count}.` : undefined,
     calm: label === 'MINIMAL' || label === 'NOT HIGH-RISK',
   };

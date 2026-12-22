@@ -1,4 +1,5 @@
 import { dutyCrosswalk } from '../legal/crosswalk.js';
+import { hasOwnSectorLaw } from '../legal/penalties.js';
 // System dossier: a draft of the technical documentation that Annex IV of the EU AI Act asks for (Article 11(1)),
 // as a Confluence page. It holds only what ActPath knows: the page the system is described on, the classification
 // result, its duties and dates, and the law version. Every Annex IV point is quoted word for word from the legal
@@ -63,7 +64,7 @@ export function buildDossier({ page, request, result, today = new Date().toISOSt
   if (result?.status !== 'classified') throw new Error('A dossier needs a classified result.');
   const verdict = result.verdict ?? {};
   const role = result.system?.role ?? request?.role ?? null;
-  const required = verdict.label === 'HIGH-RISK' && role === 'provider';
+  const required = verdict.label === 'HIGH-RISK' && role === 'provider' && !hasOwnSectorLaw(verdict.plain_label);
   const duties = result.duties ?? [];
   const fingerprint = dossierFingerprint({ pageText: page.text ?? page.body, request, result });
   const title = `${DOSSIER_PREFIX}${String(page.title || `Page ${page.id}`).slice(0, 200)}`;

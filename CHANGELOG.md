@@ -30,9 +30,14 @@ What changed for people who use ActPath, newest first. Every change is a merged 
   (#194).
 - ActPath has a settings page in Confluence too (#179).
 - The service computes a check in about a tenth of the time, with the same answers (#190).
+- The sample work items open with the EU AI Act check already on them. Before, Jira hid it until somebody added it with the
+  apps icon (#200).
 
 **Fixed**
 
+- Cars, machines, trains, ships and aircraft count as high-risk but follow the law of their own sector (Article 2(2) and
+  Annex I, Section B). The app no longer shows them AI Act dates, a maximum fine or an incident report, and the workflow gate
+  no longer waits for a plan that has nothing in it (#202).
 - The Rovo agent and MCP clients can no longer replace a result that the gate holds with a lower one while the text is the
   same (#189).
 - A check that takes too long ends with a message before Forge stops it, and the system dossier lists every duty (#189).
