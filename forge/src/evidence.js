@@ -66,24 +66,20 @@ export async function evidenceRows({ jira, confluence }, { siteUrl = '', readLog
   const base = String(siteUrl ?? '').replace(/\/$/, '');
   const recheckText = (item) => (item.stale && item.recheck?.status === 'classified' ? item.recheck.riskLabel : '');
   const read = async (kind, id) => { try { return id ? await readLog(kind, id) : null; } catch { return null; } };
-  const rows = [];
-  for (const issue of jira?.ok ? jira.issues ?? [] : []) {
-    const log = await read('issue', issue.id);
-    rows.push([
+  const issues = jira?.ok ? jira.issues ?? [] : [];
+  const pages = confluence?.ok ? confluence.pages ?? [] : [];
+  return Promise.all([
+    ...issues.map(async (issue) => [
       'Jira', issue.key, issue.summary ?? '', `${base}/browse/${issue.key}`, issue.riskLabel, issue.plainLabel, issue.role,
       issue.annexIiiPoints, issue.articles, issue.dutyCount, issue.nextDeadline, issue.classifiedOn,
-      issue.stale ? 'Yes' : 'No', recheckText(issue), ...reviewCells(issue.review), issue.textHash, ...logSummary(log, issue),
-    ]);
-  }
-  for (const page of confluence?.ok ? confluence.pages ?? [] : []) {
-    const log = await read('page', page.id);
-    rows.push([
+      issue.stale ? 'Yes' : 'No', recheckText(issue), ...reviewCells(issue.review), issue.textHash, ...logSummary(await read('issue', issue.id), issue),
+    ]),
+    ...pages.map(async (page) => [
       'Confluence', page.id, page.title ?? '', page.url ? `${base}${page.url}` : '', page.riskLabel, page.plainLabel, page.role,
       page.annexIiiPoints, page.articles, page.dutyCount, page.nextDeadline, page.classifiedOn,
-      page.stale ? 'Yes' : 'No', recheckText(page), ...reviewCells(null), page.textHash, ...logSummary(log, page),
-    ]);
-  }
-  return rows;
+      page.stale ? 'Yes' : 'No', recheckText(page), ...reviewCells(null), page.textHash, ...logSummary(await read('page', page.id), page),
+    ]),
+  ]);
 }
 
 export function exportFilename(now = new Date(), riskLabel = null) {

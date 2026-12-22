@@ -36,6 +36,16 @@ test('csv cells are quoted when needed and never run as formulas', () => {
   assert.equal(csvCell(8), '8');
 });
 
+test('the logs of a long register are read together, and the rows keep its order', async () => {
+  const issues = Array.from({ length: 30 }, (_, i) => ({ id: String(i + 1), key: `PLAT-${i + 1}`, riskLabel: 'MINIMAL' }));
+  let open = 0;
+  let most = 0;
+  const readLog = async () => { open += 1; most = Math.max(most, open); await new Promise(setImmediate); open -= 1; return null; };
+  const rows = await evidenceRows({ jira: { ok: true, issues }, confluence: { ok: true, pages: [{ id: '42', riskLabel: 'MINIMAL' }] } }, { readLog });
+  assert.equal(most, 31, 'one after the other this took as long as 31 reads');
+  assert.deepEqual(rows.map((row) => row[1]), [...issues.map(({ key }) => key), '42']);
+});
+
 test('one row per AI system, with links, edit state and the decision-log check', async () => {
   await appendDecision('issue', '101', { action: 'saved', riskLabel: 'HIGH-RISK', textHash: 'aa11' });
   const rows = await evidenceRows(register, { siteUrl: 'https://x.atlassian.net/' });
