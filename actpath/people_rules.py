@@ -56,8 +56,9 @@ _FEELING = (r"(?:emotions?|emotional (?:states?|tone|reactions?|responses?)|mood
 # The same words in set phrases that say nothing about anybody's feelings.
 _NOT_A_FEELING = re.compile(
     r"\bhappy (?:birthday|new year|christmas|holidays?|hours?|path|customers? stories|to\b)|\b(?:we|i)(?:'re|'m| are| am)? (?:\w+ )?(?:happy|excited|glad|proud)\b"
-    r"|\bstress[- ]?test\w*|\bmood[- ]?(?:boards?|light\w*|music)\b|\bemotional (?:intelligence|support)\b|\bemotion (?:icons?|js)\b")
-_READING = r"(?:analysis|analytics|recognition|detection|detect(?:or|ing)|tracking|tracker|monitor(?:ing)?|reading|scor(?:e|es|ing)|sensing|measurement|check|ai)"
+    r"|\bstress[- ]?test\w*|\bmood[- ]?(?:boards?|light\w*|music)\b|\bemotional (?:intelligence|support)\b|\bemotion (?:icons?|js)\b"
+    r"|\b(?:moods?|emotions?|feelings?|stress)(?: levels?)? (?:is|are|was|were|will be) (?:not|never)(?: \w+){0,2}|\b(?:isn't|aren't|not|never|don't|doesn't) (?:about |for )?(?:moods?|emotions?|feelings?)\b")
+_READING = r"(?:analysis|analytics|recognition|detection|detect(?:or|ing)|tracking|tracker|monitor(?:ing)?|reading|scor(?:e|es|ing)|sensing|measurement|check(?![- ]?ins?\b)|ai)"
 _READS_EMOTION = re.compile(
     rf"\b(?:emotions?|emotional|mood|feelings?|stress|burn[- ]?out) {_READING}\b|\b(?:analy[sz]\w*|recogni[sz]\w*|detect\w*|read(?:s|ing)?|track\w*|measur\w*|infer\w*|scor\w*|estimat\w*|sens(?:e|es|ing)"
     rf"|gaug\w*|judg\w*|rat(?:e|es|ing)|assess\w*|recogni[sz]\w*|monitor\w*)\s+(?:(?!and\b|then\b){ANY}\s+){{0,4}}?{_FEELING}\b")
@@ -74,7 +75,7 @@ _WRITTEN = re.compile(
     rf"\b(?:from|in|of|on|by reading|reads?|reading|based on|using|through|via|across|analy[sz]\w*|scan\w*)\s+(?:(?!and\b|then\b|or\b|sends?\b|notif){ANY}\s+){{0,4}}?"
     r"(?:messages?|chats?|slack|e-?mails?|mails?|posts?|comments?|tickets?|surveys?|questionnaires?|reviews?|texts?|written|transcripts?|feedback|calendars?|commits?|jira|log-?ins?)\b"
     r"|\bwhat (?:they|people|\w+ \w+|\w+) (?:writes?|posts?)\b")
-_SELF_REPORT = re.compile(r"\b(?:diary|diaries|journal\w*|questionnaires?|surveys?|log their|logs? (?:your|their|my|how|own)|you tap|enter (?:your|their|how)|self[- ]report\w*|write down)\b")
+_SELF_REPORT = re.compile(r"\b(?:diary|diaries|journal\w*|questionnaires?|surveys?|log their|logs? (?:your|their|my|how|own)|you tap|tap(?:s|ping)? (?:an? |the )?(?:smileys?|emojis?|icons?|buttons?)|(?:pick|choose)s? (?:an? |the )?(?:smileys?|emojis?)|mood check-?ins?|enter (?:your|their|how)|self[- ]report\w*|write down)\b")
 _ANONYMOUS = re.compile(r"\b(?:surveys?|questionnaires?|anonym\w*|aggregat\w*|no names)\b")
 _AT_WORK = re.compile(r"\b(?:at work|(?:at|in) (?:the |our )?(?:workplace|office|warehouse|factory)|(?:team|staff|work|department|stand-?up) meetings?|employees?|staff|workforce|colleagues?|hr)\b")
 _PROFESSIONAL_DRIVER = re.compile(
@@ -345,7 +346,7 @@ class _Reading:
 def _emotions(reading: _Reading, education: bool, medical_or_safety: bool) -> None:
     """Whose feelings are read, and from what: Article 5(1)(f), Annex III 1(c), 4(b), or none of them."""
     text = reading.text
-    body = _BODY.search(text)
+    body = said(_BODY, text)
     reads = said(_READS_EMOTION, text)
     of_staff, of_applicants = said(_OF_STAFF, text), said(_OF_APPLICANTS, text)
     feeling = reads or of_staff or of_applicants or said(_OF_OTHERS, text) or said(_OF_PUPILS, text) or said(_OF_DRIVERS, text) or said(_THEIR_MOOD, text) or said(_YOUR_MOOD, text)
@@ -395,6 +396,16 @@ def _thin_ticket(reading: _Reading, lines: Sequence[str]) -> list[str]:
 def feeling_text(text: str) -> str:
     """The text without set phrases that only look like feelings ("happy birthday", "stress test", "mood board")."""
     return _NOT_A_FEELING.sub(" ", text)
+
+
+_FEELING_WORD = re.compile(r"\b(?:moods?|emotion\w*|feelings?|stress\w*|anger|angry|happy|frustrat\w*|bored\w*)\b")
+
+
+def feelings_only_told(text: str) -> bool:
+    """Whether the text rules the reading of feelings out: "mood is not analysed", or people say it themselves and nothing films or hears them."""
+    if not _FEELING_WORD.search(text):
+        return False
+    return not _FEELING_WORD.search(feeling_text(text)) or bool(_SELF_REPORT.search(text)) and not said(_BODY, text)
 
 
 def apply_people_rules(text: str, facts: dict[str, Any], *, education: bool, medical_or_safety: bool, lines: Sequence[str] = ()) -> dict[str, list[str]]:

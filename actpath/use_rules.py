@@ -98,7 +98,7 @@ CONCEPTS: dict[str, str] = {
     "calculator": r"\b(calculators?|monthly payment|fraud\w*)\b",
     "life_health_insurance": r"\b(life[- ]insurance|health[- ]insurance|health[- ]cover|life[- ]cover|health[- ]insurer|medical[- ]insurance)\b|\binsur\w*\b.{0,60}\b(medical|health|life)\b",
     "premium": r"\b(how much they pay|who we accept|accept\w*|reject\w*|pric\w*|premiums?|pays? per month|how much (?:each|every|a) (?:person|customer) pays|underwrit\w*|risk)\b",
-    "emergency": r"\b(fire (?:dept|department|brigade|service)s?|fire trucks?|fire engines?|ambulances?|emergency calls?|112|911|999|er|a&e|emergency (?:room|department|services)|firefighters|paramedics)\b",
+    "emergency": r"\b(fire (?:dept|department|brigade|service)s?|fire trucks?|fire engines?|ambulances?|emergency calls?|(?<![-\w])(?:112|911|999)[- ]?(?:calls?|dispatch\w*|operators?|cent(?:er|re)s?)|(?:calls?|calling|dial\w*|ring(?:s|ing)?) (?:to )?(?:112|911|999)|er|a&e|emergency (?:room|department|services)|firefighters|paramedics)\b",
     "prioritise": r"\b(picks?|which (?:truck|unit|crew|car|ambulance|engine)s?|decid\w*|needs? an ambulance|sends?|first|ranks?|priorit\w*|urgen\w*|in (?:what |which )?order|order of|triage|seen first|who gets seen|which (?:calls?|incidents?|patients?) (?:to|get))\b",
     # 6 law enforcement
     "police": r"\b(police|cops?|detectives?|investigators?|law enforcement|prosecutors?|officers|investigations?|criminal (?:case|investigation)s?|probation)\b",

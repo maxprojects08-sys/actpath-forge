@@ -22,7 +22,7 @@ _PHRASES: tuple[tuple[str, str], ...] = (
     (r"\b(?:idle|gpu|cpu|python|node|node\.js|java|forked?|background|web|service|celery|sidekiq|queue|cluster|build|ci|render|"
      r"inference|training|async|cloudflare|edge|spark|kafka|separate|parallel|federated)[- ]workers?\b", "process"),
     # Credits that are units of use.
-    (r"\b(?:rovo|ai|usage|platform|cloud|api|compute|token|free|monthly|trial|prompt|model|automation|metered)[- ]credits?\b", "units"),
+    (r"\b(?:rovo|ai|usage|platform|cloud|api|compute|token|(?<!interest[- ])free|monthly|trial|prompt|model|automation|metered)[- ]credits?\b", "units"),
     (r"\bcredits?[- ](?:usage|consumption|allocations?|balances?|quotas?|pools?|actions?|packs?)\b", "units"),
     (r"\bcredit cards? (?:numbers?|data|details|info\w*|fields?|payments?|transactions?|statements?|forms?|processing|expir\w*)\b", "card details"),
     # Microsoft Teams.
@@ -51,7 +51,11 @@ _PHRASES: tuple[tuple[str, str], ...] = (
     (r"\b(?:cloud|data|database|server|schema|site|code|platform|tenant|account|app|system|project|workspace|content|storage|cluster)[- ]migrations?\b", "move"),
     (r"\bmigrations? (?:to|from) (?:the )?(?:cloud|server|data ?cent(?:er|re)|version|v?\d)\b|\bmigration (?:assistant|script|plan|job|path|guide)\b", "move"),
     (r"\b(?:hire|hiring) dates?\b|\bdates? of hire\b", "start date"),
-    (r"\b(?:deactivat|disabl|hid|remov|delet|uninstall|switch\w* off|turn\w* off)\w* (?:(?:the|a|an|any|all|or|and|hide|disable|remove|delete|unused|out[- ]of[- ]the[- ]box|default|custom|built-in|rovo|ai|jira) )*agents?\b", "remove ai tools"),
+    (r"\b(?:deactivat|disabl|hid|remov|delet|uninstall|switch\w* off|turn\w* off)\w* (?:(?:the|a|an|any|all|or|and|hide|disable|remove|delete|unused|out[- ]of[- ]the[- ]box|default|custom|built-in|rovo|ai|jira) )*agents?\b(?! (?:with (?:(?:the|a) )?(?:low|lowest|bad|worst|poor|few|fewest|highest)|who|whose)\b)", "remove ai tools"),
+    # Computer vision is no curriculum vitae, unless somebody is looking for a job there.
+    (r"\bcv (?:models?|pipelines?|algorithms?|engineers?|inference|libraries|library)\b(?![^.;]{0,120}\b(?:applicants?|candidates?|recruit\w*|hir(?:e|es|ing)|jobs?|applications?)\b)", "vision model"),
+    # Crime fiction is no crime.
+    (r"\b(?:true[- ])?crime (?:novels?|fiction|stor(?:y|ies)|books?|series|shows?|podcasts?|dramas?|thrillers?|games?)\b", "thriller"),
     (r"\b(?:ledger|journal|account) credits?\b|\bcredit (?:entr(?:y|ies)|transactions?|notes?|memos?)\b|\bdebits? (?:and|or|/) credits?\b|\bcredits? (?:and|or|/) debits?\b", "amount"),
     # Tests of software, and a "Benefits" heading.
     (r"\b(?:unit|integration|regression|smoke|e2e|end[- ]to[- ]end|a/b|flaky|failing|automated|manual)[- ]tests?\b|\btest (?:cases?|mode|suites?|plans?|data|runs?|env\w*|coverage|class(?:es)?)\b", "check"),
@@ -87,25 +91,29 @@ _PEOPLE_AREA = re.compile(
 _BARE = tuple((re.compile(pattern, re.IGNORECASE), word) for pattern, word in (
     (r"\bworkers?\b", "process"), (r"\bcandidates?\b", "option"), (r"\bredundanc(?:y|ies)\b", "spare copy"), (r"\bplacements?\b", "layout"),
     (r"\bterminat\w+\b", "end"), (r"\bpromot\w+\b", "publish"), (r"\btest(?:s|ed|ing)?\b", "check"), (r"\braces?\b", "timing bug"), (r"\bstress\w*\b", "load"),
-    (r"\bmigrat\w+\b", "move"), (r"\bcredits?\b(?! (?:scor|risk|worth|histor|applic|check|card|bureau|rating))", "units"), (r"\bjunctions?\b", "link"), (r"\brounds?\b", "step"), (r"\bmri\b", "ruby"), (r"\ballowances?\b", "limit"), (r"\bmachines?\b", "host")))
+    (r"\bmigrat\w+\b", "move"), (r"\bcredits?\b(?! (?:scor|risk|worth|histor|applic|check|card|bureau|rating))", "units"), (r"\bjunctions?\b", "link"), (r"\brounds?\b", "step"), (r"\bmri\b", "ruby"), (r"\ballowances?\b", "limit"), (r"\bmachines?\b", "host"), (r"\bpipelines?\b", "job")))
+# ... unless the text names a person, a hand or what somebody gets: "API decides which workers get terminated".
+_ABOUT_PEOPLE = re.compile(
+    r"\b(?:persons?|person'?s|people|somebody|someone|who gets|which (?:workers?|agents?|customers?|people|persons?|drivers?|nurses?)|customers?|tenants?|famil(?:y|ies)|(?:a|the|his|her|their) (?:hand|finger|face)s?|hands|fingers|photos?|selfies?|faces?|housing|race\b(?! (?:conditions?|free))[^.;]{0,20}\b(?:ethnic\w*|religion))\b", re.IGNORECASE)
 # Names in code: runWorker, ThreadPoolExecutor.
 _IDENTIFIER = re.compile(r"\b[a-z]{2,}(?:[A-Z][a-z0-9]+)+\b|\b(?:[A-Z][a-z0-9]+){3,}\b")
+_WORD, _CREDITS, _AGENTS = re.compile(r"\w+"), re.compile(r"\bcredits?\b", re.IGNORECASE), re.compile(r"\bagents\b", re.IGNORECASE)
 _RULES = tuple((re.compile(pattern, re.IGNORECASE | re.MULTILINE), word) for pattern, word in _PHRASES)
 
 
 def mask_software_terms(text: str) -> str:
     """The text with code removed and technical phrases replaced by a neutral word. Line breaks stay."""
     out = _CODE.sub(" ", text or "")
-    if len(re.findall(r"\w+", out)) < 3:  # the whole description stands in a code block
+    if len(_WORD.findall(out)) < 3:  # the whole description stands in a code block
         out = text or ""
     plain = out
     if _USAGE_CREDITS.search(out) and not _LENDING.search(out):
-        out = re.sub(r"\bcredits?\b", "units", out, flags=re.IGNORECASE)
+        out = _CREDITS.sub("units", out)
     if _SOFTWARE_AGENT.search(out) and not _HUMAN_AGENT.search(out):
-        out = re.sub(r"\bagents\b", "ai tools", out, flags=re.IGNORECASE)
+        out = _AGENTS.sub("ai tools", out)
     for pattern, word in _RULES:
         out = pattern.sub(word, out)
-    if len({word.lower() for word in _SOFTWARE.findall(f"{plain} {out}")}) >= _MANY_SOFTWARE_WORDS and not _PEOPLE_AREA.search(_IDENTIFIER.sub(" ", out)):
+    if len({word.lower() for word in _SOFTWARE.findall(f"{plain} {out}")}) >= _MANY_SOFTWARE_WORDS and not _PEOPLE_AREA.search(_IDENTIFIER.sub(" ", out)) and not _ABOUT_PEOPLE.search(_IDENTIFIER.sub(" ", out)):
         out = _IDENTIFIER.sub(" ", out)
         for pattern, word in _BARE:
             out = pattern.sub(word, out)

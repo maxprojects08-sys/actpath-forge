@@ -105,9 +105,12 @@ def section_a_product(text: str) -> bool:
 # "Machine" alone is too weak to move a product to Section B: an MRI machine is a medical device.
 _ONE_KIND_OF_MACHINE = re.compile(
     r"\b(?:industrial robots?|press brakes?|(?:hydraulic|power) press(?:es)?|chainsaws?|(?:circular|table|band) ?saws?|conveyors?|cranes?|forklifts?|"
-    r"(?:lawn ?)?mowers?|escalators?|(?:industrial|packaging|cutting|milling|welding|stamping|printing|sewing|woodworking) machines?|machine tools?)\b",
+    r"(?:lawn ?)?mowers?|escalators?|(?:industrial|packaging|cutting|milling|welding|stamping|printing|sewing|woodworking) machines?|machine tools?"
+    # The same machines in German, French, Spanish, Catalan and Italian.
+    r"|(?:abkant|hydraulik|stanz)?pressen?|(?:kreis|band|ketten|tisch)?sägen?|stanzmaschinen?|förderb(?:and|änder)|gabelstapler|kr(?:an|äne)|werkzeugmaschinen?|presses? plieuses?|scies? (?:circulaires?|à ruban)?|tron[cç]onneuses?|convoyeurs?|chariots? élévateurs?|machines?-outils?"
+    r"|prensas?|sierras? (?:circular(?:es)?|de cinta)?|cintas? transportadoras?|carretillas? elevadoras?|grúas?|motosierras?|premsa|premses|serres? (?:circulars?|de cinta)|motoserres?|cintes? transportador(?:a|es)|carretons? elevadors?|presse|seg(?:a|he) (?:circolar[ei]|a nastro)?|motoseg(?:a|he)|nastr[io] trasportator[ei]|carrell[io] elevator[ei])\b",
     re.IGNORECASE)
-_ROBOT_OR_MACHINERY = re.compile(r"\b(?:machinery|robot(?:ic)? (?:arms?|cells?)|robots?|cobots?)\b", re.IGNORECASE)
+_ROBOT_OR_MACHINERY = re.compile(r"\b(?:machinery|robot(?:ic)? (?:arms?|cells?)|robots?|cobots?|roboter\w*|maschinen?|macchinar\w*|maquinaria|maquinària|máquinas?|màquin(?:a|es))\b", re.IGNORECASE)
 # Products that keep their own Section A act although a machinery word is near: a toy crane, a lift, a gas appliance.
 _OWN_SECTION_A_ACT = re.compile(
     r"\b(?:toys?|juguetes?|joguin\w*|jouets?|spielzeug\w*|medical devices?|elevators?|ascensor\w*|ascenseurs?|aufz[u\u00fc]g\w*|"

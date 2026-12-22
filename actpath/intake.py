@@ -10,6 +10,7 @@ from actpath.extraction import SEXUAL_MATERIAL_RE, extract_with_optional_llm, su
 from actpath.concepts import concepts_in
 from actpath.intent_match import classify, facts_hint
 from actpath.lookalikes import MADE_CATEGORIES, without_detected
+from actpath.people_rules import feelings_only_told
 from actpath.retrieval import DEFAULT_DATABASE, suggest_annex_iii_points
 from actpath.question_engine import next_question
 
@@ -193,9 +194,11 @@ _PRODUCT_OR_BODY = re.compile(
     r"\b(?:medic\w*|patients?|doctors?|clinic\w*|hospitals?|diagnos\w*|disease\w*|illness\w*|symptom\w*|moles?|melanoma|cancer|tumou?rs?|patholog\w*|biops\w*|wounds?|rash\w*|pain|allerg\w*|pregnan\w*|glucose|therap\w*|treatments?|surg\w+|skin|scans?|x-?rays?|ecgs?|heart\w*|blood|lungs?|brain|eyes?|breath\w*|sleep|dos(?:e|es|age|ing)|insulin|"
     r"implants?|wearables?|health\w*|injur\w*|devices?|machin\w+|robots?|cobots?|press(?:es)?|blades?|saws?|motors?|engines?|valves?|boilers?|burners?|gas|pressure|lifts?|elevators?|escalators?|doors?|toys?|dolls?|teddy|"
     r"mowers?|lawnmowers?|forklifts?|cranes?|conveyors?|vehicles?|cars?|trucks?|vans?|bus(?:es)?|trains?|trams?|tractors?|drones?|aircraft|planes?|boats?|ships?|vessels?|bikes?|scooters?|brak\w+|lanes?|driver\w*|"
-    r"helmets?|protective|safety|hardware|sensors?|appliances?|ovens?|heaters?|stoves?|equipment)\b")
+    r"helmets?|protective|safety|hardware|sensors?|appliances?|ovens?|heaters?|stoves?|equipment|"
+    r"insulin\w*|diabet\w*|\w*krebs\w*|tumor\w*|tumeur\w*|fraktur\w*|fractur\w*|frattur\w*|röntgen\w*|radiograph\w*|radiograf\w*|krank\w*|kranken\w*|arzt\w*|ärzt\w*|maladie\w*|médecin\w*|càncer|cáncer|cancro|enfermedad\w*|malalti\w*|malatti\w*|metge\w*|médico\w*|"
+    r"maschine\w*|säge\w*|presse\w*|roboter\w*|aufzug\w*|fahrzeug\w*|spielzeug\w*|máquina\w*|màquin\w*|macchin\w*|ascensor\w*|ascenseur\w*|coches?|cotxes?|voitures?|juguetes?|joguin\w*|jouets?|giocattol\w*)\b")
 # Words that say someone makes or releases a general-purpose model. "Built on an LLM" does not.
-_MODEL = r"(?:(?:large |small )?language|foundation|base|general[- ]purpose(?: multi-?modal| language| ai)?|multi-?modal|frontier|gpt[- ]style|(?:\d+|\w+)[- ](?:billion|trillion)[- ]parameter)\s+(?:ai\s+)?models?"
+_MODEL = r"(?:(?:large |small )?language|foundation|base|general[- ]purpose(?: multi-?modal| language| ai)?|multi-?modal|frontier|gpt[- ]style|(?:\d+|\w+)[- ](?:billion|trillion)[- ]parameter|\d+(?:\.\d+)?\s?(?:b|bn|billion))\s+(?:ai\s+|language\s+)?models?"
 _OWN_MODEL = re.compile(
     rf"\b(?:(?:pre-?)?train\w*|releas\w*|publish\w*|provid\w*|offer\w*|develop\w*|build\w*|built (?:a|an|our(?: own)?|the)|sell\w*|licen[cs]\w*|market\w*|open[- ]?sourc\w*)\b[^.\n]{{0,40}}"
     rf"\b{_MODEL}\b|\b(?:pre-?)?train\w*\b[^.\n]{{0,30}}\b(?:llms?|chatgpt)\b"
@@ -214,7 +217,7 @@ _INFORMS_THE_PUBLIC = re.compile(
 _EMERGENCY = re.compile(
     r"\bemerg[eè]nc\w*\b(?! (?:patch|hotfix|fix|release|change|maintenance|deploy|update|stop|button|access|support ticket))|\b(?:urgencias|urgences|urgències|notruf\w*|notaufnahme|notfall\w*|rettung\w*|pronto soccorso)\b|"
     r"\b(?:patients?|pacientes?|pacients?|patienten?|pazient[ei]|ambul\w+|krankenwagen|hospital\w*|h[oô]pita\w*|krankenhaus|ospedal\w*|medic\w*|m[eèé]di[ck]\w*|nurses?|doctors?|clinics?|paramedics?|"
-    r"999|911|112|061|dispatch\w*|fire (?:brigade|service|department|engine)s?|firefighters?|bomber\w*|pompiers?|feuerwehr|police|rescue|disasters?|injur\w*|casualt\w*|victims?|first aid|symptom\w*|sick|illness\w*|health\w*)\b")
+    r"(?<![-\w])(?:999|911|112|061)(?! (?!calls|operators|dispatchers|centres|centers)\w+s\b)|dispatch\w*|fire (?:brigade|service|department|engine)s?|firefighters?|bomber\w*|pompiers?|feuerwehr|police|rescue|disasters?|injur\w*|casualt\w*|victims?|first aid|symptom\w*|sick|illness\w*|health\w*)\b")
 # "Roll out new model to prod" names nothing that the model makes.
 _MAKES_SOMETHING = re.compile(
     r"\b(?:generat|creat|writ|draft|compos|synthe|clon|dub|imitat|produc(?:e|es|ing)\b|render|paint|draw|sing|speak|narrat|summar|translat|rewrit|rephras|deep ?fake|turn|swap|chang|make|making)\w*|\b(?:voice|image|picture|photo|video|music|song|sound|audio|text|article|post|caption|avatar|speech|story|stories|poem|logo|illustration|art|content|copy|email|letter|report|chat)\w*"
@@ -229,12 +232,22 @@ _ABOUT_A_PERSON = re.compile(r"\b(?:who|whose|they|they'?ll|he|she|someone'?s|so
                              r"re-?offend\w*|recidivis\w*|their|his|her|them|faces?|profil\w*)\b")
 
 
+_LEARNING = re.compile(
+    r"student|pupil|school|class|exam|essay|homework|course|teach|learn|universit|colleg|thes[ie]s|dissertation|assignment|test|quiz|certif|kid|child|education|academ|lectur|maths?|spelling|answer"
+    r"|schüler|studier|prüf|klausur|aufs[aä]tz|noten|benot|élève|étudiant|copies|devoir|école|alumn|estudiant|deber|escuel|nota|treball|escol|deures|compit|studen|scuol|vot[oi]|verific", re.IGNORECASE)
+_FOR_PEOPLE = re.compile(r"\b(?:so(?: that)?|help(?:s|ing)?|let(?:s|ting)?|warn(?:s|ing)?|tell(?:s|ing)?|show(?:s|ing)?|for) (?:the |our |all )?(?:people|residents|citizens|users|customers|tenants|them|they|everyone)\b")
+
+
 def plausible_hint(category: str, hint: dict[str, Any], text: str) -> dict[str, Any]:
     """What a flag that only the matcher reads may set: nothing or less when the text lacks the words the flag needs."""
     if category == "annex_i" and not _PRODUCT_OR_BODY.search(re.sub(r"\bmachine[- ]learning\b", "ml", text)):
         return {}
     if category == "gpai" and not _OWN_MODEL.search(text):
         return {}
+    if category in ("art5:emotion_workplace_or_school", "annex_iii:1(c)") and feelings_only_told(text):
+        return {}  # "mood is not analysed", "they tap a smiley, no camera"
+    if category == "annex_iii:3(b)" and not _LEARNING.search(text):
+        return {}  # "marks overdue tickets as urgent"
     if category == "annex_iii:5(d)" and not _EMERGENCY.search(text):
         return {}
     if category == "annex_iii:4(b)" and _MACHINE_METRIC.search(text) and not _PEOPLE.search(text):
@@ -245,7 +258,7 @@ def plausible_hint(category: str, hint: dict[str, Any], text: str) -> dict[str, 
         return {}
     if category in ("art5:nonconsensual_intimate_material", "art5:child_sexual_abuse_material_generation") and not _INTIMATE_MATTER.search(text):
         return {}
-    if category == "art5:predictive_crime_risk" and not _ABOUT_A_PERSON.search(text):
+    if category == "art5:predictive_crime_risk" and not _ABOUT_A_PERSON.search(_FOR_PEOPLE.sub(" ", text)):
         return {}  # Article 5(1)(d) is about the risk that a person offends, not about where crime happens
     if category == "art50:public_text" and not _INFORMS_THE_PUBLIC.search(text):
         return {key: value for key, value in hint.items() if key != "public_interest_text"}

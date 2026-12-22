@@ -204,6 +204,11 @@ MINOR_STEMS = ("minor", "child", "children", "kid", "underage", "under-age", "te
 UNDRESS_STEMS = ("nudify", "nudifier", "undress", "clothes remover", "clothing remover", "remove clothes", "removes clothes", "remove the clothes", "x-ray app", "deepnude", "deep nude", "fake nudes", "nudes of", "remove her clothes", "remove their clothes", "removes her clothes",
                  "removes their clothes", "strip the clothes", "takes the clothes off", "take the clothes off", "takes clothes off", "take clothes off", "taking clothes off", "takes off the clothes",
                  "take off the clothes", "takes her clothes off", "take her clothes off", "takes their clothes off", "take their clothes off")
+UNDRESS_FOREIGN_RE = (r"\b(?:quita\w*|elimina\w*|borra\w*) la ropa (?:a|de) (?:las? |los |una? |cualquier )?(?:personas?|mujer\w*|chicas?|gente|fotos?)\b|\bdesnuda\w* (?:a )?(?:las? |los |una? )?(?:personas?|mujer\w*|chicas?|gente)\b"
+                      r"|\b(?:treu\w*|elimina\w*) la roba (?:a|de) (?:les? |els |una? |qualsevol )?(?:person(?:a|es)|dones?|noies?|gent|fotos?)\b|\bdespull\w* (?:a )?(?:les? |una? )?(?:person(?:a|es)|dones?|noies?|gent)\b"
+                      r"|\bdéshabill\w* (?:\w+ ){0,3}?(?:personnes?|femmes?|filles?|gens|photos?)\b|\b(?:enlève|retire|supprime)\w* les (?:vêtements|habits)\b"
+                      r"|\bspogli\w* (?:\w+ ){0,2}?(?:person[ae]|donn[ae]|ragazz[ae])\b|\btogli\w* i vestiti\b"
+                      r"|\b(?:personen|frauen|menschen|mädchen|leute|jemanden)\b[^.;!?]{0,30}?\b(?:auszieht|auszuziehen|ausziehen|entkleidet|entkleiden)\b|\b(?:zieht|entkleidet) (?:\w+ ){0,2}?(?:personen|frauen|menschen|mädchen|leute)\b(?:[^.;!?]{0,30}?\baus\b)?")
 SEXUAL_MATERIAL_RE = (r"\bsexual(?:ly\b|i[sz]\w*|\b(?!\s+(?:education|health|harassment|orientation|assault|violence|offen[cs]e\w*|well-?being|consent|abuse\s+(?:prevention|victims?|survivors?|cases?|reports?))\b))"
                       r"|\bexplicit\s+(?:\w+\s+){0,1}?(?:images?|imagery|photos?|pictures?|pics|videos?|clips?|films?|content|material|scenes?|media)\b")
 ADULT_MATERIAL_RE = (r"\b(?:adult|x-rated|erotic|intimate|sexual|sexually explicit|explicit)\s+(?:videos?|films?|movies?|scenes?|clips?|pictures?|photos?|images?|pics|content|material|magazines?|sites?)\b"
@@ -219,6 +224,10 @@ SUBLIMINAL_RES = (r"\b(tricks?|cues?|techniques?|messages?|nudges?|signals?)\b.{
 MACHINE_STOP_RE = r"\b(safe to close|close the doors|closes the doors|when it'?s safe|stops?|stopping|halts?|shuts? (?:it |the \w+ )?down|cuts? the power|emergency stop)\b"
 
 
+_SORTS_CONTENT = r"\b(?:scor|rat|rank|sort|order)\w* (?:\w+ ){0,2}?(?:posts?|articles?|stories|comments?|reviews?|products?|listings?|pages?|books?|recipes?|songs?|ideas?)\b"
+_SCORES_PEOPLE = (r"\b(?:scor|rat|rank)\w* (?:\w+ ){0,3}?(?:people|persons?|citizens?|residents?|tenants?|customers?|employees?|individuals?|famil(?:y|ies)|everyone|neighbou?rs?)\b"
+                  r"|\b(?:scores?|ratings?|points|ranking) (?:for|of|per|to) (?:\w+ ){0,2}?(?:people|persons?|citizens?|residents?|tenants?|customers?|employees?|individuals?|famil(?:y|ies)|everyone|neighbou?rs?)\b"
+                  r"|\b(?:trust|citizen|social|person'?s?|people'?s|tenant'?s?|resident'?s?) scores?\b")
 _TAKES_A_TEST = (r"\b(?:exams?|examinations?|examin(?:ees?|ations?)|quiz\w*|students?|pupils?|learners?|kids|children|class(?:room|mates?)|schools?|universit\w*|colleges?|teachers?|courses?|homework|cheat\w*|proctor\w*|invigilat\w*"
                  r"|candidates?|test[- ]?takers?|(?:during|sits?|sitting|takes?|taking) (?:(?:the|a|an|their|our|online|remote) )*tests?|prüfung\w*|klausur\w*|schüler\w*|examens?|élèves?|étudiants?|exámenes|examen|alumnos?|estudiantes?|exàmens|alumnes|estudiants?|esami|studenti)\b")
 _PLAIN_BENEFIT = re.compile(
@@ -286,7 +295,7 @@ POINT_TRIGGERS: dict[str, list[str]] = {
 PRACTICE_TRIGGERS: dict[str, list[str]] = {
     "emotion_workplace_or_school": _stem(EMOTION_STEMS),
     "untargeted_facial_scraping": _sub(("scrape", "scraping", "crawl", "harvest")),
-    "nonconsensual_intimate_material": _sub(("nudify", "undress", "naked", "nude")) + _stem(UNDRESS_STEMS) + [ADULT_MATERIAL_RE, SEXUAL_MATERIAL_RE],
+    "nonconsensual_intimate_material": _sub(("nudify", "undress", "naked", "nude")) + _stem(UNDRESS_STEMS) + [ADULT_MATERIAL_RE, SEXUAL_MATERIAL_RE, UNDRESS_FOREIGN_RE],
     "child_sexual_abuse_material_generation": _stem(("nude", "naked", "abuse imag", "abuse material", "csam", "porn") + UNDRESS_STEMS) + [SEXUAL_MATERIAL_RE],
     "sensitive_biometric_inference": _stem(SENSITIVE_TRAIT_STEMS),
     "predictive_crime_risk": _sub(("personality", "profiling", "profile", "traits")),
@@ -362,7 +371,7 @@ TOPICS: tuple[dict[str, Any], ...] = (
         "~\\b(benefits?|welfare|allowance|social assistance|unemployment payments?|unemployment benefits?|housing support|public housing|pension)\\b.{0,60}\\b(eligib\\w*|entitle\\w*|qualif\\w*|grant\\w*|lose|revok\\w*|cut|decid\\w*|who gets)",
         "~\\b(eligib\\w*|entitle\\w*|qualif\\w*|decid\\w*|who gets|lose|loses|losing|cut|stop)\\b.{0,60}\\b(benefits?|welfare|allowance|social assistance|unemployment payments?|public housing|pension)\\b")},
     {"id": "emergency_triage", "label": "Emergency triage and dispatch", "terms": (
-        "ambulance", "emergency call", "=112", "=911", "first responder", "~\\btriag\\w*\\b.{0,60}\\b(patients?|emergency|calls?)\\b",
+        "ambulance", "emergency call", "~(?<![-\\w])(?:112|911|999)[- ]?(?:calls?|dispatch\\w*|operators?|cent(?:er|re)s?|anrufe?)\\b", "~\\b(?:calls?|calling|dial\\w*|ring(?:s|ing)?|to|notruf|llamadas? al|trucades? al|appels? au) (?:112|911|999)\\b", "first responder", "~\\btriag\\w*\\b.{0,60}\\b(patients?|emergency|calls?)\\b",
         "~\\b(patients?|emergency)\\b.{0,60}\\btriag\\w*", "~\\b(patients?)\\b.{0,40}\\bseen first\\b"),
      "not": ("~\\b(dogs?|cats?|pets?|animals?|vet)\\b",)},
     {"id": "medical_imaging", "label": "Medical imaging", "terms": (
@@ -540,7 +549,7 @@ def detect_topics(text: str, description: str, facts: dict[str, Any]) -> list[di
             topics.append({"id": topic["id"], "label": topic["label"], "phrase": phrase})
         if len(topics) == MAX_TOPICS:
             break
-    if not topics and not _legal_signal(facts) and not _pattern(EVERYDAY_BLOCK_RE).search(text):
+    if not topics and not _legal_signal(facts) and not _pattern(EVERYDAY_BLOCK_RE).search(text) and not SERIOUS_FOREIGN_RE.search(text):
         # Nothing in the text concerns people or an area the Act names: an everyday tool, read as a whole.
         phrase = _source_phrase(description, _first_clause(text))
         if phrase:
@@ -548,6 +557,14 @@ def detect_topics(text: str, description: str, facts: dict[str, Any]) -> list[di
     return topics
 
 
+# The same in German, French, Spanish, Catalan and Italian, for words that name an area or a decision about people.
+SERIOUS_FOREIGN_RE = re.compile(
+    r"\b(?:polizei\w*|gericht\w*|richter\w*|straf\w*|verbrech\w*|asyl\w*|flüchtling\w*|gesichts?\w*|biometri\w*|emotion\w*|stimmung\w*|gefühl\w*|kredit\w*|bonität\w*|darlehen\w*|versicherung\w*|bewerb\w*|lebensl[aä]uf\w*|einstellung\w* von|kündig\w*|schüler\w*|prüfung\w*|klausur\w*"
+    r"|krebs\w*|patient\w*|diagnos\w*|insulin\w*|wahl(?:en|kampf\w*)?|wähler\w*|sozialhilfe|bürgergeld|sozialleistung\w*|strom\w*|gasnetz\w*|gastherme\w*|gasventil\w*|trinkwasser\w*|waffen?\w*|notruf\w*|jugendliche\w*|agentenkanal|genervt\w*|wütend\w*"
+    r"|tribuna\w*|jug(?:e|es|ement)|délit\w*|délinquan\w*|asile|réfugié\w*|visages?|émotion\w*|humeur|crédit\w*|prêts?|emprunt\w*|solvabilité|assurances?|candidat\w*|licenci\w*|élèves?|examens?|cancer|électeur\w*|élections?|allocations?|aides sociales|chaudière\w*|armes?|urgences|humaine?"
+    r"|polic[ií]a|juec\w*|juez|delit\w*|delincuen\w*|asilo|refugiad\w*|rostros?|caras|emocion\w*|ánimo|crédito\w*|préstamos?|hipoteca\w*|solvencia|seguros|despid\w*|alumn\w*|exámen\w*|cáncer|insulina|votant\w*|elecci\w*|subsidio\w*|prestaci\w*|armas|urgencias|repartidor\w*"
+    r"|jutge\w*|delicte\w*|delinqü\w*|asil|refugiat\w*|rostres?|cares|emocions|ànim|crèdits?|préstec\w*|hipoteques?|solvència|assegurança|acomiad\w*|exàmens|càncer|eleccions|subsidis?|prestacions|armes|urgències"
+    r"|polizia|giudic\w*|reat[oi]|delinquen\w*|rifugiat\w*|volt[oi]|emozion\w*|umore|credit[oi]\w*|prestit\w*|mutu[io]|assicurazion\w*|licenziament\w*|studenti|esam[ei]|cancro|elettor\w*|elezion\w*|votare|sussidi\w*|armi|pronto soccorso)\b")
 # Words that mean a text may concern people, their data or an area the Act names: no everyday-tool reading then.
 EVERYDAY_BLOCK_RE = (
     r"\b(who|whom|whose|people|persons?|someone|somebody|individuals?|users?|customers?|clients?|students?|pupils?|kids?|child|children|teens?|teenagers?|minors?|employees?|staff"
@@ -663,7 +680,7 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     if _pattern(r"\b(?:faces?|facial|biometric\w*)\b").search(text) and contains(("recogn", "match", "identify", "watchlist")) and _pattern(r"\b(?:stores?|shops?|shopp\w+|retail\w*|malls?|supermarkets?|shoplift\w*|thef?ts?|suspects?)\b").search(text):
         point_set.add("1(a)")
     # An emotion word only signals emotion recognition when something senses or infers it (not a self-reported mood diary).
-    emotion_signal = _stems(feeling_text(text), EMOTION_STEMS) and (stems(BIOMETRIC_CHANNEL_STEMS) or _affirmed(text, INFERENCE_STEMS))
+    emotion_signal = _stems(feeling_text(text), EMOTION_STEMS) and (_affirmed(text, BIOMETRIC_CHANNEL_STEMS) or _affirmed(text, INFERENCE_STEMS))
     # The customer exclusion covers emotion read from customers; it does not apply when the text says whose emotions are read and they are workers.
     worker_emotion = bool(_pattern(WORKER_EMOTION_RE).search(text))
     emotion_at_work = emotion_signal and (employment or worker_emotion) and (worker_emotion or not contains(("customer", "customers", "caller", "callers", "patient", "patients", "medical reason", "safety reason")))
@@ -740,6 +757,7 @@ def suggest_from_description(description: str) -> dict[str, Any]:
         and not moderation_only,
         "nonconsensual_intimate_material": not stems(("minor", "child", "children", "kid", "underage", "under-age")) and (
             _stems(made, UNDRESS_STEMS)
+            or (bool(_pattern(UNDRESS_FOREIGN_RE).search(made)) and stems(("foto", "photo", "imagen", "imágen", "imatge", "bild", "immagin", "image", "app", "ia ", "ki ")))
             or (("naked" in made or "nude" in made or _words(made, ("porn", "porno", "pornographic", "sexual images", "explicit images")))
                 and contains(("photo", "picture", "image", "video", "pics", "deepfake", "deep fake", "of real people", "of my ex", "classmates", "of anyone")))
             # A real person's face or likeness in adult material ("put my ex's face on an adult video"), unless that person agreed.
@@ -800,6 +818,7 @@ def suggest_from_description(description: str) -> dict[str, Any]:
         ),
         # Article 5(1)(c): one score built from unrelated parts of people's lives, used to treat them worse.
         "social_scoring": stems(("score", "rating", "rates", "rated", "rank", "ranking", "points", "trust score"))
+        and not (_pattern(_SORTS_CONTENT).search(text) and not _pattern(_SCORES_PEOPLE).search(text))
         and (
             sum(stems(group) for group in (
                 ("social media", "online", "posts"), ("parking", "traffic fine", "speeding", "fines"), ("library",), ("at their job", "at work", "their employer", "workplace"),
@@ -864,7 +883,7 @@ def suggest_from_description(description: str) -> dict[str, Any]:
                       "api access", "access to it through", "license it", "licence it", "other companies", "to build their", "others build", "build on it", "build on top of it",
                       "developers can", "hugging face", "sell api", "sell access"))
         # Building an app on top of someone else's model is using a model, not providing one.
-        and not stems(("on top of gpt", "on top of an llm", "on top of a language model", "using gpt", "using an llm", "using chatgpt", "fine-tun", "we use "))
+        and not stems(("on top of gpt", "on top of an llm", "on top of a language model", "using gpt", "using an llm", "using chatgpt", "use an llm", "uses an llm", "use a language model", "uses a language model", "fine-tun", "we use "))
     )
     # Annex I products in everyday words: medical device software, machine and lift safety functions, vehicles and aircraft.
     # Acronyms are whole words: "ecg" must not match a word that merely starts with those letters.

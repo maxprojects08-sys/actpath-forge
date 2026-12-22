@@ -70,7 +70,7 @@ YES_NO = [
 SCOPE_EXCLUSIONS = {
     "2(3)": {
         "signal": re.compile(r"\b(?:military|armed forces|national security|ministry of defen[cs]e|defen[cs]e (?:ministry|forces|purposes|sector)|for the (?:army|navy|air force)|missiles?"
-                             r"|weapons? (?:systems?|control|guidance|targeting)|battlefields?|combat (?:drones?|vehicles?|aircraft|operations?)|(?:navy|army|air force)(?! (?:blue|green|knife|of\b))|infantry|troops|soldiers|warships?|frigates?|submarines?|battalions?|nato|bundeswehr|ejército|exèrcit|esercito)\b"),
+                             r"|weapons? (?:systems?|control|guidance|targeting)|battlefields?|combat (?:drones?|vehicles?|aircraft|operations?)|(?:navy|army|air force)(?! (?:blue|green|knife|of\b))|infantry|troops|soldiers|warships?|frigates?|submarines?|battalions?|nato(?! (?:nel|il|a|ad|in|prima|dopo|dal|per|come|da)\b)|bundeswehr|ejército|exèrcit|esercito)\b"),
         "question": "Is the AI system placed on the market, put into service or used only for military, defence or national security purposes?",
         "why": ("Article 2(3): the AI Act does not apply to AI systems placed on the market, put into service or used exclusively "
                 "for military, defence or national security purposes. If the system is also used for other purposes, such as "
@@ -269,7 +269,9 @@ _SECTION_B = re.compile(
     r"\b(?:cars?|vehicles?|trucks?|lorr(?:y|ies)|(?:mini)?buses|coaches|motorcycles?|tractors?|trailers?|aircraft|aeroplanes?|"
     r"airplanes?|drones?|unmanned aircraft|helicopters?|(?:passenger|freight|high-speed) trains?|railways?|rail systems?|"
     r"rolling stock|locomotives?|trams?|ships?|vessels?|"
-    r"marine equipment|self-driving|autonomous driving|driver assistance)\b")
+    r"marine equipment|self-driving|autonomous driving|driver assistance|"
+    r"fahrzeug\w*|lkw|pkw|selbstfahrend\w*|autonome\w* auto\w*|spurhalte\w*|notbrems\w*|flugzeug\w*|drohnen?|voitures?|véhicules?|camions?|freinage d['’]urgence|coches?|vehículos?|camiones|frenada d['’e ]+emerg[eè]nci\w*|cotxes?|"
+    r"veicol[oi]|guida autonoma|frenata d['’]emergenza)\b")
 SECTION_B_WHY = (
     "Article 2(2): for high-risk AI in products covered by the Union harmonisation legislation listed in Section B of "
     "Annex I (such as motor vehicles, agricultural vehicles, civil aviation, rail and marine equipment), only Article "
@@ -277,7 +279,7 @@ SECTION_B_WHY = (
     "through the sector's own type-approval rules, which Articles 102 to 109 amend, so the AI Act duties are not listed "
     "here. Check the type-approval rules for your product.")
 # Article 1(41) of Regulation (EU) 2026/1744 deleted machinery from Section A of Annex I and listed the Machinery
-# Regulation as point 21 of Section B. Its Article 3 adds the matching requirements to the Machinery Regulation itself.
+# Regulation as point 21 of Section B. Its Article 3 lets the Commission add the matching requirements to the Machinery Regulation.
 MACHINERY_IN_SECTION_B_FROM = date(2026, 7, 27)
 MACHINERY_WHY = (
     "Article 2(2): machinery under Regulation (EU) 2023/1230 is listed in Section B of Annex I (point 21) since the "
