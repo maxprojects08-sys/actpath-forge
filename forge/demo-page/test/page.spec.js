@@ -97,6 +97,60 @@ test('an address with a ticket of its own never shows the first one', async ({ p
   await expect(page.locator('.ticket')).toBeVisible();
 });
 
+/** How much moves right now, and how much is laid over the page for it. The app's panel has spinners of its own. */
+const moving = (page, except = '.panel') => page.evaluate((other) => document.querySelectorAll('.moving > *, .away').length
+  + document.getAnimations().filter(({ playState, effect }) => playState === 'running' && !effect.target.closest(other)).length, except);
+/** Presses something, and says how many signs leave and arrive in the first picture after it. */
+const press = (page, selector) => page.evaluate(async (wanted) => {
+  const pressed = document.querySelector(wanted);
+  const changed = pressed.matches('a') ? new Promise((resolve) => { window.addEventListener('hashchange', resolve, { once: true }); }) : null;
+  pressed.click();
+  await changed;
+  await new Promise(requestAnimationFrame);
+  return ['.leaving', '.arriving'].map((kind) => document.querySelectorAll(`.moving ${kind}`).length);
+}, selector);
+
+test('clicks in quick succession end with the right sign, and nothing is left over from what moved', async ({ page }) => {
+  await service(page);
+  await page.goto('/');
+  await expect(status(page)).toHaveText(LIVE);
+  for (const ids of [['epic', 'summary', 'epic', 'chatbot', 'mood', 'trick'], ['loan', 'trick', 'loan', 'mood']]) {
+    // Each click comes while the signs of the one before are still on their way: never more than one leaves and one arrives.
+    for (const id of ids) expect(await press(page, `.board a[href="#${id}"]`), id).toEqual([1, 1]);
+    const last = ids.at(-1);
+    await expect(board(page).locator('[aria-current]')).toHaveAttribute('href', `#${last}`);
+    await expect(colour(page)).toHaveAttribute('data-level', LEVELS[example(last).expect.label]);
+    await expect.poll(() => moving(page)).toBe(0);
+    await expect(page.locator('.verdict .large')).toBeVisible();
+    const small = await board(page).locator('[aria-current] .sign').innerHTML();
+    expect(await page.locator('.verdict .large').innerHTML()).toContain(small);
+  }
+});
+
+test('nothing moves for a visitor who asked for no movement', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await service(page);
+  await page.goto('/');
+  for (const selector of ['.board a[href="#epic"]', '.verdict .button', '.board .write', '.ideas button', 'a[href="#xray"]', '.feature button']) {
+    await press(page, selector);
+    expect(await moving(page, 'nothing'), selector).toBe(0);
+  }
+});
+
+test('the live answer that confirms a recorded one moves nothing', async ({ page }) => {
+  const { release, reply } = hold(({ description }) => description.startsWith(example('epic').summary));
+  await service(page, reply);
+  await page.goto('/');
+  await board(page).locator('a[href="#epic"]').click();
+  await expect(status(page)).toHaveText(RECORDED);
+  await expect.poll(() => moving(page)).toBe(0);
+  await page.evaluate(() => { new MutationObserver(() => { document.title = 'Something moved'; }).observe(document.querySelector('.moving'), { childList: true }); });
+  release();
+  await expect(status(page)).toHaveText(LIVE);
+  expect(await moving(page)).toBe(0);
+  await expect(page).not.toHaveTitle('Something moved');
+});
+
 test('the first answer is in the page without JavaScript', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();

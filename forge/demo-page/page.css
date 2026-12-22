@@ -37,8 +37,7 @@ body { color: var(--ink); font: 450 18px/1.4 var(--page-type); }
 
 /* The stand: the question, the ticket and its sign, on the colour of the verdict */
 .stand { position: relative; z-index: 1; isolation: isolate; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px; padding: 18px 20px 28px; color: var(--on); }
-.flood, .wave { position: absolute; inset: 0; background: var(--flood); }
-.flood { z-index: -1; overflow: hidden; }
+.flood { position: absolute; inset: 0; z-index: -1; background: var(--flood); }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 8px 20px; flex-wrap: wrap; }
 .brand { display: flex; align-items: center; gap: 7px; font-size: 22px; font-weight: 800; }
 .brand span { display: none; font-size: 17px; font-weight: 500; }
@@ -194,16 +193,25 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
   .board { position: sticky; bottom: 0; z-index: 1; margin: auto calc(-1 * clamp(28px, 3.4vw, 64px)) -22px; padding: 8px clamp(28px, 3.4vw, 64px) 12px; background: var(--flood); }
 }
 
+/* Motion. What moves is laid over the stand by motion.jsx: a picture of it in the old colour, and copies of the signs. */
+.moving { display: contents; }
+.picture { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.pictured .stand { position: absolute; inset: 0; align-self: stretch; min-height: 0; will-change: opacity; }
+:is(.leaving, .arriving) { position: absolute; z-index: 8; pointer-events: none; }
+.arriving { z-index: 9; }
+.behind { z-index: 7; }
+.pictured :is(.large, .moving), .large.away { visibility: hidden; }
+.pictured * { animation: none !important; }
+/* While a sign hangs above, only a trace of it is at its place on the board. */
+.away, .verdict + .board a[aria-current] .sign { opacity: .28; }
 @media (prefers-reduced-motion: no-preference) {
-  .wave { animation: spread .62s cubic-bezier(.4, 0, .1, 1) both; }
-  .stand { transition: color .25s .08s; }
-  .verdict .large { animation: put .28s cubic-bezier(.2, .9, .3, 1) both; }
   [data-waiting] .undecided { animation: turn 2.4s linear infinite; transform-origin: 50px 50px; }
   [data-state="checking"] .no-sign { animation: turn 1.2s linear infinite; }
   [data-state="found"] .sign { animation: put .3s ease-out both; }
   .answer[data-faded] { animation: fade .16s ease-out; }
 }
-@keyframes spread { from { clip-path: circle(0 at var(--from)); } to { clip-path: circle(160vmax at var(--from)); } }
+/* The app's spinners do not ask. Without a duration they stand still in their last state. */
+@media (prefers-reduced-motion: reduce) { .side * { animation-duration: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; } }
 @keyframes put { from { transform: scale(.7); opacity: 0; } }
 @keyframes turn { to { transform: rotate(1turn); } }
 @keyframes fade { from { opacity: 1; } }
