@@ -1,6 +1,8 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { displayLabel } from '../src/frontend/components/model.js';
 import { BACKLOG } from './backlog.js';
+import { calm } from './moving.js';
+import { useReadingLine } from './reading-line.js';
 import { levelOf, pictureOf, Sign } from './signs.jsx';
 import { invoke } from './stand-ins/forge-bridge.js';
 
@@ -23,9 +25,15 @@ export function useOverheard() {
   return [heard, listen];
 }
 
+/** How far the X-ray has read, as the number of a work item: up to the last one it has asked about, and in the end all of them. */
+function frontOf({ candidates, checking, results }) {
+  if (!candidates) return -1;
+  return checking.length && !calm() ? BACKLOG.findLastIndex(({ key }) => checking.includes(key) || results[key]) : BACKLOG.length - 1;
+}
+
 /** The sign of a work item: none before the X-ray and where it found no AI. */
 function signOf(key, { candidates, checking, results }) {
-  if (!candidates) return { state: 'unread' };
+  if (BACKLOG.findIndex((item) => item.key === key) > frontOf({ candidates, checking, results })) return { state: 'unread' };
   const result = results[key];
   if (!result) return { state: checking.includes(key) ? 'checking' : candidates.includes(key) ? 'waiting' : 'passed' };
   if (result.outcome === 'question') return { state: 'found', level: 'open', picture: 'question' };
@@ -37,8 +45,10 @@ function signOf(key, { candidates, checking, results }) {
 
 /** The work items of the example backlog, each with its sign once the X-ray has read it. */
 export function BacklogWall({ heard }) {
+  const list = useRef(null);
+  useReadingLine(list, frontOf(heard));
   return (
-    <ul className="wall">
+    <ul className="wall" ref={list}>
       {BACKLOG.map(({ id, key, summary }) => {
         const { state, level, picture } = signOf(key, heard);
         return (

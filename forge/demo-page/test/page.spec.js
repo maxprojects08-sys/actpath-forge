@@ -513,6 +513,36 @@ test('a ticket opened from the end of the list is shown from its top, and Back r
   expect(asked).toHaveLength(sent);
 });
 
+test('the line of the X-ray reads no further than the service is asked, and is gone at the end with everything it left', async ({ page }) => {
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  await service(page, async (request) => { await held; return answerTo(request) ?? answerToBacklog(request); });
+  await page.goto('/#xray');
+  const states = () => page.locator('.wall > li').evaluateAll((items) => items.map((item) => item.dataset.state));
+  const line = () => page.evaluate(() => document.getAnimations().filter(({ effect }) => effect.pseudoElement === '::after').length);
+  expect(new Set(await states())).toEqual(new Set(['unread']));
+  await page.getByRole('button', { name: 'X-ray my backlog' }).click();
+  await expect.poll(states).toContain('checking');
+  const asked = (await states()).lastIndexOf('checking');
+  expect(new Set((await states()).slice(0, asked + 1))).toEqual(new Set(['checking', 'passed']));
+  expect(new Set((await states()).slice(asked + 1))).toEqual(new Set(['unread']));
+  // It waits there until the X-ray asks about more.
+  expect(await line()).toBe(1);
+  release();
+  await expect(page.getByRole('button', { name: 'X-ray again' })).toBeVisible();
+  expect(await states()).not.toContain('unread');
+  await expect.poll(() => moving(page, '.feature')).toBe(0);
+  expect(await line()).toBe(0);
+  await expect(page.locator('.wall .ring')).toHaveCount(0);
+
+  // The signs that were there before are not put on again.
+  await parts(page).getByRole('link', { name: 'Tickets' }).click();
+  await expect(status(page)).toHaveText(LIVE);
+  await page.goBack();
+  await expect(page.locator('.wall [data-state="found"] .sign').first()).toBeVisible();
+  expect(await page.evaluate(() => document.querySelector('.wall').getAnimations({ subtree: true }).length)).toBe(0);
+});
+
 test('an X-ray goes on while the visitor looks at a ticket', async ({ page }) => {
   let release;
   const held = new Promise((resolve) => { release = resolve; });

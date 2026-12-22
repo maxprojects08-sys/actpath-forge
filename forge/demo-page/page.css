@@ -212,11 +212,15 @@ ins { text-decoration: underline 2px; text-underline-offset: 4px; }
 @media (prefers-reduced-motion: no-preference) {
   [data-waiting] .undecided { animation: turn 2.4s linear infinite; transform-origin: 50px 50px; }
   [data-state="checking"] .no-sign { animation: turn 1.2s linear infinite; }
-  [data-state="found"] .sign { animation: put .3s ease-out both; }
+  /* The line of the X-ray (reading-line.js). A work item changes its look when the line has passed it. */
+  .wall { position: relative; }
+  .wall::after { content: ""; position: absolute; top: 0; left: 0; width: 1px; height: 1px; background: #fff; opacity: 0; transform-origin: 0 0; pointer-events: none; }
+  .ring { position: absolute; z-index: -1; display: grid; place-items: center; }
+  .wall a { transition: color 0s var(--pass, 0s), font-weight 0s var(--pass, 0s); }
+  .no-sign { box-sizing: border-box; border: 2px dashed transparent; transition: all 0s var(--pass, 0s); }
   .answer[data-faded] { animation: fade .16s ease-out; }
 }
 /* The app's spinners do not ask. Without a duration they stand still in their last state. */
 @media (prefers-reduced-motion: reduce) { .side * { animation-delay: 0s !important; animation-duration: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; } }
-@keyframes put { from { transform: scale(.7); opacity: 0; } }
 @keyframes turn { to { transform: rotate(1turn); } }
 @keyframes fade { from { opacity: 1; } }
