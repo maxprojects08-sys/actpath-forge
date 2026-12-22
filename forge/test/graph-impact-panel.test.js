@@ -16,7 +16,7 @@ const [high, minimal, question] = ['classified-high-risk', 'classified-minimal',
 const engine = ({ description, role }) => (description.includes(epic.summary) ? high : role ? minimal : question);
 
 const edges = (...nodes) => ({ edges: nodes.map((node) => ({ node })) });
-const graph = {
+let graph = {
   jiraWorkItemHierarchy: edges({ __typename: 'JiraWorkItem', ...epic }),
   jiraWorkItemComments: edges({ __typename: 'JiraWorkItemComment', id: 'ari:cloud:jira:x:issue-comment/33511/10231', content: comment }),
   jiraWorkItemGoals: edges(), jiraWorkItemDevelopmentArtifacts: edges(),
@@ -28,6 +28,7 @@ const user = {
     if (path.includes('/properties/')) return Response.json({}, { status: 404 });
     if (path.includes('/search/jql')) return Response.json({ issues: String(init?.body).includes(`key in (${epic.key})`) ? [{ key: epic.key, fields: { issuetype: { name: 'Epic' } } }] : [] });
     if (path.includes('/mypermissions')) return Response.json({ permissions: {} });
+    if (path.includes(`/issue/${epic.key}`)) return Response.json({ key: epic.key, fields: { summary: epic.summary, description: epic.description } });
     return Response.json({ key: story.key, id: '33511', fields: { summary: story.summary, description: story.description, labels: [], parent: { key: epic.key } } });
   },
   async requestTeamworkGraph(query) {
@@ -73,4 +74,19 @@ test('the panel shows its verdict first, then compares without reading the graph
   // One work item, read again to be sure it has not changed; the types of the linked ones; and four texts: alone, alone
   // with the role, only the epic, only the comment. The text with all linked work is the verdict on screen, kept for hours.
   assert.deepEqual(calls.sort(), ['/rest/api/3/issue/PLAT-33511', '/rest/api/3/search/jql', '> graphImpact', 'engine', 'engine', 'engine', 'engine'].sort());
+});
+
+test('an epic the graph does not have yet is read from Jira, and the graph gets no credit for it', async (t) => {
+  graph = Object.fromEntries(Object.keys(graph).map((field) => [field, edges()]));
+  store.clear();
+  calls = [];
+  const context = { accountId: 'graph-user', cloudId: '174ba076-a05a-4bf3-bb75-e06f0ad07dde', siteUrl: 'https://example.atlassian.net', extension: { issue: { key: story.key } } };
+  globalThis.__invoke = (key, payload) => resolver[key]({ payload, context });
+  let panel;
+  t.after(async () => { await act(async () => panel?.unmount()); delete globalThis.__invoke; });
+  await act(async () => { panel = TestRenderer.create(React.createElement(IssuePanel)); });
+  await until(panel, 'How we know');
+  const seen = text(panel.root);
+  assert.match(seen, /What its linked work changedOn its own, this work item never mentions “job applicants”\. Its epic PLAT-33510 does\./);
+  assert.doesNotMatch(seen, /What the Teamwork Graph changed|Without the Teamwork Graph/);
 });
