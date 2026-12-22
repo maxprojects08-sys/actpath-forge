@@ -246,7 +246,7 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
   .side { padding-top: 28px; }
   html { background: #fff; }
   main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .stand { position: sticky; bottom: 0; align-self: end; min-height: 100dvh; gap: clamp(12px, 2.1svh, 24px); padding-bottom: 0; }
+  .stand { position: sticky; bottom: 0; align-self: end; min-height: 100dvh; gap: clamp(12px, 2.1svh, 24px); padding-bottom: 20px; }
   .brand span { display: none; }
   .stand h1 { font-size: min(4.7vw, 6.6svh); }
   .ticket .text h2 { font-size: 20px; }
@@ -257,7 +257,7 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
   .word { font-size: clamp(34px, 5.1svh, 42px); }
   .because { font-size: 18.5px; }
   .next .button { font-size: 18px; }
-  .board { position: sticky; bottom: 0; z-index: 1; margin: auto calc(-1 * var(--edge)) 0; padding-inline: 14px; }
+  .board { position: sticky; bottom: 0; z-index: 1; margin: auto calc(-1 * var(--edge)) -20px; padding-inline: 14px; }
   .board a, .board .write { font-size: 13.5px; }
   .board .sign { width: 38px; }
   .wall { grid-template-columns: repeat(8, minmax(0, 1fr)); }
@@ -266,13 +266,13 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
 }
 /* Phones on their side: the ticket and its verdict side by side, and the signs after them */
 @media (min-width: 560px) and (max-width: 1099px) and (max-height: 500px) {
-  .stand { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 24px; padding-block: 8px 0; }
+  .stand { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 24px; padding-block: 8px 14px; }
   .stand > :not(.flood, .ticket:has(+ .verdict), .verdict) { grid-column: 1 / -1; }
   .stand h1 { max-width: none; font-size: min(4.8vw, 34px); }
   .verdict { align-self: start; }
   .verdict .large { width: 112px; }
   .word { font-size: 34px; }
-  .board { position: static; margin: 6px calc(-1 * var(--edge)) 0; padding-inline: var(--edge); }
+  .board { position: static; margin: 6px calc(-1 * var(--edge)) -14px; padding-inline: var(--edge); }
   .ticket textarea { min-height: 84px; }
   .wall { grid-template-columns: repeat(16, minmax(0, 1fr)); }
   .ideas { max-width: none; }
