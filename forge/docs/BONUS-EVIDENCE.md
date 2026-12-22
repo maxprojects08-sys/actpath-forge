@@ -66,7 +66,8 @@ for Claude Code, `.mcp.json` clients and MCP Inspector.
 **Check it in 60 seconds.**
 
 1. An admin turns the tools on: Atlassian Administration > Apps > Sites > your site > Connected apps >
-   ActPath > Tools, and enable the tools. Run the Rovo agent check above first, so your access is already approved.
+   ActPath > Tools, and enable the tools for both installations, Jira and Confluence. Run the Rovo agent check above
+   first, so your access is already approved.
    `rovo:mcp` is in Preview: if a call is refused, see [the two known issues](MCP.md#if-a-call-is-refused).
 2. In an MCP client, add the server
    `https://mcp.atlassian.com/forge/fd6b7919-80d6-43ce-a303-01f0496311c2` (for example

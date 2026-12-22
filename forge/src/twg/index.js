@@ -14,7 +14,7 @@ import { kvs } from '@forge/kvs';
 import { graph } from '@forge/teamwork-graph';
 import { ActPathError, buildRequest, classify } from '../actpath.js';
 import { forRovo } from '../rovo/answer.js';
-import { callerCloudId, needsConsent } from '../rovo/caller.js';
+import { callerCloudId, needsConsent, runsInConfluence } from '../rovo/caller.js';
 import { readIssue } from '../jira.js';
 import { refusePlanItem } from '../plan.js';
 import { describeWithContext, gatherWorkItemContext, summariseUsed, workItemAri } from './context.js';
@@ -155,7 +155,11 @@ export async function publishFindingToGraph(payload, context) {
   try {
     const key = issueKeyFrom(payload);
     if (!key) throw new ActPathError('Which work item? Give a key such as AI-12, or open the work item first.', 400);
-    const { issue, result, graphContext, publication } = await classifyAndPublish(key, callerCloudId(payload, context), payload ?? {}, siteUrlFrom(payload));
+    const { issue, result, graphContext, publication: published } = await classifyAndPublish(key, callerCloudId(payload, context), payload ?? {}, siteUrlFrom(payload));
+    // The connection is kept in Jira's storage, so from the Confluence installation it looks missing when it is not.
+    const publication = published?.reason === 'not_connected' && runsInConfluence(context)
+      ? { ...published, reason: 'publish_from_jira', note: `This ran in Confluence, where ActPath cannot see the findings connector. Publish it from EU AI Act check on ${issue.key} in Jira.` }
+      : published;
     return {
       ...forRovo(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, payload ?? {}, { text: issue.text }),
       teamworkGraph: { ...graphContext, publication },

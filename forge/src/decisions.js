@@ -115,13 +115,16 @@ export function chainProblems(log) {
 /**
  * Verify a log against what is saved on the item now and the item's current text fingerprint.
  * Returns { status: 'intact' | 'broken' | 'mismatch' | 'empty', ... } with plain-English findings.
+ * `agentSaves`: the Rovo agent and MCP clients can save on this item. When they run in the Confluence installation the
+ * log, which is in Jira's storage, does not see it, so a difference is not always somebody's edit.
  */
-export function verifyDecisions(log, saved, currentHash) {
+export function verifyDecisions(log, saved, currentHash, { agentSaves = false } = {}) {
+  const orByAgent = agentSaves ? 'by the Rovo agent or an MCP client running in Confluence' : '';
   const entries = log?.entries ?? [];
   if (!entries.length) {
     return {
       status: 'empty', count: 0, head: null, entries: [],
-      findings: [saved?.riskLabel ? 'A result is saved here, but no decision was recorded for it (it was saved before the log existed). Save again to start the log.' : 'No decisions recorded yet.'],
+      findings: [saved?.riskLabel ? 'A result is saved here, but no decision was recorded for it (it was saved before the log existed' + (orByAgent && `, or ${orByAgent}`) + '). Save again to start the log.' : 'No decisions recorded yet.'],
     };
   }
   const problems = chainProblems(log);
@@ -133,7 +136,7 @@ export function verifyDecisions(log, saved, currentHash) {
   if (lastSave && saved) {
     if (saved.riskLabel !== lastSave.riskLabel || (saved.textHash && saved.textHash !== lastSave.textHash)) {
       if (status === 'intact') status = 'mismatch';
-      findings.push(`The result saved on this item (${saved.riskLabel ?? 'none'}) is not the last recorded decision (${lastSave.riskLabel}): it was changed outside ActPath.`);
+      findings.push(`The result saved on this item (${saved.riskLabel ?? 'none'}) is not the last recorded decision (${lastSave.riskLabel}): it was changed outside ActPath${orByAgent && `, or saved ${orByAgent}. Save it here to record it`}.`);
     } else findings.push('The saved result matches the last recorded decision.');
   } else if (lastSave && !saved) {
     if (status === 'intact') status = 'mismatch';

@@ -1,4 +1,6 @@
-// ActPath settings (Jira admin page): is the site ready, what the review gate asks for, and the optional features.
+// ActPath settings: is the site ready, what the review gate asks for, and the optional features (Jira admin page), or the
+// optional features of the Confluence pages (Confluence global settings). Forge storage is not shared between the two
+// products, so each page shows only the settings that work in its own.
 import React, { useCallback, useEffect, useState } from 'react';
 import ForgeReconciler, { Box, Button, Icon, Inline, Label, List, ListItem, LoadingButton, Stack, Text, Toggle, xcss } from '@forge/react';
 import { invoke } from '@forge/bridge';
@@ -40,8 +42,10 @@ function Setting({ id, label, isChecked, isDisabled, onChange, children }) {
   );
 }
 
-/** @param {{ settings: any, configured?: boolean, onSave: (s: any) => Promise<any>, checkSetup?: (key: string) => Promise<any> }} props */
-export function SettingsView({ settings, configured = true, onSave, checkSetup }) {
+/** @param {{ settings: any, product?: 'jira' | 'confluence', configured?: boolean, onSave: (s: any) => Promise<any>, checkSetup?: (key: string) => Promise<any> }} props */
+export function SettingsView({ settings, product = 'jira', configured = true, onSave, checkSetup }) {
+  const inJira = product !== 'confluence';
+  const reach = inJira ? 'every project on this site' : 'ActPath in Confluence';
   const [saved, setSaved] = useState(settings);
   const [draft, setDraft] = useState(settings);
   const [status, setStatus] = useState(/** @type {'idle' | 'saving' | 'saved' | 'error'} */ ('idle'));
@@ -74,9 +78,10 @@ export function SettingsView({ settings, configured = true, onSave, checkSetup }
       <Stack space="space.400">
         <Stack space="space.200">
           {configured
-            ? <Text color="color.text.subtle">These settings apply to every project on this site.</Text>
-            : <Box testId="actpath-settings-defaults"><Text color="color.text.subtle">Default settings are active. They apply to every project on this site until you change them.</Text></Box>}
-          <SetupCheck invoke={checkSetup} refreshKey={saves} />
+            ? <Text color="color.text.subtle">These settings apply to {reach}.</Text>
+            : <Box testId="actpath-settings-defaults"><Text color="color.text.subtle">Default settings are active. They apply to {reach} until you change them.</Text></Box>}
+          {inJira ? <SetupCheck invoke={checkSetup} refreshKey={saves} />
+            : <Text color="color.text.subtle">The review gate has its own settings in Jira settings &gt; Apps &gt; ActPath settings.</Text>}
         </Stack>
         {/* Above the switches, so that a change and its Save button are on screen together. */}
         <Stack space="space.150">
@@ -105,7 +110,7 @@ export function SettingsView({ settings, configured = true, onSave, checkSetup }
             <ErrorState {...saveError} title="The settings were not saved" onRetry={save} />
           ) : null}
         </Stack>
-        <Section title="Review gate" level="h2" size="small"
+        {inJira ? <Section title="Review gate" level="h2" size="small"
           hint="At the workflow steps you choose, a work item with a saved AI Act result waits until these requirements are met.">
           <Stack space="space.200">
             <Stack space="space.150">
@@ -118,25 +123,31 @@ export function SettingsView({ settings, configured = true, onSave, checkSetup }
             </Stack>
             <GatePolicyFields settings={draft} isDisabled={saving} onChange={(policy) => change({ policy })} />
           </Stack>
-        </Section>
+        </Section> : null}
         <Section title="Optional features" level="h2" size="small">
           <Stack space="space.150">
-            <Setting id="actpath-audit-binder" label="Audit binder export" isChecked={draft.auditBinderEnabled ?? false} isDisabled={saving} onChange={flip('auditBinderEnabled')}>
-              People who use the AI Act register can download the audit evidence as a PDF.
-            </Setting>
-            <Setting id="actpath-registration-draft" label="EU database registration drafts" isChecked={draft.registrationDraftEnabled ?? false} isDisabled={saving} onChange={flip('registrationDraftEnabled')}>
-              Eligible checks in Confluence can create a draft for the EU database registration.
-            </Setting>
+            {inJira ? (
+              <>
+                <Setting id="actpath-audit-binder" label="Audit binder export" isChecked={draft.auditBinderEnabled ?? false} isDisabled={saving} onChange={flip('auditBinderEnabled')}>
+                  People who use the AI Act register can download the audit evidence as a PDF.
+                </Setting>
+                <Text size="small" color="color.text.subtle">EU database registration drafts are made on Confluence pages: a Confluence admin turns them on in Confluence settings &gt; ActPath settings.</Text>
+              </>
+            ) : (
+              <Setting id="actpath-registration-draft" label="EU database registration drafts" isChecked={draft.registrationDraftEnabled ?? false} isDisabled={saving} onChange={flip('registrationDraftEnabled')}>
+                Eligible checks can create a draft for the EU database registration.
+              </Setting>
+            )}
           </Stack>
         </Section>
-        <Section title="Add the gate to a workflow" level="h2" size="small" hint="The gate does nothing until its rule is in a workflow. You do this once for each workflow.">
+        {inJira ? <Section title="Add the gate to a workflow" level="h2" size="small" hint="The gate does nothing until its rule is in a workflow. You do this once for each workflow.">
           <List type="ordered">
             <ListItem><Text>Open the workflow of the project: Project settings &gt; Workflows &gt; Edit.</Text></ListItem>
             <ListItem><Text>Select the transition to guard, for example the one into Done, and add a rule: Validate details &gt; EU AI Act review (ActPath).</Text></ListItem>
             <ListItem><Text>Publish the workflow. Work items ActPath has never saved a result on are not blocked.</Text></ListItem>
           </List>
-        </Section>
-        <Text size="small" color="color.text.subtle">Legal information, not legal advice. The gate checks the human review and the plan requirements selected here, not the AI system itself.</Text>
+        </Section> : null}
+        <Text size="small" color="color.text.subtle">Legal information, not legal advice.{inJira ? ' The gate checks the human review and the plan requirements selected here, not the AI system itself.' : ''}</Text>
       </Stack>
     </Box>
   );
@@ -155,9 +166,9 @@ export function Settings() {
     return <ErrorState {...problem} title={problem.title ?? 'ActPath could not load the settings'} onRetry={load} />;
   }
   return (
-    <SettingsView settings={reply.settings} configured={reply.configured} onSave={async (settings) => {
+    <SettingsView settings={reply.settings} product={reply.product} configured={reply.configured} onSave={async (settings) => {
       const result = /** @type {any} */ (await invoke('saveSettings', { settings }));
-      if (result?.ok) setReply({ ...result, configured: true });
+      if (result?.ok) setReply({ ...reply, ...result, configured: true });
       return result;
     }} />
   );
