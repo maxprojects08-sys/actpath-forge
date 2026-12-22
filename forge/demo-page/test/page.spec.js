@@ -109,6 +109,18 @@ test('the first answer is in the page without JavaScript', async ({ browser }) =
   await context.close();
 });
 
+test('the browser tab shows the sign of the ticket, and ActPath’s own icon on the X-ray and the quiz', async ({ page }) => {
+  await service(page);
+  const icon = async () => decodeURIComponent(await page.locator('link[rel="icon"]').getAttribute('href'));
+  const [ring, triangle, disc, dashes, own] = [/#c4161c/, /#ffcb1f/, /#0057b8/, /stroke-dasharray/, /\/forge\/static\/icons\/actpath\.svg$/];
+  for (const [address, sign] of [['/', ring], ['/#epic', triangle], ['/#chatbot', disc], ['/#xray', own], ['/#loan', dashes], ['/#quiz', own], ['/#mood', ring]]) {
+    await page.goto(address);
+    await expect.poll(icon).toMatch(sign);
+  }
+  await page.getByRole('button', { name: example('mood').change.ask }).click();
+  await expect.poll(icon).toMatch(triangle);
+});
+
 for (const ticket of TICKETS) {
   test(`${ticket.id}: the verdict, its sign, the words behind it, and one changed fact`, async ({ page }) => {
     await service(page);

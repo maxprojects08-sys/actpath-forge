@@ -1,7 +1,7 @@
 // The parts of the demo page (demo-page/) that need no browser. The page itself is tested by npm run test:demo-page.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { displayLabel, GRAPH_CONTEXT_HEADING } from '../src/frontend/components/model.js';
 import { aiSignal } from '../src/xray/terms.js';
@@ -79,6 +79,18 @@ test('every sign has a picture, and there is one for every use that the AI Act n
   const uses = [...'abcdefgh'].map((letter) => `Article 5(1)(${letter})`)
     .concat(Object.entries({ 1: 'abc', 2: '', 3: 'abcd', 4: 'ab', 5: 'abcd', 6: 'abcde', 7: 'abcd', 8: 'ab' }).flatMap(([point, letters]) => (letters ? [...letters].map((letter) => `Annex III point ${point}(${letter})`) : [`Annex III point ${point}`])));
   for (const use of uses) assert.ok(subjects.some(({ provision }) => use.startsWith(provision)), `no picture for ${use}`);
+});
+
+test('a link to the page has a picture, of the size and weight that Slack and others show large', () => {
+  const page = read('../../index.html');
+  const png = readFileSync(new URL('../demo-page/share.png', import.meta.url));
+  assert.deepEqual([png.toString('latin1', 1, 4), png.readUInt32BE(16), png.readUInt32BE(20)], ['PNG', 1200, 630]);
+  assert.ok(png.length < 200_000, `share.png has ${png.length} bytes`);
+  const tags = Object.fromEntries([...page.matchAll(/<meta (?:property|name)="((?:og|twitter):[^"]+)" content="([^"]+)">/g)].map(([, name, content]) => [name, content]));
+  for (const name of ['og:image', 'twitter:image']) assert.equal(tags[name], `${tags['og:url']}demo/share.png`);
+  assert.deepEqual([tags['og:image:width'], tags['og:image:height'], tags['twitter:card']], ['1200', '630', 'summary_large_image']);
+  assert.ok(page.includes(`${tags['og:title']}</h1>`), 'the title of a shared link is the question on the page');
+  assert.ok(existsSync(new URL('../../demo/share.png', import.meta.url)), 'run npm run build:demo-page');
 });
 
 test('the X-ray picks the work items of the example backlog that could involve AI, and no others', () => {

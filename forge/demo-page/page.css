@@ -127,6 +127,8 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
 .wall li { margin: 0; }
 .wall a { display: grid; place-items: center; aspect-ratio: 1; color: inherit; }
 .wall a:hover { color: inherit; }
+/* The smallest signs, on a screen with few pixels, leave out the small parts of their pictures. */
+@media (min-width: 1100px) and (max-resolution: 1.4dppx) { .wall .fine { display: none; } }
 .no-sign { justify-self: center; width: 10px; height: 10px; border-radius: 50%; background: #6d7078; }
 [data-state="passed"] a { color: #a3a6ad; }
 [data-state="passed"] .no-sign { background: #44464c; }

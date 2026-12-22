@@ -45,8 +45,8 @@ says what you must do, a green square shows the safe way. A white disc with a da
 signs are not official, and the page says so.
 
 `signs.jsx` holds the shapes and which picture belongs to which provision; `pictures.jsx` holds the pictures, drawn for this
-page on a grid of 64 by 64. The page speaks in Sofia Sans, whose capital I has bars, so "AI" cannot be read as "Al"; the
-ticket and the panel keep Atlassian's typeface.
+page on a grid of 64 by 64; `tab-icon.js` shows the sign in the browser tab. The page speaks in Sofia Sans, whose capital I
+has bars, so "AI" cannot be read as "Al"; the ticket and the panel keep Atlassian's typeface.
 
 ## What happens to typed text
 
@@ -63,6 +63,7 @@ Vercel serves the repository root as plain files and runs no build, so the built
 node demo-page/record.mjs          # asks the live service, checks every example and the backlog, saves the examples' answers
 npm run build:demo-page            # writes ../index.html and ../demo/
 npm run test:demo-page             # the built page in a browser
+node demo-page/share.mjs           # draws share.png, the picture beside a shared link, from the page's own signs; then build again
 node demo-page/serve.mjs 4173 https://actpath-forge-api.vercel.app   # look at it on http://localhost:4173
 ```
 
