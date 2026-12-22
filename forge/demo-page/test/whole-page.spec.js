@@ -113,17 +113,19 @@ test.describe('with a finger', () => {
     test.slow();
     await calm(page);
     await service(page, answerToAll);
+    const small = () => page.locator('.page').evaluate((node) => [...node.querySelectorAll('a, button, summary, textarea')]
+      // The app's own cards keep the sizes that they have in Jira, and a link inside of a sentence is as high as its line.
+      .filter((part) => part.checkVisibility() && !part.closest('.panel-body, .feature, .skip, .because, .facts li, .facts p, .linked, .note'))
+      .map((part) => ({ text: part.textContent.slice(0, 30), box: part.getBoundingClientRect() }))
+      .filter(({ box }) => box.width > 1 && (box.height < 43.5 || box.width < 43.5)).map(({ text, box }) => `${text}: ${Math.round(box.width)} by ${Math.round(box.height)}`));
     for (const name of Object.keys(SCREENS)) {
       await open(page, name);
-      if (name === 'the box') await page.getByRole('button', { name: 'Menu' }).click();
       for (const summary of await page.locator('summary').all()) await summary.click();
-      const small = await page.locator('.page').evaluate((node) => [...node.querySelectorAll('a, button, summary, textarea')]
-        // The app's own cards keep the sizes that they have in Jira, and a link inside of a sentence is as high as its line.
-        .filter((part) => part.checkVisibility() && !part.closest('.panel-body, .feature, .skip, .because, .facts li, .facts p, .linked, .note'))
-        .map((part) => ({ text: part.textContent.slice(0, 30), box: part.getBoundingClientRect() }))
-        .filter(({ box }) => box.width > 1 && (box.height < 43.5 || box.width < 43.5)).map(({ text, box }) => `${text}: ${Math.round(box.width)} by ${Math.round(box.height)}`));
-      expect.soft(small, name).toEqual([]);
+      expect.soft(await small(), name).toEqual([]);
     }
+    await open(page, 'the box');
+    await page.getByRole('button', { name: 'Menu' }).click();
+    expect(await small(), 'the open menu').toEqual([]);
   });
 });
 
