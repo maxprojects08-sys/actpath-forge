@@ -53,6 +53,7 @@ from actpath.demos import DEMOS
 from actpath.evidence import decorate_screen, verify_claim
 from actpath.explorer import run_read_only_query
 from actpath.intake import apply_intent_matcher, needs_one_more_fact, suggest_analysis_facts
+from actpath.legal_words import words_of
 from actpath.retrieval import DEFAULT_DATABASE, annex_iii_match_provenance
 from actpath.serialize import _evidence_graph, serialize_audit
 from actpath.what_if import compare_what_if, run_rolled_back
@@ -242,12 +243,14 @@ def integrity_seal() -> dict[str, Any]:
 
 
 def _sealed_provenance(payload: dict[str, Any]) -> dict[str, Any]:
-    seal = integrity_seal()
-    provenance = {**payload.get("provenance", {}), "store_sha256": seal["store_sha256"],
-                  "graph_version": seal["graph_version"]}
+    """Name the store an answer came from. Whether it matches the committed law is for /api/verify, which reads all of it."""
+    database, fingerprint = legal_graph_snapshot()
+    provenance = {**payload.get("provenance", {}), "store_sha256": fingerprint,
+                  "graph_version": _graph_metadata(database)["graph_version"]}
     return {**payload, "provenance": provenance}
 
 
+@lru_cache(maxsize=1)
 def _relate_version() -> str:
     try:
         return version("relate-db")
@@ -438,12 +441,14 @@ async def unexpected_error_handler(_request: Request, _exc: Exception) -> JSONRe
 def _warm_up() -> None:
     """Prepare what every check needs and only the first one of a process has to wait for.
 
-    That is the seal of the store, the word patterns and the index of examples. A panel asks for the health when it opens,
-    so a server that just started does this while the person still reads. The sentence is fixed: no text of a person.
+    That is the words of the law, the patterns that read a text and the index of examples. A panel asks for the health when
+    it opens, so a server that just started does this while the person still reads. The sentence is fixed: no text of a
+    person.
     """
-    integrity_seal()
+    database, _ = legal_graph_snapshot()
+    words_of(database)
     text = "Our team uses an online tool that sorts the photos of a building site by date."
-    apply_intent_matcher(suggest_analysis_facts(text, legal_graph_snapshot()[0]), text)
+    apply_intent_matcher(suggest_analysis_facts(text, database), text)
 
 
 @app.get("/api/health", response_model=HealthResponse)

@@ -170,6 +170,8 @@ def main() -> None:
     args = parser.parse_args()
     node_count, edge_count = create_database(args.source, args.output)
     print(f"Built {args.output} with {node_count} nodes and {edge_count} relationships.")
+    if args.output == DEFAULT_DATABASE:
+        print("Next: python -m scripts.build_legal_words. Until then every full-text search reads the whole law again.")
 
 
 if __name__ == "__main__":
