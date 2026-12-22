@@ -136,6 +136,12 @@
 [data-morph="xray"]::view-transition-group(*) { animation-duration: .46s; animation-timing-function: cubic-bezier(.3, .1, .2, 1); }
 [data-morph="xray"]::view-transition-group(.find) { background: #fff; box-shadow: 0 0 0 5px #fff; }
 [data-morph="xray"]::view-transition-new(*) { mix-blend-mode: normal; animation: fade .2s .1s ease-out both; }
+/* The words of a find stay in sight all the way, so that the eye can follow them. Inside a part with no opacity at all the
+   browser would not draw them, so their group begins just above that. */
+[data-morph="xray"]::view-transition-old(.find) { display: none; }
+[data-morph="xray"]::view-transition-new(.find) { animation: none; }
+.xray .group { animation-name: group; }
+@keyframes group { from { opacity: .001; transform: translateY(var(--rise)); } }
 /* A row that is opened becomes the card of its ticket, and the card goes back into it (moves.js). */
 :is([data-leaving="card"], [data-arriving="card"]) .xray:not([hidden]) [data-opened] { view-transition-name: words; }
 /* The closed parts of both screens open with their height. */
