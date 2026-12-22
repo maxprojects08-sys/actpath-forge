@@ -3,7 +3,7 @@
 // recorded: they are there at once while the service is asked, and also when it does not reply. A typed ticket never gets
 // a recorded answer.
 import { API_ORIGIN } from '../src/actpath.js';
-import { requestKey, saved } from './saved.js';
+import { isAbout, requestKey, saved } from './saved.js';
 
 /** How long an example waits for the service before the page says that it did not reply: less once that has happened. */
 const PATIENCE_MS = 6000;
@@ -19,6 +19,10 @@ const asGivenBack = ({ all_duties: _, ...request }) => requestKey(request);
  * { kind: 'silent', on } for a recorded answer that stays because the service did not reply. Null when it got no answer.
  */
 export const sourceOf = (request) => (request ? sources.get(asGivenBack(request)) ?? null : null);
+
+const heard = new Map();
+/** What the service has said about a ticket while this page is open, { request, response }, or null. */
+export const heardAbout = (ticket) => [...heard.values()].find(isAbout(ticket)) ?? null;
 
 const replaying = new Set();
 /**
@@ -61,7 +65,11 @@ export async function askService(url, init = {}) {
     const { since, reply } = send(String(url).replace(API_ORIGIN, ''), init);
     const { ok, code, text } = await (known ? within(reply, silent ? PATIENCE_AFTER_FAILURE_MS : PATIENCE_MS) : reply);
     if (!ok && known) throw new Error(`HTTP ${code}`);
-    if (ok) { silent = false; answered({ kind: 'live', ms: performance.now() - since }); }
+    if (ok) {
+      silent = false;
+      answered({ kind: 'live', ms: performance.now() - since });
+      heard.set(requestKey(request), { request, response: JSON.parse(text) });
+    }
     return new Response(text, { status: code });
   } catch (error) {
     if (!known) throw error;

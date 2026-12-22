@@ -107,6 +107,28 @@ test('a find takes a click from its first moment, also while it moves from the l
   expect([...new Set(under)]).toEqual([await page.locator('.group a').first().getAttribute('href')]);
 });
 
+test('a found ticket opens with the answer that the X-ray has, and its row becomes the card of the ticket', async ({ page }) => {
+  const asked = await service(page);
+  await runXray(page);
+  await page.evaluate(() => {
+    window.seen = [];
+    const start = document.startViewTransition;
+    document.startViewTransition = (change) => {
+      const cards = () => [...document.querySelectorAll('.box, .ticket, [data-opened]')].filter((card) => getComputedStyle(card).viewTransitionName === 'words').map((card) => (card.matches('[data-opened]') ? 'row' : card.className));
+      const last = cards();
+      return start.call(document, async () => { await change(); window.seen.push([last, cards(), document.querySelector('h1').textContent.trim()]); });
+    };
+  });
+  const sent = asked.length;
+  await page.getByRole('link', { name: BANNED.summary }).click();
+  await expect(word(page)).toHaveText(NAMES['POSSIBLY PROHIBITED']);
+  await expect(page.locator('.verdict')).toContainText('Answered live in');
+  await page.goBack();
+  await expect(headline(page)).toBeVisible();
+  expect(await page.evaluate(() => window.seen)).toEqual([[['row'], ['ticket'], NAMES['POSSIBLY PROHIBITED']], [['ticket'], ['row'], HEADLINE]]);
+  expect(asked).toHaveLength(sent);
+});
+
 test('on a phone, a screen that comes in from the side does not make the page wider', async ({ browser }) => {
   const page = await (await browser.newContext({ viewport: PHONE, hasTouch: true, isMobile: true })).newPage();
   await service(page);
