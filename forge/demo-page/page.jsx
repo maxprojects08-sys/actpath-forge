@@ -3,13 +3,13 @@ import { flushSync } from 'react-dom';
 import { answeredSummary, viewState } from '../src/frontend/components/model.js';
 import { mentionsAiSystem } from '../src/screening.js';
 import { BACKLOG } from './backlog.js';
-import { Facts } from './facts.jsx';
 import { Home } from './home.jsx';
 import { focusHeading, useKeptFocus } from './kept-focus.js';
 import { Panel, RECORDED } from './panel.jsx';
 import { ANSWER, inAddress, placeAt, PLACES, QUIZ, XRAY } from './places.js';
 import { Quiz } from './quiz.jsx';
 import { saved } from './saved.js';
+import { SiteFooter } from './showcase.jsx';
 import { useTabIcon } from './tab-icon.js';
 import { Ticket } from './ticket.jsx';
 import { changed, OWN, textOf, TICKETS } from './tickets.js';
@@ -201,7 +201,7 @@ export function Page() {
         </div>
         <Announcer text={news} />
       </main>
-      <Facts />
+      <SiteFooter at={place} onHome={again} />
     </div>
   );
 }

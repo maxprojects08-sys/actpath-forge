@@ -1,7 +1,7 @@
 // Builds the demo page: index.html and demo/ at the repository root, which Vercel serves as plain files beside the API.
 // usage: node demo-page/build.mjs [--report]   (from forge/, after npm ci)
 import { createHash } from 'node:crypto';
-import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 import { BROWSERS, bundle, esbuild, forge, here, importBundled, modules, outputText, root } from './bundle.mjs';
@@ -14,7 +14,7 @@ const minify = async (css) => (await esbuild.transform(css, { loader: 'css', min
 const early = (await esbuild.transform(read('early.js'), { minify: true, format: 'iife', target: BROWSERS, define: { LEVELS: JSON.stringify(drawn.levels) } })).code.trim();
 const files = {
   'demo/app.js': outputText(result, '.js'),
-  'demo/app.css': await minify([themeCss(modules), read('ui/uikit.css'), sortAtomicCss(outputText(result, '.css')), read('page.css')].join('\n')),
+  'demo/app.css': await minify([themeCss(modules), read('ui/uikit.css'), sortAtomicCss(outputText(result, '.css')), read('page.css'), read('showcase.css')].join('\n')),
   'demo/THIRD-PARTY.txt': licences(result.metafile),
   'index.html': read('index.html')
     .replace("script-src 'self'", `script-src 'self' 'sha256-${createHash('sha256').update(early).digest('base64')}'`)
@@ -29,6 +29,7 @@ for (const [file, text] of Object.entries(files)) {
   console.log(`${file}  ${(text.length / 1024).toFixed(0)} KB, ${(gzipSync(text).length / 1024).toFixed(0)} KB compressed`);
 }
 copyFileSync(path.join(here, 'fonts/inter-latin.woff2'), path.join(root, 'demo/inter-latin.woff2'));
+cpSync(path.join(here, 'showcase'), path.join(root, 'demo/showcase'), { recursive: true });
 copyFileSync(path.join(here, 'share.png'), path.join(root, 'demo/share.png'));
 if (process.argv.includes('--report')) report(result.metafile);
 

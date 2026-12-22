@@ -5,12 +5,12 @@ import { Sign } from './signs.jsx';
 /** What the page is and where the real thing is. What else a visitor may ask is behind three buttons, which need no JavaScript. */
 export function Facts() {
   return (
-    <footer className="facts" id="about">
+    <div className="facts" id="about">
       <div className="wide">
       <section>
-        <h2>This page is a preview</h2>
-        <p>It runs the app’s own Jira panel in your browser and saves nothing.</p>
-        <p className="doors"><a className="button" href={INSTALL}>Install the app</a> You need to be a site admin.</p>
+        <h2>About ActPath</h2>
+        <p>ActPath is an app for Jira and Confluence. It reads a ticket or a page and shows what the EU AI Act asks of you. This website is a free preview: it shows the app’s own Jira panel and saves nothing.</p>
+        <p className="doors"><a className="button" href={INSTALL}>Install the app</a> <span>Opens Atlassian. You need to be a site admin.</span></p>
       </section>
       <section>
         <details>
@@ -27,7 +27,7 @@ export function Facts() {
         </details>
         <details>
           <summary>What happens to what you type</summary>
-          <p>It goes to the ActPath service in Frankfurt to be checked. It isn’t stored or logged, and no AI model reads it. <a href={PRIVACY}>Privacy</a></p>
+          <p>Your text is sent to our service in Frankfurt to be checked. It isn’t stored or logged, and no AI model reads it. <a href={PRIVACY}>Privacy</a></p>
         </details>
         <details>
           <summary>The code, the tests and the signs</summary>
@@ -37,6 +37,6 @@ export function Facts() {
         </details>
       </section>
       </div>
-    </footer>
+    </div>
   );
 }
