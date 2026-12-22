@@ -255,6 +255,8 @@ What ActPath does not do yet, stated plainly:
   it is no substitute for a conformity assessment.
 - **The law as of 27 July 2026.** That includes the 2026 Digital Omnibus date changes. It does not include national
   implementing law, harmonised standards or guidance published later.
+- **The AI Act, not every law.** A use can be minimal risk here and still break another law. When a text plainly describes a
+  crime, such as hacking or secretly watching people, ActPath says "No green light" and gives the reason. It checks no other law.
 - **English text.** The matcher reads English, and short sentences about common uses in German, French, Spanish, Catalan and
   Italian, such as an AI that decides whom to hire. When a text is not in English, the panel warns that facts may be missed, and
   it asks for an English summary instead of showing a low verdict. The Rovo agent translates chat descriptions first and
