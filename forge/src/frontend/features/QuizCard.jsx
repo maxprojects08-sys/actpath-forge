@@ -6,22 +6,29 @@ import { QuizCase } from './QuizCase.jsx';
 import { CaseTiles, oneLine, Scoreboard } from './QuizParts.jsx';
 import { QuizScore, statsSentence } from './QuizScore.jsx';
 
-const card = xcss({
-  backgroundColor: 'elevation.surface', borderColor: 'color.border', borderStyle: 'solid', borderWidth: 'border.width', borderRadius: 'radius.large', padding: 'space.250',
-});
+// The game has its own purple, the colour of the player on the scoreboard: the whole card while it invites, its top while
+// a round is on.
+const look = /** @type {const} */ ({ borderColor: 'color.border.discovery', borderStyle: 'solid', borderWidth: 'border.width', borderRadius: 'radius.large' });
+const invitation = xcss({ ...look, backgroundColor: 'color.background.discovery', padding: 'space.250' });
+const card = xcss({ ...look, backgroundColor: 'elevation.surface', overflow: 'hidden' });
+const top = xcss({ backgroundColor: 'color.background.discovery', paddingInline: 'space.250', paddingBlock: 'space.150' });
+const table = xcss({ padding: 'space.250' });
+const words = xcss({ flexGrow: 1, width: '0px', minWidth: '260px' });
 
 /** @param {{ stats: any, onPlay: () => void }} props */
 function Closed({ stats, onPlay }) {
   const played = statsSentence(stats);
   return (
-    <Inline space="space.200" rowSpace="space.200" alignBlock="center" spread="space-between" shouldWrap>
-      <Stack space="space.050">
-        <Heading as="h2" size="small">Beat the law</Heading>
-        <Text>Can you spot a banned AI? Five cases from the European Commission’s guidelines, one minute.</Text>
-        {played ? <Text size="small" color="color.text.subtle">{played}</Text> : null}
-      </Stack>
-      <Inline space="space.200" alignBlock="center">
-        <Scoreboard you={0} law={0} />
+    <Inline space="space.250" rowSpace="space.200" alignBlock="center" shouldWrap>
+      <Box xcss={words}>
+        <Stack space="space.050">
+          <Heading as="h2" size="medium">Beat the law</Heading>
+          <Text>Can you spot a banned AI? Five cases from the European Commission’s guidelines, one minute.</Text>
+          {played ? <Text size="small" color="color.text.subtle">{played}</Text> : null}
+        </Stack>
+      </Box>
+      <Inline space="space.250" alignBlock="center">
+        <Scoreboard you={0} law={0} size="large" />
         <Button appearance="primary" onClick={onPlay}>Play</Button>
       </Inline>
     </Inline>
@@ -34,13 +41,13 @@ function Closed({ stats, onPlay }) {
  *   `round`: null while the card is closed; `at` is the case on screen, ROUND_SIZE for the score. `counted`: see QuizScore.
  */
 export function QuizCard({ round, stats, onPlay, onChoose, onNext, onClose }) {
-  if (!round) return <Box xcss={card}><Closed stats={stats} onPlay={onPlay} /></Box>;
+  if (!round) return <Box xcss={invitation}><Closed stats={stats} onPlay={onPlay} /></Box>;
   const rights = round.given.map(({ id, answer }) => caseById(id).answer === answer);
   const you = rights.filter(Boolean).length;
   const ended = round.at === ROUND_SIZE;
   return (
     <Box xcss={card}>
-      <Stack space="space.250">
+      <Box xcss={top}>
         <Inline space="space.200" rowSpace="space.100" alignBlock="center" spread="space-between" shouldWrap>
           <Inline space="space.150" alignBlock="center">
             <Heading as="h2" size="small">Beat the law</Heading>
@@ -56,13 +63,15 @@ export function QuizCard({ round, stats, onPlay, onChoose, onNext, onClose }) {
             <Button appearance="subtle" spacing="compact" onClick={onClose}>Close</Button>
           </Inline>
         </Inline>
+      </Box>
+      <Box xcss={table}>
         {ended ? (
           <QuizScore score={scoreRound(round.given)} stats={stats} counted={round.counted} onAgain={onPlay} />
         ) : (
           <QuizCase key={round.at} item={round.cases[round.at]} chosen={round.given[round.at]?.answer ?? null}
             nextLabel={round.at === ROUND_SIZE - 1 ? 'See the score' : 'Next case'} onChoose={onChoose} onNext={onNext} />
         )}
-      </Stack>
+      </Box>
     </Box>
   );
 }

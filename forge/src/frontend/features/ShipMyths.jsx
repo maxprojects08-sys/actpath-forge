@@ -1,6 +1,6 @@
 // "What does not help": the changes many teams believe in. The engine ran on each of them like on every other version.
 import React, { useState } from 'react';
-import { Box, Button, Heading, Inline, Link, Stack, Text } from '@forge/react';
+import { Box, Button, Heading, Icon, Inline, Link, Stack, Text } from '@forge/react';
 import { eurlexUrlFor, plural } from '../components/model.js';
 import { verdictLine } from './lines.js';
 
@@ -8,7 +8,7 @@ import { verdictLine } from './lines.js';
 export function ShipMyths({ items }) {
   const [why, setWhy] = useState(false);
   return (
-    <Box testId="actpath-ship-myths" xcss={{ backgroundColor: 'color.background.neutral', borderRadius: 'radius.medium', padding: 'space.200' }}>
+    <Box testId="actpath-ship-myths" xcss={{ backgroundColor: 'color.background.neutral', borderRadius: 'radius.large', padding: 'space.200' }}>
       <Stack space="space.150">
         <Heading as="h4" size="xsmall">What does not help</Heading>
         {items.map((item) => {
@@ -16,7 +16,10 @@ export function ShipMyths({ items }) {
           return (
             <Stack key={item.id} space="space.025">
               <Inline space="space.100" rowSpace="space.025" alignBlock="center" spread="space-between" shouldWrap>
-                <Text weight="medium">{item.title}</Text>
+                <Inline space="space.100" alignBlock="center">
+                  <Icon glyph="cross" size="small" label="" color={/** @type {any} */ (line?.colors.text.replace('color.text', 'color.icon'))} />
+                  <Text weight="medium">{item.title}</Text>
+                </Inline>
                 <Text size="small" weight="bold" color={line?.colors.text}>{`Still ${line?.short.toLowerCase()}${line?.rank ? `, ${plural(item.result.duty_count, 'duty', 'duties')}` : ''}`}</Text>
               </Inline>
               {why ? (
