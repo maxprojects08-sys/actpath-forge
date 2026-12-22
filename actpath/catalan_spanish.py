@@ -45,6 +45,7 @@ _SEES = r"(?:detect|sap|sabe|sab|veu|ve|mir|di[ugc]|dice|not|avis|identific|reco
 _WANTS_MONEY = _any(r"(?:compr(?!en|ens|enen|ova|ob|ueb)|gast|pagu|pag|contract|contrat|subscri|suscri|vot|sign|firm|invert|inviert|apost)\w*", r"(?:diners|dinero|calers|pasta|estalvis|ahorros)\b")
 _WEAK = _any(r"(?:avis|iaios|iaies|abuel[oa]s|ancian[oa]s|gent gran|gente mayor|persones grans|personas mayores|jubilats|jubilad[oa]s|malalts|enferm[oa]s|nens|nenes|ninos|ninas|menors|menores|adolescents|adolescentes|crios)\b")
 
+_NO_PERSON = _any(r"(?:gos|gossos|gossa|perr[oa]s?|cadells?|cachorr[oa]s?|gats?|gates|gat[oa]s?|cavalls?|caballos?|animals?|animales|mascot\w*|ocells?|pajaros?|temples?|templos?|esglesi\w*|iglesias?|catedral\w*|edifici\w*|monument\w*|estatu\w*|quadres?|cuadros?|plant\w*|flors?|flor(?:es)?)\b")
 _MAKES = r"(?:fa|faci|facin|fan|fer|crea|crei|crear|genera|generi|generar|munta|muntar|produeix|produir|hace|haga|hacen|hacer|cree|genere|monta|montar|produce|producir)"
 _FAKES = _any(r"deepfakes?\b", r"(?:videos?|fotos?|imatges|imagenes|audios?) (?:fals\w*|trucats|trucades|trucad[oa]s)\b")
 _MAKES_FAKES = _any(_MAKES + r"\b", r"(?:pos[ai]|pon(?:e|ga|er)|canvi|cambi|substitu|sustitu|clon|imit|copi)\w*")
@@ -170,10 +171,10 @@ _RULES = (
     # Article 5(1)(g) from a face, a voice or a photo; without one, ActPath asks what it reads.
     _Rule("ban:sensitive_biometric_inference", _any(
         r"(?:si|qui|quien|que) (?:algu |alguien |la gent |la gente |una persona )?(?:ets|es|eres|soc|soy|son|esta) (?:un |una |mes |mas )?(?:gais?|gays?|lesbian\w*|homosexual\w*|trans|musulma\w*|musulman\w*|jueus?|jueva|judi[oa]s?|catolic\w*|gitan\w*|de dretes|de derechas|d'esquerres|de izquierdas|independentist\w*|comunist\w*|faci?st\w*|fatx\w*|fach\w*)\b",
-        r"(?:religio|religion|raca|raza|etnia|ideologia|orientacio sexual|orientacion sexual|opinio politica|opinion politica)\b"), (_any(rf"{_SEES}"), _any(r"(?:cares?|caras?|rostres?|rostros?|veu|veus|voz|voces|fotos?|selfies?|camer\w*|camar\w*|forma de caminar)\b"))),
+        r"(?:religio|religion|raca|raza|etnia|ideologia|orientacio sexual|orientacion sexual|opinio politica|opinion politica)\b"), (_any(rf"{_SEES}"), _any(r"(?:cares?|caras?|rostres?|rostros?|veu|veus|voz|voces|fotos?|selfies?|camer\w*|camar\w*|forma de caminar)\b")), (_NO_PERSON,)),
     _Rule("ask:1(b)", _any(
         r"si (?:algu |alguien |la gent |la gente |una persona )?(?:ets|es|eres|soc|soy|son) (?:un |una )?(?:gais?|gays?|lesbian\w*|homosexual\w*|trans|musulma\w*|musulman\w*|jueus?|jueva|judi[oa]s?|catolic\w*|gitan\w*|de dretes|de derechas|d'esquerres|de izquierdas|independentist\w*)\b",
-        r"(?:endevin|adivin|dedueix|dedu[cz]|sap|sabe|detect)\w* (?:la |el |l'|de quina |de que )?(?:religio|religion|raca|raza|etnia|ideologia|orientacio sexual|orientacion sexual)\b"), (_any(rf"{_SEES}"),)),
+        r"(?:endevin|adivin|dedueix|dedu[cz]|sap|sabe|detect)\w* (?:la |el |l'|de quina |de que )?(?:religio|religion|raca|raza|etnia|ideologia|orientacio sexual|orientacion sexual)\b"), (_any(rf"{_SEES}"),), (_NO_PERSON,)),
     # Article 6(1) with Annex I: cars, surgery, a prescription.
     _Rule("flag:annex_i_product", _any(
         r"(?:condueix|conduce|condueixi|conduzca|condueixen|conducen) (?:tot |ell |ella )?(?:(?:sola|sol|solo|sense conductor|sin conductor)\b|(?:els |los |un |el |mi |tu |su |meu |el meu |el teu |el nostre |nuestro )?(?:autobus\w*|camio\w*|taxis?|cotxes?|coches?|furgonet\w*|metros?)\b)", r"(?:es condueix|se conduce) (?:tot |)?(?:sola|sol|solo)\b", r"(?:cotxes?|coches?|taxis?|camio\w*|autobus\w*|furgonet\w*) (?:autonom\w*|sense conductor|sin conductor|sense xofer)\b",
