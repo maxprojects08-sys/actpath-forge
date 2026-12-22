@@ -76,7 +76,7 @@ function bridge({ text, result, title, saved = null, freshness = null, graph = f
 /** One panel with its bridge. `tab` opens that tab once it is there, the way a user does: with a click. */
 function Screen({ panel: Panel, tab, ...screen }) {
   // Before the panel's first call, and only once: the mock bridge remembers what was saved.
-  React.useState(() => { globalThis.__invoke = bridge(screen); });
+  React.useState(() => { globalThis.__invoke = bridge(screen); globalThis.__rovo = () => {}; });
   useEffect(() => {
     if (!tab) return undefined;
     const timer = setInterval(() => {

@@ -11,3 +11,5 @@ export async function invoke(key, payload) {
   return resolver({ payload: payload ?? {}, context: { ...CONTEXT, extension: { issue: { key: openTicketKey() } } } });
 }
 export const router = { open: async (url) => { window.open(url, '_blank', 'noopener'); }, getUrl: async () => null };
+// There is no Rovo behind this page, so the panel does not offer it.
+export const rovo = { isEnabled: async () => false, open: async () => {} };

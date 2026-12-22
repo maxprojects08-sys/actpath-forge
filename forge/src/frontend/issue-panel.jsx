@@ -7,7 +7,7 @@ import { useGuidedTour } from './components/GuidedTour.jsx';
 import { DateWhatIf } from './components/DateWhatIf.jsx';
 import { IncidentClock } from './components/IncidentClock.jsx';
 import { IssueFeatures } from './features/IssueFeatures.jsx';
-import { ClassificationView, CompliancePlan, DecisionLog, GraphContext, ReviewBox, SaveResult, StaleNotice, isProhibited, savedSummary, useClassification, useSavedAnswers, useShownView } from './components/index.js';
+import { AskRovo, ClassificationView, CompliancePlan, DecisionLog, GraphContext, ReviewBox, SaveResult, StaleNotice, isProhibited, rovoQuestion, savedSummary, useClassification, useSavedAnswers, useShownView } from './components/index.js';
 
 export function IssuePanel() {
   const state = useShownView(useClassification('classifyIssue'));
@@ -59,6 +59,8 @@ export function IssuePanel() {
       {/* Outside the tabs: it opens by itself when the dates of an existing plan have moved. */}
       {result && !isProhibited(result.verdict?.label) && (result.duties ?? []).length
         ? <CompliancePlan key={`plan-${checked}`} answers={state.answers} graphSnapshot={graphSnapshot} onCheckAgain={state.retry} /> : null}
+      {result && state.response?.issueKey
+        ? <AskRovo question={rovoQuestion({ item: state.response.issueKey, label: result.verdict?.label, role: result.system?.role })} /> : null}
     </>
   );
   const graph = (canPublish) => (
