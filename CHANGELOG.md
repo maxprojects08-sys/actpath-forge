@@ -45,12 +45,15 @@ What changed for people who use ActPath, newest first. Every change is a merged 
 - A [demo page](https://actpath-forge-api.vercel.app/) with nothing to install (#174). Write your own ticket, and a new screen gives
   the answer and the reason. It also runs the app's own Jira panel, the quiz and an X-ray of an example backlog (#217, #221, #225).
 - ActPath has a settings page in Confluence too (#179).
-- The service computes a check in about a tenth of the time, with the same answers (#190).
+- The service computes a check in about a tenth of the time, with the same answers (#190). One client can send 3,600 requests
+  an hour, so that a script does not slow the service down for everybody (#235).
 - The sample work items open with the EU AI Act check already on them. Before, Jira hid it until somebody added it with the
   apps icon (#200).
 
 **Fixed**
 
+- **X-ray my backlog** reads the whole backlog every time. Jira sometimes left out part of the work items when the search was
+  long, without saying so (#235).
 - Cars, machines, trains, ships and aircraft count as high-risk but follow the law of their own sector (Article 2(2) and
   Annex I, Section B). The app no longer shows them AI Act dates, a maximum fine or an incident report, and the workflow gate
   no longer waits for a plan that has nothing in it (#202).
