@@ -578,7 +578,7 @@ function faultsOfStand() {
     .filter((b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2).map((b) => `${a.name} and ${b.name} cover each other`));
   return [...outside, ...covered];
 }
-for (const [width, height] of [[1280, 650], [1366, 650], [1536, 730], [1920, 960]]) {
+for (const [width, height] of [[1280, 650], [1366, 650], [1536, 730], [1512, 858], [1920, 960]]) {
   test(`in a window of ${width} by ${height}, every ticket, its big sign and the board are in sight together`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: 'reduce' });
