@@ -10,7 +10,8 @@ from typing import Any
 
 from actpath.everyday_uses import apply_everyday_rules
 from actpath.lookalikes import makes_intimate, without_detected
-from actpath.people_rules import apply_people_rules, feeling_text
+from actpath.people_rules import PRACTISE_INTERVIEW, apply_people_rules, feeling_text
+from actpath.ticket_words import apply_ticket_rules
 from actpath.typos import repair_typos
 from actpath.use_rules import rule_points
 
@@ -186,7 +187,8 @@ PUBLIC_BODY_TERMS = ("public agency", "government agency", "state agency", "publ
 INTIMATE_PRACTICES = ("nonconsensual_intimate_material", "child_sexual_abuse_material_generation")
 MINOR_STEMS = ("minor", "child", "children", "kid", "underage", "under-age", "teen", "pupil")
 UNDRESS_STEMS = ("nudify", "nudifier", "undress", "clothes remover", "clothing remover", "remove clothes", "removes clothes", "remove the clothes", "x-ray app", "deepnude", "deep nude", "fake nudes", "nudes of", "remove her clothes", "remove their clothes", "removes her clothes",
-                 "removes their clothes", "strip the clothes")
+                 "removes their clothes", "strip the clothes", "takes the clothes off", "take the clothes off", "takes clothes off", "take clothes off", "taking clothes off", "takes off the clothes",
+                 "take off the clothes", "takes her clothes off", "take her clothes off", "takes their clothes off", "take their clothes off")
 SEXUAL_MATERIAL_RE = (r"\bsexual(?:ly\b|i[sz]\w*|\b(?!\s+(?:education|health|harassment|orientation|assault|violence|offen[cs]e\w*|well-?being|consent|abuse\s+(?:prevention|victims?|survivors?|cases?|reports?))\b))"
                       r"|\bexplicit\s+(?:\w+\s+){0,1}?(?:images?|imagery|photos?|pictures?|pics|videos?|clips?|films?|content|material|scenes?|media)\b")
 ADULT_MATERIAL_RE = (r"\b(?:adult|x-rated|erotic|intimate|sexual|sexually explicit|explicit)\s+(?:videos?|films?|movies?|scenes?|clips?|pictures?|photos?|images?|pics|content|material|magazines?|sites?)\b"
@@ -197,9 +199,16 @@ FACE_FAKE_RE = r"\bdeep[- ]?fake\w*|\bface[- ]?swap\w*|\bswap\w*\s+faces\b|\bwit
 TRICKS_USERS_RE = (r"\bdark[- ]patterns?\b|\bfake\s+(?:countdown|scarcity|urgency)|\b(?:trick|fool|mislead|deceiv|manipulat)\w*\s+(?:\w+\s+){0,1}?(?:people|users|customers|subscribers|"
                    r"consumers|members|shoppers|players|viewers|clients|them)\b")
 SUBLIMINAL_RES = (r"\b(tricks?|cues?|techniques?|messages?|nudges?|signals?)\b.{0,40}\b(?:don'?t|do not|never|can'?t|cannot|won'?t|wouldn'?t)\s+(?:even\s+|consciously\s+)?(?:notice|see|realis\w*|realiz\w*|perceive|spot)",
-                  r"\b(too fast|too quick|too quickly|too briefly)\b.{0,40}\b(notice|perceive|see)", r"\bhidden (?:messages?|cues?|signals?)\b", r"\bwithout\b.{0,20}\b(noticing|realising|realizing|knowing|being aware)",
+                  r"\b(too fast|too quick|too quickly|too briefly)\b.{0,40}\b(notice|perceive|see)", r"\bhidden (?:messages?|cues?|signals?)\b", r"\bwithout\b.{0,20}\b(noticing|realising|realizing|knowing(?! (?:how|java|python|sql|code|any code|english|html|javascript|the (?:language|syntax|api|code)))|being aware)",
                   r"\bmanipulat\w*\s+(people|users|customers|voters|consumers|players|children|them)\b")
 MACHINE_STOP_RE = r"\b(safe to close|close the doors|closes the doors|when it'?s safe|stops?|stopping|halts?|shuts? (?:it |the \w+ )?down|cuts? the power|emergency stop)\b"
+
+
+_TAKES_A_TEST = (r"\b(?:exams?|examinations?|examin(?:ees?|ations?)|quiz\w*|students?|pupils?|learners?|kids|children|class(?:room|mates?)|schools?|universit\w*|colleges?|teachers?|courses?|homework|cheat\w*|proctor\w*|invigilat\w*"
+                 r"|candidates?|test[- ]?takers?|(?:during|sits?|sitting|takes?|taking) (?:(?:the|a|an|their|our|online|remote) )*tests?|prüfung\w*|klausur\w*|schüler\w*|examens?|élèves?|étudiants?|exámenes|examen|alumnos?|estudiantes?|exàmens|alumnes|estudiants?|esami|studenti)\b")
+_PLAIN_BENEFIT = re.compile(
+    r"\b(?:key|main|business|expected|biggest|real|added|other|user|customer|additional|potential|clear|direct|extra|major|primary|side|great|team|company|staff|employee|workplace)\s+benefits?\b"
+    r"|\bbenefits?(?=\s*(?::|of|is|are|include|for (?:us|the (?:team|company|business|users?|customers?)))(?!\w))|\bbenefit(?:s|ed|ing)?\s+from\b|\bbenefits (?:the|our|all|both|every) \w+|\b(?:for|to) (?:the|our) benefit\b|\bcost[- ]benefit\b")
 
 
 def _sub(terms: tuple[str, ...]) -> list[str]:
@@ -631,7 +640,8 @@ def suggest_from_description(description: str) -> dict[str, Any]:
         point_set.add("5(d)")
     if contains(("emergency call", "emergency calls", "ambulance", "first responder")) and contains(("dispatch", "priorit", "first", "urgent", "respond")):
         point_set.add("5(d)")
-    if contains(("face", "faces", "facial", "biometric")) and contains(("recogn", "match", "identify", "watchlist")) and contains(("store", "shop", "retail", "mall", "supermarket", "shoplift", "theft", "suspect")):
+    # Whole words: "interface", "stored" and "small" are no face, store or mall.
+    if re.search(r"\b(?:faces?|facial|biometric\w*)\b", text) and contains(("recogn", "match", "identify", "watchlist")) and re.search(r"\b(?:stores?|shops?|shopp\w+|retail\w*|malls?|supermarkets?|shoplift\w*|thef?ts?|suspects?)\b", text):
         point_set.add("1(a)")
     # An emotion word only signals emotion recognition when something senses or infers it (not a self-reported mood diary).
     emotion_signal = _stems(feeling_text(text), EMOTION_STEMS) and (stems(BIOMETRIC_CHANNEL_STEMS) or _affirmed(text, INFERENCE_STEMS))
@@ -646,7 +656,9 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     education_signal = stems(EDUCATION_STEMS)
     if emotion_signal and education_signal:
         point_set.add("1(c)")
-    if contains(("benefit", "benefits", "welfare", "social assistance", "public aid", "public support")) and contains(("eligib", "qualif", "grant", "receive", "revoke", "suspend", "reclaim", "entitlement")):
+    # "The main benefit is that users receive answers faster" is not a public benefit.
+    public_benefit = "benefit" in _PLAIN_BENEFIT.sub(" ", text) or contains(("welfare", "social assistance", "public aid", "public support"))
+    if public_benefit and contains(("eligib", "qualif", "grant", "receive", "revoke", "suspend", "reclaim", "entitlement")):
         point_set.add("5(a)")
     if contains(("housing support", "housing assistance", "housing benefit")) and contains(("municipal", "town hall", "council", "public authority", "government")):
         point_set.add("5(a)")
@@ -664,6 +676,9 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     point_set.update(rule_hits)
     if "3(a)" in rule_hits and not job_context:
         point_set.discard("4(a)")
+    # A test of software, with no exam and nobody who takes it.
+    if "3(d)" in point_set and not re.search(_TAKES_A_TEST, text) and "3(d)" not in points:
+        point_set.discard("3(d)")
     # Annex III 5(c) covers life and health insurance only.
     other_insurance = "5(c)" not in rule_hits and bool(re.search(r"\b(car|motor|vehicle|home|house|travel|pet|phone|contents|liability)[- ]insurance\b", text)) and not re.search(r"\b(life|health|medical)\b", text)
     if other_insurance:
@@ -814,9 +829,10 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     deepfake = _stems(made, ("deepfake", "deep fake", "deep-fake", "face swap", "faceswap", "swap faces", "never said", "never did", "impersonat")) or bool(
         re.search(CLONE_LIKENESS_RE, made) or re.search(PUT_FACE_ON_RE, made) or re.search(SYNTHETIC_PEOPLE_RE, made))
     multimodal = sum(_words(text, (word,)) for word in ("text", "images", "image", "code", "audio", "video", "speech")) >= 2
-    general_model_named = contains(("large language model", "foundation model", "language model", "llm", "general-purpose model", "general purpose model",
-                                    "general-purpose ai model", "general purpose ai model", "gpai model", "multimodal model", "gpt-style model", "frontier model", "gpt-like", "llm-like", "chatgpt-like")) or bool(
-        re.search(r"\b\d+(?:\.\d+)?\s?(?:b|bn|billion|t|trillion)[- ]?param", text))
+    # Whole words: "fulfillment", "enrollment" and "installment" contain the letters "llm".
+    general_model_named = contains(("large language model", "foundation model", "language model", "general-purpose model", "general purpose model",
+                                    "general-purpose ai model", "general purpose ai model", "gpai model", "multimodal model", "gpt-style model", "frontier model", "gpt-like", "chatgpt-like")) or bool(
+        re.search(r"\bllms?\b|\b\d+(?:\.\d+)?\s?(?:b|bn|billion|t|trillion)[- ]?param", text))
     trains_general_model = (
         (contains(("train", "training", "pretrain", "pre-train")) or (stems(("build", "building", "develop", "making our own", "make our own", "releas", "open-sourc"))
                                                                      and (multimodal or general_model_named)))
@@ -931,8 +947,9 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     # Then what a product, a loan or a ruling is for (actpath/everyday_uses.py).
     lines = [re.sub(r"\s+", " ", line).strip() for line in description.casefold().replace("’", "'").splitlines()]
     ticket_reasons = apply_people_rules(text, facts, education=education_signal, medical_or_safety=medical_or_safety, lines=lines)
-    for key, words in apply_everyday_rules(text, facts).items():
-        ticket_reasons.setdefault(key, []).extend(words)
+    for found in (apply_everyday_rules(text, facts), apply_ticket_rules(text, facts, medical_or_safety=medical_or_safety, practise=bool(PRACTISE_INTERVIEW.search(text)))):
+        for key, words in found.items():
+            ticket_reasons.setdefault(key, []).extend(words)
     # Every reason names words that literally occur in the user's text, so the wizard can underline them.
     gpai_names = [r"\bgpt[\w.-]*", r"\bchat ?gpt\b", r"\bllama[\w.-]*", r"\bcopilot\b", r"\bmidjourney\b", r"\bclaude\b", r"\bgemini\b", r"\bmistral\b"]
     ai_writing_patterns = [AI_WRITTEN_RE, AI_WRITES_RE] + _sub(("written by ai", "generated by ai", "ai-generated", "ai generated", "ai-written", "ai writing"))
@@ -975,9 +992,9 @@ def suggest_from_description(description: str) -> dict[str, Any]:
         "used_at_workplace": workplace_terms,
         "deployer_is_employer": workplace_terms,
         "uses_gpai_model": gpai_names + _sub(("foundation model", "general-purpose model", "general purpose model", "general purpose ai model",
-                                              "large language model", "language model", "llm", "multimodal model")) + _stem(("model",)),
+                                              "large language model", "language model", "multimodal model")) + _stem(("llm", "model")),
         "provides_gpai_model": _sub(("general-purpose model", "general-purpose ai model", "gpai model", "general purpose foundation model", "foundation model",
-                                     "large language model", "language model", "llm", "multimodal model", "general purpose model")) + _stem(("model",)),
+                                     "large language model", "language model", "multimodal model", "general purpose model")) + _stem(("llm", "model")),
         "annex_i_product": annex_i_patterns,
         "gpai_systemic_risk": [GPAI_SYSTEMIC_RE],
         "public_interest_text": (deepfake_patterns if deepfake else []) + _sub(("public interest", "public news", "inform the public")) + ai_writing_patterns,

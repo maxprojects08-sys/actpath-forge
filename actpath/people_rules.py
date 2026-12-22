@@ -29,7 +29,7 @@ _STAFF = (r"(?:employees?|staff(?: members?)?|workers?|workforce|personnel|colle
           r"|(?:sales )?reps?|sales (?:people|persons?|force|staff)|salespe(?:ople|rsons?)|(?:support|service|sales|helpdesk|call[- ]cent(?:re|er)|contact[- ]cent(?:re|er)|human) agents?"
           r"|drivers?|couriers?|riders?|pickers?|packers?|cashiers?|nurses?|technicians?|cleaners?|waiters?|installers?|mechanics?|freelancers?|contractors?|managers?"
           r"|teachers?|recruiters?|(?:machine|forklift|crane|plant) operators?|interns?|new hires?)")
-_CALL_CENTRE = re.compile(r"\b(?:call|contact)[- ]cent(?:re|er)s?\b|\bhelp ?desk\b")
+_CALL_CENTRE = re.compile(r"\b(?:call|contact)[- ]cent(?:re|er)s?\b|\bhelp ?desk\b|\b(?:customer|client|phone|support|service) calls\b|\bcalls with (?:customers|clients)\b")
 _BARE_AGENT = re.compile(r"(?<!centre )(?<!center )(?<!-centre )(?<!-center )(?<!support )(?<!service )(?<!sales )(?<!helpdesk )(?<!human )\b(agents?)\b")
 _TEAM = r"(?:my|our|the|each|every|whole) (?:[\w-]+ )?teams?"
 _DET = r"(?:(?:the|our|my|your|their|its|all|each|every|any|some|which|individual|single|these|those|of)\s+){0,3}"
@@ -84,7 +84,7 @@ _INTERVIEW = re.compile(r"\b(?:video|online|phone|live|first[- ]round|screening|
 _OTHER_INTERVIEW = re.compile(
     r"\b(?:customers?|clients?|users?|patients?|witness\w*|suspects?|podcasts?|press|journalis\w*|research\w*|police|tv|television|politic\w*|celebrit\w*|athletes?|guests?"
     r"|students?|documentar\w*|focus groups?|usability|exit interviews?|phd)\b")
-_PRACTISE = re.compile(r"\b(?:practi[sc]\w*|mock|rehears\w*|prepare for|get ready for)\b(?:\W+\w+){0,4}?\W+interviews?\b|\binterview (?:practi[sc]e|prep\w*|training|coach\w*|simulat\w*)\b")
+PRACTISE_INTERVIEW = re.compile(r"\b(?:practi[sc]\w*|mock|rehears\w*|prepare for|get ready for)\b(?:\W+\w+){0,4}?\W+interviews?\b|\binterview (?:practi[sc]e|prep\w*|training|coach\w*|simulat\w*)\b")
 
 
 def _whose(people: str) -> re.Pattern[str]:
@@ -108,7 +108,7 @@ _DENIAL = re.compile(r"\b(?:no|not|never|without|nor|neither|cannot|\w+n't|dont|
 _NEW_CLAUSE = re.compile(r"[.;:!?]|\b(?:but|instead|only|just)\b|,\s*(?:it|we|they|he|she|the|this|our|so|then|ai)\b")
 
 
-def _said(pattern: re.Pattern[str], text: str) -> re.Match[str] | None:
+def said(pattern: re.Pattern[str], text: str) -> re.Match[str] | None:
     """The first match that the text does not deny earlier in the same clause."""
     for match in pattern.finditer(text):
         before = text[max(0, match.start() - 120):match.start()]
@@ -157,7 +157,8 @@ WORK_ROWS = (
     # Who will leave.
     _row("4(b)", rf"\b(?:which|who|whether|if|when|what|{_STAFF})\b(?:\s+{ANY}){{0,6}}?\s+(?:will|might|may|could|(?:is|are)(?=\s+(?:soon|probably|about|likely|going|planning|at|thinking)\b)|about to|likely to|going to|wants? to|plans? to|thinking (?:of|about)|at risk of|risk of)"
                  rf"\s+(?:(?:soon|probably|about to|likely to|going to|planning to|at risk of|thinking of)\s+)?{_LEAVE}",
-         r"\b(?:customers?|clients?|subscribers?|users?|members?|players?|patients?|students?|guests?|tenants?|buses|trains?|depot|farewell|goodbye|offboard\w*)\b"),
+         r"\b(?:customers?|clients?|subscribers?|users?|members?|players?|patients?|students?|guests?|tenants?|buses|trains?|depot|farewell|goodbye|offboard\w*|gambl\w*)\b"
+         rf"|^(?!.*\b(?:{_STAFF}|{_TEAM}|hr|workforce|talent|people analytics|company|firm)\b)"),
     # Work handed out on past performance (recital 57: allocation of tasks based on individual behaviour or personal traits).
     _row("4(b)", rf"\b{_GIVE}\b[^.;!?]{{0,60}}?\b{_WORK_UNIT}\b[^.;!?]{{0,40}}?\b(?:{_STAFF}|whoever|(?:the )?person)\b[^.;!?]{{0,30}}?\b(?:based on|by|according to|depending on|on the basis of|with|who (?:has|have))\s+{_OWN}{_RECORD}\b"),
     _row("4(b)", rf"\b{_GIVE}\s+{_DET}(?:[\w-]+\s+)?{_STAFF}\b[^.;!?]{{0,40}}?\b{_WORK_UNIT}\b[^.;!?]{{0,30}}?\b(?:based on|by|according to|depending on|on the basis of)\s+{_OWN}{_RECORD}\b"),
@@ -170,8 +171,15 @@ WORK_ROWS = (
                  rf"(?!\s+(?:of|for)\s+(?!{_DET}(?:[\w-]+\s+)?(?:{_STAFF}|teams?|people)\b))",
          r"\b(?:schedul\w*|calendars?|remind\w*|book(?:s|ing)?|invit\w*|templates?)\b|\bmy (?:own )?(?:self[- ]?\w+|performance|appraisal)|\bself[- ]?(?:reviews?|assessments?|evaluations?)\b"),
     _row("4(b)", r"\bperformance (?:review|appraisal) (?:summar\w*|writer|generator|drafts?|texts?|assistant|bot)\b", r"\bself[- ]?(?:reviews?|assessments?)\b"),
+    # Who is late, slow or wrong; and any figure kept per person.
+    _row("4(b)", rf"\b(?:flag|detect|identif|find|spot|list|report|catch|predict)\w*\s+(?:which\s+)?{_DET}(?:[\w-]+\s+)?{_STAFF}\s+(?:who|that|with|are|is)\b[^.;!?]{{0,40}}?"
+                 r"\b(?:late|absent|absences|idle|slow\w*|unproductive|underperform\w*|mistakes?|errors?|sick|behind|lazy|low|poor|bad|worst)\b", _SAFETY),
+    _row("4(b)", rf"\b(?:measur|track|monitor|compar|scor|rank|analy[sz])\w*\b[^.;!?]{{0,40}}?\b(?:velocity|output|throughput|commits|lines of code|pull requests|story points|working hours|idle time|handling times?|speed|results|errors|mistakes)\b"
+                 rf"[^.;!?]{{0,20}}?\b(?:of|per|by|for)\s+(?:(?:each|every|individual|single)\s+)?(?:[\w-]+\s+)?{_STAFF}\b", rf"{_SAFETY}|{_RATED_BY_PEOPLE}"),
     # A score or a ranking per person at work.
-    _row("4(b)", rf"\b(?:scor(?:e|es|ing)|rank(?:s|ings?)|ratings?|leaderboards?|score ?cards?|league tables?)\s+(?:of|for|per)\s+{_DET}(?:[\w-]+\s+)?{_STAFF}{_END}", _RATED_BY_PEOPLE),
+    # "A score for the recruiter" is read by the recruiter, not about them.
+    _row("4(b)", rf"\b(?:scor(?:e|es|ing)|rank(?:s|ings?)|ratings?|leaderboards?|score ?cards?|league tables?)\s+(?:(?:of|per)|for(?!\s+(?:(?:the|a|an|our|your|their)\s+)?(?:[\w-]+\s+)?(?:recruiters?|managers?|teachers?)\b))"
+                 rf"\s+{_DET}(?:[\w-]+\s+)?{_STAFF}{_END}", _RATED_BY_PEOPLE),
     _row("4(b)", rf"\b{_SCORE}\s+{_DET}(?:[\w-]+\s+)?{_STAFF}(?=\s*(?:$|[.,;:!?])|\s+(?:by|on|from|based|with|according|using|against)\b)",
          rf"{_RATED_BY_PEOPLE}|\b(?:suppliers?|insurance|premiums?|candidates?|applicants?)\b"),
     _row("4(b)", rf"\b(?!{_DRIVER}\b){_STAFF}(?:'s?|’s?)?\s+(?:[\w-]+\s+)?(?:scoring|leaderboards?|score ?cards?|scores?|rankings?)\b", rf"{_RATED_BY_PEOPLE}|\b(?:candidates?|applicants?|credit)\b"),
@@ -328,7 +336,7 @@ class _Reading:
     def first(self, rows: tuple[Row, ...]) -> tuple[str, re.Match[str]] | None:
         for row in rows:
             if row.unless is None or not row.unless.search(self.text):
-                words = _said(row.says, self.text)
+                words = said(row.says, self.text)
                 if words:
                     return row.point, words
         return None
@@ -338,9 +346,9 @@ def _emotions(reading: _Reading, education: bool, medical_or_safety: bool) -> No
     """Whose feelings are read, and from what: Article 5(1)(f), Annex III 1(c), 4(b), or none of them."""
     text = reading.text
     body = _BODY.search(text)
-    reads = _said(_READS_EMOTION, text)
-    of_staff, of_applicants = _said(_OF_STAFF, text), _said(_OF_APPLICANTS, text)
-    feeling = reads or of_staff or of_applicants or _said(_OF_OTHERS, text) or _said(_OF_PUPILS, text) or _said(_OF_DRIVERS, text) or _said(_THEIR_MOOD, text) or _said(_YOUR_MOOD, text)
+    reads = said(_READS_EMOTION, text)
+    of_staff, of_applicants = said(_OF_STAFF, text), said(_OF_APPLICANTS, text)
+    feeling = reads or of_staff or of_applicants or said(_OF_OTHERS, text) or said(_OF_PUPILS, text) or said(_OF_DRIVERS, text) or said(_THEIR_MOOD, text) or said(_YOUR_MOOD, text)
     if not feeling:
         return
     if _WRITTEN.search(text) and not body:
@@ -348,28 +356,28 @@ def _emotions(reading: _Reading, education: bool, medical_or_safety: bool) -> No
         reading.lift_ban()
         reading.drop("1(c)")
         reading.facts["emotion_recognition"] = False
-        team = of_staff or (_said(_THEIR_MOOD, text) if re.search(rf"\b(?:{_STAFF}|{_TEAM})\b", text) else None)
+        team = of_staff or (said(_THEIR_MOOD, text) if re.search(rf"\b(?:{_STAFF}|{_TEAM})\b", text) else None)
         if team and not _ANONYMOUS.search(text) and (_SENSE.search(text) or re.search(rf"\b{_FEELING}\b[^.;!?]{{0,40}}?\bfrom\b", text)):
             reading.add("4(b)", team)
         return
     other_applicant = bool(_OTHER_APPLICANT.search(text)) and not re.search(r"\bjob\b", text)
     hiring = _HIRING.search(text) or (not other_applicant and re.search(rf"\b{_APPLICANT}\b", text)) or (_INTERVIEW.search(text) and not _OTHER_INTERVIEW.search(text))
-    practise = _PRACTISE.search(text)
+    practise = PRACTISE_INTERVIEW.search(text)
     # Who is meant when several people are named: the customers, visitors or passengers whose feelings are read are not at work.
-    others = _said(_OF_OTHERS, text) and not _said(_OF_STAFF, text) and not of_applicants and not education
+    others = said(_OF_OTHERS, text) and not said(_OF_STAFF, text) and not of_applicants and not education
     if hiring and not practise and not others and not medical_or_safety and (reads or (body and _SENSE.search(text) or body and of_applicants)) and (
-            reads or of_applicants or _said(_THEIR_MOOD, text)):
-        reading.ban(of_applicants or reads or _said(_THEIR_MOOD, text))
+            reads or of_applicants or said(_THEIR_MOOD, text)):
+        reading.ban(of_applicants or reads or said(_THEIR_MOOD, text))
         return
     if practise or others:
         reading.lift_ban()
-    if _said(_OF_DRIVERS, text) and not _said(_OF_STAFF_NOT_DRIVERS, text) and not _PROFESSIONAL_DRIVER.search(text) and not re.search(r"\b(?:employees?|staff|workers?)\b", text):
+    if said(_OF_DRIVERS, text) and not said(_OF_STAFF_NOT_DRIVERS, text) and not _PROFESSIONAL_DRIVER.search(text) and not re.search(r"\b(?:employees?|staff|workers?)\b", text):
         reading.lift_ban()  # a private driver is not at work
     elif reads and (body and of_staff or _AT_WORK.search(text)) and not others and not practise and not medical_or_safety and not _OF_OTHERS.search(text) and not reading.banned():
         reading.ban(reads)
     sensed = body or re.search(r"\b(?:interviews?|meetings?|conversations?)\b", text)
     if not reading.has("1(c)") and not _SELF_REPORT.search(text) and (reads and sensed or body and _SENSE.search(text) and (
-            _said(_OF_OTHERS, text) or _said(_YOUR_MOOD, text))):
+            said(_OF_OTHERS, text) or said(_YOUR_MOOD, text))):
         reading.add("1(c)", feeling)
 
 
@@ -419,7 +427,7 @@ def apply_people_rules(text: str, facts: dict[str, Any], *, education: bool, med
         rest = _DEGREE.sub(" ", text)
         if not _EDUCATION_PLACE.search(rest):
             reading.drop("3(a)")
-            picks = _said(re.compile(rf"\b{_PICK}\b"), text)
+            picks = said(re.compile(rf"\b{_PICK}\b"), text)
             if picks and not _OTHER_APPLICANT.search(rest):
                 reading.add("4(a)", re.search(rf"\b(?:{_APPLICANT}|cvs?|resumes?)\b", text))
     # Copying facts out of CVs without judging anyone is a narrow procedural task (Article 6(3)(a)): the 4(a) area stays, the exception is asked.
@@ -430,12 +438,12 @@ def apply_people_rules(text: str, facts: dict[str, Any], *, education: bool, med
     if _OWN_APPLICATION.search(text):
         reading.ruled_out.add("annex_iii:4(a)")
     # Questions about admission dates or fees decide nothing about access to education.
-    if _ABOUT_ADMISSION.search(text) and not _said(_ADMIT_DECISION, text):
+    if _ABOUT_ADMISSION.search(text) and not said(_ADMIT_DECISION, text):
         reading.drop("3(a)")
-    if re.search(r"\b(?:homework|exams?|exam dates?) (?:as (?:done|read|complete\w*)|dates?|days?)\b|\bmy (?:own )?(?:essay|homework|thesis|dissertation)\b", text) and not _said(SCHOOL_ROWS[0].says, text):
+    if re.search(r"\b(?:homework|exams?|exam dates?) (?:as (?:done|read|complete\w*)|dates?|days?)\b|\bmy (?:own )?(?:essay|homework|thesis|dissertation)\b", text) and not said(SCHOOL_ROWS[0].says, text):
         reading.drop("3(b)")
 
-    if not facts["direct_human_interaction"] and (bot := _said(_BOT_FOR_PEOPLE, text)):
+    if not facts["direct_human_interaction"] and (bot := said(_BOT_FOR_PEOPLE, text)):
         facts["direct_human_interaction"] = True
         facts["fact_confidence"]["direct_human_interaction"] = 0.9
         reading.reasons["direct_human_interaction"] = [re.escape(bot.group(0))]
@@ -443,7 +451,10 @@ def apply_people_rules(text: str, facts: dict[str, Any], *, education: bool, med
         reading.ruled_out.add("art50:chatbot")
     if reading.has("4(b)") and "Annex III 4(b)" in reading.reasons:
         # People in a work relationship: the employer's duty to inform workers (Article 26(7)) applies.
-        facts["deployer_is_employer"] = facts["used_at_workplace"] = True
+        for fact in ("deployer_is_employer", "used_at_workplace"):
+            if not facts[fact]:
+                facts[fact] = True
+                reading.reasons[fact] = reading.reasons["Annex III 4(b)"]
     facts["ruled_out"] = sorted(reading.ruled_out)
     facts["area_to_confirm"] = _thin_ticket(reading, lines)
     return reading.reasons

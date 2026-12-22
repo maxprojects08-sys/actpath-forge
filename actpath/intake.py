@@ -195,10 +195,12 @@ _PRODUCT_OR_BODY = re.compile(
     r"mowers?|lawnmowers?|forklifts?|cranes?|conveyors?|vehicles?|cars?|trucks?|vans?|bus(?:es)?|trains?|trams?|tractors?|drones?|aircraft|planes?|boats?|ships?|vessels?|bikes?|scooters?|brak\w+|lanes?|driver\w*|"
     r"helmets?|protective|safety|hardware|sensors?|appliances?|ovens?|heaters?|stoves?|equipment)\b")
 # Words that say someone makes or releases a general-purpose model. "Built on an LLM" does not.
+_MODEL = r"(?:(?:large |small )?language|foundation|base|general[- ]purpose(?: multi-?modal| language| ai)?|multi-?modal|frontier|gpt[- ]style|(?:\d+|\w+)[- ](?:billion|trillion)[- ]parameter)\s+(?:ai\s+)?models?"
 _OWN_MODEL = re.compile(
-    r"\b(?:(?:pre-?)?train\w*|releas\w*|publish\w*|provid\w*|offer\w*|develop\w*|build\w*|sell\w*|licen[cs]\w*|market\w*|open[- ]?sourc\w*)\b[^.\n]{0,40}"
-    r"\b(?:language|foundation|base|general[- ]purpose|multi-?modal|frontier|gpt[- ]style)\s+(?:ai\s+)?models?\b|\b(?:pre-?)?train\w*\b[^.\n]{0,30}\b(?:llms?|chatgpt)\b"
-    r"|\bflops?\b|\bopen[- ]weights?\b|\bgpai\b|\b(?:llms?|language models?)\b[^.\n]{0,30}\bfor (?:developers|many|any|others?|general)\b"
+    rf"\b(?:(?:pre-?)?train\w*|releas\w*|publish\w*|provid\w*|offer\w*|develop\w*|build\w*|built (?:a|an|our(?: own)?|the)|sell\w*|licen[cs]\w*|market\w*|open[- ]?sourc\w*)\b[^.\n]{{0,40}}"
+    rf"\b{_MODEL}\b|\b(?:pre-?)?train\w*\b[^.\n]{{0,30}}\b(?:llms?|chatgpt)\b"
+    rf"|\bour (?:own |proprietary |new )+{_MODEL}\b|\bsovereign {_MODEL}\b|\b(?:build|train|develop|mak)\w*\s+(?:an?|our own)\s+(?:big|large|huge|massive|multilingual|multi-?modal)\s+(?:ai\s+)?models?\b|\b{_MODEL}\b[^.\n]{{0,20}}\b(?:is|are) (?:available|offered|sold|licen[cs]ed)\b|\bmake (?:a |an )?(?:ai )?models? like (?:chatgpt|gpt)\b"
+    r"|\b(?:general[- ]purpose|foundation|gpai) (?:ai )?models? provider\b|\bprovider of (?:a |our |its )?(?:own )?(?:general[- ]purpose|foundation) (?:ai )?models?\b|\bflops?\b|\bopen[- ]weights?\b|\bgpai\b|\b(?:llms?|language models?)\b[^.\n]{0,30}\bfor (?:developers|many|any|others?|general)\b"
     r"|\b(?:llama|mistral|llms?|language models?)\b[^.\n]{0,30}\b(?:sell|offer|licen[cs]e|distribute|release)\w*\b", re.IGNORECASE)
 # Article 5(1)(ba) and (bb): "explicit step-by-step pictures for children" names no sexual material.
 _INTIMATE_MATTER = re.compile(rf"{SEXUAL_MATERIAL_RE}|\b(?:nud\w+|naked\w*|topless|porn\w*|csam|nsfw|undress\w*|strip\w*|cloth\w+|dress(?:es)?|intimate|erotic|adult|sex|abuse|deepfake\w*|deepnude\w*|x-?rated|lingerie|bikini)\b")
@@ -213,13 +215,23 @@ _EMERGENCY = re.compile(
     r"\bemerg[eè]nc\w*\b(?! (?:patch|hotfix|fix|release|change|maintenance|deploy|update|stop|button|access|support ticket))|\b(?:urgencias|urgences|urgències|notruf\w*|notaufnahme|notfall\w*|rettung\w*|pronto soccorso)\b|"
     r"\b(?:patients?|pacientes?|pacients?|patienten?|pazient[ei]|ambul\w+|krankenwagen|hospital\w*|h[oô]pita\w*|krankenhaus|ospedal\w*|medic\w*|m[eèé]di[ck]\w*|nurses?|doctors?|clinics?|paramedics?|"
     r"999|911|112|061|dispatch\w*|fire (?:brigade|service|department|engine)s?|firefighters?|bomber\w*|pompiers?|feuerwehr|police|rescue|disasters?|injur\w*|casualt\w*|victims?|first aid|symptom\w*|sick|illness\w*|health\w*)\b")
+# "Roll out new model to prod" names nothing that the model makes.
+_MAKES_SOMETHING = re.compile(
+    r"\b(?:generat|creat|writ|draft|compos|synthe|clon|dub|imitat|produc(?:e|es|ing)\b|render|paint|draw|sing|speak|narrat|summar|translat|rewrit|rephras|deep ?fake|turn|swap|chang|make|making)\w*|\b(?:voice|image|picture|photo|video|music|song|sound|audio|text|article|post|caption|avatar|speech|story|stories|poem|logo|illustration|art|content|copy|email|letter|report|chat)\w*"
+    r"|\b(?:bild|stimme|erzeug|schreib|erstell|génér|voix|écri|rédig|crée|imagen|imágen|voz|escri|redact|crea|imatge|veu|immagin|voce|scriv|foto|vídeo)\w*")
+# A watermark on pictures that exist is no synthetic content.
+_PUTS_A_MARK = re.compile(r"^(?!.*\b(?:generat|creat|synthe|clon|deep ?fake)\w*).*\bwatermark", re.DOTALL)
+# Point 8(b): people who vote in an election or a referendum. "Rank product ideas by votes" is no election.
+_VOTING = re.compile(r"\b(?:elections?|electoral|electorate|voters?|voting|politic\w*|referendum\w*|ballots?|campaign\w*|part(?:y|ies)|democra\w*|wahl\w*|wähler\w*|élections?|électeurs?|elecci\w*|votantes?|votants?|elettor\w*|elezion\w*|persua\w*|vote for|how (?:they|people) vote)\b")
 _MACHINE_METRIC = re.compile(r"\b(?:latency|uptime|cpu|gpu|memory|throughput|response times?|servers?|apis?|quer(?:y|ies)|builds?|pipelines?|databases?|page loads?|cache|logs?)\b")
 _PEOPLE = re.compile(r"\b(?:employees?|staff|workers?|workforce|teams?|people|persons?|personnel|colleagues?|humans?|hr|engineers?|developers?|drivers?|riders?|couriers?|sales|reps?|members?|managers?|interns?|contractors?|freelancers?|everyone|who)\b")
+_ABOUT_A_PERSON = re.compile(r"\b(?:who|whose|they|they'?ll|he|she|someone'?s|somebody'?s|person'?s|persons?|people|individual\w*|offenders?|suspects?|residents?|citizens?|criminals?|someone|somebody|m[ae]n|wom[ae]n|youths?|teenagers?|minors?|children|migrants?|"
+                             r"re-?offend\w*|recidivis\w*|their|his|her|them|faces?|profil\w*)\b")
 
 
 def plausible_hint(category: str, hint: dict[str, Any], text: str) -> dict[str, Any]:
     """What a flag that only the matcher reads may set: nothing or less when the text lacks the words the flag needs."""
-    if category == "annex_i" and not _PRODUCT_OR_BODY.search(text):
+    if category == "annex_i" and not _PRODUCT_OR_BODY.search(re.sub(r"\bmachine[- ]learning\b", "ml", text)):
         return {}
     if category == "gpai" and not _OWN_MODEL.search(text):
         return {}
@@ -227,15 +239,59 @@ def plausible_hint(category: str, hint: dict[str, Any], text: str) -> dict[str, 
         return {}
     if category == "annex_iii:4(b)" and _MACHINE_METRIC.search(text) and not _PEOPLE.search(text):
         return {}
+    if category == "annex_iii:8(b)" and not _VOTING.search(text):
+        return {}
+    if hint.get("generates_synthetic_content") and (_PUTS_A_MARK.search(text) or not _MAKES_SOMETHING.search(text)):
+        return {}
     if category in ("art5:nonconsensual_intimate_material", "art5:child_sexual_abuse_material_generation") and not _INTIMATE_MATTER.search(text):
         return {}
+    if category == "art5:predictive_crime_risk" and not _ABOUT_A_PERSON.search(text):
+        return {}  # Article 5(1)(d) is about the risk that a person offends, not about where crime happens
     if category == "art50:public_text" and not _INFORMS_THE_PUBLIC.search(text):
         return {key: value for key, value in hint.items() if key != "public_interest_text"}
     return hint
 
 
-# The matcher compares a text with one-sentence examples. On a long work item its best match is noise.
+# The matcher compares a text with one-sentence examples. On a longer work item its best match is often noise, so there the
+# text itself must name the area, people and a decision about them, or the elements of the practice.
 MATCHER_MAX_WORDS = 60
+MATCHER_LONG_TEXT = 0.6
+_AREA_WORDS = {area: re.compile(rf"\b(?:{words})\b") for area, words in {
+    "1": r"biometric\w*|facial|face recognition|faces|fingerprints?|iris|voice ?prints?",
+    "2": r"critical infrastructure|road traffic|power grid|electricity|water supply|gas supply|drinking water|tunnels?",
+    "3": r"students?|pupils?|schools?|universit\w+|teachers?|exams?|admissions?|education\w*",
+    "4": r"employees?|staff|workforce|job applicants?|applicants|recruit\w*|hiring|couriers?|promotions?",
+    "5(a)": r"welfare|social (?:security|assistance|support|benefits?|housing)|state support|unemploy\w+|allowances|public (?:agency|authority|assistance)|local authorit\w+|councils?|grants?",
+    "5(b)": r"credit ?worth\w*|credit scor\w*|loans?|borrowers?|mortgages?",
+    "5(c)": r"(?:life|health) insur\w+",
+    "5(d)": r"emergency (?:calls?|services?|situations?|patients?|dispatch\w*|room|department)|ambulances?|first responders?|fire brigade",
+    "6": r"police|law enforcement|crimes?|criminals?|suspects?|victims?|offenders?",
+    "7": r"migra(?:nts?|tion)|asylum|borders?|visas?|refugees?",
+    "8": r"judges?|courts?|judicial|tribunals?|elections?|voters?",
+}.items()}
+_DECIDES = re.compile(
+    r"\b(?:scor|rank|assess|evaluat|decid|decision|determin|prioriti[sz]|select|assign|allocat|eligib|reject|refus|predict|flag|classif|triag|grad(?:e|ing)|profil|identif|compar|recogni[sz])\w*")
+_PRACTICE_WORDS = {
+    "social_scoring": re.compile(r"\b(?:scor\w*|rank\w*|rat(?:es?|ed|ing)|points|(?:a|the same|one) number)\b"),
+    "manipulation_or_deception": re.compile(
+        r"\b(?:manipulat|persua|nudg|trick|deceiv|mislead|convinc)\w*\b[^.\n]{0,60}\b(?:people|users?|customers?|players?|persons?|them|children|citizens?|voters?|patients?)\b|\b(?:subliminal\w*|depressed|lonely|addict(?:s|ion|ed)?)\b"),
+    "exploitation_of_vulnerability": re.compile(r"\b(?:child(?:ren)?(?:['\u2019]s)?|kids|elderly|older people|disabilit\w+|disabled people|vulnerabilit(?:y|ies) of|addict(?:s|ion|ed)?|depressed|lonely|poverty|in debt)\b"),
+    "predictive_crime_risk": re.compile(r"\b(?:crimes?|criminals?|offen[cd]\w*|police|terroris\w*)\b"),
+}
+
+
+def _long_text_says_so(category: str, text: str) -> bool:
+    """Whether a long text itself holds what the matcher read into it: the area and a decision about people, or the practice."""
+    if category.startswith("annex_iii:"):
+        point = category[10:]
+        area = _AREA_WORDS.get(point) or _AREA_WORDS.get(point[0])
+        return bool(area and area.search(text) and _DECIDES.search(text) and _ABOUT_A_PERSON.search(text))
+    if category.startswith("art5:"):
+        words = _PRACTICE_WORDS.get(category[5:])
+        return bool(words and words.search(text) and _ABOUT_A_PERSON.search(text))
+    return False  # a product, a general-purpose model or an Article 50 duty is for the rules to read
+
+
 # Words of a title that name no use of AI: "New AI feature", "Task for the team", "Q3 improvement".
 _TITLE_FILLER = frozenset(
     "a about ai an and as at by can for from in into is it its my new next no of on or our out please some that the their this to up us use using via we will with your "
@@ -264,9 +320,13 @@ def _closest(description: str) -> dict[str, Any]:
         body, title = title or body, ""
     if title and not _names_a_use(title):
         title = ""
-    if len(re.findall(r"\w+", body)) > MATCHER_MAX_WORDS:  # only a use named by the title, and only as a question
-        reading = classify(title) if title else {}
-        return reading if str(reading.get("category")).startswith("annex_iii:") and _stands(reading, title) else {"category": None, "abstained": True}
+    if len(re.findall(r"\w+", body)) > MATCHER_MAX_WORDS:
+        reading = classify(title) if title else {}  # a use named by the title, only as a question
+        if str(reading.get("category")).startswith("annex_iii:") and _stands(reading, title) and _long_text_says_so(str(reading["category"]), description.lower()):
+            return reading
+        reading = classify(description)
+        sure = float(reading.get("confidence") or 0.0) >= MATCHER_LONG_TEXT and _stands(reading, description)
+        return reading if sure and _long_text_says_so(str(reading["category"]), description.lower()) else {"category": None, "abstained": True}
     reading = classify(body)
     if not title:
         return reading
@@ -280,6 +340,8 @@ def _closest(description: str) -> dict[str, Any]:
 
 def apply_intent_matcher(facts: dict[str, Any], description: str) -> dict[str, Any]:
     """The matcher's reading (see _match), then the uses to ask about when the words name an area and not what the AI decides."""
+    if facts.get("provides_gpai_model") and len(re.findall(r"\w+", description)) > MATCHER_MAX_WORDS and not _OWN_MODEL.search(description):
+        facts["provides_gpai_model"] = False  # a long text that only mentions a foundation model
     facts = _match(facts, description)
     confidence = (facts.get("fact_confidence") or {}).get("annex_iii_points", {})
     settled = any(float(confidence.get(point, 0.9)) >= SURE_RULE for point in facts.get("annex_iii_points") or [])

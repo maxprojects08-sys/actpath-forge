@@ -31,6 +31,7 @@ def points(answer: dict) -> set[str]:
     "AI chatbot that tells patients what illness they have",
     "AI tells users which disease they may have from their symptoms",
     "Symptom checker app",
+    "AI suggests a diagnosis to the doctor",
 ])
 def test_safety_and_medical_functions_of_products(text):
     answer = ask(text)
@@ -43,6 +44,8 @@ def test_safety_and_medical_functions_of_products(text):
     "AI writes the manual of our lift",
     "Chatbot tells customers which plan they have",
     "AI tells people what the weather will be",
+    "AI suggests a diagnosis when our build server fails",
+    "The bot does not tell patients which illness they have",
 ])
 def test_products_without_a_safety_function(text):
     assert label(ask(text)) != "HIGH-RISK"
@@ -83,10 +86,51 @@ def test_a_law_firm_is_no_judicial_authority():
         assert "8(a)" in points(ask(text))
 
 
+@pytest.mark.parametrize("text", [
+    "AI flags employees who are often late",
+    "AI measures the velocity of each developer",
+    "AI compares the story points per developer",
+])
+def test_figures_kept_per_person_at_work(text):
+    assert points(ask(text, "deployer")) == {"4(b)"}
+
+
+@pytest.mark.parametrize("text", [
+    "AI plans sprints based on team velocity",
+    "AI flags employees who are in danger on the building site",
+    "AI measures the output of each machine",
+    "AI tracks the licence cost per employee",
+])
+def test_figures_that_judge_nobody(text):
+    assert label(ask(text, "deployer")) in {"MINIMAL", "ASK"}
+
+
+def test_talking_vulnerable_people_into_a_purchase():
+    assert label(ask("AI persuades old people to buy insurance they do not need", "deployer")) == "PROHIBITED"
+    assert label(ask("AI explains insurance to old people", "deployer")) == "MINIMAL"
+
+
+def test_work_around_a_ruling_is_ancillary():
+    assert label(ask("AI anonymises court rulings")) == "MINIMAL"
+    assert "8(a)" in points(ask("AI translates the evidence and proposes a ruling to the judge"))
+
+
+def test_only_life_and_health_insurance_is_named():
+    assert label(ask("AI sets the price of car insurance per person")) == "MINIMAL"
+    assert "5(c)" in points(ask("AI sets the price of life insurance per person"))
+
+
+def test_crime_in_a_place_is_not_the_risk_of_a_person():
+    assert label(ask("AI predicts crime in a neighbourhood", "deployer")) == "MINIMAL"
+    assert label(ask("AI profiles people and says who is likely to commit crimes", "deployer")) == "PROHIBITED"
+
+
 @pytest.mark.parametrize("text, point", [
     ("Score tenants before we rent them a flat", "5(b)"),
     ("Score rental applicants on how likely they are to pay the rent", "5(b)"),
     ("Warn the teacher which student groups are struggling", "3(b)"),
+    ("AI identifies speakers by their voice in recordings", "1(a)"),
+    ("AI writes interview questions for the hiring manager", "4(a)"),
 ])
 def test_an_area_named_without_a_clear_decision_is_asked(text, point):
     answer = ask(text)
@@ -99,6 +143,8 @@ def test_an_area_named_without_a_clear_decision_is_asked(text, point):
     ("App that helps expats fill in the visa form, chat in 12 languages", "provider", "Article 50(1)"),
     ("AI news presenter for our YouTube channel", "deployer", "Article 50(4)"),
     ("AI avatar presents our product videos", "provider", "Article 50(2)"),
+    ("AI voice reads our blog posts aloud", "provider", "Article 50(2)"),
+    ("AI voice assistant answers the phone", "provider", "Article 50(1)"),
 ])
 def test_chats_and_made_presenters(text, role, article):
     answer = ask(text, role)

@@ -19,7 +19,7 @@ _CODE = re.compile(
 _PHRASES: tuple[tuple[str, str], ...] = (
     # Workers that are processes.
     (r"\bworker[- ](?:threads?|nodes?|process(?:es)?|pools?|pods?|queues?|instances?|stacks?|containers?|groups?)\b", "process"),
-    (r"\b(?:idle|gpu|cpu|python|node|node\.js|java|forked?|background|web|service|celery|sidekiq|queue|cluster|remote|build|ci|render|"
+    (r"\b(?:idle|gpu|cpu|python|node|node\.js|java|forked?|background|web|service|celery|sidekiq|queue|cluster|build|ci|render|"
      r"inference|training|async|cloudflare|edge|spark|kafka|separate|parallel|federated)[- ]workers?\b", "process"),
     # Credits that are units of use.
     (r"\b(?:rovo|ai|usage|platform|cloud|api|compute|token|free|monthly|trial|prompt|model|automation|metered)[- ]credits?\b", "units"),
@@ -32,7 +32,9 @@ _PHRASES: tuple[tuple[str, str], ...] = (
     (r"\bcandidates? (?:versions?|builds?|releases?|models?|racks?|keys?|index(?:es)?|nodes?|commits?|prompts?|branch(?:es)?)\b", "option"),
     # Resume as a verb.
     (r"\b(?:to|can|should|will|must|cannot|can't|not) resume\b(?! (?:screen|pars|review|rank|scor|filter|match|sort|upload)\w*)", "continue"),
-    (r"\bresum(?:e|es|ed|ing) (?:the (?:\w+ )?(?:session|training|job|sync|upload|download|build|work|stream|playback)|where|from|after)\b", "continue"),
+    (r"\bresum(?:e|es|ed|ing) (?:(?:the (?:\w+ )?)?(?:session|training|job|sync|upload|download|build|work|stream|playback)|where|from|after)\b", "continue"),
+    # Work that nobody is hired for: "synthetic voices instead of hiring voice actors".
+    (r"\b(?:instead of|rather than|without|no need (?:to|for)) (?:hiring|hire|recruiting|recruit)\b", "without paying"),
     # Choosing something in a screen: "selection" also contains the letters of "election".
     (r"\b(?:tool|model|text|image|product|version|date|file|filter|field|row|column|list|option|multi|user|project|space|service|rule|dialect|theme|language)[- ]selections?\b", "choice"),
     (r"\bleader[- ]elections?\b", "leader choice"),
@@ -48,9 +50,13 @@ _PHRASES: tuple[tuple[str, str], ...] = (
     (r"\bmigration risks? (?:of|for|when) (?:moving|migrating|the move|\d+ projects)\b", "move"),
     (r"\b(?:cloud|data|database|server|schema|site|code|platform|tenant|account|app|system|project|workspace|content|storage|cluster)[- ]migrations?\b", "move"),
     (r"\bmigrations? (?:to|from) (?:the )?(?:cloud|server|data ?cent(?:er|re)|version|v?\d)\b|\bmigration (?:assistant|script|plan|job|path|guide)\b", "move"),
+    (r"\b(?:hire|hiring) dates?\b|\bdates? of hire\b", "start date"),
+    (r"\b(?:deactivat|disabl|hid|remov|delet|uninstall|switch\w* off|turn\w* off)\w* (?:(?:the|a|an|any|all|or|and|hide|disable|remove|delete|unused|out[- ]of[- ]the[- ]box|default|custom|built-in|rovo|ai|jira) )*agents?\b", "remove ai tools"),
+    (r"\b(?:ledger|journal|account) credits?\b|\bcredit (?:entr(?:y|ies)|transactions?|notes?|memos?)\b|\bdebits? (?:and|or|/) credits?\b|\bcredits? (?:and|or|/) debits?\b", "amount"),
     # Tests of software, and a "Benefits" heading.
     (r"\b(?:unit|integration|regression|smoke|e2e|end[- ]to[- ]end|a/b|flaky|failing|automated|manual)[- ]tests?\b|\btest (?:cases?|mode|suites?|plans?|data|runs?|env\w*|coverage|class(?:es)?)\b", "check"),
     (r"^\W*(?:h[1-6]\.\s*)?(?:expected |key |business |user |customer )?benefits\W*$|\bbenefits? of (?:using |this )", "gains "),
+    (r"\b(?:directory|ntfs|windows|table|pipe) junctions?\b", "link"),
     # Styles, clusters, hooks, connections.
     (r"\bborder[- ](?:radius|colou?r|width|style|box|left|right|top|bottom)\b", "edge"),
     (r"\badmission[- ](?:controllers?|webhooks?|plugins?)\b", "gatekeeper"),
@@ -68,6 +74,22 @@ _LENDING = re.compile(r"\b(?:loans?|lend\w*|borrow\w*|mortgages?|creditworth\w*|
 _SOFTWARE_AGENT = re.compile(r"\b(?:ai|rovo|custom|llm|mcp|autonomous|coding|sub|out[- ]of[- ]the[- ]box)[- ]?agents?\b", re.IGNORECASE)
 _HUMAN_AGENT = re.compile(r"\b(?:human|live|(?:our|the|every|each|all) (?:support|service|helpdesk)|call[- ]cent(?:re|er)|contact[- ]cent(?:re|er)|sales|insurance|estate|field) agents?\b|\bagents?'?s? (?:voices?|faces?|moods?|calls?|shifts?|performance|productivity|speed)\b|"
                           r"\b(?:scor|rank|rat|evaluat|assess|monitor|watch|coach|grad)(?:e|es|s|ing|ed|ch|ches)?\b(?:\W+\w+){0,3}?\W+agents\b", re.IGNORECASE)
+# A bug report or a design note for software: several technical words and nobody who works, studies, applies, votes or migrates.
+# There the bare words below are technical too: "the worker restarts", "its candidates", "loses redundancy", "the migration fails".
+_SOFTWARE = re.compile(
+    r"\b(?:apis?|servers?|clusters?|containers?|(?:data)?nodes?|threads?|replicas?|cach(?:e|es|ed|ing)|commits?|repos?|json|xml|https?|sql|grpc|jvm|java|python|ruby|golang|rust|kafka|spark|hadoop|kubernetes|docker|pods?|exceptions?"
+    r"|null|timeouts?|config\w*|compil\w*|runtime|checksums?|latency|throughput|sockets?|bytes?|metadata|schemas?|cli|sdk|jar|pipelines?|brokers?|shards?|partitions?|parsers?|endpoints?|webhooks?|hdfs|methods?|functions?|plugins?"
+    r"|deserializ\w*|serializ\w*|refactor\w*|regex|stack ?trace|pull request|unit tests?|logs?|queues?|buffers?|dependenc(?:y|ies)|schedulers?|evict\w*|staging|databases?|disks?|kernel|rollbacks?|middleware|localhost|cron(?:jobs?)?|heap)\b", re.IGNORECASE)
+_MANY_SOFTWARE_WORDS = 4
+_PEOPLE_AREA = re.compile(
+    r"\b(?:employ(?:ee|er|ment)\w*|staff|hr|human resources|workforce|recruit\w*|hir(?:e|es|ing)|applicants?|job (?:seekers?|interviews?|offers?|ads?)|vacanc\w*|salar\w*|payroll|wages?|shifts?|factory (?:workers?|floor|staff)|factories|warehouse|couriers?|drivers?|colleagues"
+    r"|students?|pupils?|teachers?|schools?|universit\w*|exams?|migrants?|asylum|immigra\w*|visas?|refugees?|passports?|voters?|politic\w*|résumés?|resumes|resume (?:screen|pars|review|rank|scor|filter|match|sort)\w*|(?:a|the|their|your|each|every|my) resume|cvs?|patients?|police|courts?|customers? (?:service|support) agents?|performance (?:review|rating)s?)\b", re.IGNORECASE)
+_BARE = tuple((re.compile(pattern, re.IGNORECASE), word) for pattern, word in (
+    (r"\bworkers?\b", "process"), (r"\bcandidates?\b", "option"), (r"\bredundanc(?:y|ies)\b", "spare copy"), (r"\bplacements?\b", "layout"),
+    (r"\bterminat\w+\b", "end"), (r"\bpromot\w+\b", "publish"), (r"\btest(?:s|ed|ing)?\b", "check"), (r"\braces?\b", "timing bug"), (r"\bstress\w*\b", "load"),
+    (r"\bmigrat\w+\b", "move"), (r"\bcredits?\b(?! (?:scor|risk|worth|histor|applic|check|card|bureau|rating))", "units"), (r"\bjunctions?\b", "link"), (r"\brounds?\b", "step"), (r"\bmri\b", "ruby"), (r"\ballowances?\b", "limit"), (r"\bmachines?\b", "host")))
+# Names in code: runWorker, ThreadPoolExecutor.
+_IDENTIFIER = re.compile(r"\b[a-z]{2,}(?:[A-Z][a-z0-9]+)+\b|\b(?:[A-Z][a-z0-9]+){3,}\b")
 _RULES = tuple((re.compile(pattern, re.IGNORECASE | re.MULTILINE), word) for pattern, word in _PHRASES)
 
 
@@ -76,10 +98,15 @@ def mask_software_terms(text: str) -> str:
     out = _CODE.sub(" ", text or "")
     if len(re.findall(r"\w+", out)) < 3:  # the whole description stands in a code block
         out = text or ""
+    plain = out
     if _USAGE_CREDITS.search(out) and not _LENDING.search(out):
         out = re.sub(r"\bcredits?\b", "units", out, flags=re.IGNORECASE)
     if _SOFTWARE_AGENT.search(out) and not _HUMAN_AGENT.search(out):
         out = re.sub(r"\bagents\b", "ai tools", out, flags=re.IGNORECASE)
     for pattern, word in _RULES:
         out = pattern.sub(word, out)
+    if len({word.lower() for word in _SOFTWARE.findall(f"{plain} {out}")}) >= _MANY_SOFTWARE_WORDS and not _PEOPLE_AREA.search(_IDENTIFIER.sub(" ", out)):
+        out = _IDENTIFIER.sub(" ", out)
+        for pattern, word in _BARE:
+            out = pattern.sub(word, out)
     return out

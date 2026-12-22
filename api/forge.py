@@ -66,7 +66,7 @@ YES_NO = [
 SCOPE_EXCLUSIONS = {
     "2(3)": {
         "signal": re.compile(r"\b(?:military|armed forces|national security|ministry of defen[cs]e|defen[cs]e (?:ministry|forces|purposes|sector)|for the (?:army|navy|air force)|missiles?"
-                             r"|weapons? (?:systems?|control|guidance|targeting)|battlefields?|combat (?:drones?|vehicles?|aircraft|operations?))\b"),
+                             r"|weapons? (?:systems?|control|guidance|targeting)|battlefields?|combat (?:drones?|vehicles?|aircraft|operations?)|(?:navy|army|air force)(?! (?:blue|green|knife|of\b))|infantry|troops|soldiers|warships?|frigates?|submarines?|battalions?|nato|bundeswehr|ejército|exèrcit|esercito)\b"),
         "question": "Is the AI system placed on the market, put into service or used only for military, defence or national security purposes?",
         "why": ("Article 2(3): the AI Act does not apply to AI systems placed on the market, put into service or used exclusively "
                 "for military, defence or national security purposes. If the system is also used for other purposes, such as "
@@ -310,6 +310,10 @@ def _as_section_b(result: dict[str, Any], machinery: bool = False) -> dict[str, 
     }
 
 
+# Article 50(1) binds the provider of a system that talks to people. Whoever buys the chatbot gets no duty from it, but should know.
+CHATBOT_DEPLOYER_WHY = (
+    "No higher-risk trigger was selected from the supplied facts. People talk to this AI, and it is the provider who must build it so that "
+    "they are told (Article 50(1)): ask the provider how that notice is shown. Other Act requirements may still apply.")
 # Both duties of the Article 6(3) route bind "a provider who considers" its system not high-risk, never the deployer.
 PROVIDER_ONLY_EXCEPTION_DUTIES = ("article_6_4_assessment_record", "article_49_2_exception_registration")
 DEPLOYER_EXCEPTION_LABEL = "Not high-risk under Article 6(3), if the provider has documented and registered that (Articles 6(4) and 49(2))"
@@ -699,7 +703,7 @@ def compact(screen: dict[str, Any], payload: AuditProfilePayload, facts: dict[st
         "verdict": {
             "label": verdict["label"],
             "plain_label": verdict["plain_label"],
-            "why": verdict["why"],
+            "why": CHATBOT_DEPLOYER_WHY if verdict["label"] == "MINIMAL" and payload.role == "deployer" and payload.direct_human_interaction else verdict["why"],
             "legal_basis": basis,
             "triggers": triggers(facts, payload, payload.system_description),
             "verified": bool(verdict.get("verified")),
