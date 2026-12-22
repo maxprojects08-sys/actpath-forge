@@ -3,7 +3,7 @@ import { useClassification } from '../src/frontend/components/useClassification.
 import { useShownView } from '../src/frontend/components/useShownView.js';
 import { ClassificationView } from '../src/frontend/components/ResultView.jsx';
 import { MISSING_USE } from '../src/frontend/components/MissingUse.jsx';
-import { formatDate, mergeAnswers, requestPayload, viewState } from '../src/frontend/components/model.js';
+import { formatDate, leadTrigger, mergeAnswers, requestPayload, viewState } from '../src/frontend/components/model.js';
 import { More } from './more.jsx';
 import { invoke as runResolver } from './stand-ins/forge-bridge.js';
 import { saved } from './saved.js';
@@ -40,7 +40,7 @@ function Answer({ ticketKey, text, recorded: first, picture, reply, onAnswer, on
   // The answer before this one, as it was drawn. It is only a picture: nothing in it runs or can be pressed. `picture`
   // takes it from the check that is on screen, which is still the last one while this one is being drawn for the first time.
   const [faded, setFaded] = useState(() => picture.current?.() ?? null);
-  useEffect(() => { picture.current = () => box.current?.innerHTML ?? null; }, [picture]);
+  useEffect(() => { picture.current = () => (box.current ? { html: box.current.innerHTML, decided: box.current.dataset.decided } : null); }, [picture]);
   useEffect(() => { reply.current = (i) => box.current?.querySelectorAll(OFFERED)[i]?.click(); }, [reply]);
   const run = useCallback((key, payload) => {
     // The panel reads its work item by key, so the ticket on screen is opened just before.
@@ -93,13 +93,14 @@ function Answer({ ticketKey, text, recorded: first, picture, reply, onAnswer, on
   };
   const startOver = () => { setHistory([]); return live.startOver(); };
 
-  if (fading) return <div className="answer" data-faded="" inert="" dangerouslySetInnerHTML={{ __html: faded }} />;
+  if (fading) return <div className="answer" data-faded="" data-decided={faded.decided} inert="" dangerouslySetInnerHTML={{ __html: faded.html }} />;
   // "Check again" is for a text that changed, and here every change is a new check. It stays for an answer that is not live.
   const retry = view.kind === 'result' && sourceOf(response?.request)?.kind !== 'silent' ? undefined : state.retry;
   // First the verdict and its duties. The rest is behind buttons, also what the app has in its second tab (`page.css` hides
   // the tabs). Saving and planning need the installed app.
+  // The page has said the deciding words and their article already, so `page.css` leaves the panel's line about them out.
   return (
-    <div className="answer" ref={box}>
+    <div className="answer" ref={box} data-decided={leadTrigger(view.result?.verdict) ? '' : undefined}>
       <ClassificationView
         state={{ ...state, answer, startOver, retry }}
         kind="issue"
