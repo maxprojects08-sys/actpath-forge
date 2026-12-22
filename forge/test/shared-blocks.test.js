@@ -30,13 +30,31 @@ test('fact tiles read label, value, note, and their value is not a heading for s
   assert.equal(tree.root.findByType('Heading').props.as, 'span');
 });
 
-test('four tiles are kept in pairs, so they never wrap as three and one', async () => {
+/** The width of a tile in a row of `width` pixels, from its CSS clamp(min, preferred, max). */
+const tileWidth = (css, width) => {
+  const sum = (part) => part.replace(/calc|\(|\)/g, ' ');
+  const [min, , max] = /^clamp\((calc\([^)]*\)), (calc\(.*\) \* 999\)|calc\(\(.*\* 999\)), (calc\([^)]*\))\)$/.exec(css).slice(1).map((part) => {
+    const [, percent, minus] = /([\d.]+)% - ([\d.]+)px/.exec(sum(part)) ?? [];
+    return percent ? (Number(percent) / 100) * width - Number(minus) : null;
+  });
+  const switchAt = Number(/\((\d+)px - 100%\)/.exec(css)[1]);
+  return Math.min(Math.max((switchAt - width) * 999, min), max);
+};
+
+test('four tiles are four in a row or two and two, so they never wrap as three and one', async () => {
   const tile = (label) => React.createElement(FactTile, { key: label, label, value: '1' });
   const tree = await render(React.createElement(FactRow, null, tile('a'), tile('b'), null, tile('c'), tile('d')));
-  const outer = tree.root.findAllByType('Inline')[0];
-  assert.equal(outer.props.shouldWrap, true);
-  const pairs = tree.root.findAll((node) => node.type === 'Inline' && node.props.alignBlock === 'stretch');
-  assert.deepEqual(pairs.map((pair) => pair.findAllByType('Heading').length), [2, 2]);
+  const row = tree.root.findAllByType('Inline')[0];
+  assert.equal(row.props.shouldWrap, true);
+  assert.equal(row.props.alignBlock, 'stretch', 'tiles in a row have the same height');
+  const widths = tree.root.findAll((node) => node.type === 'Box' && node.props.xcss?.width).map((node) => node.props.xcss.width);
+  assert.equal(widths.length, 4);
+  assert.equal(new Set(widths).size, 1, 'every tile has the same width');
+  for (const [width, perRow] of [[280, 2], [328, 2], [479, 2], [481, 4], [528, 4], [728, 4], [1000, 4]]) {
+    const one = tileWidth(widths[0], width);
+    const gap = 8;
+    assert.equal(Math.floor((width + gap) / (one + gap)), perRow, `${perRow} tiles in a row of ${width}px`);
+  }
 });
 
 test('every risk level has a surface, an edge and an icon made of design tokens', () => {

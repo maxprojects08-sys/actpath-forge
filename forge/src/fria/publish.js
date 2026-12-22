@@ -1,4 +1,4 @@
-import { ActPathError, buildRequest, classifySaved } from '../actpath.js';
+import { ActPathError, buildRequest, classify } from '../actpath.js';
 import { readPage } from '../confluence.js';
 import { readSavedPageResult } from '../confluenceSave.js';
 import { publishChildPage } from '../dossier/publish.js';
@@ -30,7 +30,7 @@ export async function createFria(pageId, readSource = readFriaSourcePage) {
     description: page.text, role: facts.role, annexIiiPoints: facts.annex_iii_points,
     answers: facts.answers, asOf: saved.evaluatedAsOf ?? saved.classifiedOn,
   });
-  const result = await classifySaved({ ...request, all_duties: true });
+  const result = await classify({ ...request, all_duties: true });
   if (!resultHasFria(result)) {
     throw new ActPathError('The current check has no Article 27 duty for this deployer. Check the source page again and save its result.', 400);
   }

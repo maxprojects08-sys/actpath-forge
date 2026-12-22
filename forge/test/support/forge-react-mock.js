@@ -93,7 +93,8 @@ export const HelperMessage = host('HelperMessage');
 export const HorizontalBarChart = host('HorizontalBarChart');
 export const HorizontalStackBarChart = host('HorizontalStackBarChart');
 export const LineChart = host('LineChart');
-export const LoadingButton = host('LoadingButton');
+// Someone using a panel sees a button, so a LoadingButton can be found as a Button too; isLoading stays on both.
+export const LoadingButton = (props) => React.createElement('LoadingButton', props, React.createElement('Button', props, props.children));
 export const Pagination = host('Pagination');
 export const PieChart = host('PieChart');
 export const Pressable = host('Pressable');

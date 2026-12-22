@@ -61,7 +61,6 @@ export function planItems(result) {
     appliesFrom: duty.applies_from ?? null,
     alreadyApplies: Boolean(duty.applies_from && duty.applies_from <= today()),
     detail: duty.summary ?? '',
-    ...(duty.financial_sector_note ? { financialSectorNote: duty.financial_sector_note } : {}),
   }));
 }
 
@@ -101,11 +100,6 @@ function descriptionAdf(item, result, parentKey) {
     version: 1,
     content: [
       paragraph(text(item.detail || item.title)),
-      ...(item.financialSectorNote ? [
-        paragraph(text('Financial-sector rules: ', [{ type: 'strong' }]), text(item.financialSectorNote.summary), text(' '),
-          text(item.financialSectorNote.article, [{ type: 'link', attrs: { href: item.financialSectorNote.eurlex_url } }])),
-        paragraph(text(item.financialSectorNote.quote)),
-      ] : []),
       paragraph(text('Legal basis: ', [{ type: 'strong' }]), article, text(' of Regulation (EU) 2024/1689 (EU AI Act).')),
       paragraph(
         text('Applies from: ', [{ type: 'strong' }]),

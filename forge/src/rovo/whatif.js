@@ -16,7 +16,7 @@ function coerce(name, value) {
   if (LIST_FACTS.has(name)) {
     return Array.isArray(value) ? value.map(String) : String(value).split(/[,;|]/).map((s) => s.trim()).filter(Boolean);
   }
-  if (name === 'role' || name === 'financial_sector' || name === 'annex_i_act') return String(value).trim().toLowerCase();
+  if (name === 'role') return String(value).trim().toLowerCase();
   if (typeof value === 'boolean' || value === null) return value;
   const text = String(value).trim().toLowerCase();
   if (TRUE_WORDS.has(text)) return true;

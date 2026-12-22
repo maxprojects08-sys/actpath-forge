@@ -62,7 +62,7 @@ for (const ticket of TICKETS) {
     await expect(badge(page)).toHaveText(NAMES[label]);
     await expect(link).toContainText(NAMES[label]);
     if (provision) {
-      await expect(page.getByTestId('actpath-trigger').filter({ hasText: provision })).toBeVisible();
+      await expect(page.getByTestId('actpath-because').filter({ hasText: provision })).toBeVisible();
       await expect(page.locator('.ticket mark b').first()).toBeVisible();
       await expect(page.locator('.trace .verdict')).toBeAttached();
     } else await expect(page.locator('.ticket mark')).toHaveCount(0);
@@ -88,7 +88,7 @@ test('a typed ticket is sent as it is, to this address only, and its answer is n
   await page.keyboard.press('Control+Enter');
   await expect(page.getByText('One question before the verdict')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Edit the text' })).toBeFocused();
-  expect(asked).toEqual([{ description: `New AI feature\n\n${text}` }]);
+  expect(asked).toEqual([{ description: `New AI feature\n\n${text}`, all_duties: true }]);
   expect(others).toEqual([]);
   expect(await page.evaluate(() => [localStorage.length, sessionStorage.length, document.cookie, location.hash])).toEqual([0, 0, '', '#own']);
 });
@@ -138,7 +138,7 @@ test('answering a question keeps the keyboard in the panel and announces the ver
 });
 
 for (const [size, viewport] of [['a laptop', { width: 1280, height: 720 }], ['a phone', PHONE]]) {
-  test(`no accessibility problems and no sideways scrolling on ${size}`, async ({ page }) => {
+  test(`no accessibility problems, no sideways scrolling and no verdict cut off on ${size}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await service(page);
@@ -148,6 +148,8 @@ for (const [size, viewport] of [['a laptop', { width: 1280, height: 720 }], ['a 
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
       expect(violations.map(({ id, nodes }) => ({ hash, id, targets: nodes.map(({ target }) => target.join(' ')) }))).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      const hidden = await page.getByTestId('actpath-verdict').evaluateAll((boxes) => boxes.map((box) => box.scrollHeight - box.clientHeight));
+      expect(Math.max(0, ...hidden)).toBeLessThanOrEqual(1);
     }
   });
 }

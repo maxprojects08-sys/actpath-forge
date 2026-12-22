@@ -186,22 +186,14 @@ test('docs claim: listing copy counts characters after joining wrapped lines', (
   assert.ok(captions.every((m) => length(m[1]) <= 220));
 });
 
-test('docs claim: the example names, and every stated number of them, match the sample setup in order', () => {
+test('docs claim: the eight example names match the sample setup in order, with the ones saved at once', () => {
   const sample = read('forge/src/sample.js').split('export const SAMPLE = {')[1].split('\n};')[0];
-  // One entry per role. An entry with a `setting` is created only while that admin setting is on.
-  const entries = sample.split(/\n(?= {2}\w+: \{\n)/).slice(1).map((entry) => ({
-    name: /summary: '([^']+)'/.exec(entry)[1], optIn: /\n {4}setting: '\w+'/.test(entry),
-  }));
-  const rows = read('forge/docs/SAMPLE.md').split('\n').filter((s) => s.startsWith('| ')).slice(2)
-    .map((row) => row.split('|')[1].trim());
-  assert.deepEqual(rows, entries.map(({ name }) => name));
-  const words = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
-  const standard = words[entries.filter(({ optIn }) => !optIn).length];
-  for (const [file, claim] of [
-    ['forge/docs/SAMPLE.md', /creates (\w+) work items/],
-    ['forge/e2e/FRESH-SITE.md', /(\w+) work items are created/],
-    ['evaluations/CLAIMS.md', /register seeds (\w+) named items/],
-  ]) assert.equal(claim.exec(read(file))?.[1].toLowerCase(), standard, file);
+  const names = [...sample.matchAll(/summary: '([^']+)'/g)].map((m) => m[1]);
+  const saved = [...sample.matchAll(/save: (true|false)/g)].map((m) => m[1] === 'true');
+  const rows = read('forge/docs/SAMPLE.md').split('\n').filter((s) => s.startsWith('| ')).slice(2).map((row) => row.split('|').map((cell) => cell.trim()));
+  assert.equal(names.length, 8);
+  assert.deepEqual(rows.map((row) => row[1]), names);
+  assert.deepEqual(rows.map((row) => row[2] === 'Yes'), saved);
 });
 
 test('docs claim: draft penalty amounts and percentages are the cited article tiers, not predicted liabilities', () => {

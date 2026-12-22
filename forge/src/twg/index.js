@@ -4,7 +4,8 @@
 // Two directions:
 //   1. Read: before classifying a work item, ActPath pulls its parent/child/linked work items, recent comments,
 //      goals, linked pull requests and (with a persisted query) linked Confluence pages from Teamwork Graph,
-//      as the current user sees them, and adds them to the description it screens.
+//      as the current user sees them, and adds them to the description it screens. Linked work and comments the
+//      graph does not have yet are read from Jira (jira-fallback.js).
 //   2. Write: a saved classification is published as an `atlassian:document` through the app's graph:connector,
 //      associated with the work item, so the finding is in the graph for search, Rovo and other apps.
 
@@ -13,11 +14,12 @@ import { kvs } from '@forge/kvs';
 import { graph } from '@forge/teamwork-graph';
 import { ActPathError, buildRequest, classify } from '../actpath.js';
 import { forRovo } from '../rovo/answer.js';
-import { callerCloudId, needsConsent } from '../rovo/caller.js';
+import { callerCloudId, needsConsent, runsInConfluence } from '../rovo/caller.js';
 import { readIssue } from '../jira.js';
 import { refusePlanItem } from '../plan.js';
 import { describeWithContext, gatherWorkItemContext, summariseUsed, workItemAri } from './context.js';
 import { publishFinding, recordConnectionChange, withdrawFinding } from './findings.js';
+import { jiraFallback } from './jira-fallback.js';
 import { PERSISTED_QUERIES } from './queries.js';
 
 const store = {
@@ -101,13 +103,15 @@ export async function issueTextWithGraph(issue, cloudId, siteUrl, { panelOnly = 
     // a separate, authoritative check of the issue's URL and security level.
     if (!panelOnly || !/^\d+$/.test(issue.id)) identity = await issueIdentity(issue.key, siteUrl);
     const ari = workItemAri(cloudId, identity ? identity.id : issue.id);
-    const context = await gatherWorkItemContext({ request: twgRequest, ari, queryKeys: queryKeys(), skipRefs: [issue.key], firstRefs: [issue.parentKey] });
+    const context = await gatherWorkItemContext({
+      request: twgRequest, ari, queryKeys: queryKeys(), fallback: jiraFallback(issue, siteUrl), skipRefs: [issue.key], firstRefs: [issue.parentKey],
+    });
     const enriched = describeWithContext(issue.text, context);
     description = enriched.description;
     graphContext = {
       summary: summariseUsed(enriched.used, context.sources),
       used: enriched.used,
-      sources: context.sources.map(({ id, label, status, error }) => ({ id, label, status, error })),
+      sources: context.sources.map(({ id, label, status, error, via }) => ({ id, label, status, error, ...(via ? { via } : {}) })),
     };
   } catch (error) {
     console.warn('Teamwork Graph context skipped', error?.message ?? error);
@@ -151,7 +155,11 @@ export async function publishFindingToGraph(payload, context) {
   try {
     const key = issueKeyFrom(payload);
     if (!key) throw new ActPathError('Which work item? Give a key such as AI-12, or open the work item first.', 400);
-    const { issue, result, graphContext, publication } = await classifyAndPublish(key, callerCloudId(payload, context), payload ?? {}, siteUrlFrom(payload));
+    const { issue, result, graphContext, publication: published } = await classifyAndPublish(key, callerCloudId(payload, context), payload ?? {}, siteUrlFrom(payload));
+    // The connection is kept in Jira's storage, so from the Confluence installation it looks missing when it is not.
+    const publication = published?.reason === 'not_connected' && runsInConfluence(context)
+      ? { ...published, reason: 'publish_from_jira', note: `This ran in Confluence, where ActPath cannot see the findings connector. Publish it from EU AI Act check on ${issue.key} in Jira.` }
+      : published;
     return {
       ...forRovo(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, payload ?? {}, { text: issue.text }),
       teamworkGraph: { ...graphContext, publication },
@@ -174,11 +182,16 @@ export async function onConnectionChange(event) {
 export async function panelGraphContext({ context, issueKey }) {
   try {
     const key = issueKey || context?.extension?.issue?.key;
-    const identity = await issueIdentity(key, context?.siteUrl);
+    const [identity, own] = await Promise.all([
+      issueIdentity(key, context?.siteUrl), jiraJson(route`/rest/api/3/issue/${key}?fields=parent`).catch(() => null),
+    ]);
+    const parentKey = own?.fields?.parent?.key ?? null;
     const ari = workItemAri(context?.cloudId, identity.id);
-    const graphContext = await gatherWorkItemContext({ request: twgRequest, ari, queryKeys: queryKeys(), skipRefs: [identity.key] });
+    const graphContext = await gatherWorkItemContext({
+      request: twgRequest, ari, queryKeys: queryKeys(), fallback: jiraFallback({ key: identity.key, parentKey }, context?.siteUrl), skipRefs: [identity.key], firstRefs: [parentKey],
+    });
     const { used } = describeWithContext('', graphContext);
-    return { status: 'ok', summary: summariseUsed(used, graphContext.sources), used, sources: graphContext.sources.map(({ id, label, status }) => ({ id, label, status })) };
+    return { status: 'ok', summary: summariseUsed(used, graphContext.sources), used, sources: graphContext.sources.map(({ id, label, status, via }) => ({ id, label, status, ...(via ? { via } : {}) })) };
   } catch (error) { return failure(error); }
 }
 

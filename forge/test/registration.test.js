@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { importBundled } from './support/bundle.js';
+import { openTab, tabLabels } from './support/tabs.js';
 
 const title = 'Eligibility assessment';
 const body = '<p>Provider name: Example &amp; Sons</p><p>Intended purpose: An AI model helps assess eligibility for a public benefit.</p><p>FRIA findings summary: Confirm a route to appeal.</p>';
@@ -63,7 +64,7 @@ mock.module('@forge/api', {
   defaultExport: { asUser: client, asApp: client },
   namedExports: { route, fetch: async (_url, init) => {
     requests.push(JSON.parse(init.body));
-    return reply(200, typeof classified === 'function' ? classified(requests.at(-1)) : classified);
+    return reply(200, classified);
   } },
 });
 mock.module('@forge/kvs', { namedExports: { kvs: {
@@ -188,16 +189,6 @@ test('an enabled provider check creates one child and a saved public deployer ca
   assert.deepEqual(calls.filter(({ method }) => method !== 'GET').map(({ method }) => method), ['POST', 'PUT']);
 });
 
-test('a result saved before the financial-sector rules were turned on still creates its draft', async () => {
-  const unanswered = JSON.parse(readFileSync(new URL('./fixtures/needs-input-financial.json', import.meta.url), 'utf8'));
-  currentSaved = saved;
-  classified = ({ answers }) => (answers.financial_sector ? deployer : unanswered);
-  const output = await resolver.createRegistrationDraft(contextFor('42', { fromSaved: true }));
-  assert.equal(output.ok, true, output.error);
-  assert.deepEqual(requests.map(({ answers }) => answers),
-    [saved.request.answers, { ...saved.request.answers, financial_sector: 'unsure' }]);
-});
-
 test('a stale saved result, an absent duty and a same-title page under another parent are refused', async () => {
   currentSaved = { ...saved, textHash: 'changed' };
   assert.equal((await resolver.pageState(contextFor())).registrationDraft, false);
@@ -242,6 +233,8 @@ test('the real page panel hides the action when disabled and opens the returned 
     };
     let panel;
     await act(async () => { panel = TestRenderer.create(React.createElement(PagePanel)); });
+    if (mode !== 'saved') await openTab(panel.root, 'Documents');
+    else assert.deepEqual(tabLabels(panel.root), [], 'an open question has no tabs, the button stands on its own');
     const registration = panel.root.findAllByType('Button').find(({ children }) => children.includes('Create EU database registration draft'));
     assert.equal(Boolean(registration), mode !== 'disabled', mode);
     if (registration) {

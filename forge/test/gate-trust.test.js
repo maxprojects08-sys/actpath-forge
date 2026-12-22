@@ -17,7 +17,6 @@ let readOnlyUsers;
 let storageDown;
 let commentsAllowed;
 let labels;
-let planTasks;
 
 const reply = (status, body) => ({ ok: status < 300, status, json: async () => body, text: async () => (body === undefined ? '' : JSON.stringify(body)) });
 const adf = (value) => ({ type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: value }] }] });
@@ -34,7 +33,7 @@ const jiraFor = (account) => async (path, init = {}) => {
   if (path === '/rest/api/3/search/jql') {
     // The register reads saved items; the plan gate reads the item's (finished) duties.
     if (body.jql.startsWith('parent')) {
-      return reply(200, { issues: planTasks });
+      return reply(200, { issues: [{ key: 'AI-8', fields: { labels: ['actpath-plan'], summary: 'Duty', duedate: null, status: { statusCategory: { key: 'done' } } } }] });
     }
     return reply(200, { issues: [{ key: KEY, id: '203', fields: { summary: 'CV ranker' }, properties: Object.fromEntries(properties) }] });
   }
@@ -99,7 +98,6 @@ beforeEach(async () => {
   storageDown = false;
   commentsAllowed = true;
   labels = [];
-  planTasks = [{ key: 'AI-8', fields: { labels: ['actpath-plan'], summary: 'Duty', duedate: null, status: { statusCategory: { key: 'done' } } } }];
   const saved = await as('saver', 'saveIssue', { role: 'deployer' });
   assert.equal(saved.ok, true, saved.error);
 });
@@ -194,13 +192,6 @@ test('deleting the saved result or rewriting its risk level over REST does not l
   await as('saver', 'saveIssue', { role: 'deployer' });
   await as('colleague', 'markReviewed');
   assert.deepEqual(await transition(), { result: true });
-});
-
-test('rewriting the headline over REST to a product without AI Act duties does not lift the plan gate', async () => {
-  planTasks = [];
-  storage.set(SETTINGS, { policy: { 'HIGH-RISK': { review: false, plan: true } } });
-  properties.set(RESULT, { ...properties.get(RESULT), plainLabel: 'High-risk product AI regulated through the Machinery Regulation (Article 2(2) and Annex I, Section B)' });
-  assert.match((await transition()).errorMessage, /Create the compliance plan first/);
 });
 
 test('a new verdict saved through ActPath replaces the recorded one, even when Jira refuses the comment', async () => {

@@ -281,32 +281,7 @@ async function cacheWrite(key, result, now) {
   try { await cacheStore.set(key, { at: now, result: forCache(result) }); } catch { /* a cache miss next time is fine */ }
 }
 
-// Admin opt-ins that change what the backend is asked, all off by default (Forge settings, see review.js):
-// financialSectorEnabled -> financial_sector_rules (Articles 17(4), 18(3), 19(2), 26(5), 72(4), 74(6));
-// productRouteEnabled -> annex_i_route (Annex I act, Article 43(3), Article 11(2), Article 2(2)).
-// Same storage key and rule as review.js SETTINGS_KEY / normaliseSettings (not imported: review.js imports this file).
-const OPT_INS = [['financialSectorEnabled', 'financial_sector_rules'], ['productRouteEnabled', 'annex_i_route']];
-let optInSettings = async () => {
-  try { return (await kvs.get('actpath-settings')) ?? {}; } catch { return {}; }
-};
-
-/** Replace how the opt-in settings are read (tests): read() returns the stored settings object. */
-export function setOptInSettings(read) { optInSettings = read; }
-
-/** Replace how the financial-sector setting is read (tests). */
-export function setFinancialSectorSetting(read) { optInSettings = async () => ({ financialSectorEnabled: await read() }); }
-
-async function withOptIns(input) {
-  if (!input) return input;
-  const settings = await optInSettings();
-  const flags = Object.fromEntries(OPT_INS.filter(([setting, flag]) => settings?.[setting] === true && !(flag in input))
-    .map(([, flag]) => [flag, true]));
-  return Object.keys(flags).length ? { ...input, ...flags } : input;
-}
-
-export async function classify(input, { now = Date.now(), fresh = false } = {}) {
-  // Only an opted-in site sends a flag, so every other request (and its cache key) stays as before.
-  const request = await withOptIns(input);
+export async function classify(request, { now = Date.now(), fresh = false } = {}) {
   const key = classifyCacheKey(request);
   if (!fresh) {
     const cached = await cacheRead(key, now, request);
@@ -323,16 +298,6 @@ export async function classify(input, { now = Date.now(), fresh = false } = {}) 
   }
   await cacheWrite(key, result, now);
   return withDisplayEvidence(result, request);
-}
-
-/**
- * Run a saved check again when nobody can answer a question. A result saved before the financial-sector rules were
- * turned on has no answer to their question; it only adds notes, so "not sure" keeps the verdict and every duty.
- */
-export async function classifySaved(request, run = classify) {
-  const result = await run(request);
-  return result?.question?.id === 'financial_sector'
-    ? run({ ...request, answers: { ...request.answers, financial_sector: 'unsure' } }) : result;
 }
 
 function withDisplayEvidence(result, request) {
@@ -473,10 +438,7 @@ export function forAgent(result, source, request, { text } = {}) {
   if (penalty) out.penalty = penalty;
   out.duties = (result.duties ?? []).map((d) => ({
     id: d.id, title: d.title, summary: d.summary, article: d.article, url: d.eurlex_url, appliesFrom: d.applies_from, inForce: d.in_force,
-    ...(d.financial_sector_note ? { financialSectorNote: d.financial_sector_note } : {}),
   }));
-  if (result.market_surveillance_authority) out.marketSurveillanceAuthority = result.market_surveillance_authority;
-  if (result.product_route) out.productRoute = result.product_route;
   out.dutyCount = result.duty_count;
   if (Array.isArray(result.duty_ids)) out.dutyIds = result.duty_ids;
   out.nextDeadline = result.next_deadline;

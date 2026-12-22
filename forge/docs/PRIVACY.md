@@ -4,7 +4,7 @@ Unless explicitly marked Marketplace edition, this page describes the judged/dem
 
 ActPath screens a description of an AI system against the EU AI Act (Regulation (EU) 2024/1689) and shows the
 risk class, the duties, their dates and the exact articles. This page says what data the Forge app reads, where it
-goes, what it keeps and for how long. It describes the app in this repository as of 21 December 2026.
+goes, what it keeps and for how long. It describes the app in this repository as of 22 December 2026.
 
 ActPath gives legal information, not legal advice.
 
@@ -22,8 +22,9 @@ Reads that a person starts run as that person (`asUser`), so the app never sees 
 | --- | --- | --- |
 | Jira work item | Summary, description, labels, issue type, project key, issue security level | Someone opens the "EU AI Act check" panel, or asks the Rovo agent or an MCP client to classify it |
 | Confluence page | Title and body | Someone opens the byline item or asks the agent about the page |
-| Teamwork Graph | For one work item: parent, child and linked work items (key, summary, description), comments from the last 90 days, goals, pull requests, linked Confluence page titles | Only the "with context" check, the panel's Teamwork Graph box and publishing |
+| Teamwork Graph | For one work item: parent, child and linked work items (key, summary, description), comments from the last 90 days, goals, pull requests, linked Confluence page titles. Linked work items and comments the graph does not return yet are read from Jira instead | Only the "with context" check, the panel's Teamwork Graph box and publishing |
 | Jira and Confluence search | Work items and pages that already carry a saved ActPath result | The AI Act register page and the "list classified" action |
+| "X-ray my backlog" on the AI Act register | How many work items the person can see, and the key, summary, description, labels, last change and saved ActPath result of the work items whose text names AI or a use the Act regulates, 60 checked per run | Only when someone clicks **X-ray my backlog** |
 | Edited work item or page (as the app) | The same fields as above, and the saved ActPath result | Only when an item that already carries a saved result is edited (automatic re-check) |
 
 ## What leaves Atlassian
@@ -35,6 +36,10 @@ fetch (`permissions.external.fetch.backend`, marked `inScopeEUD`). It carries:
   context" check a marked block of Teamwork Graph context capped at 6,000 characters (10,000 characters in total);
 - the answers the person gave to ActPath's follow-up questions (role, Annex III points, yes/no facts) and
   an optional evaluation date.
+
+Three features send this same request more than once for one click or view: "X-ray my backlog" once or a few times per work
+item it checks, "Find a version you can ship" for each changed wording of the same text, and "What the Teamwork Graph
+changed" for the same text with parts of its linked context left out.
 
 Names, account ids, email addresses, the site URL and work item keys are not separate classification fields.
 Jira mentions are replaced by a neutral placeholder. E-mail addresses, web links and Atlassian account ids written in
@@ -62,7 +67,7 @@ A health check (`GET /api/health`) is sent when a panel opens, to wake the backe
 | Linked-context snapshot (Jira panel only) | Forge storage (`storage:app`), key `twg-panel-v1:<random token>` | The exact enriched work item description, bounded linked work item/comment/page text, source summaries and work item identity, together with the current account ID, cloud ID and a fingerprint of the work item text and parent. Scope: the same signed-in user and site, same work item, unchanged text and parent. Used to keep the context consistent for follow-up answers, saves, date comparisons and compliance plans | Logical expiry after 10 minutes; Forge KVS TTL requests deletion after 10 minutes (physical deletion is asynchronous). Uninstalling removes Forge storage |
 | Connector connection ids | Forge storage (`storage:app`, key `twg-connections`) | Opaque ids Atlassian sends when an admin connects the connector | Disconnecting; all Forge storage is deleted when the app is uninstalled |
 | Decision log | Forge storage (`storage:app`), key `decisions:issue:<id>` or `decisions:page:<id>` | One hash-chained entry per save, edit after a save, or review: time, action, verdict, SHA-256 fingerprint of the text and the previous entry's hash. Entries hold no names, account ids or text. For work items the log also keeps the account ID of whoever saved last, for separation of duties; it is not shown or exported with the entries. At most 300 entries per item | Uninstalling the app deletes all Forge storage |
-| Workflow policy | Forge storage (`storage:app`), key `actpath-settings` | Site rules and a hash-chained log with the policy fingerprint, time and administrator's Atlassian account ID. Up to 300 policy changes | Uninstalling the app deletes all Forge storage |
+| Workflow policy | Forge storage (`storage:app`), key `actpath-settings` | Site rules and a hash-chained log with the policy fingerprint, time and administrator's Atlassian account ID. Up to 300 policy changes. Confluence keeps its own copy, for the settings of its own page | Uninstalling the app deletes all Forge storage |
 | Reviews the gate counts | Forge storage (`storage:app`), key prefix `independent-reviews:` | Each reviewer's latest review of the work item. Contains an Atlassian account ID, time, risk level and text fingerprints | Updated by that reviewer or deleted when the app is uninstalled |
 | Sample creation ledger | Forge storage (project and sample-role keys) and a unique Jira sample-attempt label | A pre-create random marker and its time, then the confirmed Jira issue ID and marker; a short-lived per-project operation lock. No issue text | Confirmed sample record removed on successful reset; an unresolved attempt is kept for at least ten minutes to prevent duplicate creation, and the next run then replaces it; app storage is deleted on uninstall |
 | Compliance plan (only when a person clicks Create plan or asks the agent) | Jira sub-tasks under the work item (child work items under an epic), labels `actpath-plan` and `actpath-duty-<id>` | One sub-task per duty: the duty title and summary, article and EUR-Lex link, and the date it applies from as due date where the project allows it | Deleting the sub-tasks |
@@ -70,6 +75,8 @@ A health check (`GET /api/health`) is sent when a panel opens, to wake the backe
 | FRIA draft (only when a person clicks Create FRIA draft) | A Confluence child page "AI Act FRIA: <page title>" | The Article 27 elements, the Annex III use, the purpose and affected groups stated on the source page (its description when no purpose is stated), the duty's date and a SHA-256 fingerprint | Deleting the page |
 | EU database registration draft (when enabled, only when a person clicks Create EU database registration draft) | A Confluence child page "AI Act registration: <page title>" | The Article 49 and Annex VIII fields, filled only with labelled facts from the source page, such as a deployer name or contact details; the rest marked *To complete* | Deleting the page |
 | Serious incident report (only when a person submits the form) | A linked Jira work item with the label `actpath-incident`, and Forge storage (`storage:app`), key `incident-request:<SHA-256>` | Work item: the system's key and summary, incident type, awareness date, Article 73 due date and the quoted law. Storage: the dates, incident type and report key, to prevent duplicates; no summary or description | Deleting the work item; Forge KVS TTL requests deletion of the storage record after 7 days |
+| Version to ship (only when a person clicks **Add this version to the work item**) | One Jira comment, and Forge storage (`storage:app`), key `ship-version:<SHA-256>` | Comment: the proposed wording, the verdict before and after, and the articles. Storage: the comment's id for ten minutes, so a second click posts nothing | Deleting the comment |
+| Totals of "Beat the law" | Forge storage (`storage:app`), key `quiz:v1:totals` | For the whole site: rounds played, right answers, how often each case was missed, first and last day. No account ID, no name, no single round and no time of day; nobody can read from it who played | Uninstalling the app deletes all Forge storage |
 | Evidence export | Forge storage (`storage:app`), key `export:<random token>` | The CSV a user asked for from the AI Act register: the register rows they could see (names of work items and pages, verdicts, dates, fingerprints, decision logs) | Expires after 10 minutes |
 | Audit binder export (when enabled) | Forge storage (`storage:app`), keys under `audit-binder:<random token>` | The requested PDF with the selected visible results, compliance plan counts, recorded dossier links and a verifiable evidence CSV attachment | Expires after 10 minutes |
 

@@ -1,62 +1,42 @@
-// Forge KVS is installation-scoped; only the trusted resolver account selects a preference.
+// The guided tour lives on the sample work items ("Start here" in the register). Whether a person closed it is kept
+// per account in Forge app storage, which belongs to one installation. Only the trusted resolver account selects it.
 import { createHash } from 'node:crypto';
 import { kvs } from '@forge/kvs';
+import { sampleFor } from './sample.js';
 
 const keyFor = (accountId) => typeof accountId === 'string' && accountId.trim()
   ? 'tour:v1:' + createHash('sha256').update(accountId).digest('hex')
   : null;
 
-export const validTourStep = (step) => Number.isInteger(step) && step >= 0 && step < 5;
-
-export async function tourState(accountId, store = kvs) {
+/**
+ * What the panel needs to decide about the tour: which sample this work item is (null for any other work item), where
+ * the other samples are, and whether this person closed the tour. An ordinary work item costs one storage read.
+ */
+export async function tourState(accountId, issueId, registerUrl = null, store = kvs) {
   const key = keyFor(accountId);
   if (!key) return { ok: false };
   try {
-    const value = await store.get(key);
-    if (value === undefined || value === null || value === false) {
-      const step = await store.get(key + ':step');
-      return { ok: true, dismissed: false, step: validTourStep(step) ? step : 0 };
-    }
-    return value === true ? { ok: true, dismissed: true } : { ok: false };
+    const sample = await sampleFor(issueId, store);
+    if (!sample) return { ok: true, sample: null };
+    return { ok: true, sample, registerUrl, dismissed: await store.get(key) === true };
   } catch {
-    // The tour is optional. Do not interrupt classification or open an unsolicited tour on storage failure.
+    // The tour is optional. Do not interrupt the check, or open a tour nobody asked for, when storage fails.
     return { ok: false };
   }
 }
 
-export async function dismissTour(accountId, store = kvs) {
+async function setDismissed(accountId, dismissed, store) {
   const key = keyFor(accountId);
   if (!key) return { ok: false };
   try {
-    await store.set(key, true);
+    await store.set(key, dismissed);
     return { ok: true };
   } catch {
     return { ok: false };
   }
 }
 
-// Keep progress separate from the dismissal flag: a late write from another panel cannot reopen the tour.
-export async function saveTourStep(accountId, step, store = kvs) {
-  const key = keyFor(accountId);
-  if (!key || !validTourStep(step)) return { ok: false };
-  try {
-    await store.set(key + ':step', step);
-    return { ok: true };
-  } catch {
-    return { ok: false };
-  }
-}
+export const dismissTour = (accountId, store = kvs) => setDismissed(accountId, true, store);
 
-// Only an explicit restart clears dismissal. Reset progress first: a partial
-// restart failure must not un-dismiss an account with an old step.
-export async function restartTour(accountId, store = kvs) {
-  const key = keyFor(accountId);
-  if (!key) return { ok: false };
-  try {
-    await store.set(key + ':step', 0);
-    await store.set(key, false);
-    return { ok: true };
-  } catch {
-    return { ok: false };
-  }
-}
+/** Only the user's own click brings a closed tour back. */
+export const restartTour = (accountId, store = kvs) => setDismissed(accountId, false, store);

@@ -33,7 +33,9 @@ export const QUERY_TIMEOUT_MS = 4000;
  */
 export const CONTEXT_DEADLINE_MS = 8000;
 const MIN_RETRY_MS = 1500;
-const transient = (error) => error?.code === 'TIMEOUT' || (typeof error?.status === 'number' && (error.status >= 500 || error.status === 429));
+// Atlassian reports some of its own outages as an ordinary answer: HTTP 200 with "... temporarily unavailable".
+const transient = (error) => error?.code === 'TIMEOUT' || (typeof error?.status === 'number' && (error.status >= 500 || error.status === 429))
+  || /temporarily unavailable/i.test(error?.message ?? '');
 const MAX_ITEM_CHARS = 600;
 const COMMENT_WINDOW = 'P90D';
 
@@ -150,6 +152,14 @@ const isOwnWorkItem = ({ summary, description }) => {
 };
 const isOwnPage = ({ title }) => /^AI Act (?:dossier|FRIA|registration): /.test(title ?? '');
 
+// Jira's own answer goes through the same two functions (see jira-fallback.js), so both read the same way.
+const workItems = (nodes) => nodes.filter((n) => !isOwnWorkItem(n)).map((n) => ({
+  ref: n.key ?? n.id,
+  url: n.webUrl ?? null,
+  text: [n.summary, n.description].map((p) => clean(p)).filter(Boolean).join(' — '),
+}));
+const comments = (nodes) => nodes.filter((n) => !isOwnComment(n)).map((n) => ({ ref: n.id, url: null, text: clean(n.content) }));
+
 /**
  * The sources ActPath reads. Each runs on its own, so a missing scope, a Preview schema change or an empty
  * result in one source never stops the others or the classification itself.
@@ -162,11 +172,8 @@ export function contextSources(queryKeys = {}) {
       query: WORK_ITEM_HIERARCHY,
       field: 'jiraWorkItemHierarchy',
       variables: (ari) => ({ id: ari, first: PAGE_SIZE }),
-      read: (data) => connectionNodes(data.jiraWorkItemHierarchy, ['JiraWorkItem']).filter((n) => !isOwnWorkItem(n)).map((n) => ({
-        ref: n.key ?? n.id,
-        url: n.webUrl ?? null,
-        text: [n.summary, n.description].map((p) => clean(p)).filter(Boolean).join(' — '),
-      })),
+      items: workItems,
+      read: (data) => workItems(connectionNodes(data.jiraWorkItemHierarchy, ['JiraWorkItem'])),
     },
     {
       id: 'comments',
@@ -174,11 +181,8 @@ export function contextSources(queryKeys = {}) {
       query: WORK_ITEM_COMMENTS,
       field: 'jiraWorkItemComments',
       variables: (ari) => ({ id: ari, since: COMMENT_WINDOW, first: PAGE_SIZE }),
-      read: (data) => connectionNodes(data.jiraWorkItemComments, ['JiraWorkItemComment']).filter((n) => !isOwnComment(n)).map((n) => ({
-        ref: n.id,
-        url: null,
-        text: clean(n.content),
-      })),
+      items: comments,
+      read: (data) => comments(connectionNodes(data.jiraWorkItemComments, ['JiraWorkItemComment'])),
     },
     {
       id: 'goals',
@@ -230,11 +234,14 @@ const compareItems = (a, b) => {
 
 /**
  * Read every source for one work item.
- * Returns { ari, sources: [{ id, label, status: 'ok' | 'empty' | 'partial' | 'error', items, error? }] }.
+ * Returns { ari, sources: [{ id, label, status: 'ok' | 'empty' | 'partial' | 'error', items, error?, via? }] }.
  * `status: 'empty'` is also what a missing or ungranted scope looks like, so the panel says "nothing found or not
  * shared with ActPath" rather than "nothing exists".
+ *
+ * `fallback` ({ [source id]: async () => nodes }, see jira-fallback.js) is asked when the graph returned nothing for
+ * a source, or not the work item's own parent. What it adds is marked `via: 'jira'`.
  */
-export async function gatherWorkItemContext({ request, ari, queryKeys = {}, skipRefs = [], firstRefs = [], deadlineMs = CONTEXT_DEADLINE_MS, timeoutMs = QUERY_TIMEOUT_MS, now = Date.now }) {
+export async function gatherWorkItemContext({ request, ari, queryKeys = {}, fallback = {}, skipRefs = [], firstRefs = [], deadlineMs = CONTEXT_DEADLINE_MS, timeoutMs = QUERY_TIMEOUT_MS, now = Date.now }) {
   if (typeof request !== 'function') throw new TeamworkGraphError('No Teamwork Graph request function was given.');
   const skip = new Set(skipRefs.filter(Boolean));
   const first = new Set(firstRefs.filter(Boolean));
@@ -248,27 +255,43 @@ export async function gatherWorkItemContext({ request, ari, queryKeys = {}, skip
       return runQuery(request, source.query, source.variables(ari), { timeoutMs: Math.min(timeoutMs, left), withErrors: true });
     }
   };
-  const results = await Promise.all(contextSources(queryKeys).map(async (source) => {
+  // GraphQL edge order is not a classification input; sort before applying the per-source text cap. The parent
+  // goes first: it usually says what the system is for, and six linked chores must not push it past the cap.
+  const arrange = (items) => items.filter((item) => item.text && !skip.has(item.ref))
+    .sort((a, b) => first.has(b.ref) - first.has(a.ref) || compareItems(a, b));
+  const read = async (source) => {
     try {
       const { data, errors } = await query(source);
       if (data[source.field] == null) throw new TeamworkGraphError(`Teamwork Graph did not return ${source.label}.`);
-      // GraphQL edge order is not a classification input; sort before applying the per-source text cap. The parent
-      // goes first: it usually says what the system is for, and six linked chores must not push it past the cap.
-      const items = source.read(data).filter((item) => item.text && !skip.has(item.ref))
-        .sort((a, b) => first.has(b.ref) - first.has(a.ref) || compareItems(a, b));
+      const items = arrange(source.read(data));
       const status = errors.length ? 'partial' : items.length ? 'ok' : 'empty';
       return { id: source.id, label: source.label, status, items, ...(errors.length ? { error: errors.map((e) => e.message).join('; ') } : {}) };
     } catch (error) {
       return { id: source.id, label: source.label, status: 'error', items: [], error: String(error?.message ?? error) };
     }
-  }));
+  };
+  /** Add what Jira has and the graph did not return: everything for a source without items, else only the parent. */
+  const complete = async (source, result) => {
+    const known = new Set(result.items.map(({ ref }) => ref));
+    const noParent = source.id === 'relatedWorkItems' && [...first].some((ref) => !known.has(ref));
+    if (!fallback[source.id] || (known.size && !noParent)) return result;
+    const nodes = await fallback[source.id]().catch(() => []);
+    const added = source.items(nodes).filter((item) => !known.size || (first.has(item.ref) && !known.has(item.ref)))
+      .map((item) => ({ ...item, via: 'jira' }));
+    const items = arrange([...result.items, ...added]);
+    if (items.length === known.size) return result;
+    return { ...result, items, ...(known.size ? {} : { status: 'ok', via: 'jira' }) };
+  };
+  const results = await Promise.all(contextSources(queryKeys).map(async (source) => complete(source, await read(source))));
   return { ari, sources: results };
 }
 
 /**
  * Description text for ActPath: the work item's own text first, then a clearly marked block of graph context,
  * capped so the total stays inside ActPath's limit. Returns { description, used } where `used` lists what
- * actually went in, for the panel's "Context used" line and the agent's answer.
+ * actually went in, with each item's reference and link in the order of the lines, for the panel's "Context used"
+ * line, its comparison with and without each item, and the agent's answer. `via: 'jira'` marks a source of which at
+ * least one item was read from Jira because the graph did not have it yet.
  */
 export function describeWithContext(baseText, context, { maxChars = MAX_CONTEXT_CHARS, perSource = MAX_ITEMS_PER_SOURCE } = {}) {
   const base = String(baseText ?? '').trim();
@@ -287,7 +310,13 @@ export function describeWithContext(baseText, context, { maxChars = MAX_CONTEXT_
       budget -= line.length + 1;
       count += 1;
     }
-    if (count) used.push({ id: source.id, label: source.label, count, refs: source.items.slice(0, count).map((i) => i.ref) });
+    const taken = source.items.slice(0, count);
+    if (count) {
+      used.push({
+        id: source.id, label: source.label, count, refs: taken.map((i) => i.ref), urls: taken.map((i) => i.url ?? null),
+        ...(taken.some((i) => i.via === 'jira') ? { via: 'jira' } : {}),
+      });
+    }
   }
   if (!lines.length) return { description: base, used };
   const block = [header, ...lines].join('\n');
@@ -296,7 +325,8 @@ export function describeWithContext(baseText, context, { maxChars = MAX_CONTEXT_
 
 /**
  * One-line human summary, e.g. "Used 3 comments, 1 related work item and 1 linked Confluence page from Teamwork Graph."
- * With the sources, a failed read is said too: "nothing found" and "could not be read" are different answers.
+ * With the sources, a failed read is said too: "nothing found" and "could not be read" are different answers. So is
+ * what came from Jira instead of the graph, and why.
  */
 export function summariseUsed(used, sources = []) {
   const failed = sources.filter((source) => source.status === 'error').map((source) => source.label.toLowerCase());
@@ -310,10 +340,18 @@ export function summariseUsed(used, sources = []) {
     pullRequests: ['linked pull request', 'linked pull requests'],
     linkedConfluencePages: ['linked Confluence page', 'linked Confluence pages'],
   };
-  const parts = used.map((u) => {
-    const [one, many] = nouns[u.id] ?? [u.label.toLowerCase(), u.label.toLowerCase()];
-    return `${u.count} ${u.count === 1 ? one : many}`;
-  });
-  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0];
-  return `Used ${list} from Teamwork Graph.${missing}`;
+  const list = (counts) => {
+    const parts = counts.map(([u, count]) => {
+      const [one, many] = nouns[u.id] ?? [u.label.toLowerCase(), u.label.toLowerCase()];
+      return `${count} ${count === 1 ? one : many}`;
+    });
+    return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0];
+  };
+  const fromJira = (u) => (sources.find(({ id }) => id === u.id)?.items ?? []).filter((item) => item.via === 'jira' && u.refs.includes(item.ref)).length;
+  const jira = used.map((u) => [u, fromJira(u)]).filter(([, count]) => count);
+  const graph = used.map((u) => [u, u.count - fromJira(u)]).filter(([, count]) => count);
+  if (!jira.length) return `Used ${list(graph)} from Teamwork Graph.${missing}`;
+  const outage = jira.some(([u]) => sources.some(({ id, error, via }) => id === u.id && via && error));
+  const why = outage ? ', because Teamwork Graph could not be read.' : '. Teamwork Graph can take a while to show new work.';
+  return `Used ${graph.length ? `${list(graph)} from Teamwork Graph, and ` : ''}${list(jira)} from Jira${why}${missing}`;
 }

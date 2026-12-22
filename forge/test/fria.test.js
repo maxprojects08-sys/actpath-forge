@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { importBundled } from './support/bundle.js';
+import { openTab, tabLabels } from './support/tabs.js';
 
 const source = { id: '42', title: 'Credit assessment', spaceId: '98', body: 'Intended purpose: Score <new> loan applications.\nAffected persons: people applying for a loan & guarantors.' };
 source.text = source.title + '\n\n' + source.body;
@@ -62,7 +63,7 @@ mock.module('@forge/api', {
   defaultExport: { asUser: client, asApp: client },
   namedExports: { route, fetch: async (_url, init) => {
     apiRequests.push(JSON.parse(init.body));
-    return reply(200, typeof classified === 'function' ? classified(apiRequests.at(-1)) : classified);
+    return reply(200, classified);
   } },
 });
 class FakeResolver {
@@ -105,6 +106,9 @@ test('only an eligible saved Annex III deployer result exposes the action in the
     globalThis.__invoke = async (key) => key === 'pageState' ? { ok: true, saved: property } : { ok: true, result: liveResult };
     let panel;
     await act(async () => { panel = TestRenderer.create(React.createElement(PagePanel)); });
+    // With a verdict on screen the drafts are in the Documents tab; under an open question the button stands on its own.
+    assert.equal(tabLabels(panel.root).length > 0, liveResult === result, label);
+    if (liveResult === result) await openTab(panel.root, 'Documents');
     const buttons = panel.root.findAllByType('Button');
     assert.equal(buttons.some(({ children }) => children.includes('Create FRIA draft')), expected, label);
     await act(async () => panel.unmount());
@@ -163,15 +167,6 @@ test('resolver uses saved facts and as-of date, then creates and versions the sa
   assert.deepEqual(calls.filter(({ method }) => method !== 'GET').map(({ method }) => method), ['POST', 'PUT']);
   assert.equal(draft.parentId, '42');
   assert.equal(draft.version.number, 2);
-});
-
-test('a result saved before the financial-sector rules were turned on still creates its draft', async () => {
-  const unanswered = JSON.parse(readFileSync(new URL('./fixtures/needs-input-financial.json', import.meta.url), 'utf8'));
-  classified = ({ answers }) => (answers.financial_sector ? result : unanswered);
-  const output = await resolver.createFria(contextFor());
-  assert.equal(output.ok, true, output.error);
-  assert.deepEqual(apiRequests.map(({ answers }) => answers),
-    [saved.request.answers, { ...saved.request.answers, financial_sector: 'unsure' }]);
 });
 
 test('a same-title page under another parent is never overwritten', async () => {

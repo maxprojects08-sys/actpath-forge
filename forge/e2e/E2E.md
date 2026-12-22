@@ -22,6 +22,7 @@ with the texts of the same id in [`cases.json`](cases.json).
 | 1.1 | `forge install --site one-atlas-swun.atlassian.net --product jira`, then `--product confluence` | Both succeed; the app appears under Apps > Manage apps. |
 | 1.2 | Open the [install link](../../README.md#judge-quick-path) in a private window with a second site | Consent screen lists Jira, Confluence, Teamwork Graph scopes and the egress to `actpath-forge-api.vercel.app`. |
 | 1.3 | Atlassian Administration > Apps > Connected apps > ActPath, then organization > Connectors > Add connector > "ActPath EU AI Act findings" | Teamwork Graph read scopes granted; findings connector connected; MCP tools turned on. |
+| 1.4 | Confluence settings > ActPath settings, turn on "EU database registration drafts", save, then open a page whose result is HIGH-RISK for a provider | The page panel offers "Create EU database registration draft". |
 
 ## 2. Jira panel (no Rovo needed)
 
@@ -32,9 +33,9 @@ with the texts of the same id in [`cases.json`](cases.json).
 | 2.3 | Click one duty's article link | EUR-Lex opens in a new tab at that article of Regulation (EU) 2024/1689. |
 | 2.4 | Expand "What we read" | Shows phrases from the ticket, such as "from a vendor" and "job applicants". |
 | 2.5 | Check the footer | Provenance shows the graph version and that the verdict was path-verified; "Legal information, not legal advice." |
-| 2.6 | Click "Save to work item" | Success message naming label `aiact-high-risk` and JQL `aiActRisk = "HIGH-RISK"`; label and comment appear on the ticket; "Saved result" line under the title. |
+| 2.6 | Click "Save to work item" | Success message naming label `aiact-high-risk` and JQL `aiActRisk = "HIGH-RISK"`; label and comment appear on the ticket; "Saved on this work item" under the verdict. |
 | 2.7 | Jira search, JQL `aiActRisk = "HIGH-RISK"` | HR-12 is listed (allow a minute for indexing). Also try `aiActNextDeadline <= "2027-12-31"`. |
-| 2.8 | Reload HR-12 | "Saved result: HIGH-RISK" line still shows. |
+| 2.8 | Reload HR-12 | "Saved on this work item" with its date still shows under the verdict. |
 | 2.9 | Create PROD-13 with the chatbot text, open the panel | Question card: "Did you build or provide the AI, or do you use an AI built by someone else?" with three buttons. |
 | 2.10 | Click "We build it, or have it built, under our name" | TRANSPARENCY, Article 50(1). |
 | 2.11 | HR-15, HR-16, PROD-7, PROD-9, PROD-11 | PROHIBITED; HIGH-RISK 4(b) with 9 duties; TRANSPARENCY 50(1); MINIMAL; TRANSPARENCY 50(2). |

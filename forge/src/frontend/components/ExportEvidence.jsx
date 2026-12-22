@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { invoke as bridgeInvoke, router } from '@forge/bridge';
-import { Button, Inline, Link, Modal, ModalBody, ModalFooter, ModalHeader, ModalTitle, ModalTransition, SectionMessage, Stack, Label, Text, TextArea } from '@forge/react';
+import { Button, Inline, Modal, ModalBody, ModalFooter, ModalHeader, ModalTitle, ModalTransition, SectionMessage, Stack, Label, Text, TextArea } from '@forge/react';
+import { DownloadReady } from './DownloadReady.jsx';
+import { Line } from './Line.jsx';
+import { plural } from './model.js';
 
 /** Trigger a byte-preserving download where the frontend runtime permits DOM access.
  * UI Kit may not offer it: https://developer.atlassian.com/platform/forge/ui-kit/overview/
@@ -61,7 +64,7 @@ function LocalCsvModal({ data, close }) {
       <ModalHeader><ModalTitle>Export evidence (CSV)</ModalTitle></ModalHeader>
       <ModalBody>
         <Stack space="space.100">
-          <Text>{`${data.rows} ${data.rows === 1 ? 'AI system' : 'AI systems'} · ${data.filename}`}</Text>
+          <Text>{`${plural(data.rows, 'AI system')} · ${data.filename}`}</Text>
           <Inline space="space.100" shouldWrap>
             <Button appearance="primary" onClick={download}>Download CSV</Button>
             <Button onClick={copy}>Copy CSV</Button>
@@ -84,13 +87,16 @@ function LocalCsvModal({ data, close }) {
 }
 
 /**
- * "Export evidence (CSV)": one file with every AI system in the register (the current filter), its verdict,
- * articles, duties, dates, edit state, text fingerprint and decision-log check. The judged app opens its
- * download link; the local twin receives the CSV itself and never needs a web trigger.
- * @param {{ riskLabel?: string | null, invoke?: (key: string, payload?: any) => Promise<any>, open?: (url: string) => any }} props
+ * The register's toolbar: what the page puts on the left (`children`, the search field), and on the right the files for
+ * an auditor. "Export evidence (CSV)" makes one file with every AI system in the register (or in the chosen risk
+ * level), its verdict, articles, duties, dates, edit state, text fingerprint and decision-log check. The judged app
+ * opens its download link and keeps it on screen for as long as it works; the local twin receives the CSV itself and
+ * never needs a web trigger. `binder` is the second file, the audit binder, shown when an admin switched it on.
+ * @param {{ riskLabel?: string | null, scope?: string, binder?: any, children?: any, invoke?: (key: string, payload?: any) => Promise<any>, open?: (url: string) => any }} props
  */
-export function ExportEvidence({ riskLabel = null, invoke = bridgeInvoke, open = (url) => router.open(url) }) {
+export function ExportEvidence({ riskLabel = null, scope = 'the whole register', binder = null, children, invoke = bridgeInvoke, open = (url) => router.open(url) }) {
   const [state, setState] = useState(/** @type {{ kind: string, data?: any, message?: string }} */ ({ kind: 'idle' }));
+  const [showBinder, setShowBinder] = useState(false);
   const run = async () => {
     setState({ kind: 'working' });
     try {
@@ -107,23 +113,29 @@ export function ExportEvidence({ riskLabel = null, invoke = bridgeInvoke, open =
     }
   };
   return (
-    <Stack space="space.075">
-      <Inline space="space.100" alignBlock="center" shouldWrap>
-        <Button appearance="primary" isDisabled={state.kind === 'working'} onClick={run}>
-          {state.kind === 'working' ? 'Preparing the CSV…' : 'Export evidence (CSV)'}
-        </Button>
-        {state.kind === 'done' ? (
-          <Text size="small" testId="actpath-export-done">
-            {`${state.data.rows} ${state.data.rows === 1 ? 'AI system' : 'AI systems'} exported. `}
-            <Link href={state.data.url} openNewTab>{`Download ${state.data.filename}`}</Link>
-            {` (link works for ${state.data.minutes} minutes)`}
-          </Text>
-        ) : null}
+    <Stack space="space.100">
+      <Inline space="space.200" rowSpace="space.100" spread="space-between" alignBlock="end" shouldWrap>
+        {children}
+        <Inline space="space.100" rowSpace="space.100" shouldWrap>
+          {binder ? <Button isSelected={showBinder} onClick={() => setShowBinder(!showBinder)}>{showBinder ? 'Hide audit binder' : 'Audit binder (PDF)'}</Button> : null}
+          <Button appearance="primary" iconBefore="download" isDisabled={state.kind === 'working'} onClick={run}>
+            {state.kind === 'working' ? 'Preparing the CSV…' : 'Export evidence (CSV)'}
+          </Button>
+        </Inline>
       </Inline>
+      <Line size="small" color="color.text.subtle">
+        {`The CSV is evidence for an auditor: one row per system with its verdict, articles, dates, review and decision log check. It covers ${scope}.`}
+      </Line>
+      {state.kind === 'done' ? (
+        <DownloadReady key={state.data.url} title="Evidence file ready" file={state.data} testId="actpath-export">
+          {`It covers ${plural(state.data.rows, 'AI system')}.`}
+        </DownloadReady>
+      ) : null}
       {state.kind === 'local' ? <LocalCsvModal data={state.data} close={() => setState({ kind: 'idle' })} /> : null}
       {state.kind === 'error' ? (
         <SectionMessage appearance="warning" title="Not exported" testId="actpath-export-error"><Text>{state.message}</Text></SectionMessage>
       ) : null}
+      {binder && showBinder ? binder : null}
     </Stack>
   );
 }

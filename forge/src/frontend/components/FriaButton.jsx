@@ -1,37 +1,32 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { invoke as bridgeInvoke } from '@forge/bridge';
-import { Button, Link, SectionMessage, Text } from '@forge/react';
+import { Text } from '@forge/react';
 import { canCreateFria } from '../../fria/eligibility.js';
+import { DocumentCard } from './DocumentCard.jsx';
+import { eurlexUrlFor } from './model.js';
 
-/** @param {{ saved: any, invoke?: (key: string) => Promise<any> }} props */
+/**
+ * The fundamental rights impact assessment (FRIA), only when the saved result includes the Article 27 duty.
+ * @param {{ saved: any, invoke?: (key: string) => Promise<any> }} props
+ */
 export function FriaButton({ saved, invoke = bridgeInvoke }) {
-  const [busy, setBusy] = useState(false);
-  const [draft, setDraft] = useState(/** @type {any} */ (null));
-  const [error, setError] = useState('');
   if (!canCreateFria(saved)) return null;
-
-  const create = async () => {
-    setBusy(true);
-    setError('');
-    try {
-      const result = await invoke('createFria');
-      if (result?.ok) setDraft(result);
-      else setError(result?.error ?? 'The FRIA draft could not be saved.');
-    } catch {
-      setError('Forge did not confirm the FRIA draft was saved. Try again.');
-    } finally {
-      setBusy(false);
-    }
-  };
   return (
-    <>
-      <Button isDisabled={busy} onClick={create}>{busy ? 'Saving FRIA draft…' : 'Create FRIA draft'}</Button>
-      {draft && !error ? (
-        <SectionMessage appearance="success" title={draft.created ? 'FRIA draft created' : 'FRIA draft updated'}>
-          <Link href={draft.url} openNewTab>{draft.title}</Link>
-        </SectionMessage>
-      ) : null}
-      {error ? <SectionMessage appearance="error" title="FRIA draft could not be saved"><Text>{error}</Text></SectionMessage> : null}
-    </>
+    <DocumentCard
+      testId="actpath-fria"
+      title="Fundamental rights impact assessment"
+      hint="Drafts the assessment of the impact on people's rights as a page under this one. The saved result lists it as a duty before first use."
+      article={{ label: 'Article 27', url: eurlexUrlFor('Article 27') }}
+      button="Create FRIA draft"
+      subject={saved}
+      create={() => invoke('createFria')}
+      errorTitle="FRIA draft could not be saved"
+      failed="The FRIA draft could not be saved. Try again."
+      interrupted="Forge did not confirm the FRIA draft was saved. Try again: if the page was already created, it is updated."
+      done={(reply) => ({
+        title: reply.created ? 'FRIA draft created' : 'FRIA draft updated',
+        children: <Text>Your team completes the assessment. Article 27(3) then asks the deployer to notify the market surveillance authority of its results.</Text>,
+      })}
+    />
   );
 }

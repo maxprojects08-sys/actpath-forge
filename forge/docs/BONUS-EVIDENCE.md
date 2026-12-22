@@ -67,7 +67,8 @@ for Claude Code, `.mcp.json` clients and MCP Inspector.
 **Check it in 60 seconds.**
 
 1. An admin turns the tools on: Atlassian Administration > Apps > Sites > your site > Connected apps >
-   ActPath > Tools, and enable the tools. Run the Rovo agent check above first, so your access is already approved.
+   ActPath > Tools, and enable the tools for both installations, Jira and Confluence. Run the Rovo agent check above
+   first, so your access is already approved.
    `rovo:mcp` is in Preview: if a call is refused, see [the two known issues](MCP.md#if-a-call-is-refused).
 2. In an MCP client, add the server
    `https://mcp.atlassian.com/forge/fd6b7919-80d6-43ce-a303-01f0496311c2` (for example
@@ -87,12 +88,18 @@ for Claude Code, `.mcp.json` clients and MCP Inspector.
 - **Write.** `graph:connector` `actpath-findings` publishes the finding as an `atlassian:document` linked to the
   work item, so it shows up in Atlassian search and Rovo next to the work. It can be withdrawn again.
 
+- **Proof.** "What the Teamwork Graph changed" shows what the graph is worth on this very work item. The panel checks the
+  work item alone and with its linked work, then again without each linked item and with only that item. The item that
+  changes the verdict is named, with the words in it that did so and the provision they match; the others are listed
+  as "No effect on the verdict". If nothing changed, it says that too. It reuses the context the panel already
+  read, so it makes no new graph query (`src/graphimpact/`, `test/graph-impact*.test.js`).
+
 Details and the live checks: [`TEAMWORK_GRAPH.md`](../TEAMWORK_GRAPH.md).
 
 **Check the read in 60 seconds.**
 
-1. Make a second work item under the first one (as its child) with only: "Train the scoring model for the new
-   ranking service. Expose it behind the ranking service API."
+1. Make a second work item under the first one (as its child) with only: "We train the scoring model for the new
+   ranking service and expose it behind the ranking service API."
 2. Open its **EU AI Act check** panel. Expected: High-risk with the **Graph-checked** tag. The Teamwork Graph
    box names what it read ("Used 1 related work item … from Teamwork Graph.") and says the verdict already includes it. The child's own
    text says nothing about hiring; the verdict comes from the parent.

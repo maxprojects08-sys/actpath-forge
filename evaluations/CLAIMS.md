@@ -298,11 +298,11 @@ the total. A new measurement never replaces the sealed reports.
 
 | Claim on the page | Status | Evidence or check |
 | --- | --- | --- |
-| The register seeds seven named items, plus the bank example while the financial-sector setting is on. It reuses earlier matching samples and leaves the linked story for manual checking. | Match | [sample.test.js](../forge/test/sample.test.js) · [sample.js](../forge/src/sample.js) |
+| The register seeds seven named items, reuses earlier matching samples and leaves the linked story for manual checking. | Match | [sample.test.js](../forge/test/sample.test.js) · [sample.js](../forge/src/sample.js) |
 | Hiring assistant → HIGH-RISK, Article 6(2) and Annex III 4(a). | Historical | [sample.js](../forge/src/sample.js) · [test_forge_api.py](../tests/test_forge_api.py) |
-| Standalone ranking story → role question; a linked epic can add the hiring purpose. | Historical | [sample.js](../forge/src/sample.js) · [twg-handlers.test.js](../forge/test/twg-handlers.test.js) |
+| Standalone ranking story → MINIMAL; a linked epic adds the hiring purpose and makes it HIGH-RISK. | Historical | [sample.js](../forge/src/sample.js) · [twg-handlers.test.js](../forge/test/twg-handlers.test.js) |
 | Customer support chatbot → TRANSPARENCY, Article 50(1). | Historical | [sample.js](../forge/src/sample.js) · [test_forge_api.py](../tests/test_forge_api.py) |
-| Workplace emotion recognition → PROHIBITED, Article 5(1)(f). | Historical | [sample.js](../forge/src/sample.js) · [test_forge_api.py](../tests/test_forge_api.py) |
+| Help team leads look after support agents → PROHIBITED, Article 5(1)(f). | Historical | [sample.js](../forge/src/sample.js) · [test_forge_api.py](../tests/test_forge_api.py) |
 | General-purpose model provider → GPAI, Articles 51 and 53. | Historical | [sample.js](../forge/src/sample.js) · [test_forge_api.py](../tests/test_forge_api.py) |
 | Internal email spam filter → MINIMAL with Article 4 baseline. | Historical | [sample.js](../forge/src/sample.js) · [test_forge_api.py](../tests/test_forge_api.py) |
 | Rules-only payroll export → AI-system question under Article 3(1), not an assumed verdict. | Historical | [sample.js](../forge/src/sample.js) · [test_forge_no_ai.py](../tests/test_forge_no_ai.py) |
