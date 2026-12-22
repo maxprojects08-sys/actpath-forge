@@ -26,8 +26,7 @@ PAGE_TITLE = "AI tool\n\n"
 OFFERED = 5
 _WORD = re.compile(r"[^\W_]+(?:'[^\W_]+)?")
 # Words that a sentence in Catalan, Spanish, French, Italian or German can hardly do without. The examples are mostly English, so in another
-# language the comparison asks about one ordinary sentence in four. There the rules read alone, and without a finding the page gives no green
-# light either: it says that it may have missed something.
+# language a sentence has to look much more like a serious use before it gets the question. Otherwise one ordinary sentence in four would.
 _ANOTHER_LANGUAGE = re.compile(
     r"\b(?:que|una|unos|unas|unes|els?|les?|la(?! la\b)|los(?! angeles\b)|las(?! vegas\b)|dels?|de|en|para|amb|qui|quina|quins|quines|quien|quienes|como|esta|estan|meu|meva|meus|meves|ia|cada|segun|segons|cuando|quan|tots|todos|gent|gente"
     r"|une|dans|avec|pour(?! (?:the|a|my|some|hot|cold|water|wine|milk|coffee|tea)\b)|sont|ki|der|das|ein|eine[nmrs]?|und|nicht|wer|wenn|fur|mit|ist|sind|meine?|che|della|delle|degli|gli|il|di|sono|nel|nella)\b|\b(?:l|d|s|m|n|j|c|qu)'(?=[a-z])")
@@ -75,7 +74,7 @@ def typed_text(text: str) -> str:
 def likely_uses(text: str) -> list[str]:
     """The uses to ask about, most similar first (category ids of actpath/intake_exemplars.json), or nothing when the sentence looks ordinary."""
     typed = typed_text(text)
-    if not typed or len(typed.split()) > MAX_WORDS or in_another_language(typed):
+    if not typed or len(typed.split()) > MAX_WORDS:
         return []
     model = _weights()
     weights, uses = model["weights"], model["uses"]
@@ -86,6 +85,6 @@ def likely_uses(text: str) -> list[str]:
             score += value * entry[0]
             for i in range(1, len(entry), 2):
                 similar[entry[i]] += value * entry[i + 1]
-    if score < model["threshold"]:
+    if score < model["threshold_in_another_language" if in_another_language(typed) else "threshold"]:
         return []
     return [uses[i] for i in sorted(range(len(uses)), key=lambda i: -similar[i])[:OFFERED] if similar[i] > 0]

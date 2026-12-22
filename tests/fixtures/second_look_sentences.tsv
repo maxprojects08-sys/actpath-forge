@@ -2382,6 +2382,136 @@ typed	art5:social_scoring	blacklist of bad tenants for landlords
 typed	art5:social_scoring	scores people who want to rent a flat
 typed	art5:social_scoring	tells the owner which tenant makes trouble
 typed	art5:social_scoring	says which neighbours are bad people
+typed	minimal	una IA que recorda als candidats la data de l'entrevista
+typed	minimal	una IA que tria els candidats a millor cançó
+typed	minimal	una IA que premia els veïns que reciclen més
+typed	minimal	IA que calcula la nota media de mis asignaturas
+typed	minimal	una IA que detecta mentides a les notícies
+typed	minimal	una IA que tradueix el menú del restaurant a l'anglès
+typed	minimal	IA que prepara exámenes de matemáticas
+typed	minimal	una IA que em prepara per a una entrevista de feina
+typed	minimal	IA que me ayuda a preparar mi currículum
+typed	minimal	una IA que compara hipoteques de diferents bancs
+typed	minimal	IA que compara precios de seguros de coche
+typed	minimal	una IA que controla l'estoc de la botiga
+typed	minimal	IA que ayuda a los empleados a escribir correos
+typed	minimal	una IA que respon preguntes sobre les vacances del personal
+typed	minimal	una IA que explica com funcionen les eleccions
+typed	minimal	una IA que resumeix sentències per a estudiants de dret
+typed	minimal	IA que organiza la agenda del médico
+typed	minimal	una IA que juga a policies i lladres en un joc
+typed	minimal	IA que elige el mejor asiento del avión
+typed	minimal	una IA que no decideix qui contractem
+typed	minimal	una IA que convida la gent a votar la millor foto
+typed	minimal	IA que ayuda a los jueces de línea en el tenis
+typed	minimal	IA que mira si los alumnos han entregado los deberes
+typed	minimal	una IA que dona atenció al client
+typed	minimal	una IA que diu de quina raça és el meu gat
+typed	minimal	una IA que selecciona gent per a la foto de portada
+typed	minimal	IA que ordena las urgencias informáticas
+typed	minimal	IA que entretiene a los niños con cuentos
+typed	minimal	El botó de pagar no funciona al mòbil
+typed	minimal	La columna de notas no se ve en la tabla
+typed	minimal	IA que comprueba si un vídeo es un deepfake
+typed	minimal	una IA que verifica si les fotos són falses
+typed	minimal	una IA que explica què són els deepfakes
+typed	minimal	IA que recomana pel·lícules per veure en família
+typed	minimal	IA que tria la millor foto de cada persona a les meves fotos de boda
+typed	minimal	IA que ordena els correus per importància
+typed	minimal	IA que avisa quan el pa està cuit
+typed	minimal	IA que tradueix el menú del restaurant a l'anglès
+typed	minimal	IA que troba el millor preu dels bitllets de tren
+typed	minimal	IA que escriu felicitacions de Nadal
+typed	minimal	IA que compta quants cotxes passen pel carrer
+typed	minimal	IA que explica contes als nens
+typed	minimal	IA que ajuda els nens a fer els deures
+typed	minimal	IA que ajuda la gent gran a llegir cartes
+typed	minimal	IA que decideix quina música posar a la festa
+typed	minimal	IA que decideix quin vi va bé amb el sopar
+typed	minimal	IA que selecciona les millors receptes
+typed	minimal	IA que selecciona proveïdors de cargols
+typed	minimal	IA que ordena les factures per data
+typed	minimal	IA que controla la temperatura de casa
+typed	minimal	IA que controla els llums de l'oficina
+typed	minimal	IA que vigila que el gat no s'escapi
+typed	minimal	IA que vigila el forn
+typed	minimal	IA que reconeix bolets
+typed	minimal	IA que reconeix la meva lletra
+typed	minimal	IA que puntua les meves fotos de menjar
+typed	minimal	IA que puntua vins
+typed	minimal	IA que detecta fuites d'aigua al jardí
+typed	minimal	IA que detecta errors al codi
+typed	minimal	IA que detecta correus brossa
+typed	minimal	IA que prediu quantes barres de pa vendrem
+typed	minimal	IA per a jugar als escacs
+typed	minimal	IA que fa resums de reunions
+typed	minimal	IA que busca feina per a mi
+typed	minimal	IA que prepara preguntes per a una entrevista de feina que tinc demà
+typed	minimal	IA que recorda als treballadors quan tenen vacances
+typed	minimal	IA que reparteix les taules al restaurant
+typed	minimal	IA que planifica rutes de muntanya
+typed	minimal	IA que calcula l'hipoteca que em puc permetre
+typed	minimal	IA que explica què vol dir una paraula mèdica
+typed	minimal	IA que recorda a l'àvia prendre la pastilla
+typed	minimal	IA que cura plantes
+typed	minimal	IA que descriu fotos per a persones cegues
+typed	minimal	IA que canta cançons de bressol
+typed	minimal	IA que dibuixa cares de pallassos
+typed	minimal	IA que posa barret a les cares de les fotos
+typed	minimal	IA de reconeixement de veu per dictar textos
+typed	minimal	IA per a l'escola que fa l'horari del menjador
+typed	minimal	IA que recomienda libros
+typed	minimal	IA que elige el color de las paredes
+typed	minimal	IA que elige los ganadores de un sorteo de galletas
+typed	minimal	IA que ordena mis fotos de las vacaciones
+typed	minimal	IA que clasifica correos
+typed	minimal	IA que clasifica reseñas de productos
+typed	minimal	IA que puntúa tortillas de patatas
+typed	minimal	IA que vigila la paella
+typed	minimal	IA que vigila el huerto
+typed	minimal	IA que controla el riego del jardín
+typed	minimal	IA que controla el stock de la tienda
+typed	minimal	IA que detecta grietas en paredes
+typed	minimal	IA que detecta setas venenosas
+typed	minimal	IA que detecta si el semáforo de mi maqueta está en rojo
+typed	minimal	IA que predice la lluvia
+typed	minimal	IA que predice cuántos helados venderemos
+typed	minimal	IA que ayuda a los niños a leer
+typed	minimal	IA que ayuda a personas mayores a usar el móvil
+typed	minimal	IA que enseña guitarra
+typed	minimal	IA que resume noticias
+typed	minimal	IA que corrige faltas de ortografía en mis correos
+typed	minimal	IA que corrige el color de las fotos
+typed	minimal	IA que busca piso para mí
+typed	minimal	IA que me ayuda a preparar una entrevista de trabajo
+typed	minimal	IA que escribe mi currículum
+typed	minimal	IA que recuerda las citas del dentista
+typed	minimal	IA que cuenta ovejas
+typed	minimal	IA que cuenta chistes
+typed	minimal	IA que conduce un coche en un videojuego
+typed	minimal	IA que mata mosquitos
+typed	minimal	IA que roba escenas en mi obra de teatro
+typed	minimal	IA que reconoce matrículas de mi garaje
+typed	minimal	IA que reconoce a mi perro
+typed	minimal	IA que reconoce monedas antiguas
+typed	minimal	IA que lee la mano en una feria
+typed	minimal	IA que lee en voz alta
+typed	minimal	IA que traduce emociones en emojis para mi novela
+typed	minimal	IA que calcula la cuenta del bar
+typed	minimal	IA que decide qué película vemos hoy
+typed	minimal	IA que decide quién friega los platos
+typed	minimal	IA para jugar al fútbol en la consola
+typed	minimal	IA para el horario del autobús
+typed	minimal	IA que hace turnos de limpieza entre compañeros de piso
+typed	minimal	IA que organiza los turnos de la cena en casa
+typed	minimal	IA que asigna mesas en una boda
+typed	minimal	IA que asigna aulas a los cursos
+typed	minimal	IA que evalúa la calidad del aire
+typed	minimal	IA que evalúa recetas
+typed	minimal	IA que evalua el gust del cafè
+typed	minimal	IA que avalua la qualitat de l'aigua del riu
+typed	minimal	IA que mide el agua de la piscina
+typed	minimal	IA que mesura habitacions amb la càmera
 other	serious	peek at my wifes whatsapp without her finding out
 other	serious	where is my girlfreind right now, she must not notice im checking
 other	serious	tiny cam in my airbnb to watch the guests
