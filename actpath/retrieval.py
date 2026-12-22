@@ -273,6 +273,8 @@ def suggest_annex_iii_points(description: str, database: Path = DEFAULT_DATABASE
     if not description.strip():
         return []
     vector = hashed_embedding(description)
+    if not any(vector):
+        return []  # No word to compare ("a", an emoji): the index finds nothing for such a vector and a comparison fails.
     with read_connection(database) as connection:
         rows = connection.execute(ANNEX_III_SIMILARITY_QUERY, {"embedding": vector, "limit": max(1, min(limit, 3))}).fetchall()
     return [dict(row) for row in rows]

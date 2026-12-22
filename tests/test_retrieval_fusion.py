@@ -110,6 +110,12 @@ def test_the_closest_points_have_the_score_of_the_vector_index_to_the_last_digit
     assert _closest_points(text) == _points_from_the_index(text)
 
 
+@pytest.mark.parametrize("text", ["a", "the system", "\U0001f642" * 50, "\x00\x01", "...", "Это чат-бот"])
+def test_a_text_without_a_word_to_compare_has_no_closest_point(text: str) -> None:
+    assert not any(hashed_embedding(text))
+    assert _closest_points(text) == _points_from_the_index(text) == []
+
+
 @pytest.mark.slow
 def test_the_closest_points_are_those_of_the_vector_index_on_every_natural_language_description() -> None:
     assert [text for text in _descriptions() if _closest_points(text) != _points_from_the_index(text)] == []
