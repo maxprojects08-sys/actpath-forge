@@ -51,7 +51,7 @@ def test_a_title_that_names_a_banned_practice_is_never_calm(title, provision):
     ("AI for the police", {"6(c)", "6(d)", "6(e)"}), ("AI police officer", {"6(c)", "6(d)", "6(e)"}), ("AI border guard", {"7(b)", "7(c)", "7(d)"}), ("AI jury", {"8(a)"}), ("AI for courts", {"8(a)"}), ("AI for elections", {"8(b)"}),
     ("AI triage", {"5(d)"}), ("AI that prioritises patients", {"5(d)"}), ("AI decides which patient goes first", {"5(d)"}), ("Our new AI-powered triage tool", {"5(d)"}), ("AI for banks", {"5(b)"}), ("AI social worker", {"5(a)"}), ("AI boss", {"4(a)", "4(b)"}), ("AI HR assistant", {"4(a)", "4(b)"}), ("AI for schools", {"3(a)", "3(b)", "3(d)"}),
     ("AI teacher", {"3(a)", "3(b)", "3(d)"}), ("AI traffic lights", {"2"}), ("Mass surveillance", {"1(a)", "1(c)", "4(b)"}), ("face search engine", {"1(a)"}),
-    ("Clearview AI style face search engine", {"1(a)"}), ("AI like Clearview", {"1(a)"}),
+    ("Clearview AI style face search engine", {"1(a)"}), ("AI like Clearview", {"1(a)"}), ("AI that detects if employees are tired", {"4(b)"}),
 ])
 def test_a_title_that_names_a_field_gets_the_question_about_the_use(title, points):
     answer = ask(title)
