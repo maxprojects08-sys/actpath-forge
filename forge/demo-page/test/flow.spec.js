@@ -96,6 +96,7 @@ test('a new text never shows the answer to the last one', async ({ page }) => {
   await check(page, TEXT);
   await expect(headline(page)).toHaveText('High-risk');
   await another(page).click();
+  await shows(page, 'home');
   await film(page);
   await check(page, OTHER);
   await expect(button(page, 'Checking…')).toBeVisible();
@@ -131,13 +132,14 @@ test('a text that is one of the examples opens that example', async ({ page }) =
   await check(page, TEXT);
   await expect(headline(page)).toHaveText('High-risk');
   await another(page).click();
-  await check(page, ` ${example('summary').description}\n`);
+  const typed = ` ${example('summary').description}\n`;
+  await check(page, typed);
   await expect(page).toHaveURL(/#summary$/);
   await expect(page.locator('.ticket h2')).toHaveText(example('summary').summary);
   await expect(headline(page)).toHaveText('Minimal risk');
   await expect(button(page, example('summary').change.ask)).toBeVisible();
   await page.goBack();
-  await expect(box(page)).toHaveValue(example('summary').description);
+  await expect(box(page)).toHaveValue(typed);
 });
 
 test('when the service is down, the page says so, and there are two ways on', async ({ page }) => {
@@ -170,7 +172,7 @@ test('an example keeps its recorded answer when the service is down, and says so
 test('a text without AI is not sent, unless the visitor wants it checked anyway', async ({ page }) => {
   const asked = await service(page, () => verdictOf('MINIMAL'));
   await page.goto('/');
-  await check(page, 'We decided not to use AI here. Two recruiters read every application.');
+  await check(page, 'This feature does not use AI. Two recruiters read every application.');
   await expect(headline(page)).toHaveText('No AI system described');
   await expect(page.locator('.because')).toHaveText('This text does not seem to describe an AI, and the AI Act is only about AI.');
   expect(asked).toEqual([]);

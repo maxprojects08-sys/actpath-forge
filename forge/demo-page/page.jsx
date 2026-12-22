@@ -128,7 +128,7 @@ export function Page() {
   // A new screen starts at its top, and the keyboard and a screen reader go on from its headline. Behind the first screen
   // the box takes the keyboard by itself, but not on a touch screen, where that would open the one on the glass.
   const first = useRef(true);
-  const view = screen === 'home' ? screen : [screen, place.id, variant, screen === 'question' && answer.question].join('\n');
+  const view = screen === 'home' ? screen : [screen, place.id, variant, screen === 'question' ? answer.question : answer && !explained && wordFor(answer.label)].join('\n');
   useLayoutEffect(() => {
     if (first.current) { first.current = false; return; }
     window.scrollTo(0, 0);
