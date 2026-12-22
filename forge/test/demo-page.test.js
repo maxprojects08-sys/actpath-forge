@@ -146,3 +146,13 @@ test('the built page has the current tickets and lets nothing in from other addr
   assert.ok(page.includes(`Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-${createHash('sha256').update(inside).digest('base64')}'; `));
   assert.deepEqual([...page.matchAll(/<(?:script|link|img)[^>]*(?:src|href)="([^"]+)"/g)].map(([, address]) => address).filter((address) => !address.startsWith('/')), []);
 });
+
+test('the ticket and the panel are drawn in the font that comes with the page, not in one that a visitor may have installed', () => {
+  const faces = read('../../demo/app.css').match(/@font-face\s*{[^}]*}/g);
+  for (const family of ['Atlassian Sans', 'Sofia Sans Semi Condensed']) {
+    const own = faces.filter((face) => face.includes(family));
+    // A second rule for some of the weights would win over this one, and the browser would go on to its system font.
+    assert.equal(own.length, 1, family);
+    assert.match(own[0], /url\("?\/demo\/[\w-]+\.woff2/, family);
+  }
+});
