@@ -25,6 +25,7 @@ export function move(way, update, after) {
   waiting = [{ update, after }];
   // The visitor's words travel between two screens that both show them.
   const card = way !== 'side' && document.querySelector('.home .box, main > .wide > .ticket') ? 'card' : '';
+  delete dataset.arriving;
   dataset.leaving = card;
   const change = document.startViewTransition(() => {
     const all = waiting;
@@ -37,9 +38,10 @@ export function move(way, update, after) {
     all.forEach((one) => one.after?.());
   });
   moving = change;
-  // The next change ends this one early, which is no error.
+  // The next change ends this one early, which is no error. The card keeps its name until then: WebKit leaves it out for a
+  // moment when it loses that.
   change.ready.catch(() => {});
-  change.finished.catch(() => {}).then(() => { if (moving === change) { moving = null; delete dataset.arriving; } });
+  change.finished.catch(() => {}).then(() => { if (moving === change) moving = null; });
 }
 /** Runs `update` now, or together with a change of screen that is about to happen, so that they are drawn as one. */
 export function inOrder(update) {
