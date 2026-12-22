@@ -24,6 +24,9 @@ from actpath.financial_sector import FINANCIAL_QUESTION, financial_signal
 from actpath.presentation import official_article_url
 from actpath.profiling import profiling_phrase
 from actpath.intake import apply_intent_matcher, needs_one_more_fact, suggest_analysis_facts
+from actpath.intent_match import load_bank
+from actpath.query_log import KEEP_FAILED_RUNS
+from actpath.software_terms import mask_software_terms
 
 router = APIRouter()
 
@@ -62,7 +65,8 @@ YES_NO = [
 # of scope, so a stray word ("defence lawyer", "research team") never removes duties on its own.
 SCOPE_EXCLUSIONS = {
     "2(3)": {
-        "signal": re.compile(r"\b(?:military|armed forces|national security|ministry of defen[cs]e|defen[cs]e (?:ministry|forces|purposes|sector))\b"),
+        "signal": re.compile(r"\b(?:military|armed forces|national security|ministry of defen[cs]e|defen[cs]e (?:ministry|forces|purposes|sector)|for the (?:army|navy|air force)|missiles?"
+                             r"|weapons? (?:systems?|control|guidance|targeting)|battlefields?|combat (?:drones?|vehicles?|aircraft|operations?))\b"),
         "question": "Is the AI system placed on the market, put into service or used only for military, defence or national security purposes?",
         "why": ("Article 2(3): the AI Act does not apply to AI systems placed on the market, put into service or used exclusively "
                 "for military, defence or national security purposes. If the system is also used for other purposes, such as "
@@ -70,7 +74,8 @@ SCOPE_EXCLUSIONS = {
         "plain": "Outside the AI Act: exclusively military, defence or national security use (Article 2(3))",
     },
     "2(6)": {
-        "signal": re.compile(r"\b(?:purely|solely|only|exclusively)\s+(?:for\s+|used\s+for\s+)?(?:scientific\s+)?research\b|\bscientific research and development\b|\bnever placed on the market\b"),
+        "signal": re.compile(r"\b(?:purely|solely|only|exclusively)\s+(?:for\s+|used\s+for\s+)?(?:scientific\s+)?research\b|\bscientific research and development\b|\bnever placed on the market\b"
+                             r"|\b(?:never|not) (?:leaves?|used outside|goes? outside|leaving)(?: of)? (?:the|our) (?:lab|laboratory|university)\b"),
         "question": "Is the AI system developed and put into service only for scientific research and development?",
         "why": ("Article 2(6): the AI Act does not apply to AI systems or models, including their output, specifically developed "
                 "and put into service for the sole purpose of scientific research and development. It applies once the system "
@@ -78,7 +83,8 @@ SCOPE_EXCLUSIONS = {
         "plain": "Outside the AI Act: sole purpose of scientific research and development (Article 2(6))",
     },
     "2(10)": {
-        "signal": re.compile(r"\bpersonal,?\s+non-professional\b|\bpurely personal\b|\b(?:my|our) own family\b|\bas a private person\b|\bfor (?:my|our) (?:own )?(?:personal|private) use\b"),
+        "signal": re.compile(r"\bpersonal,?\s+non-professional\b|\bpurely personal\b|\b(?:my|our) own family\b|\bas a private person\b|\bfor (?:my|our) (?:own )?(?:personal|private) use\b"
+                             r"|\bi use\b[^.;!?\n]{0,60}?\bat home\b"),
         "question": "Do you use the AI only as a private person, in a purely personal, non-professional activity?",
         "why": ("Article 2(10): the AI Act's obligations do not apply to deployers who are natural persons using AI systems in "
                 "a purely personal, non-professional activity. The provider of the system still has its own duties."),
@@ -395,6 +401,7 @@ _PRACTICE_ARTICLE = {
     "social_scoring": "Article 5(1)(c)", "predictive_crime_risk": "Article 5(1)(d)", "untargeted_facial_scraping": "Article 5(1)(e)",
     "emotion_workplace_or_school": "Article 5(1)(f)", "sensitive_biometric_inference": "Article 5(1)(g)",
     "real_time_remote_biometric": "Article 5(1)(h)",
+    "nonconsensual_intimate_material": "Article 5(1)(ba)", "child_sexual_abuse_material_generation": "Article 5(1)(bb)",
 }
 _FLAG_PROVISION = {
     "annex_i_product": "Article 6(1) and Annex I", "direct_human_interaction": "Article 50(1)",
@@ -445,11 +452,13 @@ def triggers(facts: dict[str, Any], payload: AuditProfilePayload, description: s
 
 
 def _candidate_uses(facts: dict[str, Any]) -> list[dict[str, Any]]:
-    """Annex III uses the intent matcher considered, for the caller to confirm when none was certain."""
-    out = []
+    """Annex III uses for the caller to confirm when none was certain: the ones the words name, then the matcher's."""
+    names = load_bank()["categories"]
+    out = [{"point_code": code, "label": str(names[f"annex_iii:{code}"]["label"]), "confidence": SURE}
+           for code in facts.get("area_to_confirm") or [] if f"annex_iii:{code}" in names]
     for choice in (facts.get("intent_match") or {}).get("choices") or []:
         category = str(choice.get("category", ""))
-        if category.startswith("annex_iii:"):
+        if category.startswith("annex_iii:") and category.removeprefix("annex_iii:") not in {use["point_code"] for use in out}:
             out.append({"point_code": category.removeprefix("annex_iii:"), "label": str(choice.get("label", "")),
                         "confidence": round(float(choice.get("confidence") or 0.0), 3)})
     return out[:3]
@@ -568,10 +577,16 @@ def build_profile(request: ForgeClassifyRequest, facts: dict[str, Any],
 # Provisions that decide the risk tier (prohibitions, high-risk classification, transparency, GPAI): listed first,
 # so the short list a panel or an agent shows still names the reason for the verdict.
 _DECISIVE = re.compile(r"\b(?:Annex\s+I{1,3}\b|Articles?\s+(?:5|6|50|51|52|53|55)\b)")
+_FIRST_FOR = {  # the provision that makes the verdict goes before the ones next to it
+    "HIGH-RISK": re.compile(r"\bAnnex\s+I{1,3}\b|\bArticles?\s+(?:6\(|2\(2\))"),
+    "PROHIBITED": re.compile(r"\bArticles?\s+5\b"),
+    "TRANSPARENCY": re.compile(r"\bArticles?\s+50\b"),
+}
 
 
-def decisive_first(legal_basis: list[str]) -> list[str]:
-    return sorted(legal_basis, key=lambda entry: 0 if _DECISIVE.search(str(entry)) else 1)
+def decisive_first(legal_basis: list[str], label: str = "") -> list[str]:
+    first = _FIRST_FOR.get(label, _DECISIVE)
+    return sorted(legal_basis, key=lambda entry: 0 if first.search(str(entry)) else 1 if _DECISIVE.search(str(entry)) else 2)
 
 
 # Article 5(1) point per prohibited practice the profile names.
@@ -584,18 +599,56 @@ _ART5_POINT = re.compile(r"^Article 5\(1\)(?:\(([a-h])\)|, point ([a-h]))")
 _ANNEX_III_POINT = re.compile(r"^Annex III, point (\d+(?:\([a-z]\))?)$")
 
 
-def relevant_basis(legal_basis: list[str], payload: AuditProfilePayload) -> list[str]:
+# Articles these verdicts can rest on. The graph paths also reach neighbouring provisions (a spam filter reached
+# Article 90, a parcel forecast Annex III point 3(c)), and a reader would take them for the sources of the verdict.
+_VERDICT_ARTICLES = {
+    "MINIMAL": {3, 4, 50, 95, 113},
+    "TRANSPARENCY": {3, 4, 5, 50, 95, 113},
+    "PROHIBITED": {3, 4, 5, 50, 95, 113},
+}
+# A high-risk system rests on the other tiers only when the profile names them.
+_TRANSPARENCY_FACTS = ("direct_human_interaction", "generates_synthetic_content", "emotion_recognition", "biometric_categorisation", "public_interest_text")
+_LEADING_ARTICLE = re.compile(r"^Articles?\s+(\d+)\b(?!.*, Regulation \(EU\) (?!2024/1689))")
+_GDPR_POINT = re.compile(r"^Article 4, point \d+$")  # GDPR Article 4(4), profiling: Article 4 of the AI Act has no points
+_POINTS_WITH_EXCEPTION = {"1(a)", "5(b)", "7(d)", "8(b)"}  # a minimal-risk result can rest on the exception
+
+
+def _tier_applies(article: int, entry: str, payload: AuditProfilePayload) -> bool:
+    if article == 5:
+        return bool(payload.possible_prohibited_practices)
+    if article == 6:  # "Article 6, point c" is GDPR Article 6(1)(c)
+        return not re.match(r"Article 6, point", entry)
+    if article == 50:
+        return any(getattr(payload, fact) for fact in _TRANSPARENCY_FACTS)
+    if 51 <= article <= 56:
+        return payload.provides_gpai_model or payload.gpai_systemic_risk
+    return article != 7  # the Commission's power to amend Annex III
+
+
+def relevant_basis(legal_basis: list[str], payload: AuditProfilePayload, label: str = "") -> list[str]:
     """The graph paths also pass through neighbouring provisions. Keep only the Article 5 points of the practices the
     profile names and the Annex III points it confirmed, so an agent quoting the first entries cites the right ones."""
     letters = {_PRACTICE_POINT[p] for p in payload.possible_prohibited_practices or [] if p in _PRACTICE_POINT}
     points = set(payload.annex_iii_points or [])
+    allowed = _VERDICT_ARTICLES.get(label)
     kept = []
     for entry in legal_basis:
+        if str(entry).startswith("Original Article") or _GDPR_POINT.match(str(entry)):
+            continue
+        if re.match(r"Annex X", str(entry)) and not (payload.provides_gpai_model or payload.gpai_systemic_risk):
+            continue  # Annexes XI to XIII: the papers of general-purpose models
+        leading = _LEADING_ARTICLE.match(str(entry))
+        if allowed and (leading and int(leading.group(1)) not in allowed or "Article 6(1)" in str(entry)):
+            continue
+        if label == "HIGH-RISK" and leading and "Annex" not in str(entry) and not _tier_applies(int(leading.group(1)), str(entry), payload):
+            continue
         art5 = _ART5_POINT.match(str(entry))
         if art5 and letters and (art5.group(1) or art5.group(2)) not in letters:
             continue
         annex = _ANNEX_III_POINT.match(str(entry))
         if annex and points and annex.group(1) not in points:
+            continue
+        if annex and not points and label in {"MINIMAL", "TRANSPARENCY"} and annex.group(1) not in _POINTS_WITH_EXCEPTION:
             continue
         kept.append(entry)
     return kept
@@ -623,7 +676,8 @@ def compact(screen: dict[str, Any], payload: AuditProfilePayload, facts: dict[st
     duties = screen.get("duties") or []
     citations: dict[str, str | None] = {}
     # The verdict's own legal basis comes first, so the decisive article is always linked, not only the duties.
-    basis = decisive_first(relevant_basis((verdict or {}).get("legal_basis") or [], payload))[:8]
+    label = str((verdict or {}).get("label") or "").upper()
+    basis = decisive_first(relevant_basis((verdict or {}).get("legal_basis") or [], payload, label), label)[:8]
     for article in basis:
         url = basis_url(str(article))
         if url:
@@ -738,7 +792,8 @@ def fill_article_6_3(guide: dict[str, Any], nodes: dict[str, dict[str, Any]]) ->
     }
     if guide["blocked_by"] == "profiling":
         said = f' ("{guide["profiling_quote"]}")' if guide.get("profiling_quote") else ""
-        out["why_closed"] = (f"{node('profiling_natural_persons').get('summary') or 'Profiling of natural persons is always high-risk.'} "
+        out["why_closed"] = ("An AI system listed in Annex III that performs profiling of natural persons (GDPR Article 4(4)) "
+                             "is always considered high-risk, so none of the exceptions applies (Article 6(3), last subparagraph). "
                              f"The description says the system evaluates people{said}. Evaluating people's "
                              "personal aspects, such as ranking or scoring them, is profiling, so the exception cannot "
                              "apply while the system does that. If it does not evaluate people, describe what it does "
@@ -827,8 +882,11 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
     from api.index import _screen_payload, legal_graph_snapshot
     from actpath.db import read_connection
 
+    KEEP_FAILED_RUNS.set(False)
     database, _ = legal_graph_snapshot()
-    text = "\n".join(part for part in (request.title, request.description) if part)
+    # The app sends the title twice: on its own and as the first line of the description.
+    title = (request.title or "").strip()
+    text = request.description if request.description.lstrip().startswith(title) else f"{title}\n{request.description}"
     annex_act = request.answers.get("annex_i_act")
     if annex_act is not None:
         request = request.model_copy(update={"answers": {k: v for k, v in request.answers.items() if k != "annex_i_act"}})
@@ -866,7 +924,7 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
             "verdict": None, "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None, "omnibus_changes": 0,
             "candidate_uses": [], "citations": [], "provenance": None, "disclaimer": DISCLAIMER, "web_app_url": WEB_APP_URL,
         }
-    read = mask_denied_practices(text)
+    read = mask_software_terms(mask_denied_practices(text))
     rule_facts = suggest_analysis_facts(read, database)
     rule_points = {str(code) for code in rule_facts.get("annex_iii_points") or []}
     facts = apply_intent_matcher(copy.deepcopy(rule_facts), read)

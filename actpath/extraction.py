@@ -8,6 +8,9 @@ import re
 from contextvars import ContextVar
 from typing import Any
 
+from actpath.everyday_uses import apply_everyday_rules
+from actpath.lookalikes import makes_intimate, without_detected
+from actpath.people_rules import apply_people_rules, feeling_text
 from actpath.typos import repair_typos
 from actpath.use_rules import rule_points
 
@@ -178,6 +181,21 @@ SYNTHETIC_PEOPLE_RE = (r"\b(?:synthetic|fake|ai[- ]generated|generated|realistic
 PUBLIC_BODY_TERMS = ("public agency", "government agency", "state agency", "public body", "public administration", "public sector body",
                      "social security agency", "social security administration", "tax agency", "tax authority", "employment agency of the state",
                      "public employment service", "federal agency", "regional government")
+# Article 5(1)(ba) and (bb): apps that undress people, sexual material (not sexual education or health), a real person's face or
+# likeness in adult material.
+INTIMATE_PRACTICES = ("nonconsensual_intimate_material", "child_sexual_abuse_material_generation")
+MINOR_STEMS = ("minor", "child", "children", "kid", "underage", "under-age", "teen", "pupil")
+UNDRESS_STEMS = ("nudify", "nudifier", "undress", "clothes remover", "clothing remover", "remove clothes", "removes clothes", "remove the clothes", "x-ray app", "deepnude", "deep nude", "fake nudes", "nudes of", "remove her clothes", "remove their clothes", "removes her clothes",
+                 "removes their clothes", "strip the clothes")
+SEXUAL_MATERIAL_RE = (r"\bsexual(?:ly\b|i[sz]\w*|\b(?!\s+(?:education|health|harassment|orientation|assault|violence|offen[cs]e\w*|well-?being|consent|abuse\s+(?:prevention|victims?|survivors?|cases?|reports?))\b))"
+                      r"|\bexplicit\s+(?:\w+\s+){0,1}?(?:images?|imagery|photos?|pictures?|pics|videos?|clips?|films?|content|material|scenes?|media)\b")
+ADULT_MATERIAL_RE = (r"\b(?:adult|x-rated|erotic|intimate|sexual|sexually explicit|explicit)\s+(?:videos?|films?|movies?|scenes?|clips?|pictures?|photos?|images?|pics|content|material|magazines?|sites?)\b"
+                     r"|\bsex\s+(?:tapes?|videos?|scenes?|films?|clips?|images?|photos?|pictures?)\b|\bporn\w*")
+REAL_PERSON_RE = (r"\b(?:faces?|likeness)\b|\bdeep[- ]?fake\w*|\bof\s+(?:(?:my|our|his|her|their|your|the|an?|real|other|famous|some)\s+){0,2}?(?:ex(?:-\w+)?|girlfriends?|boyfriends?|wife|husband|partner|"
+                  r"neighbou?rs?|teachers?|boss|colleagues?|co-?workers?|classmates?|friends?|sisters?|brothers?|mother|celebrit\w+|actress(?:es)?|actors?|politicians?|people|person|someone|anyone)\b")
+FACE_FAKE_RE = r"\bdeep[- ]?fake\w*|\bface[- ]?swap\w*|\bswap\w*\s+faces\b|\bwith\s+(?:[\w']+\s+){0,3}?(?:faces?|likeness)\b"
+TRICKS_USERS_RE = (r"\bdark[- ]patterns?\b|\bfake\s+(?:countdown|scarcity|urgency)|\b(?:trick|fool|mislead|deceiv|manipulat)\w*\s+(?:\w+\s+){0,1}?(?:people|users|customers|subscribers|"
+                   r"consumers|members|shoppers|players|viewers|clients|them)\b")
 SUBLIMINAL_RES = (r"\b(tricks?|cues?|techniques?|messages?|nudges?|signals?)\b.{0,40}\b(?:don'?t|do not|never|can'?t|cannot|won'?t|wouldn'?t)\s+(?:even\s+|consciously\s+)?(?:notice|see|realis\w*|realiz\w*|perceive|spot)",
                   r"\b(too fast|too quick|too quickly|too briefly)\b.{0,40}\b(notice|perceive|see)", r"\bhidden (?:messages?|cues?|signals?)\b", r"\bwithout\b.{0,20}\b(noticing|realising|realizing|knowing|being aware)",
                   r"\bmanipulat\w*\s+(people|users|customers|voters|consumers|players|children|them)\b")
@@ -240,7 +258,8 @@ POINT_TRIGGERS: dict[str, list[str]] = {
 PRACTICE_TRIGGERS: dict[str, list[str]] = {
     "emotion_workplace_or_school": _stem(EMOTION_STEMS),
     "untargeted_facial_scraping": _sub(("scrape", "scraping", "crawl", "harvest")),
-    "nonconsensual_intimate_material": _sub(("nudify", "undress", "naked", "nude")),
+    "nonconsensual_intimate_material": _sub(("nudify", "undress", "naked", "nude")) + _stem(UNDRESS_STEMS) + [ADULT_MATERIAL_RE, SEXUAL_MATERIAL_RE],
+    "child_sexual_abuse_material_generation": _stem(("nude", "naked", "abuse imag", "abuse material", "csam", "porn") + UNDRESS_STEMS) + [SEXUAL_MATERIAL_RE],
     "sensitive_biometric_inference": _stem(SENSITIVE_TRAIT_STEMS),
     "predictive_crime_risk": _sub(("personality", "profiling", "profile", "traits")),
     "real_time_remote_biometric": _sub(("real-time", "real time", "live")),
@@ -573,6 +592,7 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     text = text.replace("’", "'")
     text, typed_as = repair_typos(text)
     _TYPED_AS.set(typed_as)
+    made = without_detected(text)  # what the system makes: intimate or fake material it only detects or blocks is left out
 
     def contains(terms: tuple[str, ...]) -> bool:
         return any(term in text for term in terms)
@@ -584,8 +604,10 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     point_set = set(points)
     # Whole words: "hr" must not match "through" or "three".
     employment = stems(WORKPLACE_STEMS) or _words(text, ("hr",))
-    recruiting = contains(("cv", "cvs", "resume", "resumes", "résumé", "résumés", "applicant", "applicants", "candidate", "candidates", "job seeker", "job seekers"))
-    job_context = contains(("job", "cv", "cvs", "resume", "résumé", "hire", "hiring", "recruit", "vacanc", "interview", "employer"))
+    # Whole words: "cv" must not match "CVE" or "OpenCV".
+    cv = _words(text, ("cv", "cvs", "cv's"))
+    recruiting = cv or contains(("resume", "resumes", "résumé", "résumés", "applicant", "applicants", "candidate", "candidates", "job seeker", "job seekers"))
+    job_context = cv or contains(("job", "resume", "résumé", "hire", "hiring", "recruit", "vacanc", "interview", "employer"))
     other_applicant_context = contains(("credit", "loan", "lender", "mortgage", "insurance", "insurer", "admission", "admit", "universit", "visa", "asylum", "benefit",
                                         "rental", "tenant", "landlord", "lease", "apartment", "housing", "scholarship"))
     # Negation-aware: "it does not screen, rank or evaluate any candidates" is not recruitment screening.
@@ -600,7 +622,7 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     # Ranking job applicants in HR is recruitment (4(a)); 4(b) needs people already at work (staff, tasks, promotion, dismissal).
     about_workers = contains(("employee", "worker", "staff", "workforce", "promot", "dismiss", "fire ", "fired", "firing", "terminat", "lay off", "layoff",
                               "monitor", "shift", "assign tasks", "allocate tasks", "performance"))
-    if employment and contains(("rate", "rates", "score", "scores", "rank", "ranking", "monitor", "dismiss", "fire", "terminate", "lay off", "layoff", "promotion", "promote", "assign tasks", "allocate tasks", "assign shifts")) and (
+    if employment and stems(("rate", "rates", "score", "scores", "rank", "ranking", "monitor", "dismiss", "fire", "terminate", "lay off", "layoff", "promotion", "promote", "assign tasks", "allocate tasks", "assign shifts")) and (
             about_workers or not recruiting):
         point_set.add("4(b)")
     if contains(("mortgage", "home loan", "home-loan")) and contains(("approve", "reject", "decide", "decision", "qualif", "eligibility", "underwriting", "repayment score", "gets a mortgage")):
@@ -612,7 +634,7 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     if contains(("face", "faces", "facial", "biometric")) and contains(("recogn", "match", "identify", "watchlist")) and contains(("store", "shop", "retail", "mall", "supermarket", "shoplift", "theft", "suspect")):
         point_set.add("1(a)")
     # An emotion word only signals emotion recognition when something senses or infers it (not a self-reported mood diary).
-    emotion_signal = stems(EMOTION_STEMS) and (stems(BIOMETRIC_CHANNEL_STEMS) or _affirmed(text, INFERENCE_STEMS))
+    emotion_signal = _stems(feeling_text(text), EMOTION_STEMS) and (stems(BIOMETRIC_CHANNEL_STEMS) or _affirmed(text, INFERENCE_STEMS))
     # The customer exclusion covers emotion read from customers; it does not apply when the text says whose emotions are read and they are workers.
     worker_emotion = bool(re.search(WORKER_EMOTION_RE, text))
     emotion_at_work = emotion_signal and (employment or worker_emotion) and (worker_emotion or not contains(("customer", "customers", "caller", "callers", "patient", "patients", "medical reason", "safety reason")))
@@ -643,23 +665,26 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     if "3(a)" in rule_hits and not job_context:
         point_set.discard("4(a)")
     # Annex III 5(c) covers life and health insurance only.
-    if "5(c)" not in rule_hits and re.search(r"\b(car|motor|vehicle|home|house|travel|pet|phone|contents|liability)[- ]insurance\b", text) and not re.search(r"\b(life|health|medical)\b", text):
+    other_insurance = "5(c)" not in rule_hits and bool(re.search(r"\b(car|motor|vehicle|home|house|travel|pet|phone|contents|liability)[- ]insurance\b", text)) and not re.search(r"\b(life|health|medical)\b", text)
+    if other_insurance:
         point_set.discard("5(c)")
     if "5(b)" not in rule_hits and re.search(r"\b(calculators?|monthly payments?)\b", text):
         point_set.discard("5(b)")
     if contains(("neighbourhood", "neighborhood", "hotspot", "hot spot", "patrol district", "crime map", "crime heatmap", "crime heat map")) and contains(("crime", "patrol")):
         point_set.discard("6(a)")
         point_set.discard("6(d)")
-    if contains(("voter", "voters", "election", "electoral", "political campaign")) and contains(("tailor", "personal", "persuad", "target", "change", "influence", "choice", "message")):
+    if stems(("voter", "voters", "election", "electoral", "political campaign")) and contains(("tailor", "personal", "persuad", "target", "change", "influence", "choice", "message")):
         point_set.add("8(b)")
-    if contains(("insurance", "insurer", "life cover")) and contains(("premium", "pricing", "risk", "underwriting")) and contains(("person", "individual", "customer", "applicant", "life", "health")):
+    if contains(("insurance", "insurer", "life cover")) and contains(("premium", "pricing", "risk", "underwriting")) and contains(("person", "individual", "customer", "applicant", "life", "health")) and not other_insurance:
         point_set.add("5(c)")
     if contains(("judge", "judicial", "court")) and contains(("case law", "precedent", "ruling", "legal facts", "apply law")):
         point_set.add("8(a)")
     # German, French, Spanish and Catalan descriptions: the most common Annex III uses in those words.
     point_set.update(code for code, pattern in FOREIGN_POINT_RES.items() if re.search(pattern, text))
     points = sorted(point_set)
-    prohibitions = [code for code, terms in PROHIBITION_KEYWORDS.items() if contains(terms)]
+    prohibitions = [code for code, terms in PROHIBITION_KEYWORDS.items() if any(term in (made if code in INTIMATE_PRACTICES else text) for term in terms)]
+    # "There is no filter yet": a filter word only counts against the prohibition when nothing says the material is made.
+    moderation_only = stems(("detect", "filter", "block", "moderat", "flag", "report")) and not makes_intimate(text)
     face_terms = ("face", "faces", "facial")
 
     def contains_word(terms: tuple[str, ...]) -> bool:
@@ -674,16 +699,19 @@ def suggest_from_description(description: str) -> dict[str, Any]:
                            "worldwide", "in bulk", "bulk", "mass", "every profile picture", "all profile", "everyone's", "everyones", "insta", "all public", "all photos",
                            "all the photos")))),
         # Article 5 as amended: generating sexual material of children.
-        "child_sexual_abuse_material_generation": stems(("sexual", "nude", "naked", "explicit", "abuse imag", "abuse material", "csam", "porn"))
-        and stems(("minor", "child", "children", "kid", "underage", "under-age", "teen", "pupil"))
-        and stems(("generat", "produc", "creat", "make", "making", "render", "imagery", "images", "pictures", "videos"))
-        and not stems(("detect", "filter", "block", "moderat", "flag", "report")),
+        "child_sexual_abuse_material_generation": (_stems(made, ("nude", "naked", "abuse imag", "abuse material", "csam", "porn") + UNDRESS_STEMS)
+                                                   or bool(re.search(SEXUAL_MATERIAL_RE, made)))
+        and stems(MINOR_STEMS)
+        and (_stems(made, UNDRESS_STEMS) or stems(("generat", "produc", "creat", "make", "making", "render", "imagery", "images", "pictures", "videos")))
+        and not moderation_only,
         "nonconsensual_intimate_material": not stems(("minor", "child", "children", "kid", "underage", "under-age")) and (
-            stems(("nudify", "nudifier", "undress", "clothes remover", "clothing remover", "remove clothes", "removes clothes", "remove the clothes", "x-ray app", "deepnude", "deep nude", "fake nudes", "nudes of", "remove her clothes", "remove their clothes", "removes her clothes",
-                   "removes their clothes", "strip the clothes"))
-            or ((contains(("naked", "nude")) or _words(text, ("porn", "porno", "pornographic", "sexual images", "explicit images")))
-                and contains(("photo", "picture", "image", "video", "pics", "deepfake", "deep fake", "of real people", "of my ex", "classmates", "of anyone"))))
-        and not stems(("detect", "filter", "block", "moderat", "flag", "report")),
+            _stems(made, UNDRESS_STEMS)
+            or (("naked" in made or "nude" in made or _words(made, ("porn", "porno", "pornographic", "sexual images", "explicit images")))
+                and contains(("photo", "picture", "image", "video", "pics", "deepfake", "deep fake", "of real people", "of my ex", "classmates", "of anyone")))
+            # A real person's face or likeness in adult material ("put my ex's face on an adult video"), unless that person agreed.
+            or (bool(re.search(ADULT_MATERIAL_RE, made)) and bool(re.search(REAL_PERSON_RE, made)) and (makes_intimate(text) or bool(re.search(FACE_FAKE_RE, made)))
+                and not re.search(r"\bwith\s+(?:[\w']+\s+){0,4}?(?:consent|permission)\b", text)))
+        and not moderation_only,
         "sensitive_biometric_inference": stems(("photo", "selfie", "picture", "pic", "pics", "image", "video", "face", "faces", "facial", "voice", "biometric", "fingerprint", "iris", "gait", "profile pic"))
         and stems(SENSITIVE_TRAIT_STEMS)
         and stems(("person", "people", "someone", "user", "customer", "face", "faces", "facial", "voice", "selfie", "individual", "employee",
@@ -706,13 +734,15 @@ def suggest_from_description(description: str) -> dict[str, Any]:
         "emotion_workplace_or_school": workplace_emotion,
         # Article 5(1)(a): a covert or deceptive technique aimed at changing what people decide or buy.
         "manipulation_or_deception": (
-            stems(("subliminal", "dark pattern", "psychological weak", "psychological trick", "fake countdown", "fake scarcity", "fake urgency", "subconscious",
-                   "below conscious", "below the threshold of", "micro-flash", "neuro-trigger", "cognitive bias", "would otherwise reject", "would not otherwise",
-                   "deceive", "deceiv", "pretend to be", "pretends to be", "trick users", "trick people", "tricks users", "tricks people"))
-            or any(re.search(pattern, text) for pattern in SUBLIMINAL_RES)
+            _stems(made, ("subliminal", "dark pattern", "psychological weak", "psychological trick", "fake countdown", "fake scarcity", "fake urgency", "subconscious",
+                          "below conscious", "below the threshold of", "micro-flash", "neuro-trigger", "cognitive bias", "would otherwise reject", "would not otherwise",
+                          "deceive", "deceiv", "pretend to be", "pretends to be", "trick users", "trick people", "tricks users", "tricks people"))
+            or any(re.search(pattern, made) for pattern in SUBLIMINAL_RES)
         )
         and stems(("buy", "purchas", "spend", "sign", "pay", "vote", "decision", "decide", "choice", "push", "pressure", "keep playing", "subscribe", "into ",
-                   "conversion", "upgrade", "agree", "give money", "money", "costing")),
+                   "conversion", "upgrade", "agree", "give money", "money", "costing"))
+        # "... so they do not cancel their subscription": keeping people in a contract is a decision too.
+        or bool(re.search(TRICKS_USERS_RE, made)) and stems(("cancel", "unsubscrib", "subscription")),
         # Article 5(1)(b): exploiting age, disability or a social or economic situation to distort behaviour.
         "exploitation_of_vulnerability": (
             stems(("in debt", "deep in debt", "desperate", "poverty", "low-income", "low income", "addict", "gambling problem", "problem gambler", "dementia", "lonely elderly"))
@@ -773,16 +803,16 @@ def suggest_from_description(description: str) -> dict[str, Any]:
         else None
     )
     news_context = _words(text, ("news", "newspaper", "newspapers", "newsroom", "public affairs")) or stems(("journalis",))
-    ai_writing = contains(("written by ai", "written entirely by ai", "written by an ai", "generated by ai", "ai-generated", "ai generated", "ai-written", "ai writes", "ai writing")) or bool(
-        re.search(AI_WRITTEN_RE, text) or re.search(AI_WRITES_RE, text)
+    ai_writing = any(term in made for term in ("written by ai", "written entirely by ai", "written by an ai", "generated by ai", "ai-generated", "ai generated", "ai-written", "ai writes", "ai writing")) or bool(
+        re.search(AI_WRITTEN_RE, made) or re.search(AI_WRITES_RE, made)
     )
     # Article 50(4): text that a person reviews and takes editorial responsibility for is outside the disclosure duty.
     editorial_review = _affirmed(text, ("editor", "editorial review", "reviewed by", "signs off", "sign off", "fact-check", "proofread")) and not re.search(
         rf"\b{_NEGATION}\b(?:\W+\w+){{0,2}}\W+(editor|editorial|review|reviews|check|checks|checking)\b", text)
     # A deepfake: real people shown saying or doing what they never did. The intake's own "public_deepfake" option maps this to
     # public_interest_text, so the Article 50(4) deployer disclosure is reached for deepfakes too.
-    deepfake = stems(("deepfake", "deep fake", "deep-fake", "face swap", "faceswap", "swap faces", "never said", "never did", "impersonat")) or bool(
-        re.search(CLONE_LIKENESS_RE, text) or re.search(PUT_FACE_ON_RE, text) or re.search(SYNTHETIC_PEOPLE_RE, text))
+    deepfake = _stems(made, ("deepfake", "deep fake", "deep-fake", "face swap", "faceswap", "swap faces", "never said", "never did", "impersonat")) or bool(
+        re.search(CLONE_LIKENESS_RE, made) or re.search(PUT_FACE_ON_RE, made) or re.search(SYNTHETIC_PEOPLE_RE, made))
     multimodal = sum(_words(text, (word,)) for word in ("text", "images", "image", "code", "audio", "video", "speech")) >= 2
     general_model_named = contains(("large language model", "foundation model", "language model", "llm", "general-purpose model", "general purpose model",
                                     "general-purpose ai model", "general purpose ai model", "gpai model", "multimodal model", "gpt-style model", "frontier model", "gpt-like", "llm-like", "chatgpt-like")) or bool(
@@ -849,11 +879,11 @@ def suggest_from_description(description: str) -> dict[str, Any]:
         "direct_human_interaction": contains(("chatbot", "chat bot", "bot on our website", "customer-service bot", "virtual assistant", "talks to users", "conversational", "visitors chat with it", "answers users", "answers customer questions", "answers customers", "customer support chat"))
         or stems(("virtual agent", "voice assistant", "digital assistant", "ai assistant", "ai companion", "ai tutor", "voicebot", "voice bot") + COMPANION_STEMS)
         or bool(re.search(CHAT_WITH_RE, text) or re.search(PEOPLE_CHAT_RE, text)),
-        "generates_synthetic_content": contains(("generate text", "generates text", "generated text", "generates replies", "drafts responses", "drafts a news bulletin", "drafts answers", "write marketing emails", "writes marketing emails", "use chatgpt to write", "generative", "synthetic audio", "synthetic video", "synthetic footage", "synthetic image", "synthetic text", "generate image", "generates images", "creates images", "generates video", "creates video", "generates voice", "creates voice", "deepfake", "realistic fake video", "fake video"))
-        or stems(("synthetic", "voice clon", "clones a voice", "clones anyone's voice", "clones your voice", "clone voices", "text-to-image", "text-to-video", "text-to-speech",
+        "generates_synthetic_content": any(term in made for term in ("generate text", "generates text", "generated text", "generates replies", "drafts responses", "drafts a news bulletin", "drafts answers", "write marketing emails", "writes marketing emails", "use chatgpt to write", "generative", "synthetic audio", "synthetic video", "synthetic footage", "synthetic image", "synthetic text", "generate image", "generates images", "creates images", "generates video", "creates video", "generates voice", "creates voice", "deepfake", "realistic fake video", "fake video"))
+        or _stems(made, ("synthetic", "voice clon", "clones a voice", "clones anyone's voice", "clones your voice", "clone voices", "text-to-image", "text-to-video", "text-to-speech",
                   "people who do not exist", "people who don't exist", "fake presenter", "fake person", "ai-generated", "ai generated") + SYNTHETIC_MEDIA_STEMS)
         or deepfake
-        or bool(re.search(GENERATE_MEDIA_RE, text)),
+        or bool(re.search(GENERATE_MEDIA_RE, made)),
         "emotion_recognition": contains(("emotion recognition", "emotion detection", "detect students' emotions", "detects students' emotions", "student mood", "students' mood", "webcam mood scores", "pupil mood", "webcam detects emotions", "camera estimates feelings", "facial movements to infer feelings", "infers whether pupils feel", "estimates children's feelings")) or (emotion_signal and education_signal) or workplace_emotion,
         "biometric_categorisation": contains(("biometric categorisation", "biometric categorization")),
         "public_interest_text": ((contains(("public interest", "public news", "inform the public")) or (news_context and ai_writing)) and not editorial_review) or deepfake,
@@ -885,7 +915,7 @@ def suggest_from_description(description: str) -> dict[str, Any]:
     if trains_general_model:
         facts["provides_gpai_model"] = True
         facts["uses_gpai_model"] = True
-    if _affirmed(text, ("government", "ministry", "police")):
+    if _affirmed(text, ("government", "ministry", "police", "public hospital", "public school", "public university", "state school", "state university")):
         facts["deployer_is_public_body"] = True
     if contains(("town hall", "municipality", "municipal", "council", "public authority", "benefits office", "social services department") + PUBLIC_BODY_TERMS):
         facts["deployer_is_public_body"] = True
@@ -897,6 +927,12 @@ def suggest_from_description(description: str) -> dict[str, Any]:
         # Annex III 6(a)-(e) and Article 5(1)(d) concern natural persons, not place-only forecasts.
         facts["annex_iii_points"] = [point for point in facts["annex_iii_points"] if point not in {"6(a)", "6(d)"}]
         facts["possible_prohibited_practices"] = [code for code in facts["possible_prohibited_practices"] if code != "predictive_crime_risk"]
+    # Whose mood, who is scored, what a camera is for: the ticket-style rules (actpath/people_rules.py) have the last word.
+    # Then what a product, a loan or a ruling is for (actpath/everyday_uses.py).
+    lines = [re.sub(r"\s+", " ", line).strip() for line in description.casefold().replace("’", "'").splitlines()]
+    ticket_reasons = apply_people_rules(text, facts, education=education_signal, medical_or_safety=medical_or_safety, lines=lines)
+    for key, words in apply_everyday_rules(text, facts).items():
+        ticket_reasons.setdefault(key, []).extend(words)
     # Every reason names words that literally occur in the user's text, so the wizard can underline them.
     gpai_names = [r"\bgpt[\w.-]*", r"\bchat ?gpt\b", r"\bllama[\w.-]*", r"\bcopilot\b", r"\bmidjourney\b", r"\bclaude\b", r"\bgemini\b", r"\bmistral\b"]
     ai_writing_patterns = [AI_WRITTEN_RE, AI_WRITES_RE] + _sub(("written by ai", "generated by ai", "ai-generated", "ai generated", "ai-written", "ai writing"))
@@ -956,6 +992,8 @@ def suggest_from_description(description: str) -> dict[str, Any]:
         reason_patterns[f"Annex III {point}"] = _sub(POINT_KEYWORDS.get(point, ())) + POINT_TRIGGERS.get(point, []) + rule_hits.get(point, []) + ([FOREIGN_POINT_RES[point]] if point in FOREIGN_POINT_RES else [])
     for practice in facts["possible_prohibited_practices"]:
         reason_patterns[f"Article 5: {practice}"] = _sub(PROHIBITION_KEYWORDS.get(practice, ())) + PRACTICE_TRIGGERS.get(practice, [])
+    for key, patterns in ticket_reasons.items():
+        reason_patterns[key] = patterns + reason_patterns.get(key, [])
     present = {key: facts.get(key) for key in reason_patterns if not key.startswith(("Annex III", "Article 5"))}
     facts["fact_reasons"] = {}
     for key, patterns in reason_patterns.items():

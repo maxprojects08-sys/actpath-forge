@@ -6,9 +6,10 @@ import re
 from pathlib import Path
 from typing import Any
 
-from actpath.extraction import extract_with_optional_llm, suggest_from_description
+from actpath.extraction import SEXUAL_MATERIAL_RE, extract_with_optional_llm, suggest_from_description
 from actpath.concepts import concepts_in
 from actpath.intent_match import classify, facts_hint
+from actpath.lookalikes import MADE_CATEGORIES, without_detected
 from actpath.retrieval import DEFAULT_DATABASE, suggest_annex_iii_points
 from actpath.question_engine import next_question
 
@@ -186,7 +187,111 @@ _FLAG_FACTS = ("annex_i_product", "direct_human_interaction", "generates_synthet
                "emotion_recognition", "biometric_categorisation")
 
 
+# Words without which a reading of the matcher alone does not stand. A product, or the body it treats or protects (Annex I);
+# a model that others can build on (Article 53, not "an LLM that sorts comments"); text that informs the public (Article 50(4)).
+_PRODUCT_OR_BODY = re.compile(
+    r"\b(?:medic\w*|patients?|doctors?|clinic\w*|hospitals?|diagnos\w*|disease\w*|illness\w*|symptom\w*|moles?|melanoma|cancer|tumou?rs?|patholog\w*|biops\w*|wounds?|rash\w*|pain|allerg\w*|pregnan\w*|glucose|therap\w*|treatments?|surg\w+|skin|scans?|x-?rays?|ecgs?|heart\w*|blood|lungs?|brain|eyes?|breath\w*|sleep|dos(?:e|es|age|ing)|insulin|"
+    r"implants?|wearables?|health\w*|injur\w*|devices?|machin\w+|robots?|cobots?|press(?:es)?|blades?|saws?|motors?|engines?|valves?|boilers?|burners?|gas|pressure|lifts?|elevators?|escalators?|doors?|toys?|dolls?|teddy|"
+    r"mowers?|lawnmowers?|forklifts?|cranes?|conveyors?|vehicles?|cars?|trucks?|vans?|bus(?:es)?|trains?|trams?|tractors?|drones?|aircraft|planes?|boats?|ships?|vessels?|bikes?|scooters?|brak\w+|lanes?|driver\w*|"
+    r"helmets?|protective|safety|hardware|sensors?|appliances?|ovens?|heaters?|stoves?|equipment)\b")
+# Words that say someone makes or releases a general-purpose model. "Built on an LLM" does not.
+_OWN_MODEL = re.compile(
+    r"\b(?:(?:pre-?)?train\w*|releas\w*|publish\w*|provid\w*|offer\w*|develop\w*|build\w*|sell\w*|licen[cs]\w*|market\w*|open[- ]?sourc\w*)\b[^.\n]{0,40}"
+    r"\b(?:language|foundation|base|general[- ]purpose|multi-?modal|frontier|gpt[- ]style)\s+(?:ai\s+)?models?\b|\b(?:pre-?)?train\w*\b[^.\n]{0,30}\b(?:llms?|chatgpt)\b"
+    r"|\bflops?\b|\bopen[- ]weights?\b|\bgpai\b|\b(?:llms?|language models?)\b[^.\n]{0,30}\bfor (?:developers|many|any|others?|general)\b"
+    r"|\b(?:llama|mistral|llms?|language models?)\b[^.\n]{0,30}\b(?:sell|offer|licen[cs]e|distribute|release)\w*\b", re.IGNORECASE)
+# Article 5(1)(ba) and (bb): "explicit step-by-step pictures for children" names no sexual material.
+_INTIMATE_MATTER = re.compile(rf"{SEXUAL_MATERIAL_RE}|\b(?:nud\w+|naked\w*|topless|porn\w*|csam|nsfw|undress\w*|strip\w*|cloth\w+|dress(?:es)?|intimate|erotic|adult|sex|abuse|deepfake\w*|deepnude\w*|x-?rated|lingerie|bikini)\b")
+_INFORMS_THE_PUBLIC = re.compile(
+    r"\b(?:news\w*|journalis\w*|press|public(?:ly)?|politic\w*|elections?|govern\w*|ministr\w*|councils?|cit(?:y|ies|izens?)|residents|readers?|audience|bulletins?|stories|story|reports?|reporting|"
+    r"articles?|blogs?|magazines?|current (?:affairs|events)|weather|traffic|laws?|stock markets?|editorial|portal|media)\b")
+
+
+# Annex III point 5(d) is about emergency calls, services and patients, in the languages the app reads. "Triage the support
+# tickets by urgency" and "an emergency patch" are everyday work.
+_EMERGENCY = re.compile(
+    r"\bemerg[eè]nc\w*\b(?! (?:patch|hotfix|fix|release|change|maintenance|deploy|update|stop|button|access|support ticket))|\b(?:urgencias|urgences|urgències|notruf\w*|notaufnahme|notfall\w*|rettung\w*|pronto soccorso)\b|"
+    r"\b(?:patients?|pacientes?|pacients?|patienten?|pazient[ei]|ambul\w+|krankenwagen|hospital\w*|h[oô]pita\w*|krankenhaus|ospedal\w*|medic\w*|m[eèé]di[ck]\w*|nurses?|doctors?|clinics?|paramedics?|"
+    r"999|911|112|061|dispatch\w*|fire (?:brigade|service|department|engine)s?|firefighters?|bomber\w*|pompiers?|feuerwehr|police|rescue|disasters?|injur\w*|casualt\w*|victims?|first aid|symptom\w*|sick|illness\w*|health\w*)\b")
+_MACHINE_METRIC = re.compile(r"\b(?:latency|uptime|cpu|gpu|memory|throughput|response times?|servers?|apis?|quer(?:y|ies)|builds?|pipelines?|databases?|page loads?|cache|logs?)\b")
+_PEOPLE = re.compile(r"\b(?:employees?|staff|workers?|workforce|teams?|people|persons?|personnel|colleagues?|humans?|hr|engineers?|developers?|drivers?|riders?|couriers?|sales|reps?|members?|managers?|interns?|contractors?|freelancers?|everyone|who)\b")
+
+
+def plausible_hint(category: str, hint: dict[str, Any], text: str) -> dict[str, Any]:
+    """What a flag that only the matcher reads may set: nothing or less when the text lacks the words the flag needs."""
+    if category == "annex_i" and not _PRODUCT_OR_BODY.search(text):
+        return {}
+    if category == "gpai" and not _OWN_MODEL.search(text):
+        return {}
+    if category == "annex_iii:5(d)" and not _EMERGENCY.search(text):
+        return {}
+    if category == "annex_iii:4(b)" and _MACHINE_METRIC.search(text) and not _PEOPLE.search(text):
+        return {}
+    if category in ("art5:nonconsensual_intimate_material", "art5:child_sexual_abuse_material_generation") and not _INTIMATE_MATTER.search(text):
+        return {}
+    if category == "art50:public_text" and not _INFORMS_THE_PUBLIC.search(text):
+        return {key: value for key, value in hint.items() if key != "public_interest_text"}
+    return hint
+
+
+# The matcher compares a text with one-sentence examples. On a long work item its best match is noise.
+MATCHER_MAX_WORDS = 60
+# Words of a title that name no use of AI: "New AI feature", "Task for the team", "Q3 improvement".
+_TITLE_FILLER = frozenset(
+    "a about ai an and as at by can for from in into is it its my new next no of on or our out please some that the their this to up us use using via we will with your "
+    "add adding allow app application backlog board bug build change changes create demo description discovery draft enable epic explore feature features first follow followup goal idea ideas implement "
+    "implementation improve improved improvement improvements initiative investigate issue item kickoff launch meeting ml monday mvp notes overview part phase pilot plan poc product project proposal prototype "
+    "q1 q2 q3 q4 question release request requirement requirements roadmap rollout setup solution spike sprint start step story subtask summary system task tasks team teams test testing thing ticket todo tool "
+    "tools tuesday update updates user v1 v2 v3 version wednesday week work".split())
+
+
+def _names_a_use(title: str) -> bool:
+    return any(word not in _TITLE_FILLER and not word.isdigit() for word in re.findall(r"[^\W_]+", title.lower()))
+
+
+def _stands(reading: dict[str, Any], text: str) -> bool:
+    """A regulated reading that is close enough, and whose text holds the words it needs (see plausible_hint)."""
+    category = str(reading.get("category") or "minimal")
+    return (category != "minimal" and float(reading.get("confidence") or 0.0) >= MATCHER_SUGGEST
+            and bool(plausible_hint(category, {"public_interest_text": True}, text.lower())))
+
+
+def _closest(description: str) -> dict[str, Any]:
+    """The matcher's reading of a work item. The text below the title is read first and by itself, so "New AI feature" above
+    a sentence never moves the match. "Rank job applicants" above an empty, vague or long text still counts."""
+    title, _, body = (part.strip() for part in description.strip().partition("\n"))
+    if not body or not title:
+        body, title = title or body, ""
+    if title and not _names_a_use(title):
+        title = ""
+    if len(re.findall(r"\w+", body)) > MATCHER_MAX_WORDS:  # only a use named by the title, and only as a question
+        reading = classify(title) if title else {}
+        return reading if str(reading.get("category")).startswith("annex_iii:") and _stands(reading, title) else {"category": None, "abstained": True}
+    reading = classify(body)
+    if not title:
+        return reading
+    named = classify(title)
+    standing = [r for r, part in ((reading, body), (named, title)) if _stands(r, part)]
+    if standing:  # the body first, but a regulated use named by the title goes before a chat or a text to publish
+        return min(standing, key=lambda r: str(r["category"]).startswith("art50"))
+    whole = classify(f"{title}\n{body}")
+    return whole if whole.get("category") in (None, "minimal") or float(whole.get("confidence") or 0.0) >= MATCHER_OVERRIDE else reading
+
+
 def apply_intent_matcher(facts: dict[str, Any], description: str) -> dict[str, Any]:
+    """The matcher's reading (see _match), then the uses to ask about when the words name an area and not what the AI decides."""
+    facts = _match(facts, description)
+    confidence = (facts.get("fact_confidence") or {}).get("annex_iii_points", {})
+    settled = any(float(confidence.get(point, 0.9)) >= SURE_RULE for point in facts.get("annex_iii_points") or [])
+    if not settled and not facts.get("possible_prohibited_practices"):
+        for point in facts.get("area_to_confirm") or []:
+            facts["annex_iii_points"] = sorted({*(facts.get("annex_iii_points") or []), point})
+            facts.setdefault("fact_confidence", {}).setdefault("annex_iii_points", {})[point] = SURE_RULE  # asked, not assumed: no rule read it
+            facts.setdefault("fact_reasons", {})[f"Annex III {point}"] = "The text names this area but not what the AI decides"
+    return facts
+
+
+def _match(facts: dict[str, Any], description: str) -> dict[str, Any]:
     """Add the intent matcher's reading where the rules found nothing, never against strong rules.
 
     The rules stay first. The matcher fills a gap (no use, practice or flag found; a topic alone is a gap) at
@@ -195,7 +300,9 @@ def apply_intent_matcher(facts: dict[str, Any], description: str) -> dict[str, A
     Its suggestion carries the precision measured for its score band, so the wizard confirms it only when that is high, and the
     reason names the closest exemplar. The person still confirms every reading.
     """
-    result = classify(description)
+    result = _closest(description)
+    if str(result.get("category")) in MADE_CATEGORIES and (made := without_detected(description)) != description:
+        result = _closest(made)  # fake or intimate material that is only detected or removed is not made by the system
     category, confidence = result.get("category"), float(result.get("confidence") or 0.0)
     candidates = result.get("candidates") or []
     exemplar = str(candidates[0].get("matched_exemplar") or "") if candidates and category == candidates[0].get("category") else ""
@@ -211,6 +318,9 @@ def apply_intent_matcher(facts: dict[str, Any], description: str) -> dict[str, A
     facts["intent_match"] = note
     if not category:
         return facts
+    if category in (facts.get("ruled_out") or []):
+        note["reason"] = "The words of the text rule this reading out."
+        return facts
     points = list(facts.get("annex_iii_points") or [])
     confidence_by_point = facts.setdefault("fact_confidence", {}).setdefault("annex_iii_points", {})
     practices = list(facts.get("possible_prohibited_practices") or [])
@@ -225,7 +335,10 @@ def apply_intent_matcher(facts: dict[str, Any], description: str) -> dict[str, A
     if everyday_topic and category.startswith(("annex_iii:", "art5:")) and confidence < MATCHER_EVERYDAY_TOPIC:
         note["reason"] = "An everyday topic was read in the text; the matcher's reading was not strong enough to add."
         return facts
-    hint = facts_hint(category)
+    hint = plausible_hint(category, facts_hint(category), description.lower())
+    if not hint and category != "minimal":
+        note["reason"] = "The text has none of the words this reading needs."
+        return facts
 
     def use(kind: str) -> None:
         note.update(used=True, reason=reason, applied=kind)
