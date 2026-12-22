@@ -35,7 +35,7 @@ body { color: var(--ink); font: 450 18px/1.4 var(--page-type); }
 [data-opening] body { background: linear-gradient(90deg, var(--flood) var(--stand, 100%), #fff 0); }
 
 /* The stand: the question, the ticket and its sign, on the colour of the verdict */
-.stand { position: relative; z-index: 1; isolation: isolate; box-sizing: border-box; display: flex; flex-direction: column; gap: clamp(12px, 2.2svh, 20px); padding: 10px var(--edge) 20px; color: var(--on); }
+.stand { position: relative; z-index: 1; isolation: isolate; box-sizing: border-box; display: flex; flex-direction: column; gap: clamp(12px, 2.2svh, 20px); padding: max(10px, env(safe-area-inset-top)) var(--edge) 20px; color: var(--on); }
 .flood, .wave { position: absolute; inset: 0; background: var(--flood); }
 .flood { z-index: -1; overflow: hidden; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 8px 20px; flex-wrap: wrap; }
@@ -53,8 +53,8 @@ body { color: var(--ink); font: 450 18px/1.4 var(--page-type); }
 .ticket header { display: flex; align-items: center; gap: 8px; min-height: 32px; color: var(--ink-soft); font-size: 14px; }
 .ticket header button { margin: 0 -10px 0 auto; }
 .ticket .text { cursor: text; }
-.ticket .text h2 { margin-top: 4px; font: 650 18px/1.3 var(--app-type); letter-spacing: -.01em; text-wrap: balance; }
-.ticket .text p { margin-top: 8px; font-size: 16.5px; line-height: 1.52; }
+.ticket .text h2 { margin-top: 4px; font: 650 clamp(16px, 4.12vw, 17.5px)/1.3 var(--app-type); letter-spacing: -.01em; text-wrap: balance; }
+.ticket .text p { margin-top: 8px; font-size: clamp(16px, 4.12vw, 17.5px); line-height: 1.55; }
 mark { color: inherit; padding: 2px 3px; margin: 0 -3px; border-radius: 3px; background: var(--tint); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(--flood); color: var(--on); font-weight: 650; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .linked { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
@@ -79,8 +79,8 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
 
 /* The answer at a glance */
 .verdict { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; }
-.verdict .large { width: min(33vw, 17.5svh); }
-.word { font-size: min(9.6vw, 42px); font-weight: 800; line-height: .98; letter-spacing: -.01em; }
+.verdict .large { width: min(35vw, 20.5svh); }
+.word { font-size: 9.2vw; font-weight: 800; line-height: .98; letter-spacing: -.01em; }
 .because { margin-top: 6px; font-size: 18px; font-weight: 500; line-height: 1.3; }
 .because:empty { display: none; }
 .moved { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-weight: 600; }
@@ -164,12 +164,12 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
   .ticket header button { padding-block: 12px; margin-block: -6px; }
   .lead { font-size: 18px; }
   .button { text-wrap: balance; }
-  .board { box-shadow: 0 -1px var(--ink-soft); transition: translate 0s .2s; }
+  .board { box-shadow: 0 -1px var(--ink-soft); transition: bottom 0s .2s; }
   .board ul { display: contents; }
   .board li, .board .write { flex: 1 1 auto; max-width: none; }
   .board a, .board .write { box-sizing: border-box; gap: 3px; padding: 5px 2px 4px; font-size: clamp(11px, 3.25vw, 12.5px); line-height: 1.1; text-align: center; touch-action: manipulation; }
   /* While the visitor types, the keyboard needs the room. The bar is back when the tap that ended the typing is over. */
-  .page:has(:is(input, textarea):focus) .board { translate: 0 100%; transition-delay: 0s; }
+  .page:has(:is(input, textarea):focus) .board { bottom: -100%; transition-delay: 0s; }
   .board .sign { width: min(34px, 9.4vw); }
   /* Only the first word of "Write your own ticket" has room. */
   .board .write span { width: 3em; height: 1.1em; overflow: hidden; }
@@ -181,7 +181,12 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
   :is([data-state="waiting"], [data-state="checking"]) .no-sign { width: 26px; height: 26px; }
   .key { display: block; font-size: 17px; }
 }
-@media (hover: none) { .button:hover { text-decoration: none; } }
+/* A finger gets its answer from the thing it presses, not from the browser's grey flash. */
+@media (hover: none) {
+  .button:hover { text-decoration: none; }
+  :is(.button, .top nav a, .wall a, .ideas button):active { opacity: .7; }
+  .board a:active { background: var(--ink-soft); }
+}
 /* Where the sign and the words share a narrow column, the button stands under both. */
 @media (max-width: 639px), (max-width: 1099px) and (max-height: 500px) {
   .verdict { row-gap: 0; grid-template-rows: 1fr auto auto auto 1fr auto; }
@@ -219,6 +224,8 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
   .board .sign { width: 42px; }
   .wall a { height: auto; aspect-ratio: 1; }
   .side { padding-top: 28px; }
+  .ideas { max-width: none; }
+  .ideas ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 24px; }
   .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 /* Tablets on their side: the ticket and the app's panel side by side */
@@ -226,7 +233,7 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
   :root { --edge: 28px; --stand: 50%; }
   html { background: #fff; }
   main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .stand { position: sticky; bottom: 0; align-self: end; min-height: 100vh; padding-bottom: 0; }
+  .stand { position: sticky; bottom: 0; align-self: end; min-height: 100dvh; padding-bottom: 0; }
   .brand span { display: none; }
   .stand h1 { font-size: min(4.7vw, 6.6svh); }
   .ticket .text h2 { font-size: 20px; }
@@ -240,6 +247,7 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
   .board a, .board .write { font-size: 13.5px; }
   .board .sign { width: 38px; }
   .wall { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .ideas ul { display: block; }
   .facts { padding-bottom: 48px; }
 }
 /* Phones on their side: the ticket and its verdict side by side, and the signs after them */
@@ -247,12 +255,15 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
   .stand { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 24px; padding-block: 8px 0; }
   .stand > :not(.flood, .ticket:has(+ .verdict), .verdict) { grid-column: 1 / -1; }
   .stand h1 { max-width: none; font-size: min(4.8vw, 34px); }
+  .verdict { align-self: start; }
   .verdict .large { width: 112px; }
   .word { font-size: 34px; }
   .board { position: static; margin: 6px calc(-1 * var(--edge)) 0; padding-inline: var(--edge); }
   .ticket textarea { min-height: 84px; }
   .wall { grid-template-columns: repeat(16, minmax(0, 1fr)); }
-  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-bottom: 36px; }
+  .ideas { max-width: none; }
+  :is(.ideas ul, .facts) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
+  .facts { padding-bottom: 36px; }
 }
 @media (min-width: 1100px) {
   :root { --stand: 54%; }
