@@ -95,8 +95,8 @@ There are no admin, user-management or account scopes, and no `manage:*` scopes.
 
 ## Known limits
 
-- By default the backend accepts requests without a key. The default request cap is 64 KiB and the per-instance
-  rate limit is 600 requests a minute per client (429 with `Retry-After`). These defaults are configurable.
+- By default the backend accepts requests without a key. The default request cap is 64 KiB. The rate limits are 600
+  requests a minute and 3,600 an hour per client and instance (429 with `Retry-After`). These defaults are configurable.
 - The app is not "Runs on Atlassian" eligible, because it calls an external host.
 - Teamwork Graph and Rovo MCP are in Preview at Atlassian; their behaviour may change.
 

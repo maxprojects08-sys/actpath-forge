@@ -5,7 +5,8 @@ every POST is capped in size and each client address gets a token bucket. Option
 /api/forge/ only answers callers that send the shared app key in X-ActPath-Key. The limiter is per process: on Vercel
 each function instance keeps its own buckets, which is enough to stop a single noisy client without a shared store.
 Limits are generous because Forge traffic from many sites shares a few egress addresses: to this API, several people
-who use the app at the same moment look like one client.
+who use the app at the same moment look like one client. So there are two of them. The limit per minute keeps one client
+from slowing down the others at one moment, the limit per hour does the same for a script that never stops.
 """
 
 from __future__ import annotations
@@ -22,13 +23,14 @@ from fastapi.responses import JSONResponse
 MAX_BODY_BYTES = int(os.getenv("ACTPATH_MAX_BODY_BYTES", str(64 * 1024)))
 RATE_PER_MINUTE = int(os.getenv("ACTPATH_RATE_PER_MINUTE", "600"))  # 0 turns the limit off (the test suite does)
 BURST = int(os.getenv("ACTPATH_RATE_BURST", "120"))
+RATE_PER_HOUR = int(os.getenv("ACTPATH_RATE_PER_HOUR", "3600"))  # an hour's worth may come at once; 0 turns it off
 MAX_TRACKED_CLIENTS = 10_000
 
 
 class TokenBuckets:
     """Thread-safe token buckets keyed by client address."""
 
-    def __init__(self, rate_per_minute: int, burst: int, clock: Any = time.monotonic) -> None:
+    def __init__(self, rate_per_minute: float, burst: int, clock: Any = time.monotonic) -> None:
         self.rate = rate_per_minute / 60.0
         self.burst = float(burst)
         self.clock = clock
@@ -51,6 +53,7 @@ class TokenBuckets:
 
 
 buckets = TokenBuckets(RATE_PER_MINUTE, BURST)
+hourly_buckets = TokenBuckets(RATE_PER_HOUR / 60, RATE_PER_HOUR)
 
 
 def client_key(request: Request) -> str:
@@ -95,8 +98,12 @@ async def guard_request(request: Request, call_next: Any) -> Any:
                 return _error(413, f"Request body is larger than {MAX_BODY_BYTES // 1024} KB.")
     if not key_accepted(request):
         return _error(401, "This endpoint only answers the ActPath Forge app.")
-    if RATE_PER_MINUTE and request.url.path.startswith("/api/") and request.url.path != "/api/health":
-        wait = buckets.take(client_key(request))
+    if RATE_PER_MINUTE and request.url.path.startswith("/api/"):
+        client = client_key(request)
+        # A panel asks for the health when it opens, to wake the service. That counts for the hour, never for the minute.
+        wait = 0.0 if request.url.path == "/api/health" else buckets.take(client)
+        if RATE_PER_HOUR and not wait:
+            wait = hourly_buckets.take(client)
         if wait:
             retry = max(1, int(wait + 0.999))
             return _error(429, f"Too many requests. Try again in {retry} s.", {"Retry-After": str(retry)})
