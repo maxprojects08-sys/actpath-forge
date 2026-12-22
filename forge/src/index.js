@@ -614,7 +614,7 @@ uiResolver.define('createSampleData', async ({ payload, context }) => {
     if (!payload?.role) {
       // Not awaited: it wakes the classifier while Jira creates the work items, because the checks come right after.
       warmUp();
-      return { ok: true, ...await createSampleData(payload?.projectKey) };
+      return { ok: true, ...await createSampleData(payload?.projectKey, { localId: context?.localId }) };
     }
     const classifyAndSave = async (key) => {
       const issue = await readIssue(key);

@@ -263,12 +263,26 @@ export async function sampleStart() {
 // ---- Create ----
 
 /**
+ * Jira hides an app's panel on a work item until somebody adds it there with the apps icon, and then keeps two
+ * properties on the work item. A sample is created with the same two, so its check is open when a newcomer opens it.
+ * `localId` names this installation: "ari:cloud:ecosystem::extension/<appId>/<environmentId>/static/<moduleKey>".
+ */
+function openPanel(localId) {
+  const [installation] = /ari:cloud:ecosystem::extension(\/[0-9a-f-]{36}){2}/i.exec(String(localId ?? '')) ?? [];
+  const now = new Date();
+  return installation ? [
+    { key: `${installation}/static/actpath-issue-panel`, value: [{ added: now.getTime(), id: randomUUID().slice(0, 8), collapsed: false }] },
+    { key: 'issue.content.panel.customised.flag', value: { createdOn: now.toISOString() } },
+  ] : null;
+}
+
+/**
  * Create the sample work items in a project, or find the ones ActPath made there before. A sample that could not be
  * made is reported in `failed` with the reason, and the rest are still usable.
  */
-export async function createSampleData(projectKey) {
+export async function createSampleData(projectKey, { localId } = {}) {
   const project = validProject(projectKey);
-  return withSampleLock(project, () => createInProject(project));
+  return withSampleLock(project, () => createInProject(project, localId));
 }
 
 /** The earlier sample behind a ledger record, or null when it is gone, moved or renamed, so a new one can be made. */
@@ -302,7 +316,7 @@ async function refusal(response, summary) {
   return Object.assign(new ActPathError(message, response.status, response.status === 429 ? 'sample_busy' : 'invalid_input'), { refused: response.status === 400 });
 }
 
-async function createIssue(project, role, type, extra) {
+async function createIssue(project, role, type, extra, properties) {
   const { summary, description } = SAMPLE[role];
   const ledger = ledgerKey(project, role);
   const marker = `actpath-attempt-${randomUUID()}`;
@@ -310,8 +324,13 @@ async function createIssue(project, role, type, extra) {
   // next run finds the record and looks for the marker.
   try { await kvs.set(ledger, { pending: marker, at: Date.now() }, { keyPolicy: 'FAIL_IF_EXISTS' }); } catch { throw uncertainCreate(); }
   const fields = { project: { key: project }, summary, labels: [SAMPLE_LABEL, marker], issuetype: { id: type.id }, description: adf(description), ...extra };
+  const create = (request) => jiraRequest(route`/rest/api/3/issue`, { method: 'POST', body: JSON.stringify(request) });
   let response;
-  try { response = await jiraRequest(route`/rest/api/3/issue`, { method: 'POST', body: JSON.stringify({ fields }) }); } catch { throw uncertainCreate(); }
+  try {
+    response = await create(properties ? { fields, properties } : { fields });
+    // An open panel is not worth losing the sample for. Jira created nothing yet, so the same request can go without it.
+    if (properties && response.status === 400) response = await create({ fields });
+  } catch { throw uncertainCreate(); }
   // A 4xx answer is definite: nothing was created, so another attempt is safe once the record is cleared.
   if (response.status >= 400 && response.status < 500 && response.status !== 408) {
     try { await kvs.delete(ledger); } catch { throw uncertainCreate(); }
@@ -335,7 +354,7 @@ async function linkWorkItems(from, to) {
   }), 'link the samples');
 }
 
-async function createInProject(project) {
+async function createInProject(project, localId) {
   const get = (path, what) => jiraRequest(path).then((response) => body(response, what));
   const [meta, found, records] = await Promise.all([
     get(route`/rest/api/3/issue/createmeta/${project}/issuetypes`, `read the work types of ${project}`),
@@ -355,7 +374,7 @@ async function createInProject(project) {
     const other = ledger.get(role) ? null : untracked.find((issue) => isTitleOf(role, issue.fields?.summary));
     if (other) return { item: { ...sampleItem(role, other), created: false, owned: false, check: false } };
     if (ledger.get(role)) await kvs.delete(ledgerKey(project, role));
-    const made = await createIssue(project, role, type, extra);
+    const made = await createIssue(project, role, type, extra, openPanel(localId));
     return { id: made.id, item: sampleItem(role, made, { created: true, owned: true }) };
   };
   /** Try the shape that shows most, and a plainer one when Jira refuses it. Never after an uncertain outcome. */

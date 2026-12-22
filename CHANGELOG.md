@@ -30,6 +30,8 @@ What changed for people who use ActPath, newest first. Every change is a merged 
   (#194).
 - ActPath has a settings page in Confluence too (#179).
 - The service computes a check in about a tenth of the time, with the same answers (#190).
+- The sample work items open with the EU AI Act check already on them. Before, Jira hid it until somebody added it with the
+  apps icon (#200).
 
 **Fixed**
 
