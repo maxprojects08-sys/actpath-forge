@@ -19,21 +19,21 @@ const FADED_MS = 2500;
 
 /**
  * The app's Jira panel in a frame like the one Jira draws around it. A new `check` starts a new check of `text`.
+ * `folded`: ActPath found nothing yet, so what applies then is behind a button.
  * `recorded` is the reply to show while the first check runs, and `reply` gets a way to press a button of the open question. `onStatus` hears how the answer on screen came about.
- * `unsure`: nothing was found in the text, so what the law asks is not known yet, and the panel waits behind a button.
  */
-export function Panel({ check, ticketKey, text, recorded, reply, unsure = false, onAnswer, onStatus }) {
+export function Panel({ check, ticketKey, text, recorded, reply, folded = false, onAnswer, onStatus }) {
   const picture = useRef(null);
   const inside = useId();
   // The check that the visitor opened the panel of. The next one starts closed again.
   const [opened, setOpened] = useState(null);
-  const open = !unsure || opened === check;
+  const open = !folded || opened === check;
   return (
-    <section className="panel" aria-label="The app’s own panel" data-unsure={unsure ? '' : undefined}>
-      {unsure
+    <section className="panel" aria-label="The app’s own panel" data-folded={folded ? '' : undefined}>
+      {folded
         ? <h2><Opener open={open} inside={inside} onToggle={() => setOpened(open ? null : check)}>What applies if nothing else is added</Opener></h2>
         : <header><h2>What the law asks of you</h2><p className="note">Drawn by the app’s own Jira panel.</p></header>}
-      {/* The fold is there for every answer, so the panel in it stays the same one when the page learns that it is unsure. */}
+      {/* The fold is there for every answer, so the panel in it stays the same one when the page learns that nothing was found. */}
       <Fold id={inside} className="panel-body" open={open}>
         <Answer key={check} ticketKey={ticketKey} text={text} recorded={recorded} picture={picture} reply={reply} onAnswer={onAnswer} onStatus={onStatus} />
       </Fold>

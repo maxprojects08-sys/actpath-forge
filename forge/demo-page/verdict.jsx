@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { displayLabel, eurlexUrlFor, leadTrigger, riskStyle, tidyQuote } from '../src/frontend/components/model.js';
+import { Icon } from './icons.jsx';
 import { decidingWords } from './marks.js';
 import { calm } from './moving.js';
 import { reasonFor } from './reasons.js';
@@ -35,7 +36,7 @@ export function answerIn({ kind, result, message, retryable }) {
   };
 }
 /** The one button that the panel has in these states. The stand has it too, so nobody has to open the panel for it. */
-const ONLY_BUTTON = { [NO_AI]: ['Check anyway'], error: ['Try again'], 'no-verdict': ['Check again'] };
+const ONLY_BUTTON = { [NO_AI]: ['It does use AI, check it'], error: ['Try again'], 'no-verdict': ['Check again'] };
 const WITHOUT_VERDICT = { [ASKS_FIRST]: 'One question first', [NO_AI]: 'No AI system described', [NOT_SURE]: 'No verdict yet', [OTHER_LAW]: 'Another law forbids this' };
 /** What the company that built the AI has to do, by the article that says so. */
 const THEIR_DUTY = {
@@ -113,7 +114,7 @@ export function Verdict({ turn, sign, answer, status, before, onReply, onEdit, c
           {answer ? <p className="means" key={`${turn} ${means}`}>{means}</p> : null}
           {more ? <p className="reason">{more}</p> : null}
           {answer?.decided ? <p className="because" key={`${turn} ${because(answer)}`}>{leadIn(answer)}<Quoted words={answer.decided.words} />, <Article name={articleOf(answer.decided)} /></p> : null}
-          {answer?.unsure ? <p className="next"><button type="button" className="button add" onClick={onEdit}>Add a detail</button></p> : null}
+          {answer?.unsure ? <p className="next"><button type="button" className="button" onClick={onEdit}><Icon name="pencil" />Add a detail</button></p> : null}
           {before && answer ? <p className="moved" key={`${turn} before`}><Sign level={before.level} picture={before.picture} /> Before: {wordFor(before.label)}</p> : null}
           {answer?.offers ? <p className="next">{answer.offers.map((name, i) => <button key={name} type="button" className="button" onClick={() => onReply(i)}>{name}</button>)}</p> : null}
           {answer && status ? <p className="status" key={`${turn} status`}><span key={status}>{status}</span></p> : null}
@@ -140,7 +141,7 @@ export function Question({ answer, status, asking, given, onReply, onTakeBack, c
         {children}
         <h1>{answer.question}</h1>
         <p className="lead">The law treats these cases differently, so ActPath asks before it answers.</p>
-        <ul className="next">{answer.offers.map((name, i) => <li key={name}><button type="button" {...press(i)}>{name}{NOTES[name] ? <small>{NOTES[name]}</small> : null}</button></li>)}</ul>
+        <ul className="next">{answer.offers.map((name, i) => <li key={name}><button type="button" {...press(i)}>{name}{NOTES[name] ? <small>{NOTES[name]}</small> : null}<Icon name="chevron-right" /></button></li>)}</ul>
         {HELP[answer.asks] ? <p className="help">{HELP[answer.asks]}</p> : null}
         {given.length ? <p className="given">You said: {given.join(', ')}. <button type="button" className="quiet" onClick={onTakeBack}>Change answers</button></p> : null}
         {status && !status.startsWith('Answered') ? <p className="status">{status}</p> : null}
@@ -182,10 +183,10 @@ export const MEANINGS = {
   PROHIBITED: 'It may be banned in the EU. Stop until a lawyer has checked it.',
   'POSSIBLY PROHIBITED': 'It may be banned in the EU. Stop until a lawyer has checked it.',
   TRANSPARENCY: 'Allowed, if people know it is AI.',
-  [NO_AI]: 'This text does not seem to describe an AI, and the AI Act is only about AI.',
+  [NO_AI]: 'This text does not say that it uses AI, and the AI Act is only about AI.',
   [NOT_SURE]: 'This text does not look like English, so ActPath may have missed something.',
   'HIGH-RISK': 'Allowed, with strict duties.',
-  MINIMAL: 'Nothing in this text is on the AI Act’s lists, so only the general duties apply.',
+  MINIMAL: 'ActPath found nothing in this text that is on the AI Act’s lists, so only the general duties apply.',
   'OUT OF SCOPE': 'The AI Act does not apply to this as described.',
 };
 const NOTHING_FOUND = 'ActPath found nothing in this text that is on the AI Act’s lists. Say who the AI affects and what it decides, and check again.';

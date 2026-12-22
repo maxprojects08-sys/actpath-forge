@@ -82,6 +82,7 @@ export function Page({ early = {} }) {
   const scrolled = useRef(new Map());
   /** Shows a place. `kept`: as it was left, if it still is there. */
   const open = (next, kept) => {
+    writing.current = false;
     if (next.feature) setVisited((all) => (all.includes(next) ? all : [...all, next]));
     if (isTicket(next) && !(kept && checks.ticket?.place === next)) begin('ticket', checkOf(next));
     setPlace(next);
@@ -127,7 +128,9 @@ export function Page({ early = {} }) {
     go(ANSWER);
   };
   useEffect(() => { if (early.asked && early.draft.trim()) checkDraft(early.draft.trim()); }, []);
-  const edit = () => { setDraft(shown.text.description); go(OWN); };
+  /** Back to the box with this text, and with the cursor at its end: the visitor asked to write. */
+  const writing = useRef(false);
+  const edit = () => { setDraft(shown.text.description); go(OWN); writing.current = true; };
   const change = () => {
     const { variant, answer: now, text } = shown;
     begin('ticket', variant === 'original' ? checkOf(place, textOf(changed(place)), 'changed', now && { ...now, text }) : checkOf(place));
@@ -157,7 +160,7 @@ export function Page({ early = {} }) {
   useLayoutEffect(() => {
     if (first.current) { first.current = false; return; }
     window.scrollTo(0, 0);
-    if (screen !== 'home' || !window.matchMedia('(hover: hover)').matches) focusHeading(main.current);
+    if (screen !== 'home' || !(writing.current || window.matchMedia('(hover: hover)').matches)) focusHeading(main.current);
   }, [view]);
 
   // A browser keeps titles in its history, so what a visitor typed stays out of them.
@@ -181,7 +184,7 @@ export function Page({ early = {} }) {
     const { run, place: { key }, text } = checks[kind];
     return (
       <div key={kind} data-check={kind} hidden={kind !== which || !explained}>
-        <Panel check={run} ticketKey={key} text={text} recorded={text.linked ? null : recordedReply(text)} reply={press[kind]} unsure={checks[kind].answer?.unsure}
+        <Panel check={run} ticketKey={key} text={text} recorded={text.linked ? null : recordedReply(text)} reply={press[kind]} folded={Boolean(checks[kind].answer?.unsure)}
           onAnswer={(next, answers) => learn(kind, run, { given: answeredSummary(answers), ...(kind === 'own' ? answerToOwn(next, text) : { answer: answerIn(next) }) })} onStatus={(said) => learn(kind, run, { status: said })} />
       </div>
     );
@@ -191,7 +194,7 @@ export function Page({ early = {} }) {
       <button type="button" className="button skip" onClick={() => focusHeading(main.current)}>Skip to the content</button>
       <Top at={place} onHome={busy ? undefined : again} />
       <main ref={main}>
-        {screen === 'home' ? <Home draft={busy ? shown.text.description : draft} onDraft={busy ? () => {} : setDraft} onCheck={checkDraft} busy={busy} note={slow ? 'Still checking. The first check can take a few seconds.' : emptied && !draft ? 'Your text is not stored, so a reload empties the box.' : undefined} focus={!first.current} caret={first.current ? early.caret : null} /> : null}
+        {screen === 'home' ? <Home draft={busy ? shown.text.description : draft} onDraft={busy ? () => {} : setDraft} onCheck={checkDraft} busy={busy} note={slow ? 'Still checking. The first check can take a few seconds.' : emptied && !draft ? 'Your text is not stored, so a reload empties the box.' : undefined} focus={!first.current} caret={first.current ? early.caret : writing.current ? draft.length : null} /> : null}
         {screen === 'question' ? <Question key={view} {...pressed} given={given} onTakeBack={takeBack}>{back}</Question> : null}
         {screen === 'result' && answer && !explained && !forbidden ? <NoVerdict {...pressed} onEdit={edit}>{back}</NoVerdict> : null}
         {screen === 'result' && (explained || forbidden || !answer) ? <Verdict turn={shown.run} sign={sign} answer={answer} status={forbidden ? null : status} before={before} onReply={pressed.onReply} onEdit={edit}>{back}</Verdict> : null}

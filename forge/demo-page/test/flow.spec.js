@@ -194,10 +194,10 @@ test('a text without AI is not sent, unless the visitor wants it checked anyway'
   await page.goto('/');
   await check(page, 'This feature does not use AI. Two recruiters read every application.');
   await expect(headline(page)).toHaveText('No AI system described');
-  await expect(page.locator('.because')).toHaveText('This text does not seem to describe an AI, and the AI Act is only about AI.');
+  await expect(page.locator('.because')).toHaveText('This text does not say that it uses AI, and the AI Act is only about AI.');
   expect(asked).toEqual([]);
-  await expect(page.locator('.ways button')).toHaveText(['Check anyway', 'Edit the text']);
-  await button(page, 'Check anyway').click();
+  await expect(page.locator('.ways button')).toHaveText(['It does use AI, check it', 'Edit the text']);
+  await button(page, 'It does use AI, check it').click();
   await expect(headline(page)).toHaveText('Minimal risk');
   expect(asked).toHaveLength(1);
 });
@@ -208,8 +208,8 @@ test('a text about something else is not asked who built “the AI”, until the
   await page.goto('/');
   await check(page, 'Move the printers to the second floor.');
   await expect(headline(page)).toHaveText('No AI system described');
-  await expect(page.locator('.ways button')).toHaveText(['Check anyway', 'Edit the text']);
-  await button(page, 'Check anyway').click();
+  await expect(page.locator('.ways button')).toHaveText(['It does use AI, check it', 'Edit the text']);
+  await button(page, 'It does use AI, check it').click();
   await expect(headline(page)).toHaveText(QUESTION.question.question);
   await expect(headline(page)).toBeFocused();
   await another(page).click();
