@@ -41,8 +41,8 @@ function splitQuestion(text) {
  * screen-reader friendly), all of them alike, so that none is suggested; choosing one resends its facts as answers.
  * Nothing is guessed on the user's behalf.
  */
-/** @param {{ question: any, onAnswer?: (option: any) => any, isBusy?: boolean }} props */
-export function QuestionCard({ question, onAnswer, isBusy = false }) {
+/** @param {{ question: any, onAnswer?: (option: any) => any, isBusy?: boolean, lead?: string, note?: string }} props */
+export function QuestionCard({ question, onAnswer, isBusy = false, lead = 'One question before the verdict', note: why = 'The answer decides which part of the EU AI Act applies, so ActPath asks instead of guessing.' }) {
   if (!question) return null;
   const words = splitQuestion(question.question);
   return (
@@ -51,7 +51,7 @@ export function QuestionCard({ question, onAnswer, isBusy = false }) {
         <Inline space="space.150" alignBlock="start">
           <Tile size="large" label="" backgroundColor="color.background.information.bold"><Icon glyph="question-circle" label="" color="color.icon.inverse" /></Tile>
           <Stack space="space.050" grow="fill">
-            <Text as="span" weight="medium">One question before the verdict</Text>
+            <Text as="span" weight="medium">{lead}</Text>
             {words.before ? <Text as="span">{words.before}</Text> : null}
             <Heading as="h2" size={words.question.length > 120 ? 'small' : 'medium'}>{words.question}</Heading>
             {words.after ? <Text as="span">{words.after}</Text> : null}
@@ -59,7 +59,7 @@ export function QuestionCard({ question, onAnswer, isBusy = false }) {
         </Inline>
         <Stack space="space.100">
           {(question.options ?? []).map((option) => {
-            const note = optionNote(option);
+            const note = option.note ?? optionNote(option);
             return (
               <Pressable key={option.value} xcss={isBusy ? disabled : active} isDisabled={isBusy} onClick={() => onAnswer?.(option)}>
                 <Inline space="space.100" alignBlock="center">
@@ -75,7 +75,7 @@ export function QuestionCard({ question, onAnswer, isBusy = false }) {
             );
           })}
         </Stack>
-        <Text as="span" size="small" color="color.text.subtle">The answer decides which part of the EU AI Act applies, so ActPath asks instead of guessing.</Text>
+        <Text as="span" size="small" color="color.text.subtle">{why}</Text>
       </Stack>
     </Box>
   );

@@ -1,6 +1,6 @@
 # Marketplace Privacy & Security tab and app security questionnaire: answers
 
-Paste-ready answers for the ActPath listing, in the order of Atlassian's
+The answers for the ActPath listing, in the order of Atlassian's
 [Privacy & Security tab](https://developer.atlassian.com/platform/marketplace/security-privacy-tab/) and the Forge
 [app security questionnaire](https://developer.atlassian.com/platform/marketplace/app-security-questionnaires/)
 (both checked 14 Dec 2026). Every answer matches [PRIVACY.md](../docs/PRIVACY.md) and [SECURITY.md](../docs/SECURITY.md);
@@ -13,13 +13,13 @@ change those first if the app changes. peulapeulapeula@gmail.com is the listing'
 | # | Question | Answer |
 | --- | --- | --- |
 | 1 | Does your app store End-User Data outside Atlassian products and services (excluding logs)? | **No.** Saved results live in the customer's Jira, Confluence and Teamwork Graph; the 6-hour cache lives in Forge storage. |
-| 2 | Does your app process End-User Data outside Atlassian or the end-user's browser (excluding logs)? | **Yes.** Data types: the text being classified (work item summary and description, or page title and body, plus up to 6,000 characters of Teamwork Graph context) and the user's answers to ActPath's questions (role, Annex III points, yes/no facts). User mentions, e-mail addresses, web links and account ids are replaced by placeholders; ActPath adds no names, site URL or work item keys. Names written in the text itself are sent with it. Processed for the duration of one request, not stored. |
+| 2 | Does your app process End-User Data outside Atlassian or the end-user's browser (excluding logs)? | **Yes.** Data types: the text being classified (work item summary and description, or page title and body, plus up to 6,000 characters of Teamwork Graph context) and the user's answers to ActPath's questions (role, Annex III points, yes/no facts). User mentions, e-mail addresses, web links and account ids of the current form are replaced by placeholders; ActPath adds no names, site URL or work item keys. Names written in the text itself are sent with it. Processed for the duration of one request, not stored. |
 | 3 | Does your app log End-User Data? | **No.** The app and backend log error messages and counts only, never content. |
 | 4 | Does your app process or store End-User Data in logs outside Atlassian? | **No.** |
 | 5 | Does your app store End-User Data after uninstall? | **No.** Forge storage (the cache) is deleted on uninstall. Results the customer saved stay in their own Jira and Confluence content, which the app does not control. |
 | 6 | Custom retention period on request? | **No.** (Nothing is retained outside the customer's products.) |
 | 7 | Privacy-enhancing technologies? | **Yes:** data minimisation (only the text being classified leaves Atlassian; mentions pseudonymised to a placeholder), hashed cache keys, no persistence on the backend. |
-| 8 | Does your app expose remote REST APIs? | **No.** The app does not expose an API that accesses customer data. Its backend endpoint (`POST https://actpath-forge-api.vercel.app/api/forge/classify`) only classifies the text in the request and returns the result; it reads no customer data and stores nothing. The one Forge web trigger (`actpath-evidence-download`) only serves the CSV a signed-in user has just exported from the AI Act register, for the random 192-bit token that export created, and only for 10 minutes. |
+| 8 | Does your app expose remote REST APIs? | **No.** The app does not expose an API that accesses customer data. Its backend endpoint (`POST https://actpath-forge-api.vercel.app/api/forge/classify`) only classifies the text in the request and returns the result; it reads no customer data and stores nothing. The one Forge web trigger (`actpath-evidence-download`) only serves the file (CSV or PDF) a signed-in user has just exported from the AI Act register, for the random 192-bit token that export created, and only for 10 minutes. |
 | 10 | Full disk encryption at rest for End-User Data stored outside Atlassian? | **Not applicable / No data stored outside Atlassian.** (If the form forces Yes/No: Yes; the hosting provider encrypts disks at rest, and the backend writes no End-User Data.) |
 | 11 | Does your app access PATs, user passwords, or other shared secrets? | **No.** |
 
@@ -45,7 +45,7 @@ change those first if the app changes. peulapeulapeula@gmail.com is the listing'
 | 18 | GDPR data processor? | **Yes.** "The text of the work item or Confluence page a user asks ActPath to classify, processed in the EU (Frankfurt) for the duration of the request only, to return the EU AI Act classification. Not stored, not logged, not used for training." |
 | 19 | CCPA business? | **No.** |
 | 20 | CCPA service provider? | **Yes.** Same data and purpose as 18. |
-| 21 | Data Processing Agreement? | **No** (free app; processing terms are in the privacy policy). |
+| 21 | Data Processing Agreement? | **No** (the processing terms are in the privacy policy). |
 | 22 | Transfers EEA residents' data outside the EEA? | **No.** Processing runs in Frankfurt. Vercel is a US company; its DPA includes the EU Standard Contractual Clauses and the EU-US Data Privacy Framework. |
 | 23 | Transfer mechanism | Vercel DPA: EU Standard Contractual Clauses; EU-US Data Privacy Framework. |
 
@@ -76,7 +76,7 @@ read:label:confluence, write:label:confluence - read and replace the page's sing
 search:confluence - CQL search for pages that carry a saved result, for the AI Act register (read-only; this endpoint has no granular scope).
 read:graph:issue:jira, read:graph:issue-comment:jira, read:graph:goal:atlassian, read:graph:pull-request:external, read:graph:repository:external, read:graph:page:confluence - optional "check with context": read the parent, linked work items, recent comments, goals, pull requests and linked page titles of ONE work item through Teamwork Graph, so a story that never says "hiring" is still recognised as part of a hiring system. Teamwork Graph returns nothing for an object type without its scope, so each hop needs its own read scope. Nothing is written with these scopes.
 read:object:jira, write:object:jira, delete:object:jira - the app's Teamwork Graph connector: a project admin can publish one finding per work item (verdict, duties, articles, no description text) so it is findable in Atlassian search and Rovo, and withdraw it again.
-storage:app - Forge storage for a 6-hour cache of classification answers (keyed by a hash, no source text), a hash-chained decision log per item (times, actions, verdicts, fingerprints; no names or text), review settings, the connector's connection ids, and an evidence CSV a user exports, kept 10 minutes.
+storage:app - Forge storage for a 6-hour cache of classification answers (keyed by a hash, no source text), a hash-chained decision log per item (times, actions, verdicts, fingerprints; no names or text), review settings, the connector's connection ids, and an evidence file (CSV or PDF) a user exports, kept 10 minutes.
 
 There are no admin, user-management, account or manage:* scopes.
 ```
@@ -85,7 +85,7 @@ There are no admin, user-management, account or manage:* scopes.
 
 ```text
 One host: https://actpath-forge-api.vercel.app (declared in manifest.yml, permissions.external.fetch.backend, inScopeEUD: true).
-Sent: the text being classified (work item summary and description or page title and body, capped at 10,000 characters, with user mentions, e-mail addresses, links and account ids replaced) and the user's answers to ActPath's follow-up questions. The same request is sent when an item that already carries a saved result is edited, to re-check its new text. Not added by ActPath: names, site URL, work item keys, tokens. Names written in the text itself are sent with it.
+Sent: the text being classified (work item summary and description or page title and body, capped at 10,000 characters, with user mentions, e-mail addresses, links and account ids of the current form replaced) and the user's answers to ActPath's follow-up questions. The same request is sent when an item that already carries a saved result is edited, to re-check its new text. Not added by ActPath: names, site URL, work item keys, tokens. Names written in the text itself are sent with it.
 Why: the EU AI Act legal graph and rule engine (Python) run on this backend in Frankfurt (Vercel region fra1). It returns the risk class, duties, dates and article citations. It stores nothing, logs no request bodies and calls no third party.
 ```
 
@@ -102,7 +102,7 @@ Why: the EU AI Act legal graph and rule engine (Python) run on this backend in F
 | 6b | All communication with the remote host over TLS 1.2+? | **Yes** | HTTPS only; Vercel serves TLS 1.2/1.3 and HSTS (max-age 2 years, includeSubDomains, preload). |
 | 6c | Do you renew the egress domain and certificate? | Yes | `*.vercel.app` domain and certificates are managed and auto-renewed by Vercel. |
 | 6d | Customer data at rest on the remote host protected? | Not applicable | The backend stores no customer data. |
-| 10 | Third-party dependencies checked with automated tools and kept up to date? | **Yes** | `npm ci` from a lockfile, `npm audit`, `pip-audit` (clean), CI on every push; Forge SDKs on their latest release. |
+| 10 | Third-party dependencies checked with automated tools and kept up to date? | **Yes** | `npm ci` from a lockfile; `npm audit` and `pip-audit` find no known vulnerability (22 Dec 2026); CI on every pull request and after every merge to `main`. |
 | 11 | Does the app collect Atlassian credentials (passwords, API tokens)? | **No** | |
 | 13 | Secrets in plain text in URLs, source code or repositories? | **No** | The app holds no secrets. |
 
@@ -115,25 +115,17 @@ Why: the EU AI Act legal graph and rule engine (Python) run on this backend in F
   (`forge/RUNBOOK.md`); it is off so that anyone can test the endpoint.
 - **"Not Runs on Atlassian."** Correct and disclosed: the legal engine runs in the EU on Vercel.
 
-## For the next twin version — Marketplace edition (ActPath EU AI Act)
+## Planned: a version without a remote host
 
-**Not the submitted version.** The answers above remain the record of the currently submitted listing version.
-The following replacements are for the next Marketplace twin version only, after the local-engine and export
-changes are reviewed, deployed and verified. Do not copy these answers into the currently submitted version.
+These answers are for a later version, not for the one submitted. In that version the engine runs inside Forge
+([RUNS-ON-ATLASSIAN.md](../docs/RUNS-ON-ATLASSIAN.md)). It is not deployed.
 
-| Question / section | Answer for the next twin version |
+| Question | Answer for the planned version |
 | --- | --- |
-| Store End-User Data outside Atlassian products and services (excluding logs)? | **No.** Saved results and Forge storage remain in Atlassian. The user may save their explicitly requested CSV locally. |
-| Process End-User Data outside Atlassian or the end-user's browser (excluding logs)? | **No.** Work item/page text, linked context and answers are processed inside the Forge function by the bundled Python rule engine and Relate WebAssembly legal graph. No remote classifier or external runtime fetch. |
-| Remote hosts / egress domains and data sent | **None at runtime.** The twin manifest overlay removes external fetch. Dependencies are downloaded and verified at build time; these downloads involve no End-User Data. |
-| Remote REST APIs / web trigger | **No.** The twin has no evidence web trigger or remote API for customer data; the user-requested CSV is returned through a Forge resolver directly to the signed-in user's browser, without a download token. |
-| Forge remote / external host communication | **No.** No Forge remote or external runtime host; external-host TLS, domain renewal and remote data-at-rest questions are not applicable to the twin. |
-| Privacy-enhancing technologies | **Yes.** Processing and storage stay in Atlassian, with request minimisation, user permission checks, hashed cache keys and no external customer-data transfer. |
+| Store End-User Data outside Atlassian (excluding logs)? | **No.** Saved results and Forge storage stay in Atlassian. A person may save the CSV they asked for on their own computer. |
+| Process End-User Data outside Atlassian or the end-user's browser (excluding logs)? | **No.** The text, the linked context and the answers are processed inside the Forge function by the bundled Python engine and the legal graph in WebAssembly. |
+| Remote hosts and data sent | **None at run time.** The overlay removes the external fetch permission. Packages are downloaded and checked when the app is built. |
+| Remote REST APIs / web trigger | **No.** The CSV goes through a Forge resolver to the browser of the signed-in person, without a download link. |
+| Forge remote | **No.** |
 
-The judged/demo app remains on the existing EU Vercel backend (Frankfurt, `fra1`) with its current manifest
-and answers. See [privacy](../docs/PRIVACY.md), [security](../docs/SECURITY.md) and
-[architecture](../docs/ARCHITECTURE.md) for the separated editions and [design](../docs/RUNS-ON-ATLASSIAN.md)
-for release gates.
-
-The Marketplace edition is **built to qualify for Runs on Atlassian; eligibility is confirmed by `forge eligibility`
-after deploy**. Do not claim a badge until the maintainer has confirmed eligibility for the deployed twin.
+"Runs on Atlassian" is confirmed by `forge eligibility` after a deployment. Until then ActPath does not claim it.

@@ -1,6 +1,7 @@
 // "Start here" on the register: creates the sample work items once, in two short steps, and never loses or doubles one.
 import { test, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 const calls = [];
 const created = [];
@@ -94,6 +95,9 @@ const ROLES = Object.keys(SAMPLE);
 const ledger = (role, at = 'AI') => `judge-sample:v1:jira:${at}:${role}`;
 const LOCK = 'judge-sample:v1:lock:AI';
 const INDEX = 'judge-sample:v1:index';
+/** How Forge names a module of this installation, here the register that "Start here" is on. */
+const moduleOf = (key) => `ari:cloud:ecosystem::extension/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/static/${key}`;
+const localId = moduleOf('actpath-register');
 const creates = () => calls.filter(({ method, path }) => method === 'POST' && path === '/rest/api/3/issue');
 const byRole = (result, role) => result.items.find((item) => item.role === role);
 const issueOf = (role) => created.find((issue) => issue.fields.summary === SAMPLE[role].summary);
@@ -151,13 +155,45 @@ test('creates all samples once, links the story to its epic, and leaves four of 
   assert.equal(storage.has(LOCK), false);
 });
 
+test('a sample comes with its check open, as if somebody had added the panel, so nobody has to look for it', async () => {
+  const start = Date.now();
+  await createSampleData('AI', { localId });
+  assert.equal(creates().length, ROLES.length, 'in the request that creates the work item');
+  for (const { body: { properties } } of creates()) {
+    const [{ value: [panel] }, { value: flag }] = properties;
+    // What Jira itself keeps on a work item after somebody chose the app there.
+    assert.deepEqual(properties, [
+      { key: moduleOf('actpath-issue-panel'), value: [{ added: panel.added, id: panel.id, collapsed: false }] },
+      { key: 'issue.content.panel.customised.flag', value: { createdOn: flag.createdOn } },
+    ]);
+    for (const at of [panel.added, Date.parse(flag.createdOn)]) assert.ok(at >= start && at <= Date.now());
+    assert.match(panel.id, /^[0-9a-f]{8}$/);
+  }
+  const manifest = readFileSync(new URL('../manifest.yml', import.meta.url), 'utf8');
+  assert.match(manifest, /jira:issuePanel:\n\s+- key: actpath-issue-panel\n/, 'the module that the property names');
+});
+
+test('without a name for this installation, or when Jira refuses the open panel, the samples are made all the same', async () => {
+  for (const unknown of [undefined, 'actpath-register', 'ari:cloud:ecosystem::extension/../../static/actpath-register']) {
+    await createSampleData('AI', { localId: unknown });
+    assert.equal(created.length, ROLES.length);
+    assert.ok(creates().every(({ body }) => !Object.hasOwn(body, 'properties')));
+    storage.clear(); created.length = 0; calls.length = 0;
+  }
+  jiraOverride = ({ path, method, body }) => (method === 'POST' && path === '/rest/api/3/issue' && body.properties ? reply(400, { errorMessages: ['Invalid property'] }) : undefined);
+  const result = await createSampleData('AI', { localId });
+  assert.deepEqual(result.failed, []);
+  assert.deepEqual(created.map(({ fields }) => fields.summary).sort(), ROLES.map((role) => SAMPLE[role].summary).sort(), 'each one once');
+  assert.equal(creates().length, 2 * ROLES.length, 'asked with the panel, then without it');
+});
+
 test('running it again creates nothing, finds each sample, and only asks for the checks that are missing', async () => {
-  const first = await createSampleData('AI');
+  const first = await createSampleData('AI', { localId });
   saveVerdict('epic');
   saveVerdict('spamFilter', 'MINIMAL');
   calls.length = 0;
-  const again = await createSampleData('AI');
-  assert.equal(creates().length, 0);
+  const again = await createSampleData('AI', { localId });
+  assert.deepEqual(calls.filter(({ method, path }) => method !== 'GET' && !path.endsWith('/bulkfetch')), [], 'nothing in Jira changes');
   assert.equal(created.length, ROLES.length);
   assert.deepEqual(again.items.map((i) => [i.role, i.key, i.created]), first.items.map((i) => [i.role, i.key, false]));
   assert.deepEqual([byRole(again, 'epic').verdict, byRole(again, 'epic').plainLabel], ['HIGH-RISK', 'Plain HIGH-RISK']);

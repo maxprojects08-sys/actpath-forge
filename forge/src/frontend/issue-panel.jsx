@@ -62,7 +62,7 @@ export function IssuePanel() {
       {result && !isProhibited(result.verdict?.label) && (result.duties ?? []).length
         ? <CompliancePlan key={`plan-${checked}`} answers={state.answers} graphSnapshot={graphSnapshot} onCheckAgain={state.retry} /> : null}
       {result && state.response?.issueKey
-        ? <AskRovo question={rovoQuestion({ item: state.response.issueKey, label: result.verdict?.label, role: result.system?.role })} /> : null}
+        ? <AskRovo question={rovoQuestion({ item: state.response.issueKey, label: result.verdict?.label, plainLabel: result.verdict?.plain_label, role: result.system?.role })} /> : null}
     </>
   );
   const graph = (canPublish) => (
@@ -105,7 +105,7 @@ export function IssuePanel() {
         features={(shown) => (
           <IssueFeatures state={state} result={shown.result} evidence={shown.evidence} saved={saved} answers={state.answers} graphSnapshot={graphSnapshot} />
         )}
-        todo={result ? <DateWhatIf key={checked} answers={state.answers} graphSnapshot={graphSnapshot} current={result} onCheckAgain={state.retry} /> : null}
+        todo={result && result.duty_count !== 0 ? <DateWhatIf key={checked} answers={state.answers} graphSnapshot={graphSnapshot} current={result} onCheckAgain={state.retry} /> : null}
         tabs={tabs}
         questionExtra={graph(false)}
         record={saved?.riskLabel ? reviewStack : null}

@@ -17,6 +17,7 @@ let readOnlyUsers;
 let storageDown;
 let commentsAllowed;
 let labels;
+let plan;
 
 const reply = (status, body) => ({ ok: status < 300, status, json: async () => body, text: async () => (body === undefined ? '' : JSON.stringify(body)) });
 const adf = (value) => ({ type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: value }] }] });
@@ -33,7 +34,7 @@ const jiraFor = (account) => async (path, init = {}) => {
   if (path === '/rest/api/3/search/jql') {
     // The register reads saved items; the plan gate reads the item's (finished) duties.
     if (body.jql.startsWith('parent')) {
-      return reply(200, { issues: [{ key: 'AI-8', fields: { labels: ['actpath-plan'], summary: 'Duty', duedate: null, status: { statusCategory: { key: 'done' } } } }] });
+      return reply(200, { issues: plan });
     }
     return reply(200, { issues: [{ key: KEY, id: '203', fields: { summary: 'CV ranker' }, properties: Object.fromEntries(properties) }] });
   }
@@ -98,6 +99,7 @@ beforeEach(async () => {
   storageDown = false;
   commentsAllowed = true;
   labels = [];
+  plan = [{ key: 'AI-8', fields: { labels: ['actpath-plan'], summary: 'Duty', duedate: null, status: { statusCategory: { key: 'done' } } } }];
   const saved = await as('saver', 'saveIssue', { role: 'deployer' });
   assert.equal(saved.ok, true, saved.error);
 });
@@ -117,6 +119,14 @@ test('a review written to the issue property over REST does not count', async ()
   assert.equal(decision.result, false);
   assert.match(decision.errorMessage, /Mark reviewed/);
   assert.equal((await as('reporter', 'reviewState')).status.state, 'unreviewed');
+});
+
+test('a legal label written over REST does not free the item from its plan', async () => {
+  // Products under the law of their own sector (Annex I, Section B) have no duties to plan. The app's own log says which ones.
+  plan = [];
+  properties.set(RESULT, { ...properties.get(RESULT), plainLabel: 'High-risk product AI (Article 2(2) and Annex I, Section B)' });
+  assert.equal((await as('colleague', 'markReviewed')).ok, true);
+  assert.deepEqual(await transition(), { result: false, errorMessage: 'Create the compliance plan first.' });
 });
 
 test('an old review cannot be stretched over an edited text by changing its stored fingerprint', async () => {

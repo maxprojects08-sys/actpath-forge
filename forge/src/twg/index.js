@@ -85,7 +85,7 @@ export async function classifyIssueWithGraph(issueKey, cloudId, inputs = {}, sit
   refusePlanItem(issue);
   const { description, graphContext, identity } = await issueTextWithGraph(issue, cloudId, siteUrl);
   const request = buildRequest({ ...inputs, description });
-  const result = await classify(request);
+  const result = await classify({ ...request, all_duties: true });
   return { issue: { ...issue, ...(identity ?? {}) }, request, result, graphContext };
 }
 

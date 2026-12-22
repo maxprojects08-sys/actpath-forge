@@ -21,7 +21,7 @@ const record = (name, ok, detail = '') => {
 };
 
 const docs = [
-  'README.md', 'forge/README.md', 'forge/RUNBOOK.md', 'forge/SUBMISSION_CHECKLIST.md', 'forge/TEAMWORK_GRAPH.md', 'forge/marketplace/LISTING.md',
+  'README.md', 'forge/README.md', 'forge/RUNBOOK.md', 'forge/TEAMWORK_GRAPH.md', 'forge/marketplace/LISTING.md',
   ...readdirSync(join(forgeDir, 'docs')).filter((f) => f.endsWith('.md')).map((f) => `forge/docs/${f}`),
 ].filter((f) => existsSync(join(root, f)));
 

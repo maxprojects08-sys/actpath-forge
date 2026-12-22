@@ -64,10 +64,10 @@ export const BlankFilm = () => (
   </Stack>
 );
 
-// Four tiles that do not fit in one row make two rows of two, not three and a long one.
+// Tiles in a row are equally wide. Four that do not fit in one row make two rows of two, not three and a long one.
 const tilesOf = (minWidth) => Object.fromEntries(Object.entries(COLORS).map(([id, { soft, border }]) => [id, xcss({
   backgroundColor: soft, borderColor: border, borderWidth: 'border.width', borderStyle: 'solid', borderRadius: 'radius.medium',
-  paddingBlock: 'space.100', paddingInline: 'space.150', minWidth, flexGrow: 1,
+  paddingBlock: 'space.100', paddingInline: 'space.150', minWidth, width: '0px', flexGrow: 1,
 })]));
 const tiles = tilesOf('156px');
 const tilesOfFour = tilesOf('200px');

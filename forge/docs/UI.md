@@ -18,9 +18,15 @@ The panel answers one question per screen part, from top to bottom:
 3. **Is it on record?** One line in the header: when the result was saved, or what is saved when this check has another
    level, role or number of duties, and whether a person has reviewed it. While a review is waiting, "Open review" next
    to it opens the Review tab, so the gate's "click Mark reviewed" is one click away.
-4. **What can I do now?** One row of actions with one primary button: save, plan the duties (Jira), "Check again".
-5. **Tabs** for the rest. Jira: To do, Why, Review, Linked work. Confluence: To do, Why, Documents, Log.
-6. A quiet footer, outside the tabs: the disclaimer, what was re-checked, and what leaves Atlassian.
+4. **What can I do now?** One row of actions with one primary button: save, plan the duties (Jira), "Ask Rovo", "Check
+   again".
+5. **How did it get there, and what now?** The features in `src/frontend/features/`: "Route through the AI Act", which
+   draws the words of the item through the Act's questions to the article that decides; "Find a version you can ship"
+   under a possibly prohibited or high-risk verdict; and on a work item with linked work "What the Teamwork Graph changed".
+6. **Tabs** for the rest. Jira: To do, Why, Review, Linked work. Confluence: To do, Why, Documents, Log.
+7. A quiet footer, outside the tabs: the disclaimer, what was re-checked, and what leaves Atlassian.
+
+<img src="screenshots/find-a-version.png" width="760" alt="Two views of the panel for one ticket. Left: the ticket as written is possibly prohibited, and the word stressed leads to Article 5. Right: the version Ask people how it went is minimal risk with one duty. The old text is struck out and the new text is beside it.">
 
 | Tab | What it holds |
 | --- | --- |
@@ -94,11 +100,13 @@ its header instead of a banner, and its sentence is as hedged as the verdict ("m
 
 ## Preview without a site
 
-`npm run preview` renders every panel state with the real components to `preview/out/*.html`, using an
-HTML stand-in for UI Kit styled like the Atlassian Design System. It is for design review before a deploy is
-possible; it approximates UI Kit and is not a substitute for screenshots from a real site.
-The states whose names start with `jira-panel` and `confluence-panel` (`preview/panels.jsx`) are the whole panels, tabs
-included, with recorded engine answers behind a mock bridge: Save, Mark reviewed and the tabs work.
+`npm run preview` writes the screens of the app in every state to `preview/out/`, one page per state. They are the app's
+own components with recorded engine answers and a mock bridge, so Save, Mark reviewed and the tabs work. The preview draws
+UI Kit with its own HTML stand-in and Atlassian's design tokens (`preview/forge-react-html.jsx`). It is close to UI Kit, but
+it is not Jira. `npm run test:ui` opens every state in Chromium and checks it with axe and by keyboard.
+
+The pictures in [`screenshots/`](screenshots/README.md) show some of these states drawn with Atlassian's own Atlaskit
+components instead.
 
 ## Writing results back
 
@@ -117,9 +125,9 @@ included, with recorded engine answers behind a mock bridge: Save, Mark reviewed
   editing back to the saved text clears it too. Editorial edits do not count: each result and review also keeps a looser fingerprint
   (`textKey`: case, punctuation and spacing ignored, every word and number kept), so fixing "Ranks CVs." to
   "ranks CVs" keeps the result and its review, while changing a word or a number does not. When the re-check of an
-  edited text gives the same verdict, the warning says so ("gives the same verdict"), and saving again records it. The panel also compares fingerprints when it opens, so the warning
-  shows even before the trigger has run. The trigger re-check reads the item's own text only (Teamwork Graph needs
-  a user), so the panel's own check stays the reference.
+  edited text gives the same verdict, the warning says so ("gives the same verdict"), and saving again records it. The
+  panel also compares fingerprints when it opens, so the warning shows even before the trigger has run. The trigger
+  re-check reads the item's own text only (Teamwork Graph needs a user), so the panel's own check stays the reference.
 - **Decision log with Verify.** Every save, edit after a save and review adds an entry to a hash-chained log in
   Forge app storage (time, action, verdict, text fingerprint, previous hash; no names). People cannot write app
   storage through Jira or Confluence, while the saved issue property and label can be edited by anyone with edit
@@ -134,29 +142,47 @@ included, with recorded engine answers behind a mock bridge: Save, Mark reviewed
   **To complete**. The page carries a SHA-256 fingerprint of the page text, answers, result and law version,
   so a team can tell when the draft no longer matches. Generating again updates the same page.
 
-## AI Act register (Jira global page)
+## AI Act register (Jira and Confluence global pages)
 
-One list of every AI system the teams have checked, across Jira work items and Confluence pages: totals per
-risk level, a filter, tables sorted most serious first and then by the nearest date, and the JQL/CQL behind
-each list. If one product is not available, its section shows a warning and the other still loads.
+One page lists every AI system the teams have checked, across Jira work items and Confluence pages.
 
-**Export evidence (CSV)** puts the register (with the current risk filter) into one file: source, key or page id,
-name, link, risk level, verdict, role, Annex III points, articles, number of duties, next date, checked on, edited
-since saved, what the re-check of the new text says, the human review (Reviewed / Out of date / Not reviewed, the day,
-whether the reviewer was independent; never who), the text fingerprint and the decision-log check (entries,
-Verified / Saved result differs from the log / Log altered, latest hash). The file is built as the current user, so
-it lists only what they can see. It is kept in app storage under a random 48-character token for 10 minutes and
-served by a web trigger as a download (`Content-Disposition: attachment`). Cells that a spreadsheet would run as a
-formula are prefixed with `'`. The last column holds each item's full decision log as JSON (anchor and entries, no
-names), so `node scripts/verify-evidence.mjs <file>.csv` can re-check the chain without Jira or the app.
+<img src="screenshots/register.png" width="760" alt="The register: the X-ray and the quiz on top, then five figures, the share of each risk level, a search, the export button and the table of AI systems">
 
-The register also tags HIGH-RISK and PROHIBITED rows with their human review state (Needs review, Reviewed, Review out
-of date), and the saved issue property indexes it for JQL as `aiActReview` (`current`, `stale`, `needed`,
-`not-required`): `aiActRisk = "HIGH-RISK" AND aiActReview != "current"`.
+From top to bottom:
 
-The **Law timeline** lists every date on which the saved systems' duties apply, with the systems and the number
-of duties that start that day. Choosing a date recounts the systems and duties that
-apply then, and the next change with its countdown. The dates come from each saved result (`dutyDates`).
+1. **X-ray my backlog** (Jira) finds AI systems nobody has checked. **Beat the law** is a quiz with five cases from the
+   Commission's guidelines.
+2. **Start here** makes sample work items, while no work item has a saved result.
+3. **Figures** that filter the list: systems checked, those that need action now, high-risk, the next duties and the
+   reviews that are missing.
+4. **AI systems**: the share of each risk level, a search by name, the two exports and one table, most serious first. A row
+   says when the text was edited since, what the re-check says, and whether a review is missing or out of date.
+5. **The JQL and CQL behind the list**, with a link to each search.
+6. **Tabs**: What changes and when, Not checked yet (Confluence), Review rules, How accurate is it?, Sample data (Jira).
+
+The page reads up to 50 work items and 25 pages. When there are more it says so, and choosing a risk level reads that level
+from the start. If one product is not available, a note says so and the other still loads.
+
+**Export evidence (CSV)** puts the systems the page read (with the chosen risk level) into one file: source, key or page id,
+name, link, risk level, verdict, role, Annex III points, articles, number of duties, next date, checked on, edited since,
+what the re-check of the new text says, the human review (its state, the day, whether the reviewer was independent; never
+who), the text fingerprint and the decision-log check. The file is built as the current user, so it lists only what they can
+see. It is kept in app storage under a random 48-character token for 10 minutes and served by a web trigger as a download.
+Cells that a spreadsheet would run as a formula are prefixed with `'`. The last column holds each item's full decision log
+as JSON (no names), so `node scripts/verify-evidence.mjs <file>.csv` can re-check the chain without Jira or the app.
+
+**Audit binder (PDF)** is the same evidence as a document: a cover with every system and its risk, one section per system
+with its verdict, dated duties, review and compliance plan, and the CSV attached inside. The person chooses the whole
+register, one risk level or one system. It reads all pages of the list, not only the first.
+
+<img src="screenshots/audit-binder.png" width="760" alt="Two pages of an audit binder: the cover with five systems, and the section of a high-risk system with its duties by date">
+
+**Law timeline** (the tab "What changes and when") shows how the duties of the saved systems grow on each date of the AI
+Act. Choosing a date shows the systems and the duties that apply on that day, and the next change with its countdown. The
+dates come from each saved result.
+
+The saved issue property holds the review state for JQL as `aiActReview` (`current`, `stale`, `needed`, `not-required`):
+`aiActRisk = "HIGH-RISK" AND aiActReview != "current"`.
 
 ## Error messages
 
@@ -203,7 +229,8 @@ always a text label in the lozenge, never colour alone, and green is only used f
 
 - One classify call per distinct question: results are cached for 6 hours in app storage under a SHA-256 of the
   request (no page text is stored). Saving after a check reuses it; "Check again" bypasses it (`fresh: true`).
-- `warmUp` pings `/api/health` while the panel loads, so a cold serverless start overlaps with reading the page.
+- `warmUp` pings `/api/health` while the panel loads, so a cold serverless start overlaps with reading the page. A service
+  that just started prepares its first check after it answers that call.
 - Timeouts: 12 s first try plus one retry of up to 10 s for timeouts, network errors and 5xx. In a panel both end 23.5 s after
   the call started, so the answer or the error arrives before Forge's 25 s resolver limit.
 - One Teamwork Graph read per panel load: the main check returns the context it read (summary, sources, refs),
@@ -215,5 +242,6 @@ always a text label in the lozenge, never colour alone, and green is only used f
   that check needs an answer the saved result already has, the panel sends it: one more check, and nobody is asked twice.
 - Measured on production, 14 Dec 2026: warm `/api/forge/classify` about 0.8 s on the server (1.0–1.2 s from the
   US east coast, fra1 backend), cold start about 3.5 s; in Jira the panel frame appears about 5 s after the page
-  starts loading (Jira's own work), and the verdict about 2.7 s after that. Before this change the panel made four
-  resolver calls on load, two of them reading the graph (1.7 s and 1.3 s, in parallel); now three.
+  starts loading (Jira's own work), and the verdict about 2.7 s after that. Since then the computing behind one check
+  went from about 550 ms to 58 ms, the median of the same 50 texts on one machine (#190). `node scripts/healthcheck.mjs`
+  in `forge/` shows how long one check takes now. How many calls a panel makes today is in [PERFORMANCE.md](PERFORMANCE.md).

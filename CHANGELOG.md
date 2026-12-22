@@ -1,157 +1,82 @@
 # Changelog
 
-<!-- Git history snapshot: 9d7888adeb5fcb2dc1e0029e40b928d0c221d3aa -->
+What changed for people who use ActPath, newest first. Every change is a merged pull request:
+[full list](https://github.com/maxprojects08-sys/actpath-forge/pulls?q=is%3Apr+is%3Amerged).
 
-Merged pull requests from the first-parent history of `main`. Release headings use Git tags when available.
-Regenerate with `node scripts/build-changelog.mjs --ref origin/main` after fetching main.
+## 22 December 2026
 
-## Unreleased
+**New in the panel**
 
-### 2026-12-16
+- **Route through the AI Act** draws the words of the ticket through the Act's questions to the article that decides (#176).
+- **Find a version you can ship** changes the design, checks every change against the law and shows the ones that help and the
+  ones that do not (#176).
+- **What the Teamwork Graph changed** compares the verdict of a work item alone and with its linked work (#176).
+- The panel starts with the verdict, the key facts and one row of actions. Save, plan, review and decision log are cards that
+  show their result in place (#177).
 
-- T42: Local listing twin evidence CSV without the dynamic web trigger ([#136](https://github.com/maxprojects08-sys/actpath-forge/pull/136))
-- T71: Quote exact legal sources in Rovo answers ([#145](https://github.com/maxprojects08-sys/actpath-forge/pull/145))
-- T26: Track Article 73 serious incident reporting deadlines ([#134](https://github.com/maxprojects08-sys/actpath-forge/pull/134))
-- Export verifiable audit binders as PDF from the register ([#143](https://github.com/maxprojects08-sys/actpath-forge/pull/143))
-- \[max1\] T67 triage 135 strict expected engine gaps from T50-T55 ([#144](https://github.com/maxprojects08-sys/actpath-forge/pull/144))
-- T85: Create EU database registration drafts in Confluence ([#142](https://github.com/maxprojects08-sys/actpath-forge/pull/142))
-- \[max1\] T92 — native judge guided tour ([#140](https://github.com/maxprojects08-sys/actpath-forge/pull/140))
-- \[max1\] T91 — guided sample data and safe reset ([#138](https://github.com/maxprojects08-sys/actpath-forge/pull/138))
-- T93: Make empty, loading and error states actionable ([#139](https://github.com/maxprojects08-sys/actpath-forge/pull/139))
-- T32: Keep Teamwork Graph context stable through role answers ([#133](https://github.com/maxprojects08-sys/actpath-forge/pull/133))
-- T41: Switch listing twin to local engine through a disposable manifest overlay ([#135](https://github.com/maxprojects08-sys/actpath-forge/pull/135))
-- T90: Show the production demo and explain how to verify it ([#137](https://github.com/maxprojects08-sys/actpath-forge/pull/137))
-- Configure workflow gate policy per risk level ([#131](https://github.com/maxprojects08-sys/actpath-forge/pull/131))
-- Record the observed 3,909-test result ([#132](https://github.com/maxprojects08-sys/actpath-forge/pull/132))
-- T44: verify exact native/local parity across 6259 requests ([#130](https://github.com/maxprojects08-sys/actpath-forge/pull/130))
-- Require completed compliance duties at the high-risk gate ([#129](https://github.com/maxprojects08-sys/actpath-forge/pull/129))
-- T40: Offline local classifier with Pyodide and Relate WASM ([#127](https://github.com/maxprojects08-sys/actpath-forge/pull/127))
-- T55: Compare Forge legal screening across five translations ([#128](https://github.com/maxprojects08-sys/actpath-forge/pull/128))
+**New in the AI Act register**
 
-### 2026-12-15
+- **X-ray my backlog** finds AI systems that nobody has checked. **Beat the law** is a quiz with five real cases (#176).
+- Five figures, one risk bar and one table for Jira and Confluence (#177).
+- **Audit binder (PDF)** is a designed document with a cover, one section per system and the evidence CSV attached. The binder
+  and the EU database registration drafts are on until an admin switches them off (#180).
+- **How accurate is it?** shows the larger test: 433 of 439 with the facts confirmed, 256 of 439 from the bare text (#192).
+- The X-ray, the quiz, the version finder and the route have a clearer design (#191, #193).
 
-- README: 3,870 passing tests measured by make test-all on main ([#126](https://github.com/maxprojects08-sys/actpath-forge/pull/126))
-- Report observed test passes across Python, Forge and Playwright ([#99](https://github.com/maxprojects08-sys/actpath-forge/pull/99))
-- Add Article 27 FRIA drafts to Confluence ([#115](https://github.com/maxprojects08-sys/actpath-forge/pull/115))
-- Filter Rovo portfolios by duty dates and review state ([#117](https://github.com/maxprojects08-sys/actpath-forge/pull/117))
-- Add read-only judge setup checks in ActPath settings ([#116](https://github.com/maxprojects08-sys/actpath-forge/pull/116))
-- Extend Jira samples across risk categories ([#100](https://github.com/maxprojects08-sys/actpath-forge/pull/100))
-- Find unchecked Jira work by AI-related keywords ([#118](https://github.com/maxprojects08-sys/actpath-forge/pull/118))
-- Test 30 AI Act scope and definition boundaries ([#123](https://github.com/maxprojects08-sys/actpath-forge/pull/123))
-- Test 30 Article 50 transparency scenarios ([#122](https://github.com/maxprojects08-sys/actpath-forge/pull/122))
-- Test 40 cases for Annex III points 5–8 ([#121](https://github.com/maxprojects08-sys/actpath-forge/pull/121))
-- Test 40 cases for Annex III points 1–4 ([#120](https://github.com/maxprojects08-sys/actpath-forge/pull/120))
-- Test 40 Article 5 cases against the legal text ([#119](https://github.com/maxprojects08-sys/actpath-forge/pull/119))
-- Identify Annex IV technical documentation in the dossier banner ([#113](https://github.com/maxprojects08-sys/actpath-forge/pull/113))
-- README: note that a rerun of the sealed Commission blind set gives 223/388 intake ([#125](https://github.com/maxprojects08-sys/actpath-forge/pull/125))
-- README: real test count (3,734 passing) and what 155/155 contains ([#124](https://github.com/maxprojects08-sys/actpath-forge/pull/124))
-- Engine: fix the four gaps the new test suites found ([#111](https://github.com/maxprojects08-sys/actpath-forge/pull/111))
-- Draft the hiring walkthrough and capability comparison ([#110](https://github.com/maxprojects08-sys/actpath-forge/pull/110))
-- Link duties to reviewable ISO and GDPR references ([#109](https://github.com/maxprojects08-sys/actpath-forge/pull/109))
-- Document findings and team membership limits in the review gate ([#108](https://github.com/maxprojects08-sys/actpath-forge/pull/108))
-- Consolidate the ActPath screening skill and MCP OAuth guide ([#107](https://github.com/maxprojects08-sys/actpath-forge/pull/107))
-- Draft the Devpost privacy, impact and workflow sections ([#106](https://github.com/maxprojects08-sys/actpath-forge/pull/106))
-- Show checked-page coverage for a Confluence space ([#105](https://github.com/maxprojects08-sys/actpath-forge/pull/105))
-- Detect and refresh moved dates in Jira compliance plans ([#104](https://github.com/maxprojects08-sys/actpath-forge/pull/104))
-- Add the Jira register risk donut and text counts ([#103](https://github.com/maxprojects08-sys/actpath-forge/pull/103))
-- Draft the Devpost gallery captions and alt text ([#93](https://github.com/maxprojects08-sys/actpath-forge/pull/93))
-- Check documentation links and citations offline ([#92](https://github.com/maxprojects08-sys/actpath-forge/pull/92))
-- Exercise weak Forge runtime paths ([#91](https://github.com/maxprojects08-sys/actpath-forge/pull/91))
-- Check judge-facing numeric claims against evidence ([#89](https://github.com/maxprojects08-sys/actpath-forge/pull/89))
-- Share the verifier across CLI and offline browser ([#102](https://github.com/maxprojects08-sys/actpath-forge/pull/102))
-- Show the rules date and add a separate date comparison ([#101](https://github.com/maxprojects08-sys/actpath-forge/pull/101))
-- Guard Forge requests, review gates and text handling ([#98](https://github.com/maxprojects08-sys/actpath-forge/pull/98))
-- Test multilingual intake against legal decision criteria ([#97](https://github.com/maxprojects08-sys/actpath-forge/pull/97))
-- Test Article 5 exceptions, Annex III and application dates ([#96](https://github.com/maxprojects08-sys/actpath-forge/pull/96))
-- Exercise Forge legal invariants with 1,481 seeded checks ([#94](https://github.com/maxprojects08-sys/actpath-forge/pull/94))
-- Add offline tricky-text classification regression cases ([#88](https://github.com/maxprojects08-sys/actpath-forge/pull/88))
-- Publish the ActPath evidence signing public key (fingerprint d23d7073a6667230) ([#95](https://github.com/maxprojects08-sys/actpath-forge/pull/95))
-- Sign evidence CSV exports with the installation key ([#87](https://github.com/maxprojects08-sys/actpath-forge/pull/87))
-- Twin deploy: run the tests in the git checkout, not in the copy ([#85](https://github.com/maxprojects08-sys/actpath-forge/pull/85))
-- Fill in the public support and security email in the listing kit and docs ([#84](https://github.com/maxprojects08-sys/actpath-forge/pull/84))
-- E2E expectations for the 15/12 backend (Article 86(1) duty) ([#41](https://github.com/maxprojects08-sys/actpath-forge/pull/41))
-- Duty counts after Art. 86(1) returned (8 for HR-12), fix date-bound test ([#83](https://github.com/maxprojects08-sys/actpath-forge/pull/83))
-- Test: classifiedOn is today's date, not a fixed day ([#82](https://github.com/maxprojects08-sys/actpath-forge/pull/82))
+**New elsewhere**
 
-### 2026-12-14
+- A [demo page](https://actpath-forge-api.vercel.app/) runs the Jira panel, the quiz and an X-ray of an example backlog with
+  nothing to install (#174, #183). Every ticket there wears a sign, and the answer to an example is on screen with the click
+  (#194).
+- ActPath has a settings page in Confluence too (#179).
+- The service computes a check in about a tenth of the time, with the same answers (#190).
+- The sample work items open with the EU AI Act check already on them. Before, Jira hid it until somebody added it with the
+  apps icon (#200).
 
-- Audit Forge preview states in Chromium ([#81](https://github.com/maxprojects08-sys/actpath-forge/pull/81))
-- Show Article 99 penalty tiers and fact sources ([#80](https://github.com/maxprojects08-sys/actpath-forge/pull/80))
-- Codex sync channel: append-only STATUS/FEEDBACK files on their own branches ([#79](https://github.com/maxprojects08-sys/actpath-forge/pull/79))
-- Show measured evaluations in the AI Act register ([#78](https://github.com/maxprojects08-sys/actpath-forge/pull/78))
-- Measured-not-claimed README, the agent can't approve, browser verifier, reusable Rovo skill ([#76](https://github.com/maxprojects08-sys/actpath-forge/pull/76))
-- AGENTS.md: pull-request workflow and rules for Codex and other automated agents ([#77](https://github.com/maxprojects08-sys/actpath-forge/pull/77))
-- Privacy and security answers: edit triggers, plan sub-tasks, dossier pages, web trigger, page-edit scope, app key ([#75](https://github.com/maxprojects08-sys/actpath-forge/pull/75))
-- Fix Annex III results read as Section B products ("Annex I" inside "Annex III", "train the model" as rail) ([#74](https://github.com/maxprojects08-sys/actpath-forge/pull/74))
-- One-command production check for the Rovo agent and MCP lane ([#73](https://github.com/maxprojects08-sys/actpath-forge/pull/73))
-- Ask before classifying text that denies, removes or only discusses AI (Art. 3(1), 2(1)) ([#69](https://github.com/maxprojects08-sys/actpath-forge/pull/69))
-- Post-deploy feature check script and a judge fresh-site simulation checklist ([#72](https://github.com/maxprojects08-sys/actpath-forge/pull/72))
-- Engine: German/Spanish/French/Catalan Annex III keywords; emotion read from workers' voices is Article 5(1)(f) ([#71](https://github.com/maxprojects08-sys/actpath-forge/pull/71))
-- Warn when a text negates, removes, imagines or quotes the AI practice; catch short non-English texts ([#70](https://github.com/maxprojects08-sys/actpath-forge/pull/70))
-- Editorial edits keep a result and its review; say when a re-check keeps the verdict ([#68](https://github.com/maxprojects08-sys/actpath-forge/pull/68))
-- JQL review state (aiActReview) and an offline verifier for evidence exports ([#67](https://github.com/maxprojects08-sys/actpath-forge/pull/67))
-- Panel quotes the official Annex III wording next to the user's words; precise data line ([#66](https://github.com/maxprojects08-sys/actpath-forge/pull/66))
-- Guided Article 6(3) check: what would take it out of high-risk ([#64](https://github.com/maxprojects08-sys/actpath-forge/pull/64))
-- Optional app key between the Forge app and /api/forge/ (off unless ACTPATH\_FORGE\_KEYS is set) ([#65](https://github.com/maxprojects08-sys/actpath-forge/pull/65))
-- Fix the Jira edit trigger event name (avi:jira:updated:issue) ([#63](https://github.com/maxprojects08-sys/actpath-forge/pull/63))
-- Marketplace listing kit: end user terms, Privacy &amp; Security answers, scope justifications, listing twin deploy ([#55](https://github.com/maxprojects08-sys/actpath-forge/pull/55))
-- Freeze checklist: permissions are at major 5 ([#62](https://github.com/maxprojects08-sys/actpath-forge/pull/62))
-- README workflow: compliance plan step ([#61](https://github.com/maxprojects08-sys/actpath-forge/pull/61))
-- Docs: whole workflow from verdict to evidence ([#59](https://github.com/maxprojects08-sys/actpath-forge/pull/59))
-- Compliance plan: one Jira sub-task per AI Act duty ([#56](https://github.com/maxprojects08-sys/actpath-forge/pull/56))
-- Evidence CSV: human review columns ([#60](https://github.com/maxprojects08-sys/actpath-forge/pull/60))
-- Dossier seams: dossier pages are not checked as AI systems; dossier generation joins the decision log ([#58](https://github.com/maxprojects08-sys/actpath-forge/pull/58))
-- One-click evidence export (CSV) from the AI Act register ([#51](https://github.com/maxprojects08-sys/actpath-forge/pull/51))
-- Red team fixes, 25-attack suite and verdict trigger quotes ([#46](https://github.com/maxprojects08-sys/actpath-forge/pull/46))
-- Preview renders the register again; unique timeline cell keys ([#57](https://github.com/maxprojects08-sys/actpath-forge/pull/57))
-- System dossier: Annex IV draft page in Confluence ([#54](https://github.com/maxprojects08-sys/actpath-forge/pull/54))
-- Shorter workflow gate message, settings path in hint, reset clears human reviews ([#52](https://github.com/maxprojects08-sys/actpath-forge/pull/52))
-- Law timeline on the AI Act register with an as-of day ([#53](https://github.com/maxprojects08-sys/actpath-forge/pull/53))
-- Hash-chained decision log with a Verify button ([#50](https://github.com/maxprojects08-sys/actpath-forge/pull/50))
-- Auto re-check on edit: stale verdict when the text changes ([#49](https://github.com/maxprojects08-sys/actpath-forge/pull/49))
-- Register: next-deadline countdown and 'check again' tiles; 'Try with sample data' creates the demo work items in one click ([#47](https://github.com/maxprojects08-sys/actpath-forge/pull/47))
-- Human review with separation of duties and an EU AI Act workflow gate ([#48](https://github.com/maxprojects08-sys/actpath-forge/pull/48))
-- Demo kit: rehearsal timings and the agent-session flow ([#45](https://github.com/maxprojects08-sys/actpath-forge/pull/45))
-- Saved labels say 'Possibly prohibited' when the verdict hedges ([#44](https://github.com/maxprojects08-sys/actpath-forge/pull/44))
-- Listing matches Atlassian's listing principles: limits, captions, highlight images ([#43](https://github.com/maxprojects08-sys/actpath-forge/pull/43))
-- README: 90-second judge quick path at the top (install, one epic and story, three clicks) ([#42](https://github.com/maxprojects08-sys/actpath-forge/pull/42))
-- Legal wording review: provider definition, Annex I/III reasons, post-deploy legal audit ([#39](https://github.com/maxprojects08-sys/actpath-forge/pull/39))
-- Register polish and accessibility notes ([#40](https://github.com/maxprojects08-sys/actpath-forge/pull/40))
-- Bonus-prize evidence page with 60-second judge checks ([#33](https://github.com/maxprojects08-sys/actpath-forge/pull/33))
-- Demo kit for the video and a reset script for the demo site ([#38](https://github.com/maxprojects08-sys/actpath-forge/pull/38))
-- Panel reads Teamwork Graph once per load: the graph strip reuses what the main check read ([#37](https://github.com/maxprojects08-sys/actpath-forge/pull/37))
-- Register accessibility: count tiles are not headings; the risk filter says its state in words ([#36](https://github.com/maxprojects08-sys/actpath-forge/pull/36))
-- Rovo: 32-conversation eval, guardrails and MCP docs, non-English work items, 7(a) fix ([#34](https://github.com/maxprojects08-sys/actpath-forge/pull/34))
-- Risk badge: 'Possibly prohibited' when the verdict itself hedges ([#35](https://github.com/maxprojects08-sys/actpath-forge/pull/35))
-- Teamwork Graph: retry a slow or failing source once inside an 8 s deadline ([#32](https://github.com/maxprojects08-sys/actpath-forge/pull/32))
-- Known limits and roadmap; listing matches the cache change ([#30](https://github.com/maxprojects08-sys/actpath-forge/pull/30))
-- Panels: non-English text with a low verdict asks for more information ([#28](https://github.com/maxprojects08-sys/actpath-forge/pull/28))
-- Final submission checklist and a one-command judge dry run; installation link in the Forge README ([#31](https://github.com/maxprojects08-sys/actpath-forge/pull/31))
-- Panels: ask for an English summary instead of MINIMAL for non-English text with no trigger ([#29](https://github.com/maxprojects08-sys/actpath-forge/pull/29))
-- Root README: layout, what was built during the contest, checks; rename submission/ to evaluations/; audit notes ([#24](https://github.com/maxprojects08-sys/actpath-forge/pull/24))
-- Agent and checklist: a PROHIBITED verdict leads with the Article 5 ban ([#27](https://github.com/maxprojects08-sys/actpath-forge/pull/27))
-- Architecture one-pager, cache privacy fix, agent translates non-English descriptions ([#26](https://github.com/maxprojects08-sys/actpath-forge/pull/26))
-- Copy: hedged Article 5 banner for 'potentially prohibited', named Annex III areas ([#25](https://github.com/maxprojects08-sys/actpath-forge/pull/25))
-- One-command deploy verification; runbook freeze and rollback steps for manual backend deploys ([#23](https://github.com/maxprojects08-sys/actpath-forge/pull/23))
-- Legal audit: 42 AI systems, four legal fixes, regression tests ([#20](https://github.com/maxprojects08-sys/actpath-forge/pull/20))
-- Remove the old Streamlit app, setup scripts and the local-path MCP skill; keep the engine, API and Forge app ([#22](https://github.com/maxprojects08-sys/actpath-forge/pull/22))
-- Fresh-install rehearsal, limits check, CI type check, Marketplace asset links ([#16](https://github.com/maxprojects08-sys/actpath-forge/pull/16))
-- UI polish: no duplicate Jira panel title, full Annex III names, untruncated graph sources; preview of new states ([#21](https://github.com/maxprojects08-sys/actpath-forge/pull/21))
-- Manual batched Vercel deploys; record the production install link ([#17](https://github.com/maxprojects08-sys/actpath-forge/pull/17))
-- Harden the API (body cap, rate limit, field-named errors, commit and region in /health); prize table in the Forge README ([#19](https://github.com/maxprojects08-sys/actpath-forge/pull/19))
-- Jira panel: the headline verdict uses Teamwork Graph context ([#18](https://github.com/maxprojects08-sys/actpath-forge/pull/18))
-- Ops: daily backend health check and submission freeze runbook ([#15](https://github.com/maxprojects08-sys/actpath-forge/pull/15))
-- Drop tests for the removed web app and Devpost docs; run the full Python suite in CI ([#14](https://github.com/maxprojects08-sys/actpath-forge/pull/14))
-- Marketplace listing: fill privacy, security, support and docs URLs ([#11](https://github.com/maxprojects08-sys/actpath-forge/pull/11))
-- Teamwork Graph: record the live write check, declare connector capabilities ([#10](https://github.com/maxprojects08-sys/actpath-forge/pull/10))
-- Add the Article 50(3) notice for Annex III emotion recognition and biometric categorisation ([#8](https://github.com/maxprojects08-sys/actpath-forge/pull/8))
-- Add search:confluence for the register's page list; let consent errors reach Atlassian's prompt ([#13](https://github.com/maxprojects08-sys/actpath-forge/pull/13))
-- Register: Confluence global page, link across products instead of an error ([#12](https://github.com/maxprojects08-sys/actpath-forge/pull/12))
-- Intake: public agencies are public bodies; synthetic videos of real people reach the deep-fake disclosure ([#7](https://github.com/maxprojects08-sys/actpath-forge/pull/7))
-- Add Rovo eval set and obligations checklist tool ([#2](https://github.com/maxprojects08-sys/actpath-forge/pull/2))
-- Panels: no verdict for empty or non-AI text, non-English notice, Article 5 warning ([#9](https://github.com/maxprojects08-sys/actpath-forge/pull/9))
-- Privacy and security docs, Marketplace listing draft, backend in Frankfurt ([#1](https://github.com/maxprojects08-sys/actpath-forge/pull/1))
-- Panel UI polish: clear errors, register search and sort, classification cache ([#3](https://github.com/maxprojects08-sys/actpath-forge/pull/3))
-- forge/README: Teamwork Graph context is part of the classified text; who can publish findings ([#6](https://github.com/maxprojects08-sys/actpath-forge/pull/6))
-- forge/RUNBOOK.md: deploy, production, sharing link and Marketplace steps ([#5](https://github.com/maxprojects08-sys/actpath-forge/pull/5))
-- Save to work item: accept empty JSON bodies from Jira and Confluence writes ([#4](https://github.com/maxprojects08-sys/actpath-forge/pull/4))
+**Fixed**
+
+- Cars, machines, trains, ships and aircraft count as high-risk but follow the law of their own sector (Article 2(2) and
+  Annex I, Section B). The app no longer shows them AI Act dates, a maximum fine or an incident report, and the workflow gate
+  no longer waits for a plan that has nothing in it (#202).
+- The Rovo agent and MCP clients can no longer replace a result that the gate holds with a lower one while the text is the
+  same (#189).
+- A check that takes too long ends with a message before Forge stops it, and the system dossier lists every duty (#189).
+- The register shows results saved a moment ago, and sub-tasks made a moment ago are not offered a second time (#189).
+- When the Teamwork Graph does not know a new work item yet, ActPath reads its epic, links and comments from Jira and says so
+  (#178).
+- The workflow gate counts only reviews that the app recorded, and it holds when the saved result was changed outside ActPath
+  (#172).
+- Whoever saves a result through Rovo or MCP can no longer review it, and an unknown Annex III point is refused instead of
+  read as none (#172).
+- Saved comments never quote linked work, because not everyone who can open the item may see that work (#175).
+
+## 18 to 21 December 2026
+
+- Long or unusual Jira text is read more reliably, and the panel says when a text was cut (#151).
+- The engine can be built to run inside Forge, and CI compares its answers with the backend (#163). No installed version uses
+  it.
+
+## 16 December 2026
+
+- Guided tour and eight sample work items with a safe way to remove them (#138, #140).
+- Review rules per risk level, with a second reviewer and a compliance plan that must be done (#129, #131).
+- Report of a serious incident with the Article 73 dates (#134).
+- EU database registration drafts in Confluence (#142) and the first audit binder PDF (#143).
+- Rovo answers quote the exact legal text (#145).
+
+## 15 December 2026
+
+- Fundamental rights impact assessment (FRIA) drafts for Article 27 in Confluence (#115).
+- The setup check in ActPath settings (#116).
+- Evidence exports can be signed, and anyone can verify them with the public key (#87, #95, #102).
+- Check the result on another date (#101), and see dates that moved in a compliance plan (#104).
+- ISO/IEC 42001 and GDPR references next to each duty (#109).
+
+## 14 December 2026
+
+- First version: the panels in Jira and Confluence, the AI Act register, saved results you can find with JQL and CQL, the Rovo
+  agent, the MCP tools and the Teamwork Graph.
+- Human review with separation of duties and the workflow gate (#48), the decision log (#50) and a new check after each
+  edit (#49).
+- Compliance plan as Jira sub-tasks (#56), the Annex IV system dossier (#54), the evidence CSV (#51) and the law timeline (#53).
+- The Article 6(3) guide (#64) and the Article 99 fines (#80).

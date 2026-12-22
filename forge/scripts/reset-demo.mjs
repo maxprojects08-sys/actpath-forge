@@ -18,7 +18,7 @@ export const PAGE_PROPERTY = 'actpath_classification';
 export const COMMENT_MARK = 'EU AI Act check (ActPath)';
 export const REVIEW_PROPERTY = 'actpath-review';
 
-/** The demo site as the video needs it before a take (see forge/demo/DEMO_KIT.md). */
+/** The demo site as the video needs it before a take. */
 export const DEMO = {
   // Saved during the video, so they must start unsaved.
   cleanIssues: ['PLAT-33510', 'PLAT-33511', 'PLAT-33512', 'PLAT-33513', 'PLAT-33514', 'PLAT-33516', 'PLAT-33517', 'PLAT-33518', 'PLAT-33519', 'PLAT-33520', 'PLAT-33521'],

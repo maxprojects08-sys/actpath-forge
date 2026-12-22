@@ -2,7 +2,7 @@
 // attached to the PDF with its signature. pdf.js draws, fonts.js measures.
 import { createHash } from 'node:crypto';
 import { COLUMNS, toCsv } from '../evidence.js';
-import { displayLabel, eurlexUrlFor, formatDate, legalLabel, plural, riskRank, riskStyle } from '../frontend/components/model.js';
+import { displayLabel, eurlexUrlFor, formatDate, legalLabel, plural, riskRank, riskStyle, verdictMeaning } from '../frontend/components/model.js';
 import { signExport, UNSIGNED_TRAILER } from '../signing.js';
 import { widthOf, wrap } from './fonts.js';
 import { createPdf, PAGE } from './pdf.js';
@@ -79,7 +79,7 @@ function readSystem(row, { siteUrl, plans, duties, day }) {
     row, id, label, inJira,
     colors: colorsOf(style.label),
     risk: style.short,
-    meaning: label ? style.meaning.replace(', from the dates shown below', '') : '',
+    meaning: label ? verdictMeaning(label, row.Verdict).replace(', from the dates shown below', '') : '',
     verdict: legalLabel(row.Verdict, style.short),
     name: row.Name || 'Saved AI Act result',
     place: inJira ? id : `Confluence page ${id}`,

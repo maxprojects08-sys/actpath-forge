@@ -1,6 +1,8 @@
 # Get your first ActPath verdict
 
-Allow about five minutes for the first verdict once you have a Jira Cloud site and a project where you can create work items. The guided tour after it has six short steps. An Atlassian admin may have to approve the installation.
+You need a Jira Cloud site and a project where you can create work items. The guided tour has six short steps. An Atlassian admin may have to approve the installation.
+
+To see a verdict first, without installing anything, [open the panel in your browser](https://actpath-forge-api.vercel.app/).
 
 ## 1. Install the app
 
@@ -21,7 +23,7 @@ Nothing is created before you select the button. If something fails, the page sa
 
 ## 3. Follow the guided tour
 
-Select the **Open** button beside **Next: Hiring assistant**. On the work item, choose the **Apps** icon by the title, then **EU AI Act check**. The buttons there are icons: point at one to see its name. The tour is under the verdict and its buttons, on the sample work items only.
+Select the **Open** button beside **Next: Hiring assistant**. On the work item, scroll down to **EU AI Act check**. If you do not see it, choose the apps icon under the title, then **EU AI Act check**. The buttons there are icons: point at one to see its name. The tour is under the verdict and its buttons, on the sample work items only.
 
 | Step | Where | Do this | You should see |
 | --- | --- | --- | --- |
@@ -37,7 +39,7 @@ Select the **Open** button beside **Next: Hiring assistant**. On the work item, 
 
 ## 4. Check something of your own
 
-- **In Jira:** open a work item that says what an AI system does, who uses it and on whom. Choose the **Apps** icon by the title, **EU AI Act check**, then **Save to work item**.
+- **In Jira:** open a work item that says what an AI system does, who uses it and on whom. Choose the apps icon under the title, **EU AI Act check**, then **Save to work item**.
 - **In Confluence:** create or open a page that describes an AI system, choose **EU AI Act check** under the page title, then **Save to page**.
 - **With a question:** choose **Ask Rovo** next to the verdict. It opens Rovo chat with the ActPath agent and a question about that item.
 - **For an audit:** in the AI Act register, select **Export evidence (CSV)**. [How to verify the file](../../README.md#how-to-verify)
@@ -48,7 +50,6 @@ Jira admins can open **Jira settings > Apps > ActPath settings**. The setup chec
 
 - **You cannot review a result:** by default, the person who reported the work item or saved the result cannot review it. On a site with one account, turn off **Independent reviewer** in ActPath settings and save. [How the review gate works](REVIEW_GATE.md)
 - **Publishing to Teamwork Graph is not connected:** this is optional. Checks, saves and the register work without it.
-- **You are testing on a new site:** the steps to record are in the [fresh-site verification record](../e2e/FRESH-SITE.md#what-to-record).
 
 ## Remove the samples
 

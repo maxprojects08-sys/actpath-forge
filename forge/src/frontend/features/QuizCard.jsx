@@ -48,21 +48,19 @@ export function QuizCard({ round, stats, onPlay, onChoose, onNext, onClose }) {
   return (
     <Box xcss={card}>
       <Box xcss={top}>
-        <Inline space="space.200" rowSpace="space.100" alignBlock="center" spread="space-between" shouldWrap>
-          <Inline space="space.150" alignBlock="center">
-            <Heading as="h2" size="small">Beat the law</Heading>
-            <CaseTiles given={rights} at={round.at} total={ROUND_SIZE} />
-          </Inline>
-          <Inline space="space.150" rowSpace="space.100" alignBlock="center" shouldWrap>
-            {ended ? null : (
-              <>
-                <Text color="color.text.subtle">{oneLine(`Case ${round.at + 1} of ${ROUND_SIZE}`)}</Text>
-                <Scoreboard you={you} law={rights.length - you} />
-              </>
-            )}
+        <Stack space="space.075">
+          <Inline space="space.100" alignBlock="center" spread="space-between">
+            <Inline space="space.150" alignBlock="baseline" shouldWrap>
+              <Heading as="h2" size="small">Beat the law</Heading>
+              {ended ? null : <Text color="color.text.subtle">{oneLine(`Case ${round.at + 1} of ${ROUND_SIZE}`)}</Text>}
+            </Inline>
             <Button appearance="subtle" spacing="compact" onClick={onClose}>Close</Button>
           </Inline>
-        </Inline>
+          <Inline space="space.150" rowSpace="space.075" alignBlock="center" shouldWrap>
+            <CaseTiles given={rights} at={round.at} total={ROUND_SIZE} />
+            {ended ? null : <Scoreboard you={you} law={rights.length - you} />}
+          </Inline>
+        </Stack>
       </Box>
       <Box xcss={table}>
         {ended ? (
