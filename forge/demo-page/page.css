@@ -221,7 +221,8 @@ ins { text-decoration: underline 2px; text-underline-offset: 4px; }
   .moved { grid-area: 4 / 2; gap: 7px; font-size: 16px; }
   .moved .sign { width: 26px; }
   .next { grid-area: 6 / 1 / auto / -1; display: grid; gap: 9px; margin-top: 9px; }
-  .next .button { padding: 13px 14px 12px; font-size: clamp(16px, 4.36vw, 17px); }
+  /* Room for the wider letters of newer browsers: one more line here pushes the app's panel out of the first view. */
+  .next .button { min-height: 44px; padding: 13px 14px 12px; font-size: clamp(15px, 4.2vw, 17px); }
 }
 /* One column: the app's panel comes out from under the ticket like a sheet of paper. Where the ticket is short enough, the sheet's
    title shows above the bar in the first view. */
