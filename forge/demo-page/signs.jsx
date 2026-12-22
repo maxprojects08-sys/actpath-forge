@@ -11,22 +11,22 @@ const [INK, WHITE, RED, YELLOW, BLUE, GREEN] = ['#1b1b1d', '#fff', '#c4161c', '#
  */
 const SIGNS = {
   prohibited: {
-    under: <><circle cx="50" cy="50" r="49" fill={WHITE} /><circle cx="50" cy="50" r="41.5" fill="none" stroke={RED} strokeWidth="10" /></>,
-    place: [23.5, 23.5, 53], ink: INK, ground: WHITE,
-    over: <path d="M20.7 20.7 79.3 79.3" stroke={RED} strokeWidth="8" />,
+    under: <><circle cx="50" cy="50" r="49" fill={WHITE} /><circle cx="50" cy="50" r="42" fill="none" stroke={RED} strokeWidth="9.4" /></>,
+    place: [20.5, 20.5, 59], ink: INK, ground: WHITE,
+    over: <path d="M20.7 20.7 79.3 79.3" stroke={RED} strokeWidth="7.5" />,
   },
   high: {
     under: (
       <>
         <path d="M50 8.5 94.5 86H5.5z" fill={WHITE} stroke={WHITE} strokeWidth="11" strokeLinejoin="round" />
-        <path d="M50 8.5 94.5 86H5.5z" fill={YELLOW} stroke={INK} strokeWidth="6" strokeLinejoin="round" />
+        <path d="M50 8.5 94.5 86H5.5z" fill={YELLOW} stroke={INK} strokeWidth="5.5" strokeLinejoin="round" />
       </>
     ),
     place: [30.5, 40, 39], ink: INK, ground: YELLOW,
   },
   transparency: {
     under: <><circle cx="50" cy="50" r="49" fill={WHITE} /><circle cx="50" cy="50" r="46.5" fill={BLUE} /></>,
-    place: [17, 17, 66], ink: WHITE, ground: BLUE,
+    place: [16, 16, 68], ink: WHITE, ground: BLUE,
   },
   minimal: {
     under: <><rect x="3" y="3" width="94" height="94" rx="7" fill={WHITE} /><rect x="5.5" y="5.5" width="89" height="89" rx="4.5" fill={GREEN} /></>,
@@ -34,8 +34,16 @@ const SIGNS = {
   },
   open: {
     under: <><circle cx="50" cy="50" r="49" fill={WHITE} /><circle className="undecided" cx="50" cy="50" r="44" fill="none" stroke={INK} strokeWidth="4.5" strokeDasharray="11.43 7" /></>,
-    place: [22, 22, 56], ink: INK, ground: WHITE,
+    place: [21, 21, 58], ink: INK, ground: WHITE,
   },
+};
+
+/** The triangle has the least room, so there every picture gets its own place: as large as the sides allow, with the same air to each. */
+const ON_TRIANGLE = {
+  ai: [29, 41.5, 42], mood: [30, 40, 39.5], ranking: [27.5, 33.5, 47], assign: [26.5, 34, 47], shortlist: [33, 39.5, 40.5], loan: [30.5, 46, 39],
+  finger: [29, 39, 42], camera: [16.5, 35.5, 47], school: [29.5, 43, 41.5], benefit: [26.5, 34, 47], insurance: [29.5, 39, 41],
+  emergency: [32.5, 43.5, 37], police: [20.5, 36, 46.5], border: [31, 42.5, 38], court: [30.5, 41.5, 38.5], vote: [28, 36.5, 44], grid: [29, 39, 42],
+  machine: [30.5, 41, 39], score: [22, 27, 56.5],
 };
 
 /** The sign of each verdict label. A model provider's duties are things to do, so they get the blue disc too. */
@@ -64,7 +72,8 @@ export function pictureOf(provisions, level) {
 
 /** A sign is a picture of a word that stands next to it, so a screen reader skips it. */
 export function Sign({ level = 'open', picture = 'ai', className = '' }) {
-  const { under, place: [x, y, size], ink, ground, over } = SIGNS[level];
+  const { under, place, ink, ground, over } = SIGNS[level];
+  const [x, y, size] = (level === 'high' && ON_TRIANGLE[picture]) || place;
   return (
     <svg className={`sign ${className}`.trim()} viewBox="0 0 100 100" aria-hidden="true">
       {under}
