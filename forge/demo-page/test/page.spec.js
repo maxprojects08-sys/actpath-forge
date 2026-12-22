@@ -97,6 +97,72 @@ test('an address with a ticket of its own never shows the first one', async ({ p
   await expect(page.locator('.ticket')).toBeVisible();
 });
 
+/** How much moves right now, and how much is laid over the page for it. The app's panel has spinners of its own. */
+const moving = (page, except = '.panel') => page.evaluate((other) => document.querySelectorAll('.moving > *, .away').length
+  + document.getAnimations().filter(({ playState, effect }) => playState === 'running' && !effect.target.closest(other)).length, except);
+/** Presses something, and says how many signs leave and arrive in the first picture after it. */
+const press = (page, selector) => page.evaluate(async (wanted) => {
+  const pressed = document.querySelector(wanted);
+  const changed = pressed.matches('a') ? new Promise((resolve) => { window.addEventListener('hashchange', resolve, { once: true }); }) : null;
+  pressed.click();
+  await changed;
+  await new Promise(requestAnimationFrame);
+  return ['.leaving', '.arriving'].map((kind) => document.querySelectorAll(`.moving ${kind}`).length);
+}, selector);
+
+test('clicks in quick succession end with the right sign, and nothing is left over from what moved', async ({ page }) => {
+  await service(page);
+  await page.goto('/');
+  await expect(status(page)).toHaveText(LIVE);
+  for (const ids of [['epic', 'summary', 'epic', 'chatbot', 'mood', 'trick'], ['loan', 'trick', 'loan', 'mood']]) {
+    // Each click comes while the signs of the one before are still on their way: never more than one leaves and one arrives.
+    for (const id of ids) expect(await press(page, `.board a[href="#${id}"]`), id).toEqual([1, 1]);
+    const last = ids.at(-1);
+    await expect(board(page).locator('[aria-current]')).toHaveAttribute('href', `#${last}`);
+    await expect(colour(page)).toHaveAttribute('data-level', LEVELS[example(last).expect.label]);
+    await expect.poll(() => moving(page)).toBe(0);
+    await expect(page.locator('.verdict .large')).toBeVisible();
+    const small = await board(page).locator('[aria-current] .sign').innerHTML();
+    expect(await page.locator('.verdict .large').innerHTML()).toContain(small);
+  }
+});
+
+test('nothing moves for a visitor who asked for no movement', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await service(page);
+  await page.goto('/');
+  for (const selector of ['.board a[href="#epic"]', '.verdict .button', '.board .write', '.ideas button', 'a[href="#xray"]', '.feature button']) {
+    await press(page, selector);
+    expect(await moving(page, 'nothing'), selector).toBe(0);
+  }
+});
+
+test('the words that a changed fact brought are underlined, until the original ticket is back', async ({ page }) => {
+  await service(page);
+  await page.goto('/#chatbot');
+  await expect(page.locator('.ticket ins')).toHaveCount(0);
+  await page.getByRole('button', { name: example('chatbot').change.ask }).click();
+  expect((await page.locator('.ticket ins').allTextContents()).join('')).toBe('and scores the performance of each employee who asks');
+  await expect.poll(() => moving(page)).toBe(0);
+  await page.getByRole('button', { name: 'Back to the original ticket' }).click();
+  await expect(page.locator('.ticket ins')).toHaveCount(0);
+  await expect.poll(() => moving(page)).toBe(0);
+});
+
+test('the live answer that confirms a recorded one moves nothing', async ({ page }) => {
+  const { release, reply } = hold(({ description }) => description.startsWith(example('epic').summary));
+  await service(page, reply);
+  await page.goto('/');
+  await board(page).locator('a[href="#epic"]').click();
+  await expect(status(page)).toHaveText(RECORDED);
+  await expect.poll(() => moving(page)).toBe(0);
+  await page.evaluate(() => { new MutationObserver(() => { document.title = 'Something moved'; }).observe(document.querySelector('.moving'), { childList: true }); });
+  release();
+  await expect(status(page)).toHaveText(LIVE);
+  expect(await moving(page)).toBe(0);
+  await expect(page).not.toHaveTitle('Something moved');
+});
+
 test('the first answer is in the page without JavaScript', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
@@ -457,6 +523,36 @@ test('a ticket opened from the end of the list is shown from its top, and Back r
   await expect(page.getByRole('button', { name: 'X-ray again' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(left);
   expect(asked).toHaveLength(sent);
+});
+
+test('the line of the X-ray reads no further than the service is asked, and is gone at the end with everything it left', async ({ page }) => {
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  await service(page, async (request) => { await held; return answerTo(request) ?? answerToBacklog(request); });
+  await page.goto('/#xray');
+  const states = () => page.locator('.wall > li').evaluateAll((items) => items.map((item) => item.dataset.state));
+  const line = () => page.evaluate(() => document.getAnimations().filter(({ effect }) => effect.pseudoElement === '::after').length);
+  expect(new Set(await states())).toEqual(new Set(['unread']));
+  await page.getByRole('button', { name: 'X-ray my backlog' }).click();
+  await expect.poll(states).toContain('checking');
+  const asked = (await states()).lastIndexOf('checking');
+  expect(new Set((await states()).slice(0, asked + 1))).toEqual(new Set(['checking', 'passed']));
+  expect(new Set((await states()).slice(asked + 1))).toEqual(new Set(['unread']));
+  // It waits there until the X-ray asks about more.
+  expect(await line()).toBe(1);
+  release();
+  await expect(page.getByRole('button', { name: 'X-ray again' })).toBeVisible();
+  expect(await states()).not.toContain('unread');
+  await expect.poll(() => moving(page, '.feature')).toBe(0);
+  expect(await line()).toBe(0);
+  await expect(page.locator('.wall .ring')).toHaveCount(0);
+
+  // The signs that were there before are not put on again.
+  await parts(page).getByRole('link', { name: 'Tickets' }).click();
+  await expect(status(page)).toHaveText(LIVE);
+  await page.goBack();
+  await expect(page.locator('.wall [data-state="found"] .sign').first()).toBeVisible();
+  expect(await page.evaluate(() => document.querySelector('.wall').getAnimations({ subtree: true }).length)).toBe(0);
 });
 
 test('an X-ray goes on while the visitor looks at a ticket', async ({ page }) => {

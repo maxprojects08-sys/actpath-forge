@@ -4,8 +4,8 @@ import { viewState } from '../src/frontend/components/model.js';
 import { useOverheard } from './backlog-wall.jsx';
 import { Board } from './board.jsx';
 import { Facts } from './facts.jsx';
-import { Flood } from './flood.jsx';
 import { Ideas } from './ideas.jsx';
+import { Motion } from './motion.jsx';
 import { Panel, RECORDED } from './panel.jsx';
 import { inAddress, placeAt, PLACES, QUIZ, XRAY } from './places.js';
 import { Quiz, QuizStand } from './quiz.jsx';
@@ -57,6 +57,8 @@ export function Page() {
 
   const check = useCallback((text, variant) => {
     setAnswer(atOnce(text));
+    // Said at once, so that no line of the verdict moves again a moment later.
+    setStatus(recordedReply(text) ? `${RECORDED} Checking live…` : null);
     setShown(({ run }) => ({ text, variant, run: run + 1 }));
   }, []);
   const open = useCallback((next) => {
@@ -102,12 +104,12 @@ export function Page() {
   const checkDraft = (text) => {
     setDraft(null);
     if (shown.text && same(text, shown.text)) return;
-    setBefore(answer);
+    setBefore(answer && { ...answer, text: shown.text });
     check({ ...text, linked: shown.text?.linked }, 'edited');
   };
   const change = () => {
     if (shown.variant !== 'original') { open(ticket); return; }
-    setBefore(answer);
+    setBefore(answer && { ...answer, text: shown.text });
     check(textOf(changed(ticket)), 'changed');
   };
 
@@ -124,14 +126,14 @@ export function Page() {
     <div className="page" data-level={level}>
       <main onClickCapture={(event) => { clicked.current = { ...middleOf(event), at: performance.now() }; }}>
         <div className="stand">
-          <Flood level={level} clicked={clicked} />
+          <div className="flood" aria-hidden="true" />
           <Top at={ticket} last={last} />
           {ticket === XRAY ? <XrayStand heard={heard} /> : null}
           {ticket === QUIZ ? <QuizStand /> : null}
           {ticket.feature ? null : (
             <>
               <h1>Is the AI in this ticket legal in the EU?</h1>
-              <Ticket key={ticket.id} ticketKey={ticket.key} type={ticket.type} text={shown.text} words={answer?.words} draft={draft} onDraft={setDraft} onCheck={checkDraft} />
+              <Ticket key={ticket.id} ticketKey={ticket.key} type={ticket.type} text={shown.text} was={shown.variant === 'original' ? null : before?.text} words={answer?.words} draft={draft} onDraft={setDraft} onCheck={checkDraft} />
               {draft ? null : (
                 <Verdict sign={sign} answer={answer} status={status} before={shown.variant === 'original' ? null : before}>
                   {ticket.change ? <button type="button" className="button" onClick={change}>{shown.variant === 'original' ? ticket.change.ask : 'Back to the original ticket'}</button> : null}
@@ -140,6 +142,8 @@ export function Page() {
               <Board link={link} labels={labels} within={ticket.of} />
             </>
           )}
+          <Motion ticket={ticket.id} level={level} sign={`${sign.level} ${sign.picture}`} clicked={clicked}
+            text={draft ? null : JSON.stringify([shown.text, answer?.words.map(({ quote, phrase }) => [quote, phrase])])} />
         </div>
         <div className="side">
           {visited.includes(XRAY) ? <BacklogXray hidden={ticket !== XRAY} invoke={listen} /> : null}
@@ -157,7 +161,8 @@ export function Page() {
 const same = (a, b) => a.summary === b.summary && a.description === b.description;
 /** Where a click came from: the middle of the sign or the button, also when the keyboard pressed it. */
 function middleOf({ target }) {
-  const box = (target.closest('a, button') ?? target).getBoundingClientRect();
-  const part = target.closest('a')?.querySelector('.sign')?.getBoundingClientRect() ?? box;
-  return { x: part.left + part.width / 2, y: part.top + part.height / 2 };
+  const pressed = target.closest('a, button') ?? target;
+  const sign = pressed.querySelector('.sign');
+  const { left, top, width, height } = (sign?.getBoundingClientRect().width ? sign : pressed).getBoundingClientRect();
+  return { x: left + width / 2, y: top + height / 2, sign };
 }

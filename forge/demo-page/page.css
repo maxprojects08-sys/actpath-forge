@@ -58,6 +58,8 @@ body { color: var(--ink); font: 450 18px/1.4 var(--page-type); }
 .ticket .text p { margin-top: 8px; font-size: 18px; line-height: 1.62; }
 mark { color: inherit; padding: 2px 3px; margin: 0 -3px; border-radius: 3px; background: var(--tint); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(--flood); color: var(--on); font-weight: 650; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+/* A new word in a changed ticket */
+ins { text-decoration: underline 2px; text-underline-offset: 4px; }
 .linked { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .linked h3 { font: 600 15px/1.4 var(--app-type); }
 .linked h3 svg { margin-right: 8px; vertical-align: -3px; }
@@ -288,16 +290,32 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
   .verdict { --sign: min(100cqh, 46cqw); }
 }
 
+/* Motion. What moves is laid over the stand by motion.jsx: a picture of it in the old colour, and copies of the signs. */
+.moving { display: contents; }
+.wave { z-index: 6; pointer-events: none; }
+.pictured .stand { position: absolute; inset: 0; align-self: stretch; min-height: 0; will-change: opacity; }
+:is(.leaving, .arriving) { position: absolute; z-index: 8; pointer-events: none; }
+.arriving { z-index: 9; }
+.behind { z-index: 7; }
+.pictured :is(.large, .moving), .large.away { visibility: hidden; }
+.pictured * { animation: none !important; }
+.paper { z-index: 0; }
+.plain :is(mark, mark b) { background: none; color: inherit; }
+.plain ins { text-decoration-color: transparent; }
+/* While a sign hangs above, only a trace of it is at its place on the board. */
+.away, .verdict + .board a[aria-current] .sign { opacity: .28; }
 @media (prefers-reduced-motion: no-preference) {
-  .wave { animation: spread .62s cubic-bezier(.4, 0, .1, 1) both; }
-  .stand { transition: color .25s .08s; }
-  .verdict .large { animation: put .28s cubic-bezier(.2, .9, .3, 1) both; }
   [data-waiting] .undecided { animation: turn 2.4s linear infinite; transform-origin: 50px 50px; }
   [data-state="checking"] .no-sign { animation: turn 1.2s linear infinite; }
-  [data-state="found"] .sign { animation: put .3s ease-out both; }
+  /* The line of the X-ray (reading-line.js). A work item changes its look when the line has passed it. */
+  .wall { position: relative; }
+  .wall::after { content: ""; position: absolute; top: 0; left: 0; width: 1px; height: 1px; background: #fff; opacity: 0; transform-origin: 0 0; pointer-events: none; }
+  .ring { position: absolute; z-index: -1; display: grid; place-items: center; }
+  .wall a { transition: color 0s var(--pass, 0s), font-weight 0s var(--pass, 0s); }
+  .no-sign { box-sizing: border-box; border: 2px dashed transparent; transition: all 0s var(--pass, 0s); }
   .answer[data-faded] { animation: fade .16s ease-out; }
 }
-@keyframes spread { from { clip-path: circle(0 at var(--from)); } to { clip-path: circle(160vmax at var(--from)); } }
-@keyframes put { from { transform: scale(.7); opacity: 0; } }
+/* The app's spinners do not ask. Without a duration they stand still in their last state. */
+@media (prefers-reduced-motion: reduce) { .side * { animation-delay: 0s !important; animation-duration: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; } }
 @keyframes turn { to { transform: rotate(1turn); } }
 @keyframes fade { from { opacity: 1; } }
