@@ -7,7 +7,7 @@ export const [INK, WHITE, RED, YELLOW, BLUE, GREEN] = ['#1b1b1d', '#fff', '#c416
  * The signs of this page. Shape and colour are those of the EU's safety signs at work (Directive 92/58/EEC, Annex II): a
  * red ring with a diagonal line forbids, a yellow triangle warns, a blue disc says what you must do, a green square shows
  * the safe way. `open` is ours: a sign that is not decided yet. `place` is where the picture goes, as [x, y, size] on the
- * sign's own 100 by 100, and `over` is drawn on top of it.
+ * sign's own 100 by 100 (null: it has none), and `over` is drawn on top of it.
  */
 const SIGNS = {
   prohibited: {
@@ -33,7 +33,7 @@ const SIGNS = {
     place: [16.5, 16.5, 67], ink: WHITE, ground: GREEN,
   },
   // For a use that another law forbids: the sign "no entry", which needs no picture.
-  stop: { under: <><circle cx="50" cy="50" r="49" fill={WHITE} /><circle cx="50" cy="50" r="46.5" fill={RED} /><rect x="19" y="41.5" width="62" height="17" rx="1.5" fill={WHITE} /></>, place: [21, 21, 58], ink: WHITE, ground: RED },
+  stop: { under: <><circle cx="50" cy="50" r="49" fill={WHITE} /><circle cx="50" cy="50" r="46.5" fill={RED} /><rect x="19" y="41.5" width="62" height="17" rx="1.5" fill={WHITE} /></>, place: null },
   open: {
     under: <><circle cx="50" cy="50" r="49" fill={WHITE} /><circle className="undecided" cx="50" cy="50" r="44" fill="none" stroke={INK} strokeWidth="4.5" strokeDasharray="11.43 7" /></>,
     place: [21, 21, 58], ink: INK, ground: WHITE,
@@ -74,11 +74,11 @@ export function pictureOf(provisions, level) {
 /** A sign is a picture of a word that stands next to it, so a screen reader skips it. */
 export function Sign({ level = 'open', picture = 'ai', className = '' }) {
   const { under, place, ink, ground, over } = SIGNS[level];
-  const [x, y, size] = (level === 'high' && ON_TRIANGLE[picture]) || place;
+  const [x, y, size] = (level === 'high' && ON_TRIANGLE[picture]) || place || [];
   return (
     <svg className={`sign ${className}`.trim()} viewBox="0 0 100 100" aria-hidden="true">
       {under}
-      <g transform={`translate(${x} ${y}) scale(${size / 64})`} fill="currentColor" style={{ color: ink, '--ground': ground }}>{(level === 'prohibited' && BESIDE_THE_BAR[picture]) || PICTURES[picture]}</g>
+      {place ? <g transform={`translate(${x} ${y}) scale(${size / 64})`} fill="currentColor" style={{ color: ink, '--ground': ground }}>{(level === 'prohibited' && BESIDE_THE_BAR[picture]) || PICTURES[picture]}</g> : null}
       {over}
     </svg>
   );

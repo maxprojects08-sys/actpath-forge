@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useClassification } from '../src/frontend/components/useClassification.js';
 import { useShownView } from '../src/frontend/components/useShownView.js';
 import { ClassificationView } from '../src/frontend/components/ResultView.jsx';
@@ -19,14 +19,18 @@ const FADED_MS = 2500;
 
 /**
  * The app's Jira panel in a frame like the one Jira draws around it. A new `check` starts a new check of `text`.
+ * `folded`: ActPath found nothing yet, so what applies then is behind a button.
  * `recorded` is the reply to show while the first check runs, and `reply` gets a way to press a button of the open question. `onStatus` hears how the answer on screen came about.
  */
-export function Panel({ check, ticketKey, text, recorded, reply, onAnswer, onStatus }) {
+export function Panel({ check, ticketKey, text, recorded, reply, folded, onAnswer, onStatus }) {
   const picture = useRef(null);
+  const inside = useId();
+  const [unfolded, setUnfolded] = useState(false);
   return (
-    <section className="panel" aria-label="The app’s own panel">
-      <header><h2>What the law asks of you</h2><p className="note">Drawn by the app’s own Jira panel.</p></header>
-      <div className="panel-body">
+    <section className="panel" aria-label="The app’s own panel" data-folded={folded ? '' : undefined}>
+      {folded ? <h2><button type="button" aria-expanded={unfolded} aria-controls={inside} onClick={() => setUnfolded(!unfolded)}>What applies if nothing else is added</button></h2>
+        : <header><h2>What the law asks of you</h2><p className="note">Drawn by the app’s own Jira panel.</p></header>}
+      <div className="panel-body" id={inside} hidden={folded && !unfolded}>
         <Answer key={check} ticketKey={ticketKey} text={text} recorded={recorded} picture={picture} reply={reply} onAnswer={onAnswer} onStatus={onStatus} />
       </div>
     </section>
