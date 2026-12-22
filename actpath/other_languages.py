@@ -38,7 +38,10 @@ _CHILDREN = r"(?:nens|nenes|infants|niñ[oa]s|enfants|bambini|kinder|joves|jóve
 _THE = r"(?:el|del|al|nostre|nostro|nuestro|notre|le|du|au|il|dal|das|dem|des|die|vom|zum|unser(?:e[ms]?|en)?|mein(?:em|en)?|ihr(?:em|en)?|su|mi|tu)"
 _STAFF = rf"(?:treballadors?|treballadores|empleats|empleades|trabajador(?:es|as)|emplead[oa]s|salariés?|employés?|lavorator[ei]|dipendenti|mitarbeiter(?:innen|n)?|angestellten?|beschäftigten?|{_THE} (?:personal|personale|personnel))"
 _ONE_OF_THE_STAFF = _any(rf"(?:treballador(?:a|s|es)?|empleat(?:s|da|des)?|empleades|trabajador(?:a|es|as)?|emplead[oa]s?|salariée?s?|employée?s?|lavorator[ei]|dipendent[ei]|mitarbeiter\w*|beschäftigten?|angestellten?|{_THE} (?:personal|personale|personnel))\b")
-_AT_WORK_OR_SCHOOL = _any(rf"(?:{_PUPILS}|{_CHILDREN}|{_STAFF}|classe|clase|unterricht|escola|escuela|école|scuola|schule|feina|trabajo|travail|lavoro|arbeit|oficina|bureau|ufficio|büro)\b")
+_AT_WORK_OR_SCHOOL = _any(
+    rf"(?:{_PUPILS}|{_CHILDREN}|{_STAFF}|classe|clase|unterricht|escola|escuela|école|scuola|schule|feina|trabajo|travail|lavoro|arbeit|oficina|bureau|ufficio|büro)\b",
+    # The agents of a call centre, but no agents that are software, sell houses or work for the police.
+    r"(?:quins|quels|quelles|qué|cuáles|quali|welche|els|los|les|gli|die|nostres|nuestros|nos|nostri|unsere) agent(?:e?s|i|en)\b(?! (?:d['’]ia|d['’]intel\w+|d['’]assurances?|de|ia|ai|immobiliers|immobiliaris|inmobiliarios|immobiliari|secrets|segrets|secretos)\b)")
 _FEELS = (r"(?:content[eios]*|contentes|feli[çc]os|felices|heureu(?:x|ses)|felici|trist[eoi]s?|tristos|avorrits?|aburrid[oa]s?|annoiat[ie]|enfadats?|enfadad[oa]s?|fâchés|arrabbiat[ie]|estressats?|estresad[oa]s?|stressés|stressat[ie]"
           r"|glücklich|traurig|gelangweilt|wütend|gestresst|zufrieden|fröhlich|nerviosos|nerveux|nervos[ie]|nervös)")
 _SENSES = _any(

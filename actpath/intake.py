@@ -270,6 +270,10 @@ _EMOJI = re.compile(r"\b(?:emojis?|emoticons?|smileys?)\b")
 _FACE_OR_VOICE = re.compile(r"\b(?:faces?|facial|voices?|cameras?|webcams?|cams?|videos?|audio|calls?|microphones?|expressions?)\b")
 
 
+_CHEAP_OR_COPIED = re.compile(r"\bcheap\w*|\b(?:cop(?:y|ies|ying)) (?:my|the|all|our|\w+ )?(?:\w+ )?(?:files?|folders?|data|texts?|settings|pictures?|photos?|links?|styles?|instances?)\b")
+_EXAM_ROOM = re.compile(r"\b(?:exam\w*|tests?|quiz\w*|cheat\w*|students?|pupils?|class(?:es|room\w*|mates?)?|teachers?|invigilat\w*|proctor\w*|plagiar\w*|essays?)\b")
+
+
 def plausible_hint(category: str, hint: dict[str, Any], text: str) -> dict[str, Any]:
     """What a flag that only the matcher reads may set: nothing or less when the text lacks the words the flag needs."""
     if category == "annex_i" and not _PRODUCT_OR_BODY.search(re.sub(r"\bmachine[- ]learning\b", "ml", text)):
@@ -278,6 +282,8 @@ def plausible_hint(category: str, hint: dict[str, Any], text: str) -> dict[str, 
         return {}
     if category in ("art5:emotion_workplace_or_school", "annex_iii:1(c)") and (feelings_only_told(text) or (_EMOJI.search(text) and not _FACE_OR_VOICE.search(text))):
         return {}  # "mood is not analysed", "they tap a smiley, no camera", "replies with a smile emoji"
+    if category == "annex_iii:3(d)" and _CHEAP_OR_COPIED.search(text) and not _EXAM_ROOM.search(text):
+        return {}  # "find me cheap flights" and "copies files" are no cheating
     if category == "annex_iii:3(b)" and not _LEARNING.search(text):
         return {}  # "marks overdue tickets as urgent"
     if category == "annex_iii:5(c)" and not _INSURANCE.search(text):
