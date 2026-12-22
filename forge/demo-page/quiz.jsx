@@ -34,9 +34,11 @@ export function Quiz({ hidden }) {
   useFromTop(`${cases[0].id} ${at}`, !hidden);
   // The first answer to a case counts. A second click, however fast, changes nothing.
   const choose = (answer) => setRound((now) => (now.given.length > now.at ? now : { ...now, given: [...now.given, { id: now.cases[now.at].id, answer }] }));
-  // What is on screen leaves to the left, and what comes next comes from the right (screens.css).
-  const next = () => morph(at + 1 < ROUND_SIZE ? 'quiz-next' : 'quiz-score', () => setRound({ ...round, at: at + 1 }));
-  const again = () => morph('quiz-again', () => setRound(newRound(dealRound(round.seen))));
+  // What is on screen leaves to the left, and what comes next comes from the right (screens.css). The change itself comes a
+  // moment after the click, so a second click must not make it again: it would take back an answer given in between.
+  const go = (kind, to) => morph(kind, () => setRound((now) => (now === round ? to : now)));
+  const next = () => go(at + 1 < ROUND_SIZE ? 'quiz-next' : 'quiz-score', { ...round, at: at + 1 });
+  const again = () => go('quiz-again', newRound(dealRound(round.seen)));
   return (
     <section className="cases" hidden={hidden} aria-label="Quiz">
       {at < ROUND_SIZE ? (
@@ -81,7 +83,7 @@ function showAnswer(box, places) {
   // The sign of the right answer flies to the place where the law's answer stands.
   move(box.querySelector('.says .large'), places.get(right).sign, 340);
   play(box.querySelector('h1 mark'), [{ backgroundSize: '0% 100%' }, { backgroundSize: '100% 100%' }], { duration: 340, delay: 100, easing: 'ease-in-out' });
-  ['.says > div', '.flip', '.next'].forEach((part, i) => rise(box.querySelector(part), (moved ? 160 : 80) + 40 * i));
+  ['.says > div', '.flip', '.next'].forEach((part, i) => rise(box.querySelector(part), (moved ? 160 : 40) + 40 * i));
   // Once all of it can be read, the small sign turns over, from the law's answer to the one after the changed detail.
   const [before, after] = box.querySelectorAll('.turn .sign');
   play(before, [{ visibility: 'visible', transform: 'rotateY(0)' }, { visibility: 'visible', transform: 'rotateY(90deg)' }], { duration: 170, delay: 560, easing: 'ease-in' });
@@ -94,7 +96,14 @@ function Case({ item, at, given, onChoose, onNext }) {
   const [box, result, places] = [useRef(null), useRef(null), useRef(null)];
   const choose = (id) => { places.current = placesOf(box.current); onChoose(id); };
   useLayoutEffect(() => { if (chosen && places.current) showAnswer(box.current, places.current); }, [chosen]);
-  useEffect(() => { if (chosen) result.current.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); }, [chosen]);
+  useEffect(() => {
+    if (!chosen) return undefined;
+    const show = () => result.current.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
+    // Not at once: the case has just begun at its top (steps.js), and that can stop a scroll that is on its way.
+    const frame = requestAnimationFrame(show);
+    const again = setTimeout(() => { if (!window.scrollY) show(); }, 120);
+    return () => { cancelAnimationFrame(frame); clearTimeout(again); };
+  }, [chosen]);
   return (
     <div className="case" ref={box} data-answered={chosen ? '' : undefined} data-level={chosen ? LEVEL[item.answer] : undefined}>
       <h1><Clue text={item.text} clue={chosen ? item.clue : null} /></h1>
@@ -196,7 +205,8 @@ function showScore(box, cases) {
   const [first, second] = box.querySelectorAll('.count');
   count(first, mine.length > laws.length ? mine : laws);
   count(second, mine.length > laws.length ? laws : mine);
-  if (!laws.length) signs.forEach((sign, i) => sign.animate([{ transform: 'none' }, { transform: 'translateY(-7px)' }, { transform: 'none' }], { duration: 200, delay: 880 + 25 * i, easing: 'ease-in-out' }));
+  // A clean sweep: once more, all five in one small wave.
+  if (!laws.length) signs.forEach((sign, i) => play(sign, [{ transform: 'none' }, { transform: 'translateY(-7px)' }, { transform: 'none' }], { duration: 200, delay: 880 + 25 * i, easing: 'ease-in-out', fill: 'none' }));
 }
 
 /** The end of a round: the score, the five cases with the sign that the law gives them, and what to do next. */
