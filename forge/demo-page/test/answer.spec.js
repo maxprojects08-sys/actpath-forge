@@ -489,3 +489,60 @@ test('without movement, the marks and the changed ticket are there at once', asy
   await expect(page.locator('.ticket mark b').first()).toHaveCSS('background-color', 'rgb(255, 203, 31)');
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
 });
+
+test('with movement, a part can be opened and closed quickly, and ends as the last click wanted it', async ({ page }) => {
+  await willing(page);
+  await page.goto('/#mood');
+  await expect(status(page)).toHaveText(LIVE);
+  const button = page.locator('.more').getByRole('button', { name: 'The law behind the verdict' });
+  const part = page.getByTestId('actpath-penalty');
+  const cut = () => page.locator('[data-part="why"] .fold > div').evaluate((node) => getComputedStyle(node).overflow);
+  await button.click();
+  await expect(part).toBeVisible();
+  // Once it is open, nothing cuts off a focus ring at its edge.
+  await expect.poll(cut).toBe('visible');
+  await button.dblclick();
+  await expect.poll(cut).toBe('visible');
+  await expect(part).toBeVisible();
+  await button.click();
+  // While it closes, the keyboard cannot get into it any more.
+  await expect(page.locator('[data-part="why"] .fold')).toHaveAttribute('inert', '');
+  await expect(part).toBeHidden();
+  await expect(page.locator('[data-part="why"] .inside')).toHaveAttribute('hidden', '');
+  // A version chosen further down leads to the route, also while that is still opening.
+  await openPart(page, 'Find a version you can ship');
+  await page.getByRole('button', { name: 'Choose this version' }).first().click();
+  await expect(page.getByTestId('actpath-route').getByText(/^This version: /)).toBeInViewport({ ratio: 1 });
+  // The button of the part ends up right under the bar.
+  const top = async () => Math.round((await page.locator('[data-part="route"]').boundingBox()).y);
+  await expect.poll(top).toBeLessThan(90);
+  expect(await top()).toBeGreaterThanOrEqual(60);
+});
+
+test('when nothing was found, the panel does not say what the law asks, but waits behind a button', async ({ page }) => {
+  await service(page, () => nothingFound());
+  await page.goto('/');
+  await check(page, 'killer robot with AI');
+  await expect(word(page)).toHaveText('Nothing found yet');
+  const button = page.locator('.panel').getByRole('button', { name: 'What applies if nothing else is added' });
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('heading', { name: 'What the law asks of you' })).toHaveCount(0);
+  await expect(panel(page)).toBeHidden();
+  // It is the same panel all the time, so it is not built again when it is opened.
+  await panel(page).evaluate((node) => { node.dataset.same = ''; });
+  await button.click();
+  await expect(panel(page)).toBeVisible();
+  await expect(panel(page)).toHaveAttribute('data-same', '');
+  await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await button.click();
+  await expect(panel(page)).toBeHidden();
+  // A verdict about the next text is not behind a button.
+  await page.getByRole('button', { name: 'Add a detail' }).click();
+  await page.context().unrouteAll();
+  await service(page, () => verdictOf('HIGH-RISK'));
+  await check(page, 'An AI that ranks job applicants.');
+  await expect(word(page)).toHaveText('High-risk');
+  await expect(panel(page)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What the law asks of you' })).toBeVisible();
+});
