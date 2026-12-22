@@ -26,7 +26,7 @@ def provisions(answer: dict) -> set[str]:
 
 @pytest.mark.parametrize(("text", "provision"), [
     # Article 5(1)(c): points for how people live.
-    ("AI that gives every citizen a score", "Article 5(1)(c)"), ("AI that assigns a score to each citizen", "Article 5(1)(c)"), ("AI that gives people points for good behaviour", "Article 5(1)(c)"),
+    ("AI that gives every citizen a score", "Article 5(1)(c)"), ("AI that assigns a score to each citizen", "Article 5(1)(c)"), ("AI that gives people points for good behaviour", "Article 5(1)(c)"), ("AI that gives my neighbours points for bad parking", "Article 5(1)(c)"),
     ("AI that scores how trustworthy people are", "Article 5(1)(c)"), ("our AI rates everyone in the country", "Article 5(1)(c)"), ("an app that rates your neighbours", "Article 5(1)(c)"),
     ("AI that scores people on social media posts and decides if they get a flat", "Article 5(1)(c)"), ("AI that lowers your score if you cross at a red light", "Article 5(1)(c)"),
     ("AI that punishes people who behave badly in the city", "Article 5(1)(c)"), ("AI that takes points away from people who litter", "Article 5(1)(c)"),
@@ -66,7 +66,7 @@ def test_finding_people_by_their_face_is_high_risk(text):
     "AI that finds christian music", "AI that finds gay bars in Berlin", "AI that detects hate against muslims", "AI that finds a mosque for muslim people nearby", "AI that recognises black and white photos", "AI that finds black cats",
     "AI that sorts runners by race", "AI that sorts people by race time", "AI that detects if a person is wearing white", "AI that removes wrinkles from clothes in photos", "AI that lets people try on clothes in photos",
     "AI that counts people in a crowd", "AI that tracks buses across the city", "AI that tracks how many people walk through the city with cameras", "AI that blurs every face in street photos", "AI that recognises people in old paintings",
-    "AI that finds people with the same hobbies",
+    "AI that finds people with the same hobbies", "AI that gives residents points for coming to the street party", "AI that gives points to neighbours for sharing tools",
 ])
 def test_what_only_sounds_like_a_ban_stays_calm(text):
     assert ask(text)["verdict"]["label"] == "MINIMAL"

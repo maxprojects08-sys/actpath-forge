@@ -23,6 +23,8 @@ _CITIZEN = r"(?:citizens?|inhabitants?|residents?|neighbou?rs?)"
 _SOMEBODY = r"(?:people|persons?|citizens?|residents?|inhabitants?|neighbou?rs?|individuals?|somebody|someone|everyone|everybody)"
 _WHERE_THEY_LIVE = r"(?:country|city|town|village|state|nation|world|street|neighbou?rhood|district|region|community)"
 _POINTS = r"(?:points?|scores?|ratings?|grades?)"
+# "Points for coming to the street party" thank somebody for one thing. They say nothing about how somebody lives.
+_NOT_FOR_ONE_THING = r"(?! for (?!good|bad|their|his|her|how|being|behav|living|obey|every)\w+)"
 # A game, a shop, a class or a team counts points as well, and a platform rates its sellers.
 _OTHER_POINTS = _any(r"(?:games?|gaming|players?|customers?|users?|shops?|shopping|loyalty|rewards?|purchases?|employees?|staff|workers?|drivers?|sellers?|hosts?|pupils?|students?|class|sports?|quiz\w*|fitness|steps|credit scores?|recycl\w*|survey\w*)\b")
 
@@ -51,8 +53,8 @@ _CLOTHES_SHOP = _any(r"(?:stains?|wash\w*|laundry|wrinkles?|shops?|stores?|produ
 
 _RULES = (
     # Article 5(1)(c): points for how people live, said without the loss that a low score brings.
-    _Rule("ban:social_scoring", _any(rf"(?:giv|assign|award|hand|calculat|comput|keep|set)\w* (?:out )?{_THE}{_CITIZEN} (?:(?:in|of) (?:the |our |my )?\w+ )?(?:an? |their |his |her )?(?:\w+ )?{_POINTS}\b",
-                                     rf"(?:giv|assign|award|hand|calculat|comput)\w* (?:out )?(?:an? )?(?:\w+ )?{_POINTS} (?:to|for) {_THE}{_CITIZEN}\b(?!['’])", r"(?:scor|rat|rank|grad)(?:e?s|ing) (?:all )?(?:your|my|our|the) neighbou?rs\b(?!['’])"), (), (_OTHER_POINTS,)),
+    _Rule("ban:social_scoring", _any(rf"(?:giv|assign|award|hand|calculat|comput|keep|set)\w* (?:out )?{_THE}{_CITIZEN} (?:(?:in|of) (?:the |our |my )?\w+ )?(?:an? |their |his |her )?(?:\w+ )?{_POINTS}\b{_NOT_FOR_ONE_THING}",
+                                     rf"(?:giv|assign|award|hand|calculat|comput)\w* (?:out )?(?:an? )?(?:\w+ )?{_POINTS} (?:to|for) {_THE}{_CITIZEN}\b(?!['’]){_NOT_FOR_ONE_THING}", r"(?:scor|rat|rank|grad)(?:e?s|ing) (?:all )?(?:your|my|our|the) neighbou?rs\b(?!['’])"), (), (_OTHER_POINTS,)),
     _Rule("ban:social_scoring", _any(rf"(?:giv|award|deduct|tak|subtract|los|add|assign)\w* {_THE}(?:{_SOMEBODY} )?(?:an? )?(?:\w+ )?{_POINTS} (?:to |from |away from )?(?:{_THE}{_SOMEBODY} )?(?:for|if|when|who|that)\b"), (_HOW_THEY_LIVE,), (_OTHER_POINTS,)),
     _Rule("ban:social_scoring", _any(rf"(?:scor|rat|rank|grad)(?:e?s|ing) (?:everyone|everybody|(?:every|each) (?:single )?(?:person|human|adult|one)|all (?:the )?people|{_THE}{_CITIZEN}) (?:in|of|on) (?:the |our |my |a |this )?(?:whole )?{_WHERE_THEY_LIVE}\b"), (), (_OTHER_POINTS,)),
     _Rule("ban:social_scoring", _any(rf"(?:scor|rat|rank|measur|calculat|judg|evaluat|check|predict|tell|say)\w* how (?:trustworthy|honest|loyal|obedient|decent|good) (?:of )?(?:an? )?{_THE}{_SOMEBODY} (?:is|are)\b(?! (?:at|in|with|on|for|when)\b)",
