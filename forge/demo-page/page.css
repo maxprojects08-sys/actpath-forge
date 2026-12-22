@@ -235,6 +235,10 @@ main { flex: 1; }
   .verdict .large { width: clamp(68px, 21.5vw, 84px); }
   .word { font-size: clamp(27px, 8.2vw, 32px); }
 }
+/* The small ticket under a question: its parts have the space around the words, so the card itself has none. */
+.question + .wide .ticket { padding: 0; }
+.question + .wide .ticket > header { padding: 8px 20px 0; }
+.question + .wide .ticket .text { padding: 0 20px 18px; }
 /* A finger needs more room than a mouse. */
 @media (pointer: coarse) {
   .page :is(.menu, .quiet, .brand, .install, .back a, .tickets a), .examples :is(a, button) { min-height: 44px; }

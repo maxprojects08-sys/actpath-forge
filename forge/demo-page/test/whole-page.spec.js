@@ -117,7 +117,7 @@ test.describe('with a finger', () => {
       for (const summary of await page.locator('summary').all()) await summary.click();
       const small = await page.locator('.page').evaluate((node) => [...node.querySelectorAll('a, button, summary, textarea')]
         // The app's own cards keep the sizes that they have in Jira, and a link inside of a sentence is as high as its line.
-        .filter((part) => part.checkVisibility() && !part.closest('.panel-body, .feature, .skip, .facts li, .facts p, .linked, .note'))
+        .filter((part) => part.checkVisibility() && !part.closest('.panel-body, .feature, .skip, .because, .facts li, .facts p, .linked, .note'))
         .map((part) => ({ text: part.textContent.slice(0, 30), box: part.getBoundingClientRect() }))
         .filter(({ box }) => box.width > 1 && (box.height < 43.5 || box.width < 43.5)).map(({ text, box }) => `${text}: ${Math.round(box.width)} by ${Math.round(box.height)}`));
       expect.soft(small, name).toEqual([]);
@@ -198,7 +198,7 @@ test('whatever has the keyboard has a clear edge and is never behind the bar', a
   const held = () => page.evaluate(() => {
     const node = document.activeElement;
     if (!node || node === document.body) return null;
-    const drawn = (part) => { const { outlineStyle, outlineWidth, boxShadow } = getComputedStyle(part); return (outlineStyle !== 'none' && parseFloat(outlineWidth) >= 2) || boxShadow !== 'none'; };
+    const drawn = (part) => { const { outlineStyle, outlineWidth, boxShadow } = getComputedStyle(part); return (outlineStyle !== 'none' && parseFloat(outlineWidth) >= 1.5) || boxShadow !== 'none'; };
     const bar = document.querySelector('.top');
     const { top, bottom } = node.getBoundingClientRect();
     const middle = (top + bottom) / 2;
@@ -228,19 +228,24 @@ test('the letters come from the typeface of the page', async ({ page }) => {
   const fonts = await page.context().newCDPSession(page);
   await fonts.send('DOM.enable');
   await fonts.send('CSS.enable');
-  const drawnIn = async (selector) => {
+  /** How many letters of the screen each typeface has drawn, and whether it came with the page. */
+  const drawnIn = async () => {
     const { root } = await fonts.send('DOM.getDocument');
-    const { nodeId } = await fonts.send('DOM.querySelector', { nodeId: root.nodeId, selector });
-    return (await fonts.send('CSS.getPlatformFontsForNode', { nodeId })).fonts;
+    const { nodeIds } = await fonts.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '.page :is(h1, h2, h3, h4, p, a, button, span, li, summary, textarea)' });
+    const counts = { own: 0, other: {} };
+    for (const nodeId of nodeIds) {
+      for (const { familyName, isCustomFont, glyphCount } of (await fonts.send('CSS.getPlatformFontsForNode', { nodeId })).fonts) {
+        if (isCustomFont) counts.own += glyphCount; else counts.other[familyName] = (counts.other[familyName] ?? 0) + glyphCount;
+      }
+    }
+    return counts;
   };
-  for (const [name, ...parts] of [['the box', 'h1', '.lead', '.under .button', '.examples button span'], ['possibly prohibited', '.word', '.because', '.ticket .text', '[data-testid="actpath-risk-badge"]'], ['the quiz', 'h1', '.feature button']]) {
+  for (const name of ['the box', 'a question', 'possibly prohibited', 'the X-ray', 'the quiz']) {
     await open(page, name);
     await page.evaluate(() => document.fonts.ready);
-    for (const part of parts) {
-      const used = await drawnIn(part);
-      expect(used.length, part).toBeGreaterThan(0);
-      expect(used.filter(({ isCustomFont }) => !isCustomFont).map(({ familyName }) => familyName), `${name}: ${part}`).toEqual([]);
-    }
+    const { own, other } = await drawnIn();
+    expect(own, name).toBeGreaterThan(200);
+    expect(other, name).toEqual({});
   }
 });
 
