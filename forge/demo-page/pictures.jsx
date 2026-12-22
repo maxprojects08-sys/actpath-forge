@@ -26,6 +26,13 @@ const Euro = ({ x, y, r }) => (
     <path d={`M${x - 1.5 * r} ${y - 0.3 * r}h${1.6 * r}M${x - 1.5 * r} ${y + 0.3 * r}h${1.6 * r}`} {...cut(r / 3)} strokeLinecap="butt" />
   </>
 );
+const CAMERA = (
+  <>
+    <path d="M41 5h14" {...line(5)} /><path d="M48 6v8" {...line()} strokeLinecap="butt" />
+    <g transform="rotate(-27 50 20)"><rect x="41.5" y="12.5" width="20.5" height="15" rx="3" /><path d="M34.5 14.5h5v11h-5z" /></g>
+  </>
+);
+const CUFF = <><circle r="10.5" {...line()} /><rect x="4.5" y="-9.5" width="9.5" height="19" rx="2.5" /><circle cx="9.5" r="2.3" fill={hole} /></>;
 const star = (x, y, r) => `M${Array.from({ length: 10 }, (_, i) => { const a = (Math.PI * i) / 5 - Math.PI / 2; const d = i % 2 ? r * 0.42 : r; return `${(x + d * Math.cos(a)).toFixed(1)} ${(y + d * Math.sin(a)).toFixed(1)}`; }).join('L')}z`;
 
 export const PICTURES = {
@@ -36,7 +43,7 @@ export const PICTURES = {
       <circle cx="32" cy="32" r="22" {...line(5.5)} /><path d="M6.5 29a25.7 25.7 0 0 1 51 0" {...line(7.5)} strokeLinecap="butt" />
       <rect x="0" y="22" width="11" height="20" rx="4" /><rect x="53" y="22" width="11" height="20" rx="4" />
       <g className="fine"><path d="M5.5 41c0 10 5 17 14 18.5" {...line(4.5)} /><circle cx="21.5" cy="59.5" r="4.5" /></g>
-      <circle cx="19.5" cy="31.5" r="3.7" /><circle cx="44.5" cy="31.5" r="3.7" /><path d="M22.5 44.5c3.5-7 15.5-7 19 0" {...line(5)} />
+      <circle cx="19.5" cy="31.5" r="3.7" /><circle cx="44.5" cy="31.5" r="3.7" /><path d="M23.5 43c3-7 14-7 17 0" {...line(5)} />
     </>
   ),
   // People in an order
@@ -82,7 +89,7 @@ export const PICTURES = {
     </>
   ),
   // Many lines become one
-  summary: <><path d="M2 4h60M2 13h60M2 22h60M2 31h33" {...line(5.5)} strokeLinecap="butt" /><path d="M45 28.5h8.5V37H62L49.250 49.5 36.5 37H45z" /><path d="M2 53h60v10.5H2z" /></>,
+  summary: <><path d="M2 4h60M2 13h60M2 22h60M2 31h33" {...line(5.5)} strokeLinecap="butt" /><path d="M45 28.5h8.5V37H62L49.25 49.5 36.5 37H45z" /><path d="M2 53h60v10.5H2z" /></>,
   search: (
     <>
       <path d="M7 1h26l14 14v36a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V5a4 4 0 0 1 4-4z" /><path d="M11 15h18M11 25h11M11 35h8" {...cut(5)} strokeLinecap="butt" />
@@ -92,15 +99,9 @@ export const PICTURES = {
   ),
   // Faces from everywhere
   faces: [[5, 5], [34, 5], [5, 34], [34, 34]].map(([x, y]) => <g key={`${x}${y}`}><rect x={x} y={y} width="25" height="25" rx="3" /><Person x={x + 12.5} y={y + 3} r={4.1} fill={hole} /></g>),
-  camera: (
-    <>
-      <path d="M38 5h18" {...line(5)} /><path d="M48 6v8" {...line()} strokeLinecap="butt" />
-      <g transform="rotate(-27 50 20)"><rect x="40" y="12.5" width="21" height="15" rx="3" /><path d="M32.5 14.5h5.5v11h-5.5z" /></g>
-      <Person x={19.5} y={31.5} r={6} />
-    </>
-  ),
+  camera: <><g transform="translate(-26.1 -3.2) scale(1.15)">{CAMERA}</g>{[10, 32, 54].map((x) => <Person key={x} x={x} y={40.5} r={4.6} />)}</>,
   finger: (
-    <path d="M32 33c-.300 9-2.3 18-7 25.5M18 50c4-7 5.5-13 5.5-21a8.5 8.5 0 0 1 17 0c0 12-1.5 21-6 30.5M11 44.5c3-5 4-10 4-15.5a17 17 0 0 1 34 0c0 10-1 17-4 25M6 34c.5-2 .5-3 .5-5a25.5 25.5 0 0 1 51 0c0 7-.5 11-2 17" {...line(5)} />
+    <path d="M32 33c-.3 9-2.3 18-7 25.5M18 50c4-7 5.5-13 5.5-21a8.5 8.5 0 0 1 17 0c0 12-1.5 21-6 30.5M11 44.5c3-5 4-10 4-15.5a17 17 0 0 1 34 0c0 10-1 17-4 25M6 34c.5-2 .5-3 .5-5a25.5 25.5 0 0 1 51 0c0 7-.5 11-2 17" {...line(5)} />
   ),
   school: (
     <>
@@ -122,11 +123,10 @@ export const PICTURES = {
     </>
   ),
   police: (
-    <g transform="rotate(-45 32 32)">
-      <circle cx="11.5" cy="32" r="10.5" {...line()} /><circle cx="52.5" cy="32" r="10.5" {...line()} />
-      <rect x="17" y="22.5" width="10.5" height="19" rx="2.5" /><rect x="36.5" y="22.5" width="10.5" height="19" rx="2.5" /><path d="M27 32h10" {...line(5)} />
-      <circle cx="22.5" cy="32" r="2.3" fill={hole} /><circle cx="41.5" cy="32" r="2.3" fill={hole} />
-    </g>
+    <>
+      <g transform="translate(13.5 47) rotate(-75)">{CUFF}</g><g transform="translate(50.5 47) rotate(-105)">{CUFF}</g>
+      <path d="M18 26.5 21 20M29 15.5h6M43 20l3 6.5" {...line(5.5)} />
+    </>
   ),
   border: (
     <>
@@ -155,9 +155,9 @@ export const PICTURES = {
   ),
   puppet: (
     <>
-      <path d="M10 7h44M32 6V2.5" {...line()} /><path d="M13 8v20M51 8v20M32 8v10" {...line(3.5)} />
-      <circle cx="32" cy="21.5" r="6.5" /><path d="M25 47V33a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v14z" />
-      <path d="M28 33.5 17.5 37 13 28.5M36 33.5 46.5 37 51 28.5M28.5 46 24 54l3 8M35.5 46l5 7.5-3 8" {...line()} />
+      <path d="M15 7h43M36.5 6V2.5" {...line()} /><path d="M18 8v20M55 8v20M36.5 8v8" {...line(3.5)} />
+      <circle cx="36.5" cy="19.5" r="6.5" /><path d="M29.5 46V31.5a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3V46z" />
+      <path d="M32.5 32 22 36l-4-7.5M40.5 32 51 36l4-7.5M33 45l-4.5 8.5 3 8M40 45l5 8-3 8.5" {...line()} />
     </>
   ),
   hook: (
@@ -166,7 +166,7 @@ export const PICTURES = {
       <circle cx="15.5" cy="29.5" r="5.6" /><path d="m14.5 41-2 9" {...line(9)} /><path d="M11.5 50 10 60.5M13.5 50l6 4.5.5 6M15.5 40.5l10 6" {...line(5)} /><path d="M27 45.5V61" {...line(4)} />
     </>
   ),
-  score: <><Person x={32} y={1} r={7.7} /><path d={star(12.5, 52, 9.5)} /><path d={star(32, 52, 9.5)} /><path d={star(51.5, 52, 9.5)} /></>,
+  score: <><Person x={32} y={1} r={7.7} />{[12.5, 32, 51.5].map((x) => <path key={x} d={star(x, 52, 9.5)} />)}</>,
   picture: (
     <>
       <rect x="0" y="6" width="64" height="52" rx="4" /><path d="M6 12h23v19h29v21H6z" fill={hole} /><path d="M6 53v-1l14-20 10 13 8-8 20 15v1z" />
@@ -189,5 +189,16 @@ export const PICTURES = {
   page: <><path d={PAGE} /><path d="M17 27h27M17 37.5h27M17 48h16" {...cut(5)} strokeLinecap="butt" /></>,
   pencil: <><path d="M44.5 4.5a5 5 0 0 1 7 0l8 8a5 5 0 0 1 0 7L53 26 38 11z" /><path d="m35 14 15 15-29.5 29.5L3 61l2.5-17.5z" /></>,
   question: <><path d="M17.5 21.5C17.5 11 24 5.5 32.5 5.5S47 11 47 19c0 11.5-14 12-14 24" {...line(9)} strokeLinecap="butt" /><circle cx="33" cy="56" r="6" /></>,
-  scan: <><path d="M8 20V8h12M44 8h12v12M56 44v12H44M20 56H8V44M18 23h28M18 32h28M18 41h17" {...line(5)} strokeLinecap="butt" strokeLinejoin="miter" /></>,
+};
+
+/** What stands in another order on a prohibition sign, so that the bar runs between the parts and hides none of them. */
+export const BESIDE_THE_BAR = {
+  camera: <>{CAMERA}<Person x={19.5} y={31.5} r={6} /></>,
+  police: <g transform="translate(32 32) rotate(-45)"><g transform="translate(-20.5)">{CUFF}</g><g transform="translate(20.5) rotate(180)">{CUFF}</g><path d="M-8 0H8" {...line(5)} /></g>,
+  score: (
+    <>
+      <Person x={19.5} y={31} r={6} />
+      <rect x="24" y="6" width="37" height="17" rx="4" />{[32, 42.6, 53.2].map((x) => <path key={x} d={star(x, 14.8, 5.4)} fill={hole} />)}
+    </>
+  ),
 };

@@ -1,5 +1,5 @@
 import React from 'react';
-import { PICTURES } from './pictures.jsx';
+import { BESIDE_THE_BAR, PICTURES } from './pictures.jsx';
 
 export const [INK, WHITE, RED, YELLOW, BLUE, GREEN] = ['#1b1b1d', '#fff', '#c4161c', '#ffcb1f', '#0057b8', '#1f8048'];
 
@@ -41,10 +41,9 @@ const SIGNS = {
 
 /** The triangle has the least room, so there every picture gets its own place: as large as the sides allow, with the same air to each. */
 const ON_TRIANGLE = {
-  ai: [30.5, 47, 39], mood: [30, 40, 39.5], ranking: [27.5, 33, 47.5], assign: [26.5, 34, 47], shortlist: [33, 39.5, 41], loan: [30.5, 46, 39],
-  finger: [29, 39, 42], camera: [16.5, 35, 47.5], school: [29.5, 43, 41.5], benefit: [26.5, 33, 47.5], insurance: [29.5, 39, 41], emergency: [32.5, 43.5, 37],
-  police: [20.5, 36, 46.5], border: [31, 42.5, 38], court: [30.5, 41.5, 38.5], vote: [28, 36.5, 44], grid: [29.5, 38.5, 41.5], machine: [30.5, 41, 39],
-  score: [22, 27, 56.5],
+  ai: [30.5, 47, 39], mood: [30, 40, 39.5], ranking: [26.8, 34.4, 46.4], assign: [26.5, 34, 47], shortlist: [31.3, 41.7, 39.2], loan: [30.5, 46, 39], score: [21.8, 27, 56.5],
+  finger: [29, 39, 42], camera: [28, 36.5, 44], school: [29.5, 43, 41.5], benefit: [26.5, 33, 47.5], insurance: [29.5, 39, 41], emergency: [32.5, 43.5, 37],
+  police: [24.3, 31, 51.5], border: [31, 42.5, 38], court: [30.5, 41.5, 38.5], vote: [28, 36.5, 44], grid: [29.5, 38.5, 41.5], machine: [30.5, 41, 39],
 };
 
 /** The sign of each verdict label. A model provider's duties are things to do, so they get the blue disc too. */
@@ -80,7 +79,7 @@ export function Sign({ level = 'open', picture = 'ai', className = '' }) {
   return (
     <svg className={`sign ${className}`.trim()} viewBox="0 0 100 100" aria-hidden="true">
       {under}
-      <g transform={`translate(${x} ${y}) scale(${size / 64})`} fill="currentColor" style={{ color: ink, '--ground': ground }}>{PICTURES[picture]}</g>
+      <g transform={`translate(${x} ${y}) scale(${size / 64})`} fill="currentColor" style={{ color: ink, '--ground': ground }}>{(level === 'prohibited' && BESIDE_THE_BAR[picture]) || PICTURES[picture]}</g>
       {over}
       {className === 'large' ? <g className="screws">{screws.map(([x, y]) => <Screw key={`${x} ${y}`} x={x} y={y} />)}</g> : null}
     </svg>
