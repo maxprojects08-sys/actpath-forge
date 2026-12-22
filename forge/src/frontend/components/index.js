@@ -20,3 +20,5 @@ export * from './model.js';
 export { StaleNotice } from './StaleNotice.jsx';
 export { DecisionLog, entryLine } from './DecisionLog.jsx';
 export { ExportEvidence } from './ExportEvidence.jsx';
+export { Section } from './Section.jsx';
+export { FactRow, FactTile } from './FactTile.jsx';
