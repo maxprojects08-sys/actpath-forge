@@ -157,6 +157,8 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
   /* The colour goes on around the page: behind it when a phone pulls it down, and in the browser's own bars. */
   html, body { background: var(--flood); }
   .side { background: #fff; }
+  /* Two quick taps are two taps, not a zoom. */
+  .page :is(a, button) { touch-action: manipulation; }
   .top { column-gap: 12px; }
   /* A finger needs more room than the words take. */
   .top nav a { position: relative; }
@@ -167,7 +169,7 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
   .board { box-shadow: 0 -1px var(--ink-soft); transition: bottom 0s .2s; }
   .board ul { display: contents; }
   .board li, .board .write { flex: 1 1 auto; max-width: none; }
-  .board a, .board .write { box-sizing: border-box; gap: 3px; padding: 5px 2px 4px; font-size: clamp(11px, 3.25vw, 12.5px); line-height: 1.1; text-align: center; touch-action: manipulation; }
+  .board a, .board .write { box-sizing: border-box; gap: 3px; padding: 5px 2px 4px; font-size: clamp(11px, 3.25vw, 12.5px); line-height: 1.1; text-align: center; }
   /* While the visitor types, the keyboard needs the room. The bar is back when the tap that ended the typing is over. */
   .page:has(:is(input, textarea):focus) .board { bottom: -100%; transition-delay: 0s; }
   .board .sign { width: min(34px, 9.4vw); }
@@ -203,7 +205,8 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
 /* One column: the app's panel comes out from under the ticket like a sheet of paper. Where the ticket is short enough, the sheet's
    title shows above the bar in the first view. */
 @media (max-width: 899px) and (min-height: 501px) {
-  .stand::after { content: ""; position: absolute; inset: auto 0 0; height: 14px; border-radius: 14px 14px 0 0; background: #fff; }
+  /* A little lower than the stand, so that no line of its colour shows between the two */
+  .stand::after { content: ""; position: absolute; inset: auto 0 -2px; height: 16px; border-radius: 14px 14px 0 0; background: #fff; }
   .side { padding-top: 0; }
 }
 @media (max-width: 639px) and (min-height: 501px) {
