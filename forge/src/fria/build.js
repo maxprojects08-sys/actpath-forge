@@ -50,7 +50,7 @@ export function buildFria({ page, request, result }) {
     '<ac:structured-macro ac:name="info"><ac:rich-text-body><p><strong>Fundamental rights impact assessment (Article 27): draft for human review.</strong> Legal information, not legal advice.</p></ac:rich-text-body></ac:structured-macro>',
     '<p>Draft for <a href="/wiki/pages/viewpage.action?pageId=' + esc(page.id) + '">' + esc(page.title || page.id) + '</a>.</p>',
     ...sections,
-    '<h2>Also required</h2><ul>' + also.join('') + '</ul>',
+    '<h2>Also in Article 27</h2><ul>' + also.join('') + '</ul>',
     '<p>Article 27 duty applies from: ' + (date ? esc(date) : 'To complete. The engine did not return a date.')
       + (asOf ? ' (rules evaluated as of ' + esc(asOf) + ')' : '') + '</p>',
     '<h2>Fingerprint</h2><p>SHA-256 of the source description, answers, verdict and law version: <code>' + fingerprint + '</code></p>',
