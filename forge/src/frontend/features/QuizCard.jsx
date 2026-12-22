@@ -1,6 +1,7 @@
 // The card of "Beat the law": closed, a case, or the score.
 import React from 'react';
-import { Box, Button, Heading, Inline, Stack, Text, xcss } from '@forge/react';
+import { Box, Button, Heading, Inline, Stack, xcss } from '@forge/react';
+import { BoxedText } from '../components/BoxedText.jsx';
 import { caseById, ROUND_SIZE, scoreRound } from '../../quiz/round.js';
 import { QuizCase } from './QuizCase.jsx';
 import { CaseTiles, oneLine, Scoreboard } from './QuizParts.jsx';
@@ -23,8 +24,8 @@ function Closed({ stats, onPlay }) {
       <Box xcss={words}>
         <Stack space="space.050">
           <Heading as="h2" size="medium">Beat the law</Heading>
-          <Text>Can you spot a banned AI? Five cases from the European Commission’s guidelines, one minute.</Text>
-          {played ? <Text size="small" color="color.text.subtle">{played}</Text> : null}
+          <BoxedText>Can you spot a banned AI? Five cases from the European Commission’s guidelines, one minute.</BoxedText>
+          {played ? <BoxedText size="small" color="color.text.subtle">{played}</BoxedText> : null}
         </Stack>
       </Box>
       <Inline space="space.250" alignBlock="center">
@@ -52,7 +53,7 @@ export function QuizCard({ round, stats, onPlay, onChoose, onNext, onClose }) {
           <Inline space="space.100" alignBlock="center" spread="space-between">
             <Inline space="space.150" alignBlock="baseline" shouldWrap>
               <Heading as="h2" size="small">Beat the law</Heading>
-              {ended ? null : <Text color="color.text.subtle">{oneLine(`Case ${round.at + 1} of ${ROUND_SIZE}`)}</Text>}
+              {ended ? null : <BoxedText color="color.text.subtle">{oneLine(`Case ${round.at + 1} of ${ROUND_SIZE}`)}</BoxedText>}
             </Inline>
             <Button appearance="subtle" spacing="compact" onClick={onClose}>Close</Button>
           </Inline>

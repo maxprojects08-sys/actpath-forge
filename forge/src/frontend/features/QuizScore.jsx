@@ -1,6 +1,7 @@
 // The end of a round of "Beat the law": the score, one line per case, what Article 4 asks and the totals of the site.
 import React from 'react';
 import { Box, Button, Heading, Inline, Stack, Strong, Text, xcss } from '@forge/react';
+import { BoxedText } from '../components/BoxedText.jsx';
 import { lawText, lawUrl } from '../../quiz/law.js';
 import { caseById } from '../../quiz/round.js';
 import { formatDate, plural } from '../components/model.js';
@@ -45,7 +46,7 @@ const theirs = xcss({ width: '215px' });
 function CaseRow({ entry }) {
   const said = (words, answer) => (
     <Inline space="space.100" alignBlock="center">
-      <Text color="color.text.subtle">{words}</Text>
+      <BoxedText color="color.text.subtle">{words}</BoxedText>
       {answer ? <AnswerChip answer={answer} /> : null}
     </Inline>
   );
@@ -74,10 +75,10 @@ function LiteracyBox() {
       <Stack space="space.150">
         <Stack space="space.050">
           <Heading as="h4" size="small">This is AI literacy, and the EU AI Act already asks for it</Heading>
-          <Text>
+          <BoxedText>
             Article 4 has applied since 2 February 2025 to every organisation that provides or uses AI in the EU. Every round helps train
             your team.
-          </Text>
+          </BoxedText>
         </Stack>
         <LawQuote quote={lawText('Article 4(1)').replace(/^1\. /, '')} provision="Article 4(1)" url={lawUrl('Article 4(1)')}
           border="color.border.discovery" note="wording in force since 27 July 2026" />
@@ -99,8 +100,8 @@ export function QuizScore({ score, stats, counted, onAgain }) {
         <Box xcss={result}>
           <Stack space="space.050">
             <Heading as="h3" size="large">{headline(score)}</Heading>
-            <Text>{FOLLOW_UP[score.right]}</Text>
-            <Text size="small" color="color.text.subtle">{ACTPATH_TOO}</Text>
+            <BoxedText>{FOLLOW_UP[score.right]}</BoxedText>
+            <BoxedText size="small" color="color.text.subtle">{ACTPATH_TOO}</BoxedText>
           </Stack>
         </Box>
       </Inline>
@@ -110,13 +111,13 @@ export function QuizScore({ score, stats, counted, onAgain }) {
       <LiteracyBox />
       <Inline space="space.200" rowSpace="space.150" alignBlock="center" spread="space-between" shouldWrap>
         {counted ? <Stack space="space.050">
-          {counted === 'no' ? <Text>This round could not be added to the totals of your site. Your score is not affected.</Text> : null}
-          {sentence ? <Text><Strong>{sentence}</Strong></Text> : null}
-          <Text size="small" color="color.text.subtle">
+          {counted === 'no' ? <BoxedText>This round could not be added to the totals of your site. Your score is not affected.</BoxedText> : null}
+          {sentence ? <BoxedText><Strong>{sentence}</Strong></BoxedText> : null}
+          <BoxedText size="small" color="color.text.subtle">
             {sentence
               ? 'ActPath counts rounds, never who played. These totals can go with your AI literacy records.'
               : 'ActPath counts rounds, never who played. The totals of your site appear after five rounds.'}
-          </Text>
+          </BoxedText>
         </Stack> : null}
         <Button appearance="primary" onClick={onAgain}>Play again</Button>
       </Inline>

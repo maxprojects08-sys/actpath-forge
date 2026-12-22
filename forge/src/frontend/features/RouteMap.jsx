@@ -2,6 +2,7 @@
 // a line map. The stations are the questions of the Act; the line changes colour where the law catches the text.
 import React, { useEffect, useState } from 'react';
 import { Box, Button, Heading, Inline, Pressable, Stack, Text, xcss } from '@forge/react';
+import { BoxedText } from '../components/BoxedText.jsx';
 import { columnsOf, compareRoutes, routeOf, STATIONS } from './route.js';
 import { RouteCard } from './RouteCard.jsx';
 import { END_WIDTH, EndStop, stationColors, StopRow } from './RouteLine.jsx';
@@ -92,7 +93,7 @@ function TwoRows({ children, ...text }) {
   const half = Math.ceil(words.length / 2);
   const rows = [words.slice(0, half), words.slice(half)].filter((row) => row.length);
   // The space at the end of every row keeps the words apart in the accessible name of the button.
-  return <Stack alignInline="center">{rows.map((row, index) => <Text key={index} size="small" align="center" {...text}>{`${row.join(' ')} `}</Text>)}</Stack>;
+  return <Stack alignInline="center">{rows.map((row, index) => <BoxedText key={index} size="small" align="center" {...text}>{`${row.join(' ')} `}</BoxedText>)}</Stack>;
 }
 
 const endSlot = xcss({ width: END_WIDTH, minWidth: END_WIDTH });
@@ -160,7 +161,7 @@ function Line({ route, other, selected, onSelect, lit, thing }) {
               {other ? <StopRow route={other} id={id} isSmall /> : null}
               <StopRow route={route} id={id} lit={lit} />
               <Under stemColor={station ? stemColor(station) : null}>
-                <Text size="small" align="center" color="color.text.subtle">{`${STATIONS[id].ref} `}</Text>
+                <BoxedText size="small" align="center" color="color.text.subtle">{`${STATIONS[id].ref} `}</BoxedText>
                 {reached && station.tag ? <TwoRows weight="medium" color={tagColor(station, colors)}>{station.tag}</TwoRows> : null}
               </Under>
             </>
@@ -170,12 +171,12 @@ function Line({ route, other, selected, onSelect, lit, thing }) {
             : <Box key={id} xcss={xcss({ ...base, ...column(ids.length) })}>{inside}</Box>;
         })}
         <Pressable xcss={endColumn} onClick={() => onSelect('end')}>
-          {other ? <Text size="small" align="center" color="color.text.subtle">{'As written '}</Text> : null}
+          {other ? <BoxedText size="small" align="center" color="color.text.subtle">{'As written '}</BoxedText> : null}
           {other ? <EndStop route={other} isSmall /> : null}
           <EndStop route={route} lit={lit} />
           <Under stemColor={stemColor(route.end)}>
-            {other ? <Text size="small" align="center" weight="medium" color="color.text">{'This version '}</Text> : null}
-            {(isReached(route, route.end, lit) ? route.end.duties : []).slice(0, other ? 1 : 2).map((row) => <Text key={row} size="small" align="center" color="color.text.subtle">{`${row} `}</Text>)}
+            {other ? <BoxedText size="small" align="center" weight="medium" color="color.text">{'This version '}</BoxedText> : null}
+            {(isReached(route, route.end, lit) ? route.end.duties : []).slice(0, other ? 1 : 2).map((row) => <BoxedText key={row} size="small" align="center" color="color.text.subtle">{`${row} `}</BoxedText>)}
           </Under>
         </Pressable>
       </Inline>
@@ -208,9 +209,9 @@ export function RouteMap({ kind, result, evidence, answers, version, onClearVers
     <Stack space="space.150" testId="actpath-route">
       <Stack space="space.025">
         <Heading as="h3" size="small">Route through the AI Act</Heading>
-        <Text size="small" color="color.text.subtle">
+        <BoxedText size="small" color="color.text.subtle">
           {other && written ? compareRoutes(written, other) : `${evidence?.hasLinkedWork ? `This ${thing} and its linked work` : `The words of this ${thing}`}, taken through the AI Act one question at a time.`}
-        </Text>
+        </BoxedText>
       </Stack>
       {other ? (
         <Inline alignBlock="center" space="space.200" rowSpace="space.050" shouldWrap>

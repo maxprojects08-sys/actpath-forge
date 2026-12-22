@@ -1,6 +1,7 @@
 // One version you can ship: what changes in the wording, the verdict and the duties, and what it costs.
 import React, { useEffect, useRef, useState } from 'react';
 import { Box, Button, ButtonGroup, Heading, Inline, Link, LoadingButton, SectionMessage, Stack, Strong, Text } from '@forge/react';
+import { BoxedText } from '../components/BoxedText.jsx';
 import { bridgeErrorResponse, eurlexUrlFor, plural, surfaceError } from '../components/model.js';
 import { verdictLine } from './lines.js';
 
@@ -24,7 +25,7 @@ export const ShipVerdict = ({ line, children }) => (
 
 const Fact = ({ label, children }) => (
   <Stack space="space.025">
-    <Text size="small" weight="bold" color="color.text.subtle">{label}</Text>
+    <BoxedText size="small" weight="bold" color="color.text.subtle">{label}</BoxedText>
     {children}
   </Stack>
 );
@@ -49,15 +50,15 @@ export function ShipCard({ before, version, startsOpen = false, chosen = false, 
         {open ? <Wording version={version} was={{ line: was, duties: dutiesWas }} now={{ line: now, duties: dutiesNow }} /> : (
           <Inline space="space.100" rowSpace="space.050" alignBlock="center" shouldWrap>
             <ShipVerdict line={was} />
-            {dutiesWas ? <Text>{dutiesWas}</Text> : null}
-            <Text color="color.text.subtle">becomes</Text>
+            {dutiesWas ? <BoxedText>{dutiesWas}</BoxedText> : null}
+            <BoxedText color="color.text.subtle">becomes</BoxedText>
             <ShipVerdict line={now} />
-            <Text>{dutiesNow}</Text>
+            <BoxedText>{dutiesNow}</BoxedText>
           </Inline>
         )}
         <Stack space="space.050">
-          <Text weight="medium">{`${now.ship}.`}</Text>
-          {version.givesUp ? <Text><Strong>Trade-off: </Strong>{version.givesUp}</Text> : null}
+          <BoxedText weight="medium">{`${now.ship}.`}</BoxedText>
+          {version.givesUp ? <BoxedText><Strong>Trade-off: </Strong>{version.givesUp}</BoxedText> : null}
         </Stack>
         {open ? <Reasons version={version} role={before.system?.role} /> : null}
         <Inline space="space.100" rowSpace="space.100" alignBlock="center" shouldWrap>
@@ -66,7 +67,7 @@ export function ShipCard({ before, version, startsOpen = false, chosen = false, 
             <Button appearance="subtle" onClick={() => setOpen(!open)}>{open ? 'Hide the new wording' : 'Show the new wording'}</Button>
           </ButtonGroup>
         </Inline>
-        {chosen ? <Text size="small" color="color.text.selected">Chosen. The map above shows its route.</Text> : null}
+        {chosen ? <BoxedText size="small" color="color.text.selected">Chosen. The map above shows its route.</BoxedText> : null}
         {open && onAdd ? <AddVersion onAdd={onAdd} /> : null}
       </Stack>
     </Box>
@@ -87,16 +88,16 @@ function Wording({ version, was, now }) {
       <Inline space="space.100" rowSpace="space.100" alignBlock="stretch" shouldWrap>
         <Side {...was} word="Removed" background="color.background.danger" color="color.text.danger">
           {(more > 1 ? removed.slice(0, MOST_REMOVED) : removed).map((sentence, index) => <Text key={index} as="strike" weight={weight(index)}>{sentence}</Text>)}
-          {more > 1 ? <Text size="small">{`and ${more} more lines`}</Text> : null}
+          {more > 1 ? <BoxedText size="small">{`and ${more} more lines`}</BoxedText> : null}
         </Side>
         <Side {...now} word="New" background="color.background.success" color="color.text.success">
-          {added.map((sentence, index) => <Text key={index} weight={weight(index)}>{sentence}</Text>)}
+          {added.map((sentence, index) => <BoxedText key={index} weight={weight(index)}>{sentence}</BoxedText>)}
         </Side>
       </Inline>
-      {rest && (all || rest.length <= SHORT_REST) ? <Text size="small" color="color.text.subtle">{`Stays: ${rest}`}</Text> : null}
+      {rest && (all || rest.length <= SHORT_REST) ? <BoxedText size="small" color="color.text.subtle">{`Stays: ${rest}`}</BoxedText> : null}
       {rest && !all && rest.length > SHORT_REST ? (
         <Inline space="space.100" alignBlock="center" shouldWrap>
-          <Text size="small" color="color.text.subtle">{`${kept.length} other lines stay as they are.`}</Text>
+          <BoxedText size="small" color="color.text.subtle">{`${kept.length} other lines stay as they are.`}</BoxedText>
           <Button appearance="subtle" spacing="compact" onClick={() => setAll(true)}>Show them</Button>
         </Inline>
       ) : null}
@@ -111,8 +112,8 @@ const Side = ({ line, duties, word, background, color, children }) => (
   <Box xcss={{ ...HALF, backgroundColor: background, borderRadius: 'radius.medium', padding: 'space.150' }}>
     <Stack space="space.075">
       <Inline space="space.100" rowSpace="space.050" alignBlock="center" spread="space-between" shouldWrap>
-        <Inline space="space.100" alignBlock="center"><ShipVerdict line={line} />{duties ? <Text>{duties}</Text> : null}</Inline>
-        <Text size="small" weight="bold" color={color}>{word}</Text>
+        <Inline space="space.100" alignBlock="center"><ShipVerdict line={line} />{duties ? <BoxedText>{duties}</BoxedText> : null}</Inline>
+        <BoxedText size="small" weight="bold" color={color}>{word}</BoxedText>
       </Inline>
       {children}
     </Stack>
@@ -126,9 +127,9 @@ function Reasons({ version, role }) {
   return (
     <Stack space="space.150">
       <Fact label="Why it helps">
-        <Text>{version.because}{law?.words && !law.stays ? ` ${law.leavesOut ? 'The law itself leaves out' : 'The rule covers'} ` : ' '}{law ? <LawWords law={law} /> : null}</Text>
+        <BoxedText>{version.because}{law?.words && !law.stays ? ` ${law.leavesOut ? 'The law itself leaves out' : 'The rule covers'} ` : ' '}{law ? <LawWords law={law} /> : null}</BoxedText>
       </Fact>
-      {version.task ? <Fact label="What it takes"><Text>{exceptionText(role)}</Text></Fact> : null}
+      {version.task ? <Fact label="What it takes"><BoxedText>{exceptionText(role)}</BoxedText></Fact> : null}
       {example ? <Fact label="The Commission’s own example"><Example example={example} /></Fact> : null}
       {duties.goneCount && duties.after && Math.max(duties.goneCount, duties.after) <= SIDE_BY_SIDE ? (
         <Inline space="space.200" rowSpace="space.150" shouldWrap><Box xcss={HALF}>{goes}</Box><Box xcss={HALF}>{left}</Box></Inline>
@@ -156,11 +157,11 @@ const exceptionText = (role) => (role === 'provider'
 function Example({ example }) {
   const { name, url } = GUIDELINES[example.doc];
   return (
-    <Text>
+    <BoxedText>
       {`“${example.words}” `}
       {example.status === 'outside' ? 'is listed as outside this rule: ' : 'is listed as able to use the exception: '}
       <Link href={url} openNewTab>{name}</Link>{`, page ${example.page}. Not binding.`}
-    </Text>
+    </BoxedText>
   );
 }
 
@@ -169,8 +170,8 @@ function DutyNames({ items, count, added = [] }) {
   const named = count > MOST_DUTIES ? items.slice(0, MOST_DUTIES - 2) : items;
   return (
     <Stack space="space.025">
-      {named.map(({ id, title, article }) => <Text key={id} size="small">{`${title} · ${article}${added.some((one) => one.id === id) ? ' · new' : ''}`}</Text>)}
-      {count > named.length ? <Text size="small">{`and ${count - named.length} more`}</Text> : null}
+      {named.map(({ id, title, article }) => <BoxedText key={id} size="small">{`${title} · ${article}${added.some((one) => one.id === id) ? ' · new' : ''}`}</BoxedText>)}
+      {count > named.length ? <BoxedText size="small">{`and ${count - named.length} more`}</BoxedText> : null}
     </Stack>
   );
 }
@@ -194,10 +195,10 @@ function AddVersion({ onAdd }) {
   if (status.step === 'added') {
     return (
       <SectionMessage appearance="success" title={status.already ? 'Already added to the work item' : 'Added to the work item'}>
-        <Text>
+        <BoxedText>
           {'It is a comment with the new wording, both verdicts and the articles. Change the description, then check again. '}
           {status.commentId && status.issueKey ? <Link href={`/browse/${status.issueKey}?focusedCommentId=${status.commentId}`} openNewTab>Open the comment</Link> : null}
-        </Text>
+        </BoxedText>
       </SectionMessage>
     );
   }
@@ -205,7 +206,7 @@ function AddVersion({ onAdd }) {
     <Stack space="space.100" alignInline="start">
       {status.step === 'failed' ? <SectionMessage appearance="error" title={status.problem.title ?? 'Not added'}><Text>{status.problem.message}</Text></SectionMessage> : null}
       <LoadingButton appearance="primary" isLoading={status.step === 'sending'} onClick={add}>Add this version to the work item</LoadingButton>
-      <Text size="small" color="color.text.subtle">Posts a comment in your name. The description and the saved result stay as they are.</Text>
+      <BoxedText size="small" color="color.text.subtle">Posts a comment in your name. The description and the saved result stay as they are.</BoxedText>
     </Stack>
   );
 }
