@@ -1,0 +1,74 @@
+// The parts of the demo page (demo-page/) that need no browser. The page itself is tested by npm run test:demo-page.
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { displayLabel } from '../src/frontend/components/model.js';
+import { markedGroups, markedPieces } from '../demo-page/marks.js';
+import { createHash as pageHash } from '../demo-page/stand-ins/node-crypto.js';
+import { token } from '../demo-page/stand-ins/atlaskit-tokens.js';
+import { OWN, TICKETS } from '../demo-page/tickets.js';
+
+const read = (file) => readFileSync(new URL(file, import.meta.url), 'utf8');
+const { on, answers } = JSON.parse(read('../demo-page/saved-answers.json'));
+const savedAnswer = (summary, description, given) => answers.find(({ request }) => request.description === `${summary}\n\n${description}`
+  && (given ? request.role === given.role && !request.answers : !request.role))?.response;
+
+test('marks the quoted words, and the phrase inside them more strongly', () => {
+  const pieces = markedPieces('A tool that reads the emotions of our agents.', [{ quote: 'reads the emotions of our', phrase: 'emotions' }]);
+  assert.deepEqual(pieces, [
+    { text: 'A tool that ', level: 0 }, { text: 'reads the ', level: 1 }, { text: 'emotions', level: 2 }, { text: ' of our', level: 1 }, { text: ' agents.', level: 0 },
+  ]);
+  assert.deepEqual(markedGroups('A tool that reads the emotions of our agents.', [{ quote: 'reads the emotions of our', phrase: 'emotions' }]).map(({ marked }) => marked), [false, true, false]);
+});
+
+test('finds words whatever their case, spacing and special characters, and marks nothing that is not there', () => {
+  const marked = (text, triggers) => markedPieces(text, triggers).filter(({ level }) => level).map((piece) => piece.text);
+  assert.deepEqual(marked('Ranks (all) Job\n  Applicants?', [{ quote: 'ranks (all) job applicants', phrase: 'job applicants' }]), ['Ranks (all) ', 'Job\n  Applicants']);
+  assert.deepEqual(marked('A chatbot for staff', [{ quote: 'title: a chatbot for', phrase: 'chatbot' }]), ['chatbot']);
+  assert.deepEqual(marked('A chatbot for staff', [{ quote: 'job applicants', phrase: 'applicants' }, {}]), []);
+  assert.deepEqual(markedPieces('', [{ quote: 'x' }]), []);
+});
+
+test('whatever is marked, the text stays the same', () => {
+  for (const ticket of TICKETS) for (const { description } of [ticket, ticket.change]) for (const { response } of answers) {
+    assert.equal(markedPieces(description, response.verdict?.triggers).map(({ text }) => text).join(''), description);
+  }
+});
+
+test('the page hashes text as Node does', () => {
+  for (const length of [0, 1, 55, 56, 63, 64, 65, 119, 120, 1000, 70_001]) {
+    const text = 'Añadir – 決定 '.repeat(Math.ceil(length / 12)).slice(0, length);
+    assert.equal(pageHash('sha256').update(text).digest('hex'), createHash('sha256').update(text).digest('hex'), `${length} characters`);
+  }
+});
+
+test('a design token becomes the CSS variable that Atlassian gives it', () => {
+  assert.equal(token('color.text.subtle'), 'var(--ds-text-subtle)');
+  assert.equal(token('color.background.accent.blue.subtler.[default]'), 'var(--ds-background-accent-blue-subtler)');
+  assert.equal(token('space.100', '8px'), 'var(--ds-space-100, 8px)');
+  assert.equal(token('elevation.surface.raised'), 'var(--ds-surface-raised)');
+});
+
+test('every example has a saved answer, and it is the expected one', () => {
+  assert.match(on, /^\d{4}-\d{2}-\d{2}$/);
+  for (const ticket of TICKETS) for (const version of [ticket, { summary: ticket.summary, ...ticket.change }]) {
+    const { label, provision, question, then } = version.expect;
+    const answer = savedAnswer(version.summary, version.description);
+    assert.ok(answer, `no saved answer for: ${version.description}`);
+    if (question) assert.equal(answer.question.id, question);
+    const { verdict } = then ? savedAnswer(version.summary, version.description, then) : answer;
+    assert.equal(displayLabel(verdict?.label, verdict?.plain_label), then?.label ?? label, version.description);
+    if (provision ?? then?.provision) assert.ok(verdict.triggers.some((trigger) => trigger.provision === (provision ?? then.provision)), version.description);
+  }
+});
+
+test('the built page has the current tickets and lets nothing in from other addresses', () => {
+  const page = read('../../index.html');
+  const script = read('../../demo/app.js');
+  for (const { summary } of TICKETS) assert.ok(page.includes(summary), `run npm run build:demo-page: "${summary}" is not in index.html`);
+  for (const { description, change } of TICKETS) for (const text of [description, change.description]) assert.ok(script.includes(JSON.stringify(text).slice(1, -1)) || script.includes(text), `run npm run build:demo-page: "${text}" is not in demo/app.js`);
+  assert.ok(!page.includes(OWN.summary));
+  assert.match(page, /Content-Security-Policy" content="default-src 'none'; script-src 'self'; /);
+  assert.deepEqual([...page.matchAll(/<(?:script|link|img)[^>]*(?:src|href)="([^"]+)"/g)].map(([, address]) => address).filter((address) => !address.startsWith('/')), []);
+});

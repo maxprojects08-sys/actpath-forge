@@ -1,0 +1,74 @@
+/* Close to @atlaskit/css-reset, which UI Kit pages load. */
+@font-face { font-family: "Atlassian Sans"; font-weight: 100 449; font-style: normal; src: local("Inter Regular"), local("Inter-Regular"), local("Inter"); }
+@font-face { font-family: "Atlassian Sans"; font-weight: 450 549; font-style: normal; src: local("Inter Medium"), local("Inter-Medium"); }
+@font-face { font-family: "Atlassian Sans"; font-weight: 550 650; font-style: normal; src: local("Inter SemiBold"), local("Inter-SemiBold"), local("Inter Semi Bold"); }
+@font-face { font-family: "Atlassian Sans"; font-weight: 651 900; font-style: normal; src: local("Inter Bold"), local("Inter-Bold"); }
+@font-face { font-family: "Atlassian Sans"; font-weight: 100 449; font-style: italic; src: local("Inter Italic"), local("Inter-Italic"); }
+@font-face { font-family: "Atlassian Sans"; font-weight: 450 549; font-style: italic; src: local("Inter Medium Italic"), local("Inter-MediumItalic"); }
+@font-face { font-family: "Atlassian Sans"; font-weight: 550 900; font-style: italic; src: local("Inter Bold Italic"), local("Inter-BoldItalic"); }
+@font-face { font-family: "Atlassian Mono"; font-weight: 100 900; src: local("JetBrains Mono"), local("JetBrainsMono-Regular"), local("DejaVu Sans Mono"); }
+html, body, p, div, h1, h2, h3, h4, h5, h6, ul, ol, dl, img, pre, form, fieldset { margin: 0; padding: 0; }
+img, fieldset { border: 0; }
+body { background: var(--ds-surface); color: var(--ds-text); font: var(--ds-font-body); -webkit-text-size-adjust: 100%; text-decoration-skip-ink: auto; }
+p, ul, ol, dl, h1, h2, h3, h4, h5, h6, blockquote, pre, form, table { margin: 12px 0 0 0; }
+p:first-child, ul:first-child, ol:first-child, dl:first-child, h1:first-child, h2:first-child, h3:first-child, h4:first-child, h5:first-child,
+h6:first-child, blockquote:first-child, pre:first-child, form:first-child, table:first-child { margin-top: 0; }
+a { color: var(--ds-link); text-decoration: none; }
+a:hover { color: var(--ds-link); text-decoration: underline; }
+a:active { color: var(--ds-link-pressed); }
+ul, ol, dl { padding-left: 40px; }
+dd, dd + dt, li + li { margin-top: 4px; }
+code, kbd { font-family: var(--ds-font-family-code); }
+table { border-collapse: collapse; width: 100%; }
+thead, tbody, tfoot { border-bottom: 2px solid var(--ds-border); }
+td, th { border: none; padding: 4px 8px; text-align: left; }
+th { vertical-align: top; }
+td:first-child, th:first-child { padding-left: 0; }
+td:last-child, th:last-child { padding-right: 0; }
+caption { font: var(--ds-font-heading-medium); margin-bottom: 8px; text-align: left; }
+
+/* Look-alikes and UI Kit specifics */
+.uikit-box { box-sizing: border-box; }
+.uikit-pressable { box-sizing: border-box; font: inherit; color: inherit; text-align: start; border: 0; background: transparent; cursor: pointer; }
+.uikit-pressable:focus-visible { outline: 2px solid var(--ds-border-focused); outline-offset: 2px; }
+.uikit-pressable:disabled { cursor: not-allowed; }
+.uikit-strong { font-weight: var(--ds-font-weight-bold); }
+.uikit-list { padding-inline-start: 24px; }
+.uikit-code { font: var(--ds-font-code); background: var(--ds-background-neutral); border-radius: 4px; padding: 2px .5ch; overflow-wrap: break-word; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.uikit-codeblock { font: var(--ds-font-code); font-size: 12px; line-height: 20px; background: var(--ds-background-neutral); border-radius: 4px; padding: 8px 0; overflow-x: auto; white-space: pre; }
+.uikit-codeline { display: flex; }
+.uikit-lineno { min-width: 32px; padding-inline: 8px; box-sizing: border-box; text-align: end; color: var(--ds-text-subtlest); user-select: none; }
+.uikit-empty { margin: 48px auto; text-align: center; }
+.uikit-empty-wide { max-width: 464px; }
+.uikit-empty-narrow { max-width: 304px; }
+.uikit-empty-header { margin-bottom: 16px; }
+.uikit-empty-description { margin-bottom: 24px; }
+.uikit-empty-actions { display: flex; justify-content: center; align-items: center; margin-bottom: 8px; padding-left: 40px; }
+.uikit-empty-spinner { width: 24px; margin-left: 16px; display: flex; }
+.uikit-user { display: inline-flex; align-items: center; gap: 6px; }
+.uikit-usergroup { display: inline-flex; gap: 4px; }
+.uikit-checkbox { display: grid; grid-template-columns: auto 1fr; column-gap: 4px; align-items: start; position: relative; padding-block: 2px; cursor: pointer; color: var(--ds-text); }
+.uikit-checkbox input { position: absolute; opacity: 0; width: 24px; height: 24px; margin: 0; }
+.uikit-checkbox svg { grid-column: 1; margin-block: -2px; }
+.uikit-checkbox svg rect { fill: var(--ds-background-input); stroke: var(--ds-border-input); stroke-width: 1; }
+.uikit-checkbox svg path { fill: none; stroke: transparent; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.uikit-checkbox input:checked + svg rect, .uikit-checkbox input:indeterminate + svg rect { fill: var(--ds-background-selected-bold); stroke: var(--ds-background-selected-bold); }
+.uikit-checkbox input:checked + svg path, .uikit-checkbox input:indeterminate + svg path { stroke: var(--ds-icon-inverse); }
+.uikit-checkbox input:focus-visible + svg { outline: 2px solid var(--ds-border-focused); border-radius: 4px; outline-offset: -4px; }
+.uikit-checkbox[data-disabled] { color: var(--ds-text-disabled); cursor: not-allowed; }
+.uikit-checkbox[data-disabled] svg rect { fill: var(--ds-background-disabled); stroke: transparent; }
+.uikit-range { width: 100%; height: 24px; margin: 0; background: none; appearance: none; }
+.uikit-range::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(to right, var(--ds-background-brand-bold) var(--uikit-share), var(--ds-background-neutral) var(--uikit-share)); }
+.uikit-range::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--ds-background-brand-bold); }
+.uikit-chart { box-sizing: border-box; max-width: 100%; margin: 0; padding: 16px; display: flex; flex-direction: column; border-radius: 8px; background: var(--ds-surface); color: var(--ds-text-subtlest); font: var(--ds-font-body-small); }
+.uikit-chart[data-border] { border: 1px solid var(--ds-border); }
+.uikit-chart-title { font: var(--ds-font-heading-xsmall); color: var(--ds-text); }
+.uikit-chart-subtitle { color: var(--ds-text-subtle); }
+.uikit-chart-plot { flex: 1; min-height: 0; margin-top: 8px; overflow: hidden; }
+.uikit-chart-plot svg { display: block; }
+.uikit-chart text { fill: var(--ds-text-subtlest); font: var(--ds-font-body-small); }
+.uikit-chart text.uikit-chart-mark { fill: var(--ds-text-inverse); font-weight: 600; }
+.uikit-chart-grid { stroke: var(--ds-border); }
+.uikit-chart-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 12px 0 0; padding: 0; color: var(--ds-text-subtle); }
+.uikit-chart-legend li { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.uikit-chart-legend span { width: 12px; height: 12px; border-radius: 2px; }

@@ -142,7 +142,7 @@ deploy the backend: `vercel.json` sets `"git": {"deploymentEnabled": false}` and
 the `actpath-forge` project. Merge freely; the backend changes only when someone deploys on purpose.
 
 Deploy the backend once per batch of backend changes (`api/`, `actpath/`, `data/`, `evaluations/`, `forge/static/`,
-`requirements-api.txt`, `vercel.json`), not per commit:
+`index.html`, `demo/`, `requirements-api.txt`, `vercel.json`), not per commit:
 
 1. Make sure `main` has every change of the batch and CI (`tests`) is green.
 2. Vercel dashboard -> `actpath-forge` -> Deployments -> **Create Deployment** from branch `main` (or the Vercel API

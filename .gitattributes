@@ -1,2 +1,6 @@
 *.rl binary
 data/ai_act.json text eol=lf
+# Built by forge/demo-page/build.mjs
+/index.html linguist-generated
+/demo/** linguist-generated
+/forge/demo-page/saved-answers.json linguist-generated
