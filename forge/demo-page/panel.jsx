@@ -57,8 +57,9 @@ function Answer({ ticketKey, text, recorded: first, picture, onAnswer, onStatus,
     const known = await replay(text, () => run(key, payload));
     if (sourceOf(known?.request)?.kind === 'live') return known;
     setRecorded(known);
-    // The same linked work, so that what the panel shows about it stays as it is.
-    return run(key, { ...payload, fresh: true, graphSnapshot: known?.graph?.snapshot ?? payload.graphSnapshot });
+    const reply = await run(key, { ...payload, fresh: true, graphSnapshot: known?.graph?.snapshot ?? payload.graphSnapshot });
+    // A live answer that says the same takes the place of the recorded one without drawing anything again.
+    return known && JSON.stringify(reply.result) === JSON.stringify(known.result) ? { ...reply, result: known.result } : reply;
   }, [run, text, picture]);
   const live = useShownView(useClassification('classifyIssue', { invoke, warmUp: false }));
   const early = live.loading ? recorded : null;

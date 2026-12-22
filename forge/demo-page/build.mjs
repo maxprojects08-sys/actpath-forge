@@ -1,5 +1,6 @@
 // Builds the demo page: index.html and demo/ at the repository root, which Vercel serves as plain files beside the API.
 // usage: node demo-page/build.mjs [--report]   (from forge/, after npm ci)
+import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import path from 'node:path';
@@ -10,11 +11,16 @@ import { themeCss } from './ui/theme.mjs';
 const read = (file) => readFileSync(path.join(here, file), 'utf8');
 const [result, { drawn }] = await Promise.all([bundle('main.jsx'), importBundled('prerender.jsx')]);
 const minify = async (css) => (await esbuild.transform(css, { loader: 'css', minify: true, legalComments: 'none', target: BROWSERS })).code.trim();
+const early = (await esbuild.transform(read('early.js'), { minify: true, format: 'iife', target: BROWSERS, define: { LEVELS: JSON.stringify(drawn.levels) } })).code.trim();
 const files = {
   'demo/app.js': outputText(result, '.js'),
   'demo/app.css': await minify([themeCss(modules), read('ui/uikit.css'), sortAtomicCss(outputText(result, '.css')), read('page.css')].join('\n')),
   'demo/THIRD-PARTY.txt': licences(result.metafile),
-  'index.html': read('index.html').replace('<!-- styles -->', `<style>${await minify(drawn.css)}</style>`).replace('<!-- page -->', () => drawn.html),
+  'index.html': read('index.html')
+    .replace("script-src 'self'", `script-src 'self' 'sha256-${createHash('sha256').update(early).digest('base64')}'`)
+    .replace('<!-- early -->', () => `<script>${early}</script>`)
+    .replace('<!-- styles -->', `<style>${await minify(drawn.css)}</style>`)
+    .replace('<!-- page -->', () => drawn.html),
 };
 
 mkdirSync(path.join(root, 'demo'), { recursive: true });

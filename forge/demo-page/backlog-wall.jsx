@@ -43,7 +43,7 @@ export function BacklogWall({ heard }) {
         const { state, level, picture } = signOf(key, heard);
         return (
           <li key={id} data-state={state}>
-            <a href={`#${id}`}>{level ? <Sign level={level} picture={picture ?? 'ai'} /> : <span className="no-sign" />}<span className="key">{key}</span> <span className="title">{summary}</span></a>
+            <a href={`#${id}`}>{level ? <Sign level={level} picture={picture ?? 'ai'} /> : <span className="no-sign" />}<span className="title"><span className="hidden">{key} </span>{summary}</span></a>
           </li>
         );
       })}

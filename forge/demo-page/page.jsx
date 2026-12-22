@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { displayLabel, riskStyle, viewState } from '../src/frontend/components/model.js';
 import { BeatTheLaw } from '../src/frontend/features/BeatTheLaw.jsx';
@@ -53,6 +53,9 @@ function atOnce(text) {
   return reply && answerIn(viewState(reply));
 }
 
+/** The colour that each address opens with. early.js shows it before this code is there. */
+export const LEVELS_AT_ONCE = Object.fromEntries(PLACES.slice(1).map((place) => [place.id, place.feature ? 'dark' : atOnce(textOf(place))?.level ?? 'open']));
+
 export function Page() {
   const [ticket, setTicket] = useState(inAddress);
   // The X-ray and the quiz stay as they were left, and an X-ray goes on, while the visitor looks at a ticket.
@@ -83,6 +86,8 @@ export function Page() {
     if (next.feature) setVisited((all) => (all.includes(next) ? all : [...all, next])); else setLast(next);
     setTicket(next); setBefore(null); setDraft(kept.draft); check(kept.text, 'original');
   }, [check]);
+
+  useLayoutEffect(() => { const { dataset } = document.documentElement; delete dataset.opening; delete dataset.level; }, []);
 
   const scrolled = useRef(new Map());
   useEffect(() => {
@@ -200,13 +205,13 @@ const Mark = () => (
 );
 
 function Top({ at, last }) {
-  const parts = [[last, 'Tickets', !at.feature && !BACKLOG.includes(at)], [XRAY, 'Backlog X-ray', at === XRAY || BACKLOG.includes(at)], [QUIZ, 'Quiz', at === QUIZ]];
+  const parts = [[last, 'Tickets', !at.feature && !BACKLOG.includes(at)], [XRAY, <><span className="wide">Backlog </span>X-ray</>, at === XRAY || BACKLOG.includes(at)], [QUIZ, 'Quiz', at === QUIZ]];
   const stay = (event) => { event.preventDefault(); window.scrollTo(0, 0); };
   return (
     <header className="top">
       <p className="brand"><Mark />ActPath <span>for Jira and Confluence</span></p>
       <nav aria-label="Parts of this page">
-        {parts.map(([place, name, here]) => <a key={name} href={`#${place.id}`} aria-current={here ? 'true' : undefined} onClick={place === at ? stay : undefined}>{name}</a>)}
+        {parts.map(([place, name, here]) => <a key={place.id} href={`#${place.id}`} aria-current={here ? 'true' : undefined} onClick={place === at ? stay : undefined}>{name}</a>)}
       </nav>
     </header>
   );
@@ -221,8 +226,7 @@ function Verdict({ sign, answer, status, before, children }) {
         <p className="word">{answer ? wordFor(answer.label) : 'Checking…'}</p>
         {answer ? <p className="because"><Because answer={answer} /></p> : null}
         {before && answer ? <p className="moved"><Sign level={before.level} picture={before.picture} /> Before: {wordFor(before.label)}</p> : null}
-        {children}
-        {answer && status ? <p className="status">{status}</p> : null}
+        <div className="next">{children}{answer && status ? <p className="status">{status}</p> : null}</div>
       </div>
     </div>
   );
@@ -245,7 +249,7 @@ function Board({ link, labels, within }) {
         {TICKETS.map(({ id, name, picture, summary }) => (
           <li key={id}>
             <a {...link(id)} title={summary} aria-current={within === id ? 'true' : link(id)['aria-current']}>
-              <Sign level={levelOf(labels[id])} picture={picture} /><span>{name}</span><span className="hidden">: {summary}. {wordFor(labels[id])}</span>
+              <Sign level={levelOf(labels[id])} picture={picture} /><span>{name}</span> <span className="hidden">{summary}. {wordFor(labels[id])}</span>
             </a>
           </li>
         ))}
