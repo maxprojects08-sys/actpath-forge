@@ -132,6 +132,19 @@ export async function classifyConfluencePage(payload) {
   } catch (error) { return failure(error); }
 }
 
+/**
+ * A tool call brings answers as well as a key. For the same text it may not replace a result the workflow rule holds
+ * with one it does not hold: that would open the rule without a person. A person can still do it in the panel.
+ */
+async function refuseLowerSave(issue, result) {
+  const [log, settings] = await Promise.all([gateLog(issue.id), readSettings(kvs)]);
+  const before = recordedSave(log);
+  const held = (label) => { const rule = gatePolicyFor(settings, label); return rule.review || rule.plan; };
+  if (settings.gateEnabled && before?.textHash === textHash(issue.text) && held(before.riskLabel) && !held(result.verdict?.label)) {
+    throw new ActPathError(`${issue.key} is saved as ${before.riskLabel} and its text has not changed. An agent cannot replace that with a lower result. A person can check it again in the EU AI Act check panel.`, 400);
+  }
+}
+
 export async function saveClassificationToIssue(payload, context) {
   try {
     const key = issueKeyFrom(payload);
@@ -142,6 +155,7 @@ export async function saveClassificationToIssue(payload, context) {
     const request = buildRequest({ ...userInputs(payload), description });
     const result = await classifyForPlan(classify, request);
     if (result.status !== 'classified') return { ...forRovo(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, request, { text: issue.text }), teamworkGraph };
+    await refuseLowerSave(issue, result);
     // Who asked the agent to save counts as the saver: the human review must come from someone else.
     const saved = await saveResult(issue, result, request, { savedBy: callerAccountId(context) });
     const citations = verdictCitations(result);
@@ -178,7 +192,7 @@ export async function compareWhatIf(payload, context) {
   } catch (error) { return failure(error); }
 }
 
-const runExportChecklist = makeExportChecklist({ classify, readIssue: readSystemIssue, readPage: (id) => readRegistrationSafePage(id, readFriaSourcePage), withContext: withGraphContext });
+const runExportChecklist = makeExportChecklist({ classify: (request) => classifyForPlan(classify, request), readIssue: readSystemIssue, readPage: (id) => readRegistrationSafePage(id, readFriaSourcePage), withContext: withGraphContext });
 
 export async function exportObligationsChecklist(payload, context) {
   try {
@@ -446,7 +460,7 @@ uiResolver.define('savePage', async ({ payload, context }) => {
     // Re-run the classification server-side (usually a cache hit from the check just shown), so what is saved comes
     // from the graph, not from what the browser sent.
     const request = buildRequest({ ...userInputs(payload), description: page.text });
-    const [result, settings] = await Promise.all([classify(request), readSettings(kvs)]);
+    const [result, settings] = await Promise.all([classifyForPlan(classify, request), readSettings(kvs)]);
     const saved = await savePageResult(page, result, request, undefined, settings.registrationDraftEnabled);
     return { ok: true, saved, result };
   } catch (error) { return panelFailure(error, 'save'); }
@@ -493,7 +507,7 @@ uiResolver.define('createDossier', async ({ payload, context }) => {
     const page = await readRegistrationSafePage(id);
     notDossier(page);
     const request = buildRequest({ ...userInputs(payload), description: page.text });
-    const result = await classify(request);
+    const result = await classifyForPlan(classify, request);
     if (result.status !== 'classified') throw new ActPathError('Answer the open question first, then create the dossier.', 400);
     const dossier = buildDossier({ page, request, result, pageUrl: `/wiki/pages/viewpage.action?pageId=${page.id}` });
     const written = await publishDossier(page, dossier);
