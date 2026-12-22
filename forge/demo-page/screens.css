@@ -80,8 +80,9 @@
   .xray .feature button { align-items: center; min-height: 44px; }
   .xray .feature [data-testid="xray-finding"] a:has(strong) { padding-block: 12px; margin-block: -9px; }
   .xray .tickets a { padding-block: 11px; }
-  .xray .backlog a, .xray .group h3 a, .cases details a { box-sizing: border-box; min-height: 44px; align-items: center; }
-  .xray .group h3 a { display: inline-flex; margin-block: -10px; }
+  .xray .backlog a, .cases details a { box-sizing: border-box; min-height: 44px; align-items: center; }
+  /* 44 px high without taking more room, also with a title of two lines */
+  .xray .group h3 a { display: inline-block; padding-block: 10.5px; margin-block: -10.5px; }
   .cases details a { display: inline-flex; }
 }
 /* Every title is readable to its end, also in a narrow window. */
