@@ -560,6 +560,66 @@ test('on a phone, nothing is wider than the screen when everything is open', asy
   }
 });
 
+/** What is wrong with the stand on screen: parts that end below the window or outside the stand, and parts that cover each other. */
+function faultsOfStand() {
+  const edge = document.querySelector('.stand').getBoundingClientRect();
+  const textIn = (element) => { const range = document.createRange(); range.selectNodeContents(element); return range.getBoundingClientRect(); };
+  const boxes = Object.entries({
+    '.stand .top': 0, '.stand h1': 1, '.ticket': 0, '.wall': 0, '.verdict .large': 0, '.word': 1, '.because': 1, '.moved': 1, '.verdict .button': 0, '.status': 1,
+    '.board .sign': 0, '.board li a > span:not(.hidden)': 1, '.board .write': 0,
+  }).flatMap(([selector, isText]) => [...document.querySelectorAll(selector)].filter((element) => element.getClientRects().length)
+    .map((element) => {
+      const { top, bottom } = element.getBoundingClientRect();
+      const { left, right } = isText ? textIn(element) : element.getBoundingClientRect();
+      return { name: `${selector} ${element.textContent.slice(0, 20)}`, left, right, top, bottom };
+    }));
+  const outside = boxes.filter(({ left, right, top, bottom }) => left < edge.left || right > edge.right || top < 0 || bottom > window.innerHeight).map(({ name }) => `${name} is out of sight`);
+  const covered = boxes.flatMap((a, i) => boxes.slice(i + 1)
+    .filter((b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2).map((b) => `${a.name} and ${b.name} cover each other`));
+  return [...outside, ...covered];
+}
+for (const [width, height] of [[1280, 650], [1366, 650], [1536, 730], [1920, 960]]) {
+  test(`in a window of ${width} by ${height}, every ticket, its big sign and the board are in sight together`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await service(page, (request) => answerTo(request) ?? answerToBacklog(request));
+    await page.goto('/');
+    for (const { summary, change } of TICKETS) {
+      await board(page).getByRole('link', { name: summary }).click();
+      await expect(status(page)).toHaveText(LIVE);
+      expect(await page.evaluate(faultsOfStand), summary).toEqual([]);
+      await page.getByRole('button', { name: change.ask }).click();
+      await expect(status(page)).toHaveText(LIVE);
+      expect(await page.evaluate(faultsOfStand), change.ask).toEqual([]);
+      expect((await page.locator('.verdict .large').boundingBox()).width, change.ask).toBeGreaterThan(200);
+    }
+    for (const { description } of IDEAS) {
+      await page.getByRole('link', { name: 'Write your own ticket' }).click();
+      expect(await page.evaluate(faultsOfStand), 'the empty form').toEqual([]);
+      const idea = page.getByRole('button', { name: description });
+      await expect(idea).toBeInViewport({ ratio: 1 });
+      await idea.click();
+      await expect(status(page)).toHaveText(LIVE);
+      expect(await page.evaluate(faultsOfStand), description).toEqual([]);
+    }
+    await parts(page).getByRole('link', { name: 'Backlog X-ray' }).click();
+    expect(await page.evaluate(faultsOfStand), 'the backlog').toEqual([]);
+    expect(await page.locator('.wall .title').evaluateAll((titles) => titles.filter((title) => title.scrollWidth > title.clientWidth).map((title) => title.textContent))).toEqual([]);
+  });
+}
+
+test('a long ticket of one’s own makes the stand longer than the window, and covers nothing', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 650 });
+  await service(page, () => answers.find(({ response }) => response.verdict?.label === 'HIGH-RISK').response);
+  await page.goto('/#own');
+  await page.getByLabel('Description').fill('We want to buy an AI service that reads the CVs of everyone who applies and gives each person a score. '.repeat(12));
+  await page.getByRole('button', { name: 'Check this ticket' }).click();
+  await expect(status(page)).toHaveText(LIVE);
+  expect((await page.locator('.stand').boundingBox()).height).toBeGreaterThan(650);
+  await page.setViewportSize({ width: 1366, height: 1400 });
+  expect(await page.evaluate(faultsOfStand)).toEqual([]);
+});
+
 for (const [size, viewport] of [['a laptop', { width: 1280, height: 720 }], ['a phone', PHONE]]) {
   test(`no accessibility problems, no sideways scrolling and no verdict cut off on ${size}`, async ({ page }) => {
     await page.setViewportSize(viewport);
