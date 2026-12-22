@@ -3,6 +3,9 @@ import React from 'react';
 import { Box, Heading, Icon, Inline, Link, Stack, Text, xcss } from '@forge/react';
 import { optionFor, SIDES } from './quizLook.js';
 
+/** Words that stay on one line in a narrow window. @param {string} words */
+export const oneLine = (words) => words.replaceAll(' ', '\u00a0');
+
 const chip = (background) => xcss({
   backgroundColor: background, borderRadius: 'radius.small', paddingInline: 'space.075', paddingBlock: 'space.025', display: 'inline-block',
 });
@@ -39,7 +42,7 @@ export function Scoreboard({ you, law, size = 'small' }) {
           <Text weight="semibold" color="color.text.inverse">{SIDES[who].label}</Text>
           <Heading as="span" size="xxlarge" color="color.text.inverse">{String(points)}</Heading>
         </Stack>
-      ) : <Text weight="semibold" color="color.text.inverse">{`${SIDES[who].label} ${points}`}</Text>}
+      ) : <Text weight="semibold" color="color.text.inverse">{oneLine(`${SIDES[who].label} ${points}`)}</Text>}
     </Box>
   );
   return (
@@ -52,7 +55,7 @@ export function Scoreboard({ you, law, size = 'small' }) {
 
 // A number is 20px high and a small icon 12px: with their padding both make a tile of 24px.
 const tile = (background, paddingBlock) => xcss({
-  backgroundColor: background, borderRadius: 'radius.small', width: '24px', minWidth: '24px', paddingBlock,
+  backgroundColor: background, borderRadius: 'radius.small', width: '24px', minWidth: '24px', paddingBlock, textAlign: 'center',
 });
 
 /**
@@ -67,7 +70,7 @@ export function CaseTiles({ given, at, total }) {
         const now = index === at;
         return (
           <Box key={index} xcss={tile(now ? 'color.background.discovery' : 'color.background.neutral', 'space.025')}>
-            <Text weight={now ? 'bold' : 'regular'} color={now ? 'color.text.discovery' : 'color.text.subtle'} align="center">{String(index + 1)}</Text>
+            <Text weight={now ? 'bold' : 'regular'} color={now ? 'color.text.discovery' : 'color.text.subtle'}>{String(index + 1)}</Text>
           </Box>
         );
       })}

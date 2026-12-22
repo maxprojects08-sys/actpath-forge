@@ -180,6 +180,16 @@ test('a refused search says so and can be tried again', async () => {
   assert.match(card.text(), /1 AI system nobody has checked/);
 });
 
+test('without a register to add to, no button offers it and the questions can still be answered', async () => {
+  const card = await open({}, { canSave: false });
+  assert.match(card.text(), /Takes seconds\. Nothing is written\.$/);
+  await card.press('X-ray my backlog');
+  await settle();
+  assert.match(card.text(), /9 AI systems nobody has checked/);
+  assert.equal(card.buttons(/register/i).length, 0);
+  assert.ok(card.buttons('We build it').length > 0);
+});
+
 test('a clear X-ray feels good, stays honest and points to "Start here"', async () => {
   for (const [keys, words] of [[quiet.slice(0, 5), /Clear X-ray: nothing beyond the general duties\..*ran the AI Act on the 5/], [[], /Clear X-ray: no unchecked AI system found\..*None that you can see describes AI/]]) {
     const card = await open({ xrayStart: starting(keys) });

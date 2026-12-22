@@ -3,15 +3,19 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { displayLabel } from '../src/frontend/components/model.js';
+import { displayLabel, GRAPH_CONTEXT_HEADING } from '../src/frontend/components/model.js';
+import { aiSignal } from '../src/xray/terms.js';
+import { BACKLOG } from '../demo-page/backlog.js';
 import { markedGroups, markedPieces } from '../demo-page/marks.js';
 import { createHash as pageHash } from '../demo-page/stand-ins/node-crypto.js';
 import { token } from '../demo-page/stand-ins/atlaskit-tokens.js';
-import { OWN, TICKETS } from '../demo-page/tickets.js';
+import { changed, OWN, TICKETS } from '../demo-page/tickets.js';
 
 const read = (file) => readFileSync(new URL(file, import.meta.url), 'utf8');
 const { on, answers } = JSON.parse(read('../demo-page/saved-answers.json'));
-const savedAnswer = (summary, description, given) => answers.find(({ request }) => request.description === `${summary}\n\n${description}`
+/** The text the app sends for a ticket, with its linked work as Teamwork Graph would add it. */
+const sent = ({ summary, description, linked }) => `${summary}\n\n${description}${linked ? `\n\n${GRAPH_CONTEXT_HEADING}\n- Related work items: ${linked.summary} — ${linked.description}` : ''}`;
+const savedAnswer = (ticket, given) => answers.find(({ request }) => request.description === sent(ticket)
   && (given ? request.role === given.role && !request.answers : !request.role))?.response;
 
 test('marks the quoted words, and the phrase inside them more strongly', () => {
@@ -31,7 +35,7 @@ test('finds words whatever their case, spacing and special characters, and marks
 });
 
 test('whatever is marked, the text stays the same', () => {
-  for (const ticket of TICKETS) for (const { description } of [ticket, ticket.change]) for (const { response } of answers) {
+  for (const ticket of TICKETS) for (const { description } of [ticket, changed(ticket)]) for (const { response } of answers) {
     assert.equal(markedPieces(description, response.verdict?.triggers).map(({ text }) => text).join(''), description);
   }
 });
@@ -52,14 +56,25 @@ test('a design token becomes the CSS variable that Atlassian gives it', () => {
 
 test('every example has a saved answer, and it is the expected one', () => {
   assert.match(on, /^\d{4}-\d{2}-\d{2}$/);
-  for (const ticket of TICKETS) for (const version of [ticket, { summary: ticket.summary, ...ticket.change }]) {
-    const { label, provision, question, then } = version.expect;
-    const answer = savedAnswer(version.summary, version.description);
+  for (const ticket of TICKETS) for (const version of [ticket, changed(ticket)]) {
+    const { label, provision, question, then, alone } = version.expect;
+    const answer = savedAnswer(version);
     assert.ok(answer, `no saved answer for: ${version.description}`);
     if (question) assert.equal(answer.question.id, question);
-    const { verdict } = then ? savedAnswer(version.summary, version.description, then) : answer;
+    const { verdict } = then ? savedAnswer(version, then) : answer;
     assert.equal(displayLabel(verdict?.label, verdict?.plain_label), then?.label ?? label, version.description);
     if (provision ?? then?.provision) assert.ok(verdict.triggers.some((trigger) => trigger.provision === (provision ?? then.provision)), version.description);
+    if (version.linked) assert.equal(savedAnswer({ ...version, linked: null }).verdict.label, alone, `${version.description} without its linked work`);
+  }
+});
+
+test('the X-ray picks the work items of the example backlog that could involve AI, and no others', () => {
+  assert.equal(new Set(BACKLOG.map(({ key }) => key)).size, BACKLOG.length);
+  for (const { key, summary, description, expect } of BACKLOG) {
+    assert.match(key, /^[A-Z]+-\d+$/);
+    const signal = aiSignal(`${summary}\n\n${description}`);
+    assert.equal(Boolean(signal), Boolean(expect), `${key} ${summary}`);
+    if (expect && 'saysAi' in expect) assert.equal(signal.saysAi, expect.saysAi, `${key} ${summary}`);
   }
 });
 
@@ -67,8 +82,9 @@ test('the built page has the current tickets and lets nothing in from other addr
   const page = read('../../index.html');
   const script = read('../../demo/app.js');
   for (const { summary } of TICKETS) assert.ok(page.includes(summary), `run npm run build:demo-page: "${summary}" is not in index.html`);
-  for (const { description, change } of TICKETS) for (const text of [description, change.description]) assert.ok(script.includes(JSON.stringify(text).slice(1, -1)) || script.includes(text), `run npm run build:demo-page: "${text}" is not in demo/app.js`);
-  assert.ok(!page.includes(OWN.summary));
+  for (const ticket of TICKETS) for (const text of [ticket, changed(ticket)].flatMap(({ description, linked }) => [description, ...(linked ? [linked.description] : [])])) assert.ok(script.includes(JSON.stringify(text).slice(1, -1)) || script.includes(text), `run npm run build:demo-page: "${text}" is not in demo/app.js`);
+  for (const { description } of BACKLOG) assert.ok(script.includes(description), `run npm run build:demo-page: "${description}" is not in demo/app.js`);
+  assert.ok(!page.includes(OWN.key));
   assert.match(page, /Content-Security-Policy" content="default-src 'none'; script-src 'self'; /);
   assert.deepEqual([...page.matchAll(/<(?:script|link|img)[^>]*(?:src|href)="([^"]+)"/g)].map(([, address]) => address).filter((address) => !address.startsWith('/')), []);
 });

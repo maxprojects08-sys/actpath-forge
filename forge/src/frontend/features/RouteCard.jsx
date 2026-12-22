@@ -54,7 +54,7 @@ function Words({ match, answers, thing }) {
       <Stack space="space.050">
         <Inline space="space.075" rowSpace="space.050" alignBlock="center" shouldWrap>
           <Text size="small" color="color.text.subtle">{placeText(match.words[0], thing)}</Text>
-          {linked ? <Lozenge appearance="new">{linked}</Lozenge> : null}
+          {linked ? <Lozenge appearance="new" maxWidth="100%">{linked}</Lozenge> : null}
         </Inline>
         {match.said.map((parts, index) => <Text key={index} size="large">“<Quote parts={parts} />”</Text>)}
       </Stack>
