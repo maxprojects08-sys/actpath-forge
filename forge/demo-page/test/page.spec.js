@@ -440,7 +440,7 @@ test('the X-ray finds what the law is about in the example backlog, and a findin
 });
 
 test('a ticket opened from the end of the list is shown from its top, and Back returns to the finished X-ray', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.setViewportSize({ width: 1280, height: 480 }); // too low for the whole list
   const asked = await service(page, answerToBacklog);
   await page.goto('/#xray');
   await runXray(page);
@@ -570,6 +570,80 @@ test('on a phone, nothing is wider than the screen when everything is open', asy
     while (await more.count()) await more.first().click();
     expect(await tooWide(), id).toBeLessThanOrEqual(0);
   }
+});
+
+/** What is wrong with the stand on screen: parts that end below the window or outside the stand, and parts that cover each other. */
+function faultsOfStand() {
+  const edge = document.querySelector('.stand').getBoundingClientRect();
+  const textIn = (element) => { const range = document.createRange(); range.selectNodeContents(element); return range.getBoundingClientRect(); };
+  const boxes = Object.entries({
+    '.stand .top': 0, '.stand h1': 1, '.ticket': 0, '.wall': 0, '.verdict .large': 0, '.word': 1, '.because': 1, '.moved': 1, '.verdict .button': 0, '.status': 1,
+    '.board .sign': 0, '.board li a > span:not(.hidden)': 1, '.board .write': 0,
+  }).flatMap(([selector, isText]) => [...document.querySelectorAll(selector)].filter((element) => element.getClientRects().length)
+    .map((element) => {
+      const { top, bottom } = element.getBoundingClientRect();
+      const { left, right } = isText ? textIn(element) : element.getBoundingClientRect();
+      return { name: `${selector} ${element.textContent.slice(0, 20)}`, left, right, top, bottom };
+    }));
+  const outside = boxes.filter(({ left, right, top, bottom }) => left < edge.left || right > edge.right || top < 0 || bottom > window.innerHeight).map(({ name }) => `${name} is out of sight`);
+  const covered = boxes.flatMap((a, i) => boxes.slice(i + 1)
+    .filter((b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2).map((b) => `${a.name} and ${b.name} cover each other`));
+  return [...outside, ...covered];
+}
+for (const [width, height] of [[1280, 585], [1280, 650], [1366, 650], [1536, 730], [1512, 858], [1920, 960]]) {
+  test(`in a window of ${width} by ${height}, every ticket, its big sign and the board are in sight together`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    // The stand is fullest while it still says that it checks, so every answer waits until that has been looked at.
+    let [answered, release] = [];
+    const holdNext = () => { answered = new Promise((resolve) => { release = resolve; }); };
+    const inSight = async (name) => {
+      const places = [];
+      for (const words of [RECORDED, LIVE]) {
+        await expect(status(page)).toHaveText(words);
+        expect(await page.evaluate(faultsOfStand), `${name} (${words})`).toEqual([]);
+        places.push(await page.locator('.verdict').locator('.large, .word, .button').evaluateAll((parts) => parts.map((part) => part.getBoundingClientRect().toJSON())));
+        release();
+      }
+      expect(places[1], `${name}: nothing moves when the live answer comes`).toEqual(places[0]);
+      expect(places[0][0].width, `${name}: the sign`).toBeGreaterThan(.29 * height);
+      holdNext();
+    };
+    holdNext();
+    await service(page, async (request) => { await answered; return answerTo(request) ?? answerToBacklog(request); });
+    await page.goto('/');
+    for (const { summary, change } of TICKETS) {
+      await board(page).getByRole('link', { name: summary }).click();
+      await inSight(summary);
+      await page.getByRole('button', { name: change.ask }).click();
+      await inSight(change.ask);
+    }
+    release();
+    for (const { description } of IDEAS) {
+      await page.getByRole('link', { name: 'Write your own ticket' }).click();
+      expect(await page.evaluate(faultsOfStand), 'the empty form').toEqual([]);
+      const idea = page.getByRole('button', { name: description });
+      await expect(idea).toBeInViewport({ ratio: 1 });
+      await idea.click();
+      await expect(status(page)).toHaveText(LIVE);
+      expect(await page.evaluate(faultsOfStand), description).toEqual([]);
+    }
+    await parts(page).getByRole('link', { name: 'Backlog X-ray' }).click();
+    expect(await page.evaluate(faultsOfStand), 'the backlog').toEqual([]);
+    expect(await page.locator('.wall .title').evaluateAll((titles) => titles.filter((title) => title.scrollWidth > title.clientWidth).map((title) => title.textContent))).toEqual([]);
+  });
+}
+
+test('a long ticket of one’s own makes the stand longer than the window, and covers nothing', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 650 });
+  await service(page, () => answers.find(({ response }) => response.verdict?.label === 'HIGH-RISK').response);
+  await page.goto('/#own');
+  await page.getByLabel('Description').fill('We want to buy an AI service that reads the CVs of everyone who applies and gives each person a score. '.repeat(12));
+  await page.getByRole('button', { name: 'Check this ticket' }).click();
+  await expect(status(page)).toHaveText(LIVE);
+  expect((await page.locator('.stand').boundingBox()).height).toBeGreaterThan(650);
+  await page.setViewportSize({ width: 1366, height: 1400 });
+  expect(await page.evaluate(faultsOfStand)).toEqual([]);
 });
 
 for (const [size, viewport] of [['a laptop', { width: 1280, height: 720 }], ['a phone', PHONE]]) {

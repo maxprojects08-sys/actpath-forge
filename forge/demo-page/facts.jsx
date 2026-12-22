@@ -1,5 +1,6 @@
 import React from 'react';
 import { INSTALL, MEASURED, PRIVACY, SOURCE } from './links.js';
+import { Sign } from './signs.jsx';
 
 /** What a visitor may ask about the page: what it is, what happens to their words, and where the real thing is. */
 export function Facts() {
@@ -24,6 +25,7 @@ export function Facts() {
         <p><a href={SOURCE}>Read the source</a> and <a href={MEASURED}>the test results</a>.</p>
         <h2>The signs</h2>
         <p>They are drawn for this page in the shapes and colours of the EU’s safety signs at work (Directive 92/58/EEC). They are not official signs.</p>
+        <div className="five">{['prohibited', 'high', 'transparency', 'minimal', 'open'].map((level) => <Sign key={level} level={level} />)}</div>
       </section>
     </footer>
   );
