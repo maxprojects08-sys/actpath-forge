@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fingerprint } from '../src/integrity.js';
-import { gateDecision, normaliseSettings, reviewRecord } from '../src/review.js';
+import { DEFAULT_SETTINGS, gateDecision, normaliseSettings, reviewRecord } from '../src/review.js';
 import { editDecision, textChanged } from '../src/freshness.js';
 import { penaltyFor } from '../src/legal/penalties.js';
 import { adfToText, storageToText } from '../src/text.js';
@@ -30,7 +30,7 @@ for (const [name, reviewed, settings, edit, allowed] of [
 test('boolean settings survive a read while unrelated overrides are discarded', () => {
   assert.deepEqual(normaliseSettings({
     gateEnabled: false, requireIndependentReviewer: null, requireCompliancePlan: false, reviewerId: 'owner',
-  }), { gateEnabled: false, requireIndependentReviewer: true, requireCompliancePlan: false });
+  }), { ...DEFAULT_SETTINGS, gateEnabled: false, requireIndependentReviewer: true, requireCompliancePlan: false });
 });
 
 test('the review note is bounded and the record stores the version of the text', () => {

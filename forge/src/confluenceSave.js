@@ -2,7 +2,7 @@
 // The result is stored as a content property (indexed for CQL: actpathRisk = "HIGH-RISK") plus an aiact-* page label,
 // so teams can find every high-risk design page the same way they find high-risk Jira work items.
 import api, { route } from '@forge/api';
-import { ActPathError, issueProperty, labelFor } from './actpath.js';
+import { ActPathError, datedDuties, issueProperty, labelFor } from './actpath.js';
 import { textHash, textKey } from './integrity.js';
 import { recordDecision } from './decisions.js';
 import { resultHasFria } from './fria/eligibility.js';
@@ -46,6 +46,7 @@ export function pageProperty(result, request, page, registrationDraftEnabled = f
     pageTitle: page?.title ?? null,
     textHash: page?.text ? textHash(page.text) : null,
     textKey: page?.text ? textKey(page.text) : null,
+    datedDuties: datedDuties(result),
     freshness: 'current',
   };
 }
@@ -188,6 +189,7 @@ export async function listClassifiedPages({ riskLabel } = {}, call = asUser, { p
       articles: saved?.articles ?? [],
       dutyCount: saved?.dutyCount ?? null,
       textHash: saved?.textHash ?? null,
+      ...(paged ? { datedDuties: Array.isArray(saved?.datedDuties) ? saved.datedDuties : [] } : {}),
     };
   }));
   const counts = {};

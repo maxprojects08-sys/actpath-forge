@@ -485,7 +485,7 @@ uiResolver.define('createFria', async ({ context }) => {
 uiResolver.define('createRegistrationDraft', async ({ payload, context }) => {
   try {
     if (!(await readSettings(kvs)).registrationDraftEnabled) {
-      throw new ActPathError('Ask a Confluence admin to turn on EU database registration drafts in Confluence settings > ActPath settings.', 403, 'registration_disabled');
+      throw new ActPathError('EU database registration drafts are switched off on this site. A Confluence admin can turn them on in Confluence settings > ActPath settings.', 403, 'registration_disabled');
     }
     const id = context?.extension?.content?.id;
     if (!id) throw new ActPathError('Open the source Confluence page to create its registration draft.', 400);
@@ -575,7 +575,7 @@ uiResolver.define('exportEvidence', async ({ payload, context }) => {
   try {
     if (payload?.format === 'pdf') {
       if (!(await readSettings(kvs)).auditBinderEnabled) {
-        throw new ActPathError('Ask a Jira admin to enable audit binder export in ActPath settings.', 403);
+        throw new ActPathError('Audit binder export is switched off on this site. A Jira admin can turn it on in Jira settings > Apps > ActPath settings.', 403);
       }
       return { ok: true, ...await prepareAuditBinder(payload, { siteUrl: context?.siteUrl }) };
     }

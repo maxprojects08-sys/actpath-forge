@@ -116,9 +116,11 @@ Search it with JQL too: `aiActRisk = "HIGH-RISK" AND aiActReview != "current"` l
 need a valid human review (`aiActReview` is `current`, `stale`, `needed` or `not-required`), and
 `aiActFreshness = "stale"` lists the ones edited since their result was saved.
 
-Two more features are off until a Jira admin turns them on in **ActPath settings**: **Audit binder export** (selected
-systems as a PDF with the evidence CSV attached) and **EU database registration drafts** (a Confluence draft of the
-Article 49 and Annex VIII information).
+Two more documents are one click away. **Audit binder** in the register makes a PDF an auditor can read: a cover with
+every system and its risk, one section per system with its duties by date and the law behind them, and the evidence CSV
+attached inside. On a high-risk page that has to be registered, the Confluence panel offers an **EU database
+registration draft** with the Article 49 and Annex VIII information. An admin can switch either off in **ActPath
+settings**.
 
 To try steps 6 and 7 on a demo site with a single account: in Jira settings > Apps > **ActPath settings**, switch
 off **Independent reviewer** (the panel then shows "Self-review"), and add the validator to a transition as

@@ -1,7 +1,6 @@
 // Client for the ActPath graph API and the helpers that turn its answer into agent and Jira text.
 import { fetch } from '@forge/api';
 import { kvs } from '@forge/kvs';
-import { AsyncLocalStorage } from 'node:async_hooks';
 import { createHash } from 'node:crypto';
 import { looksEnglish, mayNotDescribeRealUse } from './screening.js';
 import { ENGINE_MODE } from './engine/mode.js';
@@ -18,10 +17,14 @@ const RETRY_TIMEOUT_MS = 10000;
 // what is left of this, and is not sent a second time when it could not finish any more.
 const RESOLVER_BUDGET_MS = 23500;
 const MIN_RETRY_MS = 2000;
-const resolverEnds = new AsyncLocalStorage();
+// Forge runs one call at a time in each copy of the app, so one variable can say when the current call has to end.
+let callEnds = Infinity;
 /** Run a resolver so that every check inside it ends before Forge stops the call. Agent actions have 55 s and need none. */
-export const withTimeLimit = (run) => resolverEnds.run(Date.now() + RESOLVER_BUDGET_MS, run);
-const timeLeft = () => (resolverEnds.getStore() ?? Infinity) - Date.now();
+export async function withTimeLimit(run) {
+  callEnds = Date.now() + RESOLVER_BUDGET_MS;
+  try { return await run(); } finally { callEnds = Infinity; }
+}
+const timeLeft = () => callEnds - Date.now();
 
 export class ActPathError extends Error {
   /**
@@ -353,6 +356,10 @@ export function dutyDates(result) {
   if (next && valid(next.date)) counts.set(next.date, Math.max(counts.get(next.date) ?? 0, Number(next.duty_count) || 0));
   return [...counts.entries()].map(([date, count]) => ({ date, count })).sort((a, b) => a.date.localeCompare(b.date));
 }
+
+/** The duties with a date, by name and article, as they are saved for the audit binder, the agent and the incident clock. */
+export const datedDuties = (result) => (result?.duties ?? []).filter(({ applies_from }) => applies_from)
+  .map((duty) => ({ id: duty.id, title: duty.title ?? null, article: duty.article, date: duty.applies_from, source: duty.eurlex_url ?? null }));
 
 /** What is stored on the work item as the searchable issue property. */
 export function issueProperty(result, request) {
