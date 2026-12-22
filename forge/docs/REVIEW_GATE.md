@@ -25,7 +25,8 @@ a human review for HIGH-RISK and PROHIBITED results. A HIGH-RISK result also nee
   PROHIBITED, HIGH-RISK, TRANSPARENCY and MINIMAL. A two-reviewer policy always requires independent reviewers.
 - Deleting the saved result or rewriting its risk level outside ActPath does not lift the gate. The decision log in
   Forge storage still holds the last verdict the app saved. If the policy covers that verdict, the transition is
-  blocked until someone saves the result again in the panel.
+  blocked until someone saves the result again in the panel. The same happens after the Rovo agent or an MCP client
+  saves a different risk level from the Confluence installation, which cannot write to Jira's log. Its answer says so.
 - Where a plan is required, create it first. Open duties due within 90 days of today, or of a later evaluation
   date, block the transition unless waived with both the `actpath-waived` label and a comment starting with `Waiver reason:`
   followed by a reason. The gate uses the Jira due date, falling back to the date in the duty description.
@@ -40,7 +41,9 @@ a human review for HIGH-RISK and PROHIBITED results. A HIGH-RISK result also nee
 | Independent reviewer | On | Off: the reporter or saver may review under a single-reviewer policy. |
 | Compliance plan | On for HIGH-RISK | A per-level policy can override this default. |
 
-Settings live in Forge app storage (`actpath-settings`) and can only be changed from the admin page.
+Settings live in Forge app storage (`actpath-settings`) and can only be changed from the admin page. That storage is not
+shared between Jira and Confluence, so Confluence has its own page, Confluence settings > ActPath settings, for the EU
+database registration drafts. The gate and the reviews use the Jira settings only.
 
 ## Published findings and team membership
 

@@ -147,20 +147,26 @@ export function reviewSummary(saved, review) {
   return { state, reviewedAt: review?.reviewedAt ?? null, independent: typeof review?.independent === 'boolean' ? review.independent : null };
 }
 
-/** The review of a listed work item, under the gate's rule. A storage failure is reported, not shown as unreviewed. */
-async function listedReview(issue, saved) {
+/**
+ * The review of a listed work item, under the gate's rule. A storage failure is reported, not shown as unreviewed, and
+ * so is a review the work item claims when the app's own copy is in Jira's storage and this runs in Confluence.
+ */
+async function listedReview(issue, saved, reviewsInJira) {
+  const unknown = { state: 'unknown', reviewedAt: null, independent: null };
+  const claimed = issue.properties?.[REVIEW_PROPERTY];
   try {
-    return reviewSummary(saved, await confirmedReview(issue.id, issue.properties?.[REVIEW_PROPERTY]));
+    const confirmed = await confirmedReview(issue.id, claimed);
+    return reviewsInJira && !confirmed && claimed?.reviewer ? unknown : reviewSummary(saved, confirmed);
   } catch (error) {
     console.error('ActPath could not check a recorded review', error?.message);
-    return { state: 'unknown', reviewedAt: null, independent: null };
+    return unknown;
   }
 }
 
 const RISK_LABELS = new Set(['PROHIBITED', 'HIGH-RISK', 'TRANSPARENCY', 'GPAI', 'NOT HIGH-RISK', 'MINIMAL', 'OUT OF SCOPE']);
 
 /** Work items that carry a saved ActPath result, found with the property's JQL alias. */
-export async function listClassified({ projectKey, riskLabel, issueKey } = {}, { portfolio = false, nextPageToken } = {}) {
+export async function listClassified({ projectKey, riskLabel, issueKey } = {}, { portfolio = false, nextPageToken, reviewsInJira = false } = {}) {
   const clauses = ['aiActRisk IS NOT EMPTY'];
   if (issueKey) {
     if (!/^[A-Z][A-Z0-9_]*-\d+$/.test(issueKey)) throw new ActPathError('Choose a Jira work item from the register.', 400);
@@ -205,7 +211,7 @@ export async function listClassified({ projectKey, riskLabel, issueKey } = {}, {
       textHash: saved.textHash ?? null,
       reviewState: saved.reviewState ?? null,
       // The human review's state for exports (never the reviewer's account id): same rules as the workflow gate.
-      review: await listedReview(issue, saved),
+      review: await listedReview(issue, saved, reviewsInJira),
       ...(portfolio ? {
         graphVersion: saved.graphVersion ?? null,
         datedDuties: Array.isArray(saved.datedDuties) ? saved.datedDuties : [],

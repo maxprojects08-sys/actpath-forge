@@ -22,3 +22,11 @@ export const callerAccountId = (context) => context?.principal?.accountId ?? con
  * leaves the function, so no action may turn it into an ordinary error message.
  */
 export const needsConsent = (error) => error?.name === 'NEEDS_AUTHENTICATION_ERR';
+
+/**
+ * Whether this Rovo or MCP call runs in the Confluence installation. The app is installed once in Jira and once in
+ * Confluence, the agent and its tools can run in either, and Forge storage is not shared between the two
+ * (https://developer.atlassian.com/platform/forge/storage-reference/kvs/). So from Confluence ActPath reads and writes
+ * the work item itself, but not what it keeps in Jira's storage: the decision log and the confirmed reviews.
+ */
+export const runsInConfluence = (context) => /^ari:cloud:confluence:/.test(String(context?.installContext ?? ''));

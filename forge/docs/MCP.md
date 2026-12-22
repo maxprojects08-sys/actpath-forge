@@ -16,7 +16,9 @@ https://mcp.atlassian.com/forge/fd6b7919-80d6-43ce-a303-01f0496311c2
 ## Connect
 
 1. **An admin turns the tools on.** In Atlassian Administration, open Apps > Sites > your site > Connected apps >
-   ActPath > Tools, and enable the tools. Do this once per site.
+   ActPath > Tools, and enable the tools. ActPath is installed once in Jira and once in Confluence, and
+   [the switch is set per installation](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/):
+   turn it on for both.
 2. **Add the server to your client.**
    - Claude Code: `claude mcp add --transport http actpath https://mcp.atlassian.com/forge/fd6b7919-80d6-43ce-a303-01f0496311c2`, then run `/mcp` and sign in.
    - Any client that reads `.mcp.json`:
@@ -32,13 +34,23 @@ https://mcp.atlassian.com/forge/fd6b7919-80d6-43ce-a303-01f0496311c2
 `rovo:mcp` is a Preview feature. Two known issues affect apps that, like ActPath, work in both Jira and Confluence:
 
 - **"not allowed to expose its tools over the external MCP endpoint on this site"**, although the admin page shows
-  **Enabled** ([community thread 103670](https://community.developer.atlassian.com/t/103670)). The workaround reported
+  **Enabled** ([community thread 103670](https://community.developer.atlassian.com/t/103670)). First check that the tools
+  are enabled for both installations, Jira and Confluence. If they are, the workaround reported
   there: uninstall the app from Confluence, select **Disable tools** and then **Enable tools**, and install it in
   Confluence again. One user reports that the error came back after a few minutes.
 - **"MCP_UNAUTHENTICATED: User consent required"** on every call
   ([community thread 104088](https://community.developer.atlassian.com/t/104088)). Ask the **ActPath EU AI Act** Rovo agent
   the same question once and approve the access prompt. The agent uses the same actions, so the consent then covers the
   MCP tools too.
+
+### Which installation answers
+
+Atlassian can run a call, from the Rovo agent or an MCP client, in the Jira or in the Confluence installation. The
+verdict, the duties and the plan are the same. The confirmed reviews, the decision log and the findings connector are kept
+in Jira's app storage, which [Confluence cannot read](https://developer.atlassian.com/platform/forge/storage-reference/kvs/),
+so a call that runs in Confluence says so: `list-classified-issues` gives a reviewed item the state `unknown` with a
+`reviewNote`, `save-classification-to-issue` adds a `note` about the log, and `publish-finding-to-graph` answers
+`publish_from_jira`.
 
 ## Tools
 
