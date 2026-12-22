@@ -29,6 +29,7 @@ for (const [file, text] of Object.entries(files)) {
   console.log(`${file}  ${(text.length / 1024).toFixed(0)} KB, ${(gzipSync(text).length / 1024).toFixed(0)} KB compressed`);
 }
 for (const font of ['inter-latin.woff2', 'sofia-sans-latin.woff2']) copyFileSync(path.join(here, 'fonts', font), path.join(root, 'demo', font));
+copyFileSync(path.join(here, 'share.png'), path.join(root, 'demo/share.png'));
 if (process.argv.includes('--report')) report(result.metafile);
 
 /** The folder of the npm package a bundled file belongs to, or null for our own files. */
