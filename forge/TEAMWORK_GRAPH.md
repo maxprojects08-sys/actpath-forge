@@ -19,7 +19,8 @@ never law.
 | File | What it does |
 | --- | --- |
 | `src/twg/queries.js` | The four curated GraphQL queries, the persisted Cypher query, and the scopes they need. |
-| `src/twg/context.js` | Runs each source on its own (4 s per try, one retry on a timeout or 5xx, 8 s for all sources together), turns results into a capped, clearly marked context block, and reports what was used. Pure and unit tested. |
+| `src/twg/context.js` | Runs each source on its own (4 s per try, one retry on a timeout, a 5xx or "temporarily unavailable", 8 s for all sources together), turns results into a capped, clearly marked context block, and reports what was used. Pure and unit tested. |
+| `src/twg/jira-fallback.js` | Reads the parent, linked and child work items and the comments from Jira when the graph does not return them. |
 | `src/twg/findings.js` | Builds the `atlassian:document` for a finding, keeps connector connection ids, publishes and withdraws findings. Pure and unit tested. |
 | `src/twg/index.js` | Forge glue: `api.asUser().requestTeamworkGraph`, `@forge/teamwork-graph`, `@forge/kvs`, the two Rovo/MCP actions and the panel resolver helpers. |
 | `scripts/register-twg-queries.mjs` | Registers the persisted Cypher query for this app and prints the `forge variables set` command. |
@@ -34,7 +35,12 @@ Rovo/MCP actions: `classify-jira-issue-with-context` (preferred by the agent on 
 - **A scope was not granted, or the site has no such data.** Teamwork Graph answers with empty results, not an
   error. That source is reported as `empty` and the rest still run.
 - **A query fails or times out.** That source is reported as `error` with the message. The others still run.
-- **The graph cannot be reached at all.** ActPath classifies the work item's own text and says so in
+- **The work item is new, or the graph refuses reads for a while.** Teamwork Graph can take minutes to learn about new
+  work. When it returns no linked work, not the item's own parent, or no comments, ActPath reads them from Jira as the
+  same user, with the same `read:jira-work` scope as the work item itself. The source is marked `via: "jira"`, and the
+  summary says so: "Used 1 related work item from Jira. Teamwork Graph can take a while to show new work." Goals, pull
+  requests and Confluence pages come from the graph only. Comments restricted to some people are left out.
+- **Neither the graph nor Jira answers.** ActPath classifies the work item's own text and says so in
   `teamworkGraph.summary`. Teamwork Graph never blocks a classification.
 - **The persisted query is not registered.** The linked Confluence pages source is skipped. The four curated
   sources need no registration.

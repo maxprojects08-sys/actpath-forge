@@ -119,3 +119,15 @@ for (const ambiguous of [false, true]) {
     assert.equal(graphRow.includes(provision), !ambiguous);
   });
 }
+
+test('linked work read from Jira is not called Teamwork Graph', async (t) => {
+  const result = fixture('classified-high-risk');
+  const graph = { used: 1, context: { status: 'ok',
+    used: [{ id: 'relatedWorkItems', label: 'Related work items', count: 1, refs: ['HR-9'] }],
+    sources: [{ id: 'relatedWorkItems', label: 'Related work items', status: 'ok', via: 'jira' }],
+  } };
+  const { details, why } = await panel(t, () => ({ result, request: { description: 'Ranking service' }, graph }));
+  await why();
+  assert.match(details(), /Jira: Related work items \(1\)/);
+  assert.doesNotMatch(details(), /Teamwork Graph:/);
+});

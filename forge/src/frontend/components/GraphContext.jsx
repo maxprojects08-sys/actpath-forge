@@ -35,7 +35,7 @@ function Refs({ refs }) {
 
 /** One source that gave something: what it is, what ActPath used from it, and which items. */
 function SourceRow({ source, used }) {
-  const partial = source.status === 'partial';
+  const how = [used?.count ? `${used.count} used` : 'used', source.status === 'partial' && 'partial answer', source.via === 'jira' && 'read from Jira'];
   // A comment only has a number, so it is not named.
   const refs = source.id === 'comments' ? [] : used?.refs ?? [];
   return (
@@ -44,7 +44,7 @@ function SourceRow({ source, used }) {
         <Lines space="space.025">
           <Inline space="space.100" alignBlock="center" spread="space-between" shouldWrap>
             <Text>{source.label}</Text>
-            <Lozenge appearance={partial ? 'inprogress' : 'success'}>{`${used?.count ? `${used.count} used` : 'used'}${partial ? ', partial answer' : ''}`}</Lozenge>
+            <Lozenge maxWidth="none" appearance={source.status === 'partial' ? 'inprogress' : 'success'}>{how.filter(Boolean).join(', ')}</Lozenge>
           </Inline>
           {refs.length ? <Refs refs={refs} /> : null}
         </Lines>

@@ -55,8 +55,9 @@ export function VerdictTrace({ result, history = [], graph, description }) {
   }
   for (const source of graph?.context?.used ?? []) {
     if (!source.label || !source.count) continue;
+    const fromJira = graph.context.sources?.find(({ id }) => id === source.id)?.via === 'jira';
     rows.push({
-      text: `Teamwork Graph: ${source.label} (${source.count})`,
+      text: `${fromJira ? 'Jira' : 'Teamwork Graph'}: ${source.label} (${source.count})`,
       links: graphLinks(source.label, description, triggers),
       note: 'Read as context',
     });

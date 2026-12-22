@@ -51,6 +51,12 @@ test('shows what context was used, source by source', async () => {
   assert.match(text(), /Linked pull requests: not available/);
 });
 
+test('says which source came from Jira instead of the graph', async () => {
+  const { text } = await render({}, { initial: { ...CONTEXT, sources: [{ id: 'relatedWorkItems', label: 'Related work items', status: 'ok', via: 'jira' }, { id: 'goals', label: 'Goals', status: 'ok' }] } });
+  assert.match(text(), /Related work items used, read from Jira/);
+  assert.match(text(), /Goals used(?!, read from Jira)/);
+});
+
 test('reuses the context the main check already read, without a second graph read', async () => {
   const { text, calls } = await render({ graphContext: () => { throw new Error('must not read the graph again'); } }, { initial: CONTEXT });
   assert.deepEqual(calls, []);
