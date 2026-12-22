@@ -1,0 +1,40 @@
+/* The home page below the text box: large pictures of the app, few words. Loaded after page.css, whose colours it uses. */
+.showcase { max-width: 1160px; margin-inline: auto; padding: clamp(64px, 10vw, 128px) var(--edge); }
+.showcase > header { max-width: 660px; }
+.showcase h2 { font-size: clamp(29px, 3.7vw, 44px); font-weight: 700; line-height: 1.1; letter-spacing: -.026em; text-wrap: balance; }
+.showcase header p { margin-top: 14px; color: var(--soft); font-size: clamp(17px, 1.5vw, 19px); line-height: 1.5; text-wrap: pretty; }
+.showcase h3 { font-size: 22px; font-weight: 650; line-height: 1.25; letter-spacing: -.018em; }
+.showcase article > p { margin-top: 6px; color: var(--soft); font-size: 16.5px; line-height: 1.5; text-wrap: pretty; }
+.shot { margin: 0; }
+.shot picture { display: block; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.shot img { display: block; width: 100%; height: auto; }
+.shot figcaption { margin-top: 12px; color: var(--soft); font-size: 14px; line-height: 1.45; }
+.showcase > .shot { margin-top: clamp(26px, 3.4vw, 44px); }
+.showcase > .shot-jira picture { padding: clamp(0px, 1.6vw, 20px); }
+.pair { display: grid; gap: 56px; margin-block: clamp(56px, 7vw, 88px) clamp(72px, 10vw, 128px); }
+.pair .shot { margin-top: 22px; }
+@media (min-width: 700px) { .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; } .pair article { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; } }
+@media (min-width: 1000px) { .pair { gap: 64px; } }
+/* On a phone the small picture is the app's own card, which has its own border. */
+@media (max-width: 699px) { .showcase > .shot-jira picture { padding: 0; border: 0; border-radius: 8px; } }
+
+/* The foot of every screen */
+.site-foot { border-top: 1px solid var(--line); background: var(--ground); }
+.site-foot .facts { border: 0; }
+.site-foot .ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 24px; max-width: calc(1160px + 2 * var(--edge)); padding-bottom: calc(48px + env(safe-area-inset-bottom)); }
+.site-foot .ways > * { padding-top: 32px; border-top: 1px solid var(--line); }
+.site-foot .ways > div { grid-column: 1 / -1; }
+.site-foot .ways > nav { padding-top: 0; border-top: 0; }
+.site-foot .ways p { max-width: 24em; color: var(--soft); font-size: 15px; line-height: 1.5; }
+.site-foot .ways .name { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; color: var(--ink); font-size: 18px; font-weight: 700; letter-spacing: -.015em; }
+.site-foot .ways .name svg { color: var(--accent); }
+.site-foot .ways h2 { font-size: 15px; font-weight: 600; line-height: 1.4; }
+.site-foot .ways ul { margin-top: 6px; }
+.site-foot .ways a { display: inline-block; padding: 6px 0; color: var(--soft); font-size: 15px; text-decoration: none; }
+.site-foot .ways a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+@media (pointer: coarse) { .site-foot .ways a { min-width: 44px; padding-block: 11px; } }
+@media (min-width: 800px) {
+  .site-foot .ways { grid-template-columns: minmax(0, 1fr) 180px 180px; gap: 0; }
+  .site-foot .ways > div { grid-column: auto; }
+  .site-foot .ways > * , .site-foot .ways > nav { padding-top: 40px; border-top: 1px solid var(--line); }
+}

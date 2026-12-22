@@ -1,26 +1,26 @@
-// What Slack, Jira and others show beside a link to the page: its question, and a sign for each verdict. share.mjs draws it.
+// What Slack, Jira and others show beside a link to the page: its question, and the four answers. share.mjs draws it.
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { BLUE, GREEN, INK, RED, Sign, WHITE, YELLOW } from './signs.jsx';
+import { Sign } from './signs.jsx';
 import { Mark } from './top.jsx';
 
-const BANDS = [['prohibited', 'mood', RED], ['high', 'ranking', YELLOW], ['transparency', 'chatbot', BLUE], ['minimal', 'summary', GREEN]];
+const ANSWERS = [['prohibited', 'mood', 'Possibly prohibited'], ['high', 'ranking', 'High-risk'], ['transparency', 'chatbot', 'Transparency duties'], ['minimal', 'summary', 'Minimal risk']];
+// Chats show it about 400 px wide, a third of its size, so its smallest words are 35 px.
 const STYLES = `
-  body { display: grid; grid-template: 312px 318px / repeat(4, 300px); margin: 0; background: ${INK}; color: ${WHITE}; font-family: "Sofia Sans Semi Condensed"; }
-  h1, p { grid-area: 1 / 1 / 2 / 5; margin: 0; font-weight: 800; }
-  h1 { padding: 31px 0 0 52px; font-size: 126px; line-height: .94; letter-spacing: -.014em; white-space: nowrap; }
-  p { place-self: end; padding: 0 58px 61px 0; font-size: 46px; line-height: 1; }
-  p svg { width: 41px; height: 41px; margin-right: 8px; vertical-align: -5px; }
-  span { display: block; margin-top: 6px; font-size: 29px; font-weight: 500; }
-  div { display: grid; place-items: center; }
-  .sign { width: 274px; }`;
+  body { box-sizing: border-box; width: 1200px; height: 630px; margin: 0; padding: 58px 40px 0; background: #fff; color: #1a2130; font-family: Inter; text-align: center; }
+  p { display: flex; align-items: center; justify-content: center; gap: 13px; margin: 0; font-size: 42px; font-weight: 700; line-height: 1; letter-spacing: -.02em; }
+  p svg { width: 54px; height: 54px; color: #1868db; }
+  h1 { margin: 34px 0 0; font-size: 90px; font-weight: 700; line-height: 1.1; letter-spacing: -.042em; white-space: nowrap; }
+  ul { display: grid; grid-template-columns: repeat(4, 1fr); margin: 50px 0 0; padding: 0; list-style: none; }
+  li { font-size: 35px; font-weight: 600; line-height: 1.14; letter-spacing: -.022em; }
+  .sign { display: block; width: 168px; margin: 0 auto 20px; }`;
 
 /** @param {string} font the page's typeface, as a data address */
 export const html = (font) => `<!doctype html>${renderToStaticMarkup(
   <>
-    <style dangerouslySetInnerHTML={{ __html: `@font-face { font-family: "Sofia Sans Semi Condensed"; font-weight: 1 1000; src: url(${font}); }${STYLES}` }} />
-    <h1>Is the AI in this ticket<br />legal in the EU?</h1>
-    <p><Mark />ActPath<span>for Jira and Confluence</span></p>
-    {BANDS.map(([level, picture, colour]) => <div key={level} style={{ background: colour }}><Sign level={level} picture={picture} className="large" /></div>)}
+    <style dangerouslySetInnerHTML={{ __html: `@font-face { font-family: Inter; font-weight: 100 900; src: url(${font}); }${STYLES}` }} />
+    <p><Mark />ActPath</p>
+    <h1>Is your AI legal in the EU?</h1>
+    <ul>{ANSWERS.map(([level, picture, name]) => <li key={level}><Sign level={level} picture={picture} />{name}</li>)}</ul>
   </>,
 )}`;

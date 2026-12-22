@@ -1,11 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useClassification } from '../src/frontend/components/useClassification.js';
 import { useShownView } from '../src/frontend/components/useShownView.js';
 import { ClassificationView } from '../src/frontend/components/ResultView.jsx';
-import { DateWhatIf } from '../src/frontend/components/DateWhatIf.jsx';
-import { GraphContext } from '../src/frontend/components/GraphContext.jsx';
-import { formatDate, mergeAnswers, requestPayload, viewState } from '../src/frontend/components/model.js';
-import { IssueFeatures } from '../src/frontend/features/IssueFeatures.jsx';
+import { MISSING_USE } from '../src/frontend/components/MissingUse.jsx';
+import { formatDate, leadTrigger, mergeAnswers, requestPayload, viewState } from '../src/frontend/components/model.js';
+import { More } from './more.jsx';
 import { invoke as runResolver } from './stand-ins/forge-bridge.js';
 import { saved } from './saved.js';
 import { replay, sourceOf } from './service.js';
@@ -13,37 +12,40 @@ import { openTicket } from './ticket-store.js';
 
 /** What the page says about an answer that is not live. */
 export const RECORDED = `Recorded on ${formatDate(saved.on)}.`;
+/** What the stand offers instead of the whole panel: the answers to its question, or the only button of a panel without a verdict. */
+const OFFERED = ['question', 'not-ai', 'error', 'no-verdict', 'empty'].map((state) => `[data-testid="actpath-${state}"] button`).join();
 /** How long the last answer stays on screen, faded, before the panel shows that it is still waiting for the next one. */
 const FADED_MS = 2500;
 
 /**
  * The app's Jira panel in a frame like the one Jira draws around it. A new `check` starts a new check of `text`.
- * `recorded` is the reply to show while the first check runs. `onStatus` hears how the answer on screen came about.
+ * `folded`: ActPath found nothing yet, so what applies then is behind a button.
+ * `recorded` is the reply to show while the first check runs, and `reply` gets a way to press a button of the open question. `onStatus` hears how the answer on screen came about.
  */
-export function Panel({ check, ticketKey, text, editing, recorded, onAnswer, onStatus }) {
+export function Panel({ check, ticketKey, text, recorded, reply, folded, onAnswer, onStatus }) {
   const picture = useRef(null);
+  const inside = useId();
+  const [unfolded, setUnfolded] = useState(false);
   return (
-    <section className="panel" aria-label="EU AI Act check">
-      <header>
-        <img src="/forge/static/icons/actpath.svg" alt="" width="20" height="20" />
-        <h2>EU AI Act check</h2>
-        <p className="note">{editing ? 'Answer to the last text you checked' : 'The app’s own Jira panel'}</p>
-      </header>
-      <div className="panel-body">
-        <Answer key={check} ticketKey={ticketKey} text={text} recorded={recorded} picture={picture} onAnswer={onAnswer} onStatus={onStatus} />
+    <section className="panel" aria-label="The app’s own panel" data-folded={folded ? '' : undefined}>
+      {folded ? <h2><button type="button" aria-expanded={unfolded} aria-controls={inside} onClick={() => setUnfolded(!unfolded)}>What applies if nothing else is added</button></h2>
+        : <header><h2>What the law asks of you</h2><p className="note">Drawn by the app’s own Jira panel.</p></header>}
+      <div className="panel-body" id={inside} hidden={folded && !unfolded}>
+        <Answer key={check} ticketKey={ticketKey} text={text} recorded={recorded} picture={picture} reply={reply} onAnswer={onAnswer} onStatus={onStatus} />
       </div>
     </section>
   );
 }
 
-function Answer({ ticketKey, text, recorded: first, picture, onAnswer, onStatus }) {
+function Answer({ ticketKey, text, recorded: first, picture, reply, onAnswer, onStatus }) {
   const box = useRef(null);
   const checks = useRef(0);
   const [recorded, setRecorded] = useState(first);
   // The answer before this one, as it was drawn. It is only a picture: nothing in it runs or can be pressed. `picture`
   // takes it from the check that is on screen, which is still the last one while this one is being drawn for the first time.
   const [faded, setFaded] = useState(() => picture.current?.() ?? null);
-  useEffect(() => { picture.current = () => box.current?.innerHTML ?? null; }, [picture]);
+  useEffect(() => { picture.current = () => (box.current ? { html: box.current.innerHTML, decided: box.current.dataset.decided } : null); }, [picture]);
+  useEffect(() => { reply.current = (i) => box.current?.querySelectorAll(OFFERED)[i]?.click(); }, [reply]);
   const run = useCallback((key, payload) => {
     // The panel reads its work item by key, so the ticket on screen is opened just before.
     openTicket({ key: ticketKey, ...text });
@@ -71,7 +73,7 @@ function Answer({ ticketKey, text, recorded: first, picture, onAnswer, onStatus 
     const timer = setTimeout(() => setFaded(null), FADED_MS);
     return () => clearTimeout(timer);
   }, [fading]);
-  useEffect(() => { if (view.kind !== 'loading' && view.kind !== 'idle') onAnswer(view); }, [view.kind, response]);
+  useEffect(() => { if (view.kind !== 'loading' && view.kind !== 'idle') onAnswer(view, answers); }, [view.kind, response]);
   useEffect(() => { onStatus(early || (live.loading && checks.current < 2 && saved.replyTo(text)) ? `${RECORDED} Checking live…` : live.loading ? 'Checking…' : howAnswered(live.response)); }, [early, live.loading, live.response]);
   // While the visitor reads a question, the service is asked about each answer to it, so that the next verdict is there at
   // once. The answers to the examples are recorded and need no head start.
@@ -86,29 +88,27 @@ function Answer({ ticketKey, text, recorded: first, picture, onAnswer, onStatus 
     return () => { over = true; };
   }, [live.loading, live.response]);
 
-  // The map that draws a chosen version stands above the versions, out of sight from the button. So go there.
-  const showRoute = (version) => {
-    if (!version) return;
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    box.current?.querySelector('[data-testid="actpath-route"]')?.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
+  // The app's panel keeps the questions and the chosen options to itself. The steps to the verdict name them.
+  const [history, setHistory] = useState([]);
+  const answer = (option) => {
+    const { id, question } = view.result?.question ?? MISSING_USE;
+    setHistory((all) => [...all.filter((one) => one.id !== id), { id, question, option }]);
+    return live.answer(option);
   };
+  const startOver = () => { setHistory([]); return live.startOver(); };
 
-  if (fading) return <div className="answer" data-faded="" inert="" dangerouslySetInnerHTML={{ __html: faded }} />;
-  const { snapshot: graphSnapshot, context: graphContext, used } = response?.graph ?? {};
+  if (fading) return <div className="answer" data-faded="" data-decided={faded.decided} inert="" dangerouslySetInnerHTML={{ __html: faded.html }} />;
   // "Check again" is for a text that changed, and here every change is a new check. It stays for an answer that is not live.
   const retry = view.kind === 'result' && sourceOf(response?.request)?.kind !== 'silent' ? undefined : state.retry;
-  // The panel's other tabs, and saving and planning, need the installed app.
-  const linked = { id: 'linked', label: 'Linked work', count: used, content: <GraphContext initial={graphContext} inCheck canPublish={false} /> };
+  // First the verdict and its duties. The rest is behind buttons, also what the app has in its second tab (`page.css` hides
+  // the tabs). Saving and planning need the installed app.
+  // The page has said the deciding words and their article already, so `page.css` leaves the panel's line about them out.
   return (
-    <div className="answer" ref={box}>
+    <div className="answer" ref={box} data-decided={leadTrigger(view.result?.verdict) ? '' : undefined}>
       <ClassificationView
-        state={{ ...state, retry }}
+        state={{ ...state, answer, startOver, retry }}
         kind="issue"
-        features={({ result, evidence }) => (
-          <IssueFeatures state={state} result={result} evidence={evidence} saved={null} answers={answers} graphSnapshot={graphSnapshot} canComment={false} onVersion={showRoute} />
-        )}
-        tabs={used ? [linked] : []}
-        todo={view.kind === 'result' ? <DateWhatIf answers={answers} graphSnapshot={graphSnapshot} current={view.result} invoke={invoke} /> : null}
+        todo={view.kind === 'result' ? <More key={JSON.stringify([answers, response.graph?.snapshot])} state={state} history={history} invoke={invoke} /> : null}
       />
     </div>
   );
