@@ -16,6 +16,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from actpath.catalan_spanish import read_catalan_and_spanish
 from actpath.people_rules import feeling_text, said
 from actpath.other_languages import read_other_languages
 from actpath.plain_sentences import read_plain_sentences
@@ -710,6 +711,7 @@ def apply_ticket_rules(text: str, facts: dict[str, Any], *, medical_or_safety: b
         read_plain_sentences(note, part, medical_or_safety)
         read_other_languages(note, part, medical_or_safety)
     read_typed_sentences(note, text, medical_or_safety)
+    read_catalan_and_spanish(note, text)
     if practise and "4(a)" in facts["annex_iii_points"] and not said(_DECIDES, text):
         note.drop("4(a)")
     if not facts["annex_iii_points"] and not facts["possible_prohibited_practices"] and not facts["annex_i_product"] and len(_WORD.findall(text)) <= 30:
