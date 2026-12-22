@@ -89,6 +89,7 @@ test('the Jira register lets a user request keyword discovery and open the candi
   const calls = [];
   globalThis.__invoke = async (key) => {
     calls.push(key);
+    if (key === 'sampleProjects') return { ok: true, projects: [{ key: 'AI', name: 'AI systems' }], samples: null };
     return {
       ok: true, issues: [{ key: 'AI-12', summary: 'News recommendation', url: '/browse/AI-12' }],
       hasMore: true, remainingEstimate: null, terms: ['AI', 'recommendation'], searchUrl: '/issues/?jql=some-query',
@@ -102,9 +103,10 @@ test('the Jira register lets a user request keyword discovery and open the candi
     });
     const find = view.root.findAllByType('Button').find(({ children }) => children.includes('Find unchecked work items'));
     assert.ok(find);
-    assert.deepEqual(calls, [], 'register load alone does not search for candidates');
+    // The start block asks for the projects by itself; the keyword search waits for the click.
+    assert.deepEqual(calls, ['sampleProjects'], 'register load alone does not search for candidates');
     await act(async () => find.props.onClick());
-    assert.deepEqual(calls, ['jiraCoverage']);
+    assert.deepEqual(calls, ['sampleProjects', 'jiraCoverage']);
     const links = view.root.findAllByType('Link');
     assert.ok(links.some(({ props, children }) => props.href === '/browse/AI-12' && children.includes('Check now for AI-12')));
     assert.ok(links.some(({ props, children }) => props.href === '/issues/?jql=some-query' && children.includes('See more matches in Jira')));

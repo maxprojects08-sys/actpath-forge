@@ -1,35 +1,30 @@
-import React, { useState } from 'react';
-import { Button, Link, SectionMessage, Stack, Text } from '@forge/react';
+import React from 'react';
 import { invoke as bridgeInvoke } from '@forge/bridge';
-import { requestPayload } from './model.js';
+import { Text } from '@forge/react';
+import { DocumentCard } from './DocumentCard.jsx';
+import { eurlexUrlFor, requestPayload } from './model.js';
 
-/** @param {{answers?: any, invoke?: (key: string, payload: any) => Promise<any>}} props */
+/**
+ * The data that Article 49 asks for in the EU database. Without `answers` the draft is made from the saved result.
+ * @param {{answers?: any, invoke?: (key: string, payload: any) => Promise<any>}} props
+ */
 export function RegistrationButton({ answers, invoke = bridgeInvoke }) {
-  const [busy, setBusy] = useState(false);
-  const [draft, setDraft] = useState(/** @type {any} */ (null));
-  const [error, setError] = useState(/** @type {string | null} */ (null));
-  const create = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const response = await invoke('createRegistrationDraft', answers ? requestPayload(answers) : { fromSaved: true });
-      if (response?.ok) setDraft(response);
-      else setError(response?.error ?? 'The registration draft could not be created.');
-    } catch {
-      setError('The registration draft could not be created. Try again.');
-    } finally {
-      setBusy(false);
-    }
-  };
   return (
-    <Stack space="space.100">
-      <Button isDisabled={busy} onClick={create}>{busy ? 'Preparing the registration draft…' : 'Create EU database registration draft'}</Button>
-      {draft && !error ? (
-        <SectionMessage appearance="success" title="EU database registration draft ready">
-          <Link href={draft.url} openNewTab>{draft.title}</Link>
-        </SectionMessage>
-      ) : null}
-      {error ? <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage> : null}
-    </Stack>
+    <DocumentCard
+      testId="actpath-registration"
+      title="EU database registration"
+      hint="Drafts the entry for the EU database as a page under this one, for the provider or a public body that uses the system. ActPath does not submit it."
+      article={{ label: 'Article 49', url: eurlexUrlFor('Article 49') }}
+      button="Create EU database registration draft"
+      subject={answers ?? 'saved'}
+      create={() => invoke('createRegistrationDraft', answers ? requestPayload(answers) : { fromSaved: true })}
+      errorTitle="Registration draft not created"
+      failed="The registration draft could not be created. Try again."
+      interrupted="Forge did not confirm the registration draft. Try again: if the page was already created, it is updated."
+      done={() => ({
+        title: 'EU database registration draft ready',
+        children: <Text>Your team completes the draft and enters it in the EU database separately.</Text>,
+      })}
+    />
   );
 }

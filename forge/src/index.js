@@ -9,8 +9,8 @@ import { readPage } from './confluence.js';
 import { incidentState, incidentSubmit } from './incident.js';
 import { mentionsAiSystem, saysNoAi, screeningNotices } from './screening.js';
 import { bylineProperties, listClassifiedPages, readSavedPageResult, savePageResult } from './confluenceSave.js';
-import { createSampleData, resetSampleData, sampleProjects } from './sample.js';
-import { dismissTour, restartTour, saveTourStep, tourState } from './tour.js';
+import { SAMPLE_LABEL, checkSample, createSampleData, resetSampleData, sampleStart } from './sample.js';
+import { dismissTour, restartTour, tourState } from './tour.js';
 import { DOSSIER_PREFIX, buildDossier } from './dossier/build.js';
 import { publishDossier } from './dossier/publish.js';
 import { createFria, readFriaSourcePage, refuseFriaPage } from './fria/publish.js';
@@ -65,11 +65,13 @@ function panelFailure(error, action = 'check') {
 
 /**
  * Checks before a panel sends text to ActPath, so a panel never shows a confident verdict for text that is not an AI
- * system description: no description at all, or nothing that sounds like AI (the user can still say "check anyway").
+ * system description: nothing to read, or nothing that sounds like AI (the user can still say "check anyway"). A title
+ * alone is enough when it names an AI use ("AI that ranks job applicants"), as many tickets start that way.
  * Returns notices for the panel, such as non-English text.
  */
 function screenForPanel(thing, body, text, payload) {
-  if (!String(body ?? '').trim()) {
+  const titleOnly = !String(body ?? '').trim();
+  if (titleOnly && !mentionsAiSystem(text)) {
     throw new ActPathError(`This ${thing} has no description to read yet. Describe the AI system: what it does, who uses it and on whom.`, 400, 'empty_input');
   }
   const noAi = payload?.force === true ? null : saysNoAi(text);
@@ -79,7 +81,7 @@ function screenForPanel(thing, body, text, payload) {
   if (payload?.force !== true && !mentionsAiSystem(text)) {
     throw new ActPathError(`This ${thing} does not seem to describe an AI system, so there is nothing to check under the AI Act. If it does use AI, check it anyway or add what the AI does.`, 400, 'no_ai_described');
   }
-  return screeningNotices(text);
+  return [...screeningNotices(text), ...(titleOnly ? ['title_only'] : [])];
 }
 
 const issueKeyFrom = (payload) => payload?.issueKey || payload?.context?.jira?.issueKey || payload?.context?.jira?.issue?.key;
@@ -227,10 +229,10 @@ const uiResolver = new Resolver();
 uiResolver.define('warmUp', async () => ({ ok: await warmUp() }));
 uiResolver.define('incidentState', async (req) => { try { return await incidentState(req); } catch (error) { return panelFailure(error); } });
 uiResolver.define('incidentSubmit', async (req) => { try { return await incidentSubmit(req); } catch (error) { return panelFailure(error, 'save'); } });
-uiResolver.define('tourState', async ({ context }) => tourState(context?.accountId));
+// The tour belongs to the sample work items: on any other item this is one storage read and the panel shows no tour.
+uiResolver.define('tourState', async ({ context }) => tourState(context?.accountId, context?.extension?.issue?.id, registerLinks(context?.localId).jira));
 uiResolver.define('dismissTour', async ({ context }) => dismissTour(context?.accountId));
 uiResolver.define('restartTour', async ({ context }) => restartTour(context?.accountId));
-uiResolver.define('saveTourStep', async ({ context, payload }) => saveTourStep(context?.accountId, payload?.step));
 
 uiResolver.define('issueState', async ({ context }) => {
   try {
@@ -242,6 +244,9 @@ uiResolver.define('issueState', async ({ context }) => {
     return { ok: true, issueKey: key, saved, freshness };
   } catch (error) { return panelFailure(error); }
 });
+
+/** The panels list every duty. Saving and the plan ask for the same, so they find this answer in the cache. */
+const classifyForPanel = (request, payload) => classify({ ...request, all_duties: true }, { fresh: payload?.fresh === true });
 
 uiResolver.define('classifyIssue', async ({ payload, context }) => {
   let textTruncated = false;
@@ -258,7 +263,7 @@ uiResolver.define('classifyIssue', async ({ payload, context }) => {
     const notices = screenForPanel('work item', issue.body, description, payload);
     const request = buildRequest({ ...userInputs(payload), description });
     const graph = graphForPanel(graphContext, graphSnapshot);
-    return { ok: true, issueKey: key, request, notices, graph, textTruncated, result: await classify(request, { fresh: payload?.fresh === true }) };
+    return { ok: true, issueKey: key, request, notices, graph, textTruncated, result: await classifyForPanel(request, payload) };
   } catch (error) { return { ...panelFailure(error), textTruncated }; }
 });
 
@@ -362,7 +367,7 @@ uiResolver.define('getSettings', async ({ context }) => {
 });
 
 uiResolver.define('setupCheck', async ({ context }) => ({
-  ok: true, ...await setupCheck({ accountId: context?.accountId }),
+  ok: true, ...await setupCheck({ accountId: context?.accountId, registerUrl: registerLinks(context?.localId).jira }),
 }));
 
 uiResolver.define('saveSettings', async ({ payload, context }) => {
@@ -404,7 +409,7 @@ uiResolver.define('classifyPage', async ({ payload, context }) => {
     notDossier(page);
     const notices = screenForPanel('page', page.body, page.text, payload);
     const request = buildRequest({ ...userInputs(payload), description: page.text });
-    const [result, settings] = await Promise.all([classify(request, { fresh: payload?.fresh === true }), readSettings(kvs)]);
+    const [result, settings] = await Promise.all([classifyForPanel(request, payload), readSettings(kvs)]);
     const view = { ok: true, pageId: page.id, title: page.title, request, notices, result };
     return settings.registrationDraftEnabled ? { ...view, registrationDraft: registrationDuties(result).length > 0 } : view;
   } catch (error) { return panelFailure(error); }
@@ -562,21 +567,27 @@ uiResolver.define('exportEvidence', async ({ payload, context }) => {
   } catch (error) { return panelFailure(error); }
 });
 
-// "Try with sample data" on the register: projects the user can create in, then the samples, saved like the panel saves.
+// "Start here" on the register: projects the user can create in, then the samples, each checked and saved like the panel saves.
 uiResolver.define('sampleProjects', async () => {
-  try { return { ok: true, projects: await sampleProjects() }; } catch (error) { return panelFailure(error); }
+  try { return { ok: true, ...await sampleStart() }; } catch (error) { return panelFailure(error); }
 });
 uiResolver.define('createSampleData', async ({ payload, context }) => {
   try {
+    if (!payload?.role) {
+      // Not awaited: it wakes the classifier while Jira creates the work items, because the checks come right after.
+      warmUp();
+      return { ok: true, ...await createSampleData(payload?.projectKey) };
+    }
     const classifyAndSave = async (key) => {
       const issue = await readIssue(key);
+      if (!issue.labels.includes(SAMPLE_LABEL)) throw new ActPathError(`${key} is no longer an ActPath sample, so it was left alone.`, 400);
       const request = buildRequest({ description: issue.text });
       const result = await classifyForPlan(classify, request);
       if (result.status !== 'classified') return { verdict: null, question: result.question?.question ?? null };
       await saveResult(issue, result, request, { savedBy: context?.accountId ?? null });
       return { verdict: result.verdict?.label ?? null, plainLabel: result.verdict?.plain_label ?? null };
     };
-    return { ok: true, ...(await createSampleData(payload?.projectKey, { classifyAndSave })) };
+    return { ok: true, ...await checkSample(payload.projectKey, payload.role, { classifyAndSave }) };
   } catch (error) { return panelFailure(error, 'save'); }
 });
 

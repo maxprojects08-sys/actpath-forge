@@ -42,30 +42,30 @@ You need a Jira site with Rovo, such as a Forge demo site. The panels and the re
    Jira and Confluence.
 2. **Make a work item** (30 s): in any Jira project, create an epic called "Hiring assistant" with the description
    *"We build an AI that ranks job applicants for our HR team, so recruiters see the strongest CVs first. HR makes
-   the final decision on every candidate."* Under it, create a story with only *"Train the scoring model for the
-   new ranking service. Expose it behind the ranking service API."* Or let ActPath do it: **Apps** > **AI Act
+   the final decision on every candidate."* Under it, create a story with only *"We train the scoring model for the
+   new ranking service and expose it behind the ranking service API."* Or let ActPath do it: **Apps** > **AI Act
    register** > **Start here** creates both, plus the other sample work items, in a project you pick. Running it again reuses the samples.
-   If creation is interrupted, retry Start here to confirm any earlier attempts before creating more.
-   **Reset sample data** asks for confirmation and removes only app-tracked samples that still carry the sample label/title
-   and have no subtasks; older untracked items and other work are left alone.
+   If something fails, the page says what and why, and creates only what is missing. **Remove the samples** asks for confirmation
+   and deletes only work items ActPath made there, while they keep the sample label and title and have no sub-tasks.
 3. **Try the core workflow without an org-admin connector step.** Start on the hiring epic. Open **EU AI Act check**,
-   follow the dismissible **Guided tour** in the issue panel (use **Panel menu > Show tour again** to reopen it),
-   save the cited result, and open the chatbot sample to answer its role question. The hiring issue's human-review box
-   shows the review-gate preview: Done would be blocked if the ActPath validator is attached to that transition.
+   follow the **Guided tour** under the verdict of the sample work items (**Show the guided tour** opens it again),
+   save the cited result, and open the chatbot sample to answer its role question. The **Review** tab says who has to
+   review the result, and that Done stays blocked until then if the ActPath validator is attached to that transition.
    **Plan the duties as sub-tasks** works here too: Jira has no sub-tasks directly under an epic, so ActPath adds one child
    work item per duty. In Confluence, create a design page with the hiring description in a space
-   you can edit, check and save it, and choose **Create system dossier**. Finish in the AI Act register with
+   you can edit, check and save it, and choose **Create system dossier** in the **Documents** tab. Finish in the AI Act register with
    **Export evidence (CSV)**. The sample reset is Jira-only and does not remove Confluence documents.
 4. **Try the linked-context bonus**, on the story. A Jira admin can run **ActPath settings > Check my setup** to check the demo prerequisites.
    - **Apps** button under the title > **EU AI Act check**. The verdict is **High-risk**, Annex III point 4(a),
      with the **Graph-checked** tag. Each duty shows its start date and an EUR-Lex link. The story alone says
      nothing about hiring: when the epic is returned through Teamwork Graph, the verdict uses that context and the panel tells you so. If the context is unavailable, the hiring epic itself is enough for the core path.
-   - **Ask Rovo** > **Agents** > **ActPath EU AI Act** > "Is the AI system in this work item high-risk under the EU
-     AI Act?" The agent gives the same answer and cites the articles.
+   - **Ask Rovo** next to the verdict opens Rovo chat with the ActPath agent and a question about this work item. Or open it
+     by hand: **Ask Rovo** in the top bar > **Agents** > **ActPath EU AI Act** > "Is the AI system in this work item high-risk
+     under the EU AI Act?" The agent gives the same answer and cites the articles.
    - **Plan the duties as sub-tasks** in the panel: a preview lists one sub-task per duty, due on the date the
      duty starts, with its article and EUR-Lex link. Create them; a second run adds nothing that already exists. If the
      epic's context was unavailable, create a task with the hiring description and plan its duties there.
-   - **Optional: Publish to Teamwork Graph** in the panel. Skip this step on a clean site without an org admin; the cited decision and plan still work. Publishing needs an org admin to connect the "ActPath EU AI Act findings"
+   - **Optional: Publish to Teamwork Graph** in the **Linked work** tab. Skip this step on a clean site without an org admin; the cited decision and plan still work. Publishing needs an org admin to connect the "ActPath EU AI Act findings"
      connector once in admin.atlassian.com > Connectors. The finding is then linked to the work item in Atlassian
      search and Rovo.
 
@@ -86,13 +86,13 @@ show an auditor. Each step below is in the app you install.
 | Step | Where | What happens |
 | --- | --- | --- |
 | 1. Verdict | Work item or page > **EU AI Act check** | Risk level, Annex III point, the main duties for your role with start dates and EUR-Lex links, from the legal graph |
-| 2. Record | **Save to work item** / **Save to page** | JQL- and CQL-searchable result, `aiact-*` label, a comment listing the duties, and an entry in a hash-chained **decision log** (**Verify decision log** shows any later tampering) |
+| 2. Record | **Save to work item** / **Save to page** | JQL- and CQL-searchable result, `aiact-*` label, a comment listing the duties, and an entry in a hash-chained **decision log**. The **Review** tab (**Log** in Confluence) checks the chain and shows any later tampering |
 | 3. Plan | Issue panel > **Plan the duties as sub-tasks** | One Jira sub-task per duty for your role, due on the date it applies, with the article and EUR-Lex link; running it again adds only what is missing. Jira does not support sub-tasks directly under an epic, so an epic gets child work items instead |
-| 4. Document | Confluence page panel > **Create system dossier** | A child page drafting the Annex IV technical documentation (Article 11(1)): every point quoted from the official text, only known facts filled in, the rest marked *To complete*, with a SHA-256 fingerprint |
-| 5. Assess rights impacts | Confluence page panel > **Create FRIA draft** | When a saved high-risk deployer result includes Article 27, creates or updates a child draft of the fundamental rights impact assessment with the six required elements, known facts and fields for human review |
-| 6. Review | Issue panel > **Mark reviewed** | A person other than the reporter and the saver confirms the result (separation of duties). The review records a hash of the text it covered |
+| 4. Document | Confluence page panel > **Documents** > **Create system dossier** | A child page drafting the Annex IV technical documentation (Article 11(1)): every point quoted from the official text, only known facts filled in, the rest marked *To complete*, with a SHA-256 fingerprint |
+| 5. Assess rights impacts | Confluence page panel > **Documents** > **Create FRIA draft** | When a saved high-risk deployer result includes Article 27, creates or updates a child draft of the fundamental rights impact assessment with the six required elements, known facts and fields for human review |
+| 6. Review | Issue panel > **Review** > **Mark reviewed** | A person other than the reporter and the saver confirms the result (separation of duties). The review records a hash of the text it covered |
 | 7. Gate | Jira workflow validator **EU AI Act review (ActPath)** | Once a Jira admin adds it to a transition, HIGH-RISK and PROHIBITED work items cannot pass without a current, independent review. HIGH-RISK also needs the plan from step 3, with every duty already in force, or starting within 90 days of the check, done or waived with a reason. The message names what is missing, and admins can change the rules per risk level |
-| 8. Report incidents | Saved high-risk provider issue > **Report a serious incident** | Creates a linked Jira report with the Article 73 maximum date, verbatim legal basis, practice-run indication and reporting countdown; does not notify the authority |
+| 8. Report incidents | Saved high-risk provider issue > **Review** > **Report a serious incident** | Creates a linked Jira report with the Article 73 maximum date, verbatim legal basis, practice-run indication and reporting countdown; does not notify the authority |
 | 9. Stay current | Edit triggers | Changing the words of a saved item marks its result **Edited since**, re-checks it and invalidates the review; nothing is rewritten silently. Fixing case, punctuation or spacing alone keeps both |
 | 10. Portfolio | **Apps > AI Act register** | Every checked system with totals per risk level, the next deadline countdown, and a **Law timeline** with an *as of* day showing which duties apply when |
 | 11. Export | Register > **Export evidence (CSV)** | One row per system: verdict, articles, duties, dates, human review state, whether the text changed since, its SHA-256 fingerprint and the full decision log |

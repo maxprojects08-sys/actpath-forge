@@ -46,15 +46,15 @@ test('shows what context was used, source by source', async () => {
   const { text, calls } = await render({ graphContext: CONTEXT });
   assert.deepEqual(calls.map((c) => c.key), ['graphContext']);
   assert.match(text(), /Used 1 related work item and 1 comment from Teamwork Graph\./);
-  assert.match(text(), /Related work items: used/);
+  assert.match(text(), /Related work items used/);
   assert.match(text(), /Goals: nothing found/);
   assert.match(text(), /Linked pull requests: not available/);
 });
 
 test('says which source came from Jira instead of the graph', async () => {
   const { text } = await render({}, { initial: { ...CONTEXT, sources: [{ id: 'relatedWorkItems', label: 'Related work items', status: 'ok', via: 'jira' }, { id: 'goals', label: 'Goals', status: 'ok' }] } });
-  assert.match(text(), /Related work items: used, read from Jira/);
-  assert.match(text(), /Goals: used(?!, read from Jira)/);
+  assert.match(text(), /Related work items used, read from Jira/);
+  assert.match(text(), /Goals used(?!, read from Jira)/);
 });
 
 test('reuses the context the main check already read, without a second graph read', async () => {
@@ -85,7 +85,7 @@ test('publishes with the current answers, then can withdraw', async () => {
 test('explains a missing connector and other refusals', async () => {
   const notConnected = await render({ graphContext: CONTEXT, publishFinding: { status: 'ok', publication: { published: false, reason: 'not_connected' } } });
   await notConnected.click('Publish to Teamwork Graph');
-  assert.match(notConnected.text(), /An org admin has not connected the ActPath findings connector/);
+  assert.match(notConnected.text(), /Not published\s+An org admin has not connected the ActPath findings connector/);
 
   const refused = await render({ graphContext: CONTEXT, publishFinding: { status: 'error', code: 'graph_project_admin_required', error: 'Only a project admin can publish or withdraw this work item\'s finding in Teamwork Graph.' } });
   await refused.click('Publish to Teamwork Graph');
@@ -145,4 +145,45 @@ test('partial graph shows the actual response count and offers a fresh main chec
   await click('Check again for context');
   assert.equal(rechecked, 1);
   assert.deepEqual(calls, []);
+});
+
+test('names what each source gave: work items as links, titles as text, comments only as a count', async () => {
+  const { renderer, text } = await render({}, { inCheck: true, initial: {
+    status: 'ok', summary: 'Used 4 related work items and 2 comments from Teamwork Graph.',
+    used: [{ id: 'relatedWorkItems', count: 4, refs: ['AI-1', 'AI-2', 'AI-3', 'AI-4'] }, { id: 'comments', count: 2, refs: ['10021', '10022'] }],
+    sources: [{ id: 'relatedWorkItems', label: 'Related work items', status: 'ok' }, { id: 'comments', label: 'Comments', status: 'partial' }, { id: 'goals', label: 'Goals', status: 'empty' }],
+  } });
+  assert.deepEqual(renderer.root.findAll((n) => n.type === 'Link').map((n) => n.props.href), ['/browse/AI-1', '/browse/AI-2', '/browse/AI-3']);
+  assert.match(text(), /4 used\s+AI-1\s+,\s+AI-2\s+,\s+AI-3\s+and 1 more/);
+  assert.match(text(), /2 used, partial answer/);
+  assert.doesNotMatch(text(), /10021/, 'a comment number says nothing to a reader');
+  assert.match(text(), /2 of 3 sources answered fully/);
+});
+
+test('a published finding belongs to the answers it was published with', async () => {
+  let renderer;
+  const calls = [];
+  const invoke = async (key) => { calls.push(key); return { status: 'ok', publication: { published: true } }; };
+  const element = (answers) => React.createElement(GraphContext, { invoke, inCheck: true, initial: CONTEXT, answers });
+  await act(async () => { renderer = TestRenderer.create(element({ role: 'provider' })); });
+  const button = () => renderer.root.findAll((n) => n.type === 'Button' && /^Publish/.test(textOf(n.props.children)))[0];
+  await act(async () => { const { onClick } = button().props; onClick(); onClick(); });
+  assert.deepEqual(calls, ['publishFinding'], 'a double click publishes once');
+  assert.match(textOf(renderer.toJSON()), /Published to Teamwork Graph/);
+  assert.equal(textOf(button().props.children), 'Publish again');
+  await act(async () => { renderer.update(element({ role: 'deployer' })); });
+  assert.doesNotMatch(textOf(renderer.toJSON()), /Published to Teamwork Graph/);
+  assert.equal(textOf(button().props.children), 'Publish to Teamwork Graph');
+});
+
+test('with nothing linked, says what to do so that the graph can help, and keeps quiet when a source failed', async () => {
+  const sources = [{ id: 'relatedWorkItems', label: 'Related work items', status: 'empty' }, { id: 'goals', label: 'Goals', status: 'empty' }];
+  const context = { status: 'ok', summary: 'No extra context was found in Teamwork Graph for this work item.', used: [], sources };
+  const nothing = await render({}, { initial: context });
+  assert.match(nothing.text(), /Nothing linked/);
+  assert.match(nothing.text(), /Related work items, Goals: nothing found or not shared\./);
+  assert.match(nothing.text(), /Link a related work item or the page that describes the system, then check again\./);
+  const failed = await render({}, { initial: { ...context, sources: [sources[0], { ...sources[1], status: 'error' }] } });
+  assert.doesNotMatch(failed.text(), /Nothing linked|Link a related work item/, 'one source did not answer, so nothing is known about it');
+  assert.match(failed.text(), /Partly read/);
 });

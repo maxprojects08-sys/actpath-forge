@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { invoke as bridgeInvoke } from '@forge/bridge';
-import { Button, Heading, Inline, Link, List, ListItem, SectionMessage, Stack, Text } from '@forge/react';
+import { Button, Inline, Link, List, ListItem, SectionMessage, Stack, Text } from '@forge/react';
+import { Line } from './Line.jsx';
+import { Section } from './Section.jsx';
 
 /** @param {{ invoke?: (key: string) => Promise<any> }} props */
 export function JiraCoverage({ invoke = bridgeInvoke }) {
@@ -17,10 +19,9 @@ export function JiraCoverage({ invoke = bridgeInvoke }) {
     }
   };
   return (
-    <Stack space="space.100">
-      <Heading as="h2" size="small">Possibly AI, not checked yet</Heading>
-      <Text>Find keyword matches in work items updated in the last 180 days. Open a work item and run EU AI Act check for a verdict.</Text>
-      <Button isDisabled={busy} onClick={load}>{busy ? 'Searching Jira…' : 'Find unchecked work items'}</Button>
+    <Section title="Possibly AI, not checked yet" level="h2" size="small"
+      hint="Finds keyword matches in work items updated in the last 180 days. A match is only a hint: open it and run EU AI Act check for a verdict.">
+      <Inline><Button isDisabled={busy} onClick={load}>{busy ? 'Searching Jira…' : 'Find unchecked work items'}</Button></Inline>
       {!busy && results?.ok ? (
         <Stack space="space.075">
           {results.issues.length ? (
@@ -28,8 +29,8 @@ export function JiraCoverage({ invoke = bridgeInvoke }) {
               {results.issues.map(({ key, summary, url }) => (
                 <ListItem key={key}>
                   <Inline space="space.075" shouldWrap>
-                    <Text>{[key, summary].filter(Boolean).join(' · ')}</Text>
-                    <Link href={url}>{`Check now for ${key}`}</Link>
+                    <Line>{[key, summary].filter(Boolean).join(' · ')}</Line>
+                    <Line><Link href={url}>{`Check now for ${key}`}</Link></Line>
                   </Inline>
                 </ListItem>
               ))}
@@ -39,10 +40,10 @@ export function JiraCoverage({ invoke = bridgeInvoke }) {
             <Link href={results.searchUrl}>{results.remainingEstimate
               ? `About ${results.remainingEstimate} more matches in Jira` : 'See more matches in Jira'}</Link>
           ) : null}
-          <Text size="small" color="color.text.subtle">{`Search terms include ${results.terms.join(', ')}.`}</Text>
+          <Line size="small" color="color.text.subtle">{`Search terms include ${results.terms.join(', ')}.`}</Line>
         </Stack>
       ) : null}
       {!busy && results && !results.ok ? <SectionMessage appearance="warning"><Text>{results.error}</Text></SectionMessage> : null}
-    </Stack>
+    </Section>
   );
 }

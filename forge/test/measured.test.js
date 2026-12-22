@@ -24,7 +24,9 @@ test('measurements are collapsed initially and each evidence row renders when op
   await act(async () => { renderer = TestRenderer.create(React.createElement(MeasuredBox)); });
   assert.equal(renderer.root.findAllByType('Link').length, 0);
   await act(async () => { renderer.root.findByType('Button').props.onClick(); });
-  const text = JSON.stringify(renderer.toJSON());
+  // The table's props hold React elements, so the text is collected from what is rendered.
+  const textOf = (node) => (typeof node === 'string' ? node : (node?.children ?? []).map(textOf).join(' '));
+  const text = textOf(renderer.root);
   for (const measure of measures) {
     assert.ok(text.includes(measure.name));
     assert.ok(text.includes(measure.result));
@@ -35,5 +37,7 @@ test('measurements are collapsed initially and each evidence row renders when op
 
 test('the component contains no numeric literals or numeric text', () => {
   const source = readFileSync(new URL('../src/frontend/components/MeasuredBox.jsx', import.meta.url), 'utf8');
-  assert.doesNotMatch(source.replaceAll('maxprojects08-sys', 'owner').replace(/space\.\d+/g, 'space.token'), /\d/);
+  // Digits of the layout (spacing tokens, column widths, the heading level) are not results.
+  const code = source.replaceAll('maxprojects08-sys', 'owner').replace(/space\.\d+/g, 'space.token').replace(/\bwidth: \d+/g, 'width').replace(/level="h\d"/g, 'level');
+  assert.doesNotMatch(code, /\d/);
 });

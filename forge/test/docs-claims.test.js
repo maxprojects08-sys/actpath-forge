@@ -186,13 +186,14 @@ test('docs claim: listing copy counts characters after joining wrapped lines', (
   assert.ok(captions.every((m) => length(m[1]) <= 220));
 });
 
-test('docs claim: the seven example names match the sample setup in order', () => {
+test('docs claim: the eight example names match the sample setup in order, with the ones saved at once', () => {
   const sample = read('forge/src/sample.js').split('export const SAMPLE = {')[1].split('\n};')[0];
   const names = [...sample.matchAll(/summary: '([^']+)'/g)].map((m) => m[1]);
-  const rows = read('forge/docs/SAMPLE.md').split('\n').filter((s) => s.startsWith('| ')).slice(2)
-    .map((row) => row.split('|')[1].trim());
-  assert.equal(names.length, 7);
-  assert.deepEqual(rows, names);
+  const saved = [...sample.matchAll(/save: (true|false)/g)].map((m) => m[1] === 'true');
+  const rows = read('forge/docs/SAMPLE.md').split('\n').filter((s) => s.startsWith('| ')).slice(2).map((row) => row.split('|').map((cell) => cell.trim()));
+  assert.equal(names.length, 8);
+  assert.deepEqual(rows.map((row) => row[1]), names);
+  assert.deepEqual(rows.map((row) => row[2] === 'Yes'), saved);
 });
 
 test('docs claim: draft penalty amounts and percentages are the cited article tiers, not predicted liabilities', () => {

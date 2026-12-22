@@ -1,48 +1,37 @@
 // "Create system dossier" on the Confluence page panel: writes an Annex IV-style technical documentation draft as a
 // child page, filled only with what ActPath knows, and says how much is left for the team to complete.
-import React, { useState } from 'react';
+import React from 'react';
 import { invoke as bridgeInvoke } from '@forge/bridge';
-import { Button, Code, Link, SectionMessage, SectionMessageAction, Stack, Text } from '@forge/react';
-import { requestPayload } from './model.js';
+import { Code, Text } from '@forge/react';
+import { DocumentCard } from './DocumentCard.jsx';
+import { recordChanged } from './recordChanges.js';
+import { eurlexUrlFor, requestPayload } from './model.js';
 
 /** @param {{ answers: any, invoke?: (key: string, payload: any) => Promise<any> }} props */
 export function DossierButton({ answers, invoke = bridgeInvoke }) {
-  const [status, setStatus] = useState(/** @type {any} */ ({ kind: 'idle' }));
-
-  const create = async () => {
-    setStatus({ kind: 'busy' });
-    try {
-      const r = /** @type {any} */ (await invoke('createDossier', requestPayload(answers)));
-      if (r?.ok) setStatus({ kind: 'done', r });
-      else setStatus({ kind: 'error', message: r?.error ?? 'The dossier was not created.', retryable: r?.retryable !== false });
-    } catch {
-      setStatus({ kind: 'error', message: 'Forge did not finish creating the dossier. Try again.', retryable: true });
-    }
-  };
-
-  if (status.kind === 'done') {
-    const r = status.r;
-    return (
-      <SectionMessage appearance="success" title={r.created ? 'System dossier created' : 'System dossier updated'} testId="actpath-dossier-done">
-        <Stack space="space.075">
-          <Link href={r.url} openNewTab>{r.title}</Link>
-          <Text>{`${r.points} Annex IV points: ${r.prefilled} pre-filled, ${r.related} linked to your duties, ${r.toComplete} for the team to complete.${r.required ? ' Article 11 requires this documentation for this result.' : ''}`}</Text>
-          <Text size="small">{'Fingerprint '}<Code>{String(r.fingerprint).slice(0, 16)}</Code>{' (SHA-256 of the description, answers, result and law version).'}</Text>
-        </Stack>
-      </SectionMessage>
-    );
-  }
-  if (status.kind === 'error') {
-    const actions = status.retryable ? [<SectionMessageAction key="retry" onClick={create}>Try again</SectionMessageAction>] : undefined;
-    return (
-      <SectionMessage appearance="error" title="Dossier not created" actions={actions} testId="actpath-dossier-error">
-        <Text>{status.message}</Text>
-      </SectionMessage>
-    );
-  }
   return (
-    <Button isDisabled={status.kind === 'busy'} onClick={create}>
-      {status.kind === 'busy' ? 'Creating dossier…' : 'Create system dossier'}
-    </Button>
+    <DocumentCard
+      testId="actpath-dossier"
+      title="System dossier"
+      hint="Drafts the technical documentation of Article 11 and Annex IV as a page under this one, for the team that builds the system."
+      article={{ label: 'Article 11', url: eurlexUrlFor('Article 11') }}
+      button="Create system dossier"
+      subject={answers}
+      create={() => invoke('createDossier', requestPayload(answers))}
+      // The resolver also writes the dossier to the decision log.
+      onCreated={recordChanged}
+      errorTitle="Dossier not created"
+      failed="The dossier was not created. Try again."
+      interrupted="Forge did not confirm the dossier. Try again: if the page was already created, it is updated."
+      done={(reply) => ({
+        title: reply.created ? 'System dossier created' : 'System dossier updated',
+        children: (
+          <>
+            <Text>{`${reply.points} Annex IV points: ${reply.prefilled} pre-filled, ${reply.related} linked to your duties, ${reply.toComplete} for the team to complete.${reply.required ? ' Article 11 requires this documentation for this result.' : ''}`}</Text>
+            <Text size="small" color="color.text.subtle">{'Fingerprint '}<Code>{String(reply.fingerprint).slice(0, 16)}</Code>{'. It changes when the page text, the answers, the result or the law version changes.'}</Text>
+          </>
+        ),
+      })}
+    />
   );
 }

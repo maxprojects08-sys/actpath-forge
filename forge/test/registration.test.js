@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { importBundled } from './support/bundle.js';
+import { openTab, tabLabels } from './support/tabs.js';
 
 const title = 'Eligibility assessment';
 const body = '<p>Provider name: Example &amp; Sons</p><p>Intended purpose: An AI model helps assess eligibility for a public benefit.</p><p>FRIA findings summary: Confirm a route to appeal.</p>';
@@ -232,6 +233,8 @@ test('the real page panel hides the action when disabled and opens the returned 
     };
     let panel;
     await act(async () => { panel = TestRenderer.create(React.createElement(PagePanel)); });
+    if (mode !== 'saved') await openTab(panel.root, 'Documents');
+    else assert.deepEqual(tabLabels(panel.root), [], 'an open question has no tabs, the button stands on its own');
     const registration = panel.root.findAllByType('Button').find(({ children }) => children.includes('Create EU database registration draft'));
     assert.equal(Boolean(registration), mode !== 'disabled', mode);
     if (registration) {
