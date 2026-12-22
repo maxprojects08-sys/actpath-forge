@@ -9,6 +9,8 @@ export function XrayStand({ heard }) {
       <h1>What AI is hiding in this backlog?</h1>
       <p className="lead">{BACKLOG.length} work items of a made-up web shop. Which ones need a sign?</p>
       <BacklogWall heard={heard} />
+      {/* On a small screen, where the names of the work items have no room */}
+      <p className="key">{Object.keys(heard.results).length ? 'Each sign opens its ticket.' : 'Each dot is a work item.'}</p>
     </>
   );
 }

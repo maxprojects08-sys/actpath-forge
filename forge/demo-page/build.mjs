@@ -11,7 +11,9 @@ import { themeCss } from './ui/theme.mjs';
 const read = (file) => readFileSync(path.join(here, file), 'utf8');
 const [result, { drawn }] = await Promise.all([bundle('main.jsx'), importBundled('prerender.jsx')]);
 const minify = async (css) => (await esbuild.transform(css, { loader: 'css', minify: true, legalComments: 'none', target: BROWSERS })).code.trim();
-const early = (await esbuild.transform(read('early.js'), { minify: true, format: 'iife', target: BROWSERS, define: { LEVELS: JSON.stringify(drawn.levels) } })).code.trim();
+/** The colour of each verdict. early.js runs before page.css is there, so it gets them from here. */
+const colours = Object.fromEntries([...read('page.css').matchAll(/^\[data-level="(\w+)"\] \{ --flood: (#\w+);/gm)].map(([, level, colour]) => [level, colour]));
+const early = (await esbuild.transform(read('early.js'), { minify: true, format: 'iife', target: BROWSERS, define: { LEVELS: JSON.stringify(drawn.levels), COLOURS: JSON.stringify(colours) } })).code.trim();
 const files = {
   'demo/app.js': outputText(result, '.js'),
   'demo/app.css': await minify([themeCss(modules), read('ui/uikit.css'), sortAtomicCss(outputText(result, '.css')), read('page.css')].join('\n')),

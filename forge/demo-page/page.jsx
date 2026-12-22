@@ -67,8 +67,6 @@ export function Page() {
     setTicket(next); setBefore(null); setDraft(kept.draft); check(kept.text, 'original');
   }, [check]);
 
-  useLayoutEffect(() => { const { dataset } = document.documentElement; delete dataset.opening; delete dataset.level; }, []);
-
   const scrolled = useRef(new Map());
   useEffect(() => {
     const { history } = window;
@@ -116,6 +114,13 @@ export function Page() {
   const picture = { original: ticket, changed: changed(ticket) }[shown.variant]?.picture ?? answer?.picture ?? 'ai';
   const sign = { level: answer?.level ?? 'open', picture };
   const level = ticket.feature ? 'dark' : draft ? 'open' : sign.level;
+  // The colour goes on around the page: behind it when a phone pulls it down, and in the browser's own bars.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    delete root.dataset.opening;
+    root.dataset.level = level;
+    document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--flood');
+  }, [level]);
   const link = (id, ...also) => ({
     href: `#${id}`,
     'aria-current': [id, ...also].includes(ticket.id) ? 'true' : undefined,

@@ -11,6 +11,8 @@ const NAMES = { 'POSSIBLY PROHIBITED': 'Possibly prohibited', 'HIGH-RISK': 'High
 /** The colour and the shape of the sign of each verdict. */
 const LEVELS = { 'POSSIBLY PROHIBITED': 'prohibited', 'HIGH-RISK': 'high', TRANSPARENCY: 'transparency', MINIMAL: 'minimal' };
 const PHONE = { width: 390, height: 844 };
+/** The same phone while its browser shows its own bars. */
+const PHONE_WITH_BARS = { width: 390, height: 664 };
 const [LIVE, RECORDED, SILENT] = [/^Answered live in \d+\.\d s$/, /^Recorded on \d+ \w+ \d{4}\. Checking live…$/, /^Recorded on \d+ \w+ \d{4}\. The service did not reply\.$/];
 
 const answerTo = (request) => answers.find((saved) => isDeepStrictEqual(saved.request, request))?.response;
@@ -666,6 +668,124 @@ test('on a phone, nothing is wider than the screen when everything is open', asy
     while (await more.count()) await more.first().click();
     expect(await tooWide(), id).toBeLessThanOrEqual(0);
   }
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const { id } of TICKETS) {
+    await page.goto(`/#${id}`);
+    await expect(status(page)).toHaveText(LIVE);
+    expect(await tooWide(), `${id} on a narrow phone`).toBeLessThanOrEqual(0);
+  }
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: PHONE_WITH_BARS, hasTouch: true, isMobile: true });
+
+  test('the first view holds the ticket, its sign, the verdict, its button and the title of the app’s panel, above signs with names', async ({ page }) => {
+    await service(page);
+    for (const viewport of [PHONE_WITH_BARS, { width: 360, height: 664 }, { width: 412, height: 915 }]) {
+      await page.setViewportSize(viewport);
+      await page.goto('/');
+      await expect(status(page)).toHaveText(LIVE);
+      const bar = await board(page).boundingBox();
+      expect(bar.y + bar.height).toBe(viewport.height);
+      for (const part of [page.getByRole('heading', { level: 1 }), page.locator('.ticket'), page.locator('.verdict .large'), word(page), page.locator('.verdict .button'), page.getByRole('heading', { name: 'EU AI Act check' })]) {
+        const { y, height } = await part.boundingBox();
+        expect(y).toBeGreaterThanOrEqual(0);
+        expect(y + height).toBeLessThanOrEqual(bar.y);
+      }
+      for (const name of [...TICKETS.map((ticket) => ticket.name), 'Write']) {
+        const link = board(page).getByRole('link', { name: new RegExp(`^${name}\\b`) });
+        const [target, text] = [await link.boundingBox(), await link.locator('span:not(.hidden)').boundingBox()];
+        expect(target.height, name).toBeGreaterThanOrEqual(44);
+        expect(target.width, name).toBeGreaterThanOrEqual(39);
+        expect(text.width, name).toBeGreaterThan(15);
+        expect(text.x + text.width, name).toBeLessThanOrEqual(viewport.width);
+      }
+    }
+    await page.setViewportSize(PHONE_WITH_BARS);
+    for (const { id } of TICKETS.filter(({ linked }) => !linked)) {
+      await page.goto(`/#${id}`);
+      await expect(status(page)).toHaveText(LIVE);
+      const [last, bar] = [await status(page).boundingBox(), await board(page).boundingBox()];
+      expect(last.y + last.height, id).toBeLessThan(bar.y);
+    }
+  });
+
+  test('the signs make room for the keyboard while a visitor types, and the form stays in view', async ({ page }) => {
+    await service(page);
+    await page.goto('/#own');
+    // The keyboard would cover the ready-made tickets, so it waits for a tap.
+    await expect(page.getByLabel('Description')).not.toBeFocused();
+    await expect(board(page)).toBeInViewport();
+    await page.getByLabel('Description').tap();
+    await expect(board(page)).not.toBeInViewport();
+    // The keyboard leaves this much of the window.
+    await page.setViewportSize({ width: 390, height: 320 });
+    await page.keyboard.type('An AI that ranks job applicants.');
+    await expect(page.getByLabel('Description')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: 'Check this ticket' })).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize(PHONE_WITH_BARS);
+    await page.getByRole('button', { name: 'Check this ticket' }).tap();
+    await expect(board(page)).toBeInViewport({ ratio: 1 });
+  });
+
+  test('the X-ray brings the backlog into view when it starts, and says what its dots and signs are', async ({ page }) => {
+    await service(page, answerToBacklog);
+    await page.goto('/#xray');
+    await expect(page.getByText('Each dot is a work item.')).toBeVisible();
+    const start = page.getByRole('button', { name: 'X-ray my backlog' });
+    await expect(start).toBeInViewport({ ratio: 1 });
+    await page.evaluate(() => window.scrollTo(0, 400));
+    await expect(page.locator('.wall')).not.toBeInViewport({ ratio: 0.5 });
+    await start.tap();
+    await expect(page.locator('.wall')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: 'X-ray again' })).toBeVisible();
+    await expect(page.locator('.wall')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText('Each sign opens its ticket.')).toBeVisible();
+    const { key, description } = BACKLOG.find((item) => item.expect?.label === 'PROHIBITED');
+    await page.locator('.wall').getByRole('link', { name: new RegExp(`^${key} `) }).tap();
+    await expect(page.locator('.ticket')).toContainText(description);
+  });
+});
+
+test('on a phone on its side and on a tablet, the ticket and what the law says stand side by side', async ({ page }) => {
+  await service(page);
+  const sideBySide = async (left, right) => {
+    const [a, b] = [await left.boundingBox(), await right.boundingBox()];
+    expect(a.x + a.width).toBeLessThan(b.x);
+    expect(b.y).toBeLessThan(a.y + a.height);
+  };
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto('/');
+  await expect(status(page)).toBeInViewport({ ratio: 1 });
+  await sideBySide(page.locator('.ticket'), page.locator('.verdict'));
+  await page.setViewportSize({ width: 1024, height: 768 });
+  for (const { id } of TICKETS) {
+    await page.goto(`/#${id}`);
+    await expect(status(page)).toHaveText(LIVE);
+    const [last, bar] = [await status(page).boundingBox(), await board(page).boundingBox()];
+    expect(last.y + last.height, id).toBeLessThan(bar.y);
+  }
+  await sideBySide(page.locator('.stand'), page.locator('.panel'));
+});
+
+test('the browser’s own bars and the space around the page have the colour of the stand, from the first moment', async ({ page }) => {
+  await service(page);
+  await page.setViewportSize(PHONE);
+  let send;
+  const asked = new Promise((resolve) => { send = resolve; });
+  await page.route('**/demo/app.js', async (route) => { await asked; await route.continue(); });
+  const colours = () => page.evaluate(() => [document.querySelector('meta[name="theme-color"]').content, getComputedStyle(document.documentElement).backgroundColor]);
+  await page.goto('/#epic', { waitUntil: 'commit' });
+  await expect.poll(colours).toEqual(['#ffcb1f', 'rgb(255, 203, 31)']);
+  send();
+  await expect(word(page)).toHaveText('High-risk');
+  expect(await colours()).toEqual(['#ffcb1f', 'rgb(255, 203, 31)']);
+  for (const [name, ...expected] of [['Calls', '#c4161c', 'rgb(196, 22, 28)'], ['Chatbot', '#0057b8', 'rgb(0, 87, 184)'], ['Summary', '#1f8048', 'rgb(31, 128, 72)'], ['Loans', '#d8dade', 'rgb(216, 218, 222)']]) {
+    await board(page).getByRole('link', { name: new RegExp(`^${name}`) }).click();
+    await expect.poll(colours).toEqual(expected);
+  }
+  await parts(page).getByRole('link', { name: 'X-ray' }).click();
+  await expect.poll(colours).toEqual(['#1b1b1d', 'rgb(27, 27, 29)']);
 });
 
 /** What is wrong with the stand on screen: parts that end below the window or outside the stand, and parts that cover each other. */

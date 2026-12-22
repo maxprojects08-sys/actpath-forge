@@ -70,9 +70,24 @@ function asTicket({ summary, description }) {
   return title && title !== OWN.summary ? { summary: title, description: title } : null;
 }
 
+/** The window gets this much lower at once only when the keyboard of a phone opens. */
+const KEYBOARD_PX = 150;
 function Editor({ draft, onDraft, onCheck, onCancel }) {
   const first = useRef(null);
-  useEffect(() => { first.current?.focus({ preventScroll: true }); }, []);
+  // On a touch screen the keyboard would cover the ready-made tickets, so an empty form waits for a tap.
+  useEffect(() => { if (!draft.blank || window.matchMedia('(hover: hover)').matches) first.current?.focus({ preventScroll: true }); }, []);
+  // What the keyboard leaves of the window is just enough for the fields and the button.
+  useEffect(() => {
+    const seen = window.visualViewport;
+    let { height } = seen;
+    const resized = () => {
+      const { form } = first.current;
+      if (height - seen.height > KEYBOARD_PX && form.contains(document.activeElement)) window.scrollBy(0, form.getBoundingClientRect().top - seen.offsetTop - 8);
+      ({ height } = seen);
+    };
+    seen.addEventListener('resize', resized);
+    return () => seen.removeEventListener('resize', resized);
+  }, []);
   const set = (field) => (event) => onDraft({ ...draft, [field]: event.target.value });
   const ready = Boolean(asTicket(draft));
   const submit = (event) => { event.preventDefault(); if (ready) onCheck(); };
