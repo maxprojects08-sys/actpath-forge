@@ -114,12 +114,12 @@ export function Page() {
   const picture = { original: ticket, changed: changed(ticket) }[shown.variant]?.picture ?? answer?.picture ?? 'ai';
   const sign = { level: answer?.level ?? 'open', picture };
   const level = ticket.feature ? 'dark' : draft ? 'open' : sign.level;
-  useTabIcon(level);
   const link = (id, ...also) => ({
     href: `#${id}`,
     'aria-current': [id, ...also].includes(ticket.id) ? 'true' : undefined,
     onClick: id === ticket.id ? (event) => { event.preventDefault(); reopen(); } : undefined,
   });
+  useTabIcon(level);
   return (
     <div className="page" data-level={level}>
       <main onClickCapture={(event) => { clicked.current = { ...middleOf(event), at: performance.now() }; }}>
