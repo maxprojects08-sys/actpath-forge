@@ -77,6 +77,9 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
 .quiet:hover { background: #f0f1f4; color: var(--ink); }
 .primary { padding: 9px 16px; border: 0; border-radius: 4px; background: #1868db; color: #fff; font-weight: 600; cursor: pointer; }
 .primary:hover { background: #1558bc; }
+/* The words that decide are one mark, also when only some of them are new. */
+.ticket mark b:has(+ b) { margin-right: 0; padding-right: 0; border-radius: 3px 0 0 3px; }
+.ticket mark b + b { margin-left: 0; padding-left: 0; border-radius: 0 3px 3px 0; }
 .ticket .problem { margin: 0; color: #c4161c; font-weight: 600; }
 .ticket [aria-invalid] { border-color: #c4161c; }
 .ticket form { display: grid; gap: 12px; margin-top: 4px; font-size: 15px; }

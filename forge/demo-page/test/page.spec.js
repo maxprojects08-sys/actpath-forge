@@ -618,14 +618,14 @@ test('on a phone, a ready-made ticket is shown from its top, and the board never
   const ideas = page.locator('.ideas button');
   for (let i = 0; i < 40 && !(await ideas.last().evaluate((node) => node === document.activeElement)); i += 1) {
     await page.keyboard.press('Tab');
-    const seen = await page.evaluate(() => {
+    const seen = () => page.evaluate(() => {
       const node = document.activeElement;
       const { left, bottom } = node.getBoundingClientRect();
       const { outlineColor, outlineStyle } = getComputedStyle(node);
       const ground = node.closest('.board') && getComputedStyle(node.closest('.board')).backgroundColor;
       return node.contains(document.elementFromPoint(left + 20, bottom - 12)) && outlineStyle === 'solid' && outlineColor !== ground;
     });
-    expect(seen, await page.evaluate(() => document.activeElement.textContent)).toBe(true);
+    await expect.poll(seen, await page.evaluate(() => document.activeElement.textContent)).toBe(true);
   }
   await expect(ideas.last()).toBeFocused();
   await ideas.last().click();
@@ -663,16 +663,21 @@ test('each new answer is announced once: not the first one, and not again when t
       }
     }).observe(document, { childList: true, characterData: true, subtree: true });
   });
-  const news = () => page.evaluate(() => window.said.splice(0));
+  const all = () => page.evaluate(() => window.said);
   await page.goto('/');
   await expect(status(page)).toHaveText(LIVE);
-  expect(await news()).toEqual([]);
+  expect(await all()).toEqual([]);
+  const news = [
+    `High-risk: ${example('mood').summary}. The words that decide: “customers sound stressed”, Annex III point 1(c). Before: Possibly prohibited.`,
+    `Minimal risk: ${example('summary').summary}. Only the general duties apply.`,
+  ];
   await page.getByRole('button', { name: example('mood').change.ask }).click();
+  await expect(said(page)).toHaveText(news[0]);
   await expect(status(page)).toHaveText(LIVE);
-  expect(await news()).toEqual([`High-risk: ${example('mood').summary}. The words that decide: “customers sound stressed”, Annex III point 1(c). Before: Possibly prohibited.`]);
   await board(page).getByRole('link', { name: example('summary').summary }).click();
+  await expect(said(page)).toHaveText(news[1]);
   await expect(status(page)).toHaveText(LIVE);
-  expect(await news()).toEqual([`Minimal risk: ${example('summary').summary}. Only the general duties apply.`]);
+  expect(await all()).toEqual(news);
 });
 
 test('the title of the tab says where the visitor is, but never what they typed', async ({ page }) => {
@@ -697,7 +702,7 @@ test('the ticket and the stand agree on the words that decide, and the changed f
   await expect(page.locator('.because')).toHaveText('The words that decide: “agents sound stressed”');
   await page.getByRole('button', { name: change.ask }).click();
   await expect(page.locator('.because')).toHaveText('The words that decide: “customers sound stressed”');
-  await expect(page.locator('.ticket mark b')).toHaveText('customers sound stressed');
+  await expect(page.locator('.ticket mark')).toHaveText('customers sound stressed');
 });
 
 test('a low verdict for a text that is not in English is not shown as a verdict', async ({ page }) => {
