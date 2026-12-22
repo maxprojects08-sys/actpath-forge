@@ -8,7 +8,8 @@ import { answerTo, answers, box, check, example, hold, NAMES, parts, PHONE_WITH_
 const FIRST = { mood: 'Stress detection', assign: 'Staff monitoring', loan: 'Loan decisions', chatbot: 'Travel chatbot' };
 const button = (page) => page.getByRole('button', { name: 'Check this ticket' });
 const open = async (page, address = '/') => { const asked = await service(page); await page.goto(address); return asked; };
-const inView = (target) => expect(target).toBeInViewport({ ratio: 1 });
+// The browser scrolls by whole pixels, so an edge that ends on half a pixel can stay that much out of sight.
+const inView = (target) => expect(target).toBeInViewport({ ratio: 0.98 });
 const question = answers.find(({ response }) => response.status === 'needs_input').response;
 const chosen = (page) => page.locator('.examples [aria-pressed="true"]');
 const phone = { viewport: PHONE_WITH_BARS, hasTouch: true, isMobile: true };
