@@ -79,6 +79,7 @@ test('until the answer is there, the first screen stays as it is, and a second c
   await expect(box(page)).not.toBeEditable();
   await expect(button(page, 'Fewer examples')).toBeVisible();
   await expect(said(page)).toHaveText('Checking…');
+  await expect(box(page)).toHaveAccessibleDescription('Still checking. The first check can take a few seconds.');
   await page.keyboard.press('Enter');
   held.release();
   await expect(headline(page)).toHaveText('Transparency duties');
@@ -105,6 +106,24 @@ test('a new text never shows the answer to the last one', async ({ page }) => {
   await expect(page.locator('.ticket')).toContainText(OTHER);
   await expect(page.locator('.moved')).toHaveCount(0);
   expect(await filmed(page)).toEqual([HOME, 'result: Minimal risk']);
+});
+
+test('nobody has to wait: the menu leads back to the box with the text, which can be changed and checked', async ({ page }) => {
+  const held = hold(({ description }) => description.includes(TEXT));
+  await service(page, async (request) => { await held.reply(request); return verdictOf(request.description.includes(TEXT) ? 'HIGH-RISK' : 'MINIMAL'); });
+  await page.goto('/');
+  await check(page, TEXT);
+  await expect(button(page, 'Checking…')).toBeVisible();
+  await parts(page).getByRole('link', { name: 'Check a ticket' }).click();
+  await expect(box(page)).toBeEditable();
+  await expect(box(page)).toHaveValue(TEXT);
+  await check(page, OTHER);
+  await expect(headline(page)).toHaveText('Minimal risk');
+  await film(page);
+  held.release();
+  await expect(status(page)).toHaveText(LIVE);
+  await expect(page.locator('.ticket')).toContainText(OTHER);
+  expect(await filmed(page)).toEqual(['result: Minimal risk']);
 });
 
 test('an answer that comes when the visitor is already elsewhere takes nobody back, and Back finds it', async ({ page }) => {
@@ -152,7 +171,7 @@ test('when the service is down, the page says so, and there are two ways on', as
   await expect(headline(page)).toBeFocused();
   await expect(page.locator('.question')).not.toContainText('Forge');
   await expect(page.locator('.ways button')).toHaveText(['Try again', 'Edit the text']);
-  await page.locator('.ways').getByRole('button', { name: 'Edit the text' }).click();
+  await button(page, 'Edit the text').click();
   await expect(box(page)).toHaveValue(TEXT);
   await page.goBack();
   down = false;

@@ -111,13 +111,16 @@ body { color: var(--ink); font: 400 17px/1.55 var(--type); }
 .question .next [data-pressed] { border-color: var(--accent); background: #eef4fd; box-shadow: 0 0 0 1px var(--accent); }
 .question .ways { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
 .question .given { margin-top: 14px; color: var(--soft); font-size: 15px; }
-.question .given .quiet { color: var(--accent-dark); }
+.question .given .quiet { margin-inline: -10px; color: var(--accent-dark); }
 /* The ticket in small below it, and air above the foot */
 .question + .wide { padding-bottom: clamp(56px, 10vh, 96px); }
 .question + .wide .ticket { max-width: 640px; box-sizing: border-box; margin-top: 36px; padding: 8px 20px 16px; background: var(--ground); }
 .question + .wide .ticket h2 { font-size: 16px; }
 .question + .wide .ticket .text p { font-size: 15px; line-height: 1.55; }
 .question + .wide mark { background: #e6ebf3; }
+/* Without a verdict, the way back to the text is one of the two buttons above */
+.question:has(.ways) + .wide .ticket header button { display: none; }
+@media (pointer: coarse) { :is(.back a, .question .quiet, .question + .wide .quiet) { min-height: 44px; } }
 .status { color: var(--soft); font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums; }
 .question .status { margin-top: 14px; }
 

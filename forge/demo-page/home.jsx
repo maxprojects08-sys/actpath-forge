@@ -17,7 +17,7 @@ const ANSWERS = [['prohibited', 'mood', 'Possibly prohibited', 'It may be banned
   ['transparency', 'chatbot', 'Transparency duties', 'Allowed, if people know that it is AI.'], ['minimal', 'summary', 'Minimal risk', 'Only the general duties apply.']];
 
 /** The first screen: say what the AI should do, and check it. */
-export function Home({ draft, onDraft, onCheck, busy, focus }) {
+export function Home({ draft, onDraft, onCheck, busy, note, focus }) {
   const [box, check] = [useRef(null), useRef(null)];
   const [more, setMore] = useState(false);
   const [tried, setTried] = useState(false);
@@ -47,7 +47,7 @@ export function Home({ draft, onDraft, onCheck, busy, focus }) {
             aria-invalid={missing || undefined} aria-describedby={missing ? 'nothing-yet' : 'what-happens'}
             placeholder="For example: We want to buy an AI that reads job applications and shows us the best ones first." />
           <div className="under">
-            {missing ? <p className="problem" id="nothing-yet">Describe what the AI should do. One sentence is enough.</p> : <p id="what-happens">No account needed. Your text is not stored.</p>}
+            {missing ? <p className="problem" id="nothing-yet">Describe what the AI should do. One sentence is enough.</p> : <p id="what-happens">{note ?? 'No account needed. Your text is not stored.'}</p>}
             <button type="submit" className="button" ref={check}>{busy ? 'Checking…' : 'Check this ticket'}</button>
           </div>
         </form>

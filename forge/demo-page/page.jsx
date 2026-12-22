@@ -121,6 +121,7 @@ export function Page() {
   // The first screen stays until the answer to a text of one's own is there, which mostly takes a tenth of a second.
   const busy = place === ANSWER && !answer;
   const screen = place.feature ? place.id : place === OWN || busy ? 'home' : answer?.label === ASKS_FIRST ? 'question' : 'result';
+  const slow = useSlow(busy);
   const explained = screen === 'result' && isVerdict(answer);
   const picture = { original: place, changed: changed(place) }[variant]?.picture ?? answer?.picture ?? 'ai';
   const sign = { level: answer?.level ?? 'open', picture };
@@ -169,9 +170,9 @@ export function Page() {
   return (
     <div className="page" data-level={level} data-screen={screen}>
       <button type="button" className="button skip" onClick={() => focusHeading(main.current)}>Skip to the content</button>
-      <Top at={place} onHome={again} />
+      <Top at={place} onHome={busy ? undefined : again} />
       <main ref={main}>
-        {screen === 'home' ? <Home draft={busy ? shown.text.description : draft} onDraft={busy ? () => {} : setDraft} onCheck={checkDraft} busy={busy} focus={!first.current} /> : null}
+        {screen === 'home' ? <Home draft={busy ? shown.text.description : draft} onDraft={busy ? () => {} : setDraft} onCheck={checkDraft} busy={busy} note={slow ? 'Still checking. The first check can take a few seconds.' : undefined} focus={!first.current} /> : null}
         {screen === 'question' ? <Question key={view} {...pressed} given={given} onTakeBack={takeBack}>{back}</Question> : null}
         {screen === 'result' && answer && !explained ? <NoVerdict {...pressed} onEdit={edit}>{back}</NoVerdict> : null}
         {screen === 'result' && (explained || !answer) ? <Verdict sign={sign} answer={answer} status={status} before={before} onReply={pressed.onReply}>{back}</Verdict> : null}
@@ -195,6 +196,16 @@ export function Page() {
   );
 }
 
+/** Whether something has been going on for longer than most answers take. The service can need some seconds to start. */
+function useSlow(busy) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!busy) return undefined;
+    const timer = setTimeout(() => setSlow(true), 2000);
+    return () => { clearTimeout(timer); setSlow(false); };
+  }, [busy]);
+  return busy && slow;
+}
 /** What a screen reader hears when an answer takes longer than most do. */
 const WAITING = 'Checking…';
 /** Says a new text to a screen reader, once. The first one is part of the page, which it reads anyway. */
