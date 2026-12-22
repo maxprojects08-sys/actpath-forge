@@ -23,8 +23,8 @@ from actpath.second_look import PAGE_TITLE, WEIGHTS_PATH, features
 SENTENCES = Path("tests/fixtures/second_look_sentences.tsv")
 KEPT = 20_000
 PER_USE = 1_500
-THRESHOLD = -0.13  # 84 % of the serious English sentences that were kept out of the building are asked about, and 7 % of the harmless ones
-ANOTHER_LANGUAGE = 0.6  # half of the serious sentences in other languages, and 2 % of the harmless ones
+THRESHOLD = -0.13  # 84 % of the serious English sentences that were kept out of the building are asked about, and 8 % of the harmless ones
+ANOTHER_LANGUAGE = 0.6  # half of the serious sentences in other languages, and one harmless sentence in sixty
 OTHERS = 0.12
 SCALE = 0.12
 
