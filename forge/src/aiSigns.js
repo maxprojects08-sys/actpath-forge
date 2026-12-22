@@ -18,8 +18,9 @@ const near = (a, b, gap = 60) => {
 const NAMED = [
   /\bai\b/, /\ba\.i\b/, /\bgen ?ai\b/, /artificial intelligence/, /machine[- ]learning/, /(?<!\d ?)\bml\b/, /deep learning/,
   /\bneural/, /\b[lsv]lms?\b/, /language models?/, /foundation models?/, /generative/, /computer vision/, /\bnlp\b/,
-  /reinforcement learning/, /fine[- ]?tun(?:e|ed|es|ing)\b/, /training data/, /semantic search/, /algorithm/, /\bagentic\b/,
-  /chat ?gpt/, /\bgpt\b/, /\bgpt-?\d/, /openai/, /anthropic/, /\bclaude\b/, /\bgemini\b/, /\bcopilot\b/, /\brovo\b/, /\bllama\b/,
+  /reinforcement learning/, /fine[- ]?tun(?:e|ed|es|ing)\b/, /training data/, /semantic search/,
+  /(?<!\b(?:sign(?:ing|ature)|hash(?:ing)?|encryption|cipher|compression|sort(?:ing)?|checksum|digest) )algorithm/, /\bagentic\b/,
+  /chat ?gpt/, /\bgpt\b(?![^\n]{0,60}\b(?:mbr|bios|uefi|partitions?)\b)/, /\bgpt-?\d/, /openai/, /anthropic/, /\bclaude\b/, /\bgemini\b/, /\bcopilot\b/, /\brovo\b/, /\bllama\b/,
   /\bmistral\b/, /deepseek/, /midjourney/, /stable diffusion/, /\bdall-?e\b/, /hugging ?face/, /\bwhisper\b/, /elevenlabs/,
   /\balexa\b/, /\bsiri\b/, /\bdeepl\b/, /tensorflow/, /pytorch/,
   /\b(?:trained|predictive|statistical|classification|scoring|recommendation|speech|vision|risk|multimodal|general[- ]purpose|big|large) models?\b/, /\btrain(?:s|ed|ing)? (?:a |an |our |own |big |large |new |\w+ ){0,3}models?\b/,
@@ -35,7 +36,7 @@ const BY_NATURE = [
   near('(?:the|same|every|each|any|their|your|ur|our|my|his|her|\\w+\'s?) faces?|faces|selfies?|mugshots?',
     'recogni\\w+|match\\w*|compar\\w+|same|identif\\w+|scans?|scanning|detect\\w*|search\\w*|database|blurs?|blurring|reads?|looks? at|watch\\w*|checks?|sorts?|extract\\w*|put|find out|works? out|estimat\\w+|classif\\w+|categori\\w+'),
   /selfie/, /mugshot/, /biometri/, /fingerprint (?:reader|scan|login|sensor|authentic|recogni|clock)/, near('fingerprints?', 'identif(?:y|ies)|clock in|match(?:es)?'),
-  /\b(?:iris|retina|palm|vein) (?:scan|recogni)/, /voice ?print/, /\bgait\b/, /emotion/, /\bsentiment\b/, /lie detect|polygraph/,
+  /\b(?:iris|retina|palm|vein) (?:scan|recogni)/, /voice ?print/, /\bgait\b/, /emotion(?!al (?:support|wellbeing|health))/, /\bsentiment\b/, /lie detect|polygraph/,
   /(?:number|licen[cs]e) ?plate/, /\b(?:object|image|pattern|character|handwriting|speech|voice|speaker|target|plate|activity|gesture) recognition/, /\bocr\b/,
   near('cameras?|cams?|cctv|webcams?|body ?cams?|dash ?cams?|drones?|vision system|video feeds?|photos?|images?|x-?rays?|mammogra\\w+|mri|ct scans?',
     'detects|(?:to|can|will) detect|recogni[sz]es?|counts|estimates?|guess(?:es)?|identif(?:y|ies)|tracks|flags?|alerts|sorts|spots?|warns|reads|measures|catches|finds?|classif(?:y|ies)|tells (?:us|me|you|the)|beeps|pings|stops the|shoplift\\w*|autopilot'),
@@ -57,7 +58,7 @@ const THINKING = [
   /\b(?:predicts?|predicting|predictive|prediction)\b/, /\b(?:recogni[sz]es|categori[sz]es|classifies|translates|summari[sz]es|recommends|infers|diagnoses|personali[sz]es|moderates|priorit[ie]+[sz]es|learns)\b/,
   /\bde[cs]ides (?:who|which|whether|if|on|how|what)\b/, /\bdetects\b/, /\b(?:classifier|summari[sz]er|recommender|recogni[sz]er)s?\b/,
   near('decid(?:e|es|ing)|deciding on|determin(?:e|es)|says who', 'customers?|applicants?|candidates?|students?|pupils?|patients?|famil(?:y|ies)|person|people|citizens?|claims?|loans?|asylum|benefits?|allowance|tenants?|employees?'),
-  /\blearn(?:s|ing)? (?:from|when|your|my|the user|user)\b/, /\badapts to\b/, /\banaly[sz]es (?:the |their |your |our |each |all |every |incoming )?(?:customers?|videos?|images?|photos?|texts?|voices?|calls?|speech|faces?|behaviou?r|scans?|posts?)/,
+  /\blearn(?:s|ing)? (?:from(?! (?:the |our |this )?(?:incident|outage|mistakes?))|when|your|my|the user|user)\b/, /\badapts to\b/, /\banaly[sz]es (?:the |their |your |our |each |all |every |incoming )?(?:customers?|videos?|images?|photos?|texts?|voices?|calls?|speech|faces?|behaviou?r|scans?|posts?)/,
   /\bsuggests (?!that\b|an? |there\b|it\b|this\b)/, /\bsuggest (?:tags|labels|products|repl(?:y|ies)|answers)\b/,
   // An order counts when it is about every incoming item: that is work for a system, not for a person.
   /\b(?:classify|categori[sz]e|summari[sz]e|label|route|triage|analy[sz]e|moderate|tag) (?:all |every |each |the |our )?(?:incoming|inbound|long|customer|support|user)\b/,
@@ -98,7 +99,7 @@ const LISTED_USES = [
   near('medical|patients?|hospital|emergency|er|clinical|symptoms?', 'triag\\w+|prioriti\\w+|by urgency|diagnos\\w+'), near('emergency calls?', 'prioriti\\w+|triag\\w+|dispatch\\w*|sort\\w*'),
   near('diagnos\\w+|detect\\w*|spots?|finds?|flags|reads', 'cancer|tumou?rs?|pneumonia|fractures?|diseases?|melanoma|skin|x-?rays?|ct scans?|brain bleeds?|medical images?'), /\bcancer screening\b/,
   near('welfare|(?:social|housing|unemployment|child|state|disability) (?:benefits?|housing|aid|allowances?|payments?|security)|child allowance|benefits? (?:claims?|agency|eligibility)|unemployment claims?', 'flag\\w*|lose|decid\\w+|eligib\\w+|qualif\\w+|fraud\\w*|reject\\w*|stops?|scor\\w+|assess\\w*|checks?'),
-  /\basylum\b/, near('refugee|immigration|immigrants?|residence permits?|visa (?:applications?|files?)|migrants?|border', 'suggests|judges|believable|decid\\w+|assess\\w*|scor\\w+|sorts?|predict\\w*|risks?|identif\\w+|says who|likely|detect\\w*|lie|lying|deciding'),
+  /\basylum\b(?! (?:cent(?:re|er)|home|shelter|hotel))/, near('refugee|immigration|immigrants?|residence permits?|visa (?:applications?|files?)|migrants?|border', 'suggests|judges|believable|decid\\w+|assess\\w*|scor\\w+|sorts?|predict\\w*|risks?|identif\\w+|says who|likely|detect\\w*|lie|lying|deciding'),
   near('police|law enforcement|cops|investigators?|prosecutors?', 'predict\\w*|risks?|suspects?|faces?|profil\\w+|patrols?|hot ?spots?|evidence|how likely|recogni\\w+|watch ?list|scan'), /reoffend|recidiv|predictive polic/,
   near('evidence|witness\\w*', 'reliab\\w+|trustworth\\w+|credib\\w+|manipulated|authentic|criminal'), near('judges?|courts?|magistrates?|sentenc\\w+', 'precedents?|sentences?|rulings?|case law|drafts?|interpret\\w*|applying the law|law applies|suggests?|decisions? before'),
   /\bvoters?\b/, /subliminal/, near('hidden|hides|flash(?:es|ing)?', 'messages?|(?:in|into) (?:the )?videos?', 40), near('vulnerable (?:people|customers|users|children|persons|players)|older people|low incomes?|gambling|lonely|financial distress|mental illness|addict\\w*', 'spots?|identif\\w+|finds?|targets?|push\\w*|offers?|nudg\\w+|exploit\\w*'), /imperceptib/,
@@ -107,6 +108,50 @@ const LISTED_USES = [
   /\b(?:lead|risk|fraud|trust|credit|reputation|propensity) scor(?:e|es|ing)\b/, /\bscor(?:es|ing) (?:leads|customers|applicants|candidates|tenants|suppliers|people|users)\b/, /\bscore (?:leads|customers|applicants|candidates|tenants|people)\b/,
   /(?<!\b(?:smoke|leak|fire|gas|motion|change|error|failure|virus|malware|conflict|cycle|deadlock|version|type|edge|auto|bug) )\bdetection\b/, /\bthreat detector/, /\bspam ?filter/, near('money laundering|aml|bank transfers?|transactions?', 'suspicious|flags?|detects?|fraud\\w*'),
   /\b(?:customer|user|behaviou?ral|criminal|psychological|personality) profiling\b/, /\bpersonality (?:traits?|tests?|scor|assess|profil)/, near('anonymi[sz]\\w+|clauses?', 'contracts?|court decisions?'),
+];
+
+// People name the model, the product or the mood and leave "AI" out. A data model or a phone model does nothing: a model
+// counts when it acts ("our model spots"), when it is trained, or when its name says what it works out ("fraud model").
+const MODEL_ACTS = 'picks|orders|misses|lets|gives|looks at|reads|mixes|spots|pulls|proposes|marks|rates|compares|tells|sees|chooses|sorts|matches|estimates|combines|weighs|warns|blocks|fires|says|guesses|judges|answers|writes|drafts|recommends|rejects|approves';
+const FEELING = 'angry|annoyed|upset|stressed|furious|nervous|sad|tense|fed up|unhappy|bored|tired|frustrated|excited|happy';
+const LEFT_OUT = [
+  new RegExp(String.raw`(?<!\b(?:data|domain|object|view|pricing|business|operating|phone|car|database) )\bmodel (?:also |just |then |only |now )?(?:${MODEL_ACTS})\b`),
+  /\bmodel'?s (?:text|output|answers?|drafts?|suggestions?)\b/, near('re-?train(?:s|ed|ing)?', 'models?|classif\\w*|nets?|networks?|weights|detectors?|last \\d+ days'), /\bpre-?train(?:s|ed|ing)?\b/,
+  /\b(?:pd|lgd|fraud|churn|sepsis|sleep|tiredness|fatigue|voice|speech|mood|similarity|propensity|uplift|spam|toxicity|moderation|mammogram|triage|anomaly|forecast|credit limit) models?\b/,
+  /\bboosted trees?\b/, /\bgradient boost/, /\b(?:xgboost|lightgbm|catboost)\b/, /\brandom forests?\b/, /\bembeddings\b/, near('re-?rank(?:s|ed|ing|er)?', 'chunks?|candidates?|results|documents?|passages?|retriev\\w+'), /\bvector (?:search|store|database|index)\b/, /\bprobability of default\b/, /\bclassif\w*ers?\b/,
+  /\bhey ?gen\b/, /\bsynthesia\b/, /\badobe firefly\b/, /\bintercom fin\b/, /\bhirevue\b/, near('gong', 'calls?|coach\\w*|sales reps?'), /\b(?:otter|fireflies)\.ai\b/, /\bperplexity\b/,
+  /\bcloned voices?\b/, /\bvoice id\b/, /\blip[- ]?sync/, near('dub(?:s|bed|bing)?', 'own voice|languages'), near('avatar of', 'videos?|speech|courses?'),
+  /\bmood (?:monitor|meter|tracker|detect\w*|colou?r|score|analysis|per|of whoever|from)/, new RegExp(String.raw`\b(?:tells|shows|reads|detects|measures|guess\w*)\b[^.!?\n]{0,30}\bmoods?\b`),
+  new RegExp(String.raw`\b(?:who|when|if|whether|which|that)\b[^.!?\n]{0,40}\bsounds? (?:${FEELING})\b`), near('tone of voice', 'scor\\w+|agents? on|rat(?:e|ed|es)|measur\\w+|detect\\w*|analy\\w+'),
+  new RegExp(String.raw`\b(?:find|spot|detect|flag|identify)\w* (?:the )?(?:${FEELING}) (?:employees?|staff|people|students?|customers?|callers?|colleagues?)\b`), near('how (?:happy|angry|stressed|tired|bored|engaged)', 'faces?|voices?|cameras?'),
+  /\b(?:removes?|removing|takes?|taking|strips?) (?:the |her |his |their |people's )?(?:clothes|clothing)\b(?! (?:category|section|page|tab|department))/, /\bchild (?:sexual )?abuse (?:material|images?)\b/, /\bcsam\b/,
+  /\bwith (?:your|his|her|their) face\b/, /\bface against\b/, near('cameras?|camaras?|cams?', 'count (?:people|visitors|customers|cars)|head ?count|gender|age band|yawn\\w*|recogni[sz]\\w*'), near('ethnicity|sexual orientation|gay|religion', 'pictures?'),
+  /\b(?:homework|support|faq|help) (?:helper )?chat\b/, /\bhelper chat\b/, /\bchat (?:helper|assistant)\b/, /\bassistant widget\b/, near('assistant', 'answers?|answer .{0,30}questions?', 50),
+  near('scor(?:e|es|ing)', '(?:each|every) (?:engineer|developer|employee|agent|driver|rep|worker|colleague|team member)|jira activity'), near('rank|score|sort', 'by (?:chance|likelihood|probability|how (?:likely|risky|urgent))'), near('(?:112|911|999) calls?', 'urgen\\w+|sort\\w*|priorit\\w+'),
+  near('best match|smart match', 'applications?|candidates?|sort\\w*'), near('witness\\w*', 'believable|truthful|lying'), /\b(?:routing|system|app|tool|engine|feature) (?:should |will |can |could )learn\b/,
+  near('fore?cast(?:s|ing)?', 'how many|parcels?|per (?:depot|store|shop|week|day|sku)|doses?'), near('burglar\\w+|crimes?|accidents?', 'likely|hot ?spots?'), near('hears|listens to', 'heart|lungs?|cough\\w*|murmurs?'), /\bdrones? that (?:follows?|flies|fly|lands?|avoids?)\b/,
+  near('makes|creates|writes', 'questions from|summar\\w+ from'),
+  // Something that hears, learns, guesses or overlooks is no ordinary program, whatever the ticket calls it.
+  /\b(?:tool|system|software|program(?:me)?|app|reader|scanner|machine|camera)s? (?:also |just |then |already |now |only |still |has |have ){0,2}(?:hears?|listens?|sees|saw|guess(?:es|ed)?|notices|learn(?:s|ed|t)|overlooks?|draws|misreads?|mixes up|thinks|rates|ranks|judges|writes|sorted|understands?)\b/,
+  /\b(?:tool|system|software|program(?:me)?|app)s? reads? (?:the |their |your |our |each |every )?(?:chapters?|texts?|faces?|cvs?|letters?|scans?|images?|photos?|pages?|e-?mails?|answers?|essays?|lips)\b/,
+  /(?<!\b(?:i|we|they|you|he|she|who|lessons?|team|staff|students?|pupils?|people|everyone) (?:have |has |had |just |all )?)\blearn(?:ed|t) (?:our|from|your|what|how|which)\b/,
+  /\blikely to (?:start |begin )?(?:steal\w*|quit|leave|resign|buy|default|churn|drop out|click|relapse|offend|cancel|commit|fall ill|say yes|pay late|vote)\b/,
+  /\b(?:cv|resume|fracture|x-?ray|skin|cough|receipt|invoice|plate) (?:reader|tool|checker|parser)\b/, near('fractures?|wrist breaks?|bone breaks?|tumou?rs?|lesions?', 'tool|system|software|missed|overlooked|box around'),
+  near('costs?|prices?|damages?|age|weight|calories|value|species|breed|disease', 'from (?:\\w+ ){0,2}(?:photos?|pictures?|images?|videos?)', 30), /\bclothes? remov/, /\bface rec\w+/,
+  near('cameras?|cctv', 'banned|blacklist\\w*|wanted (?:people|persons?)|known (?:thieves|shoplifters)|buzz\\w*'), near('(?:112|911|999) call\\w*', 'system|tool|listens|flag\\w*|cardiac|top of'),
+  near('transcripts?', 'who said|speakers?|mixes up|summary'), near('lips?', 'languages?|voice|match|video'), /\bmodel (?:to|into?) prod(?:uction)?\b/, /\broll(?:ing|ed)? out (?:the |a |our )?new model\b/,
+];
+
+// The same in other languages. "Model" alone is a form or a phone there too: an article and a verb of deciding settle it.
+const LEFT_OUT_ABROAD = [
+  near('(?:el|un|il|lo|le|la|dal|del|nostre|nuestro|notre|nostro) mod[eè]l(?:o|e|lo)?', 'decid\\w*|propos\\w*|propon\\w*|puntua\\w*|entren\\w*|entrain\\w*|addestrat\\w*|scritt\\w+|escrit\\w*|lit|marca|assigna|asigna|predi\\w+|estim\\w*|classe|trie|voit|ve quien|veu qui', 40),
+  /\bmodell (?:\w+ ){0,3}(?:schlagt|erkennt|berechnet|entscheidet|bewertet|sortiert)\b/, /\b(?:tonalitats|stimmungs|prognose|risiko|betrugs|bewertungs)modell/, /\b(?:modelo entrenado|model entrenat|modele entraine|modello addestrato|modell trainiert)\b/,
+  /\b(?:outil|herramienta|eina|strumento|sistema|programa|software|system) (?:qui |que |che |das )?(?:propos\w+|propon\w+|decid\w+|suger\w+|sugger\w+|entscheid\w+|schlagt|trie|classe|puntua\w*|clasifica|classifica|erkennt|bewertet)\b/,
+  near('caras?|cares|rostros?|visages?|volt[oi]', 'camaras?|cameras?|telecamer[ae]|reconozca\\w*|reconeg\\w+|reconoce\\w*|recherche|base de'), near('mimik|stimmung|begeisterung|genervt|wutend|tonalitat\\w*|estado de animo|estat d\'anim|humeur', 'bewerb\\w*|mitarbeiter\\w*|agent\\w*|stimme|ablesen|erkenn\\w*|emplead\\w+|treballador\\w+|employes'),
+  near('prevoir|predir|prever|prevedere|vorhersag\\w*', 'conso\\w*|consum\\w*|verbrauch|electri\\w*'), near('chat|xat', 'automatic\\w*|automatiqu\\w*|risponde|respon\\w*|repond\\w*|antwortet'),
+  near('programm|programa|sistema|strumento|herramienta|outil|eina|logiciel|software|programma', 'ubersieht|erkennt|difumin\\w+|difuminar|reconoce|reconeix|tria|scrive|escribe|ecrit|escriu|ha apres|ha aprendido|ha imparato|a appris', 40),
+  /\b(?:ha apres|ha aprendido|ha imparato|a appris|hat gelernt) (?:de|dels?|da|dai|dalle|des|aus)\b/, near('modell', 'lehnt|ubersieht|verwechselt|entscheidet|sortiert', 40), near('caras|visages|gesichter|volti|cares', 'difumin\\w+|flout\\w+|verpixel\\w+|sfoc\\w+'),
+  near('telecamer[ae]|camaras?|kameras?|cameres', 'content[ie]|arrabbiat\\w+|contar\\w*|comptar|zahl\\w+|enfadad\\w+|gesicht\\w*'), near('voix|voz|veu|voce|stimme', 'humaine?|humana|umana|menschlich\\w*'),
 ];
 
 // Automation with a judgement in it. "Automated request" and "automated update" stay ordinary tickets.
@@ -119,10 +164,10 @@ const OTHER_LANGUAGES = [
   /\bia\b/, /\bki\b/, /intel·?li?gencia artificial/, /inteligencia artificial/, /intelligence artificielle/, /intelligenza artificiale/, /kunstliche?[nrs]? intelligenz/, /kunstmatige intelligentie/,
   /algoritm/, /aprendizaje automatico|aprenentatge automatic|apprentissage automatique|maschinelle[ns]? lernen|apprendimento automatico|aprendizado de maquina/,
   /modelo de lenguaje|model de llenguatge|modele de langage|modello linguistico|sprachmodell/, /\bmodelos? (?:que|predictivo|de prediccion)/, /(?:asistente|assistent|assistant|assistente) (?:virtual|virtuel|virtuale|vocal|vocale|de voz|de veu|inteligente|intel·ligent)|sprachassistent/,
-  near('assistente|asistente|assistent|assistant', 'che|que|qui|der|die'), /\b(?:asile|asilo|asil|asyl\w*)\b/,
+  near('assistente|asistente|assistent|assistant', 'che|que|qui|der|die'), /\b(?:asile|asilo|asil|asyl(?!um)\w*)\b/,
   near('automati(?:quement|camente|cament|sch\\w*|que|ca|co|c)', 'not(?:e|es|er)|corre\\w+|corrig\\w+|\\w*sortier\\w*|bewert\\w+|clasific\\w+|classific\\w+|class(?:e|er)|\\w*zusammenfass\\w+|resum\\w+|tradu\\w+|uberset\\w+|respon\\w+|contest\\w+|filtr\\w+|decid\\w+|puntua\\w+|aprob\\w+|rechaz\\w+|kandidat\\w+|candidat\\w+'),
   /(?:reconocimiento|reconeixement|reconnaissance|riconoscimento|reconhecimento) (?:facial|faciale|facciale|vocal|vocale|de voz|de veu|de caras|de cares|d'images?|de imagenes|d'imatges|emoci)/, /(?:gesichts|bild|sprach|stimm|ziel|emotions|objekt|muster)erkennung|gezichtsherkenning|gesichter/,
-  /\b(?:reconoce|reconeix|reconnait|riconosce|erkennt|herkent)\b/, /emoci|emozion|emotion|gefuhl/, near('cvs?|curricul\\w+|candidat(?:o|a|os|as|s|ure|ures|i|en)|bewerb\\w+|aspirant(?:es|s)|lebenslauf\\w*', 'filtr\\w+|clasific\\w+|classific\\w+|orden\\w+|punt\\w+|selec\\w+|selez\\w+|evalu\\w+|avalu\\w+|trie|trier|tri|class(?:e|er|ement)|not(?:e|er|ation)|bewert\\w+|sortier\\w+|filter\\w*|valut\\w+|ranking|ranquing|preselec\\w+|vorauswahl|auswahl\\w*'),
+  /\b(?:reconoce|reconeix|reconnait|riconosce|erkennt|herkent)\b/, /emoci|emozion|emotion(?!al (?:support|wellbeing|health))|gefuhl/, near('cvs?|curricul\\w+|candidat(?:o|a|os|as|s|ure|ures|i|en)|bewerb\\w+|aspirant(?:es|s)|lebenslauf\\w*', 'filtr\\w+|clasific\\w+|classific\\w+|orden\\w+|punt\\w+|selec\\w+|selez\\w+|evalu\\w+|avalu\\w+|trie|trier|tri|class(?:e|er|ement)|not(?:e|er|ation)|bewert\\w+|sortier\\w+|filter\\w*|valut\\w+|ranking|ranquing|preselec\\w+|vorauswahl|auswahl\\w*'),
   near('exam(?:en|enes|ens|s)|prufung\\w*|\\w*aufsicht|redaccion(?:es)?|redaccio(?:ns)?|deberes|deures|alumn\\w+|eleves?|etudiants?|estudiant\\w*|studierende\\w*|schuler\\w*|studenti|compiti|webcam', 'corrig\\w+|correg\\w+|puntua\\w*|nota final|notes? finales?|notas|noten\\w*|califica\\w*|qualifica\\w*|bewert\\w+|benot\\w+|schummel\\w*|vigila\\w*|surveill\\w*|valut\\w+|webcam'),
   /merito creditizio|solvencia|solvabilit|bonitats|kreditwurdig|kreditvergabe/, near('credito|credit|prestamos?|prestecs?|hipotec\\w+|mutuo|prets?|kredit\\w*', 'conced\\w+|aprob\\w+|aprov\\w+|approuv\\w+|genehmig\\w+|decid\\w+|entscheid\\w+|rechaz\\w+|rebutj\\w+|refus\\w+|riesgo|risc|risque|risiko|puntua\\w+|scoring'),
   near('ayudas?|ajudes?|ajuts?|aides?|aiuti|subsidi\\w*|subvenci\\w+|prestacion\\w*|sozialhilfe|sozialleistung\\w*|wohngeld', 'decid\\w+|decidir|conced\\w+|atorg\\w+|puntua\\w+|entscheid\\w+|attribu\\w+|limite'),
@@ -135,10 +180,13 @@ const OTHER_LANGUAGES = [
   near('genera(?:r|t|tor|dor)?|generer|erzeug\\w+|erstell\\w+', 'imagen(?:es)?|imatges?|images?|immagini|bilder'), near('emplead\\w+|treballador\\w+|trabajador\\w+|salaries|employes|mitarbeiter\\w*|dipendent\\w+|lavorator\\w+', 'monitor\\w*|vigil\\w+|surveill\\w+|uberwach\\w+|rendimiento|rendiment|sorvegli\\w+'),
 ];
 
-const SIGNS = [...NAMED, ...BY_NATURE, ...THINKING, ...LISTED_USES, ...AUTOMATED_JUDGEMENT, ...OTHER_LANGUAGES];
+const SIGNS = [...NAMED, ...BY_NATURE, ...THINKING, ...LISTED_USES, ...LEFT_OUT, ...AUTOMATED_JUDGEMENT, ...OTHER_LANGUAGES, ...LEFT_OUT_ABROAD];
+
+// "J'ai" (I have), "ai clienti" (to the customers) and a logo in .ai format are not AI. Letter case tells: "l'AI" stays.
+const NOT_THE_AI = /\b[Jj]['’]ai\b|\b[Jj]e l['’]ai\b|\bai(?= \p{Ll}{4,}i\b)|(?<=(?:^|\s)\.)ai\b/gu;
 
 /** Lower case, straight apostrophes, no accents. */
-const plain = (text) => String(text ?? '').toLowerCase().replace(/[’‘]/g, "'").normalize('NFD').replace(/\p{M}/gu, '');
+const plain = (text) => String(text ?? '').replace(NOT_THE_AI, '').toLowerCase().replace(/[’‘]/g, "'").normalize('NFD').replace(/\p{M}/gu, '');
 
 // A bug report or a change to a program: pasted code, a stack trace, class and file names. Words mean something else
 // there (worker threads, a release candidate, a data model). Letter case matters, so these read the original text.

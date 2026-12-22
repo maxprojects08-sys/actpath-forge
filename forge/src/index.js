@@ -133,6 +133,19 @@ export async function classifyConfluencePage(payload) {
   } catch (error) { return failure(error); }
 }
 
+/**
+ * A tool call brings answers as well as a key. For the same text it may not replace a result the workflow rule holds
+ * with one it does not hold: that would open the rule without a person. A person can still do it in the panel.
+ */
+async function refuseLowerSave(issue, result) {
+  const [log, settings] = await Promise.all([gateLog(issue.id), readSettings(kvs)]);
+  const before = recordedSave(log);
+  const held = (label) => { const rule = gatePolicyFor(settings, label); return rule.review || rule.plan; };
+  if (settings.gateEnabled && before?.textHash === textHash(issue.text) && held(before.riskLabel) && !held(result.verdict?.label)) {
+    throw new ActPathError(`${issue.key} is saved as ${before.riskLabel} and its text has not changed. An agent cannot replace that with a lower result. A person can check it again in the EU AI Act check panel.`, 400);
+  }
+}
+
 export async function saveClassificationToIssue(payload, context) {
   try {
     const key = issueKeyFrom(payload);
@@ -143,6 +156,7 @@ export async function saveClassificationToIssue(payload, context) {
     const request = buildRequest({ ...userInputs(payload), description });
     const result = await classifyForPlan(classify, request);
     if (result.status !== 'classified') return { ...forRovo(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, request, { text: issue.text }), teamworkGraph };
+    await refuseLowerSave(issue, result);
     // Who asked the agent to save counts as the saver: the human review must come from someone else.
     const saved = await saveResult(issue, result, request, { savedBy: callerAccountId(context), partly: true });
     const citations = verdictCitations(result);
@@ -179,7 +193,7 @@ export async function compareWhatIf(payload, context) {
   } catch (error) { return failure(error); }
 }
 
-const runExportChecklist = makeExportChecklist({ classify, readIssue: readSystemIssue, readPage: (id) => readRegistrationSafePage(id, readFriaSourcePage), withContext: withGraphContext });
+const runExportChecklist = makeExportChecklist({ classify: (request) => classifyForPlan(classify, request), readIssue: readSystemIssue, readPage: (id) => readRegistrationSafePage(id, readFriaSourcePage), withContext: withGraphContext });
 
 export async function exportObligationsChecklist(payload, context) {
   try {

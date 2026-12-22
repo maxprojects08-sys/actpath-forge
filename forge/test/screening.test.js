@@ -45,6 +45,44 @@ test('everyday descriptions count without the word AI', () => {
   ]);
 });
 
+test('people name a mood, a model or a product, not AI', () => {
+  recognised([
+    'Staff mood monitor', 'Mood meter for the phone agents, 60 licences\n\nIt listens in on the headset and shows the team lead who sounds annoyed.',
+    'Ping team leads when a claims handler sounds angry on the headset', 'Score call centre agents on their tone of voice', 'Find stressed employees from their Slack messages', 'Smartwatch app that tells you your mood',
+    'App that removes clothes from people in photos', 'Premium filter that takes the clothes off in any photo you upload', 'Tool that generates child sexual abuse material',
+    'Open the office door with your face', 'Voice ID login for phone banking', 'Count people in the shop with cameras', 'Turnstile: 1:1 check of face against badge photo, then open',
+    'Shop window camera: log gender, age band and mood of whoever stops', 'Sort users by ethnicity from their profile pictures', 'Stadium: head count per stand from the ceiling cameras',
+    'Free spins for players who chase losses\n\nOur model spots them by failed deposits.', 'Tenant uploads payslips and the model gives the letting agent green, amber or red', 'New year 7s: model picks the maths set from their entry test',
+    'Auto warning letter for pickers the model rates in the slowest 5%', 'Credit limit model that sets the card limit for each customer', "Council reports: model's text goes straight online, nobody reads it first",
+    'Sepsis model on ICU monitors fires too often, raise alarm threshold', 'Card fraud model blocks too many holiday payments', 'Sleep stages look wrong after naps, retrain the model', 'contact form spam: retrain the classifier, junk gets through again',
+    'Motor and home tariffs: try boosted trees instead of the GLM', 'Retail PD scorecard: probability of default for loan customers', 'Suggest story points from similar closed issues (embeddings)', 'RAG: rerank the top 50 candidate chunks, keep 5',
+    'Pretrain our 30B multilingual base model, weights + API out in Q2', 'CEO Christmas video in 9 languages with HeyGen, lips should match', "Mayor's New Year video in Arabic and Ukrainian, using his cloned voice",
+    'Make lifestyle photos for our ads with Adobe Firefly', "Dub our videos into Spanish in the speaker's own voice", 'Homework helper chat for year 8 maths', 'Ask-HR assistant in Teams: let it answer parental leave questions too',
+    'Swap the FAQ on the pricing page for the assistant widget', 'Put Intercom Fin on our website to answer customers', 'Use HireVue for first-round interviews', 'Use Gong to coach our sales reps from their calls',
+    'Weekly work score for each engineer from Jira activity', 'Sort 112 calls by how urgent they are', "Difficult callers go to whoever copes best\n\nRouting should learn that from each agent's past call ratings.",
+    "Turn on 'best match' sorting for the 900 Christmas temp applications", 'Rate how believable each witness statement is, 0 to 10', 'Forecast parcels per depot so we know how many people to roster',
+    'Heating learned our summer hours, office is freezing on Mondays', 'Tool learned from past hires, shows the ten best applicants', 'Phone tool hears when customers get angry, is that banned?',
+    'Flag possible cardiac arrest while the 112 caller is still talking\n\nThe system listens in and moves the call to the top.', 'Fracture tool missed two wrist breaks on Sunday\n\nIt draws a box around the break.',
+    'Youth unit wants a list of teenagers likely to start stealing', 'repair cost from dent photos is way off for white cars', 'Clothes remover: let premium users upload 10 photos at once', 'Ceiling cameras should buzz the guard when a banned customer is in the shop',
+    'CV reader picks the wrong phone number when there are two', 'Otter transcript mixes up who said what in the Monday call', 'Face recogntion instead of keys for the tool room', 'roll out new model to prod tonight', 'Model orders too few rolls for Saturdays at the beach shops',
+    "Mayor's New Year video in Polish, Turkish and Arabic, lips included", 'Scanned letters land in the wrong inbox\n\nThe system has sorted the post on its own since March.', 'Suggest questions from our question bank that fit the chapter\n\nTool reads the chapter, teacher picks the five best.',
+  ]);
+});
+
+test('what stands next to those words in ordinary work does not count', () => {
+  ordinary([
+    'Rename the customer model in the billing module', 'The new phone model is missing in the shop', 'Order 20 laptops, model X14', 'Model validation error on the checkout form', 'Change the text on the pricing model page',
+    'Operating model workshop with finance', 'Retrain staff on the new till', 'Avatar upload fails for PNG files', 'Set the tone of voice guide for the newsletter', 'Mood board for the new website',
+    'Customer sounds angry about the invoice, please call back', 'Chat widget is hidden behind the cookie banner', 'Assistant manager cannot log in', 'Clothes category shows no photos', 'Take the old photos off the shop page',
+    'Open the office door for the electrician', 'Embedding the map on the contact page is slow', 'Rag rugs are out of stock in the shop', 'Voice of the customer report for May', 'The gong for new deals is broken', 'Firefly lamp: add the size table',
+    'Score of the match does not load', 'Learn from the incident: write the postmortem', 'Cameras for the meeting rooms: get three quotes', 'Rate the training videos', 'Witness signature is missing on the contract',
+    "J'ai perdu mon badge d'entrée", "Je l'ai déjà payé, merci de corriger la facture", 'Telefonare ai pazienti di giovedì', 'Inviare la fattura ai clienti di Torino', 'upload of .ai logo files fails', 'Print shop wants the logo as .ai, not PNG',
+    'new disk in srv-14 is GPT, old BIOS only boots MBR', 'Switch signing algorithm for login tokens from HS256 to RS256', 'Can Mia bring her emotional support dog to the office?', '40 blankets for the asylum centre before the weekend',
+    'We learned that the invoice was paid twice', 'Lessons learned from the release', 'The system is down since 9, please restart it', 'New laptop model for the sales team', 'The app picks up the wrong time zone', 'The transcript of records must be stamped',
+    'Lip balm is out of stock in shop 12', 'Take photos of the damage and send them to the insurer', 'The tool box in van 3 is missing', 'Security guard needs a new badge', 'Customer got angry at the counter, please call back',
+  ]);
+});
+
 test('the same words in a routine ticket do not count', () => {
   ordinary([
     'Automated Problem related to 11107\n\nThis is a Tier 1 service. Payments are getting rejected at checkout.',
@@ -83,8 +121,16 @@ test('descriptions in other languages count, accents or not', () => {
     'Un xatbot que respon les preguntes dels clients a la web',
     'Coche autónomo para reparto de paquetes',
     'Prévision des ventes par magasin',
+    'Cámara en la puerta que reconozca la cara de los clientes VIP', 'Aspirer les photos de profil publiques pour notre recherche par visage', 'Risikoleben: Modell schlägt Zuschlag aus Gesundheitsfragebogen vor',
+    'Urgencias: que el sistema proponga el nivel de triaje al llegar', 'Plafond carte de crédit : le modèle décide selon salaire et impayés', 'Promocions internes: que el model proposi qui passa a cap de torn',
+    'Video-Interviews: Begeisterung der Bewerber aus der Mimik ablesen', "Visas étudiants : l'outil propose accord, refus ou à vérifier", 'Comunali: un messaggio diverso per ogni indeciso, scritto dal modello',
+    'El modelo marca como duplicadas facturas de proveedores que no lo son', 'Prévoir la conso électrique de demain pour le desk trading', "Chat automatica su 'Lavora con noi' per domande su sede e orari",
+    'El cercador de la wiki no troba sinònims, provar amb embeddings', 'Tonalitätsmodell auch auf dem Agentenkanal aktivieren', 'Trier le courrier par type de formulaire\n\nLe modèle lit la première page et range dans le bon dossier.',
+    'I riassunti del consiglio comunale vanno online senza rilettura\n\nLi scrive lo strumento dal verbale.', 'Geschwärzte Urteile: Programm übersieht Vornamen in Fußnoten', 'Fotos de obra: el programa no difumina las caras de perfil', "Ligne de réservation : personne ne remarque que la voix n'est pas humaine",
+    'Privatkredit: Modell lehnt zu viele Selbstständige ab', 'Telecamera in cassa: contare i clienti contenti e quelli arrabbiati', "Ajuts al lloguer: el sistema tria a qui reclamem els diners\n\nHa après dels casos d'altres anys.", "Usare l'AI per rispondere ai clienti", "J'ai besoin d'une IA pour trier les CV",
   ]);
-  ordinary(['El botón de pagar no funciona en Firefox', 'Die Rechnung vom Mai fehlt im Archiv', "Changer l'adresse sur la facture"]);
+  ordinary(['El modelo de contrato está desactualizado', 'Das neue Modell fehlt im Katalog', 'Le modèle de facture est à corriger', 'Cambiar el modelo del móvil en la ficha',
+    'El botón de pagar no funciona en Firefox', 'Die Rechnung vom Mai fehlt im Archiv', "Changer l'adresse sur la facture"]);
 });
 
 test('a ticket about code is about AI only when its head says so, or the whole text shows three signs', () => {

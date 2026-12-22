@@ -253,3 +253,20 @@ test('the agent cannot save a what-if date or a result on a compliance plan sub-
   assert.match((await saveClassificationToIssue({ issueKey: KEY, role: 'deployer' }, context)).error, /compliance plan/);
   assert.deepEqual(properties.get(RESULT), before);
 });
+
+test('a tool call cannot replace a held result with a lower one for the same text', async () => {
+  const agentSave = (input = {}) => {
+    user = 'agent-user';
+    return saveClassificationToIssue({ issueKey: KEY, ...input }, { principal: { accountId: 'agent-user' } });
+  };
+  verdict = 'MINIMAL';
+  const refused = await agentSave({ annexIiiPoints: 'none' });
+  assert.equal(refused.status, 'error');
+  assert.match(refused.error, /An agent cannot replace that with a lower result/);
+  assert.equal(properties.get(RESULT).riskLabel, 'HIGH-RISK');
+  assert.equal((await transition()).result, false);
+  // Another text gets its own result.
+  text = 'We use a vendor AI that sorts invoices by date.';
+  assert.equal((await agentSave()).status, 'saved');
+  assert.deepEqual(await transition(), { result: true });
+});

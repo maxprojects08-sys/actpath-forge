@@ -33,7 +33,7 @@ const AI_TERMS = [
   { jql: ['LLM', 'language model', 'language models'], words: word('llms?|language models?') },
   { jql: ['ML model', 'ML models'], words: word('ML (?:models?|pipelines?|algorithms?)', 'u') },
   { jql: ['gradient boosting', 'random forest', 'XGBoost'], words: word('gradient boost\\p{L}*|random forests?|xgboost') },
-  { jql: ['GPT', 'ChatGPT', 'OpenAI', 'Anthropic'], words: word(String.raw`(?:chat)?gpt(?:-?\d[\w.]*)?|openai|anthropic`) },
+  { jql: ['GPT', 'ChatGPT', 'OpenAI', 'Anthropic'], words: word(String.raw`(?:chat)?gpt(?:-?\d[\w.]*)?(?![^\n]{0,60}\b(?:mbr|bios|uefi|partitions?)\b)|openai|anthropic`) },
   { jql: ['künstliche Intelligenz', 'künstlicher Intelligenz', 'maschinelles Lernen'], words: word('künstlicher? intelligenz|maschinelle[sn]? lernen') },
   { jql: ['intelligence artificielle', 'apprentissage automatique'], words: word('intelligence artificielle|apprentissage automatique') },
   { jql: ['inteligencia artificial', 'aprendizaje automático'], words: word('inteligencia artificial|aprendizaje autom[aá]tico') },
