@@ -18,20 +18,23 @@ function seen(sign) {
 const between = (a, b, t) => a + (b - a) * t;
 const soon = (t) => 1 - (1 - t) ** 2.4;
 const later = (t) => (t * t * (3 - 2 * t)) ** 0.8;
+/** On a large screen the words stand under the large sign, and the straight way to the board leads past them. */
+const wordsBelow = () => window.matchMedia('(min-width: 1100px)').matches;
 const STEPS = 16;
 /**
  * The way of a sign from one place to another, for a sign that is drawn at `at`. The one that arrives goes along the board
- * first and then up, and the one that leaves goes down first, so neither crosses the words beside the large sign. On the way
- * a sign is a little nearer to the visitor, like a plate that someone takes off one hook and hangs on another. With `turn` it
- * is turned over meanwhile.
+ * first and then up, and the one that leaves goes down first, so neither crosses the words beside the large sign. On a large
+ * screen both go straight. On the way a sign is a little nearer to the visitor, like a plate that someone takes off one hook
+ * and hangs on another. With `turn` it is turned over meanwhile.
  */
 function way(at, from, to, { leaves, turn: [start, end] = [0, 0] }) {
-  const [across, down] = leaves ? [later, soon] : [soon, later];
+  const [across, down] = wordsBelow() ? [later, later] : leaves ? [later, soon] : [soon, later];
+  const grow = leaves ? soon : later;
   return Array.from({ length: STEPS + 1 }, (_, i) => {
     const t = i / STEPS;
     const x = between(from.x, to.x, across(t)) - at.x;
     const y = between(from.y, to.y, down(t)) - at.y;
-    const size = (between(from.size, to.size, down(t)) / at.size) * (1 + 0.1 * Math.sin(Math.PI * later(t)));
+    const size = (between(from.size, to.size, grow(t)) / at.size) * (1 + 0.1 * Math.sin(Math.PI * later(t)));
     const angle = between(start, end, later(t));
     return { transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) perspective(${(at.size * 6).toFixed()}px) scale(${size.toFixed(3)}) rotateY(${angle.toFixed(1)}deg)`, opacity: Math.abs(angle) > 90 ? 0 : 1 };
   });

@@ -2,6 +2,7 @@ import React, { useCallback, useRef, useState } from 'react';
 import { displayLabel } from '../src/frontend/components/model.js';
 import { groupOf, GROUPS, headline, tally } from '../src/frontend/features/xrayModel.js';
 import { BACKLOG } from './backlog.js';
+import { calm } from './moving.js';
 import { frontOf, useReadingLine } from './reading-line.js';
 import { levelOf, pictureOf, Sign } from './signs.jsx';
 import { invoke } from './stand-ins/forge-bridge.js';
@@ -25,11 +26,11 @@ export function useOverheard() {
   return [heard, listen];
 }
 
-/** On a small screen the button that starts the X-ray is below the backlog. Go back to where the signs will light up. */
+/** On a small screen the app's card is below the backlog. When it starts the X-ray again, go back to where the signs will light up. */
 function showWall() {
   if (!window.matchMedia('(max-width: 1099px)').matches) return;
-  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  document.querySelector('.wall')?.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
+  // The card gets shorter with the same click, and the window moves with that first.
+  requestAnimationFrame(() => document.querySelector('.wall')?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }));
 }
 
 /** What the X-ray found, in the words of its card, once every ticket that could involve AI has its answer. */
@@ -52,9 +53,9 @@ function signOf(key, { candidates, checking, results }) {
 }
 
 /** The tickets of the example backlog, each with its sign once the X-ray has read it. The name of a sign is that of its tile in the card. */
-export function BacklogWall({ heard }) {
+export function BacklogWall({ heard, onMove }) {
   const list = useRef(null);
-  useReadingLine(list, frontOf(heard));
+  useReadingLine(list, frontOf(heard), onMove);
   return (
     <ul className="wall" ref={list}>
       {BACKLOG.map(({ id, key, summary }) => {

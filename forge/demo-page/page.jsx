@@ -4,13 +4,14 @@ import { viewState } from '../src/frontend/components/model.js';
 import { progressOf, useOverheard } from './backlog-wall.jsx';
 import { Board } from './board.jsx';
 import { Facts } from './facts.jsx';
-import { Ideas } from './ideas.jsx';
-import { focusHeading, useKeptFocus } from './kept-focus.js';
+import { Ideas, NoTicketYet } from './ideas.jsx';
+import { focusHeading, skipTo, useKeptFocus, useNextFocus } from './kept-focus.js';
 import { Motion } from './motion.jsx';
 import { Panel, RECORDED } from './panel.jsx';
 import { inAddress, placeAt, PLACES, QUIZ, XRAY } from './places.js';
 import { Quiz, QuizStand } from './quiz.jsx';
 import { saved } from './saved.js';
+import { useSheet } from './sheet.js';
 import { useTabIcon } from './tab-icon.js';
 import { Ticket } from './ticket.jsx';
 import { changed, OWN, textOf, TICKETS } from './tickets.js';
@@ -51,6 +52,13 @@ export function Page() {
   // "Tickets" at the top leads back to the last one.
   const [last, setLast] = useState(ticket.feature ? TICKETS[0] : ticket);
   const clicked = useRef(null);
+  // The full answer, or the ready-made tickets beside an empty form, are there when the visitor asks for them.
+  const [stand, side] = [useRef(null), useRef(null)];
+  const place = useRef(ticket);
+  place.current = ticket;
+  const { opened, sheet, close, drop, follow: followSheet } = useSheet(side, useCallback(() => inAddress() === place.current, []));
+  // Answers the open question as if its button in the panel had been pressed.
+  const reply = useRef(null);
 
   // The visitor's own words are still there when they come back from an example. They are only kept in this tab.
   const own = useRef({ text: null, draft: BLANK });
@@ -65,16 +73,16 @@ export function Page() {
   const open = useCallback((next) => {
     const kept = next === OWN ? own.current : { text: textOf(next), draft: null };
     if (next.feature) setVisited((all) => (all.includes(next) ? all : [...all, next])); else setLast(next);
-    setTicket(next); setBefore(null); setDraft(kept.draft); check(kept.text, 'original');
-  }, [check]);
+    setTicket(next); setBefore(null); setDraft(kept.draft); followSheet(); check(kept.text, 'original');
+  }, [check, followSheet]);
 
   const scrolled = useRef(new Map());
   useEffect(() => {
     const { history } = window;
     // The browser would scroll before the page has drawn what belongs there.
     history.scrollRestoration = 'manual';
-    const remember = () => history.replaceState({ known: true }, '');
-    remember();
+    const remember = () => history.replaceState({ ...history.state, known: true }, '');
+    history.replaceState({ known: true }, '');
     const follow = ({ oldURL }) => {
       scrolled.current.set(placeAt(oldURL), window.scrollY);
       const next = inAddress();
@@ -91,6 +99,7 @@ export function Page() {
   }, [open]);
   /** A click on the link of the open ticket changes nothing in the address: go back to its text, or to an empty form. */
   const reopen = () => {
+    drop();
     if (ticket !== OWN) open(ticket);
     else if (draft) document.getElementById('own-words')?.focus();
     else setDraft(BLANK);
@@ -105,6 +114,7 @@ export function Page() {
 
   const checkDraft = (text) => {
     setDraft(null);
+    drop();
     // The verdict is at the top, also when the ticket was one from the end of a list.
     window.scrollTo(0, 0);
     if (shown.text && same(text, shown.text)) return;
@@ -138,37 +148,48 @@ export function Page() {
   const title = { xray: 'Backlog X-ray', quiz: 'Quiz' }[ticket.id] ?? (draft?.blank ? 'Write your own ticket' : answer ? `${wordFor(answer.label)}: ${name}` : `Checking ${name}`);
   useEffect(() => { document.title = `${title} | ActPath`; }, [title]);
   const news = ticket === XRAY ? progressOf(heard) ?? title : ticket === QUIZ ? title : draft ? '' : answer ? spoken(answer, name, shown.variant === 'original' ? null : before) : WAITING;
-  const side = useRef(null);
   useKeptFocus(side);
+  useNextFocus(stand);
   return (
     <div className="page" data-level={level}>
-      {draft?.blank ? null : <button type="button" className="button skip" onClick={() => focusHeading(side.current)}>Skip to the {{ xray: 'X-ray', quiz: 'quiz' }[ticket.id] ?? 'panel'}</button>}
+      {draft?.blank ? null : <button type="button" className="button skip" onClick={() => skipTo(side.current, stand.current)}>Skip to the {{ xray: 'X-ray', quiz: 'quiz' }[ticket.id] ?? 'answer'}</button>}
       <main onClickCapture={(event) => { clicked.current = { ...middleOf(event), at: performance.now() }; }}>
-        <div className="stand">
+        <div className="stand" ref={stand}>
           <div className="flood" aria-hidden="true" />
           <Top at={ticket} last={last} />
-          {ticket === XRAY ? <XrayStand heard={heard} /> : null}
+          {ticket === XRAY ? <XrayStand heard={heard} sheet={sheet} /> : null}
           {ticket === QUIZ ? <QuizStand /> : null}
           {ticket.feature ? null : (
             <>
-              <h1>Is the AI in this ticket legal in the EU?</h1>
-              <Ticket key={ticket.id} ticketKey={ticket.key} type={ticket.type} text={shown.text} was={shown.variant === 'original' ? null : before?.text} words={answer?.words} draft={draft} onDraft={setDraft} onCheck={checkDraft} />
-              {draft ? null : (
-                <Verdict sign={sign} answer={answer} status={status} before={shown.variant === 'original' ? null : before}>
-                  {ticket.change ? <button type="button" className="button" onClick={change}>{shown.variant === 'original' ? ticket.change.ask : 'Back to the original ticket'}</button> : null}
+              {/* A long text is set smaller on a large screen, where the others are set like a poster. */}
+              <div className="ask" data-long={!draft && shown.text.description.length > 220 ? '' : undefined}>
+                <h1>Is the AI in this ticket legal in the EU?</h1>
+                <Ticket key={ticket.id} ticketKey={ticket.key} type={ticket.type} text={shown.text} was={shown.variant === 'original' ? null : before?.text} words={answer?.words} draft={draft} onDraft={setDraft} onCheck={checkDraft} />
+                <Board link={link} labels={labels} at={ticket} />
+              </div>
+              {draft ? (
+                <NoTicketYet blank={draft.blank} sheet={sheet} />
+              ) : (
+                <Verdict sign={sign} answer={answer} status={status} before={shown.variant === 'original' ? null : before} sheet={sheet} onReply={(i) => reply.current(i)}>
+                  {ticket.change ? <button type="button" className="button second" onClick={change}>{shown.variant === 'original' ? ticket.change.ask : 'Back to the original ticket'}</button> : null}
                 </Verdict>
               )}
-              <Board link={link} labels={labels} within={ticket.of} />
             </>
           )}
           <Motion ticket={ticket.id} level={level} sign={`${sign.level} ${sign.picture}`} clicked={clicked}
             text={draft ? null : JSON.stringify([shown.text, answer?.words.map(({ quote, phrase }) => [quote, phrase])])} />
         </div>
-        <div className="side" ref={side}>
+        <div className={ticket === QUIZ ? 'side' : 'side sheet'} id="more" ref={side} hidden={ticket !== QUIZ && !opened}>
+          {ticket === QUIZ ? null : (
+            <div className="bar">
+              {ticket.feature || draft?.blank ? null : <h2>The full answer</h2>}
+              <button type="button" className="button close" onClick={close}>Close</button>
+            </div>
+          )}
           {visited.includes(XRAY) ? <BacklogXray hidden={ticket !== XRAY} invoke={listen} /> : null}
           {visited.includes(QUIZ) ? <Quiz hidden={ticket !== QUIZ} /> : null}
           {ticket.feature ? null : draft?.blank ? <Ideas onPick={checkDraft} /> : (
-            <Panel check={`${ticket.id}:${shown.run}`} ticketKey={ticket.key} text={shown.text} editing={Boolean(draft)} recorded={shown.text.linked ? null : recordedReply(shown.text)} onAnswer={onAnswer} onStatus={setStatus} />
+            <Panel check={`${ticket.id}:${shown.run}`} ticketKey={ticket.key} text={shown.text} editing={Boolean(draft)} recorded={shown.text.linked ? null : recordedReply(shown.text)} reply={reply} onAnswer={onAnswer} onStatus={setStatus} />
           )}
         </div>
         <Announcer text={news} />

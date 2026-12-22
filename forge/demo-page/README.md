@@ -2,7 +2,8 @@
 
 <https://actpath-forge-api.vercel.app/> shows the app's Jira panel in a normal web page: pick or write a ticket and get
 the verdict, the article, the words behind it, the duties with their dates, and the question ActPath asks when a fact is
-missing. Nothing to install, no sign-in. Two features of the register are there too: "X-ray my backlog", on an example
+missing. Nothing to install, no sign-in. The first screen holds one ticket, its sign, the verdict with its reason and two
+buttons; everything else opens when a visitor asks for it. Two features of the register are there too: "X-ray my backlog", on an example
 backlog of 48 tickets, and the quiz "Beat the law".
 
 It is a preview. Saving, the register, reading your own tickets and the work linked to them through Teamwork Graph, Rovo
@@ -58,6 +59,10 @@ Its Content-Security-Policy allows only its own. Browsers remember the titles of
 
 A screen reader hears each new answer once (`Announcer` in `page.jsx`). When a button goes away after a press, as many of the
 app's do, the keyboard and the window go to what comes next (`kept-focus.js`).
+
+"See the full answer" brings the app's panel in beside the ticket, or under it on a small screen, and the keyboard to its
+heading. "Close", Escape and the browser's Back button lead back to that button (`sheet.js`). The panel begins with the verdict
+and the duties; its other features are built when their buttons are pressed (`more.jsx`).
 
 ## Change it
 

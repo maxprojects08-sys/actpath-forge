@@ -136,7 +136,7 @@ test('the X-ray picks the work items of the example backlog that could involve A
 test('the built page has the current tickets and lets nothing in from other addresses', () => {
   const page = read('../../index.html');
   const script = read('../../demo/app.js');
-  for (const { summary } of TICKETS) assert.ok(page.includes(summary), `run npm run build:demo-page: "${summary}" is not in index.html`);
+  for (const { summary } of TICKETS.filter(({ more }) => !more)) assert.ok(page.includes(summary), `run npm run build:demo-page: "${summary}" is not in index.html`);
   for (const ticket of TICKETS) for (const text of [ticket, changed(ticket)].flatMap(({ description, linked }) => [description, ...(linked ? [linked.description] : [])])) assert.ok(script.includes(JSON.stringify(text).slice(1, -1)) || script.includes(text), `run npm run build:demo-page: "${text}" is not in demo/app.js`);
   for (const { description } of BACKLOG) assert.ok(script.includes(description), `run npm run build:demo-page: "${description}" is not in demo/app.js`);
   assert.ok(!page.includes(OWN.key));

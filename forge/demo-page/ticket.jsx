@@ -16,21 +16,20 @@ export function Ticket({ ticketKey, type = 'Task', text, was, words, draft, onDr
     wasEditing.current = Boolean(draft);
   }, [draft]);
   const start = () => onDraft(text);
+  const head = <><TypeIcon type={type} /><span>{ticketKey}</span></>;
   return (
     <article className="ticket">
-      <header>
-        <TypeIcon type={type} />
-        <span>{ticketKey}</span>
-        {draft ? null : <button type="button" ref={edit} className="quiet" onClick={start}>Edit the text</button>}
-      </header>
       {draft
-        ? <Editor draft={draft} onDraft={onDraft} onCheck={() => onCheck(asTicket(draft))} onCancel={text ? () => onDraft(null) : null} />
+        ? <Editor draft={draft} onDraft={onDraft} onCheck={() => onCheck(asTicket(draft))} onCancel={text ? () => onDraft(null) : null}>{head}</Editor>
         : (
-          // Clicking the text edits it, as in Jira. The button above does the same for the keyboard.
-          <div className="text" onClick={() => { if (!String(window.getSelection())) start(); }}>
-            <h2><Marked text={text.summary} was={was?.summary} words={words} /></h2>
-            {text.description === text.summary ? null : text.description.split('\n').filter((line) => line.trim()).map((line, i) => <p key={i}><Marked text={line} was={was?.description} words={words} /></p>)}
-          </div>
+          <>
+            <header>{head}<button type="button" ref={edit} className="quiet" onClick={start}>Edit the text</button></header>
+            {/* Clicking the text edits it, as in Jira. The button above does the same for the keyboard. */}
+            <div className="text" onClick={() => { if (!String(window.getSelection())) start(); }}>
+              <h2><Marked text={text.summary} was={was?.summary} words={words} /></h2>
+              {text.description === text.summary ? null : text.description.split('\n').filter((line) => line.trim()).map((line, i) => <p key={i}><Marked text={line} was={was?.description} words={words} /></p>)}
+            </div>
+          </>
         )}
       {text?.linked ? <Linked item={text.linked} was={was?.linked} words={words} /> : null}
     </article>
@@ -72,7 +71,8 @@ function asTicket({ summary, description }) {
 
 /** The window gets this much lower at once only when the keyboard of a phone opens. */
 const KEYBOARD_PX = 150;
-function Editor({ draft, onDraft, onCheck, onCancel }) {
+/** One thing to do: say what the AI does. The title is sent too, but it is filled in, so it stands beside the key, like a note. */
+function Editor({ children, draft, onDraft, onCheck, onCancel }) {
   const first = useRef(null);
   // On a touch screen the keyboard would cover the ready-made tickets, so an empty form waits for a tap.
   useEffect(() => { if (!draft.blank || window.matchMedia('(hover: hover)').matches) first.current?.focus({ preventScroll: true }); }, []);
@@ -99,13 +99,13 @@ function Editor({ draft, onDraft, onCheck, onCancel }) {
   };
   return (
     <form onSubmit={submit} onKeyDown={keys}>
-      <label>Title<input value={draft.summary} onChange={set('summary')} maxLength={255} /></label>
-      <label>Description<textarea ref={first} id="own-words" value={draft.description} onChange={set('description')} rows={6} maxLength={9000}
+      <header>{children}<label className="title">Title<input value={draft.summary} onChange={set('summary')} maxLength={255} /></label></header>
+      <label className="what"><span className="hidden">Description: </span>What should the AI do?<textarea ref={first} id="own-words" value={draft.description} onChange={set('description')} rows={4} maxLength={9000}
         aria-invalid={missing || undefined} aria-describedby={missing ? 'nothing-yet' : undefined}
-        placeholder="What should the AI do? Who will use it, and who is it about? Are you building it or buying it?" /></label>
+        placeholder="Who will use it, and who is it about? Are you building it or buying it?" /></label>
       {missing ? <p className="problem" id="nothing-yet">Describe what the AI should do. One sentence is enough.</p> : null}
       <div className="actions">
-        <button type="submit" className="primary">Check this ticket</button>
+        <button type="submit" className="button">Check this ticket</button>
         {onCancel ? <button type="button" className="quiet" onClick={onCancel}>Cancel</button> : null}
       </div>
     </form>

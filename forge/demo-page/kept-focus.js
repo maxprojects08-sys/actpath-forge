@@ -13,6 +13,32 @@ export function focusHeading(part, heading = headingsIn(part)[0]) {
   if (top < 0 || bottom > window.innerHeight) heading.scrollIntoView({ block: 'start' });
 }
 
+/** Past the links at the top: to the heading of `side`, or while that is closed to the verdict or the first button on the `stand`. */
+export function skipTo(side, stand) {
+  const goal = headingsIn(side)[0] ?? stand.querySelector('.word') ?? stand.querySelector('.next .button');
+  if (goal.tabIndex < 0) goal.tabIndex = -1;
+  goal.focus();
+}
+
+/**
+ * The buttons on the stand are the answers to an open question, or a way to try again. When they have done that, the
+ * keyboard goes on to the button that is there now.
+ */
+export function useNextFocus(box) {
+  useEffect(() => {
+    let held = null;
+    const hold = ({ target }) => { held = target.closest('.verdict .next') ? target : null; };
+    const watch = new MutationObserver(() => {
+      if (!held || held.isConnected || document.activeElement !== document.body) return;
+      held = box.current.querySelector('.verdict .next .button');
+      held?.focus({ preventScroll: true });
+    });
+    document.addEventListener('focusin', hold);
+    watch.observe(box.current, { childList: true, subtree: true });
+    return () => { watch.disconnect(); document.removeEventListener('focusin', hold); };
+  }, [box]);
+}
+
 /**
  * Many buttons go away when they are pressed: the answers to a question, "X-ray my backlog", "Next case". A browser then
  * puts the keyboard back to the top of the page, and what comes next can be far above the window. This brings both to it: to

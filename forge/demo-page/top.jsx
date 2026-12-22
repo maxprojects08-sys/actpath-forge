@@ -11,7 +11,8 @@ export const Mark = () => (
 );
 
 export function Top({ at, last }) {
-  const parts = [[last, 'Tickets', !at.feature && !BACKLOG.includes(at)], [XRAY, <><span className="wide">Backlog </span>X-ray</>, at === XRAY || BACKLOG.includes(at)], [QUIZ, 'Quiz', at === QUIZ]];
+  // A ticket has the others below it, on the board, so the way back to them is only for the X-ray and the quiz.
+  const parts = [...(at.feature ? [[last, 'Tickets']] : []), [XRAY, <><span className="wide">Backlog </span>X-ray</>, at === XRAY || BACKLOG.includes(at)], [QUIZ, 'Quiz', at === QUIZ]];
   const stay = (event) => { event.preventDefault(); window.scrollTo(0, 0); };
   return (
     <header className="top">

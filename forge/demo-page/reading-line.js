@@ -40,8 +40,9 @@ function ringUnder(sign, list) {
 /**
  * Shows how the X-ray reads the work items of `list`: a line passes over them up to number `front`, and waits there until
  * the X-ray asks about more. An item changes its look when the line has passed it, and gets its sign like a stamp.
+ * `onMove` hears whether the line is moving.
  */
-export function useReadingLine(list, front) {
+export function useReadingLine(list, front, onMove) {
   // The line set off at item `first` at the time `began`, and goes to the end of item `last`.
   const line = useRef({ first: 0, last: front, began: -Infinity, motion: null });
   const known = useRef(null);
@@ -55,6 +56,7 @@ export function useReadingLine(list, front) {
     if (front < last || calm()) {
       motion?.cancel();
       line.current = { first: 0, last: front, began: -Infinity, motion: null };
+      onMove(false);
       return;
     }
     const now = performance.now();
@@ -79,7 +81,9 @@ export function useReadingLine(list, front) {
     if (front > last) {
       line.current.motion = list.current.animate(way, { pseudoElement: '::after', duration: passed.length * PACE_MS, fill: front === items.length - 1 ? 'none' : 'forwards' });
       line.current.motion.currentTime = now - line.current.began;
+      line.current.motion.onfinish = () => onMove(false);
       motion?.cancel();
+      onMove(true);
     }
   });
 }
