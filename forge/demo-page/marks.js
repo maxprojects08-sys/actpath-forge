@@ -7,6 +7,21 @@ function find(text, words) {
   return match ? [match.index, match.index + match[0].length] : null;
 }
 
+// The service quotes two words either side of the phrase it matched: "that ranks job applicants for our". Words that only
+// join it to the rest of the sentence say nothing by themselves.
+const JOINS = 'and|or|but|so|because|as|if|than|of|for|from|by|with|without|in|on|at|into|about|through|during|against|that|which|who|whose';
+const POINTS = 'a|an|the|our|their|your|my|its|his|her|to';
+const LEADING = new RegExp(`^(?:(?:${JOINS}|${POINTS}|we|they|it|can|could|will|would|much|such)\\s+)+`, 'i');
+const TRAILING = new RegExp(`^[^\\s,;:.!?()"“”]*(?:\\s+(?!(?:${JOINS}|how|when|where|while)\\b)[^\\s,;:.!?()"“”]+)*`, 'i');
+const LEFT_OVER = new RegExp(`(?:\\s+(?:${POINTS}|each|every|all|any|based))+$`, 'i');
+/** The words that decided a verdict, short enough to say: "ranks job applicants", where the phrase alone is "job applicants". */
+export function decidingWords({ quote, phrase }) {
+  const at = find(quote ?? '', phrase);
+  if (!at) return phrase ?? quote;
+  const before = quote.slice(0, at[0]).replace(/^.*[,;:.!?()"“”]\s*/s, '').replace(LEADING, '');
+  return `${before}${quote.slice(...at)}${TRAILING.exec(quote.slice(at[1]))[0].replace(LEFT_OVER, '')}`;
+}
+
 /**
  * Cuts a text into pieces: `level` is 0 for plain text, 1 for quoted words, 2 for the phrase that decided. Words that are
  * not in the text (a quote can also come from the title) leave no mark.

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { viewState } from '../src/frontend/components/model.js';
-import { useOverheard } from './backlog-wall.jsx';
+import { outcomeOf, useOverheard } from './backlog-wall.jsx';
 import { Board } from './board.jsx';
 import { Facts } from './facts.jsx';
 import { Flood } from './flood.jsx';
@@ -13,7 +13,7 @@ import { saved } from './saved.js';
 import { Ticket } from './ticket.jsx';
 import { changed, OWN, textOf, TICKETS } from './tickets.js';
 import { Top } from './top.jsx';
-import { answerIn, ASKS_FIRST, Verdict } from './verdict.jsx';
+import { answerIn, ASKS_FIRST, spoken, Verdict, wordFor } from './verdict.jsx';
 import { BacklogXray, XrayStand } from './xray.jsx';
 
 /** An empty form, with ready-made tickets beside it. */
@@ -113,6 +113,11 @@ export function Page() {
   const picture = { original: ticket, changed: changed(ticket) }[shown.variant]?.picture ?? answer?.picture ?? 'ai';
   const sign = { level: answer?.level ?? 'open', picture };
   const level = ticket.feature ? 'dark' : draft ? 'open' : sign.level;
+  // A browser keeps titles in its history, so what a visitor typed stays out of them.
+  const name = ticket === OWN ? 'your own ticket' : (shown.variant === 'changed' ? changed(ticket) : ticket).summary;
+  const title = { xray: 'Backlog X-ray', quiz: 'Quiz' }[ticket.id] ?? (draft?.blank ? 'Write your own ticket' : answer ? `${wordFor(answer.label)}: ${name}` : `Checking ${name}`);
+  useEffect(() => { document.title = `${title} | ActPath`; }, [title]);
+  const news = ticket === XRAY ? outcomeOf(heard) : ticket === QUIZ || draft || !answer ? '' : spoken(answer, name, shown.variant === 'original' ? null : before);
   const link = (id, ...also) => ({
     href: `#${id}`,
     'aria-current': [id, ...also].includes(ticket.id) ? 'true' : undefined,
@@ -146,12 +151,20 @@ export function Page() {
             <Panel check={`${ticket.id}:${shown.run}`} ticketKey={ticket.key} text={shown.text} editing={Boolean(draft)} recorded={shown.text.linked ? null : recordedReply(shown.text)} onAnswer={onAnswer} onStatus={setStatus} />
           )}
         </div>
+        <Announcer text={news} />
       </main>
       <Facts />
     </div>
   );
 }
 
+/** Says a new text to a screen reader, once. The first one is part of the page, which it reads anyway. */
+function Announcer({ text }) {
+  const last = useRef(text);
+  const [said, say] = useState('');
+  useEffect(() => { if (text !== last.current) say(text); last.current = text; }, [text]);
+  return <p className="hidden" role="status">{said}</p>;
+}
 const same = (a, b) => a.summary === b.summary && a.description === b.description;
 /** Where a click came from: the middle of the sign or the button, also when the keyboard pressed it. */
 function middleOf({ target }) {

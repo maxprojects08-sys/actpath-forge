@@ -63,7 +63,7 @@ function Answer({ ticketKey, text, recorded: first, picture, onAnswer, onStatus,
   }, [run, text, picture]);
   const live = useShownView(useClassification('classifyIssue', { invoke, warmUp: false }));
   const early = live.loading ? recorded : null;
-  const state = early ? { ...live, view: viewState(early), response: early, loading: false } : { ...live, view: inWebWords(live.view) };
+  const state = early ? { ...live, view: viewState(early), response: early, loading: false } : live;
   const { view, response, answers } = state;
   const fading = Boolean(faded) && state.loading;
 
@@ -114,25 +114,13 @@ function Answer({ ticketKey, text, recorded: first, picture, onAnswer, onStatus,
         tabs={used ? [linked] : []}
         todo={view.kind === 'result' ? <DateWhatIf answers={answers} graphSnapshot={graphSnapshot} current={view.result} invoke={invoke} /> : null}
       />
-      <p className="hidden" role="status">{spoken(view)}</p>
     </div>
   );
 }
-
-/** The panel's title for "no answer" names Forge, which a visitor of this page has not met. */
-const inWebWords = (view) => (view.code === 'api_network' ? { ...view, title: 'This page could not reach the ActPath service' } : view);
 
 /** How the answer on screen came about: how long the service took, or that it did not reply. */
 function howAnswered(response) {
   const { kind, ms } = sourceOf(response?.request) ?? {};
   if (kind === 'live') return `Answered live in ${Math.max(ms / 1000, 0.1).toFixed(1)} s`;
   return kind === 'silent' ? `${RECORDED} The service did not reply.` : null;
-}
-
-/** What a screen reader says when the answer changes; the panel itself is too long to read out. */
-function spoken(view) {
-  if (view.kind === 'question') return `One question first: ${view.result.question.question}`;
-  if (view.kind !== 'result') return '';
-  const { plain_label: label, triggers } = view.result.verdict;
-  return [label, triggers?.[0]?.provision].filter(Boolean).join('. ');
 }

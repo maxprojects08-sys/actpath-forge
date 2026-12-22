@@ -44,6 +44,8 @@ const colour = (page) => page.locator('.page');
 const status = (page) => page.locator('.status');
 /** The signs of the examples, and the links at the top of the page. */
 const board = (page) => page.getByRole('navigation', { name: 'Tickets' });
+/** What the page says to a screen reader when the answer changes. */
+const said = (page) => page.locator('main > [role="status"]');
 const parts = (page) => page.getByRole('navigation', { name: 'Parts of this page' });
 /** Keeps the answers of the service back until `release` is called. */
 function hold(needed = () => true) {
@@ -113,7 +115,7 @@ for (const ticket of TICKETS) {
   test(`${ticket.id}: the verdict, its sign, the words behind it, and one changed fact`, async ({ page }) => {
     await service(page);
     await page.goto(`/#${ticket.id}`);
-    const link = board(page).getByRole('link', { name: `${ticket.name} ${ticket.summary}` });
+    const link = board(page).getByRole('link', { name: ticket.summary });
     await expect(link).toHaveAttribute('aria-current', 'true');
     if (ticket.expect.question) {
       await expect(page.getByText('One question before the verdict')).toBeVisible();
@@ -124,7 +126,8 @@ for (const ticket of TICKETS) {
     await expect(badge(page)).toHaveText(NAMES[label]);
     await expect(word(page)).toHaveText(NAMES[label]);
     await expect(colour(page)).toHaveAttribute('data-level', LEVELS[label]);
-    await expect(link).toContainText(NAMES[label]);
+    await expect(link).toHaveAccessibleName(`${ticket.name} ${NAMES[label]}: ${ticket.summary}`);
+    await expect(page).toHaveTitle(`${NAMES[label]}: ${ticket.summary} | ActPath`);
     if (provision) {
       await expect(page.getByTestId('actpath-because').filter({ hasText: provision })).toBeVisible();
       const decided = page.locator('.ticket mark b').first();
@@ -138,6 +141,7 @@ for (const ticket of TICKETS) {
     await expect(word(page)).toHaveText(NAMES[ticket.change.expect.label]);
     await expect(colour(page)).toHaveAttribute('data-level', LEVELS[ticket.change.expect.label]);
     await expect(page.locator('.moved')).toHaveText(`Before: ${NAMES[label]}`);
+    await expect(page).toHaveTitle(`${NAMES[ticket.change.expect.label]}: ${ticket.change.summary ?? ticket.summary} | ActPath`);
     await page.getByRole('button', { name: 'Back to the original ticket' }).click();
     await expect(page.locator('.ticket')).toContainText((ticket.linked ?? ticket).description);
     await expect(page.locator('.moved')).toHaveCount(0);
@@ -148,7 +152,7 @@ test('linked work is read like a Teamwork Graph answer, and the panel shows what
   const asked = await service(page);
   await page.goto('/#epic');
   const { linked } = example('epic');
-  await expect(page.locator('.linked mark b')).toHaveText('job applicants');
+  await expect(page.locator('.linked mark b')).toHaveText('ranks job applicants');
   await expect(page.locator('.ticket .text mark')).toHaveCount(0);
   const impact = page.getByTestId('actpath-graph-impact');
   // The app keeps a key on one line with an invisible character after its hyphen.
@@ -227,9 +231,9 @@ test('a text that no longer describes an AI is not shown as a question', async (
   await page.getByLabel('Title').fill('Broken button');
   await page.getByLabel('Description').fill('The save button on the invoice form does nothing in Safari.');
   await page.getByRole('button', { name: 'Check this ticket' }).click();
-  await expect(page.getByText('No AI system described')).toBeVisible();
+  await expect(page.locator('.panel').getByText('No AI system described')).toBeVisible();
   await expect(page.locator('.moved')).toHaveText('Before: Minimal risk');
-  await expect(word(page)).toHaveText('No AI in this text');
+  await expect(word(page)).toHaveText('No AI system described');
 });
 
 test('a typed ticket is sent as it is, to this address only, and its answer is never a saved one', async ({ page, baseURL }) => {
@@ -239,7 +243,6 @@ test('a typed ticket is sent as it is, to this address only, and its answer is n
   const asked = await service(page, (request) => (request.description.endsWith(text) ? answers.find(({ response }) => response.status === 'needs_input').response : null));
   await page.goto('/#own');
   await expect(page.getByLabel('Description')).toBeFocused();
-  await expect(page.getByRole('button', { name: 'Check this ticket' })).toBeDisabled();
   await page.getByLabel('Description').fill(text);
   await page.keyboard.press('Control+Enter');
   await expect(page.getByText('One question before the verdict')).toBeVisible();
@@ -295,6 +298,19 @@ test('when the service is down, the examples keep working and say so, and a type
   await expect(word(page)).toHaveText('No answer');
   await expect(page.locator('.panel')).not.toContainText('Forge');
   await expect(badge(page)).toHaveCount(0);
+});
+
+test('when the visitor is offline, the panel and the X-ray say it once, in words of this page', async ({ page }) => {
+  const [title, why] = ['ActPath could not check this', 'This page could not reach the ActPath service. Try again in a moment.'];
+  await page.goto('/#own');
+  await page.route('**/api/**', (route) => route.abort());
+  await page.getByLabel('Description').fill('An AI that ranks job applicants.');
+  await page.getByRole('button', { name: 'Check this ticket' }).click();
+  await expect(page.locator('.panel-body')).toHaveText(`${title}${why}Try again`);
+  await parts(page).getByRole('link', { name: 'Backlog X-ray' }).click();
+  await page.getByRole('button', { name: 'X-ray my backlog' }).click();
+  await expect(page.getByTestId('xray').getByText(why)).toBeVisible();
+  await expect(page.getByTestId('xray')).not.toContainText('Forge');
 });
 
 test('when the service is back, an example is asked again', async ({ page }) => {
@@ -381,6 +397,21 @@ test('a visitor’s own ticket is still there after looking at an example, and a
   await expect(page.locator('.panel')).toContainText('Answer to the last text you checked');
 });
 
+test('an empty ticket is not sent, and the form says what is missing', async ({ page }) => {
+  const asked = await service(page);
+  await page.goto('/#own');
+  const description = page.getByLabel('Description');
+  await expect(description).toHaveAccessibleDescription('');
+  await page.getByRole('button', { name: 'Check this ticket' }).click();
+  await expect(description).toBeFocused();
+  await expect(description).toHaveAttribute('aria-invalid', 'true');
+  await expect(description).toHaveAccessibleDescription('Describe what the AI should do. One sentence is enough.');
+  await description.fill('A');
+  await expect(description).not.toHaveAttribute('aria-invalid');
+  await expect(page.locator('.problem')).toHaveCount(0);
+  expect(asked).toEqual([]);
+});
+
 test('a ticket with only a title says it once', async ({ page }) => {
   const asked = await service(page, () => answers.find(({ response }) => response.status === 'needs_input').response);
   await page.goto('/#own');
@@ -409,8 +440,11 @@ test('the X-ray finds what the law is about in the example backlog, and a findin
   await expect(xray.getByText(/never say “AI”/)).toContainText(String(count(({ saysAi }) => saysAi === false)));
   await xray.getByRole('button', { name: `Show all ${found}` }).click();
   await expect(xray.getByTestId('xray-finding')).toHaveCount(found);
-  // The backlog beside it shows a sign for each of them.
+  // The backlog beside it shows a sign for each of them, and says it too.
   await expect(page.locator('.wall [data-state="found"] .sign')).toHaveCount(found);
+  const banned = BACKLOG.find((item) => item.expect?.label === 'PROHIBITED');
+  await expect(page.locator('.wall').getByRole('link', { name: `${banned.key} ` })).toHaveAccessibleName(`${banned.key} Possibly prohibited: ${banned.summary}`);
+  await expect(said(page)).toHaveText(`${found} AI systems nobody has checked. ${count(({ label }) => label === 'PROHIBITED')} should not ship as described.`);
   // Only work items that could involve AI are sent to the service, and there is no register here to add them to.
   expect(asked.every(({ description }) => BACKLOG.some(({ summary, expect: known }) => known && description.startsWith(summary)))).toBe(true);
   await expect(page.getByRole('button', { name: /register/ })).toHaveCount(0);
@@ -495,8 +529,8 @@ test('a text that is not about an AI gets the panel’s own answer', async ({ pa
   await page.getByLabel('Title').fill('Broken button');
   await page.getByLabel('Description').fill('The save button on the invoice form does nothing in Safari.');
   await page.getByRole('button', { name: 'Check this ticket' }).click();
-  await expect(page.getByText('No AI system described')).toBeVisible();
-  await expect(word(page)).toHaveText('No AI in this text');
+  await expect(page.locator('.panel').getByText('No AI system described')).toBeVisible();
+  await expect(word(page)).toHaveText('No AI system described');
   await expect(status(page)).toHaveCount(0);
   expect(asked).toEqual([]);
 });
@@ -536,7 +570,67 @@ test('answering a question keeps the keyboard in the panel and announces the ver
   await page.getByRole('button', { name: 'We use an AI built by someone else' }).press('Enter');
   await expect(badge(page)).toHaveText('High-risk');
   await expect(page.getByRole('heading', { name: 'EU AI Act check' })).toBeFocused();
-  await expect(page.getByRole('status').filter({ hasText: 'Annex III point 5(b)' })).toBeAttached();
+  await expect(said(page)).toHaveText('High-risk: Loan decisions in ten seconds. The words that decide: “consumer loan”, Annex III point 5(b).');
+});
+
+test('each new answer is announced once: not the first one, and not again when the live one says the same', async ({ page }) => {
+  await service(page);
+  await page.addInitScript(() => {
+    window.said = [];
+    // Everything that appears in a live region, wherever it is on the page.
+    new MutationObserver((changes) => {
+      for (const { target, addedNodes } of changes) {
+        const region = [target, ...addedNodes].map((node) => (node.closest ? node : node.parentElement)).map((node) => node?.closest('[role="status"], [role="alert"]') ?? node?.querySelector?.('[role="status"], [role="alert"]')).find(Boolean);
+        if (region?.textContent.trim() && window.said.at(-1) !== region.textContent) window.said.push(region.textContent);
+      }
+    }).observe(document, { childList: true, characterData: true, subtree: true });
+  });
+  const news = () => page.evaluate(() => window.said.splice(0));
+  await page.goto('/');
+  await expect(status(page)).toHaveText(LIVE);
+  expect(await news()).toEqual([]);
+  await page.getByRole('button', { name: example('mood').change.ask }).click();
+  await expect(status(page)).toHaveText(LIVE);
+  expect(await news()).toEqual([`High-risk: ${example('mood').summary}. The words that decide: “customers sound stressed”, Annex III point 1(c). Before: Possibly prohibited.`]);
+  await board(page).getByRole('link', { name: example('summary').summary }).click();
+  await expect(status(page)).toHaveText(LIVE);
+  expect(await news()).toEqual([`Minimal risk: ${example('summary').summary}. Only the general duties apply.`]);
+});
+
+test('the title of the tab says where the visitor is, but never what they typed', async ({ page }) => {
+  await service(page, () => answers.find(({ response }) => response.verdict?.label === 'HIGH-RISK').response);
+  await page.goto('/#quiz');
+  await expect(page).toHaveTitle('Quiz | ActPath');
+  await parts(page).getByRole('link', { name: 'Backlog X-ray' }).click();
+  await expect(page).toHaveTitle('Backlog X-ray | ActPath');
+  await page.goto('/#own');
+  await expect(page).toHaveTitle('Write your own ticket | ActPath');
+  await page.getByLabel('Title').fill('Our secret plan');
+  await page.getByLabel('Description').fill('An AI that ranks job applicants.');
+  await page.getByRole('button', { name: 'Check this ticket' }).click();
+  await expect(page).toHaveTitle('High-risk: your own ticket | ActPath');
+  await expect(said(page)).toContainText('High-risk: your own ticket.');
+});
+
+test('the ticket and the stand agree on the words that decide, and the changed fact is one of them', async ({ page }) => {
+  await service(page);
+  const { change } = example('mood');
+  await page.goto('/');
+  await expect(page.locator('.because')).toHaveText('The words that decide: “agents sound stressed”');
+  await page.getByRole('button', { name: change.ask }).click();
+  await expect(page.locator('.because')).toHaveText('The words that decide: “customers sound stressed”');
+  await expect(page.locator('.ticket mark b')).toHaveText('customers sound stressed');
+});
+
+test('a low verdict for a text that is not in English is not shown as a verdict', async ({ page }) => {
+  const { response } = answers.find((saved) => saved.response.verdict?.label === 'MINIMAL');
+  await service(page, () => response);
+  await page.goto('/#own');
+  await page.getByLabel('Description').fill('Nous voulons un outil qui résume les longs fils de discussion pour notre équipe.');
+  await page.getByRole('button', { name: 'Check this ticket' }).click();
+  await expect(page.locator('.panel')).toContainText('ActPath needs more information');
+  await expect(word(page)).toHaveText('No verdict yet');
+  await expect(colour(page)).toHaveAttribute('data-level', 'open');
 });
 
 test('on a phone, nothing is wider than the screen when everything is open', async ({ page }) => {

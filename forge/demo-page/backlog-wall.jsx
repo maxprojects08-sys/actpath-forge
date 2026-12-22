@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { displayLabel } from '../src/frontend/components/model.js';
+import { groupOf, GROUPS, headline, tally } from '../src/frontend/features/xrayModel.js';
 import { BACKLOG } from './backlog.js';
 import { levelOf, pictureOf, Sign } from './signs.jsx';
 import { invoke } from './stand-ins/forge-bridge.js';
@@ -23,7 +24,12 @@ export function useOverheard() {
   return [heard, listen];
 }
 
-/** The sign of a work item: none before the X-ray and where it found no AI. */
+/** What the X-ray found, in the words of its card, once every ticket that could involve AI has its answer. */
+export function outcomeOf({ candidates, results }) {
+  return candidates?.length && candidates.every((key) => results[key]) ? headline(tally(Object.values(results)), true) : '';
+}
+
+/** The sign of a ticket: none before the X-ray and where it found no AI. */
 function signOf(key, { candidates, checking, results }) {
   if (!candidates) return { state: 'unread' };
   const result = results[key];
@@ -35,15 +41,16 @@ function signOf(key, { candidates, checking, results }) {
   return { state: 'found', level, picture: pictureOf([result.quote?.provision ?? ''], level) };
 }
 
-/** The work items of the example backlog, each with its sign once the X-ray has read it. */
+/** The tickets of the example backlog, each with its sign once the X-ray has read it. The name of a sign is that of its tile in the card. */
 export function BacklogWall({ heard }) {
   return (
     <ul className="wall">
       {BACKLOG.map(({ id, key, summary }) => {
         const { state, level, picture } = signOf(key, heard);
+        const sign = level && GROUPS.find(({ id: group }) => group === groupOf(heard.results[key]))?.name;
         return (
           <li key={id} data-state={state}>
-            <a href={`#${id}`}>{level ? <Sign level={level} picture={picture ?? 'ai'} /> : <span className="no-sign" />}<span className="title"><span className="hidden">{key} </span>{summary}</span></a>
+            <a href={`#${id}`}>{level ? <Sign level={level} picture={picture ?? 'ai'} /> : <span className="no-sign" />}<span className="title"><span className="hidden">{key} {sign ? `${sign}: ` : ''}</span>{summary}</span></a>
           </li>
         );
       })}

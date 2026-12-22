@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { displayLabel, GRAPH_CONTEXT_HEADING } from '../src/frontend/components/model.js';
+import { displayLabel, GRAPH_CONTEXT_HEADING, tidyQuote } from '../src/frontend/components/model.js';
 import { aiSignal } from '../src/xray/terms.js';
 import { BACKLOG } from '../demo-page/backlog.js';
-import { markedGroups, markedPieces } from '../demo-page/marks.js';
+import { decidingWords, markedGroups, markedPieces } from '../demo-page/marks.js';
 import { createHash as pageHash } from '../demo-page/stand-ins/node-crypto.js';
 import { token } from '../demo-page/stand-ins/atlaskit-tokens.js';
 import { changed, IDEAS, OWN, TICKETS } from '../demo-page/tickets.js';
@@ -37,6 +37,22 @@ test('finds words whatever their case, spacing and special characters, and marks
 test('whatever is marked, the text stays the same', () => {
   for (const ticket of TICKETS) for (const { description } of [ticket, changed(ticket)]) for (const { response } of answers) {
     assert.equal(markedPieces(description, response.verdict?.triggers).map(({ text }) => text).join(''), description);
+  }
+});
+
+test('the words that decide are the phrase of the service with what belongs to it, as the ticket has them', () => {
+  for (const [quote, phrase, words] of [
+    ['agents sound stressed, so they', 'stressed', 'agents sound stressed'],
+    ['that ranks job applicants for our', 'job applicants', 'ranks job applicants'],
+    ['how each employee performs and', 'employee', 'how each employee performs'],
+    ['commit a crime, from their', 'personality', 'personality'],
+    ['of life insurance for each', 'insurance', 'life insurance'],
+    [undefined, 'chatbot', 'chatbot'],
+    ['reads the CVs', undefined, 'reads the CVs'],
+  ]) assert.equal(decidingWords({ quote, phrase }), words);
+  for (const { request, response } of answers) for (const { quote, phrase } of response.verdict?.triggers ?? []) {
+    const words = decidingWords({ quote: tidyQuote({ quote, phrase }, true), phrase });
+    assert.ok(words.toLowerCase().includes(phrase) && request.description.includes(words), `“${words}” from “${quote}”`);
   }
 });
 

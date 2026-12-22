@@ -1,13 +1,13 @@
 import React from 'react';
 import { Xray } from '../src/frontend/features/Xray.jsx';
 import { BACKLOG } from './backlog.js';
-import { BacklogWall } from './backlog-wall.jsx';
+import { BacklogWall, outcomeOf } from './backlog-wall.jsx';
 
 export function XrayStand({ heard }) {
   return (
     <>
       <h1>What AI is hiding in this backlog?</h1>
-      <p className="lead">{BACKLOG.length} work items of a made-up web shop. Which ones need a sign?</p>
+      <p className="lead">{BACKLOG.length} tickets of a made-up web shop. {outcomeOf(heard) ? 'Open one to see why it got its sign.' : 'Which ones need a sign?'}</p>
       <BacklogWall heard={heard} />
     </>
   );
@@ -17,7 +17,7 @@ export function BacklogXray({ hidden, invoke }) {
   return (
     <section className="feature" aria-label="Backlog X-ray" hidden={hidden}>
       <Xray invoke={invoke} onReload={() => {}} canSave={false} />
-      <p className="note">The answers are live. In the installed app, the X-ray is at the top of the AI Act register. It searches every work item you can see and can add what it finds to the register.</p>
+      <p className="note">Here it searches the made-up backlog, and every answer is live. In the installed app, the X-ray is part of the AI Act register and can add what it finds to it.</p>
     </section>
   );
 }
