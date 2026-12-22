@@ -261,6 +261,8 @@ main:has(.quoted:is(:hover, :focus-visible)) .ticket mark b { box-shadow: 0 0 0 
   .answer[data-faded] { animation: step-back .2s ease-out; }
   .answer[data-faded] * { animation: none !important; transition: none !important; }
   .answer[data-returned] { animation: come-back .24s ease-out; }
+  /* After a question both are there at once, the panel's heading with its text. */
+  .panel:has(.answer[data-returned]) > :is(header, h2) { animation-delay: 0s; }
   /* Behind its button, the panel moves with the button. */
   .panel[data-folded] .answer, .panel[data-folded] .answer [role="listitem"][data-testid="actpath-duty"] { animation: none; }
 

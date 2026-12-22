@@ -276,7 +276,8 @@ test('the score is there in words from its first moment, while its numbers count
   await expect(score).toBeHidden();
   await page.goBack();
   await expect(score).toBeVisible();
-  expect(await movements(page)).toBe(0);
+  // The screen comes in as every other one, but nothing in it counts or falls again.
+  expect(await page.evaluate(() => document.getAnimations().filter(({ effect }) => effect.target.closest('.score')).length)).toBe(0);
 });
 
 test('for a visitor who wants no movement, everything in the quiz is there at once', async ({ page }) => {

@@ -45,6 +45,7 @@
 
 /* The screen comes in once, in the order in which it is read. `--since` is how long the page's plain HTML has been doing this
    when React takes over (home.jsx), so nothing starts again. On a later visit it is long over. */
+main > .home { animation-delay: calc(0s - var(--faded, 0ms)); }
 .home :is(h1 span, .lead, .box, .examples) { animation: rise .42s var(--settle) calc(var(--at) - var(--since, 0ms)) backwards; }
 .home h1 span { --rise: 18px; --at: calc(var(--i) * var(--step)); }
 .home .lead { --at: .2s; }

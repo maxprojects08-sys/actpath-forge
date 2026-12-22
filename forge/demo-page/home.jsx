@@ -23,14 +23,16 @@ const ANSWERS = [['prohibited', 'mood', 'Possibly prohibited', 'It may be banned
   ['transparency', 'chatbot', 'Transparency duties', 'Allowed, if people know it is AI.'], ['minimal', 'summary', 'Minimal risk', 'Only the general duties apply.']];
 
 const TITLE = 'Is your AI legal in the EU?'.split(' ');
-/** The first screen comes in while this script is still on its way. Tells home.css how far that is, so that it goes on from there. */
-function useComingIn() {
-  const screen = useRef(null);
-  useLayoutEffect(() => {
-    const painted = performance.getEntriesByName('first-contentful-paint')[0]?.startTime;
-    if (painted !== undefined) screen.current.style.setProperty('--since', `${Math.round(performance.now() - painted)}ms`);
-  }, []);
-  return screen;
+/**
+ * How far the first screen has come in, in milliseconds. The page's plain HTML starts it while this script is still on its
+ * way, and React puts its own copy in that place, which goes on from there (home.css). Asked while the plain one is still
+ * there. Whenever the visitor comes back to this screen it only fades in as a whole.
+ */
+function howFar() {
+  if (typeof document === 'undefined') return undefined;
+  const plain = document.querySelector('.home');
+  const since = plain?.getAnimations?.()[0]?.currentTime ?? 10_000;
+  return { '--since': `${since}ms`, ...(plain ? { '--faded': `${since}ms` } : null) };
 }
 
 const HINT = ['For example: ', 'We want to buy an AI that reads job applications and ranks them.'];
@@ -81,7 +83,7 @@ export function Home({ draft, onDraft, onCheck, busy, note, focus, caret }) {
   const [tried, setTried] = useState(false);
   const [filled, setFilled] = useState(0);
   const signs = useDrawnSigns();
-  const screen = useComingIn();
+  const [comingIn] = useState(howFar);
   useWrittenHint(box, draft);
   const missing = tried && !draft.trim();
   const chosen = [...TICKETS, ...IDEAS].some(({ description }) => description === draft);
@@ -114,7 +116,7 @@ export function Home({ draft, onDraft, onCheck, busy, note, focus, caret }) {
   );
   return (
     <>
-      <section className="home" ref={screen}>
+      <section className="home" style={comingIn}>
         <h1>{TITLE.map((word, i) => <React.Fragment key={word}><span style={{ '--i': i }}>{word}</span>{i < TITLE.length - 1 ? ' ' : null}</React.Fragment>)}</h1>
         <p className="lead">Say in one sentence what the AI does and who it affects. ActPath shows what the EU AI Act asks of you.</p>
         <form className="box" ref={form} onSubmit={submit} aria-busy={busy || undefined} data-chosen={chosen || undefined}>

@@ -69,6 +69,8 @@ _PHRASES: tuple[tuple[str, str], ...] = (
     (r"\b(?:tls|ssl|session|rpc|process|connection|pod|abnormal)[- ]termination\b", "end"),
     (r"\b(?:race conditions?|data races?)\b", "timing bug"),
     (r"\b(?:stress|load)[- ]test\w*\b", "load check"),
+    # A social credit score judges how people live. It is no credit from a bank.
+    (r"(?<=\bsocial )credit[- ](?:scores?|scoring|ratings?|points?)\b", "credit"),
     # Everyday words with a second meaning: cracks in metal, a birthday, the staff canteen, a game, the breed of a dog, a summary in French.
     (r"\bstress (?:cracks?|fractures?|corrosion|relief)\b", "crack"),
     (r"\bhappy (?:birthdays?|hours?|numbers?|paths?|new year|christmas|holidays|endings?)\b", "greeting"),
