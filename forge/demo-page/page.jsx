@@ -7,11 +7,11 @@ import { BACKLOG } from './backlog.js';
 import { BacklogWall, useOverheard } from './backlog-wall.jsx';
 import { Flood } from './flood.jsx';
 import { INSTALL, MEASURED, PRIVACY, SOURCE } from './links.js';
-import { Panel } from './panel.jsx';
+import { Panel, RECORDED } from './panel.jsx';
 import { saved } from './saved.js';
 import { levelOf, pictureOf, Sign } from './signs.jsx';
 import { Ticket } from './ticket.jsx';
-import { changed, EPICS, OWN, TICKETS } from './tickets.js';
+import { changed, EPICS, IDEAS, OWN, TICKETS } from './tickets.js';
 
 /** The places that are not a ticket: two features of the app's register. */
 const XRAY = { id: 'xray', feature: true };
@@ -21,6 +21,8 @@ const PLACES = [...TICKETS, OWN, XRAY, QUIZ, ...BACKLOG, ...EPICS];
 const placeAt = (address) => PLACES.find(({ id }) => id === address.split('#')[1]) ?? TICKETS[0];
 const inAddress = () => placeAt(typeof window === 'undefined' ? '' : window.location.href);
 const textOf = ({ summary, description, linked }) => ({ summary, description, linked });
+/** An empty form, with ready-made tickets beside it. */
+const BLANK = { ...textOf(OWN), blank: true };
 
 /** Answers without a verdict, in the words of the list. */
 const [ASKS_FIRST, NO_AI] = ['Asks first', 'No AI'];
@@ -40,12 +42,15 @@ function answerIn({ kind, result }) {
     words: verdict ? triggers : (system?.understood ?? []).map(({ phrase }) => ({ quote: phrase })),
   };
 }
-/** The saved answer to an example, as the app's resolver would return it. With linked work, the app has to read that first. */
-function savedReply({ summary, description, linked }) {
-  if (linked) return null;
-  const request = { description: `${summary}\n\n${description}`, all_duties: true };
-  const result = saved.answerTo(request);
-  return result ? { ok: true, result, request } : null;
+/** The recorded answer to an example, as the app's resolver returns it, or null for any other text. */
+function recordedReply(text) {
+  const recorded = text && saved.replyTo(text);
+  return recorded ? { ok: true, result: recorded.response, request: recorded.request } : null;
+}
+/** What the page shows as soon as a text is on screen: the recorded answer to an example, or nothing yet. */
+function atOnce(text) {
+  const reply = recordedReply(text);
+  return reply && answerIn(viewState(reply));
 }
 
 export function Page() {
@@ -55,27 +60,27 @@ export function Page() {
   // The text the panel answers: null until the visitor has checked their own ticket.
   const [shown, setShown] = useState(() => ({ text: ticket === OWN ? null : textOf(ticket), variant: 'original', run: 0 }));
   // The text in the form, or null while the ticket is being read.
-  const [draft, setDraft] = useState(() => (ticket === OWN ? textOf(OWN) : null));
-  // The first ticket opens with its saved answer, while the service is asked for a new one.
-  const [first] = useState(() => savedReply(ticket));
-  const [answer, setAnswer] = useState(() => first && answerIn(viewState(first)));
+  const [draft, setDraft] = useState(() => (ticket === OWN ? BLANK : null));
+  const [answer, setAnswer] = useState(() => atOnce(shown.text));
+  const [status, setStatus] = useState(RECORDED);
   const [before, setBefore] = useState(null);
   const [labels, setLabels] = useState(() => Object.fromEntries(TICKETS.map(({ id, expect }) => [id, expect.label ?? ASKS_FIRST])));
   const [heard, listen] = useOverheard();
-  const workspace = useRef(null);
+  // "Tickets" at the top leads back to the last one.
+  const [last, setLast] = useState(ticket.feature ? TICKETS[0] : ticket);
   const clicked = useRef(null);
 
   // The visitor's own words are still there when they come back from an example. They are only kept in this tab.
-  const own = useRef({ text: null, draft: textOf(OWN) });
+  const own = useRef({ text: null, draft: BLANK });
   useEffect(() => { if (ticket === OWN) own.current = { text: shown.text, draft }; }, [ticket, shown.text, draft]);
 
   const check = useCallback((text, variant) => {
-    setAnswer(null);
+    setAnswer(atOnce(text));
     setShown(({ run }) => ({ text, variant, run: run + 1 }));
   }, []);
   const open = useCallback((next) => {
     const kept = next === OWN ? own.current : { text: textOf(next), draft: null };
-    if (next.feature) setVisited((all) => (all.includes(next) ? all : [...all, next]));
+    if (next.feature) setVisited((all) => (all.includes(next) ? all : [...all, next])); else setLast(next);
     setTicket(next); setBefore(null); setDraft(kept.draft); check(kept.text, 'original');
   }, [check]);
 
@@ -101,7 +106,7 @@ export function Page() {
   const reopen = () => {
     if (ticket !== OWN) open(ticket);
     else if (draft) document.getElementById('own-words')?.focus();
-    else setDraft(textOf(OWN));
+    else setDraft(BLANK);
     window.scrollTo(0, 0);
   };
 
@@ -123,28 +128,31 @@ export function Page() {
     check(textOf(changed(ticket)), 'changed');
   };
 
-  const picture = draft ? 'pencil' : { original: ticket, changed: changed(ticket) }[shown.variant]?.picture ?? answer?.picture ?? 'ai';
-  const sign = { level: draft ? 'open' : answer?.level ?? 'open', picture };
+  const picture = { original: ticket, changed: changed(ticket) }[shown.variant]?.picture ?? answer?.picture ?? 'ai';
+  const sign = { level: answer?.level ?? 'open', picture };
+  const level = ticket.feature ? 'dark' : draft ? 'open' : sign.level;
   const link = (id, ...also) => ({
     href: `#${id}`,
     'aria-current': [id, ...also].includes(ticket.id) ? 'true' : undefined,
     onClick: id === ticket.id ? (event) => { event.preventDefault(); reopen(); } : undefined,
   });
   return (
-    <div className="page" data-level={ticket.feature ? 'dark' : sign.level}>
-      <main ref={workspace}>
-        <div className="stand" onClickCapture={(event) => { clicked.current = { ...middleOf(event), at: performance.now() }; }}>
-          <Flood level={ticket.feature ? 'dark' : sign.level} clicked={clicked} />
-          <Top link={link} />
+    <div className="page" data-level={level}>
+      <main onClickCapture={(event) => { clicked.current = { ...middleOf(event), at: performance.now() }; }}>
+        <div className="stand">
+          <Flood level={level} clicked={clicked} />
+          <Top at={ticket} last={last} />
           {ticket === XRAY ? <XrayStand heard={heard} /> : null}
           {ticket === QUIZ ? <QuizStand /> : null}
           {ticket.feature ? null : (
             <>
               <h1>Is the AI in this ticket legal in the EU?</h1>
               <Ticket key={ticket.id} ticketKey={ticket.key} type={ticket.type} text={shown.text} words={answer?.words} draft={draft} onDraft={setDraft} onCheck={checkDraft} />
-              <Verdict sign={sign} answer={draft ? null : answer} waiting={!draft && !answer} before={shown.variant === 'original' ? null : before}>
-                {ticket.change && !draft ? <button type="button" className="button" onClick={change}>{shown.variant === 'original' ? ticket.change.ask : 'Back to the original ticket'}</button> : null}
-              </Verdict>
+              {draft ? null : (
+                <Verdict sign={sign} answer={answer} status={status} before={shown.variant === 'original' ? null : before}>
+                  {ticket.change ? <button type="button" className="button" onClick={change}>{shown.variant === 'original' ? ticket.change.ask : 'Back to the original ticket'}</button> : null}
+                </Verdict>
+              )}
               <Board link={link} labels={labels} within={ticket.of} />
             </>
           )}
@@ -152,11 +160,27 @@ export function Page() {
         <div className="side">
           {visited.includes(XRAY) ? <BacklogXray hidden={ticket !== XRAY} invoke={listen} /> : null}
           {visited.includes(QUIZ) ? <Quiz hidden={ticket !== QUIZ} /> : null}
-          {ticket.feature ? null : <Panel check={`${ticket.id}:${shown.run}`} ticketKey={ticket.key} text={shown.text} editing={Boolean(draft)} saved={shown.run ? null : first} onAnswer={onAnswer} />}
+          {ticket.feature ? null : draft?.blank ? <Ideas onPick={checkDraft} /> : (
+            <Panel check={`${ticket.id}:${shown.run}`} ticketKey={ticket.key} text={shown.text} editing={Boolean(draft)} recorded={shown.text.linked ? null : recordedReply(shown.text)} onAnswer={onAnswer} onStatus={setStatus} />
+          )}
         </div>
       </main>
       <Facts />
     </div>
+  );
+}
+
+/** Ready-made tickets for a visitor who has none at hand. */
+function Ideas({ onPick }) {
+  return (
+    <section className="ideas" aria-labelledby="ideas">
+      <h2 id="ideas">Or check one of these</h2>
+      <ul>
+        {IDEAS.map((idea) => (
+          <li key={idea.picture}><button type="button" onClick={() => onPick(textOf(idea))}><Sign picture={idea.picture} /><span>{idea.description}</span></button></li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -175,29 +199,30 @@ const Mark = () => (
   </svg>
 );
 
-function Top({ link }) {
+function Top({ at, last }) {
+  const parts = [[last, 'Tickets', !at.feature && !BACKLOG.includes(at)], [XRAY, 'Backlog X-ray', at === XRAY || BACKLOG.includes(at)], [QUIZ, 'Quiz', at === QUIZ]];
+  const stay = (event) => { event.preventDefault(); window.scrollTo(0, 0); };
   return (
     <header className="top">
       <p className="brand"><Mark />ActPath <span>for Jira and Confluence</span></p>
       <nav aria-label="Parts of this page">
-        <a {...link(TICKETS[0].id, ...TICKETS.map(({ id }) => id), OWN.id, ...EPICS.map(({ id }) => id))} onClick={undefined}>Tickets</a>
-        <a {...link(XRAY.id, ...BACKLOG.map(({ id }) => id))}>Backlog X-ray</a>
-        <a {...link(QUIZ.id)}>Quiz</a>
+        {parts.map(([place, name, here]) => <a key={name} href={`#${place.id}`} aria-current={here ? 'true' : undefined} onClick={place === at ? stay : undefined}>{name}</a>)}
       </nav>
     </header>
   );
 }
 
-/** The answer at a glance: the sign, the verdict, and the words of the ticket that lead to it. */
-function Verdict({ sign, answer, waiting, before, children }) {
+/** The answer at a glance: the sign, the verdict, the words of the ticket that lead to it, and whether it is live. */
+function Verdict({ sign, answer, status, before, children }) {
   return (
-    <div className="verdict" data-waiting={waiting ? '' : undefined}>
+    <div className="verdict" data-waiting={answer ? undefined : ''}>
       <Sign key={`${sign.level} ${sign.picture}`} {...sign} className="large" />
       <div>
-        <p className="word">{answer ? wordFor(answer.label) : waiting ? 'Checking…' : 'Not checked yet'}</p>
-        <p className="because">{answer ? <Because answer={answer} /> : null}</p>
+        <p className="word">{answer ? wordFor(answer.label) : 'Checking…'}</p>
+        {answer ? <p className="because"><Because answer={answer} /></p> : null}
         {before && answer ? <p className="moved"><Sign level={before.level} picture={before.picture} /> Before: {wordFor(before.label)}</p> : null}
         {children}
+        {answer && status ? <p className="status">{status}</p> : null}
       </div>
     </div>
   );
@@ -234,7 +259,7 @@ function XrayStand({ heard }) {
   return (
     <>
       <h1>What AI is hiding in this backlog?</h1>
-      <p className="lead">{BACKLOG.length} work items of a web shop, written for this page. Start the X-ray, and each one that the AI Act cares about gets its sign.</p>
+      <p className="lead">{BACKLOG.length} work items of a made-up web shop. Which ones need a sign?</p>
       <BacklogWall heard={heard} />
     </>
   );
@@ -255,7 +280,7 @@ function QuizStand() {
   return (
     <>
       <h1>Can you spot a banned AI?</h1>
-      <p className="lead">Article 5 of the AI Act bans these uses, most of them with narrow exceptions. The quiz is about where the line runs.</p>
+      <p className="lead">Article 5 of the AI Act bans these uses, some of them with narrow exceptions. The quiz is about where the line runs.</p>
       <ul className="banned">{BANNED.map(([picture, name]) => <li key={picture}><Sign level="prohibited" picture={picture} />{name}</li>)}</ul>
     </>
   );

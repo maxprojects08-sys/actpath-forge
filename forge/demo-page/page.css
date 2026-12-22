@@ -43,7 +43,7 @@ body { color: var(--ink); font: 450 18px/1.4 var(--page-type); }
 .lead { max-width: 34em; font-size: 20px; line-height: 1.35; }
 
 /* The ticket, on a white plate, in Jira's typeface */
-.ticket { padding: 14px 18px 20px; border-radius: 8px; background: #fff; color: var(--ink); font-family: var(--app-type); }
+.ticket { padding: 14px 18px 20px; border-radius: 8px; background: #fff; color: var(--ink); font-family: var(--app-type); font-weight: 400; }
 .ticket header { display: flex; align-items: center; gap: 8px; min-height: 32px; color: var(--ink-soft); font-size: 14px; }
 .ticket header button { margin-left: auto; }
 .ticket .text { cursor: text; }
@@ -80,6 +80,7 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
 .moved { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-weight: 600; }
 .moved .sign { width: 30px; }
 .verdict .button { margin-top: 12px; }
+.status { margin-top: 10px; font-size: 16px; font-weight: 500; line-height: 1.25; font-variant-numeric: tabular-nums; }
 
 /* The board of tickets. On a small screen it stays at the bottom edge, in reach of a thumb. */
 .board { position: fixed; z-index: 5; inset: auto 0 0; display: flex; justify-content: center; padding: 8px max(8px, env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom)); background: var(--ink); color: #fff; }
@@ -92,16 +93,23 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
 .board .write { flex: 1 1 0; max-width: 80px; margin: 0; background: none; }
 
 /* The side: the app's own panel, or a feature of its register */
-.side { box-sizing: border-box; padding: 20px 20px 40px; font-family: var(--app-type); }
+.side { box-sizing: border-box; padding: 20px 20px 40px; font-family: var(--app-type); font-weight: 400; }
 .panel { max-width: 640px; margin-inline: auto; }
 .panel > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .panel > header img { align-self: center; }
+.panel > header .note { margin-left: auto; }
 .panel > header h2 { font: 650 16px/1.4 var(--app-type); }
-.page .status { margin-left: auto; color: var(--ink-soft); font: 400 13px/1.4 var(--app-type); text-align: end; }
 .panel-body { padding-top: 18px; overflow-wrap: anywhere; font: var(--ds-font-body); color: var(--ds-text); }
 .answer[data-faded] { opacity: .38; }
 .answer [data-testid="actpath-actions"]:empty { display: none; }
-.waiting { padding: 20px 0 32px; max-width: 44ch; color: var(--ink-soft); font-size: 16px; }
+
+/* Ready-made tickets, in the page's own voice */
+.ideas { max-width: 640px; font-family: var(--page-type); }
+.ideas h2 { font: 800 clamp(26px, 2.3vw, 34px)/1.05 var(--page-type); letter-spacing: -.008em; }
+.ideas ul { margin-top: 14px; padding: 0; list-style: none; }
+.ideas li { margin: 0; }
+.ideas button { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 14px; align-items: center; width: 100%; padding: 8px 10px 8px 0; border: 0; border-radius: 8px; background: none; color: inherit; font-size: 19px; font-weight: 500; line-height: 1.25; text-align: start; cursor: pointer; }
+.ideas button:hover span { text-decoration: underline; text-underline-offset: 3px; }
 .feature { max-width: 720px; margin-inline: auto; font: var(--ds-font-body); color: var(--ds-text); }
 .feature > .note { margin-top: 14px; }
 .feature span > a { text-decoration: underline; text-underline-offset: 2px; }

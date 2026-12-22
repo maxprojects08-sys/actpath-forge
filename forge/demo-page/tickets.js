@@ -1,8 +1,8 @@
 // The example tickets. Each one also has a version with one thing changed, because that is what the law turns on:
 // the same tool pointed at other people, or with one more feature, can get another answer. The first one is also the
-// ticket of the video. `linked` is a work item that Teamwork Graph would return for the ticket.
-// `name` and `picture` are for its sign. record.mjs checks every text against the engine; `expect` says what the answer has to be, and `alone` what it would
-// be without the linked work. `heading` stands above a change that takes more than one fact.
+// ticket of the video. `linked` is a work item that Teamwork Graph would return for the ticket. `name` and `picture` are
+// for its sign. record.mjs checks every text against the engine; `expect` says what the answer has to be, and `alone`
+// what it would be without the linked work.
 export const TICKETS = [
   {
     id: 'mood',
@@ -67,7 +67,6 @@ export const TICKETS = [
     description: 'The model scores everyone who applies for a consumer loan and turns down the risky ones without a person looking.',
     expect: { label: null, question: 'role', then: { role: 'deployer', label: 'HIGH-RISK', provision: 'Annex III point 5(b)' } },
     change: {
-      heading: 'Change two facts',
       ask: 'What if we built it, and it looked for card fraud?',
       picture: 'card',
       description: 'We are building a model that scores every card payment and holds the ones that look like fraud.',
@@ -118,3 +117,15 @@ export const EPICS = TICKETS.flatMap((ticket) => [ticket, changed(ticket)].filte
  * service reads the title too: this one changed none of the answers to 203 test tickets ("New AI feature" changed 19).
  */
 export const OWN = { id: 'own', key: `DEMO-${TICKETS.length + 1}`, summary: 'AI tool', description: '' };
+
+/** Texts for a visitor who has no ticket at hand. They are checked and recorded like the examples. */
+export const IDEAS = [
+  { picture: 'police', description: 'We are building an AI that predicts which of our neighbours will commit a crime, from their personality.', expect: { label: 'POSSIBLY PROHIBITED', provision: 'Article 5(1)(d)' } },
+  { picture: 'insurance', description: 'We are building a model that sets the price of life insurance for each customer from their health data.', expect: { label: 'HIGH-RISK', provision: 'Annex III point 5(c)' } },
+  { picture: 'score', description: 'We want to give every tenant a trust score based on how they behave online, and turn away the ones with a low score.', expect: { label: null, question: 'role', then: { role: 'deployer', label: 'POSSIBLY PROHIBITED' } } },
+  { picture: 'emergency', description: 'We are building an AI that listens to emergency calls and decides which ambulance goes out first.', expect: { label: 'HIGH-RISK', provision: 'Annex III point 5(d)' } },
+  { picture: 'chatbot', description: 'We are building an AI voice that calls our customers and books their appointments.', expect: { label: 'TRANSPARENCY', provision: 'Article 50(1)' } },
+  { picture: 'court', description: 'We are building an AI that suggests to judges how long a sentence should be.', expect: { label: 'HIGH-RISK', provision: 'Annex III point 8(a)' } },
+  { picture: 'camera', description: 'We are installing cameras with AI that recognise the faces of known shoplifters as they enter our shops.', expect: { label: null, question: 'role', then: { role: 'deployer', label: 'HIGH-RISK', provision: 'Annex III point 1(a)' } } },
+  { picture: 'school', description: 'We want to buy software that watches students through their webcam during online exams and flags who might be cheating.', expect: { label: 'HIGH-RISK', provision: 'Annex III point 3(d)' } },
+].map((idea) => ({ ...idea, summary: OWN.summary }));
