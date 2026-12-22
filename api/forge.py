@@ -444,6 +444,9 @@ def triggers(facts: dict[str, Any], payload: AuditProfilePayload, description: s
     """Which words in the text led to each decisive provision: Article 5 practices, Annex III and I, Article 50, GPAI.
     Only provisions the final profile still holds are listed, so an answered question never leaves a stale quote."""
     out: list[dict[str, str]] = []
+    # Marking what the AI makes binds its provider (Article 50(2)). Whoever uses it for a deep fake or for news on public
+    # matters has another duty for the same words: to say so (Article 50(4)).
+    discloses = payload.role == "deployer" and payload.public_interest_text is True
     for key, reason in (facts.get("fact_reasons") or {}).items():
         phrase = str(reason).removeprefix("Matched phrase: ").strip()
         provision = None
@@ -451,6 +454,8 @@ def triggers(facts: dict[str, Any], payload: AuditProfilePayload, description: s
             provision = f"Annex III point {key.removeprefix('Annex III ')}"
         elif key.startswith("Article 5: ") and key.removeprefix("Article 5: ") in (payload.possible_prohibited_practices or []):
             provision = _PRACTICE_ARTICLE.get(key.removeprefix("Article 5: "), "Article 5")
+        elif discloses and key in ("generates_synthetic_content", "public_interest_text"):
+            provision = "Article 50(4)"
         elif key in _FLAG_PROVISION and getattr(payload, key, False) is True:
             provision = _FLAG_PROVISION[key]
         words = quote(description, phrase) if provision else None

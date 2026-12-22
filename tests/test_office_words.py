@@ -129,3 +129,9 @@ def test_judging_people_still_counts(text):
 ])
 def test_words_about_people_are_not_masked(text):
     assert mask_software_terms(text) == text
+
+
+def test_a_letter_to_a_university_is_no_job_application() -> None:
+    text = "Our platform lets universities accept or reject applicants to master's programmes based on their transcripts and motivation letters."
+    answer = client.post("/api/forge/classify", json={"description": text, "role": "deployer"}).json()
+    assert [point["point_code"] for point in answer["system"]["annex_iii_points"]] == ["3(a)"]

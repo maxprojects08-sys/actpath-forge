@@ -60,8 +60,11 @@ CONCEPTS: dict[str, str] = {
     "game": r"\b(games?|cards|poker|board game|chess|play (?:a|as))\b",
     # 4 employment
     "job": r"\b(cvs?|resumes?|résumés?|job (?:postings?|ads?|openings?|offers?|applications?)|open (?:positions|roles|jobs)|vacanc\w*|job ?seekers?"
-           r"|job apps?|job interviews?|video interviews?|next round|graduate (?:applicants|scheme|programme|program)|trainee programmes?|internships?|talent|hired|(?:motivation|cover|application) letters?"
+           r"|job apps?|job interviews?|video interviews?|next round|graduate (?:applicants|scheme|programme|program)|trainee programmes?|internships?|talent|hired"
            r"|linkedin profiles|hir(?:e|es|ing)(?!\s+(?:\w+\s+)?(?:equipment|cars?|vans?|tools?|machines?|machinery|scaffold\w*|venues?|rooms?))|recruit\w*(?!\s+into)|for (?:the|a|an|our|every|each) (?:job|role|position))\b",
+    "admissions": r"\badmis+ions?\b",
+    # Universities, landlords and grant funds read such letters too, so they count for 4(a) only without one of those.
+    "letters": r"\b(?:motivation|cover|application) letters?\b",
     # "HR" is a department: a verb of choosing counts there only when it chooses people ("AI filters spam in the HR inbox").
     "hr": r"\bhr\b",
     "new_people": r"\b(?:rank\w*|pick(?:s|ed|ing)?|cho(?:os\w*|sen?)|select\w*|filter\w*|scor\w*|sort(?:s|ed|ing)?|shortlist\w*|rat(?:e|es|ing)|assess\w*|evaluat\w*) (?:(?:the|our|new|next|best|good|suitable|this|year's|summer) )*(?:interns?|trainees?|apprentices?|new hires?)\b",
@@ -70,7 +73,7 @@ CONCEPTS: dict[str, str] = {
                    r"|\b(?:people|persons?|staff|employees?|workers?|colleagues?|profiles?|applications?|interns?|trainees?|graduates?|who) (?:\w+ ){0,3}?(?:ranked|scored|rated|sorted|filtered|selected|picked|chosen|rejected|shortlisted|screened)\b"
                    r"|\b(?:shortlist\w*|best[- ]fit|good fit|fit score|fit for the job|tells? us who|who to (?:call|interview|hire|invite)|which people to (?:call|interview|hire|invite)|best (?:ppl|people|ones)|good ones)\b",
     "applicant": r"\b(candidates?|applicants?)\b",
-    "other_applicant": r"\b(loans?|credit|mortgages?|insur\w*|visas?|asylum|admissions?|universit\w*|college|schools?|degree|programmes?|programs?|mba|benefits?|elections?|voters?|permits?|rent\w*|tenan\w*|landlords?|leases?|lettings?|apartments?|flats?|housing|grants?|scholarships?)\b",
+    "other_applicant": r"\b(loans?|credit|mortgages?|insur\w*|visas?|asylum|admis+ions?|universit\w*|college|schools?|degree|programmes?|programs?|mba|benefits?|elections?|voters?|permits?|rent\w*|tenan\w*|landlords?|leases?|lettings?|apartments?|flats?|housing|grants?|scholarships?)\b",
     "job_pick": r"\b(auto-rank\w*|rank\w*|best[- ]fit|good fit|fit for the job|surfac\w*|target\w*|only to|rates?|rating|assess\w*|evaluat\w*|judg\w*|picks?|choos\w*|selects?|filters?|screens?|ranks?|scor\w*|sorts?|sorting|shortlist\w*|tells? us who|who to (?:call|interview|hire|invite)|best (?:ppl|people|candidates|ones)"
                 r"|good ones|fit score|decid\w*|moves? on|rejects?)\b",
     "workers": r"\b(employees?|staff|workers?|reps|sales reps|cashiers|associates|drivers?|couriers?|riders?|pickers?|agents|nurses?|team members|workforce|my people|warehouse)\b",
@@ -141,11 +144,11 @@ USE_RULES: dict[str, dict[str, list]] = {
     "1(b)": {"any": [["face_or_biometric", "protected_trait", "categorise"], ["camera", "protected_trait", "categorise"], ["person_image", "protected_trait", "categorise"]], "veto": []},
     "1(c)": {"any": [["emotion", "biometric_channel", "sense"]], "veto": []},
     "2": {"any": [["infrastructure", "operate"]], "veto": []},
-    "3(a)": {"any": [["edu_place", "admit", "decide"]], "veto": ["job", "hr"]},
+    "3(a)": {"any": [["edu_place", "admit", "decide"], ["admissions", "letters", "job_pick"]], "veto": ["job", "hr"]},
     "3(b)": {"any": [["pass_fail", "pupils"], ["grade", "student_work", "pupils"], ["grade", "student_work", "edu_place"], ["grade", "school_subject"]], "veto": ["game"]},
     "3(c)": {"any": [["level", "pupils"], ["level", "edu_place"]], "veto": []},
     "3(d)": {"any": [["cheating", "pupils"], ["cheating", "exam"], ["watch_for", "pupils"], ["watch_for", "exam"], ["exam_during", "surveil"], ["exam", "proctor_signal", "surveil"]], "veto": ["game"]},
-    "4(a)": {"any": [["job", "job_pick"], ["hr", "pick_people"], ["new_people"], ["applicant", "job_pick", "!other_applicant"]], "veto": []},
+    "4(a)": {"any": [["job", "job_pick"], ["hr", "pick_people"], ["new_people"], ["letters", "job_pick", "!other_applicant"], ["applicant", "job_pick", "!other_applicant"]], "veto": []},
     "4(b)": {"any": [["workers", "work_decision"], ["layoff"], ["worker_scored"], ["agent_scored", "support_work", "!software_agent"]], "veto": ["self_declared"]},
     "5(a)": {"any": [["public_benefit", "entitle"]], "veto": []},
     "5(b)": {"any": [["credit", "credit_decide"]], "veto": ["calculator"]},

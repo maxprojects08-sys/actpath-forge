@@ -9,10 +9,14 @@ from api.index import app
 client = TestClient(app)
 
 
-def triggers(description: str) -> list[dict]:
-    response = client.post("/api/forge/classify", json={"description": description, "role": "provider"})
+def answer(description: str, role: str) -> dict:
+    response = client.post("/api/forge/classify", json={"description": description, "role": role, "all_duties": True})
     assert response.status_code == 200, response.text
-    return response.json()["verdict"]["triggers"]
+    return response.json()
+
+
+def triggers(description: str) -> list[dict]:
+    return answer(description, "provider")["verdict"]["triggers"]
 
 
 @pytest.mark.parametrize(("text", "phrase", "around", "expected"), [
@@ -40,3 +44,18 @@ def test_a_possible_prohibition_is_named_before_the_transparency_notice() -> Non
         "Workplace emotion recognition\n\nWe read the faces of our employees in video calls to measure stress and mood")]
     assert provisions[0] == "Article 5(1)(f)"
     assert provisions.index("Article 50(3)") > provisions.index("Annex III point 1(c)")
+
+
+@pytest.mark.parametrize(("role", "own", "of_the_other"), [
+    ("deployer", "Article 50(4)", "Article 50(2)"),  # whoever uses it says that it is made with AI
+    ("provider", "Article 50(2)", "Article 50(4)"),  # whoever builds it marks what comes out
+])
+@pytest.mark.parametrize("text", [
+    "Our marketing team uses AI to create deep fake videos of real people for advertisements.",
+    "We publish AI-generated news articles on matters of public interest without human editorial review.",
+])
+def test_the_quoted_words_stand_under_the_duty_of_that_role(text: str, role: str, own: str, of_the_other: str) -> None:
+    result = answer(text, role)
+    quoted = [t["provision"] for t in result["verdict"]["triggers"]]
+    assert own in quoted and of_the_other not in quoted
+    assert own in [d["article"] for d in result["duties"]]

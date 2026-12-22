@@ -268,6 +268,7 @@ HIGH-RISK 4(b)|deployer|AI decides which driver gets the good routes, based on l
 HIGH-RISK 4(b)|provider|Flag staff who take too long on breaks
 HIGH-RISK 3(b)|provider|AI marks the pupils' maths exams and gives a grade
 HIGH-RISK 3(a)|deployer|Rank the applications for our master's programme
+HIGH-RISK 3(a)|deployer|univ admisions tool that scores motivation letters
 HIGH-RISK 3(d)|provider|Webcam watches students during the online exam and flags cheating
 HIGH-RISK 5(a)|deployer|AI decides if a family gets the child allowance
 HIGH-RISK 5(b)|provider|Score people who ask for a loan and say yes or no
