@@ -2,7 +2,8 @@
 // Drawn with Box only, because UI Kit has no SVG: each stop is a column of equal width with half a bar on either side,
 // so the columns of two lines above each other always line up.
 import React from 'react';
-import { Box, Inline, Stack, Text, xcss } from '@forge/react';
+import { Box, Inline, Stack, xcss } from '@forge/react';
+import { BoxedText } from '../components/BoxedText.jsx';
 import { verdictLine } from './lines.js';
 import { ORDER, routeOf } from './route.js';
 
@@ -90,7 +91,7 @@ export function EndStop({ route, lit = Infinity, isSmall = false }) {
       <Box xcss={xcss({ width: '8px', minWidth: '8px', height: thick(isSmall), backgroundColor: reached ? trackColor(route, route.stations.length - 1) : FAINT })} />
       <Box xcss={plate}>
         <Stack alignInline="center">
-          <Text size="small" weight="bold" align="center" color={/** @type {any} */ ((isSmall ? colors?.text : colors?.onBold) ?? 'color.text')}>{`${reached ? route.end.name : 'Verdict'} `}</Text>
+          <BoxedText size="small" weight="bold" align="center" color={/** @type {any} */ ((isSmall ? colors?.text : colors?.onBold) ?? 'color.text')}>{`${reached ? route.end.name : 'Verdict'} `}</BoxedText>
         </Stack>
       </Box>
     </Inline>

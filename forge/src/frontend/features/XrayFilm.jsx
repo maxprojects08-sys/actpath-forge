@@ -1,6 +1,7 @@
 // The two pictures of the backlog X-ray: the film with one mark per work item, and one tile per kind of finding.
 import React from 'react';
-import { Box, Heading, Inline, Stack, Text, xcss } from '@forge/react';
+import { Box, Heading, Inline, Stack, xcss } from '@forge/react';
+import { BoxedText } from '../components/BoxedText.jsx';
 import { verdictLine } from './lines.js';
 import { groupOf, GROUPS } from './xrayModel.js';
 
@@ -82,8 +83,8 @@ export function XrayTiles({ counts }) {
         <Box key={id} xcss={look[id]} testId={`xray-tile-${id}`}>
           <Stack space="space.025">
             <Heading as="h4" size="large">{String(counts[id])}</Heading>
-            <Text weight="semibold">{name}</Text>
-            <Text size="small" color="color.text.subtle">{says}</Text>
+            <BoxedText weight="semibold">{name}</BoxedText>
+            <BoxedText size="small" color="color.text.subtle">{says}</BoxedText>
           </Stack>
         </Box>
       ))}

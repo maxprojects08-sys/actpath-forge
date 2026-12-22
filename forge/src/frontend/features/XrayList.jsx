@@ -1,6 +1,7 @@
 // The findings of the backlog X-ray: per work item the verdict, the words that decided it and the article behind it.
 import React, { useState } from 'react';
-import { Box, Button, Em, Inline, Link, Lozenge, Stack, Strong, Text, xcss } from '@forge/react';
+import { Box, Button, Em, Inline, Link, Lozenge, Stack, Strong, xcss } from '@forge/react';
+import { BoxedText } from '../components/BoxedText.jsx';
 import { plural, riskStyle } from '../components/model.js';
 import { answerButtons, canAdd, lawOf, lineOf, meaningOf } from './xrayModel.js';
 
@@ -30,7 +31,7 @@ function Actions({ item, busy, adding, onAnswer, onAdd }) {
   const asksWho = item.outcome !== 'question' && answers.some(({ facts }) => facts?.role);
   return (
     <Inline space="space.075" rowSpace="space.075" alignBlock="center" shouldWrap>
-      {asksWho ? <Text size="small" weight="semibold">Who builds it?</Text> : null}
+      {asksWho ? <BoxedText size="small" weight="semibold">Who builds it?</BoxedText> : null}
       {answers.map(({ label, facts }) => <Button key={label} spacing="compact" isDisabled={busy} onClick={() => onAnswer(facts)}>{label}</Button>)}
     </Inline>
   );
@@ -59,19 +60,19 @@ function Finding({ item, busy, adding, live, onAnswer, onAdd }) {
             </Inline>
             {open ? null : actions}
           </Inline>
-          {item.quote ? <Text>{'“'}{item.quote.before}<Strong>{item.quote.phrase}</Strong>{item.quote.after}{'”'}</Text> : null}
+          {item.quote ? <BoxedText>{'“'}{item.quote.before}<Strong>{item.quote.phrase}</Strong>{item.quote.after}{'”'}</BoxedText> : null}
           {open ? (
             <Inline space="space.100" rowSpace="space.075" alignBlock="center" shouldWrap>
-              <Text weight="semibold">{item.question}</Text>
+              <BoxedText weight="semibold">{item.question}</BoxedText>
               {actions}
             </Inline>
           ) : null}
-          <Text size="small">
+          <BoxedText size="small">
             <Strong>{meaningOf(item)}</Strong>{item.titleOnly ? ' Only a title to go on.' : null}
             {law ? <>{' '}{law.url ? <Link href={law.url} openNewTab>{law.provision}</Link> : law.provision}</> : null}
             {law?.text ? <>{': '}<Em>{`“${law.text}”`}</Em></> : null}
-          </Text>
-          {item.problem ? <Text size="small" color="color.text.danger">{item.problem}</Text> : null}
+          </BoxedText>
+          {item.problem ? <BoxedText size="small" color="color.text.danger">{item.problem}</BoxedText> : null}
         </Stack>
       </Inline>
     </Box>
@@ -113,9 +114,9 @@ export function XrayOthers({ items }) {
       {open ? (
         <Stack space="space.050" testId="xray-others">
           {items.slice(0, OTHERS_SHOWN).map(({ key, summary, titleOnly }) => (
-            <Text key={key} size="small"><Link href={browseUrl(key)} openNewTab>{`${key} ${summary}`}</Link>{titleOnly ? ' (only a title to go on)' : null}</Text>
+            <BoxedText key={key} size="small"><Link href={browseUrl(key)} openNewTab>{`${key} ${summary}`}</Link>{titleOnly ? ' (only a title to go on)' : null}</BoxedText>
           ))}
-          {items.length > OTHERS_SHOWN ? <Text size="small" color="color.text.subtle">{`And ${items.length - OTHERS_SHOWN} more.`}</Text> : null}
+          {items.length > OTHERS_SHOWN ? <BoxedText size="small" color="color.text.subtle">{`And ${items.length - OTHERS_SHOWN} more.`}</BoxedText> : null}
         </Stack>
       ) : null}
     </Stack>

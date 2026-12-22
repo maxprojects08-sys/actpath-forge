@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { invoke as bridgeInvoke } from '@forge/bridge';
 import { Box, Button, Heading, Icon, Inline, SectionMessage, SectionMessageAction, Spinner, Stack, Text, Tile, xcss } from '@forge/react';
+import { BoxedText } from '../components/BoxedText.jsx';
 import { planChanges } from '../../shipversion/plan.js';
 import { bridgeErrorResponse, plural, requestPayload, surfaceError } from '../components/model.js';
 import { verdictLine } from './lines.js';
@@ -63,7 +64,7 @@ export function ShipVersion({ kind, result, evidence, answers, graphSnapshot, ve
           <Tile size="large" label="" backgroundColor="color.background.success.bold"><Icon glyph="compass" label="" color="color.icon.inverse" /></Tile>
           <Box xcss={words}>
             <Stack space="space.150" alignInline="start">
-              <Text weight="medium">{banned ? 'This design should not ship as described. ActPath can look for one that can.' : `${before.ship.replace(/^Can/, 'This design can')}. ActPath can look for a lighter version.`}</Text>
+              <BoxedText weight="medium">{banned ? 'This design should not ship as described. ActPath can look for one that can.' : `${before.ship.replace(/^Can/, 'This design can')}. ActPath can look for a lighter version.`}</BoxedText>
               {/* A design that can ship has its own first step, "Save to work item". A banned one has only this one. */}
               <Box xcss={banned ? undefined : onSurface}><Button appearance={banned ? 'primary' : 'default'} onClick={look}>{TITLE}</Button></Box>
             </Stack>
@@ -80,14 +81,14 @@ export function ShipVersion({ kind, result, evidence, answers, graphSnapshot, ve
           <ShipStrip count={plan.count} />
           <Inline space="space.100" alignBlock="center">
             <Spinner size="small" label="Checking" />
-            <Text>{`Checking ${plural(plan.count, 'design change')} against the AI Act`}</Text>
+            <BoxedText>{`Checking ${plural(plan.count, 'design change')} against the AI Act`}</BoxedText>
           </Inline>
         </Stack>
       ) : null}
       {search.step === 'failed' ? (
         <SectionMessage appearance="error" title={search.problem.title ?? 'The search did not finish'}
           actions={search.problem.retryable ? [<SectionMessageAction key="retry" onClick={look}>Try again</SectionMessageAction>] : undefined}>
-          <Text>{search.problem.message}</Text>
+          <BoxedText>{search.problem.message}</BoxedText>
         </SectionMessage>
       ) : null}
       {search.step === 'done' ? (
@@ -105,18 +106,18 @@ function Found({ data, kind, result, version, onVersion, all, showAll, look, add
     // Comments are linked work too, but they stand on this very item.
     return label === 'Comments' ? (
       <SectionMessage appearance="information" title="The deciding words are in a comment">
-        <Text>{`“${quote}” stands in a comment on this ${thing}, not in its text. Change or delete that comment, then check again.`}</Text>
+        <BoxedText>{`“${quote}” stands in a comment on this ${thing}, not in its text. Change or delete that comment, then check again.`}</BoxedText>
       </SectionMessage>
     ) : (
       <SectionMessage appearance="information" title={`The deciding words are not in this ${thing}`}>
-        <Text>{`“${quote}” comes from linked work (${label}). ActPath does not rewrite somebody else’s text. Open the linked item and look for a version there.`}</Text>
+        <BoxedText>{`“${quote}” comes from linked work (${label}). ActPath does not rewrite somebody else’s text. Open the linked item and look for a version there.`}</BoxedText>
       </SectionMessage>
     );
   }
   if (data.status === 'not_needed') {
     return (
       <SectionMessage appearance="information" title="The text has changed">
-        <Text>{`This ${thing} reads differently now than in the check above. Check it again first.`}</Text>
+        <BoxedText>{`This ${thing} reads differently now than in the check above. Check it again first.`}</BoxedText>
       </SectionMessage>
     );
   }
@@ -134,12 +135,12 @@ function Found({ data, kind, result, version, onVersion, all, showAll, look, add
         <ShipStrip count={tried} colors={[
           ...versions.map((one) => verdictLine(one.result).colors.bold), ...noBetter.map(() => was.colors.bold),
           ...noHelp.map((one) => verdictLine(one.result)?.colors.bold ?? was.colors.bold)]} />
-        <Text weight="medium">{`Tried ${plural(tried, 'design change')}. ${outcome}`}</Text>
+        <BoxedText weight="medium">{`Tried ${plural(tried, 'design change')}. ${outcome}`}</BoxedText>
       </Stack>
-      {moved ? <Text size="small" color="color.text.subtle">{`The text or its linked work has changed since the check above. These versions start from how it reads now: ${was.short.toLowerCase()}, ${plural(data.before.duty_count, 'duty', 'duties')}.`}</Text> : null}
+      {moved ? <BoxedText size="small" color="color.text.subtle">{`The text or its linked work has changed since the check above. These versions start from how it reads now: ${was.short.toLowerCase()}, ${plural(data.before.duty_count, 'duty', 'duties')}.`}</BoxedText> : null}
       {failed ? (
         <Inline space="space.100" rowSpace="space.050" alignBlock="center" shouldWrap>
-          <Text size="small" color="color.text.subtle">{`${plural(failed, 'more change')} could not be checked this time.`}</Text>
+          <BoxedText size="small" color="color.text.subtle">{`${plural(failed, 'more change')} could not be checked this time.`}</BoxedText>
           <Button appearance="subtle" spacing="compact" onClick={look}>Check again</Button>
         </Inline>
       ) : null}
@@ -149,14 +150,14 @@ function Found({ data, kind, result, version, onVersion, all, showAll, look, add
           onAdd={add ? () => add(one) : null} />
       ))}
       {rest > 0 ? <Box><Button onClick={showAll}>{`Show ${plural(rest, 'more version')}`}</Button></Box> : null}
-      {versions.length ? null : <Text>Take this design to a legal review, or describe a different use and check it again.</Text>}
+      {versions.length ? null : <BoxedText>Take this design to a legal review, or describe a different use and check it again.</BoxedText>}
       {conflict ? (
         <SectionMessage appearance="warning" title="Linked work still describes the old design">
-          <Text>{`${conflict.source ? `“${conflict.source.quote}” (${conflict.source.label})` : 'Something in the linked work'} would bring the old verdict back. Change it there too, then check again.`}</Text>
+          <BoxedText>{`${conflict.source ? `“${conflict.source.quote}” (${conflict.source.label})` : 'Something in the linked work'} would bring the old verdict back. Change it there too, then check again.`}</BoxedText>
         </SectionMessage>
       ) : null}
       {noHelp.length ? <ShipMyths items={noHelp} /> : null}
-      <Text size="small" color="color.text.subtle">{`${versions.length ? `A version is a proposal until the ${kind === 'page' ? 'page' : 'description'} itself is changed and checked again. ` : ''}Legal information, not legal advice.`}</Text>
+      <BoxedText size="small" color="color.text.subtle">{`${versions.length ? `A version is a proposal until the ${kind === 'page' ? 'page' : 'description'} itself is changed and checked again. ` : ''}Legal information, not legal advice.`}</BoxedText>
     </Stack>
   );
 }

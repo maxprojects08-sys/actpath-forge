@@ -1,7 +1,8 @@
 // "X-ray my backlog": finds the AI systems in Jira that nobody has checked and runs the AI Act on them live.
 import React, { useRef } from 'react';
 import { invoke as bridgeInvoke } from '@forge/bridge';
-import { Box, Button, Heading, Inline, ProgressBar, SectionMessage, SectionMessageAction, Stack, Text, xcss } from '@forge/react';
+import { Box, Button, Heading, Inline, ProgressBar, SectionMessage, SectionMessageAction, Stack, xcss } from '@forge/react';
+import { BoxedText } from '../components/BoxedText.jsx';
 import { ErrorState } from '../components/States.jsx';
 import { surfaceError } from '../components/model.js';
 import { XrayAdd } from './XrayAdd.jsx';
@@ -28,11 +29,11 @@ const Closed = ({ onStart, canSave }) => (
       <Stack space="space.200">
         <Stack space="space.100">
           <Heading as="h2" size="large" color="color.text.inverse">X-ray my backlog</Heading>
-          <Text color="color.text.inverse">One click searches every work item you can see, finds the AI systems nobody has checked, and runs the EU AI Act on each one.</Text>
+          <BoxedText color="color.text.inverse">One click searches every work item you can see, finds the AI systems nobody has checked, and runs the EU AI Act on each one.</BoxedText>
         </Stack>
         <Inline space="space.150" rowSpace="space.100" alignBlock="center" shouldWrap>
           <Button appearance="primary" onClick={onStart}>X-ray my backlog</Button>
-          <Text size="small" color="color.text.inverse">{`Takes seconds. Nothing is written${canSave ? ' until you add a result to the register' : ''}.`}</Text>
+          <BoxedText size="small" color="color.text.inverse">{`Takes seconds. Nothing is written${canSave ? ' until you add a result to the register' : ''}.`}</BoxedText>
         </Inline>
       </Stack>
     </Box>
@@ -45,8 +46,8 @@ function Progress({ xray: { phase, total, target, items, found } }) {
   const searching = phase === 'searching';
   return (
     <Stack space="space.150">
-      <Text size="large" color="color.text.inverse">{searching ? 'Searching every work item you can see for AI systems nobody has checked.'
-        : progressLine({ total, toCheck: target, done: items.length, found: found.length })}</Text>
+      <BoxedText size="large" color="color.text.inverse">{searching ? 'Searching every work item you can see for AI systems nobody has checked.'
+        : progressLine({ total, toCheck: target, done: items.length, found: found.length })}</BoxedText>
       <ProgressBar appearance="inverse" value={target ? items.length / target : 0} ariaLabel="Work items checked" isIndeterminate={searching} />
     </Stack>
   );
@@ -60,10 +61,10 @@ function Outcome({ xray, counts, complete }) {
   return (
     <Stack space="space.075">
       <Heading as="h3" size="large" color="color.text.inverse">{withItsNumber(headline(counts, complete))}</Heading>
-      {counts.unsaid ? <Text color="color.text.inverse">{unsaidLine(counts)}</Text> : null}
-      <Text color="color.text.inverse">{searchedLine({
+      {counts.unsaid ? <BoxedText color="color.text.inverse">{unsaidLine(counts)}</BoxedText> : null}
+      <BoxedText color="color.text.inverse">{searchedLine({
         total: xray.total, checked: counts.checked, candidates: xray.candidates.length, more: xray.more, unread: xray.unread, seconds: xray.seconds,
-      })}</Text>
+      })}</BoxedText>
     </Stack>
   );
 }
@@ -113,13 +114,13 @@ export function Xray({ hidden = false, startHere = false, onReload, invoke = bri
             {failure && !finished ? <ErrorState title={failure.title} message={failure.message} kind={failure.kind} retryable={failure.retryable} onRetry={xray.start} /> : null}
             {failure && finished ? (
               <SectionMessage appearance="warning" title="The X-ray stopped before the end" actions={[<SectionMessageAction key="go" onClick={xray.resume}>Go on</SectionMessageAction>]}>
-                <Text>{`${failure.message} What was checked so far is below.`}</Text>
+                <BoxedText>{`${failure.message} What was checked so far is below.`}</BoxedText>
               </SectionMessage>
             ) : null}
 
             {finished && found.length ? <XrayTiles counts={counts} /> : null}
-            {finished && restLine(counts) ? <Text size="small">{restLine(counts)}</Text> : null}
-            {finished && !found.length && startHere ? <Text>Want to see a verdict? “Start here” below on this page adds sample work items.</Text> : null}
+            {finished && restLine(counts) ? <BoxedText size="small">{restLine(counts)}</BoxedText> : null}
+            {finished && !found.length && startHere ? <BoxedText>Want to see a verdict? “Start here” below on this page adds sample work items.</BoxedText> : null}
 
             {finished && canSave ? <XrayAdd ready={ready} unanswered={found.filter((item) => !item.saved).length - ready.length} adding={adding} added={xray.added} onAdd={add} /> : null}
             {found.length ? <XrayList items={found} active={xray.active} adding={adding?.keys ?? []} live={live} onAnswer={xray.answer} onAdd={canSave ? (key) => add([key]) : null} /> : null}
@@ -127,10 +128,10 @@ export function Xray({ hidden = false, startHere = false, onReload, invoke = bri
             {next ? (
               <Inline space="space.150" rowSpace="space.075" alignBlock="center" shouldWrap>
                 <Button isDisabled={Boolean(adding)} onClick={xray.resume}>{next.button}</Button>
-                {next.line ? <Text>{next.line}</Text> : null}
+                {next.line ? <BoxedText>{next.line}</BoxedText> : null}
               </Inline>
             ) : null}
-            {finished ? <Text size="small" color="color.text.subtle">{`The X-ray reads the title and description of each work item. Its linked work, which can change a verdict, is read when you open it${canSave ? ' or add it to the register' : ''}. AI that nobody wrote down stays invisible. Legal information, not legal advice.`}</Text> : null}
+            {finished ? <BoxedText size="small" color="color.text.subtle">{`The X-ray reads the title and description of each work item. Its linked work, which can change a verdict, is read when you open it${canSave ? ' or add it to the register' : ''}. AI that nobody wrote down stays invisible. Legal information, not legal advice.`}</BoxedText> : null}
           </Stack>
         </Box>
       )}
