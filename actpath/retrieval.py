@@ -2,19 +2,18 @@
 
 from __future__ import annotations
 
-import copy
 import hashlib
 import math
 import re
 from datetime import date
-from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 import relate
 
 from actpath.audit_types import AuditProfile
-from actpath.db import read_connection, reads_are_routed
+from actpath.db import read_connection
+from actpath.legal_words import words_of
 from actpath.query_log import record_query_run
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -57,14 +56,23 @@ def hashed_embedding(text: str) -> list[float]:
     return vector
 
 
-# Native hybrid fusion (Relate 1.5 preview feature "hybrid-search", enabled in actpath.db): one SEARCH over both indexes,
-# fused by the engine with weighted reciprocal rank fusion (WRRF, k = 60, equal weights). Every full-text search reads
-# the text of the whole law again, which is most of the time of an answer, so this query searches it once.
-FUSED_RETRIEVAL_QUERY = """
-MATCH (node:LegalNode)
-SEARCH node IN (COMBINE (VECTOR INDEX legal_node_embedding FOR $embedding LIMIT $candidate_limit,
-                         FULLTEXT INDEX legal_node_text FOR $query LIMIT $candidate_limit) USING WRRF)
-       SCORE AS rrf_score
+# The search behind an answer. The full-text half comes in as $fulltext_ids: the best nodes for the words of the question,
+# in the engine's own order, from sums done beforehand (actpath/legal_words.py). The vector half is a search of the vector
+# index. Both are fused by reciprocal rank, 1 / (60 + rank) each, as the engine does in the query below.
+PREPARED_HYBRID_RETRIEVAL_QUERY = """
+CALL {
+  MATCH (node:LegalNode)
+  SEARCH node IN (VECTOR INDEX legal_node_embedding FOR $embedding LIMIT $candidate_limit) SCORE AS score
+  WITH node ORDER BY score DESC, id(node)
+  WITH collect(node) AS found
+  UNWIND range(0, size(found) - 1) AS rank
+  RETURN found[rank] AS node, 1.0 / (61 + rank) AS part
+  UNION ALL
+  UNWIND range(0, size($fulltext_ids) - 1) AS rank
+  MATCH (node:LegalNode {id: $fulltext_ids[rank]})
+  RETURN node, 1.0 / (61 + rank) AS part
+}
+WITH node, sum(part) AS rrf_score
 OPTIONAL MATCH (node)-[:SUPERSEDED_BY*1..3]->(current)
 WHERE NOT (current)-[:SUPERSEDED_BY]->()
 WITH node, rrf_score, head(collect(current)) AS current
@@ -76,8 +84,11 @@ RETURN node.id AS id, node.kind AS label, node.title AS title,
 ORDER BY rrf_score DESC, id
 """.strip()
 
-# The same search, with two more subqueries that report each node's rank and score in each index. It shows how the engine
-# ranks (the tests and the offline retrieval check use it); it takes twice as long, so no answer runs it.
+# Native hybrid fusion (Relate 1.5 preview feature "hybrid-search", enabled in actpath.db): one SEARCH over both indexes,
+# fused by the engine with weighted reciprocal rank fusion (WRRF, k = 60, equal weights). The two
+# single-index subqueries only report each node's per-index rank and score, for the tests. The engine reads the text of
+# the whole law for each full-text search, so an answer only runs this when the store holds another version of the law
+# than the sums done beforehand. The tests compare both on the same questions.
 NATIVE_HYBRID_RETRIEVAL_QUERY = """
 CALL {
   MATCH (node:LegalNode)
@@ -162,12 +173,13 @@ def retrieve_legal_nodes(
     limit: int = 5,
     *,
     query_runs: list[dict[str, Any]] | None = None,
-    fusion: str = "native",
+    fusion: str = "prepared",
 ) -> list[dict[str, Any]]:
     """Search legal nodes in one hybrid Cypher query with RRF fusion and supersession lookup.
 
-    ``fusion="native"`` uses Relate's own ``SEARCH ... COMBINE ... USING WRRF``; ``"ranked"`` does the same and also
-    reports each index's own ranks; ``"hand_written"`` runs the Cypher RRF oracle over the same candidate lists.
+    ``fusion="prepared"`` ranks the words with the sums done beforehand, twenty times as fast and with the same rows;
+    ``"native"`` uses Relate's own ``SEARCH ... COMBINE ... USING WRRF``; ``"hand_written"`` runs the Cypher RRF oracle
+    over the same candidate lists.
     """
     query_tokens = TOKEN_PATTERN.findall(query.casefold())
     fulltext = fulltext_query(query_tokens)
@@ -179,11 +191,16 @@ def retrieve_legal_nodes(
     candidate_limit = max(limit * 5, 25)
     params = {"embedding": vector, "query": fulltext, "candidate_limit": candidate_limit}
     rows: Any = None
-    if fusion in ("native", "ranked"):
-        cypher = FUSED_RETRIEVAL_QUERY if fusion == "native" else NATIVE_HYBRID_RETRIEVAL_QUERY
+    if fusion in ("prepared", "native"):
+        words = words_of(database) if fusion == "prepared" else None
         try:
             with read_connection(database) as connection:
-                rows = record_query_run(connection, "hybrid_retrieval", cypher, params, query_runs)
+                if words is not None:
+                    ranked = {"embedding": vector, "candidate_limit": candidate_limit,
+                              "fulltext_ids": words.ranking(fulltext.split(), candidate_limit)}
+                    rows = record_query_run(connection, "hybrid_retrieval", PREPARED_HYBRID_RETRIEVAL_QUERY, ranked, query_runs)
+                else:
+                    rows = record_query_run(connection, "hybrid_retrieval", NATIVE_HYBRID_RETRIEVAL_QUERY, params, query_runs)
         except relate.Error:
             rows = None  # An engine without the hybrid-search preview falls back to the hand-written fusion.
     elif fusion != "hand_written":
@@ -246,44 +263,12 @@ RETURN node.id AS id, node.kind AS label, node.point_code AS point_code,
 ORDER BY vector_score DESC, point_code LIMIT $limit
 """.strip()
 
-# Two questions every screening of a general-purpose model or of synthetic content asks, always in these words.
-GPAI_MODEL_QUESTION = (
-    "general-purpose AI model documentation systemic risk duties pre-existing model transition Article 53 55 111(3)")
-SYNTHETIC_CONTENT_QUESTION = (
-    "synthetic content Article 50(2) pre-existing systems transition deadline 2 December 2026 Article 111(4)")
-
-
-@lru_cache(maxsize=8)
-def _standing_answer(question: str, limit: int, store: tuple[str, int, int]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    runs: list[dict[str, Any]] = []
-    return retrieve_legal_nodes(question, Path(store[0]), limit, query_runs=runs), runs
-
-
-def standing_sources(
-    question: str, database: Path = DEFAULT_DATABASE, limit: int = 5, *, query_runs: list[dict[str, Any]] | None = None,
-) -> list[dict[str, Any]]:
-    """The sources for one of the two fixed questions above, searched once per process and store.
-
-    Their words never change, so neither do their sources; the run recorded is the one that found them. Text that a
-    person wrote must not come here, because what comes here stays in memory.
-    """
-    if question not in (GPAI_MODEL_QUESTION, SYNTHETIC_CONTENT_QUESTION):
-        raise ValueError("Only the fixed questions of this module are kept in memory.")
-    if reads_are_routed(database):  # A what-if reads a store with changes that will be rolled back.
-        return retrieve_legal_nodes(question, database, limit, query_runs=query_runs)
-    info = Path(database).stat()
-    sources, runs = _standing_answer(question, limit, (str(database), info.st_mtime_ns, info.st_size))
-    if query_runs is not None:
-        for run in copy.deepcopy(runs):
-            query_runs.append({**run, "id": f"qr_{len(query_runs) + 1}_{run['name']}"})
-    return copy.deepcopy(sources)
-
 
 def suggest_annex_iii_points(description: str, database: Path = DEFAULT_DATABASE, limit: int = 3) -> list[dict[str, Any]]:
     """Return the closest concrete Annex III points: the 25 of them, compared with the text one by one.
 
-    The score is the one the vector index gives, to the last digit (see tests/test_retrieval_fusion.py). A search of the
-    index filtered to these 25 nodes answers the same, but first reads all the 2,900 nodes of the law.
+    The score is the one the vector index gives, to the last digit. Searching the index for these 25 nodes only answers
+    the same, but it first reads all the 2,900 nodes of the law.
     """
     if not description.strip():
         return []

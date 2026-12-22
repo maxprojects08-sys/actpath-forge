@@ -70,6 +70,7 @@ API_VERSION = app.version
 WORKER_THREADS = 1
 API_RUNTIME_PATHS = (
     Path("data/ai_act.rl"),
+    Path("data/ai_act.words.bin"),
     Path("data/ai_act.json"),
     Path("evaluations/eval_results.md"),
     Path("evaluations/commission_examples.md"),

@@ -46,12 +46,6 @@ def route_reads(database: str | Path, connection: Any) -> Iterator[None]:
         _ROUTED.reset(token)
 
 
-def reads_are_routed(database: str | Path) -> bool:
-    """Whether reads of `database` go to a connection with changes that will be rolled back."""
-    routed = _ROUTED.get()
-    return routed is not None and routed[0] == str(Path(database).resolve())
-
-
 @contextmanager
 def cached_reads() -> Iterator[None]:
     """Enable process-cached reads for one API request/task context."""
