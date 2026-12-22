@@ -9,7 +9,7 @@ export function QuizStand() {
     <>
       <h1>Can you spot a banned AI?</h1>
       <p className="lead">Article 5 of the AI Act bans these uses, some of them with narrow exceptions. The quiz is about where the line runs.</p>
-      <ul className="banned">{BANNED.map(([picture, name]) => <li key={picture}><Sign level="prohibited" picture={picture} />{name}</li>)}</ul>
+      <ul className="banned">{BANNED.map(([picture, name]) => <li key={picture}><Sign level="prohibited" picture={picture} /><span>{name}</span></li>)}</ul>
     </>
   );
 }

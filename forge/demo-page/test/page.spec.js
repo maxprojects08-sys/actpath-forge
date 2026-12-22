@@ -905,6 +905,12 @@ test.describe('on a phone', () => {
     await expect(board(page)).toBeInViewport({ ratio: 1 });
   });
 
+  test('the quiz shows its first question and its first answers in the first view', async ({ page }) => {
+    await page.goto('/#quiz');
+    await expect(page.getByRole('list').filter({ hasText: 'Social scoring' }).getByRole('listitem')).toHaveCount(8);
+    for (const answer of ['Banned', 'High-risk']) await expect(page.locator('.feature').getByRole('button', { name: answer })).toBeInViewport({ ratio: 1 });
+  });
+
   test('the X-ray brings the backlog into view when it starts, and says what its dots and signs are', async ({ page }) => {
     await service(page, answerToBacklog);
     await page.goto('/#xray');

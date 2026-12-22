@@ -48,9 +48,10 @@ test('shows which words of a changed ticket are new', () => {
   assert.deepEqual(added('It ranks agents.', 'It ranks agents and scores them.'), []);
   assert.deepEqual(added('One small new thing', 'One old thing'), ['small new']);
   assert.deepEqual(added('the red and the green sign', 'the blue and the yellow sign'), ['red and the green'], 'few old words between new ones belong to them');
-  assert.deepEqual(added('Everything', 'Nothing at all'), ['Everything']);
+  assert.deepEqual(added('It scores every card payment.', 'The model turns down risky loans.'), [], 'another text');
   assert.deepEqual([added('The first text', null), added('The same text', 'The same text')], [[], []]);
-  for (const ticket of TICKETS) assert.ok(added(changed(ticket).linked?.description ?? changed(ticket).description, (ticket.linked ?? ticket).description).length, ticket.id);
+  const whole = TICKETS.filter((ticket) => !added((changed(ticket).linked ?? changed(ticket)).description, (ticket.linked ?? ticket).description).length);
+  assert.deepEqual(whole.map(({ id }) => id), ['loan'], 'the change of every other example is a part of its text');
 });
 
 test('the words that decide are the phrase of the service with what belongs to it, as the ticket has them', () => {

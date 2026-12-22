@@ -5,9 +5,11 @@ const wordsOf = (text) => [...text.matchAll(/[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]
 
 /** So few words that stayed between two new ones read better as part of them. */
 const FEW = 3;
+/** A text with a larger part of new words is another text: a line under nearly all of it would show nothing. */
+const MOST = 0.7;
 /**
  * Marks every letter of `text` that belongs to a new word with 1. New is what is not in the text before (`was`) in the
- * same order. Without a text before, nothing is new.
+ * same order. Without a text before, and in another text, nothing is new.
  */
 export function newLetters(text, was) {
   const letters = new Uint8Array(text.length);
@@ -29,5 +31,5 @@ export function newLetters(text, was) {
       i++;
     }
   }
-  return letters;
+  return letters.reduce((sum, letter) => sum + letter, 0) > MOST * text.length ? letters.fill(0) : letters;
 }

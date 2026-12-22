@@ -1,5 +1,6 @@
 import React from 'react';
 import { BACKLOG } from './backlog.js';
+import { INSTALL } from './links.js';
 import { QUIZ, XRAY } from './places.js';
 
 /** ActPath's icon in the colour of the text around it. */
@@ -17,6 +18,7 @@ export function Top({ at, last }) {
       <p className="brand"><Mark />ActPath <span>for Jira and Confluence</span></p>
       <nav aria-label="Parts of this page">
         {parts.map(([place, name, here]) => <a key={place.id} href={`#${place.id}`} aria-current={here ? 'true' : undefined} onClick={place === at ? stay : undefined}>{name}</a>)}
+        <a className="install" href={INSTALL}>Install</a>
       </nav>
     </header>
   );
