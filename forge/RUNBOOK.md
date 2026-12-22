@@ -80,8 +80,8 @@ Sources: [Distribute your apps](https://developer.atlassian.com/platform/forge/d
 
 - `node forge/scripts/healthcheck.mjs` checks `/api/health`, one classification, the serving region (`fra1`) and
   latency. `node forge/e2e/check-backend.mjs https://actpath-forge-api.vercel.app` checks the 11 demo cases.
-- `.github/workflows/healthcheck.yml` runs both every day at 06:00 UTC (and on demand from the Actions tab).
-  A failed run emails the repository owner.
+- `.github/workflows/healthcheck.yml` runs both every day at 06:00 and 16:00 UTC (and on demand from the Actions tab).
+  A failed run emails the repository owner. `DEPLOYMENT_PAUSED` in its log means that Vercel has paused the team.
 - Installed app: `forge install list -e production` shows every site and version; `forge logs -e production --since 1h`
   shows resolver and action errors.
 
@@ -91,8 +91,12 @@ Sources: [Distribute your apps](https://developer.atlassian.com/platform/forge/d
   about 0.5 s. Vercel functions allow 30 s (`maxDuration` in `vercel.json`); Forge resolvers stop at 25 s and the app
   retries one cold-start failure within that limit.
 - The app caches each classification for 6 hours in Forge storage, so reopening a panel does not call the API again.
-- Dozens of judges are well inside the Vercel Hobby and Forge free limits. Watch the Vercel project's Usage tab if
-  traffic is much higher than that.
+- Dozens of judges are well inside the Vercel Hobby and Forge free limits. The figure to watch is "Fluid Active CPU" in the
+  Vercel team's Usage tab. Measured 22 Dec: a cold start takes about 2 s of computing, a classification 0.05 s, an X-ray of
+  62 work items about 4 s, the static website none. Change the plan before the time runs out, not after: a paused team does
+  not start again by itself.
+- Load tests and text sets run on a local copy, never on the live service: `ACTPATH_RATE_PER_MINUTE=0 uvicorn api.index:app`.
+- One client gets 600 requests a minute and 3,600 an hour from each running instance (`api/guard.py`).
 
 ## Submission freeze (from Submit until results are announced)
 

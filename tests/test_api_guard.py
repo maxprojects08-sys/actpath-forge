@@ -41,7 +41,28 @@ def test_rate_limited_client_gets_429_with_retry_after(monkeypatch):
     response = client.get("/api/demos", headers=headers)
     assert response.status_code == 429
     assert int(response.headers["retry-after"]) >= 1
-    assert client.get("/api/health", headers=headers).status_code == 200  # health is never limited
+    assert client.get("/api/health", headers=headers).status_code == 200  # the health does not count for the minute
+
+
+def test_a_script_that_never_stops_is_slowed_down_after_an_hours_worth(monkeypatch):
+    now = [0.0]
+    monkeypatch.setattr(guard, "RATE_PER_MINUTE", 600)
+    monkeypatch.setattr(guard, "buckets", guard.TokenBuckets(rate_per_minute=600, burst=120, clock=lambda: now[0]))
+    monkeypatch.setattr(guard, "hourly_buckets", guard.TokenBuckets(rate_per_minute=60, burst=5, clock=lambda: now[0]))
+    script, visitor = {"x-forwarded-for": "203.0.113.9"}, {"x-forwarded-for": "203.0.113.10"}
+    assert [client.get("/api/health", headers=script).status_code for _ in range(6)] == [200] * 5 + [429]
+    refused = client.get("/api/demos", headers=script)
+    assert refused.status_code == 429 and refused.headers["retry-after"] == "1"
+    assert client.get("/api/demos", headers=visitor).status_code == 200  # other clients are unaffected
+    now[0] += 1.0
+    assert client.get("/api/demos", headers=script).status_code == 200
+
+
+def test_the_limit_per_hour_leaves_room_for_many_sites_and_stays_below_the_one_per_minute():
+    # One backlog X-ray of 80 work items sends about 100 requests, and all sites share a few addresses.
+    assert guard.hourly_buckets.burst >= 30 * 100
+    # A check computes for about 50 ms, so a script that never stops keeps the service busy a twentieth of the time.
+    assert guard.hourly_buckets.rate * 0.05 <= 0.05
 
 
 def test_health_reports_deployment_metadata(monkeypatch):

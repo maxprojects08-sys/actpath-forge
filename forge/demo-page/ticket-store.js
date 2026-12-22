@@ -43,6 +43,6 @@ export const linkedWork = () => (ticket.linked ? [ticket.linked] : []);
  */
 export function searchWork(jql) {
   const keys = /\bkey in \(([^)]*)\)/i.exec(jql)?.[1].split(/,\s*/);
-  const found = keys ? [...linkedWork(), ...BACKLOG].filter(({ key }) => keys.includes(key)) : jql.includes('text ~') ? BACKLOG : [];
+  const found = keys ? [...linkedWork(), ...BACKLOG].filter(({ key }) => keys.includes(key)) : jql.includes(' ~ ') ? BACKLOG : [];
   return found.map(({ key, type = 'Task', summary, description }) => ({ key, fields: { summary, description: doc(description), labels: [], issuetype: { name: type } } }));
 }

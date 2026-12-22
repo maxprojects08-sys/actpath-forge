@@ -27,13 +27,19 @@ test('the search asks for words of AI and regulated uses, not for the risk prope
   // Jira answers "aiActRisk IS EMPTY" next to a text search with almost nothing on a site older than the app.
   assert.doesNotMatch(jql, /aiActRisk/);
   assert.match(jql, /labels NOT IN \("actpath-plan", "actpath-incident"\)/);
-  for (const term of ['text ~ "AI"', 'text ~ "\\"facial recognition\\""', 'text ~ "\\"künstliche Intelligenz\\""', 'text ~ "\\"intelligence artificielle\\""', 'text ~ "\\"inteligencia artificial\\""']) assert.ok(jql.includes(term), term);
+  for (const term of ['"AI"', '"\\"facial recognition\\""', '"\\"künstliche Intelligenz\\""', '"\\"intelligence artificielle\\""', '"\\"inteligencia artificial\\""']) assert.ok(jql.includes(`summary ~ ${term} OR description ~ ${term}`), term);
   assert.match(jql, /ORDER BY updated DESC$/);
 });
 
-test('the search stays below the size at which Jira loses results without an error', () => {
-  // Counted on Atlassian's sample data: with 246 "text ~" conditions Jira found all 77 work items, with 248 only 13.
-  assert.ok((candidateJql(OWN_LABELS).match(/text ~/g) ?? []).length <= 230);
+test('the search names the two fields it reads, in flat lists, so Jira does not leave work items out without an error', () => {
+  // Counted on Atlassian's sample data on 22/12/2026, 8 to 12 times each. "text ~" asks every text field of the site: up to 76
+  // conditions Jira found everything each time, from 78 on it often lost most of it. By name 1,650 conditions lost nothing,
+  // but with brackets round each word 450 did.
+  const jql = candidateJql(OWN_LABELS);
+  assert.doesNotMatch(jql, /text ~/);
+  // Only the pair of "clone" and "voice" has one word on each side.
+  assert.equal(jql.match(/\(summary ~ ("(?:[^"\\]|\\.)*") OR description ~ \1\)/g).length, 2);
+  assert.ok(jql.match(/ ~ /g).length <= 700);
 });
 
 test('a text counts when it names AI or describes a regulated use, and the X-ray knows which of the two', () => {
@@ -62,7 +68,7 @@ const stem = (word) => word.toLowerCase().replace(/(?:ations?|ings?|ed|es|s|e|y)
 const finds = (text) => {
   const words = text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
   const has = (term) => (term.startsWith('"') ? ` ${words.join(' ')} `.includes(` ${term.toLowerCase().match(/[\p{L}\p{N}]+/gu).join(' ')} `) : words.map(stem).includes(stem(term)));
-  const asked = candidateJql().replace(/ ORDER BY.*$/, '').replace(/text ~ ("(?:[^"\\]|\\.)*")/g, (_, term) => `has(${term})`).replace(/ AND /g, ' && ').replace(/ OR /g, ' || ');
+  const asked = candidateJql().replace(/ ORDER BY.*$/, '').replace(/summary ~ ("(?:[^"\\]|\\.)*") OR description ~ \1/g, (_, term) => `has(${term})`).replace(/ AND /g, ' && ').replace(/ OR /g, ' || ');
   return new Function('has', `return ${asked}`)(has);
 };
 

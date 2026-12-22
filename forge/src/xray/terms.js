@@ -6,8 +6,10 @@
 // "algorithm", "profiling" or "recommendations" are left out on purpose: there they find monitors, checklists and
 // user profiles, not AI.
 //
-// Keep the search short. Above roughly 250 conditions Jira answers with a fraction of the results and no error: on the
-// sample data 246 conditions found all 77 work items, 248 found 13. A test holds the limit.
+// Name the two fields the X-ray reads, never "text ~". That asks every text field of the site, so one condition counts
+// many times, and a search that is too long for Jira's index comes back without part of the work items and without an
+// error: on the sample data 76 conditions found everything, 78 often only 14 of 69. By name, in flat lists, 1,650
+// conditions found everything; with brackets round each word 450 did not. A test holds the form and the size.
 import { looksEnglish } from '../language.js';
 
 /** @typedef {{ jql: string[], words: RegExp, hidden?: boolean }} Term */
@@ -184,7 +186,7 @@ function withoutTalk(text) {
 }
 
 const quoted = (term) => JSON.stringify(/[\s-]/.test(term) ? `"${term}"` : term);
-const anyOf = (terms) => terms.map((term) => `text ~ ${quoted(term)}`).join(' OR ');
+const anyOf = (terms) => terms.map((term) => `summary ~ ${quoted(term)} OR description ~ ${quoted(term)}`).join(' OR ');
 
 /** The search for work items worth reading, newest first. `labels` are the app's own work items to leave out. */
 export function candidateJql(labels = []) {
