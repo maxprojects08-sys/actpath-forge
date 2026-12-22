@@ -4,18 +4,18 @@
   "issueKey": "PLAT-33511",
   "linked": 1,
   "alone": {
-   "status": "needs_input",
-   "verdict": null,
-   "duty_count": 0,
+   "status": "classified",
+   "verdict": {
+    "label": "MINIMAL",
+    "plain_label": "Minimum-risk screening baseline — no higher-risk trigger selected"
+   },
+   "duty_count": 1,
    "system": {
-    "role": null,
+    "role": "provider",
     "annex_iii_points": []
    },
    "basis": [],
-   "question": {
-    "id": "role",
-    "question": "Did you build or provide the AI, or do you use an AI built by someone else?"
-   }
+   "question": null
   },
   "all": {
    "status": "classified",
@@ -38,22 +38,7 @@
    "question": null
   },
   "change": "verdict",
-  "answered": {
-   "status": "classified",
-   "verdict": {
-    "label": "MINIMAL",
-    "plain_label": "Minimum-risk screening baseline — no higher-risk trigger selected"
-   },
-   "duty_count": 1,
-   "system": {
-    "role": "provider",
-    "annex_iii_points": []
-   },
-   "basis": [],
-   "question": null,
-   "same": false,
-   "option": "We build it, or have it built, under our name"
-  },
+  "answered": null,
   "story": "one",
   "complete": true,
   "items": [
@@ -66,36 +51,28 @@
      "enough": true
     },
     "without": {
-     "status": "needs_input",
-     "verdict": null,
-     "duty_count": 0,
+     "status": "classified",
+     "verdict": {
+      "label": "MINIMAL",
+      "plain_label": "Minimum-risk screening baseline — no higher-risk trigger selected"
+     },
+     "duty_count": 1,
      "system": {
-      "role": null,
+      "role": "provider",
       "annex_iii_points": []
      },
      "basis": [],
-     "question": {
-      "id": "role",
-      "question": "Did you build or provide the AI, or do you use an AI built by someone else?"
-     }
+     "question": null
     },
     "words": [
      {
       "phrase": "hiring",
       "provision": "Annex III point 4(a)"
-     },
-     {
-      "phrase": "we build",
-      "fact": "You build the AI, or have it built, under your name"
      }
     ],
     "quote": [
      {
-      "text": "We build",
-      "match": true
-     },
-     {
-      "text": " an AI that ranks job applicants for our HR team, so recruiters see the strongest CVs first.",
+      "text": "We build an AI that ranks job applicants for our HR team, so recruiters see the strongest CVs first.",
       "match": false
      }
     ],
@@ -117,7 +94,7 @@
    }
   ],
   "rest": null,
-  "checks": 3
+  "checks": 2
  },
  "unseen": {
   "ok": true,

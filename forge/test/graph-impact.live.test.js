@@ -37,6 +37,8 @@ const { SAMPLE } = await import('../src/sample.js');
 const { resolver } = await import('../src/index.js');
 
 const story = { key: 'PLAT-33511', summary: SAMPLE.story.summary, description: SAMPLE.story.description, parent: 'PLAT-33510' };
+// The same story as many teams write it: nobody says who builds the AI, so on its own the check has to ask.
+const quiet = { ...story, description: 'Train the scoring model for the new ranking service. Expose it behind the ranking service API.' };
 const epic = { key: 'PLAT-33510', type: 'Epic', summary: SAMPLE.epic.summary, description: SAMPLE.epic.description };
 const comment = (id, content) => ({ id: `ari:cloud:jira:174ba076-a05a-4bf3-bb75-e06f0ad07dde:issue-comment/33511/${id}`, content });
 
@@ -47,9 +49,9 @@ const SCENARIOS = {
   // The story does not even mention AI, so the panel would have stopped there without its linked work.
   unseen: { issue: { key: 'PLAT-33525', summary: 'Sort the list on the team page', description: 'Show the highest first, with a link to each entry.', parent: 'PLAT-33510' }, linked: { workItems: [epic] } },
   // The epic does not say who builds the AI, so the panel asks first. This is the comparison after the answer.
-  asked: { issue: story, answers: { role: 'provider' }, linked: { workItems: [{ ...epic, description: 'An AI ranks job applicants so recruiters see the strongest CVs first.' }] } },
+  asked: { issue: quiet, answers: { role: 'provider' }, linked: { workItems: [{ ...epic, description: 'An AI ranks job applicants so recruiters see the strongest CVs first.' }] } },
   epic: {
-    issue: story,
+    issue: quiet,
     linked: {
       workItems: [epic],
       comments: [comment(10231, 'The first training run finished last night, the numbers look stable.')],
@@ -76,7 +78,7 @@ const SCENARIOS = {
     },
   },
   together: {
-    issue: story,
+    issue: quiet,
     linked: {
       workItems: [{ ...epic, description: 'An AI ranks job applicants so recruiters see the strongest CVs first.' }],
       comments: [comment(10231, 'We buy the ranking model from a vendor.')],
@@ -100,7 +102,7 @@ const SCENARIOS = {
   },
   // Who builds the AI is said twice, so neither of the two is needed and the epic is not enough alone.
   shared: {
-    issue: story,
+    issue: quiet,
     linked: {
       workItems: [{ ...epic, description: 'An AI ranks job applicants so recruiters see the strongest CVs first.' }],
       comments: [comment(10231, 'We build the model in our own team.'), comment(10232, 'Can we move the demo to Thursday?')],
@@ -108,7 +110,7 @@ const SCENARIOS = {
     },
   },
   many: {
-    issue: story,
+    issue: quiet,
     linked: {
       workItems: [
         epic,

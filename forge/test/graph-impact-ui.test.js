@@ -47,9 +47,9 @@ test('it starts after the verdict is on screen, with the same answers and the te
 test('the sample a judge opens first: one epic, one sentence, one line on how it was found', async (t) => {
   const { panel } = await show(t, replies.sample);
   const seen = text(panel.root);
-  assert.match(seen, /this work item alone comes out as Minimal risk, with 1 duty instead of 20\./);
+  assert.match(seen, /Without the Teamwork Graph, this check would have said Minimal risk\./);
   assert.doesNotMatch(seen, /No effect|Not checked|Not decisive/);
-  assert.match(seen, /How we know: the same check ran 3 times, with and without this linked item\.$/);
+  assert.match(seen, /How we know: the same check ran twice, with and without this linked item\.$/);
 });
 
 test('linked work that was read from Jira is not credited to the graph', async (t) => {
