@@ -5,7 +5,8 @@ import { Sign } from './signs.jsx';
 /** What the page is and where the real thing is. What else a visitor may ask is behind three buttons, which need no JavaScript. */
 export function Facts() {
   return (
-    <footer className="facts">
+    <footer className="facts" id="about">
+      <div className="wide">
       <section>
         <h2>This page is a preview</h2>
         <p>It runs the app’s own Jira panel in your browser and saves nothing.</p>
@@ -35,6 +36,7 @@ export function Facts() {
           <div className="five">{['prohibited', 'high', 'transparency', 'minimal', 'open'].map((level) => <Sign key={level} level={level} />)}</div>
         </details>
       </section>
+      </div>
     </footer>
   );
 }

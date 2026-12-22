@@ -28,32 +28,39 @@ export function answerIn({ kind, result, message, retryable }) {
 /** The one button that the panel has in these states. The stand has it too, so nobody has to open the panel for it. */
 const ONLY_BUTTON = { [NO_AI]: ['Check anyway'], error: ['Try again'], 'no-verdict': ['Check again'] };
 const WITHOUT_VERDICT = { [ASKS_FIRST]: 'One question first', [NO_AI]: 'No AI system described', [NOT_SURE]: 'No verdict yet' };
-/**
- * How a verdict is set under its sign on a large screen: on how many lines, and how wide the longer one is in its own type
- * size. It gets as large as the space there allows. Any other word stays on one line, with half its type size per letter.
- */
-const SET = {
-  'Possibly prohibited': [2, 4.35], Prohibited: [1, 4.4], 'High-risk': [1, 3.95], 'Not high-risk': [2, 3.85], 'Transparency duties': [2, 5.7], 'General-purpose AI': [2, 4.45],
-  'Minimal risk': [1, 5.05], 'Outside the AI Act': [2, 4.15], 'One question first': [1, 7.9], 'No AI system described': [2, 5.6], 'No verdict yet': [2, 4.9], 'Checking…': [1, 4.75],
-};
+/** Whether the app has a verdict, with its duties. Without one there is nothing to explain yet. */
+export const isVerdict = (answer) => Boolean(answer?.label) && !Object.hasOwn(WITHOUT_VERDICT, answer.label);
+
 /** The answer at a glance: the sign, the verdict, the words of the ticket that lead to it, and whether it is live. */
-export function Verdict({ sign, answer, status, before, sheet, onReply, children }) {
-  const word = answer ? wordFor(answer.label) : 'Checking…';
-  const [lines, wide] = SET[word] ?? [1, word.length / 2];
+export function Verdict({ sign, answer, status, before, onReply, children }) {
   return (
-    <div className="verdict" data-waiting={answer ? undefined : ''}>
-      <Sign key={`${sign.level} ${sign.picture}`} {...sign} className="large" />
-      <div>
-        <p className="word" style={{ '--lines': lines, '--wide': wide }}>{word}</p>
-        {answer ? <p className="because">{because(answer)}</p> : null}
-        {before && answer ? <p className="moved"><Sign level={before.level} picture={before.picture} /> Before: {wordFor(before.label)}</p> : null}
-        <div className="next">
-          {answer?.offers ? answer.offers.map((name, i) => <button key={name} type="button" className="button" onClick={() => onReply(i)}>{name}</button>)
-            : <><button type="button" className="button" {...sheet}>See the full answer</button>{children}</>}
+    <section className="verdict" data-waiting={answer ? undefined : ''}>
+      <div className="wide">
+        {children}
+        <Sign key={`${sign.level} ${sign.picture}`} {...sign} className="large" />
+        <div className="words">
+          <h1 className="word">{answer ? wordFor(answer.label) : 'Checking…'}</h1>
+          {answer ? <p className="because">{because(answer)}</p> : null}
+          {before && answer ? <p className="moved"><Sign level={before.level} picture={before.picture} /> Before: {wordFor(before.label)}</p> : null}
+          {answer?.offers ? <p className="next">{answer.offers.map((name, i) => <button key={name} type="button" className="button" onClick={() => onReply(i)}>{name}</button>)}</p> : null}
           {answer && status ? <p className="status">{status}</p> : null}
         </div>
       </div>
-    </div>
+    </section>
+  );
+}
+/** A fact is missing. The answers press the buttons of the app's own panel. */
+export function Question({ answer, status, onReply, children }) {
+  return (
+    <section className="question">
+      <div className="wide">
+        {children}
+        <h1>{answer.question}</h1>
+        <p className="lead">The law treats these cases differently, so ActPath asks before it answers.</p>
+        <ul className="next">{answer.offers.map((name, i) => <li key={name}><button type="button" onClick={() => onReply(i)}>{name}</button></li>)}</ul>
+        {status ? <p className="status">{status}</p> : null}
+      </div>
+    </section>
   );
 }
 export const wordFor = (label) => WITHOUT_VERDICT[label] ?? (label ? riskStyle(label).short : 'No answer');

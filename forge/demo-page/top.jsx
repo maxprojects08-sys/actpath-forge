@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { BACKLOG } from './backlog.js';
 import { INSTALL } from './links.js';
+import { OWN } from './tickets.js';
 import { QUIZ, XRAY } from './places.js';
 
 /** ActPath's icon in the colour of the text around it. */
@@ -10,17 +11,25 @@ export const Mark = () => (
   </svg>
 );
 
-export function Top({ at, last }) {
-  // A ticket has the others below it, on the board, so the way back to them is only for the X-ray and the quiz.
-  const parts = [...(at.feature ? [[last, 'Tickets']] : []), [XRAY, <><span className="wide">Backlog </span>X-ray</>, at === XRAY || BACKLOG.includes(at)], [QUIZ, 'Quiz', at === QUIZ]];
-  const stay = (event) => { event.preventDefault(); window.scrollTo(0, 0); };
+/** The bar at the top: the name, the parts of the page, and the way to the real app. On a small screen the parts are behind a button. */
+export function Top({ at, onHome }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => { setOpen(false); }, [at]);
+  const inXray = at === XRAY || BACKLOG.includes(at);
+  const parts = [[OWN, 'Check a ticket', !at.feature && !inXray], [XRAY, 'Backlog X-ray', inXray], [QUIZ, 'Quiz', at === QUIZ]];
+  const stay = (event) => { event.preventDefault(); setOpen(false); window.scrollTo(0, 0); };
+  const about = (event) => { event.preventDefault(); setOpen(false); document.getElementById('about').scrollIntoView({ block: 'start' }); };
   return (
     <header className="top">
-      <p className="brand"><Mark />ActPath <span>for Jira and Confluence</span></p>
-      <nav aria-label="Parts of this page">
-        {parts.map(([place, name, here]) => <a key={place.id} href={`#${place.id}`} aria-current={here ? 'true' : undefined} onClick={place === at ? stay : undefined}>{name}</a>)}
-        <a className="install" href={INSTALL}>Install</a>
-      </nav>
+      <div className="wide">
+        <a className="brand" href="#own" onClick={at === OWN ? stay : onHome}><Mark />ActPath <span>for Jira and Confluence</span></a>
+        <button type="button" className="menu" aria-expanded={open} aria-controls="parts" onClick={() => setOpen(!open)}>Menu</button>
+        <nav id="parts" className={open ? 'open' : undefined} aria-label="Parts of this page" onKeyDown={(event) => { if (event.key === 'Escape') setOpen(false); }}>
+          {parts.map(([place, name, here]) => <a key={place.id} href={`#${place.id}`} aria-current={here ? 'page' : undefined} onClick={place === at ? stay : place === OWN ? onHome : undefined}>{name}</a>)}
+          <a href="#about" onClick={about}>About</a>
+        </nav>
+        <a className="button install" href={INSTALL}>Install</a>
+      </div>
     </header>
   );
 }

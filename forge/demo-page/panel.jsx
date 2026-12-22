@@ -21,11 +21,11 @@ const FADED_MS = 2500;
  * The app's Jira panel in a frame like the one Jira draws around it. A new `check` starts a new check of `text`.
  * `recorded` is the reply to show while the first check runs, and `reply` gets a way to press a button of the open question. `onStatus` hears how the answer on screen came about.
  */
-export function Panel({ check, ticketKey, text, editing, recorded, reply, onAnswer, onStatus }) {
+export function Panel({ check, ticketKey, text, recorded, reply, onAnswer, onStatus }) {
   const picture = useRef(null);
   return (
     <section className="panel" aria-label="The app’s own panel">
-      <p className="note">{editing ? 'This answers the last text you checked.' : 'Drawn by the app’s own Jira panel.'}</p>
+      <header><h2>What the law asks of you</h2><p className="note">Drawn by the app’s own Jira panel.</p></header>
       <div className="panel-body">
         <Answer key={check} ticketKey={ticketKey} text={text} recorded={recorded} picture={picture} reply={reply} onAnswer={onAnswer} onStatus={onStatus} />
       </div>
