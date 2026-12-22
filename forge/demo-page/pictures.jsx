@@ -17,6 +17,8 @@ const Person = ({ x, y, r, ...rest }) => (
 );
 /** The bars of the I keep the letters from reading as "Al". */
 const LETTERS = 'M14.6 10h11L39 54H29.2l-2.5-9H13.4l-2.5 9H1.5zM20 20.5 15.7 36.5h8.7zM43 10h19v8h-5v28h5v8H43v-8h5V18h-5z';
+/** A sheet of paper with its corner folded. */
+const PAGE = 'M12 1h23.5v13.5a4 4 0 0 0 4 4H53V59a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V5a4 4 0 0 1 4-4zM39.5 2.5l12 12h-12z';
 /** `x` and `y` are the middle of its arc, `r` the radius: the bars stand out to the left. */
 const Euro = ({ x, y, r }) => (
   <>
@@ -31,40 +33,39 @@ export const PICTURES = {
   // A support agent whose mood is read
   mood: (
     <>
-      <circle cx="32" cy="32" r="21" {...line()} /><path d="M7.7 28a24.6 24.6 0 0 1 48.6 0" {...line(8.5)} strokeLinecap="butt" />
+      <circle cx="32" cy="32" r="22" {...line(5.5)} /><path d="M6.5 29a25.7 25.7 0 0 1 51 0" {...line(7.5)} strokeLinecap="butt" />
       <rect x="0" y="22" width="11" height="20" rx="4" /><rect x="53" y="22" width="11" height="20" rx="4" />
-      <path d="M5.5 41c0 10 5 17 14 18.5" {...line(4.5)} /><circle cx="21.5" cy="59.5" r="4.5" />
-      <circle cx="21" cy="31.5" r="3.9" /><circle cx="43" cy="31.5" r="3.9" /><path d="M21.5 46c4-8 17-8 21 0" {...line(5)} />
+      <g className="fine"><path d="M5.5 41c0 10 5 17 14 18.5" {...line(4.5)} /><circle cx="21.5" cy="59.5" r="4.5" /></g>
+      <circle cx="19.5" cy="31.5" r="3.7" /><circle cx="44.5" cy="31.5" r="3.7" /><path d="M22.5 44.5c3.5-7 15.5-7 19 0" {...line(5)} />
     </>
   ),
   // People in an order
   ranking: (
     <>
       <path d="M0 63V51.5a2 2 0 0 1 2-2h19V40a2 2 0 0 1 2-2h18a2 2 0 0 1 2 2v15h19a2 2 0 0 1 2 2v6z" />
-      <Person x={32} y={11.5} r={5} /><Person x={10.5} y={23} r={5} /><Person x={53.5} y={28.5} r={5} />
+      <Person x={32} y={13} r={4.6} /><Person x={9.7} y={24.5} r={4.6} /><Person x={54.3} y={30} r={4.6} />
       <path d="m28.5 48 5-3.5V60" className="fine" {...cut()} strokeLinecap="butt" strokeLinejoin="miter" />
     </>
   ),
   // An agent that hands work to people
   assign: (
     <>
-      <rect x="19.5" y="6" width="25" height="18" rx="5" /><path d="M32 7V3.5M17.5 13v5M46.5 13v5" {...line(5)} />
-      <circle cx="26.5" cy="15" r="3" fill={hole} /><circle cx="37.5" cy="15" r="3" fill={hole} />
-      <path d="M32 24v14M10 38v-6.5h44V38" {...line(4.5)} strokeLinecap="butt" />
+      <rect x="19.5" y="6" width="25" height="18" rx="5" /><circle cx="26.5" cy="15" r="3" fill={hole} /><circle cx="37.5" cy="15" r="3" fill={hole} />
+      <path className="fine" d="M32 7V3.5M17.5 13v5M46.5 13v5" {...line(5)} /><path className="fine" d="M32 24v14M10 38v-6.5h44V38" {...line(4.5)} strokeLinecap="butt" />
       {[10, 32, 54].map((x) => <Person key={x} x={x} y={40.5} r={4.6} />)}
     </>
   ),
   // An application with a tick
   shortlist: (
     <>
-      <path d="M12 1h26l15 15v43a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V5a4 4 0 0 1 4-4z" /><path d="M39.5 4.5V14h10" {...cut(3.5)} />
-      <Person x={23.5} y={10} r={5.5} fill={hole} /><path d="m19 47 8.5 8.5L44 39" {...cut(6)} strokeLinecap="butt" strokeLinejoin="miter" />
+      <path d={PAGE} />
+      <Person x={23} y={10} r={5.5} fill={hole} /><path d="m19 46 8.5 8.5L44 38" {...cut(6)} strokeLinecap="butt" strokeLinejoin="miter" />
     </>
   ),
   loan: (
     <>
       <rect x="0" y="13" width="64" height="38" rx="4" /><Euro x={35} y={32} r={11} />
-      <circle cx="9" cy="32" r="3" fill={hole} /><circle cx="55" cy="32" r="3" fill={hole} />
+      <path className="fine" d="M9 32h.01M55 32h.01" {...cut(6)} />
     </>
   ),
   card: (
@@ -84,24 +85,22 @@ export const PICTURES = {
   summary: <><path d="M3 5h58M3 14.5h58M3 24h58" {...line(5.5)} strokeLinecap="butt" /><path d="M27.5 31h9v8H45L32 51.5 19 39h8.5z" /><path d="M3 58.5h58" {...line(9)} strokeLinecap="butt" /></>,
   search: (
     <>
-      <path d="M7 1h26l14 14v44a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V5a4 4 0 0 1 4-4z" /><path d="M11 17h18M11 27h12M11 37h8" {...cut(4.5)} strokeLinecap="butt" />
-      <circle cx="39" cy="39" r="18" fill={hole} /><path d="m48 48 12 12" {...cut(16)} />
-      <circle cx="39" cy="39" r="11.5" {...line()} /><path d="m48.5 48.5 10.5 10.5" {...line(8.5)} />
+      <path d="M7 1h26l14 14v36a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V5a4 4 0 0 1 4-4z" /><path d="M11 15h18M11 25h11M11 35h8" {...cut(5)} strokeLinecap="butt" />
+      <circle cx="39" cy="38" r="18" fill={hole} /><path d="m48 47 12 12" {...cut(16.5)} />
+      <circle cx="39" cy="38" r="11.5" {...line()} /><path d="m48.5 47.5 11 11" {...line(8.5)} />
     </>
   ),
   // Faces from everywhere
-  faces: [[5, 5], [34, 5], [5, 34], [34, 34]].map(([x, y]) => (
-    <g key={`${x}${y}`}><rect x={x} y={y} width="25" height="25" rx="3.5" /><circle cx={x + 12.5} cy={y + 9} r="5" fill={hole} /><path d={`M${x + 3.5} ${y + 25.5}V${y + 23}a7 7 0 0 1 7-7h4a7 7 0 0 1 7 7v2.5z`} fill={hole} /></g>
-  )),
+  faces: [[5, 5], [34, 5], [5, 34], [34, 34]].map(([x, y]) => <g key={`${x}${y}`}><rect x={x} y={y} width="25" height="25" rx="3" /><Person x={x + 12.5} y={y + 3} r={4.1} fill={hole} /></g>),
   camera: (
     <>
-      <path d="M38 4h18" {...line(5)} /><path d="M47 5v10" {...line()} strokeLinecap="butt" />
-      <g transform="rotate(-24 48 21)"><rect x="37" y="12.5" width="25" height="16" rx="3" /><path d="M29.5 14.5h5.5v12h-5.5z" /></g>
-      <Person x={20} y={31.5} r={6} />
+      <path d="M38 5h18" {...line(5)} /><path d="M48 6v8" {...line()} strokeLinecap="butt" />
+      <g transform="rotate(-27 50 20)"><rect x="40" y="12.5" width="21" height="15" rx="3" /><path d="M32.5 14.5h5.5v11h-5.5z" /></g>
+      <Person x={19.5} y={31.5} r={6} />
     </>
   ),
   finger: (
-    <path d="M32 29c0 11-2 20-7 28.5M18 50c4-7 5.5-13 5.5-21a8.5 8.5 0 0 1 17 0c0 12-1.5 21-6 30.5M11 44.5c3-5 4-10 4-15.5a17 17 0 0 1 34 0c0 10-1 17-4 25M6 34c.5-2 .5-3 .5-5a25.5 25.5 0 0 1 51 0c0 7-.5 11-2 17" {...line(5)} />
+    <path d="M32 33c-.300 9-2.3 18-7 25.5M18 50c4-7 5.5-13 5.5-21a8.5 8.5 0 0 1 17 0c0 12-1.5 21-6 30.5M11 44.5c3-5 4-10 4-15.5a17 17 0 0 1 34 0c0 10-1 17-4 25M6 34c.5-2 .5-3 .5-5a25.5 25.5 0 0 1 51 0c0 7-.5 11-2 17" {...line(5)} />
   ),
   school: (
     <>
@@ -123,9 +122,9 @@ export const PICTURES = {
   ),
   police: (
     <g transform="rotate(-45 32 32)">
-      <path d="M17 24.5a10 10 0 1 0 0 15M47 24.5a10 10 0 1 1 0 15" {...line()} strokeLinecap="butt" />
-      <rect x="16" y="22" width="11" height="20" rx="2.5" /><rect x="37" y="22" width="11" height="20" rx="2.5" /><path d="M27 32h10" {...line(5)} />
-      <path d="M21.5 32h.01M42.5 32h.01" {...cut(4.5)} />
+      <circle cx="11.5" cy="32" r="10.5" {...line()} /><circle cx="52.5" cy="32" r="10.5" {...line()} />
+      <rect x="17" y="22.5" width="10.5" height="19" rx="2.5" /><rect x="36.5" y="22.5" width="10.5" height="19" rx="2.5" /><path d="M27 32h10" {...line(5)} />
+      <circle cx="22.5" cy="32" r="2.3" fill={hole} /><circle cx="41.5" cy="32" r="2.3" fill={hole} />
     </g>
   ),
   border: (
@@ -169,14 +168,14 @@ export const PICTURES = {
   score: <><Person x={32} y={1} r={7.7} /><path d={star(12.5, 52, 9.5)} /><path d={star(32, 52, 9.5)} /><path d={star(51.5, 52, 9.5)} /></>,
   picture: (
     <>
-      <rect x="0" y="6" width="64" height="52" rx="4" /><path d="M6 12h23v19h29v21H6z" fill={hole} /><path d="m6 52 14-20 10 13 8-8 20 15z" />
+      <rect x="0" y="6" width="64" height="52" rx="4" /><path d="M6 12h23v19h29v21H6z" fill={hole} /><path d="M6 53v-1l14-20 10 13 8-8 20 15v1z" />
       <path d={LETTERS} transform="translate(33.7 9) scale(.37)" fill={hole} />
     </>
   ),
   mask: (
     <>
-      <path d="M3 7c9 4 20 4 29 0v54C13 58 3 41 3 7z" /><path d="M32 9.5c9 3.6 17 3.6 26.3.7C57.5 40 49 54 32 58z" {...line()} />
-      <path d="M10 26.5c3.5-4 9.5-4 13 0" {...cut(4.5)} /><path d="M39 26.5c3-3.5 8-3.5 11 0" {...line(4.5)} /><path d="M18.5 41c3 4.5 8 6.5 13.5 6.5" {...cut(4.5)} /><path d="M32 47.5c5 0 9-2 12-6.5" {...line(4.5)} />
+      <path d="M4 8c9 4 19 4 28 0 9 4 19 4 28 0 0 32-9 47-28 53C13 55 4 40 4 8z" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" /><path d="M32 13.5c7.5 2.7 15 3 22.5 1C53 39 46.5 50 32 55.5z" fill={hole} />
+      <path d="M10.5 27c3.5-4 9.5-4 13 0M32 47c-5.5 0-10.5-2-13.5-6" {...cut(4.5)} /><path d="M39 27c3-3.5 7.5-3.5 10.5 0M34.3 46.9c4-.4 7.5-2.4 9.7-5.9" {...line(4.5)} />
     </>
   ),
   model: (
@@ -185,7 +184,7 @@ export const PICTURES = {
       <path d={LETTERS} transform="translate(14.2 14.2) scale(.56)" fill={hole} />
     </>
   ),
-  page: <><path d="M12 1h26l15 15v43a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V5a4 4 0 0 1 4-4z" /><path d="M39.5 4.5V14h10" {...cut(3.5)} /><path d="M17 25h27M17 36h27M17 47h16" {...cut(5)} strokeLinecap="butt" /></>,
+  page: <><path d={PAGE} /><path d="M17 27h27M17 37.5h27M17 48h16" {...cut(5)} strokeLinecap="butt" /></>,
   pencil: <><path d="M44.5 4.5a5 5 0 0 1 7 0l8 8a5 5 0 0 1 0 7L53 26 38 11z" /><path d="m35 14 15 15-29.5 29.5L3 61l2.5-17.5z" /></>,
   question: <><path d="M17.5 21.5C17.5 11 24 5.5 32.5 5.5S47 11 47 19c0 11.5-14 12-14 24" {...line(9)} strokeLinecap="butt" /><circle cx="33" cy="56" r="6" /></>,
   scan: <><path d="M8 20V8h12M44 8h12v12M56 44v12H44M20 56H8V44M18 23h28M18 32h28M18 41h17" {...line(5)} strokeLinecap="butt" strokeLinejoin="miter" /></>,

@@ -189,6 +189,9 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
   .facts section { padding-inline: clamp(28px, 3.4vw, 64px); }
 }
 
+/* The smallest signs, on a screen with few pixels, leave out the small parts of their pictures. */
+@media (min-width: 1100px) and (max-resolution: 1.4dppx) { .wall .fine { display: none; } }
+
 /* In a low window the tickets stay in sight at its bottom edge. */
 @media (min-width: 1100px) and (max-height: 800px) {
   .board { position: sticky; bottom: 0; z-index: 1; margin: auto calc(-1 * clamp(28px, 3.4vw, 64px)) -22px; padding: 8px clamp(28px, 3.4vw, 64px) 12px; background: var(--flood); }
