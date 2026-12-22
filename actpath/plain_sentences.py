@@ -199,7 +199,7 @@ _FIRST_TRIES = (
     _Rule("flag:annex_i_product", _any(rf"(?:say|tell|find|detect|diagnos|recogni[sz])\w*\b{_gap(15)}\b(?:which|what) (?:illness|disease|sickness) {_SICK_ONE} (?:have|has|got|may have|might have|suffers?)\b(?! (?:selected|chosen|picked|entered|typed|read|seen|ticked|marked|saved)\b)"), (),
           (_any(r"(?:plants?|trees?|roses?|games?|quiz\w*|films?|novels?|books?|series|history|century|middle ages)\b"),)),
     # What people write first, in the words of the news and of the Commission's own lists.
-    _Rule("ban:predictive_crime_risk", _any(r"predictive policing\b"), (_any(rf"{_FROM_WHO_THEY_ARE.pattern}", r"(?:by|from|based on) (?:their |the |a )?(?:\w+ )?profil(?:es?|ing)\b"),), (_ONLY_READING, _FACTS_OF_A_CASE)),
+    _Rule("ban:predictive_crime_risk", _any(r"predictive policing\b"), (_any(_FROM_WHO_THEY_ARE.pattern, r"(?:by|from|based on) (?:their |the |a )?(?:\w+ )?profil(?:es?|ing)\b"),), (_ONLY_READING, _FACTS_OF_A_CASE)),
     _Rule("6(d)", _any(r"predictive policing\b", r"predict\w* (?:a |the )?crimes? before (?:it|they) (?:happens?|occurs?|(?:is|are) committed)\b"), (), (_ONLY_PLACES, _ONLY_READING, _MADE_UP)),
     _Rule("6(d)", _any(rf"(?:who|which (?:\w+ )?(?:people|persons?|customers?|visitors?|employees?|teenagers?|residents?)|(?:whether|if) {_SOMEBODY})\b{_gap(10)}\b(?:will|might|may|could|going to|likely to) (?:\w+ )?(?:steal|shoplift)\b(?! (?:the|a) (?:show|ball|base|scene|spotlight|win|heart)s?\b)"),
           (_FORETELLS,), (_MADE_UP, _ONLY_READING)),
@@ -215,7 +215,7 @@ _FIRST_TRIES = (
     _Rule("ban:sensitive_biometric_inference", _any(rf"biometric (?:categori[sz]ation|data|features?|analysis|systems?|tools?|ai)\b{_gap(40)}\b(?:deduc|infer|guess|predict|reveal|determin|detect)\w*\b{_gap(40)}\b{_THEIR_BELIEFS}\b"), (), (_ONLY_READING, _any(r"(?:delet|remov|anonymi[sz]|mask|hid|prevent|avoid|block)\w*\b"))),
     _Rule("4(b)", _any(rf"(?:schedul|assign|allocat|giv|distribut|hand|plan|creat|mak)\w*\b{_gap(20)}\b(?:shifts?|rotas?|rosters?)\b{_gap(20)}\b(?:by|based on|according to|depending on|from|using) (?:\w+ ){{0,3}}?(?:performance|productivity|behaviou?r|personality|character)\b",
                        rf"(?:assign|allocat|giv|distribut|hand)\w*\b{_gap(15)}\b(?:tasks?|work|jobs?|rides?|orders?) (?:to|among|between) (?:the |our )?{_STAFF}\b{_gap(15)}\b(?:by|based on|according to|depending on) (?:\w+ ){{0,3}}?(?:performance|productivity|behaviou?r|personality|character)\b")),
-    _Rule("5(d)", _any(rf"(?:which|what|whose) patients?\b{_gap(25)}\b(?:treat\w*|seen|sees?|help\w*|examin\w*|attended|operated)\b{_gap(15)}\bfirst\b", rf"who (?:gets?|is|should be|must be|to) (?:treat(?:ed)?|seen?|help(?:ed)?|examined?) first (?:in|at) (?:the |our |an? )?(?:hospital|emergency|clinic|er|a&e)\b"),
+    _Rule("5(d)", _any(rf"(?:which|what|whose) patients?\b{_gap(25)}\b(?:treat\w*|seen|sees?|help\w*|examin\w*|attended|operated)\b{_gap(15)}\bfirst\b", r"who (?:gets?|is|should be|must be|to) (?:treat(?:ed)?|seen?|help(?:ed)?|examined?) first (?:in|at) (?:the |our |an? )?(?:hospital|emergency|clinic|er|a&e)\b"),
           (), (_NOT_A_TREATMENT,)),
     _Rule("flag:annex_i_product", _any(r"robot(?:ic)?(?:[- ]assisted)?[- ]surgery\b"), (), (_ONLY_READING, _MADE_UP, _any(r"(?:book|schedul|offer|market|sell|advertis|train(?:ing)? videos?)\w*\b"))),
 )
