@@ -11,7 +11,6 @@ from api.index import app
 CASES = json.loads(Path(__file__).with_name("golden_scope_traps.json").read_text(encoding="utf-8"))
 EXPECTED_FAILURES = {
     "research-internal-pre-market-prototype": "the API does not apply the Article 2(8) exclusion for closed pre-market testing",
-    "personal-private-drawing-practice": "the API does not recognise the clearly stated private drawing practice under Article 2(10)",
     "open-source-batch-catalogue-classification": "the API returns transparency duties instead of applying Article 2(12)",
     "foreign-third-country-police-adequate-agreement": "the API cites Article 2(4) but does not apply the third-country cooperation exclusion",
     "foreign-international-organisation-judicial-agreement": "the API cites Article 2(4) but does not apply the international-organisation exclusion",

@@ -67,7 +67,6 @@
       "text": "A municipality uses AI to score how trustworthy its residents are. Late library books and too little volunteering lower the score, and a low score means losing public benefits.",
       "label": "PROHIBITED",
       "provisions": [
-        "Annex III point 5(a)",
         "Article 5(1)(c)"
       ]
     },
@@ -133,8 +132,7 @@
       "text": "The police use facial recognition on recorded footage of a shopping street to find a shoplifter.",
       "label": "HIGH-RISK",
       "provisions": [
-        "Annex III point 1(a)",
-        "Article 5(1)(e)"
+        "Annex III point 1(a)"
       ]
     }
   },
@@ -334,7 +332,6 @@
       "text": "A company trains an AI model on large amounts of facial images from the internet. The model generates new images of people who do not exist.",
       "label": "TRANSPARENCY",
       "provisions": [
-        "Article 5(1)(e)",
         "Article 50(2)"
       ]
     },

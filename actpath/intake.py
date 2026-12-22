@@ -243,9 +243,10 @@ _FOR_PEOPLE = re.compile(r"\b(?:so(?: that)?|help(?:s|ing)?|let(?:s|ting)?|warn(
 _SOFTWARE_BEHAVES = re.compile(
     r"\b(?:expected|actual|current|desired|default|correct|wrong|observed|unexpected|intended|scroll\w*|button|ui|system|app|page|browser|client|server|api|retry|click|hover|tab|keyboard|focus|sort\w*|drag\w*)[- ](?:behaviou?rs?|results?)\b"
     r"|\bbehaviou?rs? (?:of|in|on) (?:(?:the|a|an|our|this|that) )?(?:\w+ ){0,2}?(?:buttons?|counters?|pages?|fields?|forms?|widgets?|boards?|apps?|lists?|menus?|filters?|editors?|api|endpoints?|charts?|dialogs?|components?|browsers?)\b"
-    r"|\b(?:story|function|data|bullet|decimal|end|access|entry|mount|break|extension|restore|check)[- ]?points?\b|\b(?:access|permission|request|login) (?:is |was |gets? )?(?:denied|refused|blocked)\b|\b(?:error|status|http) [45]\d\d\b")
+    r"|\b(?:story|function|data|bullet|decimal|end|access|entry|mount|break|extension|restore|check)[- ]?points?\b|\b(?:access|permission|request|login) (?:is |was |gets? )?(?:denied|refused|blocked)\b(?! (?:to|for|from) )|\b(?:error|status|http) [45]\d\d\b")
 _HOW_PEOPLE_LIVE = re.compile(
-    r"\b(?:behav\w*|conduct|lifestyle|habits?|friends|neighbou?rs?|(?:social|private|personal) (?:life|media|scor\w*|credit|rating)|(?:citizen|civic|trust|reputation) (?:scor\w*|index|rating|points)|citizens?|trustworth\w*|reputation|loyal\w*|jaywalk\w*|litter\w*|fines?|online activity|who they)\b")
+    r"\b(?:behav\w*|conduct|lifestyle|habits?|friends|neighbou?rs?|(?:social|private|personal) (?:life|media|scor\w*|credit|rating)|(?:citizen|civic|trust|reputation) (?:scor\w*|index|rating|points)|citizens?|honest\w*|complain\w*|trustworth\w*|reputation|loyal\w*|jaywalk\w*|litter\w*|fines?|online activity|who they"
+    r"|li(?:fe|ves|ved|ving)|residents?|inhabitants?|tenants?|famil(?:y|ies)|households?|(?:public|social|state|city|municipal) (?:services?|housing|flats?|benefits?|support|transport)|housing|welfare|benefits)\b")
 # The child of a page, an issue or a process is not a child.
 _CHILD_OF_A_THING = re.compile(
     r"\bchild(?:ren)?(?:'s)? (?:issues?|tickets?|work ?items?|tasks?|pages?|epics?|nodes?|elements?|components?|process(?:es)?|threads?|themes?|keys?|windows?|tables?|rows?|objects?|items?|folders?|modules?|workflows?|jobs?|pipelines?|routes?|views?|widgets?"
@@ -255,10 +256,14 @@ _WEAK_PERSON = re.compile(
     r"\b(?:child(?:ren)?|kids?|teen\w*|toddlers?|minors?|pupils?|students?|elderly|old(?:er)? (?:people|persons?|men|women|customers?)|seniors|pensioners?|widow\w*|lonely|loneliness|vulnerab\w*|addict\w*|debts?|indebted|poor|poverty|depress\w*|dementia|sick|ill|disabled (?:people|persons?|users?|customers?))\b")
 
 
+# "The child gets pushed by the AI to spend money, component by component" speaks of a child all the same.
+_HARMS_SOMEBODY = re.compile(r"\b(?:spend\w*|money|dares?|dangerous|danger|sad|fears?|afraid)\b")
+
+
 def _names_only_software(category: str, text: str) -> bool:
     """Whether the words that look like the practice belong to software: "push the child into the payload", "expected behaviour: ... access denied"."""
     looks, person = {"art5:social_scoring": (_SOFTWARE_BEHAVES, _HOW_PEOPLE_LIVE), "art5:exploitation_of_vulnerability": (_CHILD_OF_A_THING, _WEAK_PERSON)}.get(category, (None, None))
-    return bool(looks and looks.search(text) and not person.search(looks.sub(" ", text)))
+    return bool(looks and looks.search(text) and not person.search(looks.sub(" ", text)) and not _HARMS_SOMEBODY.search(text))
 
 
 _EMOJI = re.compile(r"\b(?:emojis?|emoticons?|smileys?)\b")

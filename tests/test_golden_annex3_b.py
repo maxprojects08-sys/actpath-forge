@@ -17,7 +17,6 @@ EXPECTED_FAILURES = {
     "5-reclaim-heating-assistance": "intake adds credit scoring to a public benefit recovery decision",
     "5-public-home-care-eligibility": "intake misses public home-care eligibility under point 5(a)",
     "5-fraud-detection-only": "intake ignores the financial fraud detection exclusion in point 5(b)",
-    "5-incorporated-business-only": "intake treats analysis limited to incorporated customers as worker management",
     "5-motor-property-premium": "intake reads motor property cover as life or health insurance",
     "5-follow-up-clinic-calendar": "intake reads routine appointment scheduling as emergency triage",
     "6-fraud-victim-risk-triage": "intake adds offending risk to a victim-risk-only assessment",

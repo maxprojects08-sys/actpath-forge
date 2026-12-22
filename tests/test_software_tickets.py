@@ -44,11 +44,21 @@ QUIET = (
 STILL_SERIOUS = (
     ("Citizens get a score from their friends and their social media posts, and a low score means no flat. Expected behaviour: the score is updated every night. Actual behaviour: access denied.", "PROHIBITED"),
     ("Residents lose points for littering and late payments, and people with few points are refused services. Story points: 5. Expected behaviour: points are saved.", "PROHIBITED"),
+    ("Give residents a score from their daily life; those with a low score get access denied to public services", "PROHIBITED"),
+    ("The AI rates residents on their life and access is denied to social services for those with a low rating", "PROHIBITED"),
     ("The AI game pushes lonely children to buy more coins. Add a child issue for the payload.", "PROHIBITED"),
     ("Push the child pages live. The AI nudges kids to spend more gems when they feel sad.", "PROHIBITED"),
     ("Toy that pushes children to do dangerous things", "PROHIBITED"),
     ("AI decides who gets a loan. The mortgage page shows the answer.", "HIGH-RISK"),
     ("AI reads the loan forms of customers and rejects the ones with a low income.", "HIGH-RISK"),
+    ("AI in the mortgage page approves or rejects the customer", "HIGH-RISK"),
+    ("The loan form in our mobile app scores the customer with AI", "HIGH-RISK"),
+    ("Loan tools that decide who is refused", "HIGH-RISK"),
+    ("Loan tool that scores every customer", "HIGH-RISK"),
+    ("Mortgage pages where the AI tells customers yes or no", "HIGH-RISK"),
+    ("Loan widget shows how risky the customer is", "HIGH-RISK"),
+    ("The app rates people by how honest they are with others and shops refuse service. End point: score", "PROHIBITED"),
+    ("The child gets pushed by the AI to spend money, component by component", "PROHIBITED"),
 )
 
 
@@ -65,3 +75,9 @@ def test_a_software_ticket_raises_no_alarm(text: str) -> None:
 @pytest.mark.parametrize(("text", "expected"), STILL_SERIOUS)
 def test_the_real_practice_counts_next_to_software_words(text: str, expected: str) -> None:
     assert label(text) == expected
+
+
+@pytest.mark.parametrize("text", ("Our loan module rejects applicants with a low income", "Loan screen shows the agent if the applicant should be refused, decided by AI"))
+def test_a_loan_module_decides_on_credit_and_not_on_a_job(text: str) -> None:
+    answer = client.post("/api/forge/classify", json={"description": text, "role": "provider"}).json()
+    assert [point["point_code"] for point in answer["system"]["annex_iii_points"]] == ["5(b)"]

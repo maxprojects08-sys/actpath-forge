@@ -70,8 +70,10 @@ _PHRASES: tuple[tuple[str, str], ...] = (
     (r"\b(?:race conditions?|data races?)\b", "timing bug"),
     (r"\b(?:stress|load)[- ]test\w*\b", "load check"),
     # A loan laptop is lent by the office and a mortgage page has a layout. "The loan form is rejected" may be a decision and stays.
-    (r"\bloans? (?:of (?:(?:the|a|an|our|this|one) )?(?:\w+ )?)?(?:phones?|laptops?|projectors?|tablets?|monitors?|cameras?|headsets?|devices?|equipment|books?|bikes?|cars?|tools?)\b", "borrowed thing"),
-    (r"\b(?:loan|mortgage) (?:(?:pages?|screens?|widgets?|modules?|tabs?|buttons?|menus?|endpoints?|banners?|icons?|calculators?)\b|forms? (?=[^.;!?\n]{0,60}\b(?:dark mode|log-?in|fonts?|layout|mobile|browser|css|typos?|url|load(?:s|ing)?)\b))", "finance page "),
+    # "Loan tools that decide who is refused" are a lender's tools, and a loan module that rejects applicants decides on credit.
+    (r"\bloans? (?:phones?|laptops?|projectors?|tablets?|monitors?|headsets?|bikes?|cars?)\b|\bloans? of (?:(?:the|a|an|our|this|one) )?(?:\w+ )?(?:phones?|laptops?|projectors?|tablets?|monitors?|cameras?|headsets?|devices?|equipment|books?|bikes?|cars?|tools?)\b", "borrowed thing"),
+    (r"\b(?:loan|mortgage) (?:pages?|screens?|widgets?|modules?|tabs?|buttons?|menus?|endpoints?|banners?|icons?|calculators?|forms?)\b(?![^.;!?\n]{0,90}\b(?:reject|refus|approv|den(?:y|ies|ied)|declin|decid|scor|rank|rat(?:e|es|ing)|assess|eligib|creditworth|turn)\w*)"
+     r"(?=[^.;!?\n]{0,60}\b(?:dark mode|log-?in|fonts?|layout|mobile|browser|css|typos?|url|load(?:s|ing)?|colou?rs?|align\w*|render\w*|responsive|crash\w*|broken|scroll\w*|overlap\w*|translat\w*|[45]0\d|footer|header)\b)", "finance page"),
     (r"\b(?:disease|illness|condition)s? (?:you|they|users?|he|she) (?:have |has |had )?(?:selected|chosen|picked|entered|typed|clicked)\b", "option"),
 )
 # Office words next to "HR", "employees" or "staff". Ranking, rating or choosing a thing judges nobody: "rate the answer",

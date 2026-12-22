@@ -24,7 +24,6 @@ EXPECTED_FAILURES = {
     "4-satirical-film-realistic-deepfake": "the graph misses the deployer's limited disclosure for an evidently satirical work",
     "4-authorised-investigation-deepfake": "the tool returns public-interest text disclosure for the authorised deepfake investigation",
     "5-review-without-responsible-person": "public-interest disclosure is missing even though no publisher holds editorial responsibility",
-    "5-responsible-but-no-review": "public-interest disclosure is missing even though the text had no review or editorial control",
     "5-private-internal-policy-note": "the tool returns public-interest disclosure for an unpublished internal note",
 }
 
