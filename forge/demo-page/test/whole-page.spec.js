@@ -17,8 +17,8 @@ const SCREENS = {
   'a changed ticket': ['#mood', async (page) => { await live(page); await page.getByRole('button', { name: example('mood').change.ask }).click(); await expect(word(page)).toHaveText('High-risk'); await live(page); }],
   'the X-ray': ['#xray', (page) => expect(page.getByRole('button', { name: 'X-ray my backlog' })).toBeVisible()],
   'the X-ray with its result': ['#xray', async (page) => { await page.getByRole('button', { name: 'X-ray my backlog' }).click(); await expect(page.getByRole('button', { name: 'X-ray again' })).toBeVisible({ timeout: 30_000 }); }],
-  'the quiz': ['#quiz', (page) => expect(page.locator('.feature').getByRole('button', { name: /^Banned/ })).toBeVisible()],
-  'the quiz after an answer': ['#quiz', async (page) => { await page.locator('.feature').getByRole('button', { name: /^Banned/ }).click(); await expect(page.getByRole('button', { name: 'Next case' })).toBeVisible(); }],
+  'the quiz': ['#quiz', (page) => expect(page.locator('.cases').getByRole('button', { name: /^Banned/ })).toBeVisible()],
+  'the quiz after an answer': ['#quiz', async (page) => { await page.locator('.cases').getByRole('button', { name: /^Banned/ }).click(); await expect(page.getByRole('button', { name: 'Next case' })).toBeVisible(); }],
 };
 const open = async (page, name) => {
   const [address, act] = SCREENS[name];
@@ -276,7 +276,8 @@ test('every screen says in the tab where the visitor is, and has one main headli
     ['the box', 'Is your AI legal in the EU?', 'Is your AI legal in the EU?'],
     ['possibly prohibited', `Possibly prohibited: ${example('mood').summary}`, 'Possibly prohibited'],
     ['the X-ray', 'Backlog X-ray', /backlog/],
-    ['the quiz', 'Quiz', /AI/],
+    // The case itself, and that is another one in each round.
+    ['the quiz', 'Quiz', /^[A-Z].+\.$/],
   ]) {
     await open(page, name);
     await expect(page).toHaveTitle(`${title} | ActPath`);
