@@ -144,7 +144,7 @@
 .cases .score { padding-top: clamp(8px, 2.4vh, 26px); text-align: center; }
 .cases .score h1 { font-size: clamp(36px, 5.4vw, 60px); font-weight: 700; line-height: 1.05; letter-spacing: -.028em; text-wrap: balance; }
 .cases .count { position: relative; display: inline-block; clip-path: inset(0 -.1em); font-variant-numeric: tabular-nums; }
-.cases .count::before { content: attr(data-digits) / ""; position: absolute; top: 0; left: 50%; opacity: 0; color: var(--ink); white-space: pre; }
+.cases .count::before { content: attr(data-digits); content: attr(data-digits) / ""; position: absolute; top: 0; left: 50%; opacity: 0; color: var(--ink); white-space: pre; }
 .cases .score ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 38px 0 0; padding: 0; list-style: none; }
 .cases .score ol > li { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .cases .score ol .sign { width: 92px; }
