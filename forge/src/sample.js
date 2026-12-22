@@ -89,8 +89,9 @@ async function withSampleLock(project, run) {
     // of a run that was cut off: the ledger below, not this lock, is what prevents a second creation.
     try {
       const held = await kvs.get(key);
-      // An older version stored no time: treat such a lock as still running. (Strings have an `at` method, hence typeof.)
-      if (typeof held?.at !== 'number' || Date.now() - held.at < LOCK_ABANDONED_MS) throw new Error('held');
+      // Version 5.5 stored the end time instead. One without any time counts as still running. (Strings have an `at` method, hence typeof.)
+      const over = typeof held?.at === 'number' ? Date.now() - held.at >= LOCK_ABANDONED_MS : held?.expires <= Date.now();
+      if (!over) throw new Error('held');
       await kvs.delete(key);
       await take();
     } catch {
@@ -137,11 +138,20 @@ async function body(response, what) {
   return text ? JSON.parse(text) : null;
 }
 
-/** Projects where the current user can create work items (first 50 by name), the ones made for this kind of work first. */
+// The register preselects the first project. Software projects come with the epic that gives the hiring story its
+// context, service desks do not. Product discovery comes last: Atlassian documents the issue panel for Jira and
+// Jira Service Management only.
+const PROJECT_TYPES = ['software', 'service_desk', 'business'];
+const projectRank = ({ projectTypeKey: type }) => {
+  if (type === 'product_discovery') return PROJECT_TYPES.length + 1;
+  const rank = PROJECT_TYPES.indexOf(type);
+  return rank < 0 ? PROJECT_TYPES.length : rank;
+};
+
+/** Projects where the current user can create work items, for the project picker (first 50; software first, then by name). */
 export async function sampleProjects() {
   const data = await body(await jiraRequest(route`/rest/api/3/project/search?action=create&maxResults=50&orderBy=name`), 'list projects');
-  const rank = ({ projectTypeKey: type }) => (type === 'service_desk' ? 1 : type === 'product_discovery' ? 2 : 0);
-  return [...(data?.values ?? [])].sort((a, b) => rank(a) - rank(b)).map((p) => ({ key: p.key, name: p.name }));
+  return [...(data?.values ?? [])].sort((a, b) => projectRank(a) - projectRank(b)).map((p) => ({ key: p.key, name: p.name }));
 }
 
 /** Pick the epic and the standard work type (story, else task) a project offers. */
@@ -395,6 +405,13 @@ export async function resetSampleData(projectKey, { confirmed } = {}) {
         const issue = [401, 403, 404].includes(read.status) ? null : await body(read, 'read an earlier sample');
         if (!matchesOwnedIssue(issue, record, project, role)) { skip('It is no longer there, or someone moved, renamed or relabelled it, so ActPath left it alone.', issue?.key); return; }
         if (issue.fields?.subtasks?.length) { skip('It has sub-tasks, so ActPath left it and them alone.', issue.key); return; }
+        // Children of an epic (its compliance plan, or what the user added) are not in `subtasks`. Jira would keep them
+        // but take away their parent.
+        if (role === 'epic') {
+          const jql = `parent = "${issue.key}" AND (labels IS EMPTY OR labels not in ("${SAMPLE_LABEL}"))`;
+          const children = await body(await jiraRequest(route`/rest/api/3/search/jql?jql=${jql}&fields=summary&maxResults=1`), 'read its child work items');
+          if (children?.issues?.length) { skip('It has child work items, so ActPath left it and them alone.', issue.key); return; }
+        }
         // Never let Jira cascade into sub-tasks, even ones added a moment ago.
         await body(await jiraRequest(route`/rest/api/3/issue/${record.id}?deleteSubtasks=false`, { method: 'DELETE' }), 'delete this work item');
         deleted.set(role, issue.key);

@@ -70,8 +70,12 @@ function OtherSample({ sample }) {
   );
 }
 
-/** @param {{ invoke?: (key: string, payload?: any) => Promise<any> }} props */
-export function GuidedTour({ invoke = bridgeInvoke }) {
+/**
+ * The tour as an element, or null when there is nothing to show. A hook, so that the panel can place it next to each
+ * new verdict or question without asking for its state again or losing the step.
+ * @param {(key: string, payload?: any) => Promise<any>} invoke
+ */
+export function useGuidedTour(invoke = bridgeInvoke) {
   const [state, setState] = useState(/** @type {any} */ (null));
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
@@ -113,4 +117,9 @@ export function GuidedTour({ invoke = bridgeInvoke }) {
     <TourStep step={TOUR_STEPS[index]} index={index} state={state} busy={busy}
       onNext={() => setIndex(index + 1)} onEnd={() => change(false, 'dismissTour')} />
   );
+}
+
+/** @param {{ invoke?: (key: string, payload?: any) => Promise<any> }} props */
+export function GuidedTour({ invoke = bridgeInvoke }) {
+  return useGuidedTour(invoke);
 }

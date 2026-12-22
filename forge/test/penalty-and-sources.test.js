@@ -53,6 +53,22 @@ test('fact sources require matching evidence and prefer a confirmed answer', () 
   assert.equal(factSource(item, { text: 'Unrelated text' }), undefined);
 });
 
+test('the button for the phrases ActPath used reads well for one phrase and for several', async () => {
+  const { UnderstoodList } = await importBundled('src/frontend/components/UnderstoodList.jsx');
+  const phrase = (n) => ({ fact: `fact ${n}`, phrase: `phrase ${n}` });
+  for (const [understood, shown, hidden] of [
+    [[phrase(1)], 'Show the phrase ActPath used', 'Hide the phrase ActPath used'],
+    [[phrase(1), phrase(2)], 'Show the 2 phrases ActPath used', 'Hide the phrases ActPath used'],
+  ]) {
+    let list;
+    await act(async () => { list = TestRenderer.create(React.createElement(UnderstoodList, { system: { understood } })); });
+    const button = () => list.root.findByType('Button');
+    assert.equal(button().props.children, shown);
+    await act(async () => { button().props.onClick(); });
+    assert.equal(button().props.children, hidden);
+  }
+});
+
 test('panel, agent and checklist share the same high-risk penalty sentence', async () => {
   const { ClassifiedResult } = await importBundled('src/frontend/components/ResultView.jsx');
   const penalty = forAgent(result).penalty;

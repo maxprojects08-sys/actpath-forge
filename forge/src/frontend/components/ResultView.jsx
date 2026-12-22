@@ -60,13 +60,14 @@ function dutyWords(result, kind) {
  * A classified result: the verdict's header, the panel's extra features, one row of actions, the tabs and a quiet
  * footer. `extraActions` are the panel's own buttons (the first one is the primary action), `features` draws the extra
  * features (features/) right under the verdict from the result and the text that was read, `todo` follows the duties in
- * the first tab, and `tabs` are the panel's own tabs after "To do" and "Why".
+ * the first tab, and `tabs` are the panel's own tabs after "To do" and "Why". `guide` is help for a first visit: it
+ * comes after the verdict, never above it.
  * @param {{ result: any, answers?: any, evidence?: any, history?: any[], graph?: any, description?: string, saved?: any, review?: string | null,
  *   kind?: 'page' | 'issue', onStartOver?: () => any, onRecheck?: () => any, extraActions?: any,
- *   features?: (shown: { result: any, evidence: any }) => any, todo?: any,
+ *   features?: (shown: { result: any, evidence: any }) => any, guide?: any, todo?: any,
  *   tabs?: { id: string, label: string, content: any, count?: number, waiting?: boolean, lazy?: boolean }[], tab?: number, onTab?: (index: number) => void, isBusy?: boolean }} props
  */
-export function ClassifiedResult({ result, answers, evidence, history, graph, description, saved, review, kind = 'page', onStartOver, onRecheck, extraActions, features, todo, tabs = [], tab, onTab, isBusy }) {
+export function ClassifiedResult({ result, answers, evidence, history, graph, description, saved, review, kind = 'page', onStartOver, onRecheck, extraActions, features, guide, todo, tabs = [], tab, onTab, isBusy }) {
   const thing = kind === 'issue' ? 'work item' : 'page';
   const all = [
     { id: 'todo', label: 'To do', content: (
@@ -88,6 +89,7 @@ export function ClassifiedResult({ result, answers, evidence, history, graph, de
       <VerdictHeader result={result} evidence={evidence} saved={saved} review={review} onReview={openReview} thing={thing}>
         <AnsweredBar answers={answers} onStartOver={onStartOver} isBusy={isBusy} />
       </VerdictHeader>
+      {guide}
       {features?.({ result, evidence })}
       <Inline space="space.100" rowSpace="space.100" alignBlock="center" shouldWrap testId="actpath-actions">
         {extraActions}
@@ -102,11 +104,12 @@ export function ClassifiedResult({ result, answers, evidence, history, graph, de
 /**
  * Renders whichever state the classification is in. Both panels use this, so Jira and Confluence look identical.
  * `kind` is 'page' or 'issue' and only changes wording. `saved` and `review` go to the verdict's header, `todo` and
- * `tabs` to its tabs, `questionExtra` to what was read so far under an open question.
+ * `tabs` to its tabs, `questionExtra` to what was read so far under an open question, and `guide` goes under the
+ * verdict, the question or the problem.
  * @param {{ state: any, kind?: 'page' | 'issue', extraActions?: any, features?: (shown: { result: any, evidence: any }) => any,
- *   loadingDetail?: string, saved?: any, review?: string | null, todo?: any, tabs?: any[], questionExtra?: any }} props
+ *   loadingDetail?: string, saved?: any, review?: string | null, guide?: any, todo?: any, tabs?: any[], questionExtra?: any }} props
  */
-export function ClassificationView({ state, kind = 'page', extraActions, features, loadingDetail, saved, review, todo, tabs, questionExtra }) {
+export function ClassificationView({ state, kind = 'page', extraActions, features, loadingDetail, saved, review, guide, todo, tabs, questionExtra }) {
   const { view, answers, retry, checkAnyway, loading } = state;
   const description = state.response?.request?.description;
   const hasLinkedWork = Number(state.response?.graph?.used) > 0;
@@ -136,7 +139,10 @@ export function ClassificationView({ state, kind = 'page', extraActions, feature
   const notices = view.notices?.length && !askingForEnglish ? <Notices notices={view.notices} /> : null;
   // These show the saved result themselves; next to anything else (a question, an empty text) one line says it.
   const line = ['idle', 'loading', 'result', 'error', 'permission'].includes(view.kind) || !saved?.riskLabel ? null : <SavedLine saved={saved} thing={thing} />;
-  return notices || line ? <Stack space="space.200">{line}{notices}{body}</Stack> : body;
+  // A result places the guide itself; a question or a problem comes before it, and nothing distracts from a running check.
+  const showsResult = view.kind === 'result' || (view.kind === 'language-unsure' && !askingForEnglish);
+  const below = showsResult || view.kind === 'loading' || view.kind === 'idle' ? null : guide;
+  return notices || line || below ? <Stack space="space.200">{line}{notices}{body}{below}</Stack> : body;
 
   function renderView() {
   switch (view.kind) {
@@ -189,6 +195,7 @@ export function ClassificationView({ state, kind = 'page', extraActions, feature
           onRecheck={retry}
           extraActions={extraActions}
           features={features}
+          guide={guide}
           todo={todo}
           tabs={tabs}
           tab={tab}

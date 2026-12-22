@@ -123,6 +123,14 @@ test('the register search narrows the table by name, and every column sorts by i
   assert.ok(links.includes(`/issues/?jql=${encodeURIComponent(jira.jql)}`));
 });
 
+test('no two cells of a register row share a key, even when the rules date is the day of the check', async () => {
+  const day = { nextDeadline: '2026-12-14', evaluatedAsOf: '2026-12-14', classifiedOn: '2026-12-14' };
+  const issues = [{ key: 'AI-1', summary: 'CV ranking', riskLabel: 'HIGH-RISK', ...day }, { key: 'AI-2', summary: 'Spam filter', riskLabel: 'MINIMAL' }];
+  const { r } = await render(() => ({ ok: true, jira: { ...jira, issues }, confluence }));
+  const table = r.root.findAll((n) => n.type === 'DynamicTable' && n.props.head.cells[0].key === 'item')[0];
+  for (const row of table.props.rows) assert.equal(new Set(row.cells.map((cell) => cell.key)).size, row.cells.length, row.key);
+});
+
 test('a product the register cannot read from here links to that product\'s register instead of an error', async () => {
   const { r, text } = await render(() => ({ ok: true, home: 'jira', jira: { ok: true, jql: 'q', counts: {}, issues: [] }, confluence: { ok: false, code: 'other_product', link: '/wiki/apps/a/b/ai-act-register', error: 'x' } }));
   assert.doesNotMatch(text(), /not available/);

@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import ForgeReconciler, { Box, SectionMessage, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { GuidedTour } from './components/GuidedTour.jsx';
+import { useGuidedTour } from './components/GuidedTour.jsx';
 import { DateWhatIf } from './components/DateWhatIf.jsx';
 import { IncidentClock } from './components/IncidentClock.jsx';
 import { IssueFeatures } from './features/IssueFeatures.jsx';
@@ -11,6 +11,7 @@ import { ClassificationView, CompliancePlan, DecisionLog, GraphContext, ReviewBo
 
 export function IssuePanel() {
   const state = useShownView(useClassification('classifyIssue'));
+  const tour = useGuidedTour();
   const [saved, setSaved] = useState(/** @type {any} */ (null));
   const [freshness, setFreshness] = useState(/** @type {any} */ (null));
   const [review, setReview] = useState(/** @type {string | null} */ (null));
@@ -53,10 +54,11 @@ export function IssuePanel() {
         target="issue"
         isSaved={savedSummary(current, result)?.differs === false}
         onSaved={(reply) => store(reply.saved?.property ?? null, null)}
+        onCheckAgain={state.retry}
       />
       {/* Outside the tabs: it opens by itself when the dates of an existing plan have moved. */}
       {result && !isProhibited(result.verdict?.label) && (result.duties ?? []).length
-        ? <CompliancePlan key={`plan-${checked}`} answers={state.answers} graphSnapshot={graphSnapshot} /> : null}
+        ? <CompliancePlan key={`plan-${checked}`} answers={state.answers} graphSnapshot={graphSnapshot} onCheckAgain={state.retry} /> : null}
     </>
   );
   const graph = (canPublish) => (
@@ -82,7 +84,6 @@ export function IssuePanel() {
   return (
     <Stack space="space.200">
       {/* Jira already titles the panel "EU AI Act check", so no heading of our own. */}
-      <GuidedTour />
       <StaleNotice freshness={freshness} saved={saved} target="issue" />
       {!state.loading && state.response?.textTruncated ? (
         <SectionMessage appearance="warning" title="Part of the description was left out">
@@ -95,10 +96,11 @@ export function IssuePanel() {
         saved={current}
         review={review}
         extraActions={actions}
+        guide={tour}
         features={(shown) => (
           <IssueFeatures state={state} result={shown.result} evidence={shown.evidence} saved={saved} answers={state.answers} graphSnapshot={graphSnapshot} />
         )}
-        todo={result ? <DateWhatIf key={checked} answers={state.answers} graphSnapshot={graphSnapshot} current={result} /> : null}
+        todo={result ? <DateWhatIf key={checked} answers={state.answers} graphSnapshot={graphSnapshot} current={result} onCheckAgain={state.retry} /> : null}
         tabs={tabs}
         questionExtra={graph(false)}
       />

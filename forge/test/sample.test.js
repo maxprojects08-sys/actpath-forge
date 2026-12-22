@@ -51,6 +51,9 @@ async function requestJira(path, init = {}) {
   }
   if (bare === '/rest/api/3/search/jql') {
     const jql = decodeURIComponent(path.split('jql=')[1].split('&')[0]);
+    // Before it deletes the epic, reset asks for the children that are not samples.
+    const [, parent] = jql.match(/^parent = "([^"]+)" AND \(labels IS EMPTY OR labels not in \("actpath-sample"\)\)$/) ?? [];
+    if (parent) return reply(200, { issues: all.filter((i) => i.fields.parent?.key === parent && !i.fields.labels?.includes('actpath-sample')) });
     const [, inProject, label] = jql.match(/^project = "([^"]+)" AND labels = "([^"]+)"$/);
     const pending = label.startsWith('actpath-attempt-');
     return reply(200, { issues: pending && hidePending ? [] : all.filter((i) => i.fields.project.key === inProject && i.fields.labels?.includes(label)) });
@@ -104,14 +107,16 @@ test('work types: epic, story and task, never a sub-task', () => {
   assert.equal(t.task.id, '3');
 });
 
-test('projects come from the create-permission search, with service desks and idea boards last', async () => {
+test('projects come from the create-permission search', async () => {
   assert.deepEqual(await sampleProjects(), [{ key: 'AI', name: 'AI systems' }]);
   assert.match(calls.at(-1).path, /action=create/);
-  jiraOverride = () => reply(200, { values: [
-    { key: 'DESK', name: 'A desk', projectTypeKey: 'service_desk' }, { key: 'IDEA', name: 'Ideas', projectTypeKey: 'product_discovery' },
-    { key: 'BIZ', name: 'Business', projectTypeKey: 'business' }, { key: 'SOFT', name: 'Software', projectTypeKey: 'software' },
-  ] });
-  assert.deepEqual((await sampleProjects()).map(({ key }) => key), ['BIZ', 'SOFT', 'DESK', 'IDEA']);
+});
+
+test('the picker offers software projects first: the first one is preselected and needs epics and sub-tasks', async () => {
+  // Names and types of the projects Atlassian seeds on a Forge demo site, in the order Jira returns them.
+  const seeded = [['CLSD', 'service_desk'], ['CX', 'product_discovery'], ['DESIGN', 'business'], ['MSD', 'software'], ['PLAT', 'software'], ['NEW', undefined]];
+  jiraOverride = () => reply(200, { values: seeded.map(([key, projectTypeKey]) => ({ key, name: key, projectTypeKey })) });
+  assert.deepEqual((await sampleProjects()).map(({ key }) => key), ['MSD', 'PLAT', 'CLSD', 'DESIGN', 'NEW', 'CX']);
 });
 
 test('project discovery reports Jira permission and server errors in plain words', async () => {
@@ -340,7 +345,13 @@ test('two clicks at once create one set, and a run that was cut off does not blo
   assert.deepEqual((await createSampleData('AI')).failed, []);
   assert.equal(created.length, ROLES.length);
   assert.equal(storage.has(LOCK), false);
-  // Records without a time come from an older version: treat them as still running.
+  // Locks of version 5.5 say when they end instead of when they began. Forge may keep an expired key for up to 48 hours.
+  storage.set(LOCK, { token: 'version 5.5', expires: Date.now() + 30_000 });
+  await assert.rejects(createSampleData('AI'), /still working on the samples/);
+  storage.set(LOCK, { token: 'version 5.5', expires: Date.now() - 1 });
+  assert.deepEqual((await createSampleData('AI')).failed, []);
+  assert.equal(storage.has(LOCK), false);
+  // Records without any time come from an older version still: treat them as running.
   storage.set(LOCK, 'another invocation');
   await assert.rejects(createSampleData('AI'), /still working on the samples/);
 });
@@ -416,6 +427,19 @@ test('reset needs explicit confirmation and protects unrelated, moved, relabelle
   assert.deepEqual(result.skipped.map((s) => [s.role, s.key]), [['epic', parent.key], ['workplaceEmotion', relabelled.key], ['modelProvider', moved.key]]);
   assert.match(result.skipped[0].reason, /sub-tasks/);
   assert.ok(unrelated.some((i) => i.key === 'AI-999'));
+});
+
+test('reset leaves the epic alone while it has other child work items: deleting it would orphan them', async () => {
+  await createSampleData('AI');
+  const epic = issueOf('epic').key;
+  // The compliance plan of an epic, or a story the user added below it. Jira does not list either in `subtasks`.
+  unrelated.push({ id: '99997', key: 'AI-997', fields: { project: { key: 'AI' }, summary: 'Keep logs for six months', parent: { key: epic }, labels: ['actpath-plan'] } });
+  const first = await resetSampleData('AI', { confirmed: true });
+  assert.equal(first.deleted.length, ROLES.length - 1, 'the sample story itself does not count');
+  assert.deepEqual(first.skipped.map(({ role, key }) => [role, key]), [['epic', epic]]);
+  assert.match(first.skipped[0].reason, /child work items/);
+  unrelated.length = 0;
+  assert.deepEqual((await resetSampleData('AI', { confirmed: true })).deleted, [epic]);
 });
 
 test('reset removes the story before its epic and reports a work item the user may not delete', async () => {

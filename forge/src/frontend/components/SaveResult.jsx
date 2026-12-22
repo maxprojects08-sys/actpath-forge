@@ -3,7 +3,7 @@ import { invoke as bridgeInvoke } from '@forge/bridge';
 import { Code, Link, LoadingButton, Text, Tooltip } from '@forge/react';
 import { ActionError, Outcome } from './ActionCard.jsx';
 import { recordChanged } from './recordChanges.js';
-import { useAction } from './useAction.js';
+import { nextStep, useAction } from './useAction.js';
 import { displayLabel, productSearchUrl, requestPayload, riskStyle } from './model.js';
 
 const HINT = {
@@ -15,9 +15,10 @@ const HINT = {
  * "Save to page" / "Save to work item": writes the result back where the team works, then says exactly what was
  * written and how to find it again. The resolver re-runs the check server-side before saving.
  * `isSaved` says that this same result is already saved: it can be saved again, but that is no longer the main action.
- * @param {{ resolverKey: string, answers: any, graphSnapshot?: string, target?: 'page' | 'issue', isSaved?: boolean, invoke?: (key: string, payload: any) => Promise<any>, onSaved?: (r: any) => any }} props
+ * `onCheckAgain` starts a new check, offered when the linked context of this one has run out and saving again cannot work.
+ * @param {{ resolverKey: string, answers: any, graphSnapshot?: string, target?: 'page' | 'issue', isSaved?: boolean, invoke?: (key: string, payload: any) => Promise<any>, onSaved?: (r: any) => any, onCheckAgain?: () => any }} props
  */
-export function SaveResult({ resolverKey, answers, graphSnapshot, target = 'page', isSaved = false, invoke = bridgeInvoke, onSaved }) {
+export function SaveResult({ resolverKey, answers, graphSnapshot, target = 'page', isSaved = false, invoke = bridgeInvoke, onSaved, onCheckAgain }) {
   const saving = useAction([resolverKey, answers, graphSnapshot]);
   const thing = target === 'issue' ? 'work item' : 'page';
 
@@ -51,7 +52,7 @@ export function SaveResult({ resolverKey, answers, graphSnapshot, target = 'page
   if (saving.kind === 'error') {
     return (
       <ActionError title={`Not saved on this ${thing}`} message={saving.message} testId="actpath-save-error"
-        retryLabel="Try saving again" onRetry={saving.retryable ? save : null} />
+        {...nextStep(saving, save, onCheckAgain, 'Try saving again')} />
     );
   }
   return (

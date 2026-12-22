@@ -5,7 +5,7 @@ import { ActionCard, ActionError, Lines, QuietButton, Row } from './ActionCard.j
 import { FactRow, FactTile } from './FactTile.jsx';
 import { RiskLozenge } from './RiskBadge.jsx';
 import { compareDates, upcomingDates } from './dateCompare.js';
-import { useAction, useStateFor } from './useAction.js';
+import { nextStep, useAction, useStateFor } from './useAction.js';
 import { formatDate, plural, requestPayload, viewState } from './model.js';
 
 const FIRST_DUTIES = 5;
@@ -77,10 +77,10 @@ function Comparison({ before, after }) {
 /**
  * "What applies on another date?": the same check on a day the user picks, next to today's answer. It never saves.
  * `current` is the result already on screen; without it the card reads today's answer when it is opened, so the panel
- * itself makes no extra call.
- * @param {{answers: any, graphSnapshot?: string, current?: any, invoke?: (key: string, payload: any) => Promise<any>}} props
+ * itself makes no extra call. `onCheckAgain` starts a new check, offered when the linked context of this one has run out.
+ * @param {{answers: any, graphSnapshot?: string, current?: any, invoke?: (key: string, payload: any) => Promise<any>, onCheckAgain?: () => any}} props
  */
-export function DateWhatIf({ answers, graphSnapshot, current = null, invoke = bridgeInvoke }) {
+export function DateWhatIf({ answers, graphSnapshot, current = null, invoke = bridgeInvoke, onCheckAgain }) {
   const subject = [answers, graphSnapshot];
   const [open, setOpen] = useStateFor(subject, false);
   const [day, setDay] = useStateFor(subject, '');
@@ -127,7 +127,7 @@ export function DateWhatIf({ answers, graphSnapshot, current = null, invoke = br
           </Inline>
         </Stack>
       ) : null}
-      {comparing.kind === 'error' ? <ActionError title="Dates not compared" message={comparing.message} onRetry={comparing.retryable && day ? () => compare(day) : null} /> : null}
+      {comparing.kind === 'error' ? <ActionError title="Dates not compared" message={comparing.message} {...nextStep(comparing, () => compare(day), onCheckAgain)} /> : null}
       {comparing.kind === 'done' ? <Comparison before={comparing.reply.before} after={comparing.reply.after} /> : null}
     </ActionCard>
   );

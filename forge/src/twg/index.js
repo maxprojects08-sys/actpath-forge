@@ -13,7 +13,9 @@ import { kvs } from '@forge/kvs';
 import { graph } from '@forge/teamwork-graph';
 import { ActPathError, buildRequest, classify } from '../actpath.js';
 import { forRovo } from '../rovo/answer.js';
+import { callerCloudId, needsConsent } from '../rovo/caller.js';
 import { readIssue } from '../jira.js';
+import { refusePlanItem } from '../plan.js';
 import { describeWithContext, gatherWorkItemContext, summariseUsed, workItemAri } from './context.js';
 import { publishFinding, recordConnectionChange, withdrawFinding } from './findings.js';
 import { PERSISTED_QUERIES } from './queries.js';
@@ -69,7 +71,6 @@ async function assertCanPublish(key) {
   }
 }
 
-const cloudIdFrom = (payload) => payload?.context?.cloudId ?? payload?.cloudId;
 const siteUrlFrom = (payload) => payload?.context?.siteUrl ?? payload?.siteUrl;
 const issueKeyFrom = (payload) => payload?.issueKey || payload?.context?.jira?.issueKey || payload?.context?.jira?.issue?.key;
 
@@ -79,6 +80,7 @@ const issueKeyFrom = (payload) => payload?.issueKey || payload?.context?.jira?.i
  */
 export async function classifyIssueWithGraph(issueKey, cloudId, inputs = {}, siteUrl) {
   const issue = await readIssue(issueKey);
+  refusePlanItem(issue);
   const { description, graphContext, identity } = await issueTextWithGraph(issue, cloudId, siteUrl);
   const request = buildRequest({ ...inputs, description });
   const result = await classify(request);
@@ -99,11 +101,11 @@ export async function issueTextWithGraph(issue, cloudId, siteUrl, { panelOnly = 
     // a separate, authoritative check of the issue's URL and security level.
     if (!panelOnly || !/^\d+$/.test(issue.id)) identity = await issueIdentity(issue.key, siteUrl);
     const ari = workItemAri(cloudId, identity ? identity.id : issue.id);
-    const context = await gatherWorkItemContext({ request: twgRequest, ari, queryKeys: queryKeys(), skipRefs: [issue.key] });
+    const context = await gatherWorkItemContext({ request: twgRequest, ari, queryKeys: queryKeys(), skipRefs: [issue.key], firstRefs: [issue.parentKey] });
     const enriched = describeWithContext(issue.text, context);
     description = enriched.description;
     graphContext = {
-      summary: summariseUsed(enriched.used),
+      summary: summariseUsed(enriched.used, context.sources),
       used: enriched.used,
       sources: context.sources.map(({ id, label, status, error }) => ({ id, label, status, error })),
     };
@@ -125,6 +127,8 @@ async function classifyAndPublish(key, cloudId, inputs, siteUrl) {
 }
 
 function failure(error) {
+  // Not allowed to act as this person yet: Atlassian shows its "Allow access" prompt only when this error gets out.
+  if (needsConsent(error)) throw error;
   const known = error instanceof ActPathError || error?.name === 'FindingError' || error?.name === 'TeamworkGraphError';
   if (!known) console.error('ActPath Teamwork Graph action failed', error);
   return { status: 'error', error: known ? error.message : 'Something went wrong while reading Teamwork Graph. Try again in a moment.', ...(error?.code === 'graph_project_admin_required' ? { code: error.code } : {}) };
@@ -133,21 +137,21 @@ function failure(error) {
 // ---- Rovo / MCP actions ---------------------------------------------------------------------------------------
 
 /** Action: classify a work item using its Teamwork Graph context. */
-export async function classifyJiraIssueWithContext(payload) {
+export async function classifyJiraIssueWithContext(payload, context) {
   try {
     const key = issueKeyFrom(payload);
     if (!key) throw new ActPathError('Which work item? Give a key such as AI-12, or open the work item first.', 400);
-    const { issue, result, graphContext } = await classifyIssueWithGraph(key, cloudIdFrom(payload), payload ?? {}, siteUrlFrom(payload));
+    const { issue, result, graphContext } = await classifyIssueWithGraph(key, callerCloudId(payload, context), payload ?? {}, siteUrlFrom(payload));
     return { ...forRovo(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, payload ?? {}, { text: issue.text }), teamworkGraph: graphContext };
   } catch (error) { return failure(error); }
 }
 
 /** Action: classify with graph context and publish the finding into Teamwork Graph. */
-export async function publishFindingToGraph(payload) {
+export async function publishFindingToGraph(payload, context) {
   try {
     const key = issueKeyFrom(payload);
     if (!key) throw new ActPathError('Which work item? Give a key such as AI-12, or open the work item first.', 400);
-    const { issue, result, graphContext, publication } = await classifyAndPublish(key, cloudIdFrom(payload), payload ?? {}, siteUrlFrom(payload));
+    const { issue, result, graphContext, publication } = await classifyAndPublish(key, callerCloudId(payload, context), payload ?? {}, siteUrlFrom(payload));
     return {
       ...forRovo(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, payload ?? {}, { text: issue.text }),
       teamworkGraph: { ...graphContext, publication },
@@ -174,7 +178,7 @@ export async function panelGraphContext({ context, issueKey }) {
     const ari = workItemAri(context?.cloudId, identity.id);
     const graphContext = await gatherWorkItemContext({ request: twgRequest, ari, queryKeys: queryKeys(), skipRefs: [identity.key] });
     const { used } = describeWithContext('', graphContext);
-    return { status: 'ok', summary: summariseUsed(used), used, sources: graphContext.sources.map(({ id, label, status }) => ({ id, label, status })) };
+    return { status: 'ok', summary: summariseUsed(used, graphContext.sources), used, sources: graphContext.sources.map(({ id, label, status }) => ({ id, label, status })) };
   } catch (error) { return failure(error); }
 }
 

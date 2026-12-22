@@ -148,3 +148,33 @@ test('updating dates writes only changed due dates and safely retries a partial 
   assert.deepEqual(writes[0].body, { fields: { duedate: '2025-02-02' } });
   assert.ok(calls.every(({ method }) => method !== 'DELETE'));
 });
+
+test('an epic gets its plan as child work items: Jira supports sub-tasks only below a standard work item', async () => {
+  types = [
+    { id: '10000', name: 'Epic', hierarchyLevel: 1 },
+    { id: '10001', name: 'Geschichte', hierarchyLevel: 0 },
+    { id: '10002', name: 'Aufgabe', hierarchyLevel: 0 },
+    { id: '10003', name: 'Unteraufgabe', hierarchyLevel: -1, subtask: true },
+  ];
+  const plan = await createPlan({ ...ISSUE, hierarchyLevel: 1 }, RESULT);
+  const bulk = calls.find((c) => c.path === '/rest/api/3/issue/bulk').body.issueUpdates;
+  assert.equal(plan.created.length, 2);
+  assert.ok(bulk.every(({ fields }) => ['10001', '10002'].includes(fields.issuetype.id)), 'a standard type, whatever its name in this language');
+  assert.ok(bulk.every(({ fields }) => fields.parent.key === 'AI-7'));
+  assert.equal(plan.childItems, true, 'the panel must not call them sub-tasks');
+
+  // An English site: Task before Story. A level above the epic plans one level down as well.
+  calls.length = 0;
+  types = [{ id: '1', name: 'Initiative', hierarchyLevel: 2 }, { id: '2', name: 'Epic', hierarchyLevel: 1 }, { id: '3', name: 'Story', hierarchyLevel: 0 }, { id: '4', name: 'Task', hierarchyLevel: 0 }];
+  await createPlan({ ...ISSUE, hierarchyLevel: 1 }, RESULT);
+  await createPlan({ ...ISSUE, hierarchyLevel: 2 }, RESULT);
+  const used = calls.filter((c) => c.path === '/rest/api/3/issue/bulk').map((c) => c.body.issueUpdates[0].fields.issuetype.id);
+  assert.deepEqual(used, ['4', '2']);
+});
+
+test('a story or task still gets sub-tasks', async () => {
+  types = [{ id: '10002', name: 'Task', hierarchyLevel: 0 }, { id: '10003', name: 'Subtask', hierarchyLevel: -1, subtask: true }];
+  const plan = await createPlan({ ...ISSUE, hierarchyLevel: 0 }, RESULT);
+  assert.equal(calls.find((c) => c.path === '/rest/api/3/issue/bulk').body.issueUpdates[0].fields.issuetype.id, '10003');
+  assert.equal(plan.childItems, false);
+});

@@ -204,9 +204,11 @@ NOT_REAL_WHY = (
 _PRACTICE = (r"(?:emotion\s+(?:recognition|detection)|facial\s+recognition|face\s+recognition|biometric\s+\w+|"
              r"remote\s+biometric\s+identification|social\s+scoring|predictive\s+policing|untargeted\s+scraping)")
 _NEGATED_PRACTICE = re.compile(
-    rf"\b(?:not|no|never|without|nor|doesn't|don't|isn't)\b[^,.;:!?]{{0,60}}?{_PRACTICE}[^,.;:!?]*"
-    rf"|[^.;!?]*{_PRACTICE}[^.;!?]*\b(?:was|were|has been|have been)\s+(?:removed|switched off|turned off|deleted|dropped|discontinued)\b[^.;!?]*",
-    re.IGNORECASE)
+    rf"\b(?:not|no|never|without|nor|doesn't|don't|isn't)\b[^,.;:!?]{{0,60}}?{_PRACTICE}[^,.;:!?]*", re.IGNORECASE)
+_NAMED_PRACTICE = re.compile(_PRACTICE.replace(r"biometric\s+\w+", r"biometric\s+\w"), re.IGNORECASE)
+_REMOVED = re.compile(
+    r"\b(?:was|were|has been|have been)\s+(?:removed|switched off|turned off|deleted|dropped|discontinued)\b", re.IGNORECASE)
+_SENTENCE = re.compile(r"[^.;!?]+")
 
 
 def not_real_signal(text: str) -> str | None:
@@ -214,8 +216,25 @@ def not_real_signal(text: str) -> str | None:
     return found.group(0) if found else None
 
 
+def _mask_sentence(sentence: str) -> str:
+    """Mask one sentence. The words are searched one after the other, because a single pattern for "a practice, then its
+    removal" backtracks for minutes on a long text that names many practices."""
+    masked, start = [], 0
+    while start < len(sentence):
+        negated = _NEGATED_PRACTICE.search(sentence, start)
+        if not (negated and negated.start() == start):
+            named = _NAMED_PRACTICE.search(sentence, start)
+            if named and _REMOVED.search(sentence, named.end()):
+                return "".join(masked) + " "
+        if not negated:
+            break
+        masked += [sentence[start:negated.start()], " "]
+        start = negated.end()
+    return "".join(masked) + sentence[start:]
+
+
 def mask_denied_practices(text: str) -> str:
-    return _NEGATED_PRACTICE.sub(" ", text or "")
+    return _SENTENCE.sub(lambda match: _mask_sentence(match.group()), text or "")
 
 
 def nothing_to_classify(title: str, role: str | None) -> dict[str, Any]:

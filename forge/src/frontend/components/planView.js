@@ -9,11 +9,14 @@ export function daysBetween(from, to) {
   return Number.isFinite(days) ? Math.round(days) : null;
 }
 
+/** What a plan creates: sub-tasks, or child work items below an epic, where Jira supports no sub-tasks. */
+export const planNoun = (plan) => (plan?.childItems ? 'child work item' : 'sub-task');
+
 /**
- * The sub-tasks of a compliance plan grouped by the day their duty starts, in date order, then duties without a date.
- * `title` counts the sub-tasks and says when; `note` says how far away the day is.
+ * The work items of a compliance plan grouped by the day their duty starts, in date order, then duties without a date.
+ * `title` counts them and says when; `note` says how far away the day is.
  */
-export function planGroups(items, now = today()) {
+export function planGroups(items, now = today(), noun = 'sub-task') {
   const byDate = new Map();
   const undated = [];
   for (const item of items ?? []) {
@@ -22,13 +25,13 @@ export function planGroups(items, now = today()) {
   }
   const groups = [...byDate.keys()].sort().map((date) => {
     const list = byDate.get(date);
-    const count = plural(list.length, 'sub-task');
+    const count = plural(list.length, noun);
     const day = formatDate(date) ?? date;
     return date <= now
       ? { id: date, title: `${count} for ${list.length === 1 ? 'a duty' : 'duties'} in force since ${day}`, note: null, items: list }
       : { id: date, title: `${count} due ${day}`, note: relativeDays(daysBetween(now, date)), items: list };
   });
-  if (undated.length) groups.push({ id: 'undated', title: `${plural(undated.length, 'sub-task')} without a date`, note: 'The Act sets no date for these duties.', items: undated });
+  if (undated.length) groups.push({ id: 'undated', title: `${plural(undated.length, noun)} without a date`, note: 'The Act sets no date for these duties.', items: undated });
   return groups;
 }
 

@@ -3,6 +3,7 @@
 //   uvicorn api.index:app --port 8765 &  ACTPATH_LIVE_URL=http://localhost:8765 npm test
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -35,6 +36,12 @@ mock.module('@forge/api', {
     fetch: (url, init) => fetch(String(url).replace(API_ORIGIN, base), init),
   },
 });
+// The fixture's reviews were made with Mark reviewed, so the app also keeps its own copy of each.
+const recorded = new Map(portfolioIssues.filter(({ properties }) => properties['actpath-review']).map(({ id, properties }) => {
+  const review = properties['actpath-review'];
+  return [`independent-reviews:${id}:${createHash('sha256').update(review.reviewer).digest('hex')}`, review];
+}));
+mock.module('@forge/kvs', { namedExports: { kvs: { get: async (key) => recorded.get(key), set: async () => {} } } });
 class FakeResolver { define() {} getDefinitions() { return {}; } }
 mock.module('@forge/resolver', { defaultExport: FakeResolver });
 const handlers = await import('../../src/index.js');

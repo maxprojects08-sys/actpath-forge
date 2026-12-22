@@ -17,8 +17,21 @@ export function actionProblem(reply, fallback) {
   const message = known.code === 'forbidden' && plain === raw && !/\bask\b/i.test(raw)
     ? `${raw} Ask a Jira or Confluence admin for access, then try again.` : plain;
   // The linked text is kept for ten minutes. After that the same call fails again until the person checks again.
-  return { message, retryable: reply?.retryable !== false && known.code !== 'context_expired' };
+  const expired = known.code === 'context_expired';
+  return { message, retryable: reply?.retryable !== false && !expired, expired };
 }
+
+/**
+ * The button of a failed action, as props for ActionError: the same call again, or a new check of the text when the
+ * linked context has run out.
+ * @param {{ retryable?: boolean, expired?: boolean }} action
+ * @param {() => any} retry
+ * @param {(() => any) | undefined} onCheckAgain
+ * @param {string} [retryLabel]
+ */
+export const nextStep = (action, retry, onCheckAgain, retryLabel = 'Try again') => (action.expired && onCheckAgain
+  ? { retryLabel: 'Check again', onRetry: onCheckAgain }
+  : { retryLabel, onRetry: action.retryable ? retry : null });
 
 /**
  * State that belongs to `subject` (the answers and the text a card is about). When the subject changes it goes back to
@@ -47,7 +60,7 @@ export function useStateFor(subject, initial) {
  * `run(task, { failed, interrupted })` resolves with the reply when it is ok, otherwise with undefined. `interrupted` is
  * for a call that never came back, so a write may have gone through in part: say what to check.
  * @param {any} [subject]
- * @returns {{ kind: 'idle' | 'busy' | 'done' | 'error', reply?: any, message?: string, retryable?: boolean,
+ * @returns {{ kind: 'idle' | 'busy' | 'done' | 'error', reply?: any, message?: string, retryable?: boolean, expired?: boolean,
  *   run: (task: () => Promise<any>, texts: { failed: string, interrupted: string }) => Promise<any>, reset: () => void }}
  */
 export function useAction(subject = null) {

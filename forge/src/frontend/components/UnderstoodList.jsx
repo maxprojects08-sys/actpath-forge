@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Em, Inline, Link, List, ListItem, Lozenge, Stack, Text } from '@forge/react';
 import { Section } from './Section.jsx';
 import { Toggle } from './Toggle.jsx';
-import { annexUses, factSource, factText, plural, roleText } from './model.js';
+import { annexUses, factSource, factText, roleText } from './model.js';
 
 /** @type {Record<string, {label: string, appearance: 'default' | 'success' | 'new'}>} */
 const sources = {
@@ -46,7 +46,9 @@ export function UnderstoodList({ system, showPhrases = false, answers, evidence,
         </Stack>
       ) : <Text as="span" color="color.text.subtle">No Annex III use confirmed.</Text>}
       {understood.length && !showPhrases ? (
-        <Toggle open={open} onToggle={() => setOpen(!open)} show={`Show the ${plural(understood.length, 'phrase')} ActPath used`} hide="Hide the phrases ActPath used" />
+        <Toggle open={open} onToggle={() => setOpen(!open)}
+          show={understood.length === 1 ? 'Show the phrase ActPath used' : `Show the ${understood.length} phrases ActPath used`}
+          hide={`Hide the ${understood.length === 1 ? 'phrase' : 'phrases'} ActPath used`} />
       ) : null}
       {understood.length && open ? (
         <List type="unordered">

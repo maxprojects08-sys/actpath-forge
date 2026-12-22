@@ -54,7 +54,8 @@ function RiskCell({ row }) {
   );
 }
 
-// In DynamicTable a cell's key is its sort value: a string, compared with numbers in numeric order.
+// In DynamicTable a cell's key is its sort value: a string, compared with numbers in numeric order. React needs it to be
+// unique in the row as well, so the dates carry the name of their column.
 const pad = (n) => String(n).padStart(2, '0');
 function cells(row) {
   const [role, gloss] = ROLES[row.role] ?? ['Not confirmed', null];
@@ -77,13 +78,13 @@ function cells(row) {
     { key: `${pad(riskRank(row.label))} ${next} ${row.name.toLowerCase()}`, content: <RiskCell row={row} /> },
     { key: ROLES[row.role] ? row.role : 'zz', content: <Cell detail={gloss} isQuiet={!gloss}>{role}</Cell> },
     {
-      key: next,
+      key: `next ${next}`,
       content: row.next
         ? <Cell detail={row.passed ? 'Passed, check again' : daysAway(row.days)} isUrgent={row.passed}>{formatDate(row.next)}</Cell>
         : <Cell isQuiet>No later date</Cell>,
     },
     {
-      key: row.checkedOn ?? '0000-00-00',
+      key: `checked ${row.checkedOn ?? '0000-00-00'}`,
       content: <Cell detail={row.rulesAsOf ? `Rules as of ${formatDate(row.rulesAsOf)}` : null} isQuiet={!row.checkedOn}>{formatDate(row.checkedOn) ?? 'Unknown'}</Cell>,
     },
   ];

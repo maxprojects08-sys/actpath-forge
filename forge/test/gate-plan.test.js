@@ -2,6 +2,9 @@
 import assert from 'node:assert/strict';
 import { beforeEach, mock, test } from 'node:test';
 
+// The plan window is counted from today or a later evaluation date, so the dates below need a fixed clock.
+mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-21T09:00:00Z') });
+
 const parent = 'AI-7';
 const ok = (body) => ({ ok: true, status: 200, json: async () => body });
 const event = { issue: { key: parent } };
@@ -51,7 +54,8 @@ mock.module('@forge/kvs', {
   namedExports: {
     WhereConditions: { beginsWith: (prefix) => ({ prefix }) },
     kvs: {
-      get: async () => settings,
+      // `review` is a genuine review, so the app also has its own copy (test/gate-trust.test.js covers forged ones).
+      get: async (key) => (key === 'actpath-settings' ? settings : key.startsWith('independent-reviews:203:') ? review : undefined),
       query: () => ({
         where: (field, condition) => {
           assert.equal(field, 'key');
@@ -198,4 +202,14 @@ test('the validator cannot confirm the plan when Jira refuses the search', async
   assert.deepEqual(await validateTransition(event), {
     result: false, errorMessage: 'ActPath could not check the compliance plan. Try the transition again.',
   });
+});
+
+test('an early evaluation date on the work item cannot hide a duty that is due now', async () => {
+  const open = { result: false, errorMessage: 'Complete or waive the open AI Act duties: AI-8 (Article 4(1), 2025-02-02).' };
+  planPages.first = ok({ issues: [duty(8, { article: 'Article 4(1)', date: '2025-02-02' })] });
+  assert.deepEqual(await validateTransition(event), open);
+  for (const evaluatedAsOf of ['2020-01-01', '1900-01-01']) {
+    saved = { ...saved, evaluatedAsOf };
+    assert.deepEqual(await validateTransition(event), open, evaluatedAsOf);
+  }
 });

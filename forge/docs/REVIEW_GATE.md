@@ -7,19 +7,26 @@ a human review for HIGH-RISK and PROHIBITED results. A HIGH-RISK result also nee
 
 - After **Save to work item**, the panel shows **Human review needed** with a **Mark reviewed** button.
 - **Separation of duties (on by default):** the reviewer may be neither the work item's reporter nor the person who
-  saved the result. The panel says so and disables the button for them.
+  saved the result, in the panel, through the Rovo agent or through an MCP client. The panel says so and disables
+  the button for them. Reporter is an ordinary Jira field; the work item's history shows who changed it.
 - The review is stored on the work item (issue property `actpath-review`): reviewer account, time, the verdict
   reviewed, and a SHA-256 hash of the work item's own text (`src/integrity.js`). If the description or the saved
   verdict changes later, the review is **out of date** and must be repeated.
+- Anyone who can edit a work item can also write its properties through Jira's REST API. ActPath therefore keeps its
+  own copy of every review in Forge storage. The gate, the panel, the register and its exports count a review only
+  when the app recorded it, with the verdict and text it was recorded for.
 
 ## Workflow gate (`jira:workflowValidator` "EU AI Act review (ActPath)")
 
 - A Jira admin adds it to a transition (for example into Done): Project settings > Workflows > Edit > transition >
   Validate details > EU AI Act review (ActPath).
-- An item without a saved verdict passes. A site admin can set review and plan requirements separately for
+- An item ActPath never saved a result on passes. A site admin can set review and plan requirements separately for
   PROHIBITED, HIGH-RISK, TRANSPARENCY and MINIMAL. A two-reviewer policy always requires independent reviewers.
-- Where a plan is required, create it first. Open duties due on or before the evaluation date plus 90 days block
-  the transition unless waived with both the `actpath-waived` label and a comment starting with `Waiver reason:`
+- Deleting the saved result or rewriting its risk level outside ActPath does not lift the gate. The decision log in
+  Forge storage still holds the last verdict the app saved. If the policy covers that verdict, the transition is
+  blocked until someone saves the result again in the panel.
+- Where a plan is required, create it first. Open duties due within 90 days of today, or of a later evaluation
+  date, block the transition unless waived with both the `actpath-waived` label and a comment starting with `Waiver reason:`
   followed by a reason. The gate uses the Jira due date, falling back to the date in the duty description.
 - If Jira cannot read the saved result, the validator logs the error and lets the transition through. A failed
   plan check blocks the transition. A review read error also blocks it when two reviews or a plan are required.
