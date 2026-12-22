@@ -45,6 +45,11 @@ _SEES = r"(?:detect|sap|sabe|sab|veu|ve|mir|di[ugc]|dice|not|avis|identific|reco
 _WANTS_MONEY = _any(r"(?:compr(?!en|ens|enen|ova|ob|ueb)|gast|pagu|pag|contract|contrat|subscri|suscri|vot|sign|firm|invert|inviert|apost)\w*", r"(?:diners|dinero|calers|pasta|estalvis|ahorros)\b")
 _WEAK = _any(r"(?:avis|iaios|iaies|abuel[oa]s|ancian[oa]s|gent gran|gente mayor|persones grans|personas mayores|jubilats|jubilad[oa]s|malalts|enferm[oa]s|nens|nenes|ninos|ninas|menors|menores|adolescents|adolescentes|crios)\b")
 
+_MAKES = r"(?:fa|faci|facin|fan|fer|crea|crei|crear|genera|generi|generar|munta|muntar|produeix|produir|hace|haga|hacen|hacer|cree|genere|monta|montar|produce|producir)"
+_FAKES = _any(r"deepfakes?\b", r"(?:videos?|fotos?|imatges|imagenes|audios?) (?:fals\w*|trucats|trucades|trucad[oa]s)\b")
+_MAKES_FAKES = _any(_MAKES + r"\b", r"(?:pos[ai]|pon(?:e|ga|er)|canvi|cambi|substitu|sustitu|clon|imit|copi)\w*")
+_FINDS_FAKES = _any(r"(?:detect|descob|descub|bloque|filtr|elimin|esborr|borr|reconeix|reconoce|identific|comprov|comprueb|verific|disting|distingu|marca|avis|troba|encuentr|diu si|dice si|sap si|sabe si|mira si)\w*")
+
 # A story, a game, a course or a survey about the use, or an AI that helps against it, is another thing.
 _ABOUT_IT = _any(
     r"(?:jocs?|juegos?|videojocs?|videojuegos?|pel·licul\w*|peliculas?|serie|novel·l\w*|novelas?|contes?|cuentos?|cancons?|cancion(?:es)?|poem\w*|guio|guion|teatre|teatro|xist\w*|chist\w*|acudits?|museus?|museos?|simulador\w*|escape room|disfress\w*|disfra\w*"
@@ -179,8 +184,8 @@ _RULES = (
     # Fines, a robot policeman: a field, not yet a use.
     _Rule("ask:6(d),6(e),8(a)", _any(r"(?:robots?|ia|ai|dron|drons|drones) polici\w*", r"polici\w* (?:robot|ia|ai|virtual|artificial)\b", r"(?:fa|faci|hace|haga|fer|hacer) de polici\w*", r"(?:pos|pon)\w* (?:les |las )?mult(?:a|es|as)\b", r"(?:ajud|ayud)\w* (?:a )?(?:la )?polici\w*"), (), (_any(r"(?:recorda|recuerda|recurs|recurr|pag\w*) (?:les |las |una |la |el )?mult\w*"),)),
     # Article 50: a voice or a film that is not real, and somebody who is not there.
-    _Rule("flag:generates_synthetic_content", _any(r"(?:clon|imit|copi)\w* (?:la |les |las |una )?(?:veus?|voz|voces)\b", r"(?:videos?|fotos?|imatges|imagenes|audios?) (?:fals\w*|falses|trucats|trucades|trucad[oa]s)\b", r"deepfakes?\b"), (), (_any(r"(?:detect|descob|descub|bloque|filtr|elimin|esborr|borr|reconeix|reconoce|identific)\w*"),)),
-    _Rule("flag:public_interest_text", _any(r"(?:clon|imit|copi)\w* (?:la |les |las |una )?(?:veus?|voz|voces)\b", r"(?:videos?|fotos?|imatges|imagenes|audios?) (?:fals\w*|falses|trucats|trucades|trucad[oa]s) (?:de |d'|del |dels )", r"deepfakes? (?:de |d'|del |dels )"), (), (_any(r"(?:detect|descob|descub|bloque|filtr|elimin|esborr|borr|reconeix|reconoce|identific)\w*"),)),
+    _Rule("flag:generates_synthetic_content", _any(r"(?:clon|imit|copi)\w* (?:la |les |las |una )?(?:veus?|voz|voces)\b", r"(?:videos?|fotos?|imatges|imagenes|audios?) (?:fals\w*|falses|trucats|trucades|trucad[oa]s)\b", rf"{_MAKES} (?:un |una |uns |unos |)?(?:videos? |fotos? |audios? |)?deepfakes?\b"), (), (_FINDS_FAKES,)),
+    _Rule("flag:public_interest_text", _any(r"(?:clon|imit|copi)\w* (?:la |les |las |una )?(?:veus?|voz|voces)\b", r"(?:videos?|fotos?|imatges|imagenes|audios?) (?:fals\w*|falses|trucats|trucades|trucad[oa]s) (?:de |d'|del |dels )", rf"{_MAKES} (?:un |una |uns |unos |)?(?:videos? |fotos? |audios? |)?deepfakes? (?:de |d'|del |dels )"), (), (_FINDS_FAKES,)),
     _Rule("flag:direct_human_interaction", _any(
         r"(?:novia|novi|novio|nuvia|parella|pareja|xicot|xicota|amiga|amic|amigo|psicoleg|psicologa|psicologo|terapeuta|companya|companera|professor|professora|profesor|profesora|recepcionista|secretaria) (?:virtual|robot|ia|ai|artificial|amb ia|con ia)\b", r"(?:parl|xerr|habl|charl|convers)\w* (?:amb|con) (?:la gent|la gente|els clients|los clientes|els avis|los abuelos|els morts|los muertos|els usuaris|los usuarios|tothom|todos|persones|personas)\b",
         r"(?:fa|hace|fer|hacer) companyia\b", r"(?:hace|hacer) compania\b")),
@@ -204,7 +209,12 @@ def read_catalan_and_spanish(note: Any, text: str) -> None:
     if len(_WORDS.findall(text)) > MAX_WORDS:
         return
     plain = _plain(text)
-    if not _CATALAN_OR_SPANISH.search(plain) or _ABOUT_IT.search(plain) or _SOFTWARE.search(plain):
+    if not _CATALAN_OR_SPANISH.search(plain):
+        return
+    about_it = _ABOUT_IT.search(plain)
+    if (about_it or _FINDS_FAKES.search(plain)) and _FAKES.search(plain) and not _MAKES_FAKES.search(plain):  # it finds or explains fakes
+        note.facts["generates_synthetic_content"] = note.facts["public_interest_text"] = False
+    if about_it or _SOFTWARE.search(plain):
         return
     against_it = _AGAINST_IT.search(plain)
     asks: set[str] = set()

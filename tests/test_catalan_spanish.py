@@ -147,6 +147,11 @@ def test_an_english_ticket_never_meets_these_rules(text: str) -> None:
     read_catalan_and_spanish(_Nothing(), text.lower())
 
 
+@pytest.mark.parametrize("text", ["IA que comprueba si un vídeo es un deepfake", "una IA que verifica si les fotos són falses", "una IA que explica què són els deepfakes"])
+def test_an_ai_that_finds_or_explains_fakes_makes_none(text: str) -> None:
+    assert _label(_ask(text, "provider")) == "MINIMAL"
+
+
 class _Nothing:
     """A note that may not be written on."""
 
