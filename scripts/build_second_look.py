@@ -8,7 +8,7 @@ The examples are the labelled sentences of actpath/intake_exemplars.json and tes
 public Apache issues, so that software words stay calm. The weights only choose between
 "ask" and "do not ask", so a wrong weight costs one question or misses one: it never makes a verdict.
 
---check prints how many English sentences would be asked about when a fifth of the typed ones is kept out of the building, five times in turn.
+--check prints how many sentences would be asked about when a fifth of the typed ones is kept out of the building, five times in turn.
 """
 
 from __future__ import annotations
@@ -24,6 +24,7 @@ SENTENCES = Path("tests/fixtures/second_look_sentences.tsv")
 KEPT = 20_000
 PER_USE = 1_500
 THRESHOLD = -0.13  # 84 % of the serious English sentences that were kept out of the building are asked about, and 7 % of the harmless ones
+ANOTHER_LANGUAGE = 0.6  # half of the serious sentences in other languages, and 2 % of the harmless ones
 OTHERS = 0.12
 SCALE = 0.12
 
@@ -79,7 +80,7 @@ def build(typed: list[tuple[str, str]], others: list[tuple[str, str]]) -> dict:
                 entries.setdefault(int(i), [0]).extend((number, round(float(typical[i] / length * rare[i] * SCALE), 3)))
     column_names = {position: name for name, position in names.items()}
     return {"about": "Weights of actpath/second_look.py, built by scripts/build_second_look.py: [for or against a question, use, similarity, use, similarity, ...]",
-            "threshold": THRESHOLD, "bias": round(float(model.intercept_[0]), 4), "uses": uses,
+            "threshold": THRESHOLD, "threshold_in_another_language": ANOTHER_LANGUAGE, "bias": round(float(model.intercept_[0]), 4), "uses": uses,
             "weights": {column_names[int(keep[i])]: entry for i, entry in sorted(entries.items())}}
 
 
@@ -93,19 +94,20 @@ def main() -> None:
         return
     from actpath import second_look
 
-    asked: dict[bool, list[bool]] = {True: [], False: []}
+    asked: dict[tuple[bool, bool], list[bool]] = {(english, serious): [] for english in (True, False) for serious in (True, False)}
     offered: list[bool] = []
     for part in range(5):
         model = build([row for i, row in enumerate(typed) if i % 5 != part], others)
         second_look._weights = lambda model=model: model  # type: ignore[assignment]
         for text, label in typed[part::5]:
-            if second_look.in_another_language(text):
-                continue
             uses = second_look.likely_uses(PAGE_TITLE + text)
-            asked[not quiet(label)].append(bool(uses))
+            asked[not second_look.in_another_language(text), not quiet(label)].append(bool(uses))
             if uses and not quiet(label) and label != "serious":  # "serious": nobody noted which use it is
                 offered.append(label in uses)
-    print(f"asked: {sum(asked[True])} of {len(asked[True])} serious, {sum(asked[False])} of {len(asked[False])} harmless; the right use was offered in {sum(offered)} of {len(offered)}")
+    for english, name in ((True, "English"), (False, "other languages")):
+        serious, harmless = asked[english, True], asked[english, False]
+        print(f"{name}: asked about {sum(serious)} of {len(serious)} serious and {sum(harmless)} of {len(harmless)} harmless sentences")
+    print(f"the right use was offered in {sum(offered)} of {len(offered)}")
 
 
 if __name__ == "__main__":
