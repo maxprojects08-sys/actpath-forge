@@ -85,7 +85,7 @@ show an auditor. Each step below is in the app you install.
 
 | Step | Where | What happens |
 | --- | --- | --- |
-| 1. Verdict | Work item or page > **EU AI Act check** | Risk level, Annex III point, every duty with its start date and EUR-Lex link, from the legal graph |
+| 1. Verdict | Work item or page > **EU AI Act check** | Risk level, Annex III point, the main duties for your role with start dates and EUR-Lex links, from the legal graph |
 | 2. Record | **Save to work item** / **Save to page** | JQL- and CQL-searchable result, `aiact-*` label, a comment listing the duties, and an entry in a hash-chained **decision log** (**Verify decision log** shows any later tampering) |
 | 3. Plan | Issue panel > **Plan the duties as sub-tasks** | One Jira sub-task per duty for your role, due on the date it applies, with the article and EUR-Lex link; running it again adds only what is missing. Jira does not support sub-tasks directly under an epic, so an epic gets child work items instead |
 | 4. Document | Confluence page panel > **Create system dossier** | A child page drafting the Annex IV technical documentation (Article 11(1)): every point quoted from the official text, only known facts filled in, the rest marked *To complete*, with a SHA-256 fingerprint |

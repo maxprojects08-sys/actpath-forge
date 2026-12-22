@@ -9,6 +9,8 @@
     "build:measured": "node scripts/build-measured.mjs",
     "test": "node --test --experimental-test-module-mocks \"test/**/*.test.js\"",
     "test:ui": "playwright test -c test-ui",
+    "test:demo-page": "playwright test -c demo-page/test",
+    "build:demo-page": "node demo-page/build.mjs",
     "lint": "forge lint",
     "check:ui": "tsc -p tsconfig.ui.json",
     "deploy": "./scripts/deploy.sh",
@@ -33,5 +35,13 @@
     "react-dom": "^18.3.1",
     "typescript": "^5.9.3",
     "yaml": "^2.9.1"
+  },
+  "overrides": {
+    "css-what": "^8.1.0",
+    "domutils": "^4.1.0",
+    "glob": "^14.0.6",
+    "minimatch": "^11.0.8",
+    "parse5": "^8.1.1",
+    "prosemirror-view": "^1.42.3"
   }
 }

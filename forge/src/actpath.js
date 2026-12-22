@@ -147,11 +147,21 @@ export function userInputs(payload) {
   return { role: p.role, annexIiiPoints: p.annexIiiPoints, answers: p.answers, answersJson: p.answersJson, asOf: p.asOf };
 }
 
+// E-mail addresses, web links and account ids decide nothing under the AI Act, so they are replaced before the text
+// leaves Atlassian. A link such as ".../Recruitment-CV-screening" would otherwise be read as what the system does.
+const MASKS = [
+  [/(?:https?:\/\/|www\.)[^\s<>()[\]"']*[^\s<>()[\]"'.,;:!?]/gi, '[link]'],
+  [/[^\s@<>()[\]"',;]{1,64}@[^\s@<>()[\]"',;]{1,255}\.[a-z]{2,24}/gi, '[email]'],
+  [/\[~accountid:[^\]\s]{1,128}\]|\b\d{6}:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/gi, '@person'],
+];
+/** Text as it leaves Atlassian. The saved fingerprint still covers the original text. */
+export const masked = (text) => MASKS.reduce((out, [pattern, token]) => out.replace(pattern, token), String(text ?? ''));
+
 /** Build the classify request from tool inputs. Strings only, since Rovo and MCP pass strings. */
 export function buildRequest({ description, title, role, annexIiiPoints, answers, answersJson, asOf }) {
   if (!description || !String(description).trim()) throw new ActPathError('There is no description of the AI system to classify.', 400);
-  const request = { description: String(description).slice(0, 10000) };
-  if (title) request.title = String(title).slice(0, 255);
+  const request = { description: masked(description).slice(0, 10000) };
+  if (title) request.title = masked(title).slice(0, 255);
   const cleanRole = role ? String(role).trim().toLowerCase() : '';
   if (cleanRole) {
     if (!ROLES.has(cleanRole)) throw new ActPathError('role must be "provider" or "deployer".', 400);
@@ -226,7 +236,11 @@ const RETRYABLE = new Set(['api_timeout', 'api_network', 'api_server']);
 // the API derives from the text, so no sentence of the work item or page is kept (only the short phrases ActPath
 // matched, such as "job applicants", stay in `system.understood`). Entries are ignored after CACHE_TTL_MS.
 export const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
-let cacheStore = { get: (key) => kvs.get(key), set: (key, value) => kvs.set(key, value) };
+// Forge storage also deletes the entry after that time: the short phrases in it are the user's own words.
+let cacheStore = {
+  get: (key) => kvs.get(key),
+  set: (key, value) => kvs.set(key, value, { ttl: { value: CACHE_TTL_MS / 3600000, unit: 'HOURS' } }),
+};
 
 /** Replace the cache store (tests), or pass null to turn the cache off. */
 export function setClassifyCache(store) { cacheStore = store; }
@@ -416,7 +430,7 @@ export const NOT_REAL_USE_NOTE = 'This text says that something is not used, was
 
 export function forAgent(result, source, request, { text } = {}) {
   const known = request ? confirmedFacts(request) : null;
-  const rawText = typeof text === 'string' ? text.trim() : null;
+  const rawText = typeof text === 'string' ? masked(text).trim() : null;
   const prefix = rawText ? `${rawText}\n\n${GRAPH_CONTEXT_HEADING}\n` : null;
   const screened = result[screenedText];
   const linkedText = prefix && screened?.startsWith(prefix) ? screened.slice(prefix.length) : undefined;
@@ -490,8 +504,14 @@ export function article63ForAgent(guide) {
   };
 }
 
-/** The Jira comment written when a result is saved, as ADF. */
-export function commentAdf(result) {
+/**
+ * The Jira comment written when a result is saved, as ADF. When the text that was checked (`sentText`) holds linked work,
+ * only words of the work item itself (`ownText`) are quoted: people who can open this item may not see the linked one.
+ */
+export function commentAdf(result, { ownText, sentText } = {}) {
+  const flat = (value) => String(value ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const readLinkedWork = String(sentText ?? '').includes(GRAPH_CONTEXT_HEADING);
+  const quotable = (quote) => !readLinkedWork || flat(masked(ownText)).includes(flat(quote));
   const text = (value, marks) => ({ type: 'text', text: String(value), ...(marks ? { marks } : {}) });
   const link = (value, href) => text(value, [{ type: 'link', attrs: { href } }]);
   const paragraph = (...content) => ({ type: 'paragraph', content });
@@ -500,7 +520,11 @@ export function commentAdf(result) {
     paragraph(text('EU AI Act check (ActPath): ', [{ type: 'strong' }]), text(`${v?.label ?? 'No verdict'}${v?.plain_label ? ` · ${v.plain_label}` : ''}`)),
   ];
   if (v?.why) content.push(paragraph(text(v.why)));
-  for (const t of (v?.triggers ?? []).slice(0, 3)) content.push(paragraph(text('Because the text says '), text(`"…${t.quote}…"`, [{ type: 'em' }]), text(` → ${t.provision}`)));
+  for (const t of (v?.triggers ?? []).slice(0, 3)) {
+    content.push(quotable(t.quote)
+      ? paragraph(text('Because the text says '), text(`"…${t.quote}…"`, [{ type: 'em' }]), text(` → ${t.provision}`))
+      : paragraph(text(`Because of words in linked work, not repeated here because not everyone may see it → ${t.provision}`)));
+  }
   const role = result.system?.role;
   const points = (result.system?.annex_iii_points ?? []).map((p) => `Annex III ${p.point_code}`).join(', ');
   content.push(paragraph(text(`Role: ${role ?? 'not confirmed'}${points ? ` · Use: ${points}` : ''}`)));

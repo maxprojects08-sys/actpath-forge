@@ -47,7 +47,7 @@ export async function classifyForPlan(classify, request) {
 export function planItems(result) {
   if (result?.status !== 'classified') throw new ActPathError('Answer the open question first: the plan needs a verdict.', 400);
   if (result.verdict?.label === 'PROHIBITED') {
-    throw new ActPathError('This system is a banned practice under Article 5. There is nothing to plan: stop and get a legal review.', 400, 'prohibited');
+    throw new ActPathError('This system may be a banned practice under Article 5. There is nothing to plan: stop and get a legal review.', 400, 'prohibited');
   }
   const duties = [...(result.duties ?? [])].sort((a, b) => String(a.applies_from ?? '').localeCompare(String(b.applies_from ?? '')));
   if (!duties.length) throw new ActPathError('This result has no AI Act duties for your role, so there is nothing to plan.', 400, 'no_duties');

@@ -1,0 +1,147 @@
+/* The page around the panel. The panel itself is styled by Atlassian's tokens and components. */
+@font-face { font-family: "Atlassian Sans"; font-weight: 100 900; font-display: swap; src: url("/demo/inter-latin.woff2") format("woff2"); }
+:root {
+  --navy: #0f1729; --navy-lift: #1c2844; --navy-line: #2b3a5c; --on-navy: #e8edf6; --on-navy-soft: #b0bdd4;
+  --gold: #ffd166; --gold-line: #c9a227; --ink: #172b4d; --ink-soft: #505f79; --line: #dcdfe4; --blue: #1868db;
+  --sans: "Atlassian Sans", ui-sans-serif, -apple-system, "Segoe UI", system-ui, sans-serif;
+}
+html { scroll-padding-top: 12px; }
+body { background: #fff; color: var(--ink); font: 400 15px/1.5 var(--sans); }
+.page { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 100vh; }
+.page button, .page input, .page textarea { font: inherit; }
+:where(.rail, .ticket-column, .panel > header) :is(h1, h2, h3, p, ul) { margin: 0; }
+.page :is(a, button, input, textarea, h2):focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.rail :is(a, button):focus-visible { outline-color: var(--gold); }
+.hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* The rail: what this is, the tickets, and the facts a visitor asks about. On a phone the facts close the page. */
+.rail { display: contents; color: var(--on-navy-soft); }
+.intro, .facts { padding: 20px; background: var(--navy); }
+.work { order: 1; }
+.facts { order: 2; }
+.brand { display: flex; align-items: center; gap: 8px; color: var(--on-navy); font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.brand span { margin-left: 2px; color: var(--on-navy-soft); font-size: 13px; font-weight: 400; letter-spacing: 0; }
+.brand + h1 { margin-top: 22px; color: #fff; font-size: clamp(27px, 7.4vw, 32px); font-weight: 800; line-height: 1.12; letter-spacing: -.025em; text-wrap: balance; }
+.lead { margin-top: 12px; max-width: 62ch; }
+.rail nav { margin-top: 20px; }
+.tickets { display: flex; gap: 8px; margin: 0 -20px; padding: 0 20px 4px; overflow-x: auto; list-style: none; scrollbar-width: none; }
+.tickets li { flex: none; margin: 0; }
+.tickets a { display: flex; flex-direction: column; gap: 2px; padding: 9px 12px; border-radius: 6px; background: var(--navy-lift); color: var(--on-navy); font-weight: 500; text-decoration: none; }
+.tickets a[aria-current] { background: var(--on-navy); color: var(--navy); }
+.risk { font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--on-navy-soft); }
+.rail .risk[data-risk$="PROHIBITED"] { color: #ff7b7b; }
+.rail .risk[data-risk="HIGH-RISK"] { color: #f7bd1f; }
+.rail .risk[data-risk="TRANSPARENCY"] { color: #6acdff; }
+.rail .risk[data-risk="MINIMAL"] { color: #7be3a1; }
+@media (max-width: 899px) {
+  .tickets a[aria-current] .risk { color: var(--ink-soft); }
+  .tickets a[aria-current] .risk[data-risk$="PROHIBITED"] { color: #ae2e24; }
+  .tickets a[aria-current] .risk[data-risk="HIGH-RISK"] { color: #7f5f01; }
+  .tickets a[aria-current] .risk[data-risk="TRANSPARENCY"] { color: #0055cc; }
+  .tickets a[aria-current] .risk[data-risk="MINIMAL"] { color: #216e4e; }
+}
+.write { display: block; margin-top: 12px; padding: 11px 16px; border-radius: 6px; background: var(--gold); color: var(--navy); font-weight: 700; text-align: center; }
+.write:hover { background: #ffdc8a; color: var(--navy); text-decoration: none; }
+.write[aria-current] { background: var(--on-navy); }
+.facts { display: grid; gap: 10px; font-size: 13px; }
+.facts a { color: var(--on-navy); text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--on-navy-soft); }
+.facts a:hover { color: #fff; text-decoration-color: currentColor; }
+
+/* The work area: the ticket, and the panel that answers it */
+.work { position: relative; box-sizing: border-box; padding: 24px 20px 48px 30px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-content: start; }
+.ticket header { display: flex; align-items: center; gap: 8px; min-height: 32px; color: var(--ink-soft); font-size: 14px; }
+.ticket header button { margin-left: auto; }
+.ticket .text { cursor: text; }
+.ticket .text h2 { margin-top: 8px; font-size: 24px; font-weight: 650; line-height: 1.25; letter-spacing: -.012em; text-wrap: balance; }
+.ticket .text p { margin-top: 12px; font-size: 18px; line-height: 1.7; max-width: 60ch; }
+mark { color: inherit; padding: 2px 3px; margin: 0 -3px; border-radius: 3px; background: linear-gradient(#ffd16666, #ffd16666) no-repeat 0 0 / 100% 100%; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+mark b { font-weight: 650; background: linear-gradient(var(--gold), var(--gold)) no-repeat 0 0 / 100% 100%; border-radius: 3px; padding: 2px; margin: 0 -2px; }
+.quiet { padding: 6px 10px; border: 0; border-radius: 4px; background: transparent; color: var(--ink-soft); font-weight: 500; cursor: pointer; }
+.quiet:hover { background: #f0f1f4; color: var(--ink); }
+.primary { padding: 9px 16px; border: 0; border-radius: 4px; background: var(--blue); color: #fff; font-weight: 600; cursor: pointer; }
+.primary:hover { background: #1558bc; }
+.primary:disabled { background: #e4e6ea; color: #626f86; cursor: not-allowed; }
+.ticket form { display: grid; gap: 14px; margin-top: 8px; }
+.ticket label { display: grid; gap: 4px; color: var(--ink-soft); font-size: 13px; font-weight: 600; }
+.ticket :is(input, textarea) { box-sizing: border-box; width: 100%; padding: 9px 11px; border: 1px solid #8590a2; border-radius: 4px; background: #fff; color: var(--ink); font-weight: 400; }
+.ticket input { font-size: 18px; }
+.ticket textarea { min-height: 168px; font-size: 17px; line-height: 1.6; resize: vertical; field-sizing: content; }
+.ticket :is(input, textarea)::placeholder { color: #6b778c; }
+.actions { display: flex; gap: 8px; }
+.what-if h3, .installed h3 { font-size: 14px; font-weight: 650; color: var(--ink); }
+.ask { display: block; margin-top: 8px; padding: 10px 14px; border: 1.5px solid var(--navy); border-radius: 6px; background: #fff; color: var(--navy); font-weight: 600; text-align: start; cursor: pointer; }
+.ask:hover { background: var(--navy); color: #fff; }
+.what-if .moved { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.moved .risk { padding: 3px 8px; border-radius: 4px; background: #f0f1f4; color: var(--ink); }
+.moved .risk[data-risk$="PROHIBITED"] { background: #ffd5d2; color: #5d1f1a; }
+.moved .risk[data-risk="HIGH-RISK"] { background: #fce4a6; color: #533f04; }
+.moved .risk[data-risk="TRANSPARENCY"] { background: #cce0ff; color: #09326c; }
+.moved .risk[data-risk="MINIMAL"] { background: #d3f1a7; color: #37471f; }
+.to { width: 28px; height: 2px; background: var(--gold-line); position: relative; }
+.to::after { content: ""; position: absolute; right: -1px; top: -4px; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--gold-line); background: #fff; box-sizing: border-box; }
+.installed { color: var(--ink-soft); font-size: 14px; }
+.installed :is(p, ul) { margin-top: 6px; }
+.installed ul { padding-left: 18px; }
+.installed li + li { margin-top: 3px; }
+.ticket-column { display: contents; }
+.installed { order: 1; }
+
+.panel { border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.panel > header { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.panel > header h2 { font-size: 15px; font-weight: 650; }
+.page .status { margin-left: auto; color: var(--ink-soft); font-size: 13px; text-align: end; }
+.panel-body { padding: 18px 16px 20px; overflow-wrap: anywhere; }
+.answer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.answer > button { justify-self: start; }
+.waiting { color: var(--ink-soft); font-size: 16px; padding: 28px 0 32px; max-width: 44ch; }
+
+.no-script { margin: 0; padding: 12px 20px; background: var(--gold); color: var(--navy); font-weight: 600; text-align: center; }
+
+/* The line from the words to the verdict */
+.trace { position: absolute; inset: 0; pointer-events: none; }
+.trace path { fill: none; stroke: var(--gold-line); stroke-width: 2; stroke-dasharray: 1; }
+.trace .word { fill: var(--gold-line); }
+.trace .verdict { fill: #fff; stroke: var(--gold-line); stroke-width: 2; }
+
+@media (min-width: 900px) {
+  .page { grid-template-columns: 320px minmax(0, 1fr); }
+  /* Sticks once its end is on screen, so a rail taller than the window can still be read. */
+  .rail { position: sticky; bottom: 0; align-self: end; box-sizing: border-box; display: flex; flex-direction: column; min-height: 100vh; padding: 24px; background: var(--navy); }
+  .intro, .facts { padding: 0; }
+  .brand + h1 { margin-top: 26px; font-size: 30px; }
+  .rail nav { margin-top: 22px; }
+  .tickets { flex-direction: column; gap: 2px; margin: 0 -12px; padding: 0; overflow: visible; }
+  .tickets a { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 10px; padding: 8px 12px; background: none; font-size: 14px; }
+  .tickets a:hover { background: var(--navy-lift); color: #fff; }
+  .tickets a[aria-current] { background: var(--navy-lift); color: #fff; font-weight: 600; box-shadow: inset 3px 0 var(--gold); }
+  .facts { margin-top: auto; padding-top: 24px; }
+  .work { padding: 28px 36px 64px 44px; max-width: 840px; }
+}
+@media (min-width: 1200px) {
+  .page { grid-template-columns: 312px minmax(0, 1fr); }
+  .rail { padding-inline: 22px; }
+  .tickets a { padding-inline: 10px; font-size: 13.5px; }
+  .tickets .risk { font-size: 12.5px; }
+  .work { grid-template-columns: minmax(340px, 5fr) minmax(480px, 7fr); gap: 48px; padding: 24px 28px 64px 32px; max-width: 1340px; }
+  .ticket-column { display: grid; gap: 28px; align-content: start; position: sticky; bottom: 0; align-self: end; min-height: calc(100vh - 24px); }
+  .ticket .text h2 { font-size: 26px; }
+  .panel-body { padding: 20px 24px 24px; }
+  .panel > header { padding-inline: 24px 20px; }
+}
+
+@media (min-width: 1400px) {
+  .page { grid-template-columns: 340px minmax(0, 1fr); }
+  .rail { padding-inline: 28px; }
+  .tickets a { padding-inline: 12px; font-size: 14px; }
+  .tickets .risk { font-size: 13px; }
+  .work { gap: 56px; padding-inline: 40px 36px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  mark, mark b { animation: sweep .45s ease-out both; }
+  .trace path { animation: draw .5s .35s ease-in-out both; }
+  .trace .verdict { animation: arrive .2s .8s ease-out both; }
+}
+@keyframes sweep { from { background-size: 0 100%; } }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes arrive { from { opacity: 0; } }
