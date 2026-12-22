@@ -113,6 +113,8 @@ export async function savePageResult(page, result, request, call = asUser, regis
       body: JSON.stringify(body),
     }), `Save the result on page ${id}`);
   }
+  // Logged as soon as it is saved, as in Jira: a refused label must not leave a saved result without its log entry.
+  const decision = await recordDecision('page', id, { action: 'saved', riskLabel: value.riskLabel, plainLabel: value.plainLabel, textHash: value.textHash });
 
   const label = labelFor(result.verdict.label);
   for (const old of labels.filter((l) => l.startsWith('aiact-') && l !== label)) {
@@ -125,7 +127,6 @@ export async function savePageResult(page, result, request, call = asUser, regis
       body: JSON.stringify([{ prefix: 'global', name: label }]),
     }), `Label page ${id}`);
   }
-  const decision = await recordDecision('page', id, { action: 'saved', riskLabel: value.riskLabel, plainLabel: value.plainLabel, textHash: value.textHash });
   return { pageId: id, label, property: value, decision: decision ? { seq: decision.seq, hash: decision.hash } : null, byline: bylineFor(value), cql: `actpathRisk = "${value.riskLabel}"` };
 }
 

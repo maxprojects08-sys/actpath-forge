@@ -32,7 +32,7 @@ mock.module('@forge/resolver', { defaultExport: FakeResolver });
 
 const { setClassifyCache } = await import('../src/actpath.js');
 const handlers = await import('../src/index.js');
-const { readDecisions, setDecisionStore } = await import('../src/decisions.js');
+const { readDecisions, setDecisionStore, verifyDecisions } = await import('../src/decisions.js');
 setClassifyCache(null);
 let logs = new Map();
 setDecisionStore({ get: async (k) => logs.get(k), set: async (k, v) => { logs.set(k, v); } });
@@ -65,6 +65,17 @@ test('the dossier and the saved result cover every duty the panel lists, not the
   const saved = await handlers.resolver.savePage(ctx('42'));
   assert.equal(saved.ok, true, saved.error);
   assert.equal(saved.result.duties.length, 20);
+});
+
+test('a page whose label Confluence refuses still has a log entry for the result it now holds', async () => {
+  routes['POST /wiki/api/v2/pages/42/properties'] = () => reply(200, {});
+  routes['GET /wiki/api/v2/pages/42/labels'] = () => reply(200, { results: [] });
+  routes['POST /wiki/rest/api/content/42/label'] = () => reply(503, {});
+  const out = await handlers.resolver.savePage(ctx('42'));
+  // The register finds pages by their label, so a page without one is worth a second try.
+  assert.equal(out.ok, false);
+  const stored = calls.find((c) => c.path.endsWith('/pages/42/properties') && c.method === 'POST').body.value;
+  assert.equal(verifyDecisions(await readDecisions('page', '42'), stored, null).status, 'intact');
 });
 
 test('createDossier writes a child page and records it in the page decision log', async () => {
