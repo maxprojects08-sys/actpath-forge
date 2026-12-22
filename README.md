@@ -86,7 +86,7 @@ More checks, one per bonus prize, including Atlassian MCP: [forge/docs/BONUS-EVI
 | **Find a version you can ship** | Under a possibly prohibited or high-risk verdict | Changes the design, runs the whole law again on every new wording and shows the versions with a lighter verdict: what goes, what replaces it, which duties are left. It also tests what people believe in and shows that it does not help, such as keeping a person in the loop |
 | **What the Teamwork Graph changed** | Under the verdict of a work item with linked work | The same work item checked alone and with its linked work, side by side, and the linked item that changed the verdict, found by checking again without it and with only it |
 | **X-ray my backlog** | **Apps > AI Act register** in Jira | Searches every work item you can see for AI systems nobody has checked, also where nobody wrote "AI", and runs the law on each while you watch. Worst first, with the words that decided. Add one or all to the register |
-| **Beat the law** | **Apps > AI Act register** | Five real cases from the European Commission's guidelines in one minute: guess, then read the law's words. Helps train a team for Article 4, AI literacy. It counts rounds, never who played |
+| **Beat the law** | **Apps > AI Act register** | Five cases from the European Commission's guidelines in one minute: guess, then read the law's words. Helps train a team for Article 4, AI literacy. It counts rounds, never who played |
 
 No language model writes any of this. Every design change in the library and every quiz case is checked against the engine
 in CI ([`ship-version-library.live.test.js`](forge/test/ship-version-library.live.test.js),

@@ -64,7 +64,7 @@ function Finding({ item, busy, adding, live, onAnswer, onAdd }) {
             </Inline>
           ) : null}
           <Text size="small">
-            <Strong>{meaningOf(item)}</Strong>
+            <Strong>{meaningOf(item)}</Strong>{item.titleOnly ? ' Only a title to go on.' : null}
             {law ? <>{' '}{law.url ? <Link href={law.url} openNewTab>{law.provision}</Link> : law.provision}</> : null}
             {law?.text ? <>{': '}<Em>{`“${law.text}”`}</Em></> : null}
           </Text>

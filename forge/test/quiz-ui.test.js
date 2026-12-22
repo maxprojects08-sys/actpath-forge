@@ -35,7 +35,7 @@ async function game(t, { open, stats = async () => ({ ok: true, stats: { rounds:
 
 test('closed: the title, one sentence and Play, and the totals of the site once there are enough rounds', async (t) => {
   const fresh = await game(t);
-  assert.match(fresh.shown(), /^Beat the law Can you spot a banned AI\? Five real cases, one minute\. You 0 The law 0 Play$/);
+  assert.match(fresh.shown(), /^Beat the law Can you spot a banned AI\? Five cases from the Commission’s guidelines, one minute\. You 0 The law 0 Play$/);
   const played = await game(t, { stats: async () => ({ ok: true, stats: site }) });
   assert.ok(played.shown().includes('Played 14 times on this site since 21 Dec 2026, 68% right. Most people get “Angry callers” wrong.'));
   assert.equal(played.sent().length, 0);

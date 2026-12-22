@@ -70,7 +70,7 @@ export function worstFirst(items) {
  * @param {Record<string, number>} counts from tally() @param {boolean} complete nothing is left to check
  */
 export function headline(counts, complete) {
-  if (!counts.listed) return !complete ? 'Nothing found so far.' : counts.checked ? 'Clear X-ray: nothing beyond the general duties.' : 'Clear X-ray: no unchecked AI system found.';
+  if (!counts.listed) return !complete ? 'Nothing found so far.' : counts.checked ? 'Nothing found beyond the general duties.' : 'No unchecked AI system found.';
   if (counts.saved === counts.listed) return counts.saved === 1 ? 'The AI system found is now in the register.' : `All ${counts.saved} AI systems found are now in the register.`;
   if (counts.saved) return `${counts.saved} of ${counts.listed} AI systems found are now in the register.`;
   const systems = `${plural(counts.listed, 'AI system')} nobody has checked.`;
@@ -112,7 +112,7 @@ export function restLine(counts) {
 /** What a next run would do: { line, button }, or null when everything has been checked. */
 export function nextRun({ waiting, failed, more, unread }) {
   if (!waiting && !more) return failed ? { line: null, button: `Check ${failed} again` } : null;
-  const left = waiting + (unread ?? 0);
+  const left = waiting + failed + (unread ?? 0);
   const count = more && unread === null ? 'More work items' : `${more ? 'About ' : ''}${formatCount(left)} more work item${left === 1 ? '' : 's'}`;
   const size = waiting + failed + (more ? unread ?? RUN_SIZE : 0);
   // The estimate counts words, not systems, so a last small run gets no number it may not reach.
@@ -217,19 +217,27 @@ export const nextRunSize = (waiting) => (waiting <= RUN_SIZE + SHORT_REST ? wait
 /** A finding can go to the register when no answer is open and it is not there yet. */
 export const canAdd = (item) => Boolean(item?.label && !item.answers?.length && item.outcome !== 'question' && item.saved !== true);
 
-/** "Added 5 of 6 ...", with the reason for each one that was not. */
+/**
+ * What "Add to the register" did. Only what this run wrote counts as added, not a result somebody else saved meanwhile.
+ * `complete`: everything that was added got its label and its comment too.
+ */
 export function savedSummary(results) {
-  const added = results.filter(({ outcome }) => outcome === 'saved' || outcome === 'already');
-  const why = {
-    changed: ({ label }) => `with its current text and linked work the verdict is ${lineOf({ label })?.short ?? 'different'}. Open the work item to see it`,
-    open: () => 'one answer is missing. Open the work item to give it',
-    failed: ({ reason }) => String(reason ?? 'Jira did not save it').replace(/\.$/, ''),
+  const added = results.filter(({ outcome }) => outcome === 'saved');
+  const unsure = results.some(({ outcome }) => outcome === 'unanswered');
+  const say = {
+    saved: ({ reason }) => (reason ? `is in the register, but not everything was written: ${reason}` : null),
+    already: () => 'was not added, because it got a result in the meantime.',
+    changed: ({ label }) => `was not added: with its current text and linked work the verdict is ${lineOf({ label })?.short ?? 'different'}. Open the work item to see it.`,
+    open: () => 'was not added: one answer is missing. Open the work item to give it.',
+    failed: ({ reason }) => `was not added: ${String(reason ?? 'Jira did not save it').replace(/\.$/, '')}.`,
+    unanswered: () => 'may be in the register: no answer came back. Add it again to be sure, nothing is written twice.',
   };
   return {
     added: added.length,
-    total: results.length,
-    title: added.length === results.length ? `Added ${results.length === 1 ? added[0].key : `all ${results.length}`} to the register` : `Added ${added.length} of ${results.length} to the register`,
-    problems: results.filter(({ outcome }) => why[outcome]).map((item) => `${item.key} was not added: ${why[item.outcome](item)}.`),
-    notes: results.filter(({ outcome, reason }) => outcome === 'saved' && reason).map(({ key, reason }) => `${key} is in the register, but not everything was written: ${reason}`),
+    unsure,
+    title: added.length === results.length ? `Added ${results.length === 1 ? added[0].key : `all ${results.length}`} to the register`
+      : `Added ${unsure && added.length ? 'at least ' : ''}${added.length} of ${results.length} to the register`,
+    complete: added.length > 0 && added.every(({ reason }) => !reason),
+    lines: results.map((item) => [item.key, say[item.outcome]?.(item)]).filter(([, words]) => words).map(([key, words]) => `${key} ${words}`),
   };
 }

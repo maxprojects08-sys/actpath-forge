@@ -18,10 +18,11 @@ const newRound = ({ cases }) => ({ cases, at: 0, given: [], counted: 'saving' })
 
 /**
  * The register passes its `data` to every feature; this one does not need it.
- * @param {{ data?: any, invoke?: (key: string, payload?: any) => Promise<any>, open?: boolean }} props `open`: with the first
- *   case on screen from the start, where the player has already asked to play
+ * @param {{ data?: any, hidden?: boolean, invoke?: (key: string, payload?: any) => Promise<any>, open?: boolean }} props
+ *   `hidden` keeps the round for later. `open`: with the first case on screen from the start, where the player has already
+ *   asked to play
  */
-export function BeatTheLaw({ invoke = bridgeInvoke, open = false }) {
+export function BeatTheLaw({ hidden = false, invoke = bridgeInvoke, open = false }) {
   const [first] = useState(() => (open ? dealRound([], { opening: true }) : null));
   const [round, setRound] = useState(/** @type {any} */ (first && newRound(first))); // see QuizCard
   const [stats, setStats] = useState(/** @type {any} */ (null));
@@ -52,6 +53,7 @@ export function BeatTheLaw({ invoke = bridgeInvoke, open = false }) {
   const choose = (answer) => setRound((now) => (
     now.given.length > now.at ? now : { ...now, given: [...now.given, { id: now.cases[now.at].id, answer }] }));
 
+  if (hidden) return null;
   return (
     <QuizCard round={round} stats={stats} onPlay={play} onChoose={choose}
       onNext={() => setRound({ ...round, at: round.at + 1 })} onClose={() => setRound(null)} />

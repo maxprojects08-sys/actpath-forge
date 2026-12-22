@@ -6,10 +6,10 @@ import { plural } from '../components/model.js';
 /** What was added to the register, and why the rest was not. @param {{ summary: any }} props */
 function Added({ summary }) {
   return (
-    <SectionMessage appearance={summary.problems.length ? 'warning' : 'success'} title={summary.title}>
+    <SectionMessage appearance={summary.lines.length ? 'warning' : 'success'} title={summary.title}>
       <Stack space="space.050">
-        {[...summary.problems, ...summary.notes].map((line) => <Text key={line}>{line}</Text>)}
-        {summary.added ? <Text>Each work item added now carries the verdict, a label and a comment with the articles.</Text> : null}
+        {summary.lines.map((line) => <Text key={line}>{line}</Text>)}
+        {summary.complete ? <Text>Each work item added now carries the verdict, a label and a comment with the articles.</Text> : null}
       </Stack>
     </SectionMessage>
   );
@@ -30,7 +30,7 @@ export function XrayAdd({ ready, unanswered, adding, added, onAdd }) {
           <SectionMessageAction key="add" onClick={() => { setConfirming(false); onAdd(ready); }}>{`Add ${ready.length} now`}</SectionMessageAction>,
           <SectionMessageAction key="cancel" onClick={() => setConfirming(false)}>Cancel</SectionMessageAction>,
         ]}>
-          <Text>ActPath checks each one again and then writes to it as you: the result, a label such as aiact-high-risk, and a comment with the duties and articles.</Text>
+          <Text>ActPath checks each one again, now with its linked work, and then writes to it as you: the result, a label such as aiact-high-risk, and a comment with the duties and articles.</Text>
         </SectionMessage>
       ) : null}
       {several || (ready.length > 1 && !confirming) ? (

@@ -131,6 +131,29 @@ test('an open question about a listed use is listed with the likely answers and 
   assert.equal((await check([uses[1]])).outcome, 'general');
 });
 
+test('a listed or banned use the engine knows by its meaning is not lost, unless the text is about something else', async () => {
+  const roles = [{ label: 'We build it', facts: { role: 'provider' } }, { label: 'Someone else does', facts: { role: 'deployer' } }];
+  const answer = (role, label) => ({ status: 'classified', system: { role }, duty_count: 9, verdict: { label, plain_label: label, triggers: [] } });
+  const ask = (question, fact, uses = []) => ({ status: 'needs_input', question, system: { role: null, understood: [{ fact, phrase: 'Similar to: words of another text' }] }, candidate_uses: uses });
+  const check = (summary, classify) => checkWorkItem({ summary, body: '', text: summary }, { buildRequest, classify });
+
+  const ban = await check('AI that notices when viewers get upset and pushes a coupon',
+    async ({ role }) => (role ? answer(role, 'PROHIBITED') : ask({ id: 'role', options: roles }, 'Article 5: exploits a weakness')));
+  assert.deepEqual([ban.outcome, ban.label, ban.titleOnly], ['finding', 'PROHIBITED', true]);
+
+  // Without words it could quote, the engine asks who builds the system and then which listed use it is.
+  const use = async (summary, code) => {
+    const uses = [{ point_code: code, confidence: 0.8 }];
+    const area = { id: 'annex_iii_area', options: [{ value: code, label: code, facts: { annex_iii_points: [code] } }, { value: 'none', label: 'None', facts: { annex_iii_points: [] } }] };
+    return (await check(summary, async ({ role, annex_iii_points: points }) => (!role ? ask({ id: 'role', options: roles }, `Annex III ${code}`, uses)
+      : !points ? ask(area, `Annex III ${code}`, uses) : answer(role, points.length ? 'HIGH-RISK' : 'MINIMAL')))).outcome;
+  };
+  assert.equal(await use('Camera AI that checks how fast warehouse staff pick orders', '4(b)'), 'question');
+  assert.equal(await use('AI that sorts 112 calls by urgency', '5(d)'), 'question');
+  assert.equal(await use('AI agent performance is slow, monitor the latency', '4(b)'), 'general');
+  assert.equal(await use('Use AI to triage support tickets by urgency', '5(d)'), 'general');
+});
+
 test('a failed check is an error of this work item, never a quiet "nothing found"', async () => {
   await assert.rejects(checkWorkItem(item('HR-209'), { classify: async () => { throw new Error('service down'); }, buildRequest }), /service down/);
 });

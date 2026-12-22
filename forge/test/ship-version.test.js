@@ -127,7 +127,7 @@ test('the webcam: ten changes tried, the meeting is measured instead of the pers
   const [first] = found.versions;
   assert.equal(first.title, 'Measure the meeting, not the person');
   assert.equal(first.result.verdict.label, 'MINIMAL');
-  assert.equal(first.text, 'Meeting balance report\n\nWe buy an AI tool that shows each team how long its calls last and how speaking time is split across the call.');
+  assert.equal(first.text, 'Call length report\n\nWe buy an AI tool that shows each team how long its calls last and how many run over time.');
   assert.deepEqual(first.duties.gone.map(({ id }) => id), ['emotion_biometric_notice']);
   assert.equal(first.law.provision, 'Article 5(1)(f)');
   // The diff and the text that was checked can never differ.
@@ -174,7 +174,7 @@ test('answers about the old design are dropped, facts about the organisation sta
   const asked = [];
   const request = { ...webcam.request, annex_iii_points: ['1(c)'], answers: { possible_prohibited_practices: ['emotion'], human_final_decision: true, deployer_is_public_body: true } };
   await findVersions({ title: webcam.title, description: request.description, result: webcam.result, request, run: async (one) => { asked.push(one); return verdict('MINIMAL'); } });
-  const redesign = asked.find(({ description }) => description.startsWith('Meeting balance report'));
+  const redesign = asked.find(({ description }) => description.startsWith('Call length report'));
   assert.deepEqual(redesign.answers, { deployer_is_public_body: true });
   assert.equal(redesign.annex_iii_points, undefined);
   // The changes people believe in leave the design as it is, so there everything that was answered still counts.
@@ -206,10 +206,10 @@ test('a sentence that brings the old verdict back goes as well, and the law runs
 test('under a ban nothing of the old description stays, also words the engine does not know; a neutral title does', async () => {
   const text = 'We buy a gadget for moods. Team leads see how each person is doing. Oslo pays for it.';
   const [version] = (await banned(`Pulse\n\n${text}`, 'Pulse', 'moods')).found.versions;
-  assert.equal(version.text, 'Pulse\n\nWe buy an AI tool that shows each team how long its calls last and how speaking time is split across the call.');
+  assert.equal(version.text, 'Pulse\n\nWe buy an AI tool that shows each team how long its calls last and how many run over time.');
   assert.deepEqual(version.parts.filter(({ kind }) => kind === 'removed').map((part) => part.text), sentences(text).map((piece) => piece.text));
   const [renamed] = (await banned(`Wellbeing of agents\n\n${text}`, 'Wellbeing of agents', 'moods')).found.versions;
-  assert.match(renamed.text, /^Meeting balance report\n\n/);
+  assert.match(renamed.text, /^Call length report\n\n/);
 });
 
 test('a design nobody can save says so, and a banned text never comes back as a version', async () => {
@@ -291,12 +291,17 @@ test('the comment holds the new wording, both verdicts and links to the articles
   (function walk(node) { if (node.text) words.push(node.text); for (const mark of node.marks ?? []) if (mark.type === 'link') links.push(mark.attrs.href); (node.content ?? []).forEach(walk); }(comment));
   const said = words.join('');
   assert.ok(said.startsWith('EU AI Act check (ActPath): a version you can ship.'));
-  assert.match(said, /Meeting balance report.*speaking time is split/);
+  assert.match(said, /Call length report.*how many run over time/);
   assert.match(said, /Before: Possibly prohibited, 2 duties \(Article 5\(1\)\(f\)\)/);
   assert.match(said, /After: Minimal risk, 1 duty \(Article 4\(1\)\)/);
   assert.match(said, /This is a proposal\. .* Legal information, not legal advice\.$/);
   assert.doesNotMatch(said, /webcam|bored|stressed|staff|engage/i);
   assert.ok(links.length === 2 && links.every((href) => href.startsWith('https://eur-lex.europa.eu/')));
+  // What the screen warns about stands in the comment too, without the words that would bring the old verdict back.
+  const warned = JSON.stringify(versionCommentAdf({ before: webcam.result, main: found.main, version: found.versions[0], linked: { status: 'conflict', source: { label: 'Related work items', quote: 'scores how bored staff look' } } }));
+  assert.match(warned, /Linked work or another comment still describes the old design\. Edit that text too\./);
+  assert.doesNotMatch(warned, /bored/);
+  for (const linked of [undefined, { status: 'clear' }, { status: 'unknown' }]) assert.doesNotMatch(JSON.stringify(versionCommentAdf({ before: webcam.result, main: found.main, version: found.versions[0], linked })), /Linked work/);
   // A long description is not copied: only the new sentence is, and what happens to the rest is said.
   const long = { ...found.versions[0], text: `${found.versions[0].text}\n\n${'Stored in Oslo. '.repeat(120)}` };
   const short = JSON.stringify(versionCommentAdf({ before: webcam.result, main: found.main, version: long }));

@@ -90,7 +90,7 @@ test('adding a version works it out again, posts one comment as the user and lea
   const [{ path, method, body }] = jira.calls;
   assert.deepEqual([path, method], ['/rest/api/3/issue/AI-7/comment', 'POST']);
   const said = JSON.stringify(body);
-  assert.ok(said.includes('Meeting balance report') && said.includes('Legal information, not legal advice.') && !said.includes('text from the browser'));
+  assert.ok(said.includes('Call length report') && said.includes('Legal information, not legal advice.') && !said.includes('text from the browser'));
   // The second click, also from another tab, gets the first comment back.
   assert.deepEqual(await save({ id: first.id, seen: first.seen }), { ok: true, commentId: '555', issueKey: 'AI-7', already: true });
   assert.equal(jira.calls.length, 1);

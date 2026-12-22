@@ -45,10 +45,10 @@ export const REDESIGNS = [
     answers: ['Article 5(1)(f)'],
     unless: SCHOOL,
     title: 'Measure the meeting, not the person',
-    name: 'Meeting balance report',
-    does: 'shows each team how long its calls last and how speaking time is split across the call',
-    givesUp: 'No engagement score per person',
-    because: 'Call length and speaking time are facts about the meeting. Nobody’s feelings are read from a face or a voice.',
+    name: 'Call length report',
+    does: 'shows each team how long its calls last and how many run over time',
+    givesUp: 'No score per person',
+    because: 'How long a call lasts is a fact about the call. Nobody’s feelings are read from a face or a voice.',
   },
   {
     id: 'measure-the-lesson',
@@ -162,7 +162,7 @@ export const REDESIGNS = [
     does: 'checks each card payment for signs of financial fraud',
     givesUp: 'No score per person',
     because: 'Each check looks at one payment, in the place where it is made.',
-    example: { doc: 'prohibited', page: 59, words: 'Companies have a legitimate interest to evaluate customers for financial fraud and those practices are not affected by the prohibition', status: 'outside' },
+    example: { doc: 'prohibited', page: 59, words: 'Companies have a legitimate interest to evaluate customers for financial fraud and those practices are not affected by the prohibition, if the evaluation is based on relevant data …', status: 'outside' },
   },
   {
     id: 'answer-residents',
@@ -576,7 +576,7 @@ export const REDESIGNS = [
     does: 'finds gaps in our insurance range from anonymous market data',
     givesUp: 'No price per person',
     because: 'The result is about products. Nobody’s own risk is assessed.',
-    example: { doc: 'annex_iii', page: 92, words: 'intended to be used in product design for life insurance fall outside the use case of point 5(c) of Annex III', status: 'outside' },
+    example: { doc: 'annex_iii', page: 92, words: 'intended to be used in product design for life insurance fall outside the use case of point 5(c) of Annex III, if they are not intended to be used for risk assessment and pricing in individual cases', status: 'outside' },
   },
   {
     id: 'plan-the-beds',

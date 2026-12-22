@@ -2,21 +2,21 @@
 // register is still empty. Each feature lives in its own file in this folder; add it here so the register itself does
 // not have to change.
 import React from 'react';
-import { Stack } from '@forge/react';
 import { BeatTheLaw } from './BeatTheLaw.jsx';
 import { Xray } from './Xray.jsx';
 
 /**
- * `data` is the loaded register ({ home, jira, confluence, gateSettings }); `onReload` loads it again.
- * @param {{ data: any, risk: string | null, onReload: () => void }} props
+ * `data` is the loaded register ({ home, jira, confluence, gateSettings }); `onReload` loads it again; `startHere` says
+ * that the page offers sample work items below. A register filtered by risk is a focused view, so the features hide. They
+ * stay mounted: a run of the X-ray or a round of the quiz is still there when the filter goes.
+ * @param {{ data: any, risk: string | null, startHere?: boolean, onReload: () => void }} props
  */
-export function RegisterFeatures({ data, risk, onReload }) {
-  // A filtered register is a focused view: only the list matters there.
-  if (risk) return null;
+export function RegisterFeatures({ data, risk, startHere = false, onReload }) {
+  const hidden = Boolean(risk);
   return (
-    <Stack space="space.200">
-      {data?.home === 'confluence' ? null : <Xray data={data} onReload={onReload} />}
-      <BeatTheLaw data={data} />
-    </Stack>
+    <>
+      {data?.home === 'confluence' ? null : <Xray data={data} hidden={hidden} startHere={startHere} onReload={onReload} />}
+      <BeatTheLaw data={data} hidden={hidden} />
+    </>
   );
 }

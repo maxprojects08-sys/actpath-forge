@@ -1,6 +1,6 @@
 // How the browser runner reaches each preview screen: { action?: button to press, ready: text to wait for, wide?: register width }.
 export const states = {
-  'quiz-closed': { ready: 'Can you spot a banned AI? Five real cases, one minute.', wide: true },
+  'quiz-closed': { ready: 'Can you spot a banned AI? Five cases from the Commission’s guidelines, one minute.', wide: true },
   'quiz-played': { ready: 'Played 14 times on this site since 21 Dec 2026, 69% right. Most people get “Angry callers” wrong.', wide: true },
   'quiz-question': { action: 'Play', ready: 'Case 1 of 5', wide: true },
   'quiz-right': { ready: 'Right. This is banned.', wide: true },

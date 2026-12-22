@@ -19,10 +19,10 @@ const verdict = (result) => `${verdictLine(result)?.short}, ${plural(result.duty
 const articles = (items) => (items.length ? [text(' ('), ...items.flatMap(({ name, url }, index) => [...(index ? [text(', ')] : []), article(name, url)]), text(')')] : []);
 
 /**
- * @param {{ before: any, main: string, version: any }} input `main` is the provision that decided the verdict before,
- *   `version` one entry of `findVersions().versions`.
+ * @param {{ before: any, main: string, version: any, linked?: any }} input `main` is the provision that decided the verdict
+ *   before, `version` one entry of `findVersions().versions`, `linked` what linked work does to it (`findVersions().linked`).
  */
-export function versionCommentAdf({ before, main, version }) {
+export function versionCommentAdf({ before, main, version, linked }) {
   const whole = version.text.length <= WHOLE_TEXT;
   const shown = whole ? version.text.split(/\n+/).filter((line) => line.trim()) : version.parts.filter(({ kind }) => kind === 'added').map((part) => part.text);
   const removed = version.parts.filter(({ kind }) => kind === 'removed').length;
@@ -34,6 +34,8 @@ export function versionCommentAdf({ before, main, version }) {
       ...(whole ? [] : [paragraph(text(removed ? `They replace ${plural(removed, 'sentence')}. The rest of the text stays as it is.` : 'The rest of the text stays as it is.'))]),
       paragraph(text('Before: ', strong), text(verdict(before)), ...articles([{ name: main }])),
       paragraph(text('After: ', strong), text(verdict(version.result)), ...articles([...(version.task ? [{ name: 'Article 6(3)' }] : []), ...left.values()])),
+      // Not which words: they would bring the old verdict back with this comment too.
+      ...(linked?.status === 'conflict' ? [paragraph(text('Linked work or another comment still describes the old design. Edit that text too.', strong))] : []),
       paragraph(text('This is a proposal. The saved result stays as it is until the text is changed and checked again. Legal information, not legal advice.', { type: 'em' })),
     ],
   };

@@ -49,6 +49,9 @@ const NOTICES = {
   emotion_biometric_notice: { provision: 'Article 50(3)', facts: ['emotion recognition', 'biometric categorisation', 'Annex III 1(c)', 'Annex III 1(b)'] },
   deepfake_disclosure: { provision: 'Article 50(4)', facts: ['public interest text', 'generates synthetic content'] },
 };
+// Article 50(4) holds two duties, for deep fakes and for published texts. The engine names the fact "public interest text"
+// for both, so what the words are about tells them apart.
+const SEEN_OR_HEARD = /deep.?fake|face.?swap|\b(?:videos?|images?|photos?|pictures?|audio|voices?|sounds?|clips?|footage|films?|avatars?)\b/i;
 const MODEL_DUTIES = ['gpai_documentation', 'gpai_systemic_risk'];
 
 // The Article 5 point of each practice the engine names (api/forge.py, _PRACTICE_ARTICLE; the last two are the points
@@ -193,7 +196,8 @@ function reader(result, evidence) {
     const words = same ? found.slice(0, 1) : found;
     return { provision: label ?? provision, words, said: saidIn(words), example: found.length ? null : exampleFor(facts), law: lawQuote(provision) };
   };
-  return { triggers, understood, wordsFor, match, understands: (fact) => understood.some((u) => u.fact.toLowerCase() === fact) };
+  const phraseOf = (fact) => understood.find((u) => u.fact.toLowerCase() === fact)?.phrase ?? null;
+  return { triggers, understood, wordsFor, match, phraseOf, understands: (fact) => phraseOf(fact) !== null };
 }
 
 const textOf = (parts) => parts.map((part) => part.text).join('');
@@ -349,8 +353,10 @@ export function routeOf(result, { evidence, answers } = {}) {
   function notice(decides) {
     const owed = Object.entries(NOTICES).filter(([dutyId]) => dutyIds.includes(dutyId));
     if (owed.length || decides) {
+      const published = read.phraseOf('public interest text');
       const matches = owed.map(([, { provision, facts }]) => {
-        const match = read.match(provision, facts);
+        const isText = provision === 'Article 50(4)' && published && !SEEN_OR_HEARD.test(published);
+        const match = read.match(isText ? 'Article 50(4), published text' : provision, facts);
         if (match.words.length) return match;
         // Synthetic content is quoted under 50(2) for every role; the deployer's duty for the same words is 50(4).
         const words = read.wordsFor(provision === 'Article 50(4)' ? ['Article 50(2)'] : ['Annex III, point 1(c)', 'Annex III, point 1(b)']);
