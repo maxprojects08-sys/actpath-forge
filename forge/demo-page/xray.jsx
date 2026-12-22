@@ -20,7 +20,7 @@ export function BacklogXray({ hidden }) {
       <p className="lead">{BACKLOG.length} tickets of a made-up web shop. Nobody has checked them for AI.</p>
       <div className="feature" onClick={openHere}>
         <Xray invoke={invoke} onReload={() => {}} canSave={false} />
-        <p className="note">Every answer is live. In the installed app, the X-ray can also add what it finds to the AI Act register.</p>
+        <p className="note">Every answer is live. The installed app can also add what it finds to its AI Act register.</p>
       </div>
       <details>
         <summary>See all {BACKLOG.length} tickets</summary>

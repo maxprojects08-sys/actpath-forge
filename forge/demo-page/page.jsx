@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { viewState } from '../src/frontend/components/model.js';
+import { BACKLOG } from './backlog.js';
 import { Facts } from './facts.jsx';
 import { Home } from './home.jsx';
 import { focusHeading, useKeptFocus } from './kept-focus.js';
@@ -63,6 +64,8 @@ export function Page() {
   }, [check]);
 
   const scrolled = useRef(new Map());
+  // The link from a found ticket back to the X-ray leads to where the visitor left it, like the browser's Back.
+  const returning = useRef(false);
   useEffect(() => {
     const { history } = window;
     // The browser would scroll before the page has drawn what belongs there.
@@ -74,7 +77,8 @@ export function Page() {
       const next = inAddress();
       flushSync(() => open(next));
       // Back and Forward lead to an address this page has marked before; a link leads to a new one.
-      window.scrollTo(0, history.state?.known ? scrolled.current.get(next) ?? 0 : 0);
+      window.scrollTo(0, history.state?.known || returning.current ? scrolled.current.get(next) ?? 0 : 0);
+      returning.current = false;
       remember();
     };
     window.addEventListener('hashchange', follow);
@@ -126,7 +130,8 @@ export function Page() {
   useKeptFocus(full);
 
   const again = () => setDraft('');
-  const back = <p className="back"><a href="#own" onClick={again}>Check another ticket</a></p>;
+  const found = visited.includes(XRAY) && BACKLOG.includes(place);
+  const back = <p className="back">{found ? <a href="#xray" onClick={() => { returning.current = true; }}>Back to the X-ray</a> : <a href="#own" onClick={again}>Check another ticket</a>}</p>;
   const explained = screen === 'result' && isVerdict(answer);
   return (
     <div className="page" data-level={level} data-screen={screen}>
