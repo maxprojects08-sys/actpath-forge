@@ -17,8 +17,8 @@ const SCREENS = {
   'a changed ticket': ['#mood', async (page) => { await live(page); await page.getByRole('button', { name: example('mood').change.ask }).click(); await expect(word(page)).toHaveText('High-risk'); await live(page); }],
   'the X-ray': ['#xray', (page) => expect(page.getByRole('button', { name: 'X-ray my backlog' })).toBeVisible()],
   'the X-ray with its result': ['#xray', async (page) => { await page.getByRole('button', { name: 'X-ray my backlog' }).click(); await expect(page.getByRole('button', { name: 'X-ray again' })).toBeVisible({ timeout: 30_000 }); }],
-  'the quiz': ['#quiz', (page) => expect(page.locator('.feature').getByRole('button', { name: /^Banned/ })).toBeVisible()],
-  'the quiz after an answer': ['#quiz', async (page) => { await page.locator('.feature').getByRole('button', { name: /^Banned/ }).click(); await expect(page.getByRole('button', { name: 'Next case' })).toBeVisible(); }],
+  'the quiz': ['#quiz', (page) => expect(page.locator('.cases').getByRole('button', { name: /^Banned/ })).toBeVisible()],
+  'the quiz after an answer': ['#quiz', async (page) => { await page.locator('.cases').getByRole('button', { name: /^Banned/ }).click(); await expect(page.getByRole('button', { name: 'Next case' })).toBeVisible(); }],
 };
 const open = async (page, name) => {
   const [address, act] = SCREENS[name];
@@ -150,7 +150,7 @@ test('the words on every button and link stay readable while the mouse is on the
   };
   for (const name of ['the box with all examples', 'a question', 'possibly prohibited', 'high-risk, with linked work', 'transparency duties', 'minimal risk', 'the X-ray', 'the quiz']) {
     await open(page, name);
-    const all = page.locator(':is(.top, .home, .question, .verdict, .ticket, .facts, .onward, .more h3, .xray details, .cases details) :is(a, button, summary):visible');
+    const all = page.locator(':is(.top, .home, .question, .verdict, .ticket, .facts, .onward, .more h3, .xray, .cases) :is(a, button, summary):visible');
     for (const part of await all.all()) {
       await part.hover();
       expect.soft(await part.evaluate(contrast), `${name}: ${await part.innerText()}`).toBeGreaterThanOrEqual(4.5);
