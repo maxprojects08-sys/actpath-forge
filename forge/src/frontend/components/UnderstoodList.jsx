@@ -45,7 +45,7 @@ export function UnderstoodList({ system, collapsible = false, answers, evidence 
       {understood.length && collapsible ? (
         <Inline>
           <Button appearance="subtle" spacing="compact" iconBefore={open ? 'chevron-down' : 'chevron-right'} onClick={() => setOpen(!open)}>
-            {open ? 'Hide the phrases ActPath used' : `Show the ${understood.length} phrases ActPath used`}
+            {open ? `Hide the ${understood.length === 1 ? 'phrase' : 'phrases'} ActPath used` : understood.length === 1 ? 'Show the phrase ActPath used' : `Show the ${understood.length} phrases ActPath used`}
           </Button>
         </Inline>
       ) : null}

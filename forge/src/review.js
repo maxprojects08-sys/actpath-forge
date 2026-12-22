@@ -104,6 +104,24 @@ const ARTICLES = {
   'HIGH-RISK': 'Articles 14 and 26 require human oversight',
 };
 
+const shownLabel = (label, plainLabel) => (label === 'PROHIBITED' && /potential|possibl|\bmay\b/i.test(String(plainLabel ?? '')) ? 'POSSIBLY PROHIBITED' : label);
+
+/**
+ * Anyone who can edit a work item can rewrite or delete its saved result over REST. When the decision log, which only
+ * the app writes, last recorded a verdict this policy holds, the gate waits until the result is saved again. Null
+ * when the result on the work item is the recorded one, or the policy does not hold the recorded one.
+ */
+export function changedResultDecision({ saved, recorded, settings, issueKey = 'This work item' }) {
+  if (!recorded?.riskLabel || recorded.riskLabel === saved?.riskLabel) return null;
+  const s = normaliseSettings(settings);
+  const rule = gatePolicyFor(s, recorded.riskLabel);
+  if (!s.gateEnabled || !(rule.review || rule.plan)) return null;
+  return {
+    result: false,
+    errorMessage: `EU AI Act: ${issueKey} was saved as ${shownLabel(recorded.riskLabel, recorded.plainLabel)}, but that result was changed or removed outside ActPath. Open EU AI Act check and save it again.`,
+  };
+}
+
 /** The workflow validator's answer: {result, errorMessage}. */
 export function gateDecision({ saved, review, currentHash, settings, independentReviews = [], reporterId, issueKey = 'This work item' }) {
   const s = normaliseSettings(settings);
@@ -120,7 +138,7 @@ export function gateDecision({ saved, review, currentHash, settings, independent
   }
   const status = reviewStatus({ saved, review, currentHash });
   if (status.state === 'reviewed' && (review.independent || !rule.independent)) return { result: true };
-  const shown = label === 'PROHIBITED' && /potential|possibl|\bmay\b/i.test(String(saved.plainLabel ?? '')) ? 'POSSIBLY PROHIBITED' : label;
+  const shown = shownLabel(label, saved.plainLabel);
   const why = status.state === 'stale' ? `${status.reason} ` : status.state === 'reviewed' ? 'The review was not independent. ' : '';
   return {
     result: false,

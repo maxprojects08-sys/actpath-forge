@@ -9,7 +9,7 @@ evaluator to check in their panels.
 | --- | --- | --- | --- |
 | Hiring assistant | HIGH-RISK | Article 6(2), Annex III 4(a) | A provider's tool ranks job applicants. |
 | Train the scoring model for the new ranking service | Needs input (`role`) | — | The standalone story omits the hiring purpose. The live panel can read it from the parent epic. |
-| Customer support chatbot | Needs input (`role`) | Article 50(1) | The text does not say who built the chatbot. Answering "provider" gives TRANSPARENCY. |
+| Customer support chatbot | Needs input (`role`) | — | The panel asks whether you built the chatbot. "We build it" gives TRANSPARENCY, Article 50(1); "We use an AI built by someone else" gives MINIMAL. |
 | Workplace emotion recognition | PROHIBITED | Article 5(1)(f) | The deployer infers employees' emotions from webcam images at work. |
 | General-purpose AI model provider | GPAI | Articles 51 and 53 | The provider makes a general-purpose AI model available for other teams to integrate. |
 | Internal email spam filter | MINIMAL | Article 4 | The example is a spam filter. The result still lists the AI literacy duty. |

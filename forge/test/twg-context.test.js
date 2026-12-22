@@ -16,6 +16,10 @@ import {
   workItemAri,
 } from '../src/twg/context.js';
 import { PAGE_SIZE, PERSISTED_QUERIES, READ_SCOPES } from '../src/twg/queries.js';
+import { commentAdf } from '../src/actpath.js';
+import { DOSSIER_PREFIX } from '../src/dossier/build.js';
+import { FRIA_PREFIX } from '../src/fria/build.js';
+import { REGISTRATION_PREFIX } from '../src/registration/build.js';
 
 const CLOUD = 'a436116f-02ce-4520-8fbb-7301462a1674';
 const ARI = `ari:cloud:jira:${CLOUD}:issue/10042`;
@@ -142,6 +146,35 @@ test('gatherWorkItemContext reads every source, skips the item itself, and isola
   assert.equal(byId.linkedConfluencePages.items[0].url, 'https://x.atlassian.net/wiki/1');
 });
 
+test('what ActPath wrote itself is not evidence: a verdict must not confirm itself or grow from its own plan', async () => {
+  const item = (key, summary, description) => ({ __typename: 'JiraWorkItem', id: key, key, summary, description });
+  const comment = (id, content) => ({ __typename: 'JiraWorkItemComment', id, content });
+  const result = { verdict: { label: 'HIGH-RISK', plain_label: 'High-risk', why: 'It ranks job applicants.' }, system: { role: 'provider' }, duties: [], citations: [] };
+  const plan = 'Test it. Legal basis: Article 9(6) of Regulation (EU) 2024/1689 (EU AI Act). From the ActPath check of AI-12: HIGH-RISK, role provider.';
+  const request = fakeGraph({
+    jiraWorkItemHierarchy: edges(
+      item('AI-1', 'Hiring assistant', 'We rank job applicants.'),
+      item('AI-20', 'AI Act: Test it before release (Article 9(6))', plan),
+      item('AI-21', 'AI Act: Keep logs (Article 12(1))', { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: plan }] }] }),
+      item('AI-22', 'AI Act: Keep logs (Article 12(1))', null),
+      item('AI-23', 'AI Act: readiness of the CV tool', 'The tool ranks applicants for HR.'),
+      item('AI-24', 'Serious incident report: Hiring assistant', 'Article 73(2): not later than 15 days after becoming aware of the serious incident.'),
+      item('AI-25', 'AI Act: Human oversight for the CV tool (Article 14)', 'The tool ranks applicants and a recruiter confirms each rejection.'),
+    ),
+    jiraWorkItemComments: edges(comment('c1', commentAdf(result)), comment('c2', 'The EU AI Act check (ActPath) missed that HR decides.')),
+    jiraWorkItemGoals: edges(),
+    jiraWorkItemDevelopmentArtifacts: edges(),
+    customQuery: edges({ columns: [`${DOSSIER_PREFIX}Hiring`, `${FRIA_PREFIX}Hiring`, `${REGISTRATION_PREFIX}Hiring`, 'AI Act notes for the ranking model'].map((title) => (
+      { value: { __typename: 'CypherQueryResultNode', data: { __typename: 'ConfluencePage', id: title, title } } })) }),
+  });
+  const context = await gatherWorkItemContext({ request, ari: ARI, queryKeys: { linkedConfluencePages: 'k' } });
+  const refs = (id) => context.sources.find((source) => source.id === id).items.map(({ ref }) => ref);
+  assert.deepEqual(refs('relatedWorkItems'), ['AI-1', 'AI-23', 'AI-25'], 'work items people wrote stay, also when they mention the Act');
+  assert.deepEqual(refs('comments'), ['c2']);
+  assert.deepEqual(refs('linkedConfluencePages'), ['AI Act notes for the ranking model']);
+  assert.doesNotMatch(describeWithContext('Text', context).description, /From the ActPath check of|HIGH-RISK/);
+});
+
 test('an empty result (what a missing scope looks like) is reported as empty, not ok', async () => {
   const request = fakeGraph({
     jiraWorkItemHierarchy: edges(),
@@ -192,6 +225,13 @@ test('summariseUsed writes a readable sentence', () => {
   assert.equal(summariseUsed([{ id: 'goals', label: 'Goals', count: 2 }]), 'Used 2 goals from Teamwork Graph.');
 });
 
+test('summariseUsed keeps "nothing found" and "could not be read" apart', () => {
+  const source = (label, status) => ({ id: label.toLowerCase(), label, status });
+  assert.equal(summariseUsed([], [source('Comments', 'empty'), source('Goals', 'empty')]), 'No extra context was found in Teamwork Graph for this work item.');
+  assert.equal(summariseUsed([], [source('Comments', 'error'), source('Goals', 'error')]), 'Teamwork Graph could not be read, so only the work item itself was screened.');
+  assert.equal(summariseUsed([], [source('Comments', 'error'), source('Goals', 'empty')]), 'No extra context was found in Teamwork Graph for this work item. Could not be read: comments.');
+});
+
 test('runQuery gives up after the time limit so graph context never stalls the classification', async () => {
   const never = () => new Promise(() => {});
   await assert.rejects(runQuery(never, 'q', {}, { timeoutMs: 20 }), (e) => e.code === 'TIMEOUT');
@@ -213,6 +253,16 @@ test('one busy source cannot crowd out the others', () => {
   ] };
   const { used } = describeWithContext('Base', ctx);
   assert.deepEqual(used.map((u) => [u.id, u.count]), [['relatedWorkItems', MAX_ITEMS_PER_SOURCE], ['comments', 1]]);
+});
+
+test('the parent goes in first: linked chores with smaller keys cannot push it past the per-source cap', async () => {
+  const chores = Array.from({ length: 8 }, (_, i) => ({ __typename: 'JiraWorkItem', key: `AI-1${i}`, summary: `Rotate credentials ${i}` }));
+  const parent = { __typename: 'JiraWorkItem', key: 'AI-90', summary: 'Hiring assistant epic', description: 'We build an AI that ranks job applicants.' };
+  const request = fakeGraph({ jiraWorkItemHierarchy: edges(...chores, parent), jiraWorkItemComments: edges(), jiraWorkItemGoals: edges(), jiraWorkItemDevelopmentArtifacts: edges() });
+  const { description, used } = describeWithContext('Train the model', await gatherWorkItemContext({ request, ari: ARI, firstRefs: ['AI-90'] }));
+  assert.equal(used[0].refs[0], 'AI-90');
+  assert.equal(used[0].count, 6);
+  assert.match(description, /ranks job applicants/);
 });
 
 test('context never claims text ActPath would cut off', () => {

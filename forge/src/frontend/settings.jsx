@@ -76,7 +76,7 @@ export function SettingsView({ settings, configured = true, onSave, checkSetup }
         <List type="ordered">
           <ListItem><Text>Open the project&apos;s workflow (Project settings &gt; Workflows &gt; Edit).</Text></ListItem>
           <ListItem><Text>Select the transition to guard, for example the one into Done, and add a rule: Validate details &gt; EU AI Act review (ActPath).</Text></ListItem>
-          <ListItem><Text>Publish the workflow. Work items without a saved ActPath result are never blocked.</Text></ListItem>
+          <ListItem><Text>Publish the workflow. Work items ActPath has never saved a result on are not blocked.</Text></ListItem>
         </List>
       </Stack>
       <SectionMessage appearance="information">

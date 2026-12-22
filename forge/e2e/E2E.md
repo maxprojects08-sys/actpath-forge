@@ -2,14 +2,15 @@
 
 Run these after `forge deploy` and `forge install` on https://one-atlas-swun.atlassian.net, and again the day
 before recording the video. Each check says what to do, what must happen, and what to note if it fails.
-Mark every line PASS or FAIL with the time. Seed texts: `../demo-seed.md`.
+Mark every line PASS or FAIL with the time. The keys below (HR-12, PROD-13, AI-12 and so on) stand for work items you create
+with the texts of the same id in [`cases.json`](cases.json).
 
 ## 0. Automated checks (2 minutes)
 
 | # | Command | Pass when |
 | --- | --- | --- |
-| 0.1 | `node check-backend.mjs` | "All 11 cases match" against the new backend `{{BACKEND_URL}}` (pass it as the argument). Every case under 20 s. |
-| 0.2 | `node check-backend.mjs http://127.0.0.1:8000` | Same, against a local `uvicorn api.index:app` (passes on branch head 75dbbfc, 14 Dec). |
+| 0.1 | `node check-backend.mjs` | "All 11 cases match" against `https://actpath-forge-api.vercel.app` (pass it as the argument). Every case under 20 s. |
+| 0.2 | `node check-backend.mjs http://127.0.0.1:8000` | Same, against a local `uvicorn api.index:app`. |
 | 0.3 | `cd forge && npm test && npm run check:ui` | All unit, render and manifest tests pass. |
 | 0.4 | `cd forge && forge lint` | No errors. |
 | 0.5 | after check 2.6: `ATLASSIAN_EMAIL=... ATLASSIAN_API_TOKEN=... node check-jira.mjs HR-12` | "All Jira checks passed" (property, label, comment, JQL). |
@@ -19,7 +20,7 @@ Mark every line PASS or FAIL with the time. Seed texts: `../demo-seed.md`.
 | # | Do | Must happen |
 | --- | --- | --- |
 | 1.1 | `forge install --site one-atlas-swun.atlassian.net --product jira`, then `--product confluence` | Both succeed; the app appears under Apps > Manage apps. |
-| 1.2 | Open the install link `{{INSTALL_LINK}}` in a private window with a second site | Consent screen lists Jira, Confluence, Teamwork Graph scopes and the egress to `{{BACKEND_URL}}`. |
+| 1.2 | Open the [install link](../../README.md#judge-quick-path) in a private window with a second site | Consent screen lists Jira, Confluence, Teamwork Graph scopes and the egress to `actpath-forge-api.vercel.app`. |
 | 1.3 | Atlassian Administration > Apps > Connected apps > ActPath, then organization > Connectors > Add connector > "ActPath EU AI Act findings" | Teamwork Graph read scopes granted; findings connector connected; MCP tools turned on. |
 
 ## 2. Jira panel (no Rovo needed)
@@ -79,8 +80,8 @@ Seed AI-1 and AI-12 as in `forge/TEAMWORK_GRAPH.md` (epic, story, comment, goal,
 | # | Do | Must happen |
 | --- | --- | --- |
 | 6.0 | `cd forge && node scripts/mcp-demo.mjs --check` (no sign-in) | Four `ok` lines: 401 with resource metadata, authorization server, dynamic client registration, PKCE S256. |
-| 6.1 | `cd forge && node scripts/mcp-demo.mjs` (see the script header for its env vars) | OAuth consent, then lists 9 tools and classifies HR-12 as HIGH-RISK. |
-| 6.2 | Add `https://mcp.atlassian.com/forge/<appId>` to an MCP client ([docs/MCP.md](../docs/MCP.md)) | Same 9 tools; a call on a work item the user cannot see is refused. |
+| 6.1 | `cd forge && node scripts/mcp-demo.mjs` (see the script header for its env vars) | OAuth consent, then lists 10 tools and classifies HR-12 as HIGH-RISK. |
+| 6.2 | Add `https://mcp.atlassian.com/forge/<appId>` to an MCP client ([docs/MCP.md](../docs/MCP.md)) | Same 10 tools; a call on a work item the user cannot see is refused. |
 
 ## 7. Before recording and before Submit
 

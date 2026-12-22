@@ -61,7 +61,8 @@ function riskCell(label, plainLabel, stale, review, gateSettings) {
   );
 }
 
-// In DynamicTable a cell's key is its sort value, so each key is what that column sorts by.
+// In DynamicTable a cell's key is its sort value, so each key is what that column sorts by. It is also the React key
+// of the cell, so the three dates carry a prefix: a system checked under today's rules has the same date in two columns.
 const TODAY = new Date().toISOString().slice(0, 10);
 const pad = (n) => String(n).padStart(2, '0');
 function rowsFor(items, kind, gateSettings) {
@@ -78,11 +79,11 @@ function rowsFor(items, kind, gateSettings) {
         },
         { key: `${pad(riskRank(item.riskLabel))} ${item.nextDeadline ?? '9999'}`, content: riskCell(item.riskLabel, item.plainLabel, item.stale, item.review, gateSettings) },
         { key: item.role ?? 'zz', content: <Text>{item.role ? roleText(item.role) : 'Not confirmed'}</Text> },
-        { key: item.evaluatedAsOf ?? '0000-00-00', content: <Text>{formatDate(item.evaluatedAsOf) ?? 'Unknown'}</Text> },
-        { key: item.nextDeadline ?? '9999-12-31', content: <Text>{item.nextDeadline
+        { key: `rules ${item.evaluatedAsOf ?? '0000-00-00'}`, content: <Text>{formatDate(item.evaluatedAsOf) ?? 'Unknown'}</Text> },
+        { key: `next ${item.nextDeadline ?? '9999-12-31'}`, content: <Text>{item.nextDeadline
           ? `${formatDate(item.nextDeadline)}${item.nextDeadline < TODAY ? ' (passed, check again)' : ''}`
           : 'None upcoming'}</Text> },
-        { key: item.classifiedOn ?? '0000-00-00', content: <Text>{formatDate(item.classifiedOn) ?? 'Unknown'}</Text> },
+        { key: `checked ${item.classifiedOn ?? '0000-00-00'}`, content: <Text>{formatDate(item.classifiedOn) ?? 'Unknown'}</Text> },
       ],
     };
   });
@@ -242,7 +243,6 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
       ) : null}
 
       {data?.ok && data.home !== 'confluence' && !loading && !risk ? <RegisterRiskChart rows={data.jira?.issues ?? []} /> : null}
-      {data?.ok && !loading && !risk ? <GatePolicySummary settings={data.gateSettings} /> : null}
 
       {data?.ok && !risk && !loading ? <LawTimeline jira={data.jira} confluence={data.confluence} today={TODAY} /> : null}
 
@@ -300,6 +300,8 @@ export function RegisterView({ risk, data, loading, onChoose, onRetry }) {
         </Stack>
       ) : null}
 
+      {/* Reference for admins: the systems, their dates and their tables come first. */}
+      {data?.ok && !loading && !risk ? <GatePolicySummary settings={data.gateSettings} /> : null}
       <MeasuredBox />
       <Stack space="space.050">
         <Text size="small" color="color.text.subtle">Legal information, not legal advice. Each result links to the exact articles on EUR-Lex.</Text>

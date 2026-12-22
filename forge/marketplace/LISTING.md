@@ -1,7 +1,7 @@
-# Atlassian Marketplace listing (draft)
+# Atlassian Marketplace listing
 
-Draft text and settings for the ActPath listing. Placeholders in `{{...}}` are filled in before submitting.
-Limits come from Atlassian's [Marketplace app listing principles](https://developer.atlassian.com/platform/marketplace/marketplace-app-listing-principles/)
+Text and settings for the ActPath listing, submitted for review in December 2026. Limits come from Atlassian's
+[Marketplace app listing principles](https://developer.atlassian.com/platform/marketplace/marketplace-app-listing-principles/)
 (checked 14 Dec 2026): app name max 60 characters, no "Atlassian", "plugin", "beta", "add-on" or "app", and not starting
 with a product name; tagline max 130; summary max 250; three highlights, each a title of max 50, a summary of max 220
 and a 580x330 crop; screenshots 1840x900 that show the app inside the Atlassian UI, each with a caption of max 220.
@@ -11,7 +11,7 @@ and a 580x330 crop; screenshots 1840x900 that show the app inside the Atlassian 
 | Field | Value |
 | --- | --- |
 | App name | ActPath: EU AI Act screening (28 characters; no product name first, no banned words) |
-| Partner name | `{{PARTNER_NAME}}` |
+| Partner name | ActPath (the Developer Space name) |
 | Hosting | Cloud (Forge) |
 | Products | Jira, Confluence |
 | Categories | Security & compliance; Project management |
@@ -63,7 +63,7 @@ Images: `highlight-1-580x330.png` (verdict), `highlight-2-580x330.png` (question
 
 ## More details (long description)
 
-The EU AI Act applies in stages from 2025 to 2027, and teams need to know which of their AI systems it covers
+The EU AI Act applies in stages from 2025 to 2028, and teams need to know which of their AI systems it covers
 before the dates arrive. ActPath brings that check to where the systems are described: Jira work items and
 Confluence pages.
 
@@ -105,23 +105,15 @@ was verified against its source. ActPath gives legal information, not legal advi
 
 Once an app is listed, Atlassian no longer lets it be distributed through the developer console's installation link.
 The judged app (`fd6b7919-…`, the `app.id` in `manifest.yml`) keeps its installation link for the Codegeist
-judging period, so the listing uses a **twin**: a second Forge app in the same Developer Space, deployed from the
-same code with only the app id changed (`scripts/deploy-listing-twin.sh`). Enable Sharing for the twin in the
-developer console (same privacy and support URLs), then pick it as the app when creating the listing.
+judging period, so the listing uses a **twin**: a second Forge app in the same Developer Space. The version submitted in
+December 2026 was deployed from the judged app's code with only the app id changed. The current
+`scripts/deploy-listing-twin.sh` also switches the twin to the local engine described in
+[RUNS-ON-ATLASSIAN.md](../docs/RUNS-ON-ATLASSIAN.md); that edition is not deployed yet.
 
-## Before submitting
+## Before the next update
 
-- [ ] Replace every `{{...}}` placeholder (only the partner name is left: the Developer Space name).
-- [ ] Register and deploy the listing twin (`scripts/deploy-listing-twin.sh`) and enable Sharing for it.
-- [ ] Publish the Developer Space (accept the Marketplace Partner Agreement) and complete partner verification.
-- [x] Deploy to the production environment (`forge deploy -e production`) and generate the distribution link
-      (done 14 Dec: Sharing with anyone, Jira and Confluence; the same URLs are set in the developer console).
-- [ ] Make the repository public, so the privacy, security, support and documentation links resolve.
-- [x] Logo, banner and six framed screenshots rendered from real demo-site captures (project files, codegeist/marketplace/).
-- [x] Captures retaken on the production install with the account language set to English (14 Dec).
-- [x] Name, tagline, summary, highlights and captions checked against the listing principles (14 Dec).
-- [ ] Screenshots are 800x600 captures framed at 1840x900, so the app UI is slightly soft. If the listing is
-      pursued, retake at a larger browser window for sharper frames.
-- [ ] Fill in the Privacy and security tab in full; the principles call an incomplete tab a risk signal.
-- [x] Production backend serves `/api/forge/classify` from `fra1` (checked 14 Dec with
-      `node forge/scripts/healthcheck.mjs`).
+- [ ] Paste changed text from this page into the listing. The application years in "More details" were corrected to 2028
+      after the listing was submitted.
+- [ ] Retake the screenshots at a larger browser window. The current ones are 800x600 captures framed at 1840x900, so the
+      app UI is slightly soft.
+- [ ] Check the answers in [PRIVACY-SECURITY-TAB.md](PRIVACY-SECURITY-TAB.md) against the version being published.

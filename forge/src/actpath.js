@@ -161,15 +161,21 @@ export function buildRequest({ description, title, role, annexIiiPoints, answers
   if (points !== null) request.annex_iii_points = points;
   let parsed = answers ?? {};
   if (answersJson && String(answersJson).trim()) {
-    try { parsed = { ...parsed, ...JSON.parse(String(answersJson)) }; } catch {
+    let given;
+    try { given = JSON.parse(String(answersJson)) ?? {}; } catch { /* refused below */ }
+    if (!given || typeof given !== 'object' || (Array.isArray(given) && given.length)) {
       throw new ActPathError('answersJson must be a JSON object, for example {"human_final_decision": true}.', 400);
     }
+    parsed = { ...parsed, ...given };
   }
   if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && Object.keys(parsed).length) {
     const rest = { ...parsed };
     if (rest.role && !request.role) request.role = rest.role;
     delete rest.role;
-    if (Array.isArray(rest.annex_iii_points) && request.annex_iii_points === undefined) request.annex_iii_points = rest.annex_iii_points;
+    if (request.annex_iii_points === undefined) {
+      const answered = parsePoints(rest.annex_iii_points);
+      if (answered !== null) request.annex_iii_points = answered;
+    }
     delete rest.annex_iii_points;
     if (Object.keys(rest).length) request.answers = rest;
   }
@@ -184,13 +190,32 @@ export function buildRequest({ description, title, role, annexIiiPoints, answers
   return request;
 }
 
+/** Every use in Annex III, by point code. Point 2 (critical infrastructure) has no letters. */
+const LETTERS = { 1: 'abc', 2: '', 3: 'abcd', 4: 'ab', 5: 'abcd', 6: 'abcde', 7: 'abcd', 8: 'ab' };
+const ANNEX_III_CODES = new Set(Object.entries(LETTERS).flatMap(([n, letters]) => (letters ? [...letters].map((l) => `${n}(${l})`) : [n])));
+
+/**
+ * Annex III point codes as an array, [] for a confirmed "none", or null when nothing was given.
+ * The list replaces what ActPath reads in the text, so a code it does not know ("4", "employment") must never pass:
+ * it would count as "no Annex III use" and turn a high-risk system into MINIMAL. Common spellings are understood.
+ */
 export function parsePoints(value) {
   if (value === undefined || value === null) return null;
-  if (Array.isArray(value)) return value.map(String);
-  const text = String(value).trim();
+  if (Array.isArray(value) && !value.length) return [];
+  const text = (Array.isArray(value) ? value.join(', ') : String(value)).trim();
   if (!text) return null;
-  if (/^none$/i.test(text)) return [];
-  return text.replace(/annex\s*iii\s*(?:point\s*)?/gi, ' ').split(/[,;\s]+/).map((code) => code.trim()).filter(Boolean);
+  if (/^none(?: of (?:these|them))?\.?$/i.test(text)) return [];
+  const tokens = text.toLowerCase()
+    .replace(/annex\s*iii/g, ' ')
+    // "4 (a)", "(4)(a)", "4a" and "4.a" are all 4(a).
+    .replace(/\(?\b([1-8])\)?(?:\s*\(\s*([a-e])\s*\)|\.?([a-e])\b)/g, (_, n, a, b) => ` ${n}(${a ?? b}) `)
+    .split(/[,;|"'[\]\s]+/).map((token) => token.replace(/[.:]+$/, '')).filter(Boolean);
+  const codes = [...new Set(tokens.filter((token) => ANNEX_III_CODES.has(token)))];
+  const unknown = tokens.filter((token) => /\d/.test(token) && !ANNEX_III_CODES.has(token));
+  if (!codes.length || unknown.length) {
+    throw new ActPathError(`"${text.slice(0, 60)}" is not an Annex III point. Use codes from 1(a) to 8(b), such as 4(a) or 5(b) (critical infrastructure is just 2), "none" if the user confirmed that no Annex III use applies, or leave it out.`, 400);
+  }
+  return codes;
 }
 
 const RETRYABLE = new Set(['api_timeout', 'api_network', 'api_server']);

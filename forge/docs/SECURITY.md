@@ -3,7 +3,7 @@
 Unless explicitly marked Marketplace edition, this page describes the judged/demo app.
 
 How the Forge app protects the customer's data, and how to report a problem. See [PRIVACY.md](PRIVACY.md) for
-what data is read, sent and stored. Current as of 14 December 2026.
+what data is read, sent and stored. Current as of 21 December 2026.
 
 ## Reporting a vulnerability
 
@@ -35,14 +35,14 @@ working days and fix confirmed issues before disclosing them.
 | Scope | Used for |
 | --- | --- |
 | `read:jira-work` | Read the work item's summary and description; JQL search for the register |
-| `write:jira-work` | Save a result (issue property, `aiact-*` label, one comment) and record a human review, only when a person asks; create the compliance plan's sub-tasks, only when a person clicks Create plan; the edit trigger updates ActPath's own property on an item that already has one |
-| `read:page:confluence`, `write:page:confluence` | Read a page; save its result as a content property; create or update the Annex IV dossier as a child page, only when a person clicks Create system dossier |
+| `write:jira-work` | Save a result (issue property, `aiact-*` label, one comment) and record a human review, only when a person asks; create the compliance plan's sub-tasks, a linked serious incident report or the sample work items, and remove those samples, only when a person asks for it; the edit trigger updates ActPath's own property on an item that already has one |
+| `read:page:confluence`, `write:page:confluence` | Read a page; save its result as a content property; create or update the Annex IV dossier, the FRIA draft or, when enabled, the EU database registration draft as a child page, only when a person clicks its button |
 | `read:confluence-content.summary` | Receive page-edit events (`avi:confluence:updated:page`) so a saved result is re-checked when its page changes |
 | `read:label:confluence`, `write:label:confluence` | Add or replace the page's `aiact-*` label |
 | `search:confluence` | CQL search for pages with a saved result, for the AI Act register (read-only; this endpoint has no granular scope) |
 | `read:graph:issue:jira`, `read:graph:issue-comment:jira`, `read:graph:goal:atlassian`, `read:graph:pull-request:external`, `read:graph:repository:external`, `read:graph:page:confluence` | Teamwork Graph context around one work item (parent, links, comments, goals, pull requests, linked pages). Teamwork Graph returns nothing for an object type whose scope is missing, so each hop needs its own scope |
 | `read:object:jira`, `write:object:jira`, `delete:object:jira` | The findings connector: publish and withdraw one finding per work item |
-| `storage:app` | Cache classification results for 6 hours, store decision logs, workflow policy and independent approvals, connector connection IDs, and evidence CSVs for 10 minutes |
+| `storage:app` | Cache classification results for 6 hours, store decision logs, workflow policy and the app's copy of each review, connector connection IDs, and evidence CSVs for 10 minutes |
 
 There are no admin, user-management or account scopes, and no `manage:*` scopes.
 
@@ -106,7 +106,7 @@ are checked separately. Neither check establishes the legal correctness of the v
 
 Maintainers generate the key with `node forge/scripts/make-signing-key.mjs`, set the encrypted Forge variable
 from the printed command, and publish the generated public PEM. Copy that PEM into the verifier's
-`PUBLISHED_PUBLIC_KEY` constant and replace the fingerprint placeholder before deployment.
+`PUBLISHED_PUBLIC_KEY` constant and update the fingerprint above whenever the key changes.
 
 The verifier accepts the CSV and, when needed, an alternate trusted public PEM file. The Node CLI and HTML
 share their checks. Run `node forge/verify/embed.mjs` after changing the shared checks so the HTML stays standalone.

@@ -5,8 +5,8 @@ import { DutyList } from './DutyList.jsx';
 import { RiskLozenge } from './RiskBadge.jsx';
 import { formatDate, requestPayload, viewState } from './model.js';
 
-/** @param {{answers: any, graphSnapshot?: string, invoke?: (key: string, payload: any) => Promise<any>}} props */
-export function DateWhatIf({ answers, graphSnapshot, invoke = bridgeInvoke }) {
+/** @param {{answers: any, graphSnapshot?: string, invoke?: (key: string, payload: any) => Promise<any>, onCheckAgain?: () => any}} props */
+export function DateWhatIf({ answers, graphSnapshot, invoke = bridgeInvoke, onCheckAgain }) {
   const [open, setOpen] = useState(false);
   const [day, setDay] = useState('');
   const [busy, setBusy] = useState(false);
@@ -44,6 +44,8 @@ export function DateWhatIf({ answers, graphSnapshot, invoke = bridgeInvoke }) {
             <DutyList duties={view.result.duties ?? []} dutyCount={view.result.duty_count} />
           </Stack>
         ) : view ? <Text>{result.error ?? result.result?.question?.question ?? 'Finish the current check before comparing dates.'}</Text> : null}
+        {/* The linked context lasts 10 minutes; after that only a fresh check can compare dates. */}
+        {result?.code === 'context_expired' && onCheckAgain ? <Inline><Button onClick={onCheckAgain}>Check again</Button></Inline> : null}
       </Stack>
     </SectionMessage>
   );

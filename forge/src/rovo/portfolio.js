@@ -35,10 +35,17 @@ function portfolioEntry(issue, dateMatches) {
   };
 }
 
+/** One line of the plain list: what a person asks about, without the hashes and re-check data the app keeps. */
+function listEntry({ key, summary, status, riskLabel, plainLabel, role, annexIiiPoints, nextDeadline, dutyCount, articles, classifiedOn, stale, review, reviewState }) {
+  return { key, summary, status, riskLabel, plainLabel, role, annexIiiPoints, nextDeadline, dutyCount, articles, classifiedOn, stale, reviewState: review?.state ?? reviewState };
+}
+
 export async function listPortfolio(payload = {}, search = listClassified) {
+  // riskLevel is the input's former name; callers of an older version may still send it.
   const { projectKey, riskLabel, riskLevel } = payload;
   if (payload.dueBefore == null && payload.changesOn == null && riskLevel == null && payload.unreviewedOnly == null) {
-    return search({ projectKey, riskLabel });
+    const { jql, total, counts, issues, nextPageToken } = await search({ projectKey, riskLabel }, { portfolio: true });
+    return { status: 'listed', jql, total, counts, issues: issues.map(listEntry), truncated: Boolean(nextPageToken), disclaimer: LEGAL_NOTICE };
   }
   const dueBefore = isoDate(payload.dueBefore, 'dueBefore');
   const changesOn = isoDate(payload.changesOn, 'changesOn');

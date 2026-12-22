@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, { Inline, SectionMessage, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { GuidedTour } from './components/GuidedTour.jsx';
+import { useGuidedTour } from './components/GuidedTour.jsx';
 import { DateWhatIf } from './components/DateWhatIf.jsx';
 import { IncidentClock } from './components/IncidentClock.jsx';
 import { IssueClassification } from './components/VerdictTrace.jsx';
@@ -29,6 +29,7 @@ function SavedLine({ saved }) {
 
 export function IssuePanel() {
   const state = useClassification('classifyIssue');
+  const tour = useGuidedTour();
   const [saved, setSaved] = useState(/** @type {any} */ (null));
   const [freshness, setFreshness] = useState(/** @type {any} */ (null));
 
@@ -48,12 +49,12 @@ export function IssuePanel() {
       answers={state.answers}
       target="issue"
       onSaved={(reply) => { setSaved(reply.saved?.property ?? null); setFreshness(null); }}
+      onCheckAgain={state.retry}
     />
   );
   return (
     <Stack space="space.200">
       {/* Jira already titles the panel "EU AI Act check", so no heading of our own. */}
-      <GuidedTour />
       <SavedLine saved={saved} />
       <StaleNotice freshness={freshness} saved={saved} target="issue" />
       {!state.loading && state.response?.textTruncated ? (
@@ -62,12 +63,12 @@ export function IssuePanel() {
         </SectionMessage>
       ) : null}
       {rulesAsOf ? <Text size="small">{`Rules as of ${formatDate(rulesAsOf) ?? rulesAsOf}`}</Text> : null}
-      <IssueClassification state={state} extraActions={save} features={({ result, evidence }) => (
+      <IssueClassification state={state} extraActions={save} guide={tour} features={({ result, evidence }) => (
         <IssueFeatures state={state} result={result} evidence={evidence} saved={saved} answers={state.answers} graphSnapshot={graphSnapshot} />
       )} />
-      {state.view.kind === 'result' ? <DateWhatIf key={JSON.stringify([state.answers, graphSnapshot])} answers={state.answers} graphSnapshot={graphSnapshot} /> : null}
+      {state.view.kind === 'result' ? <DateWhatIf key={JSON.stringify([state.answers, graphSnapshot])} answers={state.answers} graphSnapshot={graphSnapshot} onCheckAgain={state.retry} /> : null}
       {state.view.kind === 'result' && state.view.result?.verdict?.label !== 'PROHIBITED' && (state.view.result?.duties ?? []).length ? (
-        <CompliancePlan key={`plan-${JSON.stringify([state.answers, graphSnapshot])}`} answers={state.answers} graphSnapshot={graphSnapshot} />
+        <CompliancePlan key={`plan-${JSON.stringify([state.answers, graphSnapshot])}`} answers={state.answers} graphSnapshot={graphSnapshot} onCheckAgain={state.retry} />
       ) : null}
       {saved ? <IncidentClock saved={saved} /> : null}
       {saved ? <ReviewBox refreshKey={JSON.stringify(saved)} /> : null}

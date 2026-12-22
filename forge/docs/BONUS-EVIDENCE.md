@@ -2,7 +2,8 @@
 
 One page per bonus prize, for judges. Each section gives what the app does, the module that does it, and a
 check you can do on your own Rovo-enabled site in under a minute once the app is installed from the install
-link. Every check below needs one work item with this text (create it in any Jira project):
+link. Every check below needs one work item with this text. Create it as a story or task in any Jira project. On an
+epic the plan adds child work items instead of sub-tasks, because Jira does not support sub-tasks directly under an epic.
 
 > **Summary:** Hiring assistant
 > **Description:** We build an AI that ranks job applicants for our HR team, so recruiters see the strongest CVs
@@ -42,7 +43,7 @@ by those classification paths. It does not evaluate routing by a hosted language
 **Check it in 60 seconds.**
 
 1. On the work item, open **Ask Rovo** > **Agents** > **ActPath EU AI Act**.
-2. Pick the starter "Is the AI system in this work item high-risk under the EU AI Act?".
+2. Pick the starter "Is the AI in this work item high-risk under the EU AI Act?".
 3. Expected: High-risk, Annex III point 4(a) (employment), role provider, the duties grouped by start date,
    each with an EUR-Lex link.
 4. Ask "Plan these duties as sub-tasks". Expected: a preview of one sub-task per duty with its due date; after you
@@ -66,15 +67,14 @@ for Claude Code, `.mcp.json` clients and MCP Inspector.
 **Check it in 60 seconds.**
 
 1. An admin turns the tools on: Atlassian Administration > Apps > Sites > your site > Connected apps >
-   ActPath > Tools, and enable the tools (if the switch is missing, see the Preview note in [`MCP.md`](MCP.md)).
+   ActPath > Tools, and enable the tools. Run the Rovo agent check above first, so your access is already approved.
+   `rovo:mcp` is in Preview: if a call is refused, see [the two known issues](MCP.md#if-a-call-is-refused).
 2. In an MCP client, add the server
    `https://mcp.atlassian.com/forge/fd6b7919-80d6-43ce-a303-01f0496311c2` (for example
    `claude mcp add --transport http actpath <url>`, then `/mcp` to sign in).
 3. List the tools: ten ActPath tools. Ask the client to classify your work item by key. Expected: the same
    High-risk verdict as the panel.
 4. Ask it to classify a work item you cannot see. Expected: refused, because every tool runs as you.
-
-**Post-market workflow (next release).** Saved high-risk provider issue > **Report a serious incident** creates a linked Jira report with the Article 73 maximum date and countdown; legal information, not legal advice. Jira does not send the report to the authority.
 
 ## Best Teamwork Graph Integration
 
@@ -106,6 +106,16 @@ your organization > Connectors > Add connector > "ActPath EU AI Act findings").
    "EU AI Act: <key> is HIGH-RISK", linked to the work item.
 3. Select **Withdraw**. The finding disappears from search.
 
+## Best Marketplace Published App
+
+**What it is.** ActPath is submitted for listing as "ActPath: EU AI Act screening". Atlassian does not let one app keep an
+installation link and a listing, so the listing uses a second app id built from this repository:
+[which app is listed](../marketplace/LISTING.md#which-app-is-listed). The link to the review ticket is in the Devpost entry.
+
+**Check it in 60 seconds.** Open the ticket link from the Devpost entry, then compare the listing text in
+[`LISTING.md`](../marketplace/LISTING.md) and the privacy answers in
+[`PRIVACY-SECURITY-TAB.md`](../marketplace/PRIVACY-SECURITY-TAB.md) with the installed app.
+
 ## Notes for judges
 
 - How well it works is measured, not claimed: 388 Commission guideline examples run blind, two sealed sets of what
@@ -124,3 +134,5 @@ your organization > Connectors > Add connector > "ActPath EU AI Act findings").
   [`ARCHITECTURE.md`](ARCHITECTURE.md) and [`PRIVACY.md`](PRIVACY.md).
 - Legal information, not legal advice.
 - Confluence's **Create FRIA draft** prepares an Article 27 child page for human review when the saved Annex III deployer result includes that duty.
+- On a saved high-risk provider work item, **Report a serious incident** creates a linked Jira report with the Article 73
+  maximum date and a countdown. It does not send the report to the authority.

@@ -17,9 +17,6 @@ https://mcp.atlassian.com/forge/fd6b7919-80d6-43ce-a303-01f0496311c2
 
 1. **An admin turns the tools on.** In Atlassian Administration, open Apps > Sites > your site > Connected apps >
    ActPath > Tools, and enable the tools. Do this once per site.
-   - Known Atlassian Preview issue (community thread 103670): if the switch does not appear for an app installed
-     in both Jira and Confluence, turn on "Expose tools" while the app is installed in Jira only, then install it in
-     Confluence again.
 2. **Add the server to your client.**
    - Claude Code: `claude mcp add --transport http actpath https://mcp.atlassian.com/forge/fd6b7919-80d6-43ce-a303-01f0496311c2`, then run `/mcp` and sign in.
    - Any client that reads `.mcp.json`:
@@ -29,6 +26,19 @@ https://mcp.atlassian.com/forge/fd6b7919-80d6-43ce-a303-01f0496311c2
    - MCP Inspector: `npx @modelcontextprotocol/inspector`, Transport "Streamable HTTP", the URL above.
 3. **Sign in.** The client opens an Atlassian consent page. Choose the site, then approve the scopes and the tools.
    The client registers itself (dynamic client registration) and uses PKCE, so there is no client secret to copy.
+
+### If a call is refused
+
+`rovo:mcp` is a Preview feature. Two known issues affect apps that, like ActPath, work in both Jira and Confluence:
+
+- **"not allowed to expose its tools over the external MCP endpoint on this site"**, although the admin page shows
+  **Enabled** ([community thread 103670](https://community.developer.atlassian.com/t/103670)). The workaround reported
+  there: uninstall the app from Confluence, select **Disable tools** and then **Enable tools**, and install it in
+  Confluence again. One user reports that the error came back after a few minutes.
+- **"MCP_UNAUTHENTICATED: User consent required"** on every call
+  ([community thread 104088](https://community.developer.atlassian.com/t/104088)). Ask the **ActPath EU AI Act** Rovo agent
+  the same question once and approve the access prompt. The agent uses the same actions, so the consent then covers the
+  MCP tools too.
 
 ## Tools
 
@@ -73,7 +83,7 @@ script sends it only in the `Authorization` header and never prints it.
 ## What was tested
 
 - The tool handlers are the same functions the Rovo agent calls. They are covered by `npm test` and by the live
-  evaluation set (`eval/conversations.json`, 42 conversations, `test/rovo/eval.live.test.js`).
+  evaluation set (`eval/conversations.json`, 60 conversations, `test/rovo/eval.live.test.js`).
 - The MCP client in `src/rovo/mcpClient.js` (initialize, session id, paged `tools/list`, `tools/call`, 401/403
   messages, OAuth discovery) is unit-tested in `test/rovo/mcpClient.test.js`.
 - OAuth discovery against the production endpoint: `--check` above.
@@ -81,13 +91,13 @@ script sends it only in the `Authorization` header and never prints it.
 
 ## Test rovo:mcp with OAuth
 
-| Step | Expected result | Verified on | Verified by |
-| --- | --- | --- | --- |
-| Enable the ActPath tools for the test site in Atlassian Administration. | The ActPath connector appears in Connected apps. | | |
-| Connect a client to the Forge MCP endpoint and start OAuth. | The browser shows the Atlassian site selection and consent, then returns to the client. | | |
-| List tools while signed in. | The tools declared by `actpath-mcp` appear. | | |
-| Classify the demo hiring story with context. | The result cites Annex III, point 4(a), once the decisive facts are confirmed. | | |
-| Ask the client to approve the work item. | The client has no approval tool. A person can record the review in Jira. | | |
+| Step | Expected result |
+| --- | --- |
+| Enable the ActPath tools for the test site in Atlassian Administration. | The ActPath connector appears in Connected apps. |
+| Connect a client to the Forge MCP endpoint and start OAuth. | The browser shows the Atlassian site selection and consent, then returns to the client. |
+| List tools while signed in. | The tools declared by `actpath-mcp` appear. |
+| Classify the demo hiring story with context. | The result cites Annex III, point 4(a), once the decisive facts are confirmed. |
+| Ask the client to approve the work item. | The client has no approval tool. A person can record the review in Jira. |
 
 The [Forge manifest](../manifest.yml) declares the `rovo:skill` named `ai-act-screening` and the
 `rovo:mcp` module `actpath-mcp`. The app's Rovo actions are declared under `action`.

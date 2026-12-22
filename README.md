@@ -4,15 +4,24 @@
 [![Health check](https://github.com/maxprojects08-sys/actpath-forge/actions/workflows/healthcheck.yml/badge.svg?branch=main)](https://github.com/maxprojects08-sys/actpath-forge/actions/workflows/healthcheck.yml)
 [![License](https://img.shields.io/github/license/maxprojects08-sys/actpath-forge)](LICENSE)
 
-An Atlassian Forge app that checks AI systems described in Jira work items and Confluence pages against the
-EU AI Act (Regulation (EU) 2024/1689). Every verdict, duty, date and article comes from a rule engine and a legal knowledge graph
-built from the official text, not from a language model.
+**ActPath is an Atlassian Forge app that checks the AI systems described in your Jira work items and Confluence pages
+against the EU AI Act: the risk level, what your team must do, by when, and the exact article.** Every verdict, duty, date
+and article comes from a rule engine and a legal knowledge graph built from the official text of Regulation (EU) 2024/1689,
+not from a language model.
+
+- **Who it is for:** product, engineering and compliance teams that build or buy AI used in the EU.
+- **Why now:** the transparency duties of Article 50 have applied since 2 August 2026, and the duties for high-risk uses
+  such as ranking job applicants (Annex III) apply from 2 December 2027. The maximum fine for breaching them is €15,000,000
+  or 3% of worldwide annual turnover (Article 99(4)); for prohibited practices it is €35,000,000 or 7% (Article 99(3)).
+- **Try it:** [**install ActPath on your Jira and Confluence site**](https://developer.atlassian.com/console/install/fd6b7919-80d6-43ce-a303-01f0496311c2?signature=AYABeGZYHC7dOWICUN%2F7q2OGgIoAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBfEpAoqGJfh32BPvvOaFWiwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDNvNhzfv64VtuBfoSwIBEIA7LSUAs1QtdQZ4OoucUso2lxI0DP1IJJCCd9WZxUy9fTIP%2BpnE6IHAD37n7bAlbvv9tPArKUC9OHNraMwAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFLoLEZk74YGWBMylH1WKN4AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMD0HrSEDayxRrSfdYAgEQgDvza6sBLZRn2l7NZy3vrn%2FDN0pKlsZrax6JnET5tylXSJCq5cqaDySDnkBjT0ZEubIzktbeoGzc4mtjvwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATYY8GGWRPOclcqfjPAAlbcAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzAHQb7IYoqO4SRDcECARCAO%2FYTqLvHobnJHrmAxCbiEFlJkp0v8LDaX16ebHaz2aT6rnQPdOrH38g3Yn%2BUQnRdK%2BvhOVJhSUJg6vxzAgAAAAAMAAAQAAAAAAAAAAAAAAAAAAd4RRLx%2F4D6CgMic1LWDrj%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLpj2aXqn%2ByifyZZuqgNhxHAEvKvhyItpWGue7V9T05jKdf%2Bb7KFXSVIMKyGQnsmGZxW3xi2hITgM6bZiIfdAxs1F4%3D&product=confluence&product=jira),
+  then follow the [judge quick path](#judge-quick-path). Allow about five minutes for the first verdict.
 
 [Getting started](forge/docs/GETTING_STARTED.md) · [Changelog](CHANGELOG.md) · [Support](SUPPORT.md)
 
 ## See it
 
-Production demo captured on 15 December 2026. Select a screenshot to open it at full size.
+Production demo captured on 15 December 2026, before the latest release, so a few labels have changed since. Select a
+screenshot to open it at full size.
 
 | Jira and Teamwork Graph | Confluence and verification |
 | --- | --- |
@@ -27,7 +36,7 @@ Prize requirements and where the app meets them: [forge/README.md](forge/README.
 
 ## Judge quick path
 
-You need a Jira site with Rovo, such as a Forge demo site.
+You need a Jira site with Rovo, such as a Forge demo site. The panels and the register also work on a site without Rovo.
 
 1. **Install**: open the [installation link](https://developer.atlassian.com/console/install/fd6b7919-80d6-43ce-a303-01f0496311c2?signature=AYABeGZYHC7dOWICUN%2F7q2OGgIoAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBfEpAoqGJfh32BPvvOaFWiwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDNvNhzfv64VtuBfoSwIBEIA7LSUAs1QtdQZ4OoucUso2lxI0DP1IJJCCd9WZxUy9fTIP%2BpnE6IHAD37n7bAlbvv9tPArKUC9OHNraMwAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFLoLEZk74YGWBMylH1WKN4AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMD0HrSEDayxRrSfdYAgEQgDvza6sBLZRn2l7NZy3vrn%2FDN0pKlsZrax6JnET5tylXSJCq5cqaDySDnkBjT0ZEubIzktbeoGzc4mtjvwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATYY8GGWRPOclcqfjPAAlbcAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzAHQb7IYoqO4SRDcECARCAO%2FYTqLvHobnJHrmAxCbiEFlJkp0v8LDaX16ebHaz2aT6rnQPdOrH38g3Yn%2BUQnRdK%2BvhOVJhSUJg6vxzAgAAAAAMAAAQAAAAAAAAAAAAAAAAAAd4RRLx%2F4D6CgMic1LWDrj%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLpj2aXqn%2ByifyZZuqgNhxHAEvKvhyItpWGue7V9T05jKdf%2Bb7KFXSVIMKyGQnsmGZxW3xi2hITgM6bZiIfdAxs1F4%3D&product=confluence&product=jira), pick your site, and approve. That one install covers
    Jira and Confluence.
@@ -43,7 +52,8 @@ You need a Jira site with Rovo, such as a Forge demo site.
    follow the dismissible **Guided tour** in the issue panel (use **Panel menu > Show tour again** to reopen it),
    save the cited result, and open the chatbot sample to answer its role question. The hiring issue's human-review box
    shows the review-gate preview: Done would be blocked if the ActPath validator is attached to that transition.
-   Use **Plan the duties as sub-tasks**. In Confluence, create a design page with the hiring description in a space
+   **Plan the duties as sub-tasks** works here too: Jira has no sub-tasks directly under an epic, so ActPath adds one child
+   work item per duty. In Confluence, create a design page with the hiring description in a space
    you can edit, check and save it, and choose **Create system dossier**. Finish in the AI Act register with
    **Export evidence (CSV)**. The sample reset is Jira-only and does not remove Confluence documents.
 4. **Try the linked-context bonus**, on the story. A Jira admin can run **ActPath settings > Check my setup** to check the demo prerequisites.
@@ -53,7 +63,8 @@ You need a Jira site with Rovo, such as a Forge demo site.
    - **Ask Rovo** > **Agents** > **ActPath EU AI Act** > "Is the AI system in this work item high-risk under the EU
      AI Act?" The agent gives the same answer and cites the articles.
    - **Plan the duties as sub-tasks** in the panel: a preview lists one sub-task per duty, due on the date the
-     duty starts, with its article and EUR-Lex link. Create them; a second run adds nothing that already exists.
+     duty starts, with its article and EUR-Lex link. Create them; a second run adds nothing that already exists. If the
+     epic's context was unavailable, create a task with the hiring description and plan its duties there.
    - **Optional: Publish to Teamwork Graph** in the panel. Skip this step on a clean site without an org admin; the cited decision and plan still work. Publishing needs an org admin to connect the "ActPath EU AI Act findings"
      connector once in admin.atlassian.com > Connectors. The finding is then linked to the work item in Atlassian
      search and Rovo.
@@ -70,30 +81,36 @@ More checks, one per bonus prize, including Atlassian MCP: [forge/docs/BONUS-EVI
 ## From verdict to evidence: the whole workflow
 
 The quick path shows the verdict. The rest of the app turns that verdict into a process a compliance team can
-show an auditor. Each step below is live in production.
+show an auditor. Each step below is in the app you install.
 
 | Step | Where | What happens |
 | --- | --- | --- |
 | 1. Verdict | Work item or page > **EU AI Act check** | Risk level, Annex III point, every duty with its start date and EUR-Lex link, from the legal graph |
 | 2. Record | **Save to work item** / **Save to page** | JQL- and CQL-searchable result, `aiact-*` label, a comment listing the duties, and an entry in a hash-chained **decision log** (**Verify decision log** shows any later tampering) |
-| 3. Plan | Issue panel > **Plan the duties as sub-tasks** | One Jira sub-task per duty for your role, due on the date it applies, with the article and EUR-Lex link; running it again adds only what is missing |
+| 3. Plan | Issue panel > **Plan the duties as sub-tasks** | One Jira sub-task per duty for your role, due on the date it applies, with the article and EUR-Lex link; running it again adds only what is missing. Jira does not support sub-tasks directly under an epic, so an epic gets child work items instead |
 | 4. Document | Confluence page panel > **Create system dossier** | A child page drafting the Annex IV technical documentation (Article 11(1)): every point quoted from the official text, only known facts filled in, the rest marked *To complete*, with a SHA-256 fingerprint |
-| 4. Assess rights impacts (next release) | Confluence page panel > **Create FRIA draft** | When a saved high-risk deployer result includes Article 27, create or update a child draft with the six required elements, known facts and fields for human review |
-| 5. Review | Issue panel > **Mark reviewed** | A person other than the reporter and the saver confirms the result (separation of duties). The review records a hash of the text it covered |
-| 6. Gate | Jira workflow validator **EU AI Act review (ActPath)** | HIGH-RISK and PROHIBITED work items cannot move through the transition until a current, independent review exists; the message cites the articles |
-| 6a. Post-market incident tracking (next release) | Saved high-risk provider issue > **Report a serious incident** | Creates a linked Jira report with the Article 73 maximum date, verbatim legal basis, practice-run indication and reporting countdown; does not notify the authority |
-| 7. Stay current | Edit triggers | Changing the words of a saved item marks its result **Edited since**, re-checks it and invalidates the review; nothing is rewritten silently. Fixing case, punctuation or spacing alone keeps both |
-| 8. Portfolio | **Apps > AI Act register** | Every checked system with totals per risk level, the next deadline countdown, and a **Law timeline** with an *as of* day showing which duties apply when |
-| 9. Export | Register > **Export evidence (CSV)** | One row per system: verdict, articles, duties, dates, human review state, whether the text changed since, its SHA-256 fingerprint and the full decision log |
-| 10. Verify anywhere | Open [`forge/verify/verify.html`](forge/verify/verify.html) in any browser and drop the CSV, or run `node forge/scripts/verify-evidence.mjs <export>.csv` | Re-checks every decision log in the file without Jira, the app or a network: each hash, the chain order, and that the newest save matches the row. Change one character and it says **NOT VERIFIED** and names the entry. The page uploads nothing and works offline |
+| 5. Assess rights impacts | Confluence page panel > **Create FRIA draft** | When a saved high-risk deployer result includes Article 27, creates or updates a child draft of the fundamental rights impact assessment with the six required elements, known facts and fields for human review |
+| 6. Review | Issue panel > **Mark reviewed** | A person other than the reporter and the saver confirms the result (separation of duties). The review records a hash of the text it covered |
+| 7. Gate | Jira workflow validator **EU AI Act review (ActPath)** | Once a Jira admin adds it to a transition, HIGH-RISK and PROHIBITED work items cannot pass without a current, independent review. HIGH-RISK also needs the plan from step 3, with every duty already in force, or starting within 90 days of the check, done or waived with a reason. The message names what is missing, and admins can change the rules per risk level |
+| 8. Report incidents | Saved high-risk provider issue > **Report a serious incident** | Creates a linked Jira report with the Article 73 maximum date, verbatim legal basis, practice-run indication and reporting countdown; does not notify the authority |
+| 9. Stay current | Edit triggers | Changing the words of a saved item marks its result **Edited since**, re-checks it and invalidates the review; nothing is rewritten silently. Fixing case, punctuation or spacing alone keeps both |
+| 10. Portfolio | **Apps > AI Act register** | Every checked system with totals per risk level, the next deadline countdown, and a **Law timeline** with an *as of* day showing which duties apply when |
+| 11. Export | Register > **Export evidence (CSV)** | One row per system: verdict, articles, duties, dates, human review state, whether the text changed since, its SHA-256 fingerprint and the full decision log |
+| 12. Verify anywhere | Open [`forge/verify/verify.html`](forge/verify/verify.html) in any browser and drop the CSV, or run `node forge/scripts/verify-evidence.mjs <export>.csv` | Re-checks every decision log in the file without Jira, the app or a network: each hash, the chain order, and that the newest save matches the row. Change one character and it says **NOT VERIFIED** and names the entry. The page uploads nothing and works offline |
 
 Search it with JQL too: `aiActRisk = "HIGH-RISK" AND aiActReview != "current"` lists the high-risk systems that still
 need a valid human review (`aiActReview` is `current`, `stale`, `needed` or `not-required`), and
 `aiActFreshness = "stale"` lists the ones edited since their result was saved.
 
-To try steps 5 and 6 on a demo site with a single account: in Jira settings > Apps > **ActPath settings**, switch
+Two more features are off until a Jira admin turns them on in **ActPath settings**: **Audit binder export** (selected
+systems as a PDF with the evidence CSV attached) and **EU database registration drafts** (a Confluence draft of the
+Article 49 and Annex VIII information).
+
+To try steps 6 and 7 on a demo site with a single account: in Jira settings > Apps > **ActPath settings**, switch
 off **Independent reviewer** (the panel then shows "Self-review"), and add the validator to a transition as
-described in [forge/docs/REVIEW_GATE.md](forge/docs/REVIEW_GATE.md).
+described in [forge/docs/REVIEW_GATE.md](forge/docs/REVIEW_GATE.md). A HIGH-RISK item also needs its plan: create it in
+the panel, then close the item for the duty already in force (Article 4). To test the review alone, turn off
+**Require a compliance plan for High-risk** on the same page.
 
 ## Measured, not claimed
 
@@ -149,7 +166,7 @@ node forge/scripts/verify-evidence.mjs export.csv   # re-check the decision logs
 # or open forge/verify/verify.html in a browser and drop the CSV
 ```
 
-CI (`.github/workflows/tests.yml`) runs the Forge tests, the UI type check, a 60-conversation agent evaluation and a
+CI (`.github/workflows/tests.yml`) runs the Forge tests, the UI type check, a 60-conversation agent evaluation, an
 89-case legal audit, a 40-attack prompt-injection suite against a local copy of the API, the graph integrity check, ruff and the Python suite on every pull request.
 
 ## Deploy your own copy
@@ -182,12 +199,20 @@ What ActPath does not do yet, stated plainly:
 Next:
 
 1. Move the rule engine and legal graph into Forge functions, so no data leaves Atlassian and the app qualifies
-   for Runs on Atlassian.
+   for Runs on Atlassian. The local build exists and gave the same answer as the backend's
+   engine on 6,259 of 6,259 requests ([parity report](evaluations/forge_local_parity.md)); no installed version uses it yet.
 2. Read Spanish, French, German and Italian work items directly.
 3. Re-check saved results automatically when the law or the graph changes (edits to the work item or page
    already trigger a re-check), and notify owners when a deadline on the timeline is near.
 4. Add harmonised standards and Commission guidelines to the graph as they are published, each with its source.
 
-## License
+## License and notices
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). Dependencies keep their own licences.
+
+The legal text in `data/sources/` comes from EUR-Lex, and the Commission guidelines in `data/commission_benchmarks/` from the
+European Commission. Both are © European Union. Only the acts published in the Official Journal of the European Union are
+authentic.
+
+Atlassian, Jira, Confluence and Rovo are trademarks of Atlassian. ActPath is an independent app, not affiliated with or
+endorsed by Atlassian or the European Union.

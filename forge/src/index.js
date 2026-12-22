@@ -3,7 +3,7 @@ import * as resolverModule from '@forge/resolver';
 import { ActPathError, ERROR_CODES, userInputs, buildRequest, classify, warmUp } from './actpath.js';
 import { surfaceError } from './frontend/components/model.js';
 import { asUserJira, listClassified, readIssue, readSavedResult, saveResult, writeSavedResult } from './jira.js';
-import { panelClassifyWithGraph, panelGraphContext, panelPublishFinding, panelWithdrawFinding } from './twg/index.js';
+import { issueTextWithGraph, panelClassifyWithGraph, panelGraphContext, panelPublishFinding, panelWithdrawFinding } from './twg/index.js';
 import { graphForPanel, panelIssueText } from './twg/panel-context.js';
 import { readPage } from './confluence.js';
 import { incidentState, incidentSubmit } from './incident.js';
@@ -20,6 +20,7 @@ import { makeCompareWhatIf } from './rovo/whatif.js';
 import { makeExportChecklist } from './rovo/checklist.js';
 import { listPortfolio } from './rovo/portfolio.js';
 import { forRovo } from './rovo/answer.js';
+import { callerAccountId, callerCloudId, needsConsent } from './rovo/caller.js';
 import { legalCitation, verdictCitations } from './rovo/citations.js';
 import { prepareAuditBinder, serveAuditBinder } from './binder/export.js';
 import { classifyForPlan, createPlan, previewPlan, readPlanTasks, refusePlanItem, updatePlanDates } from './plan.js';
@@ -29,19 +30,21 @@ import { setupCheck } from './setupCheck.js';
 import { jiraCoverage } from './jiraCoverage.js';
 import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
-import { REVIEW_PROPERTY, currentIndependentReviews, gateDecision, readReview, readSettings, readSettingsState, reviewProblem, reviewRecord, reviewStatus, writeReview, writeSettings } from './review.js';
+import { REVIEW_PROPERTY, changedResultDecision, currentIndependentReviews, gateDecision, readReview, readSettings, readSettingsState, reviewProblem, reviewRecord, reviewStatus, writeReview, writeSettings } from './review.js';
 import { planGateDecision } from './gatePlan.js';
 import { gatePolicyFor } from './gatePolicy.js';
-import { readIndependentReviews, writeIndependentReview } from './independentReviews.js';
+import { confirmedReview, readIndependentReviews, writeIndependentReview } from './independentReviews.js';
 import { fingerprint, textHash } from './integrity.js';
 import { PROPERTY_KEY } from './jira.js';
 import { adfToText, describe } from './text.js';
-import { readDecisions, recordDecision, verifyDecisions } from './decisions.js';
+import { readDecisions, recordDecision, recordedSave, verifyDecisions } from './decisions.js';
 import { evidenceRows, exportFilename, prepareExport, serveExport } from './evidence.js';
 import { defineFeatureResolvers } from './features/resolvers.js';
 
 
 function failure(error) {
+  // The user has not granted the app access yet: let the error through, so Atlassian shows its "Allow access" prompt.
+  if (needsConsent(error)) throw error;
   const known = error instanceof ActPathError;
   if (!known) console.error('ActPath action failed', error);
   const message = known ? error.message : 'ActPath could not complete this request. Try again.';
@@ -53,8 +56,6 @@ function failure(error) {
 
 /** For the panels: the same error, plus a code and whether retrying can help, so the panel picks the right words. */
 function panelFailure(error, action = 'check') {
-  // The user has not granted the app access yet: let the error through, so Atlassian shows its "Allow access" prompt.
-  if (needsConsent(error)) throw error;
   const code = error instanceof ActPathError ? error.code : 'unknown';
   const nonRetryable = ['fria_page', 'incident_item', 'registration_page', 'registration_disabled'];
   const out = { ok: false, ...failure(error), code, retryable: !nonRetryable.includes(code) && (ERROR_CODES[code]?.retryable ?? true) };
@@ -86,6 +87,23 @@ const pageIdFrom = (payload) => payload?.pageId || payload?.context?.confluence?
 
 // ---- Rovo agent and MCP actions --------------------------------------------------------------------------
 
+/** A work item that describes a system. The plan's own sub-tasks ("Keep logs") are refused: they are duties, not systems. */
+async function readSystemIssue(key) {
+  const issue = await readIssue(key);
+  refusePlanItem(issue);
+  return issue;
+}
+
+/**
+ * The same text the panel and classify-jira-issue-with-context screen: the work item plus its Teamwork Graph context.
+ * Every follow-up (save, plan, what-if, checklist) must use it. On the bare story the verdict can differ: the agent
+ * showed HIGH-RISK with 20 duties and "save it" then stored MINIMAL. Graph trouble leaves the work item's own text.
+ */
+async function withGraphContext(issue, payload, context) {
+  const { description, graphContext } = await issueTextWithGraph(issue, callerCloudId(payload, context), payload?.context?.siteUrl, { panelOnly: true });
+  return { description, teamworkGraph: { summary: graphContext.summary } };
+}
+
 export async function classifyAiSystem(payload) {
   try {
     const request = buildRequest(payload ?? {});
@@ -97,8 +115,7 @@ export async function classifyJiraIssue(payload) {
   try {
     const key = issueKeyFrom(payload);
     if (!key) throw new ActPathError('Which work item? Give a key such as AI-12, or open the work item first.', 400);
-    const issue = await readIssue(key);
-    refusePlanItem(issue);
+    const issue = await readSystemIssue(key);
     const request = buildRequest({ ...userInputs(payload), description: issue.text });
     return forRovo(await classify(request), { kind: 'jira', issueKey: issue.key, summary: issue.summary }, request);
   } catch (error) { return failure(error); }
@@ -114,15 +131,18 @@ export async function classifyConfluencePage(payload) {
   } catch (error) { return failure(error); }
 }
 
-export async function saveClassificationToIssue(payload) {
+export async function saveClassificationToIssue(payload, context) {
   try {
     const key = issueKeyFrom(payload);
+    if (payload?.asOf) throw new ActPathError('A what-if date check cannot be saved to the work item.', 400);
     if (!key) throw new ActPathError('Which work item should I save the result on?', 400);
-    const issue = await readIssue(key);
-    const request = buildRequest({ ...userInputs(payload), description: issue.text });
+    const issue = await readSystemIssue(key);
+    const { description, teamworkGraph } = await withGraphContext(issue, payload, context);
+    const request = buildRequest({ ...userInputs(payload), description });
     const result = await classifyForPlan(classify, request);
-    if (result.status !== 'classified') return forRovo(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, request);
-    const saved = await saveResult(issue, result, request);
+    if (result.status !== 'classified') return { ...forRovo(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, request, { text: issue.text }), teamworkGraph };
+    // Who asked the agent to save counts as the saver: the human review must come from someone else.
+    const saved = await saveResult(issue, result, request, { savedBy: callerAccountId(context) });
     const citations = verdictCitations(result);
     return {
       status: 'saved',
@@ -131,7 +151,9 @@ export async function saveClassificationToIssue(payload) {
       verdict: result.verdict?.label,
       ...(citations.length ? { citations } : {}),
       nextDeadline: result.next_deadline,
+      dutyCount: result.duty_count,
       searchWithJql: `aiActRisk = "${result.verdict?.label}"`,
+      teamworkGraph,
       disclaimer: result.disclaimer,
     };
   } catch (error) { return failure(error); }
@@ -143,32 +165,32 @@ export async function listClassifiedIssues(payload) {
   } catch (error) { return failure(error); }
 }
 
-const runWhatIf = makeCompareWhatIf({ classify, readIssue, readPage: (id) => readRegistrationSafePage(id, readFriaSourcePage) });
+const runWhatIf = makeCompareWhatIf({ classify, readIssue: readSystemIssue, readPage: (id) => readRegistrationSafePage(id, readFriaSourcePage), withContext: withGraphContext });
 
-export async function compareWhatIf(payload) {
+export async function compareWhatIf(payload, context) {
   try {
-    return await runWhatIf(payload ?? {});
+    return await runWhatIf(payload ?? {}, context);
   } catch (error) { return failure(error); }
 }
 
-const runExportChecklist = makeExportChecklist({ classify, readIssue, readPage: (id) => readRegistrationSafePage(id, readFriaSourcePage) });
+const runExportChecklist = makeExportChecklist({ classify, readIssue: readSystemIssue, readPage: (id) => readRegistrationSafePage(id, readFriaSourcePage), withContext: withGraphContext });
 
-export async function exportObligationsChecklist(payload) {
+export async function exportObligationsChecklist(payload, context) {
   try {
-    return await runExportChecklist(payload ?? {});
+    return await runExportChecklist(payload ?? {}, context);
   } catch (error) { return failure(error); }
 }
 
 /** Rovo/MCP: preview the compliance plan, or create its sub-tasks once the user confirmed. */
-export async function createCompliancePlan(payload) {
+export async function createCompliancePlan(payload, context) {
   try {
     const key = issueKeyFrom(payload);
     if (!key) throw new ActPathError('Which work item should the plan go on? Give a key such as AI-12.', 400);
-    const issue = await readIssue(key);
-    refusePlanItem(issue);
-    const request = buildRequest({ ...userInputs(payload), description: issue.text });
+    const issue = await readSystemIssue(key);
+    const { description, teamworkGraph } = await withGraphContext(issue, payload, context);
+    const request = buildRequest({ ...userInputs(payload), description });
     const result = await classifyForPlan(classify, request);
-    if (result.status !== 'classified') return forRovo(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, request);
+    if (result.status !== 'classified') return { ...forRovo(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, request, { text: issue.text }), teamworkGraph };
     const confirmed = payload?.confirm === true || String(payload?.confirm).toLowerCase() === 'true';
     const plan = confirmed ? await createPlan(issue, result) : await previewPlan(issue, result);
     const citations = verdictCitations(result);
@@ -189,6 +211,7 @@ export async function createCompliancePlan(payload) {
           ...(quote ? { quote } : {}),
         };
       }),
+      teamworkGraph,
       disclaimer: result.disclaimer,
     };
   } catch (error) { return failure(error); }
@@ -263,9 +286,22 @@ const reviewRequest = (asApp = false) => (issueKey, method, value) => (asApp ? a
   { method, headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, ...(value ? { body: JSON.stringify(value) } : {}) },
 );
 
+/** The work item's decision log for the gate. A log that cannot be read changes nothing. */
+async function gateLog(issueId) {
+  try { return issueId ? await readDecisions('issue', issueId) : null; } catch (error) {
+    console.error('ActPath decision log not read', error?.message);
+    return null;
+  }
+}
+
+/** The result on a work item can be rewritten over REST, so who saved it comes from the log when it is known there. */
+const withRecordedSaver = (result, log) => (result && log?.savedBy ? { ...result, savedBy: log.savedBy } : result);
+
 async function reviewView(key, accountId) {
-  const [issue, saved, review, settings] = await Promise.all([readIssue(key), readSavedResult(key), readReview(key, reviewRequest()), readSettings(kvs)]);
+  const [issue, result, claimed, settings] = await Promise.all([readIssue(key), readSavedResult(key), readReview(key, reviewRequest()), readSettings(kvs)]);
   refusePlanItem(issue);
+  const [review, log] = await Promise.all([confirmedReview(issue.id, claimed), gateLog(issue.id)]);
+  const saved = withRecordedSaver(result, log);
   // Both fingerprints, so an edit of case, punctuation or spacing alone keeps the review valid.
   const currentHash = fingerprint(issue.text);
   const rule = gatePolicyFor(settings, saved?.riskLabel);
@@ -281,7 +317,8 @@ async function reviewView(key, accountId) {
       problem = { code: 'already_reviewed', message: 'Your independent review is recorded. Another person must review this result.' };
     }
   }
-  const gatePreview = gateDecision({ saved, review, currentHash, settings, independentReviews: records, reporterId: issue.reporterId, issueKey: key });
+  const gatePreview = changedResultDecision({ saved, recorded: recordedSave(log), settings, issueKey: key })
+    ?? gateDecision({ saved, review, currentHash, settings, independentReviews: records, reporterId: issue.reporterId, issueKey: key });
   const progress = needsTwo ? { reviewers: approvals.map(({ reviewer }) => reviewer), required: 2 } : null;
   return {
     issue, saved, settings, currentHash, needsTwo, records,
@@ -305,8 +342,10 @@ uiResolver.define('markReviewed', async ({ payload, context }) => {
     const problem = view.problem;
     if (problem) return { ok: false, code: problem.code, error: problem.message, retryable: false };
     const record = reviewRecord({ saved, reviewerId: context.accountId, reporterId: issue.reporterId, hash: currentHash, note: payload?.note });
-    if (needsTwo) await writeIndependentReview(issue.id, record);
+    // The issue property first: Jira refuses it to people who may not edit the work item, and then nothing may count.
     await writeReview(key, record, reviewRequest());
+    // The app's own copy, which is the one the gate counts.
+    await writeIndependentReview(issue.id, record);
     const done = !needsTwo || currentIndependentReviews(saved, [...records, record], currentHash, issue.reporterId).length >= 2;
     // Searchable review state on the saved result: aiActRisk = "HIGH-RISK" AND aiActReview != "current".
     if (done) {
@@ -468,11 +507,6 @@ export function registerLinks(localId) {
   return { jira: `/jira/apps/${appId}/${envId}`, confluence: `/wiki/apps/${appId}/${envId}/ai-act-register` };
 }
 
-/** Forge's NeedsAuthenticationError: the user must allow the app before it can act as them. */
-function needsConsent(error) {
-  return error?.name === 'NEEDS_AUTHENTICATION_ERR';
-}
-
 /** Forge refuses user calls to the other product (consent or token errors): send the user to that product's register. */
 function isCrossProductRefusal(error) {
   const text = `${error?.name ?? ''} ${error?.code ?? ''} ${error?.message ?? ''}`;
@@ -532,15 +566,15 @@ uiResolver.define('exportEvidence', async ({ payload, context }) => {
 uiResolver.define('sampleProjects', async () => {
   try { return { ok: true, projects: await sampleProjects() }; } catch (error) { return panelFailure(error); }
 });
-uiResolver.define('createSampleData', async ({ payload }) => {
+uiResolver.define('createSampleData', async ({ payload, context }) => {
   try {
     const classifyAndSave = async (key) => {
       const issue = await readIssue(key);
       const request = buildRequest({ description: issue.text });
       const result = await classifyForPlan(classify, request);
       if (result.status !== 'classified') return { verdict: null, question: result.question?.question ?? null };
-      await saveResult(issue, result, request);
-      return { verdict: result.verdict?.label ?? null };
+      await saveResult(issue, result, request, { savedBy: context?.accountId ?? null });
+      return { verdict: result.verdict?.label ?? null, plainLabel: result.verdict?.plain_label ?? null };
     };
     return { ok: true, ...(await createSampleData(payload?.projectKey, { classifyAndSave, settings: await readSettings(kvs) })) };
   } catch (error) { return panelFailure(error, 'save'); }
@@ -612,17 +646,21 @@ export async function validateTransition(event) {
       read(route`/rest/api/3/issue/${key}?fields=summary,description,reporter`).then((value) => ({ value }), (error) => ({ error })),
       readSettings(kvs),
     ]);
-    const saved = savedProp?.value ?? null;
-    if (!saved?.riskLabel || !settings.gateEnabled) return { result: true };
+    if (!settings.gateEnabled) return { result: true };
+    const issue = issueRead.value;
+    const log = await gateLog(issue?.id);
+    const saved = withRecordedSaver(savedProp?.value ?? null, log);
+    const changed = changedResultDecision({ saved, recorded: recordedSave(log), settings, issueKey: key });
+    if (changed) return changed;
+    if (!saved?.riskLabel) return { result: true };
     const rule = gatePolicyFor(settings, saved.riskLabel);
     const needsTwo = rule.review && rule.reviewers === 2;
-    const issue = issueRead.value;
     let independentReviews = [];
     let review = null;
     try {
       if (rule.review && issueRead.error) throw issueRead.error;
       if (needsTwo) independentReviews = await readIndependentReviews(issue?.id);
-      else if (rule.review) review = await readReview(key, reviewRequest(true));
+      else if (rule.review) review = await confirmedReview(issue?.id, await readReview(key, reviewRequest(true)));
     } catch (error) {
       if (!needsTwo && !rule.plan) throw error;
       console.error('ActPath workflow gate could not read the required reviews', key, error?.message);

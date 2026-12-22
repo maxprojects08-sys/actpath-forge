@@ -45,7 +45,7 @@ export function GatePolicyFields({ settings, onChange }) {
           </Stack>
         );
       })}
-      <Text>Two-reviewer policies require two independent people. For plan duties due by the as-of date plus 90 days, close the duty or add the actpath-waived label and a comment starting with “Waiver reason:”.</Text>
+      <Text>Two-reviewer policies require two independent people. For plan duties due in the next 90 days, close the duty or add the actpath-waived label and a comment starting with “Waiver reason:”.</Text>
     </Stack>
   );
 }

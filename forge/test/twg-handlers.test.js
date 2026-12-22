@@ -21,13 +21,16 @@ beforeEach(() => {
     kv: {},
     setObjects: (req) => ({ success: true, results: { accepted: req.objects.map(() => ({})) } }),
     classifyBodies: [],
+    writes: [],
   };
 });
 
 const route = (strings, ...values) => strings.reduce((out, s, i) => out + s + (i < values.length ? encodeURIComponent(values[i]) : ''), '');
 
-async function requestJira(path) {
+async function requestJira(path, init = {}) {
   state.calls.push(`jira ${path.split('?')[0]}`);
+  if (path.startsWith('/rest/api/3/search/jql')) return reply(200, { issues: [] });
+  if (init.method && init.method !== 'GET') { state.writes.push({ path, method: init.method, body: JSON.parse(init.body) }); return reply(200, { id: '1' }); }
   if (state.demo && path.startsWith('/rest/api/3/issue/PLAT-33511?fields=summary')) {
     return reply(200, { key: demo.story.key, id: '33511', fields: { summary: demo.story.summary, description: adf(demo.story.description), labels: [], project: { key: 'PLAT' }, parent: { key: demo.epic.key } } });
   }
@@ -134,7 +137,7 @@ test('fallback: Teamwork Graph answers 401 everywhere, the work item is still cl
   const out = await twg.classifyJiraIssueWithContext(payload);
   assert.equal(out.status, 'needs_input', 'no context, so ActPath asks its question instead of guessing');
   assert.doesNotMatch(state.classifyBodies[0].description, /Context from Teamwork Graph/);
-  assert.match(out.teamworkGraph.summary, /No extra context/);
+  assert.equal(out.teamworkGraph.summary, 'Teamwork Graph could not be read, so only the work item itself was screened.');
   assert.ok(out.teamworkGraph.sources.every((s) => s.status === 'error' && /HTTP 401/.test(s.error)));
 });
 
@@ -156,6 +159,7 @@ test('fallback: one GraphQL error and one thrown error do not stop the other sou
   assert.match(byId.goals.error, /changed in Preview/);
   assert.equal(byId.pullRequests.status, 'error');
   assert.equal(byId.comments.status, 'ok');
+  assert.equal(out.teamworkGraph.summary, 'Used 1 related work item and 1 comment from Teamwork Graph. Could not be read: goals, linked pull requests.');
 });
 
 test('fallback: a hanging Teamwork Graph query is cut off and the classification still answers', { timeout: 15000 }, async () => {
@@ -176,6 +180,53 @@ test('fallback: without a cloud id the graph is skipped and the work item is cla
   assert.equal(out.status, 'needs_input');
   assert.match(out.teamworkGraph.summary, /could not be read/);
   assert.ok(!state.calls.some((c) => c.startsWith('twg ')));
+});
+
+test('an MCP client or full-page chat sends no payload.context: the site comes from the Forge invocation context', async () => {
+  for (const context of [
+    { installContext: `ari:cloud:jira::site/${CLOUD}`, principal: { accountId: 'someone' } },
+    { installContext: 'ari:cloud:confluence::site/other', installation: { ari: {}, contexts: [{ cloudId: CLOUD }] } },
+  ]) {
+    state.graph = richGraph();
+    state.twgIds = [];
+    const out = await twg.classifyJiraIssueWithContext({ issueKey: 'PLAT-11' }, context);
+    assert.equal(out.status, 'classified');
+    assert.equal(out.teamworkGraph.summary, 'Used 1 related work item and 1 comment from Teamwork Graph.');
+    assert.deepEqual([...new Set(state.twgIds)], [`ari:cloud:jira:${CLOUD}:issue/10011`]);
+  }
+});
+
+test('save, plan, what-if and checklist screen the same text as the check the user just saw', async () => {
+  state.graph = richGraph();
+  const seen = await twg.classifyJiraIssueWithContext(payload);
+  assert.equal(seen.verdict.label, 'HIGH-RISK');
+  const screened = state.classifyBodies.at(-1).description;
+  // On the bare story this backend asks a question instead, so each of these fails if the context is left out.
+  for (const [name, input, status] of [
+    ['createCompliancePlan', {}, 'plan_preview'], ['compareWhatIf', { change: '{"role":"deployer"}' }, 'compared'],
+    ['exportObligationsChecklist', {}, 'exported'], ['saveClassificationToIssue', {}, 'saved'],
+  ]) {
+    state.classifyBodies = [];
+    const out = await core[name]({ ...payload, ...input });
+    assert.equal(out.status, status, name);
+    assert.ok(state.classifyBodies.every((body) => body.description === screened), name);
+    assert.equal(out.teamworkGraph.summary, seen.teamworkGraph.summary, name);
+    assert.doesNotMatch(JSON.stringify(out), /HR makes the final decision/, `${name} does not repeat the linked text`);
+  }
+  const saved = state.writes.find((w) => /actpath-classification$/.test(w.path)).body;
+  assert.equal(saved.riskLabel, 'HIGH-RISK', 'the verdict the user saw is the one on the work item');
+
+  // An explicit description wins: no work item and no graph is read.
+  state.calls = [];
+  await core.compareWhatIf({ ...payload, description: 'A chatbot that answers parking questions.', change: '{"role":"deployer"}' });
+  assert.ok(!state.calls.some((c) => c.startsWith('jira') || c.startsWith('twg')));
+});
+
+test('follow-ups still work on the work item alone when Teamwork Graph is down', async () => {
+  state.graph = { __default: { http: 401 } };
+  const out = await core.saveClassificationToIssue(payload);
+  assert.equal(out.status, 'needs_input');
+  assert.deepEqual(state.writes, []);
 });
 
 test('publishing: classified with context and written to every connection, as a project admin', async () => {

@@ -1035,7 +1035,7 @@
       "turns": [
         {
           "tool": "list-classified-issues",
-          "input": { "riskLevel": "HIGH-RISK", "dueBefore": "2027-08-02" },
+          "input": { "riskLabel": "HIGH-RISK", "dueBefore": "2027-08-02" },
           "expect": {
             "status": "listed",
             "issueKeys": ["BANK-1"],
@@ -1044,7 +1044,7 @@
         },
         {
           "tool": "list-classified-issues",
-          "input": { "riskLevel": "HIGH-RISK", "dueBefore": "2027-12-02" },
+          "input": { "riskLabel": "HIGH-RISK", "dueBefore": "2027-12-02" },
           "expect": {
             "status": "listed",
             "issueKeys": ["BANK-1"],
@@ -1079,7 +1079,7 @@
       "turns": [
         {
           "tool": "list-classified-issues",
-          "input": { "riskLevel": "HIGH-RISK", "unreviewedOnly": true },
+          "input": { "riskLabel": "HIGH-RISK", "unreviewedOnly": true },
           "expect": {
             "status": "listed", "issueKeys": ["BANK-1", "PEOPLE-4"],
             "reviewStates": { "BANK-1": "unreviewed", "PEOPLE-4": "stale" }
@@ -1087,7 +1087,7 @@
         },
         {
           "tool": "list-classified-issues",
-          "input": { "riskLevel": "HIGH-RISK", "unreviewedOnly": false },
+          "input": { "riskLabel": "HIGH-RISK", "unreviewedOnly": false },
           "expect": {
             "status": "listed", "issueKeys": ["BANK-1", "PEOPLE-3", "PEOPLE-4"],
             "reviewStates": { "PEOPLE-3": "reviewed" }

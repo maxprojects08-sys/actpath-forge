@@ -83,7 +83,7 @@ export function LawTimeline({ jira, confluence, today = new Date().toISOString()
             <Text size="large" weight="bold">{view.next ? daysAway(view.next.days) : 'None saved'}</Text>
             <Text size="small" color="color.text.subtle">
               {view.next
-                ? `${formatDate(view.next.date)}: ${view.next.duties === null ? 'duties' : plural(view.next.duties, 'duty')} for ${names(view.next.systems, 3)}`
+                ? `${formatDate(view.next.date)}: ${view.next.duties === null ? 'duties' : plural(view.next.duties, 'duty', 'duties')} for ${names(view.next.systems, 3)}`
                 : `No later date in the saved results ${isToday ? 'from today' : `after ${formatDate(asOf)}`}`}
             </Text>
           </Stack>
