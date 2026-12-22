@@ -102,8 +102,10 @@
 .xray .group mark[data-waits] { background-size: 0 100%; }
 .xray .progress span { transition: transform .32s ease-out; }
 .xray .backlog { interpolate-size: allow-keywords; overflow: clip; transition: height .42s var(--settle); }
-.xray .backlog li > * { transition: opacity .3s; }
-.xray .backlog [data-out] > * { opacity: .42; }
+/* Paler ink and not less opacity: that would make a layer of every row, which takes WebKit half a second. */
+.xray .backlog[data-reading] :is(a, span) { transition: color .3s; }
+.xray .backlog [data-out] a { color: #9fa2a8; }
+.xray .backlog [data-out] a span { color: #b9bdc5; }
 /* The light comes to the first row when the button is about to be pressed. From there it goes down the list as far as the X-ray
    has read. Then it stays, and the list moves on under it. */
 .xray .backlog[data-reading] ul { transform: translateY(var(--up, 0)); transition: transform .34s cubic-bezier(.3, .3, .4, 1); }

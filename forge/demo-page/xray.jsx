@@ -34,7 +34,7 @@ export function BacklogXray({ hidden }) {
   }, [shown, now, screen]);
   useFromTop(screen, !hidden);
   useNamesWhileShown(hidden);
-  const Screen = { before: Before, reading: Reading, result: Result, 'no answer': NoAnswer }[screen];
+  const Screen = { before: Tickets, reading: Tickets, result: Result, 'no answer': NoAnswer }[screen];
   return <section className="xray" hidden={hidden} ref={section} onClick={markRow}><Screen xray={xray} /></section>;
 }
 /** Marks the row of the ticket that is opened, which turns into its card (screens.css). */
@@ -63,14 +63,16 @@ function sortFinds(section, change) {
   morph('xray', change, () => found.forEach((href) => name(section.querySelector(`.group a[href="${href}"] b`), href)));
 }
 
-function Before({ xray: { start } }) {
+/** The tickets with one button. The same list stays while the X-ray reads it, so that nothing blinks when it starts. */
+function Tickets({ xray }) {
   const [all, setAll] = useState(false);
+  if (xray.phase !== 'closed') return <><Progress xray={xray} /><Backlog results={xray.results} candidates={xray.candidates} cut reading /></>;
   return (
     <>
       <div className="intro">
         <h1>What AI is hiding in this backlog?</h1>
         <p className="lead">Try it on {BACKLOG.length} tickets of a made-up web shop. In Jira, it reads your own.</p>
-        <p className="next"><button type="button" className="button big" onClick={start}>X-ray my backlog</button></p>
+        <p className="next"><button type="button" className="button big" onClick={xray.start}>X-ray my backlog</button></p>
       </div>
       <Backlog results={{}} cut={!all} />
       {all ? null : <p className="all"><button type="button" className="button second" onClick={() => setAll(true)}>See all {BACKLOG.length} tickets</button></p>}
@@ -115,17 +117,14 @@ function Backlog({ results, cut, reading, candidates }) {
   );
 }
 
-function Reading({ xray: { phase, total, target, items, found, results, candidates } }) {
+function Progress({ xray: { phase, total, target, items, found } }) {
   const words = phase === 'searching' ? `Searching ${BACKLOG.length} tickets.` : progressLine({ total, toCheck: target, done: items.length, found: found.length });
   return (
-    <>
-      <div className="intro reading">
-        <h1>Reading {BACKLOG.length} tickets…</h1>
-        <p className="lead" role="status">{words}</p>
-        <div className="progress" role="progressbar" aria-label="Tickets checked" aria-valuemin={0} aria-valuemax={target || 1} aria-valuenow={items.length}><span style={{ transform: `scaleX(${target ? items.length / target : 0})` }} /></div>
-      </div>
-      <Backlog results={results} candidates={candidates} cut reading />
-    </>
+    <div className="intro reading">
+      <h1>Reading {BACKLOG.length} tickets…</h1>
+      <p className="lead" role="status">{words}</p>
+      <div className="progress" role="progressbar" aria-label="Tickets checked" aria-valuemin={0} aria-valuemax={target || 1} aria-valuenow={items.length}><span style={{ transform: `scaleX(${target ? items.length / target : 0})` }} /></div>
+    </div>
   );
 }
 
