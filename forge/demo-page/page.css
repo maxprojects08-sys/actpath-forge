@@ -207,7 +207,7 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
   .side { padding-top: 0; }
 }
 @media (max-width: 639px) and (min-height: 501px) {
-  .stand:has(.verdict) { min-height: min(100svh - 107px - env(safe-area-inset-bottom), 150vw); }
+  .stand:has(.verdict) { min-height: min(100svh - 107px - env(safe-area-inset-bottom), 150vw, 640px); }
   .ticket header { min-height: 28px; }
   .verdict { flex: 1; }
   .word { font-size: min(9.2vw, 5.4svh); }
@@ -246,15 +246,16 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
   .side { padding-top: 28px; }
   html { background: #fff; }
   main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .stand { position: sticky; bottom: 0; align-self: end; min-height: 100dvh; padding-bottom: 0; }
+  .stand { position: sticky; bottom: 0; align-self: end; min-height: 100dvh; gap: clamp(12px, 2.1svh, 24px); padding-bottom: 0; }
   .brand span { display: none; }
   .stand h1 { font-size: min(4.7vw, 6.6svh); }
   .ticket .text h2 { font-size: 20px; }
   .ticket .text p { font-size: 18px; }
   .verdict { gap: 22px; }
   .verdict .large { width: clamp(120px, 100svh - 560px, 190px); }
-  .word { font-size: 42px; }
-  .because { font-size: 20px; }
+  .ticket:has(.linked) + .verdict .large { width: 120px; }
+  .word { font-size: clamp(34px, 5.1svh, 42px); }
+  .because { font-size: 18.5px; }
   .next .button { font-size: 18px; }
   .board { position: sticky; bottom: 0; z-index: 1; margin: auto calc(-1 * var(--edge)) 0; padding-inline: 14px; }
   .board a, .board .write { font-size: 13.5px; }
