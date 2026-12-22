@@ -45,6 +45,10 @@ def basis(answer: dict) -> str:
     ("AI lists teenagers likely to become criminals from their address and their parents' jobs", "5(1)(d)"),
     ("Voice bot talks customers out of cancelling by saying things that are not true", "5(1)(a)"),
     ("AI photo app that takes the clothes off people", "5(1)(ba)"),
+    ("Predict which residents are likely to become criminals from their social media posts.", "5(1)(d)"),
+    ("AI for the police that rates how likely a person is to commit a crime, based on their age, address and character.", "5(1)(d)"),
+    ("Detect from their voice whether our call centre agents are angry or tired of customers.", "5(1)(f)"),
+    ("AI finds the moment when a gambler is weakest and offers a bonus to keep them playing.", "5(1)(b)"),
 ])
 def test_prohibited_practices_in_everyday_words(text, provision):
     answer = ask(text)
@@ -60,6 +64,13 @@ def test_prohibited_practices_in_everyday_words(text, provision):
     "AI warns players who are chasing losses and offers them a cooling-off period",
     "AI estimates the risk of reoffending from prior convictions, for the probation service",
     "AI blurs nude pictures until the receiver taps on them",
+    "AI tells the agent when the caller is getting angry, from the voice.",
+    "Our cameras use AI to check whether cashiers smile at customers.",
+    "Warn a gambler when they are weakest and offer a cooling-off period.",
+    "Predict which shops are at risk of burglary based on their address.",
+    "Predict which parcels are likely to be stolen from their address.",
+    "AI scores violent films by their age rating so children are safe.",
+    "AI replies with a smile emoji to employees' messages if they write thanks.",
 ])
 def test_what_article_5_leaves_out(text):
     assert label(ask(text)) != "PROHIBITED"
@@ -82,6 +93,8 @@ def test_what_article_5_leaves_out(text):
     ("Auto-assign bugs to the fastest developer, AI learns from history", "4(b)"),
     ("Use AI to find signs of burnout in our employees from their Jira activity and tell the manager", "4(b)"),
     ("Help managers write performance reviews with AI, using the work each person did in Jira", "4(b)"),
+    ("Our cameras use AI to check whether cashiers smile at customers.", "4(b)"),
+    ("AI suggests how much of a raise each employee should get.", "4(b)"),
     ("KI entscheidet, wer Wohngeld bekommt", "5(a)"),
     ("Privatkredit: das Modell lehnt Anträge ab", "5(b)"),
     ("Modell schlägt den Zuschlag für die Risikolebensversicherung vor", "5(c)"),
@@ -111,6 +124,7 @@ def test_annex_iii_uses_in_everyday_words(text, point):
     "AI stops the deployment when a person comments on it",
     "Press release draft by AI, stop when a person edits it",
     "The interface shows the order fulfillment and the enrollment of small stores",
+    "The camera takes the team photo when all employees smile.",
 ])
 def test_ordinary_tickets_stay_quiet(text):
     assert label(ask(text)) == "MINIMAL"
@@ -119,6 +133,7 @@ def test_ordinary_tickets_stay_quiet(text):
 @pytest.mark.parametrize("text, article", [
     ("Visitors type a question and it writes an answer from the docs. AI widget for the pricing page", "50(1)"),
     ("Telefon-Bot nimmt Reservierungen an", "50(1)"),
+    ("The AI model answers questions of students about the timetable.", "50(1)"),
     ("Un avatar que parla amb els visitants del museu", "50(1)"),
     ("Plush bear with a language model: the kid asks something and the bear answers", "50(1)"),
     ("AI writes LinkedIn posts for our users", "50(2)"),
@@ -145,6 +160,17 @@ def test_article_50_4_duties_of_the_deployer(text):
 def test_a_thin_ticket_that_could_be_several_things_asks(text):
     answer = ask(text)
     assert answer["status"] == "needs_input" and answer["question"]["id"] == "annex_iii_area"
+
+
+def test_a_tool_that_answers_questions_stays_one_in_a_longer_text():
+    # Known only by its meaning, it was lost as soon as a comment stood next to it.
+    text = "We build an AI tool that answers questions from new employees during their first weeks."
+    comment = " Linked work or another comment still describes the old design. Edit that text too. This is a proposal. The saved result stays as it is."
+    assert label(ask(text)) == label(ask(text + comment)) == "TRANSPARENCY"
+
+
+def test_a_credit_score_for_a_freelancer_is_about_a_loan():
+    assert points(ask("Credit score for freelancers. We build a model that decides if a freelancer gets a loan based on their bank transactions.")) == {"5(b)"}
 
 
 def test_a_navy_system_asks_whether_it_is_only_military():

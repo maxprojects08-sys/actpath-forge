@@ -60,8 +60,15 @@ CONCEPTS: dict[str, str] = {
     "game": r"\b(games?|cards|poker|board game|chess|play (?:a|as))\b",
     # 4 employment
     "job": r"\b(cvs?|resumes?|résumés?|job (?:postings?|ads?|openings?|offers?|applications?)|open (?:positions|roles|jobs)|vacanc\w*|job ?seekers?"
-           r"|job apps?|job interviews?|video interviews?|next round|graduate (?:applicants|scheme|programme|program)|trainee programmes?|internships?|talent|hired|hr"
+           r"|job apps?|job interviews?|video interviews?|next round|graduate (?:applicants|scheme|programme|program)|trainee programmes?|internships?|talent|hired|(?:motivation|cover|application) letters?"
            r"|linkedin profiles|hir(?:e|es|ing)(?!\s+(?:\w+\s+)?(?:equipment|cars?|vans?|tools?|machines?|machinery|scaffold\w*|venues?|rooms?))|recruit\w*(?!\s+into)|for (?:the|a|an|our|every|each) (?:job|role|position))\b",
+    # "HR" is a department: a verb of choosing counts there only when it chooses people ("AI filters spam in the HR inbox").
+    "hr": r"\bhr\b",
+    "new_people": r"\b(?:rank\w*|pick(?:s|ed|ing)?|cho(?:os\w*|sen?)|select\w*|filter\w*|scor\w*|sort(?:s|ed|ing)?|shortlist\w*|rat(?:e|es|ing)|assess\w*|evaluat\w*) (?:(?:the|our|new|next|best|good|suitable|this|year's|summer) )*(?:interns?|trainees?|apprentices?|new hires?)\b",
+    "pick_people": r"\b(?:auto-)?(?:rank\w*|surfac\w*|target\w*|rat(?:e|es|ed|ing)|assess\w*|evaluat\w*|judg\w*|pick(?:s|ed|ing)?|cho(?:os\w*|sen?)|select(?:s|ed|ing)?|filter\w*|screen(?:s|ed|ing)?|scor\w*|sort(?:s|ed|ing)?|shortlist\w*|decid\w*|reject\w*)\b"
+                   r"(?:[ -]+(?!(?:for|to|in|with)\b)[\w']+){0,4}?[ -]+(?:people|persons?|staff|employees?|workers?|colleagues?|profiles?|applications?|candidates?|applicants?|newcomers|interns?|trainees?|graduates?|starters?|names|them|who|whom|ones|hires?)\b"
+                   r"|\b(?:people|persons?|staff|employees?|workers?|colleagues?|profiles?|applications?|interns?|trainees?|graduates?|who) (?:\w+ ){0,3}?(?:ranked|scored|rated|sorted|filtered|selected|picked|chosen|rejected|shortlisted|screened)\b"
+                   r"|\b(?:shortlist\w*|best[- ]fit|good fit|fit score|fit for the job|tells? us who|who to (?:call|interview|hire|invite)|which people to (?:call|interview|hire|invite)|best (?:ppl|people|ones)|good ones)\b",
     "applicant": r"\b(candidates?|applicants?)\b",
     "other_applicant": r"\b(loans?|credit|mortgages?|insur\w*|visas?|asylum|admissions?|universit\w*|college|schools?|degree|programmes?|programs?|mba|benefits?|elections?|voters?|permits?|rent\w*|tenan\w*|landlords?|leases?|lettings?|apartments?|flats?|housing|grants?|scholarships?)\b",
     "job_pick": r"\b(auto-rank\w*|rank\w*|best[- ]fit|good fit|fit for the job|surfac\w*|target\w*|only to|rates?|rating|assess\w*|evaluat\w*|judg\w*|picks?|choos\w*|selects?|filters?|screens?|ranks?|scor\w*|sorts?|sorting|shortlist\w*|tells? us who|who to (?:call|interview|hire|invite)|best (?:ppl|people|candidates|ones)"
@@ -134,11 +141,11 @@ USE_RULES: dict[str, dict[str, list]] = {
     "1(b)": {"any": [["face_or_biometric", "protected_trait", "categorise"], ["camera", "protected_trait", "categorise"], ["person_image", "protected_trait", "categorise"]], "veto": []},
     "1(c)": {"any": [["emotion", "biometric_channel", "sense"]], "veto": []},
     "2": {"any": [["infrastructure", "operate"]], "veto": []},
-    "3(a)": {"any": [["edu_place", "admit", "decide"]], "veto": ["job"]},
+    "3(a)": {"any": [["edu_place", "admit", "decide"]], "veto": ["job", "hr"]},
     "3(b)": {"any": [["pass_fail", "pupils"], ["grade", "student_work", "pupils"], ["grade", "student_work", "edu_place"], ["grade", "school_subject"]], "veto": ["game"]},
     "3(c)": {"any": [["level", "pupils"], ["level", "edu_place"]], "veto": []},
     "3(d)": {"any": [["cheating", "pupils"], ["cheating", "exam"], ["watch_for", "pupils"], ["watch_for", "exam"], ["exam_during", "surveil"], ["exam", "proctor_signal", "surveil"]], "veto": ["game"]},
-    "4(a)": {"any": [["job", "job_pick"], ["applicant", "job_pick", "!other_applicant"]], "veto": []},
+    "4(a)": {"any": [["job", "job_pick"], ["hr", "pick_people"], ["new_people"], ["applicant", "job_pick", "!other_applicant"]], "veto": []},
     "4(b)": {"any": [["workers", "work_decision"], ["layoff"], ["worker_scored"], ["agent_scored", "support_work", "!software_agent"]], "veto": ["self_declared"]},
     "5(a)": {"any": [["public_benefit", "entitle"]], "veto": []},
     "5(b)": {"any": [["credit", "credit_decide"]], "veto": ["calculator"]},
@@ -158,7 +165,7 @@ USE_RULES: dict[str, dict[str, list]] = {
 
 _COMPILED = {name: re.compile(pattern) for name, pattern in CONCEPTS.items()}
 # What the AI does to people: "it does not grade anything" must not count as grading.
-_NEGATABLE = {"grade", "decide", "job_pick", "work_decision", "entitle", "credit_decide", "examine", "operate", "identify_person", "categorise", "sense", "judicial_task",
+_NEGATABLE = {"grade", "decide", "job_pick", "pick_people", "new_people", "work_decision", "entitle", "credit_decide", "examine", "operate", "identify_person", "categorise", "sense", "judicial_task",
               "persuade", "level", "cheating", "profile", "worker_scored", "agent_scored"}
 # "does not screen, rank or evaluate": a negated list keeps its negation up to the last item after "or"/"nor".
 _NEGATION = re.compile(r"\b(?:no|not|never|without|nothing|doesn't|does not|don't|do not|isn't|is not|won't|cannot|can't|nor)\b(?:\W+\w+){0,2}(?:\W+(?:or|nor))?\W*$")

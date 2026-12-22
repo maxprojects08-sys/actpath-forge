@@ -239,14 +239,18 @@ _INSURANCE = re.compile(r"insur|underwrit|premium|actuar|cover(?:age)?\b|versich
 _FOR_PEOPLE = re.compile(r"\b(?:so(?: that)?|help(?:s|ing)?|let(?:s|ting)?|warn(?:s|ing)?|tell(?:s|ing)?|show(?:s|ing)?|for) (?:the |our |all )?(?:people|residents|citizens|users|customers|tenants|them|they|everyone)\b")
 
 
+_EMOJI = re.compile(r"\b(?:emojis?|emoticons?|smileys?)\b")
+_FACE_OR_VOICE = re.compile(r"\b(?:faces?|facial|voices?|cameras?|webcams?|cams?|videos?|audio|calls?|microphones?|expressions?)\b")
+
+
 def plausible_hint(category: str, hint: dict[str, Any], text: str) -> dict[str, Any]:
     """What a flag that only the matcher reads may set: nothing or less when the text lacks the words the flag needs."""
     if category == "annex_i" and not _PRODUCT_OR_BODY.search(re.sub(r"\bmachine[- ]learning\b", "ml", text)):
         return {}
     if category == "gpai" and not _OWN_MODEL.search(text):
         return {}
-    if category in ("art5:emotion_workplace_or_school", "annex_iii:1(c)") and feelings_only_told(text):
-        return {}  # "mood is not analysed", "they tap a smiley, no camera"
+    if category in ("art5:emotion_workplace_or_school", "annex_iii:1(c)") and (feelings_only_told(text) or (_EMOJI.search(text) and not _FACE_OR_VOICE.search(text))):
+        return {}  # "mood is not analysed", "they tap a smiley, no camera", "replies with a smile emoji"
     if category == "annex_iii:3(b)" and not _LEARNING.search(text):
         return {}  # "marks overdue tickets as urgent"
     if category == "annex_iii:5(c)" and not _INSURANCE.search(text):

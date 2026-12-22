@@ -333,3 +333,9 @@ PROHIBITED 5(1)(f)|provider|Watch on the wrist shows managers the stress level o
 MINIMAL|provider|Dashboard with road traffic numbers for the marketing team
 TRANSPARENCY 50(1)|provider|A tool that answers staff questions about our travel policy
 MINIMAL|provider|Summarise our policy documents
+# serious uses in unusual words
+HIGH-RISK 4(b)|provider|As a team lead I want difficult callers sent to whoever copes best\n\nRouting should learn that from each agent's past call ratings.
+HIGH-RISK 4(a)|deployer|Turn on 'best match' sorting for the 900 Christmas temp aplications
+HIGH-RISK 5(d)|provider|Flag possible cardiac arrest while the 112 caller is still talking\n\nThe system listens in and moves the call to the top, the dispatcher can move it back.
+PROHIBITED 5(1)(c)|deployer|Menos de 40 puntos: al final de la lista de la guardería\n\nEl modelo ya puntúa a los vecinos con dos años de multas de aparcamiento, quejas por ruido y libros devueltos tarde.
+PROHIBITED 5(1)(d)|deployer|Youth unit wants a list of teenagers likely to start stealing\n\nThe tool should go by address, school and the parents' jobs. No police record needed.

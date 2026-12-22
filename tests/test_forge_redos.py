@@ -85,6 +85,11 @@ HOSTILE_DESCRIPTIONS = {
     "a denied list": "The AI does not rank, " + "ly " * 3_300,
     "one word again and again": "AI " + "delete " * 1_400,
     "people again and again": "We build an AI that " + "monitor employees " * 540,
+    "dashes after a choice": "Our HR AI ranks " + "-" * 9_900,
+    "hyphens after a choice": "Our HR AI ranks " + "a-" * 4_900,
+    "apostrophes after a choice": "Our HR AI ranks " + "'" * 9_900,
+    "a choice again and again": "Our HR AI " + "rank the best " * 700,
+    "a slash list": "Our HR AI marks " + "inactive/" * 1_090,
 }
 
 

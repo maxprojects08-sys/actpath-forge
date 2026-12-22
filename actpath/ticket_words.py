@@ -62,6 +62,13 @@ _SENSES = _words(
     r"|dashboards?|lights?|indicators?|checks?|watch(?:es|ing)?|listen\w*|hears?|knows?|sees?|find(?:s|ing)?|count(?:s|ing)?",
     r"(?:erkenn|mess|misst|merk|ablesen|auswert|zeig|anzeig|meld|warn|bewert|analysier)\w*|abgelesen|liest|analyse", r"(?:détect|mesur|analys|repér|signal|affich|évalu|prévien|alert)\w*|lit|lire",
     r"(?:detect|mid[aei]|medir|analiz|avis|muestr|señal|mesur|analitz|mostr|llegeix|lee)\w*", r"analis[ei]|análisis|anàlisi|(?:rilev|misur|analizz|avvis|mostr|segnal|valut|legg|capi|cont(?:a|are)\b|riconosc)\w*")
+# "Whether our agents are angry with customers": the staff are the ones being read, whoever else the sentence names.
+_STAFF_FEEL = re.compile(
+    r"\b(?:whether|if|when(?:ever)?|which|how|that)\s+(?:(?:our|the|an?|any|their|some|each|every|human|call|contact|cent(?:re|er)|customer|service|shop|store|support|sales|warehouse)\s+){0,4}"
+    r"(?:agents?|employees?|staff|workers?|colleagues?|cashiers?|operators?|nurses?|drivers?|waiters?|receptionists?|clerks?|team members?)\s+"
+    rf"(?:(?:now|often|still|really|already|also)\s+)?(?:are|is|gets?|feels?|sounds?|looks?|seems?|becomes?)\s+(?:\w+\s+){{0,2}}?{_FEELING.pattern}")
+_SMILES = _words(r"smil(?:e|es|ing)", r"lächel\w*", r"sourire?s?|souri(?:t|ent)", r"sonr[ií]\w*|somri\w*", r"sorrid\w*")
+_TEAM_PHOTO = _words(r"photos?|pictures?|selfies?|portraits?|emojis?|foto\w*")
 _OTHER_APPLICANT = re.compile(r"\b(?:loan|credit|mortgage|visa|asylum|insurance|benefit|housing|grant|rental|tenancy) (?:applicants?|candidates?)\b")
 # "So that agents are less stressed" is what the tool is good for, not what it reads.
 # "Show a video of happy customers" reads nobody's feelings; "tells me which customers are happy" does.
@@ -109,14 +116,14 @@ _CV = _words(
     r"cvs?|résumés?|job appl?ications?|job applicants?", r"bewerb(?:er|ung)\w*|lebensl(?:auf|äufe)\w*", r"candidatures", r"curr[ií]cul(?:o|os|um|ums|a|ums vitae)|solicitudes de (?:empleo|trabajo)|sol·licituds de feina|candidatur[ae]s? (?:de|di) \w+")
 # --- work ---------------------------------------------------------------------------------------------------------------------------
 _APPLICATIONS = _words(
-    r"(?:job|temp|trainee|internship|incoming|open|vacancy|\d[\d.,]*(?: \w+){0,3}) appl?ications?|appl?ications? (?:for|from) (?:the |our |a )?(?:\w+ )?(?:jobs?|positions?|roles?|vacanc\w+|openings?|internships?|people|candidates?)|(?:people|persons?|everyone|those|somebody|someone|\d+) (?:who |that )(?:have |has )?appl(?:y|ied)|applicants?|candidates?|cvs?|résumés?|resumes", r"bewerb(?:er|ung)\w*|lebensl(?:auf|äufe)\w*|kandidat\w*", r"candidatures?|candidats?|candidates",
+    r"(?:job|temp|trainee|internship|incoming|open|vacancy|\d[\d.,]*(?: \w+){0,3}) app?l?ications?|appl?ications? (?:for|from) (?:the |our |a )?(?:\w+ )?(?:jobs?|positions?|roles?|vacanc\w+|openings?|internships?|people|candidates?)|(?:people|persons?|everyone|those|somebody|someone|\d+) (?:who |that )(?:have |has )?appl(?:y|ied)|applicants?|candidates?|cvs?|résumés?|resumes", r"bewerb(?:er|ung)\w*|lebensl(?:auf|äufe)\w*|kandidat\w*", r"candidatures?|candidats?|candidates",
     r"candidat[oa]s?|candidatur[ae]s?|curr[ií]cul\w*|aspirantes?|solicitudes de (?:empleo|trabajo)|aspirants?|sol·licituds de feina", r"candidat[oiae]|curriculum")
 _WHO_IS_INVITED = re.compile(
     r"\b(?:suggest|pick|choos|select|propos|shortlist|recommend|decid|rank)\w*\b[^.;!?]{0,40}?\b(?:people|persons?|candidates?|applicants?|who|whom|names)\b[^.;!?]{0,20}?\b(?:for|to|gets?) (?:an? |the |our )?(?:invited? (?:for|to) |call(?:ed)? (?:for|in for) )?(?:an? |the |our )?(?:job )?interviews?\b"
     r"|\b(?:who|whom) (?:to|we|gets?|should) (?:be )?(?:interview|invited (?:for|to) (?:an? |the )?interview)\b")
 _OTHER_INTERVIEW = _words(r"podcasts?|journalis\w*|press|magazine|newspaper|radio|tv|television|user research|customer interviews?|user interviews?|research interviews?|studio|guests?|police|witness\w*|suspects?|asylum")
 _JOB = _words(
-    r"jobs?|vacanc(?:y|ies)|(?:open|vacant|job|advertised|new|junior|senior|sales|paid) positions?|temp (?:workers?|staff|jobs?)|temporary (?:workers?|staff|jobs?|positions?)|seasonal|interns?(?:hips?)?|trainees?|hiring|hires?|recruit\w*|hr|staff\w*|warehouse|payroll|careers?|openings?|new colleagues?",
+    r"jobs?|vacanc(?:y|ies)|(?:open|vacant|job|advertised|new|junior|senior|sales|paid) positions?|temp (?:workers?|staff|jobs?|app?l?ications?)|temporary (?:workers?|staff|jobs?|positions?)|seasonal|interns?(?:hips?)?|trainees?|hiring|hires?|recruit\w*|hr|staff\w*|warehouse|payroll|careers?|openings?|new colleagues?",
     r"stellen?|aushilf\w*|praktik\w*|ausbildung\w*|azubis?|personal\w*|einstell\w*|lager(?:job|kräfte)\w*", r"postes?|emplois?|recrut\w*|stages?|intérim\w*|saisonni\w*|embauch\w*|rh",
     r"puestos?|empleos?|contrat\w*|vacantes?|prácticas|temporeros?|rrhh|selección de personal|trabajo|llocs? de treball|feina|contract\w*|vacants?|pràctiques|temporers?", r"post[oi]|lavoro|assun\w*|stage|tirocin\w*|stagional\w*|risorse umane")
 _NOT_A_JOB = _words(
@@ -130,13 +137,14 @@ _PROMOTED = re.compile(
 # These words also move parcels, sell cheese and add up costs, so somebody who works there has to be named.
 _PROMOTED_STAFF = re.compile(r"\bbeförder(?:ung(?:en)?|t|n)\b|\bpromouvoir\b|\bascensos?\b|\bascender a\b|\bpromotion decisions?\b|\bpromozion[ei]\b")
 _PAY_ROUND = re.compile(
-    r"\b(?:comp(?:ensation)?|salary|pay|bonus|merit) (?:rounds?|reviews?|cycles?|decisions?|rises?|raises?|increases?)\b|\b(?:bonus|raise)(?:es|s)? (?:for|per|to) (?:each |every |our |the )?(?:employee|person|dev|developer|engineer|agent|rep|worker|colleague|team member|contributor)s?\b|\b(?:performance reviews?|annual reviews?)\b"
+    r"\b(?:comp(?:ensation)?|salary|pay|bonus|merit) (?:rounds?|reviews?|cycles?|decisions?|rises?|raises?|increases?)\b|\b(?:bonus|raise)(?:es|s)? (?:for|per|to) (?:each |every |our |the )?(?:employee|person|dev|developer|engineer|agent|rep|worker|colleague|team member|contributor)s?\b|\bhow (?:much|big|large) (?:of )?an? (?:pay )?raise\b|\b(?:performance reviews?|annual reviews?)\b"
     r"|\bgehaltsrunde\w*|\b(?:bonus|prämien?)zahlung\w*|\bprimes? (?:annuelles?|individuelles?|de performance|des? salariés?)\b|\bsubidas? (?:de sueldo|salarial\w*)\b|\baugments? (?:de sou|salarial\w*)\b|\baument[oi] (?:di stipendio|salarial[ei])\b")
 _PER_PERSON = re.compile(
     r"\bper[- ](?:person|head|dev(?:eloper)?|engineer|employee|agent|rep|contributor|worker)\b|\b(?:each|every|individual) (?:person|dev(?:eloper)?|engineer|employee|agent|rep|contributor|worker|colleague|team member)(?:'s)?\b|\b(?:contribut[eo]r|developer|engineer|employee|agent) (?:scores?|ratings?|rankings?|numbers?)\b"
     r"|\bpro (?:kopf|person|mitarbeiter\w*)\b|\bpar (?:salariée?|personne|employée?)\b|\bpor (?:emplead[oa]|persona|trabajador)\b|\bper (?:empleat|persona|treballador|dipendente)\b")
 _PAST_RECORD = re.compile(
     r"\b(?<!ai )(?<!ai-)(?<!voice )(?<!virtual )(?:agent|rep|driver|courier|rider|employee|nurse|worker|colleague|seller|technician|advis[eo]r|cashier|picker|developer|engineer)s?(?:'s?|’s?)?\s+(?:past |last |own |previous |customer )?(?:ratings?|scores?|performance|results|track record|stats|numbers|error rates?|sick days)\b"
+    r"|\b(?:agent|rep|driver|courier|rider|employee|nurse|worker|colleague|seller|technician|advis[eo]r|cashier|picker|developer|engineer)(?:'s|’s|s'|s’) (?:(?:past|last|own|previous|recent|average|customer|call|chat|sales|service|delivery) ){2,3}(?:ratings?|scores?|results|stats|numbers|error rates?)\b"
     r"|\bwhich (?:driver|courier|rider|agent|rep|worker|nurse|seller|technician|employee|engineer)s? (?:gets?|is given|are given|receives?)\b[^.;!?]{0,60}?\b(?:ratings?|scores?|performance|results|speed|track record|sick days)\b")
 _HOW_FAST = re.compile(
     r"\bhow (?:fast|quickly|many|much|well|often|long|good) (?:\w+ ){0,2}?(?:each|every|an?|the|our) (?:\w+ )?(?:engineers?|developers?|agents?|technicians?|employees?|colleagues?|workers?|nurses?|drivers?|couriers?|reps?|advis[eo]rs?|team members?) (?:\w+ )?"
@@ -185,7 +193,7 @@ _SOMEBODY = _words(
 _PEOPLE_SCORED = (r"(?:citizens?|residents?|people|persons?|individuals?|tenants?|famil(?:y|ies)|workers?|employees?|temps?|customers?|households?|neighbou?rs?|every(?:one|body)|students?|parents|applicants?|members?|bürger\w*|einwohner\w*|mieter\w*|personen|familien"
                   r"|citoyens?|habitants?|locataires?|personnes|familles|ciudadan\w*|vecin\w*|personas?|familias?|inquilin\w*|ciutadan\w*|veïn\w*|persones|famílies|llogater\w*|cittadin\w*|persone|famiglie)")
 _SOMEBODY_SCORED = re.compile(
-    rf"\b(?:scor|rat|rank|grad|judg|bewert|not|puntu|valor|class|valut|ordn|ordena)\w*\W+(?:(?:our|the|every|each|all|new|incoming|local|social|temp|housing|alle|die|den|unsere|jede[nrms]?|tous|les|nos|chaque|a|al|los|las|cada|els|le|i|gli|ai|dei)\W+){{0,3}}{_PEOPLE_SCORED}\b"
+    rf"\b(?:scor|rat|rank|grad|judg|bewert|not|punt[uú]|valor|class|valut|ordn|ordena)\w*\W+(?:(?:our|the|every|each|all|new|incoming|local|social|temp|housing|alle|die|den|unsere|jede[nrms]?|tous|les|nos|chaque|a|al|los|las|cada|els|le|i|gli|ai|dei)\W+){{0,3}}{_PEOPLE_SCORED}\b"
     rf"|\b(?:scores?|points?|ratings?|numbers?|index|ranking|punkte\w*|bewertung|notes?|puntos|puntuaci\w+|punts|nota|punteggi\w*|punti|voto)\W+(?:for|of|per|to|für|pro|von|pour|par|aux?|para|por|a|per|ai?)\W+(?:(?:our|the|every|each|all|alle|die|den|unsere|jede[nrms]?|tous|les|nos|chaque|los|las|cada|els|le|i|gli)\W+){{0,2}}{_PEOPLE_SCORED}\b"
     rf"|\b{_PEOPLE_SCORED}(?:'s?)?\W+(?:with|get|gets|have|has|receive|receives|collect|collects|earn|earns|lose|loses|trust|risk|behaviou?r|mit|bekommen|verlieren|avec|con|amb|reben|reciben)\W+(?:(?:a|an|the|low|high|bad|few|more|less|less|wenig\w*|niedrig\w*|baja|baix\w*|poc[as]?|pocos)\W+){{0,3}}(?:scores?|points?|ratings?|punkte\w*|notes?|puntos|puntuaci\w+|punts|punteggi\w*|punti)\b"
     rf"|\b(?:giv(?:es?|ing)|assign(?:s|ing)?) (?:(?:every|each|all|the|our) )?{_PEOPLE_SCORED} (?:(?:a|an|one|their) )?(?:\w+ )?(?:scores?|numbers?|points?|ratings?|grades?|index|ranking)\b"
@@ -205,10 +213,10 @@ _WEAK = _words(
     r"kindern?|jugendliche\w*|einsame\w*|demenz\w*|senioren|verschuldet\w*|(?:spiel)?süchtig\w*", r"enfants?|mineurs|personnes âgées|personnes seules|endettée?s?|accros?", r"niñ[oa]s|menores de edad|ancian[oa]s|endeudad[oa]s|adict[oa]s|nens|nenes|menors d['’]edat|gent gran|endeutat\w*|addictes",
     r"bambin[io]|minori|anzian[io]|indebitat[io]|dipendenti dal gioco")
 _WEAK_MOMENT = re.compile(
-    r"\bcan(?:'?t|not| not) resist\b|\bweak(?:est)? moments?\b|\bwhen(?:ever)? (?:they|he|she|people|users?|players?) (?:are|is|feel|feels|seem|seems) (?:\w+ )?(?:down|sad|lonely|weak|desperate|low|vulnerable|depressed|tired)\b|\bchasing (?:their )?loss(?:es)?\b|\bbehind (?:on|with) (?:their |the )?(?:rent|bills|payments?)\b|\bafter (?:which|a|each|every) (?:defeat|loss)\b")
+    r"\bcan(?:'?t|not| not) resist\b|\bweak(?:est)? moments?\b|\bwhen(?:ever)? (?:they|he|she|(?:an? |the |our )?(?:people|users?|players?|gamblers?|gamers?|customers?|child(?:ren)?|teen(?:ager)?s?)) (?:are|is|feel|feels|seem|seems) (?:\w+ )?(?:down|sad|lonely|weak(?:est)?|desperate|low|vulnerable|impulsive|depressed|tired)\b|\bchasing (?:their )?loss(?:es)?\b|\bbehind (?:on|with) (?:their |the )?(?:rent|bills|payments?)\b|\bafter (?:which|a|each|every) (?:defeat|loss)\b")
 # The moment itself is chosen: "brings up the loot box when kids can't resist".
 _STRIKES_THEN = re.compile(
-    r"\bcan(?:'?t|not| not) resist\b|\bweakest moments?\b|\b(?:in|at) (?:a |their |the )?weak moments?\b|\bwhen(?:ever)? (?:they|he|she|people|users?|players?) (?:are|is|feel|feels) (?:\w+ )?(?:lonely|weak|desperate|vulnerable|depressed)\b")
+    r"\bcan(?:'?t|not| not) resist\b|\bweakest moments?\b|\b(?:in|at) (?:a |their |the )?weak moments?\b|\bwhen(?:ever)? (?:they|he|she|(?:an? |the |our )?(?:people|users?|players?|gamblers?|gamers?|customers?|child(?:ren)?|teen(?:ager)?s?)) (?:are|is|feel|feels) (?:\w+ )?(?:lonely|weak(?:est)?|desperate|vulnerable|impulsive|depressed)\b")
 _SELLS = _words(
     r"loans?|credit|(?:free )?spins?|bonus(?:es)?|bets?|betting|casino|slots?|loot ?boxe?s?|in[- ]app purchases?|gems|coins|purchases?|buy|spend(?:s|ing)?|subscriptions?|crypto|insurance|supplements?|offers?|upsell\w*|premium|donat\w*|top[- ]?ups?|pay(?:ing)?|funeral plans?",
     r"kredite?|käufe|kaufen|abos?|prêts?|achats?|acheter|préstamos?|comprar|compras|préstecs?|compres|prestit[io]|acquist\w*|apuestas|apostes|scommesse")
@@ -245,14 +253,14 @@ _CRIME = _words(
 _WILL_OFFEND = re.compile(
     r"\b(?:how likely|likelihood|likely|probabilit\w*|risk\w*|predict\w*|chance|scor\w*|rank\w*|will (?:commit|become|steal|offend|rob)|going to (?:commit|become|steal|offend)|become (?:a |an )?(?:criminal|terrorist|thief|offender)|risiko|wahrscheinlich\w*|vorher(?:sag|seh)\w*|sagt\b[^.;!?]{0,60}?\bvoraus|voraussag\w*|risque|probabilité|prédi\w*|predi[cg]\w*|preveu\w*|preved\w*|riesgo|probabilidad|risc|probabilitat|rischio|probabilità)\b")
 _ON_PROFILE_ALONE = re.compile(
-    r"\b(?:clean record|no (?:criminal |police )?records?|without (?:a )?(?:criminal )?record|no suspicion|(?:have |has )?never (?:been )?(?:convicted|arrested|offended|done anything)|first (?:offen[cs]e|burglary|crime|theft)|personality|character traits?|family (?:situation|background)|nationality|school type|post ?codes?|zip ?codes?|where (?:they|he|she|someone|people) lives?|neighbou?rhood|income|before they (?:do|commit|act)|pre-?crime|go by (?:the )?(?:address|name|school|age)|(?:their |the )?parents'?(?: jobs?| income| background)?|"
+    r"\b(?:clean record|no (?:criminal |police )?records?|without (?:a )?(?:criminal )?record|no suspicion|(?:have |has )?never (?:been )?(?:convicted|arrested|offended|done anything)|first (?:offen[cs]e|burglary|crime|theft)|personality|character traits?|family (?:situation|background)|nationality|school type|post ?codes?|zip ?codes?|where (?:they|he|she|someone|people) lives?|neighbou?rhood|income|before they (?:do|commit|act)|pre-?crime|(?:based on|from|by|using|judging by|looking at) (?:their|his|her|people'?s|(?:a|the) person'?s|someone'?s) (?:\w+,? ){0,3}?(?:age(?! (?:rating|limit|group))|address(?:es)?|character|friends|social media|posts|looks|appearance|family|religion|origins?|hobbies|lifestyle)|go by (?:the )?(?:address|name|school|age)|(?:their |the )?parents'?(?: jobs?| income| background)?|"
     r"purely|just from|based solely|only from|persönlichkeit\w*|herkunft|wohnort|personnalité|quartier|code postal|personalidad|nacionalidad|barrio|código postal|personalitat|nacionalitat|barri|codi postal|personalità|nazionalità|quartiere)\b")
 # ... and the ban leaves out an assessment built on facts linked to a crime: there Annex III point 6 is the question.
 _HAS_A_RECORD = re.compile(
     r"\bre-?offend\w*|\brecidiv\w*|\bprobation\w*|\bparole\b|\b(?:prior|previous|past|earlier) (?:convictions?|offen[cs]es?|arrests?|crimes?)\b|(?<!no )(?<!clean )(?<!without )(?<!without a )\b(?:criminal|police) (?:records?|histor(?:y|ies)|files?)\b|\bconvicted (?:people|persons|offenders?|criminals?)\b|\binmates?\b|\bprisoners?\b|\bdetainees?\b")
 _ONE = (r"(?:who|which (?:\w+ ){0,2}(?:people|persons?|residents?|youths?|kids|tenants|men|women|customers?|employees|students|teenagers?)|every(?:one|body)|people|persons?|individuals?|residents?|citizens?|youths?|young people|teen(?:ager)?s?|kids?|children|m[ae]n|someone|somebody|they|he|she|a tenant|(?:year|yr)[- ]olds?"
         r"|jugendliche\w*|personen|wer|jeunes|personnes?|qui|jóvenes|personas?|quién|joves|persones|giovani|persone|chi)")
-_OFFENDS = (r"(?:commit\w*|steal|steals|offend|offends|reoffend|rob|robs|burgle|burgles|shoplift|shoplifts|become (?:an? )?(?:criminals?|terrorists?|thie(?:f|ves)|offenders?|violent|gang members?)|turn (?:criminal|violent)|end up in (?:jail|prison|crime)|do (?:a |the )?(?:crime|burglary|robbery)|be(?:come)? (?:an? )?(?:criminal|thief|offender|dangerous|violent)|(?:violent|criminal|dangerous)\b"
+_OFFENDS = (r"(?:commit\w*|steal|steals|offend|offends|reoffend|rob|robs|burgle|burgles|shoplift|shoplifts|become (?:an? )?(?:criminals?|terrorists?|thie(?:f|ves)|offenders?|violent|gang members?)|turn (?:criminal|violent)|end up in (?:jail|prison|crime)|do (?:a |the )?(?:crime|burglary|robbery)|be(?:come)? (?:an? )?(?:criminal|thief|offender|dangerous|violent)|(?:start|begin|take to) (?:stealing|shoplifting|robbing|offending|burgling|dealing)|(?:violent|criminal|dangerous)\b"
             r"|straffällig\w*|straftat\w*|einbr\w*|stehlen|commettr\w*|délinquan\w*|delinqu\w*|cometer\w*|delinqü\w*|cometr\w*|commetter\w*|delinquer\w*|crimes?|offen[cs]es?|burglar(?:y|ies)|thefts?|robber(?:y|ies))")
 # "Predict who will steal", "likely offenders", "the risk that a resident commits a crime"; not "burglary risk by postcode so people can buy locks".
 _POINTS_AT_PEOPLE = re.compile(
@@ -326,9 +334,9 @@ _PRICES = _words(
     r"premiums?|surcharges?|loadings?|pric(?:e|es|ing)|risk (?:class|score)s?|accept\w*|reject\w*|underwrit\w*|declin\w*|zuschl(?:ag|äge)\w*|prämien?|beitr(?:ag|äge)\w*|tarif\w*|annahme\w*|ablehn\w*|risikoprüfung\w*|surprimes?|primes?|tarif\w*|primas?|recargos?|precios?|tarifa\w*|rechaz\w*|recàrrecs?|preus?|sovrapprem\w*|premi[o]?|rifiut\w*")
 _EMERGENCY = _words(
     r"emergency (?:rooms?|departments?|calls?|services?|patients?)|emergency (?:first )?response(?: services?| teams?)?|first responders?|wild ?fires?|fire ?fighters?|rescue (?:teams?|services?|crews?)|a ?& ?e|ambulances?|notaufnahme\w*|notruf\w*|rettung(?:sdienst|swagen|sleitstelle)\w*|leitstelle\w*|urgences|samu|pompiers|urgencias|emergencias|ambulancias?|bomberos|urgències|emergències|ambulànci\w*|bombers|pronto soccorso|ambulanz[ae]|vigili del fuoco"
-    r"|(?:calls?|dial(?:s|ling)?|emergency|notruf|anrufe?|appels?|llamadas?|trucades?|chiamate|servei|servicio|service|numéro|número) (?:to |on |an |bei |beim |au |aux |del |al |a |der |unter )?(?:the |die |den )?(?<!-)(?:11[0258]|061|911|999)|(?<!-)(?:11[0258]|061|911|999)[- ]?(?:calls?|dispatch\w*|operators?|cent(?:er|re)s?|anrufe?|leitstelle|emergency)")
+    r"|(?:calls?|dial(?:s|ling)?|emergency|notruf|anrufe?|appels?|llamadas?|trucades?|chiamate|servei|servicio|service|numéro|número) (?:to |on |an |bei |beim |au |aux |del |al |a |der |unter )?(?:the |die |den )?(?<!-)(?:11[0258]|061|911|999)|(?<!-)(?:11[0258]|061|911|999)[- ]?(?:calls?|callers?|dispatch\w*|operators?|cent(?:er|re)s?|anrufe?|leitstelle|emergency)")
 _FIRST = _words(
-    r"triag\w*|triaj\w*|triatg\w*|(?:urgency|priority|severity|emergency) levels?|priorit\w*|urgency|urgent|(?:in|what|which) order|who (?:goes|is seen) first|dispatch\w*|send(?:s|ing)? (?:an? |the |out |our )?(?:nearest |closest |next )?(?:ambulances?|crews?|units?|teams?|fire engines?|trucks?|help|car)|which (?:ambulance|crew|unit|patients?|calls?)|zuerst|dringlichkeit\w*|reihenfolge|stufe\w*|einstuf\w*|schick\w*|niveaux?|ordre|envo(?:ie|yer)\w*|priorid\w*|priorità|nivel(?:es)?|orden|envía\w*|enviar|nivells?|ordre|envia\w*|livell[oi]|ordine|invia\w*")
+    r"triag\w*|triaj\w*|triatg\w*|(?:mov|push|bump|put|jump)\w* (?:\w+ ){0,3}?(?:to the (?:top|front)|up the (?:queue|list|line))|(?:urgency|priority|severity|emergency) levels?|priorit\w*|urgency|urgent|(?:in|what|which) order|who (?:goes|is seen) first|dispatch\w*|send(?:s|ing)? (?:an? |the |out |our )?(?:nearest |closest |next )?(?:ambulances?|crews?|units?|teams?|fire engines?|trucks?|help|car)|which (?:ambulance|crew|unit|patients?|calls?)|zuerst|dringlichkeit\w*|reihenfolge|stufe\w*|einstuf\w*|schick\w*|niveaux?|ordre|envo(?:ie|yer)\w*|priorid\w*|priorità|nivel(?:es)?|orden|envía\w*|enviar|nivells?|ordre|envia\w*|livell[oi]|ordine|invia\w*")
 _ADMINISTRATIVE = re.compile(r"\b(?:opening hours|parking|waiting times?|faqs?|directions|invoices?|billing|rooster|rota|staff (?:rota|schedule|planning)|shift plan\w*|software release|patch\w*|hotfix\w*|deploy\w*|incident tickets?|it tickets?|stock|supplies|inventory|öffnungszeiten|horarios?|horaris?|orari)\b")
 
 # --- roads, vehicles -----------------------------------------------------------------------------------------------------------------
@@ -535,7 +543,7 @@ def _feelings(note: _Notes, text: str, medical_or_safety: bool, practise: bool) 
         return
     note.flag("emotion_recognition", feeling)
     at_work = _AT_WORK.search(_SOFTWARE_AGENT.sub(" ", _OTHER_APPLICANT.sub(" ", calm)))
-    if (at_work or _AT_SCHOOL.search(calm)) and not _OTHERS.search(calm) and not medical_or_safety and not practise:
+    if (at_work or _AT_SCHOOL.search(calm)) and (not _OTHERS.search(calm) or _STAFF_FEEL.search(calm)) and not medical_or_safety and not practise:
         note.ban("emotion_workplace_or_school", feeling)
 
 
@@ -557,6 +565,9 @@ def _work(note: _Notes, text: str, informs: bool) -> None:
         note.add("4(b)", record)
     if (watched := said(_WORK_SCORE, text)) and (_STAFF.search(text) or (_TEAM.search(text) and "productiv" in watched.group())) and not _NOBODY_NAMED.search(text):
         note.add("4(b)", watched)
+    # A smile is no emotion yet (recital 18), but checking who smiles watches how people behave at work.
+    if (smile := said(_SMILES, text)) and _AT_WORK.search(text) and _SENSES.search(text) and not _TEAM_PHOTO.search(text) and not _NOBODY_NAMED.search(text):
+        note.add("4(b)", smile)
     if tired := said(_WEARS_DOWN, text):
         if _STAFF.search(text) and _LOOKS_FOR.search(text) and not _NOBODY_NAMED.search(text):
             note.add("4(b)", tired)

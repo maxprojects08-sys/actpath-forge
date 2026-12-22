@@ -186,9 +186,9 @@ WORK_ROWS = (
     # A score or a ranking per person at work.
     # "A score for the recruiter" is read by the recruiter, not about them.
     _row("4(b)", rf"\b(?:scor(?:e|es|ing)|rank(?:s|ings?)|ratings?|leaderboards?|score ?cards?|league tables?)\s+(?:(?:of|per)|for(?!\s+(?:(?:the|a|an|our|your|their)\s+)?(?:[\w-]+\s+)?(?:recruiters?|managers?|teachers?)\b))"
-                 rf"\s+{_DET}(?:[\w-]+\s+)?{_STAFF}{_END}", _RATED_BY_PEOPLE),
+                 rf"\s+{_DET}(?:[\w-]+\s+)?{_STAFF}{_END}", rf"{_RATED_BY_PEOPLE}|\bcredit[- ](?:worth\w*|scor\w*|rat\w*)\b"),
     _row("4(b)", rf"\b{_SCORE}\s+{_DET}(?:[\w-]+\s+)?{_STAFF}(?=\s*(?:$|[.,;:!?])|\s+(?:by|on|from|based|with|according|using|against)\b)",
-         rf"{_RATED_BY_PEOPLE}|\b(?:suppliers?|insurance|premiums?|candidates?|applicants?)\b"),
+         rf"{_RATED_BY_PEOPLE}|\b(?:suppliers?|insurance|premiums?|candidates?|applicants?|credit[- ](?:worth\w*|scor\w*|rat\w*))\b"),
     _row("4(b)", rf"\b(?!{_DRIVER}\b){_STAFF}(?:'s?|’s?)?\s+(?:[\w-]+\s+)?(?:scoring|leaderboards?|score ?cards?|scores?|rankings?)\b", rf"{_RATED_BY_PEOPLE}|\b(?:candidates?|applicants?|credit)\b"),
 )
 # Too thin to say whether single people are judged: ask.

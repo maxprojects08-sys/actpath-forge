@@ -70,6 +70,66 @@ _PHRASES: tuple[tuple[str, str], ...] = (
     (r"\b(?:race conditions?|data races?)\b", "timing bug"),
     (r"\b(?:stress|load)[- ]test\w*\b", "load check"),
 )
+# Office words next to "HR", "employees" or "staff". Ranking, rating or choosing a thing judges nobody: "rate the answer",
+# "help articles for employees", "sort HR documents". Only the verb is replaced, and only when the thing is nobody's work:
+# "scores reports written by staff", "ranks the answers of candidates" and "the letters that applicants send" stay.
+_PERSON = (r"(?:employees?|staff|workers?|workforce|colleagues?|members?|agents?|reps?|cashiers?|drivers?|couriers?|riders?|nurses?|pickers?|candidates?|applicants?|job ?seekers?|students?"
+           r"|pupils?|kids?|child(?:ren)?|learners?|teachers?|patients?|customers?|people|persons?|borrowers?|tenants?|voters?|citizens?|residents?|migrants?|refugees?|suspects?|offenders?|victims?|witness(?:es)?|passengers?|travell?ers?|parents?|famil(?:y|ies)|households?|claimants?|doctors?|m[ae]n|wom[ae]n|girls?|boys?"
+           r"|developers?|engineers?|who|whom|they|them|their|he|she|his|her)")
+# The words between the verb and the thing. None of them may speak of somebody's work, studies, money or health.
+_WHICH = (rf"(?:(?!(?:{_PERSON}|cvs?|resumes?|résumés?|applications?|motivation|cover|exams?|examination|essays?|homework|tests?|quiz\w*|interviews?|videos?|voices?|calls?|loans?|credit|insurance|benefits?|claims?|visas?|asylum|police"
+          r"|emergency|medical|performance|productivity|work|works?|shifts?|attendance|behaviou?rs?|personality|personal|social|private|profiles?|crim\w*|courts?|legal|judicial|elections?|voting|political|jobs?|vacanc\w*|careers?|ads?|adverts?|hiring|recruit\w*|schools?|universit\w*|college|psycholog\w*|clinical|for|to|by|of|from|in|on|at|with|and|or"
+          r"|if|when|that|which|so|than|then|while|because|until|as|are|is|was|were|be|have|has|had|gets?|got)\b)[\w']+[ -]+){0,5}?")
+_NOBODYS = (rf"\b(?![\s-]+(?:(?!(?:for|to|in|into|on|with|and|when|if|so|before|after)\b|by how\b)[\w']+[\s-]+){{0,5}}?{_PERSON}\b"
+             r"(?! (?:suggestion box|portal|intranet|app|handbook|newsletter|wiki|help ?desk|directory|survey)\b))")
+_THING = (r"(?:faqs?|articles?|documents?|docs?|files?|folders?|pages?|results?|answers?|repl(?:y|ies)|responses?|suggestions?|recommendations?|summar(?:y|ies)|translations?|tickets?|issues?|bugs?|work items?|stor(?:y|ies)|epics?|backlog"
+          r"|e-?mails?|spam|inbox(?:es)?|templates?|languages?|tones?|polic(?:y|ies)|letters?|newsletters?|notes?|prompts?|models?|vendors?|suppliers?|tools?|plugins?|apps?|features?|ideas?|topics?|links?|sources?|images?|icons?|colou?rs?"
+          r"|themes?|layouts?|dashboards?|widgets?|reports?|charts?|pull requests?|commits?|builds?|releases?|versions?|components?|libraries|alerts?|notifications?|meetings?|rooms?|desks?|menus?|recipes?|slots?|dates?|times?|labels?|tags?"
+          r"|categor(?:y|ies)|projects?|spaces?|boards?|forms?|surveys?|slides?|polls?|offers?|invoices?|receipts?|contracts?|licen[cs]es?|passwords?|photos?|podcasts?|laptops?|phones?|clarity|readability|wording|grammar|spelling|formatting|relevance)")
+# Next to the verb a single thing makes one name of both: a "CV ranking model" or a "candidate score report" does judge people.
+_THINGS = (r"(?:(?:meeting|phone|photo|file|page|document|ticket|issue|e-?mail|template|report|project|link|image|menu|note) )?(?:faqs|articles|documents|docs|files|folders|pages|results|answers|replies|responses|suggestions|recommendations|summaries|translations|tickets|issues|bugs|work items|stories|epics|e-?mails|spam|templates|languages|policies|letters"
+           r"|newsletters|notes|prompts|vendors|suppliers|ideas|topics|links|sources|images|icons|colou?rs|themes|layouts|widgets|pull requests|commits|builds|releases|components|libraries|alerts|notifications|meetings|rooms|desks|menus|recipes"
+           r"|slots|dates|times|labels|tags|categories|projects|spaces|boards|forms|slides|dashboards|charts|offers|invoices|receipts|contracts|licen[cs]es|passwords|photos|podcasts|laptops|phones|(?:training|product|help|demo) videos|(?:bug|error|crash|status|expense) reports)")
+_NAMED = "".join(rf"(?<!\b{word} )" for word in ("a", "the", "their", "his", "her", "low", "high", "good", "bad", "poor", "average", "final", "cv", "candidate", "applicant", "employee", "staff", "worker", "driver", "agent", "student", "exam", "credit", "risk", "performance", "resume", "personality"))
+_MACHINERY = (r"(?:machines?|printers?|sensors?|heating|servers?|services?|logs?|uptime|latency|builds?|pipelines?|deployments?|queues?|inbox(?:es)?|web ?sites?|prices?|stock|inventory|temperatures?|energy|power|equipment|costs?|tokens?|licen[cs]es?|traffic|networks?|apis?|databases?|disks?"
+              r"|memory|backups?|errors?|alerts?|incidents?|slas?|weather|news|budgets?|metrics|models?|(?:performance|usage|quality|health|status) of (?:the |our |this )?(?:\w+ )?(?:models?|web ?sites?|apps?|services?|systems?|servers?|apis?|databases?|networks?|campaigns?|features?))")
+_OFFICE_PHRASES: tuple[tuple[str, str], ...] = (
+    (rf"{_NAMED}\b(?:rank(?:s|ed|ing)?|scor(?:e|es|ed|ing)|rat(?:e|es|ed|ing)|sort(?:s|ed|ing)?|filter(?:s|ed|ing)?|select(?:s|ed|ing)?|choos(?:e|es|ing)|chose|pick(?:s|ed|ing)?|evaluat(?:e|es|ed|ing)|assess(?:es|ed|ing)?"
+     rf"|surfac(?:e|es|ed|ing)|prioriti[sz](?:e|es|ed|ing)|promot(?:e|es|ed|ing)|target(?:s|ed|ing)?)\b(?=[ -]+(?:{_THINGS}|(?!{_THING}\b){_WHICH}{_THING}){_NOBODYS})", "handle"),
+    (rf"\bmonitor(?:s|ed|ing)?\b(?=[ -]+{_WHICH}{_MACHINERY}{_NOBODYS})", "handle"),
+    # Raising a ticket is no pay raise, a warning on a screen is no warning to a worker, a bonus feature is no bonus.
+    (rf"\brais(?:e|es|ing)\b(?=[ ]+{_WHICH}(?:tickets?|issues?|bugs?|alerts?|alarms?|flags?|errors?|exceptions?|questions?|concerns?|requests?|warnings?|awareness|incidents?|prs?|pull requests?|reports?|invoices?|orders?|events?|hands?|money|funds?|funding|limits?)\b)", "open"),
+    (r"\b((?:show|display|print|log|hide|ignore|suppress|fix|render)(?:s|ed|ing)?(?: (?!late\b)[\w'-]+){0,4}?) warnings?\b", r"\1 note"),
+    (r"\bwarnings?(?= (?:messages?|banners?|icons?|labels?|texts?|signs?|panels?|logs?)\b)", "note"),
+    (r"\bbonus (?=(?:features?|points?|tips?|tracks?|rounds?|levels?|questions?|sections?|tasks?|goals?|chapters?|content|material|episodes?)\b)", "extra "),
+    (r"\bfire(?:fox|walls?|walled|base|store|bird|wire|works?|place\w*)\b", "software"),
+    # Accounts of people who left already. "AI deactivated drivers" is a decision and stays.
+    (r"(?<!\bai )(?<!\bit )(?<!\bapp )(?<!\bbot )(?<!\bmodel )(?<!\bsystem )\b(?:deactivated|off-?boarded|inactive)(?:(?: and | or |/)(?:deactivated|off-?boarded|inactive)){0,2} (?=(?:employees?|staff|users?|colleagues?|people|individuals?|members?|profiles?|accounts?)\b)", "old "),
+    (r"\b(?:are|were|is|was|been) (?:(?:already )?(?:deactivated|off-?boarded|inactive)(?: and | or |/))?(?:deactivated|off-?boarded)\b(?! (?:by|because|for|when|if)\b)", "are gone"),
+    # Words that contain or resemble another: "determination" and "termination", "unset" and "upset".
+    (r"\bdeterminations?\b", "finding"),
+    (r"\bunset\b", "empty"),
+    (r"\bupsert(?:s|ed|ing)?\b", "save"),
+    (r"\bunrelated\b", "other"),
+    (r"\bflush(?:es|ed|ing)?\b(?= (?:(?:the|all|to|its|our|pending|dns|query|redis|write) )*(?:cache\w*|buffers?|queues?|logs?|data|disk|memory|index\w*|records?|messages?)\b)|\b(?<=cache )flush(?:es|ed|ing)?\b", "clear"),
+    (r"\buplift(?:s|ed|ing)?\b", "gain"),
+    (r"\bperformance reviews? (?=(?:trainings?|templates?|slides?|guides?|calendar|reminders?|deadlines?|workshops?|season|faqs?|pages?|polic\w+)\b)", "yearly talk "),
+    # Assigning a ticket is no school assignment, and an agent that goes on has no CV.
+    (r"\bmak(?:e|es|ing) (?=(?:(?:the|a|an|your|our|task|ticket|issue|bug|case|lead|work|reviewer|automatic) )*assignments?\b)", "handling "),
+    (r"\b(agent|bot|assistant|workflow|process|script|session|sync|automation|pipeline|they|it|we|you) resumes?\b(?! (?:screen|pars|review|rank|scor|filter|match|sort|upload|build|writ|check|analy|data|text|file)\w*)", r"\1 continue"),
+    # An X-ray of a backlog, and the press as media or as a verb for a key.
+    (r"\bx-?rays? (?:(?:view|look|vision|mode|scan) )?(?:of|into|for|through) (?=(?:(?:the|our|your|my|a|an|this|every|all|whole|entire) )*(?:\w+ )?(?:backlogs?|code ?bases?|code|repo\w*|jira|confluence|projects?|boards?|sites?|spaces?|portfolios?|architecture|pipelines?|databases?|work items?|tickets?|issues?|tech stack|dependenc\w*|apps?|workflows?)\b)", "overview of "),
+    (r"\bx-?ray (?=(?:my|our|your|the) (?:\w+ )?(?:backlogs?|code ?bases?|repo\w*|jira|projects?|boards?|portfolios?)\b)", "check "),
+    (r"\bpress (?=(?:reviews?|clippings?|mentions?|coverage|contacts?|kits?|room|office|team|desk)\b)", "media "),
+    (r"\bpress(?:es|ed|ing)? (?=(?:(?:the|a|an|any|this) )?(?:\w+ )?(?:buttons?|keys?|enter|tab|escape|esc|ctrl|space ?bar|shortcuts?)\b)", "use "),
+)
+# "Diagnostics" of a build and the test app "Xray" name nothing medical, unless the text does.
+_MEDICAL = re.compile(
+    r"\b(?:medic\w*|patients?|clinic\w*|hospitals?|doctors?|physicians?|nurses?|diseases?|illness\w*|cancer\w*|tumou?rs?|skin|lesions?|blood|health\w*|imaging|radiolog\w*|patholog\w*|scans?|vitro|labs?|laborator\w*|symptoms?|treatments?"
+    r"|therap\w*|mri|ct|ultrasound|dental|dentists?|teeth|tooth|lungs?|chest|bones?|fractures?|bod(?:y|ies)|animals?|pets?|vets?|veterinar\w*|luggage|baggage|airports?|cars?|vehicles?|engines?|lifts?|elevators?|clothes|nud\w*|undress\w*)\b", re.IGNORECASE)
+_TEST_APP = re.compile(r"\b(?:jira|tests?|test cases?|zephyr|cucumber|release notes|qa)\b", re.IGNORECASE)
+_DIAGNOSTICS, _XRAY = re.compile(r"\bdiagnostics?\b", re.IGNORECASE), re.compile(r"\bxray\b", re.IGNORECASE)
+
 # Once a text speaks of usage credits or software agents, every later "credit" or "agent" in it means the same thing.
 _USAGE_CREDITS = re.compile(r"\b(?:rovo|ai|usage|platform|api|token|compute|automation|monthly|metered)[- ]credits?\b|\bcredits?[- ](?:usage|consumption|quotas?|allocations?)\b", re.IGNORECASE)
 _LENDING = re.compile(r"\b(?:loans?|lend\w*|borrow\w*|mortgages?|creditworth\w*|(?:consumer|personal|bank|customer)[- ]credit|"
@@ -98,7 +158,7 @@ _ABOUT_PEOPLE = re.compile(
 # Names in code: runWorker, ThreadPoolExecutor.
 _IDENTIFIER = re.compile(r"\b[a-z]{2,}(?:[A-Z][a-z0-9]+)+\b|\b(?:[A-Z][a-z0-9]+){3,}\b")
 _WORD, _CREDITS, _AGENTS = re.compile(r"\w+"), re.compile(r"\bcredits?\b", re.IGNORECASE), re.compile(r"\bagents\b", re.IGNORECASE)
-_RULES = tuple((re.compile(pattern, re.IGNORECASE | re.MULTILINE), word) for pattern, word in _PHRASES)
+_RULES = tuple((re.compile(pattern, re.IGNORECASE | re.MULTILINE), word) for pattern, word in (*_OFFICE_PHRASES, *_PHRASES))
 
 
 def mask_software_terms(text: str) -> str:
@@ -111,6 +171,10 @@ def mask_software_terms(text: str) -> str:
         out = _CREDITS.sub("units", out)
     if _SOFTWARE_AGENT.search(out) and not _HUMAN_AGENT.search(out):
         out = _AGENTS.sub("ai tools", out)
+    if not _MEDICAL.search(out):
+        out = _DIAGNOSTICS.sub("error details", out)
+        if _TEST_APP.search(out):
+            out = _XRAY.sub("test app", out)
     for pattern, word in _RULES:
         out = pattern.sub(word, out)
     if len({word.lower() for word in _SOFTWARE.findall(f"{plain} {out}")}) >= _MANY_SOFTWARE_WORDS and not _PEOPLE_AREA.search(_IDENTIFIER.sub(" ", out)) and not _ABOUT_PEOPLE.search(_IDENTIFIER.sub(" ", out)):
