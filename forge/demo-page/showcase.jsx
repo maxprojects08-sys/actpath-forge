@@ -96,14 +96,26 @@ function ShotWithParts({ parts, ...props }) {
   const [part, setPart] = useState(-1);
   // The light keeps its last place while it fades out.
   const [last, setLast] = useState(0);
+  const light = useRef(null);
   const show = (n) => { setPart(n === part ? -1 : n); setLast(n); };
+  // The part may stand below the window or under the bar. The light is still on its way there, so its place is worked out.
+  useEffect(() => {
+    if (part < 0) return;
+    const [, , wide, small] = parts[part];
+    const [, from, , to] = (window.matchMedia('(max-width: 699px)').matches && small) || wide;
+    const { top, height } = light.current.parentElement.getBoundingClientRect();
+    const above = top + (height * from) / 100 - document.querySelector('.top').offsetHeight - 24;
+    const below = top + (height * to) / 100 - window.innerHeight + 24;
+    const by = above < 0 ? above : Math.min(Math.max(below, 0), above);
+    if (by) window.scrollBy({ top: by, behavior: calm() ? 'auto' : 'smooth' });
+  }, [part, parts]);
   return (
     <>
       <div className="parts">
         <ul>{parts.map(([name, , , small], n) => <li key={name} className={small ? undefined : 'wide-only'}><button type="button" aria-pressed={n === part} onClick={() => show(n)}>{name}</button></li>)}</ul>
         <p role="status"><span key={part}>{part < 0 ? 'Choose a part to find it in the picture.' : parts[part][1]}</span></p>
       </div>
-      <Shot {...props} light={<span className="light" data-on={part >= 0 || undefined} style={{ ...place('wide', parts[last][2]), ...place('small', parts[last][3] ?? parts[0][3]) }} />} />
+      <Shot {...props} light={<span ref={light} className="light" data-on={part >= 0 || undefined} style={{ ...place('wide', parts[last][2]), ...place('small', parts[last][3] ?? parts[0][3]) }} />} />
     </>
   );
 }
