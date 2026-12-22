@@ -87,21 +87,22 @@ beforeEach(() => {
   verdict = 'HIGH-RISK';
 });
 
-test('Confluence has its own ActPath settings page, so its admin can turn registration drafts on', async () => {
+test('Confluence has its own ActPath settings page, so its admin can switch registration drafts off', async () => {
   const [wiki] = manifest.modules['confluence:globalSettings'] ?? [];
   assert.equal(wiki?.resource, 'settings');
   assert.equal(wiki?.render, 'native');
   installation = 'confluence';
+  assert.equal((await page('classifyPage')).registrationDraft, true, 'on until an admin decides otherwise');
+  assert.equal((await settings('saveSettings', wiki.key, { settings: { registrationDraftEnabled: false } })).ok, true);
+  assert.equal((await settings('getSettings', wiki.key)).settings.registrationDraftEnabled, false);
   assert.equal((await page('classifyPage')).registrationDraft, undefined);
-  assert.equal((await settings('saveSettings', wiki.key, { settings: { registrationDraftEnabled: true } })).ok, true);
-  assert.equal((await settings('getSettings', wiki.key)).settings.registrationDraftEnabled, true);
-  assert.equal((await page('classifyPage')).registrationDraft, true);
 });
 
 test('Jira and Confluence keep their settings apart, and only their own settings pages may change them', async () => {
-  await settings('saveSettings', 'actpath-settings', { settings: { registrationDraftEnabled: true, requireIndependentReviewer: false } });
+  await settings('saveSettings', 'actpath-settings', { settings: { registrationDraftEnabled: false, requireIndependentReviewer: false } });
   installation = 'confluence';
   const wiki = await settings('getSettings', 'actpath-settings-wiki');
+  assert.equal(wiki.settings.registrationDraftEnabled, true);
   assert.equal(wiki.product, 'confluence');
   assert.equal(wiki.configured, false);
   assert.equal(wiki.settings.requireIndependentReviewer, true);
@@ -116,6 +117,7 @@ test('Jira and Confluence keep their settings apart, and only their own settings
 
 test('someone who meets the switched-off draft is sent to the settings page that has the switch', async () => {
   installation = 'confluence';
+  await settings('saveSettings', 'actpath-settings-wiki', { settings: { registrationDraftEnabled: false } });
   const refused = await page('createRegistrationDraft');
   assert.equal(refused.code, 'registration_disabled');
   assert.match(refused.error, /Confluence admin.*Confluence settings/);
@@ -147,19 +149,19 @@ test('each settings page shows only the switches that work in its product', asyn
   assert.match(wikiPage.copy, /ActPath in Confluence/);
 });
 
-test('turning drafts on from the Confluence page works, and the page stays the Confluence one after saving', async () => {
+test('switching drafts off from the Confluence page works, and the page stays the Confluence one after saving', async () => {
   installation = 'confluence';
   globalThis.__invoke = (name, payload) => settings(name, 'actpath-settings-wiki', payload);
   let view;
   await act(async () => { view = TestRenderer.create(React.createElement(Settings)); });
   const drafts = () => view.root.findAllByType('Toggle').find(({ props }) => props.id === 'actpath-registration-draft');
-  assert.equal(drafts().props.isChecked, false);
+  assert.equal(drafts().props.isChecked, true);
   await act(async () => { drafts().props.onChange(); });
   await act(async () => { await view.root.find(({ type, children }) => /^(Loading)?Button$/.test(type) && children.includes('Save settings')).props.onClick(); });
-  assert.equal(drafts().props.isChecked, true);
+  assert.equal(drafts().props.isChecked, false);
   assert.doesNotMatch(words(view.toJSON()), /(Turn|Add) the gate/);
   assert.match(words(view.toJSON()), /Saved\./);
-  assert.equal((await page('classifyPage')).registrationDraft, true);
+  assert.equal((await page('classifyPage')).registrationDraft, undefined);
 });
 
 test('the agent does not call a reviewed work item unreviewed when it runs in Confluence', async () => {

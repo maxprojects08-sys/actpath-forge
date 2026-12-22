@@ -1,7 +1,7 @@
 // Read Jira work items and write ActPath results back to them.
 import api, { route } from '@forge/api';
 import { adfToText, describeWithLimit } from './text.js';
-import { ActPathError, commentAdf, issueProperty, labelFor } from './actpath.js';
+import { ActPathError, commentAdf, datedDuties, issueProperty, labelFor } from './actpath.js';
 import { textHash, textKey } from './integrity.js';
 import { REVIEW_PROPERTY, reviewIndex, reviewStatus } from './review.js';
 import { recordDecision, recordSaver } from './decisions.js';
@@ -94,9 +94,7 @@ export async function saveResult(issue, result, request, { savedBy = null } = {}
   // textHash: which text this result is for, so an edit afterwards marks it stale (see freshness.js).
   const value = { ...issueProperty(result, request), textHash: textHash(issue.text), textKey: textKey(issue.text), freshness: 'current' };
   const duties = result.duties ?? [];
-  value.datedDuties = duties.filter(({ applies_from }) => applies_from).map((duty) => ({
-    id: duty.id, article: duty.article, date: duty.applies_from, source: duty.eurlex_url ?? null,
-  }));
+  value.datedDuties = datedDuties(result);
   value.dateDetailsComplete = duties.length >= (result.duty_count ?? duties.length);
   // Who saved it: the human review must come from someone else (separation of duties, see review.js).
   if (savedBy) value.savedBy = savedBy;

@@ -18,7 +18,8 @@ class FakeResolver {
 mock.module('@forge/resolver', { defaultExport: FakeResolver });
 
 const { collectBinderEvidence, prepareAuditBinder, serveAuditBinder } = await import('../src/binder/export.js');
-const { buildAuditBinder } = await import('../src/binder/build.js');
+const { buildAuditBinder, VERIFY_URL } = await import('../src/binder/build.js');
+const { widthOf, wrap } = await import('../src/binder/fonts.js');
 const { evidenceRows, toCsv } = await import('../src/evidence.js');
 const { withDecision } = await import('../src/decisions.js');
 const { splitTrailer, verifyTrailer } = await import('../src/signing.js');
@@ -33,12 +34,14 @@ const siteUrl = 'https://example.atlassian.net';
 const workItem = {
   id: '84', key: 'HR-42', summary: 'Audit (work item) – café', riskLabel: 'HIGH-RISK', plainLabel: 'High-risk employment use',
   role: 'provider', dutyCount: 6, nextDeadline: '2027-12-02', articles: ['Article 16', 'Annex III'],
-  classifiedOn: day, evaluatedAsOf: '2026-12-15', datedDuties: [{ title: 'Ensure compliance', article: 'Article 16', date: '2027-12-02' }],
+  classifiedOn: day, evaluatedAsOf: '2026-12-15', dutyDates: [{ date: '2025-02-02', count: 1 }, { date: '2027-12-02', count: 5 }],
+  datedDuties: [{ title: 'Help your staff understand the AI they use', article: 'Article 4(1)', date: '2025-02-02' }, { title: 'Ensure compliance', article: 'Article 16', date: '2027-12-02' }],
   review: { state: 'reviewed', independent: true, reviewedAt: day }, textHash: 'a'.repeat(64),
 };
 const design = {
   id: '90', title: 'Customer assistant design', url: '/wiki/pages/viewpage.action?pageId=90', riskLabel: 'TRANSPARENCY',
   role: 'provider', dutyCount: 2, articles: ['Article 50'], classifiedOn: day, evaluatedAsOf: '2026-12-15',
+  dutyDates: [{ date: '2025-02-02', count: 1 }, { date: '2026-08-02', count: 1 }],
 };
 const register = { jira: { ok: true, issues: [workItem] }, confluence: { ok: true, pages: [design] } };
 const saved = withDecision(undefined, { action: 'saved', riskLabel: workItem.riskLabel, textHash: workItem.textHash }, now);
@@ -50,13 +53,35 @@ const { privateKey, publicKey } = generateKeyPairSync('ed25519');
 const publicPem = publicKey.export({ type: 'spki', format: 'pem' });
 const params = { key: privateKey, issuedOn: day, siteUrl,
   plans: new Map([['HR-42', '3 of 5 visible compliance tasks complete']]),
-  datedDuties: new Map([['HR-42', workItem.datedDuties]]),
+  duties: new Map([['HR-42', { dated: workItem.datedDuties, counts: workItem.dutyDates }], ['90', { dated: [], counts: design.dutyDates }]]),
 };
 
 function attachedCsv(pdf) {
   const match = /\/Type \/EmbeddedFile[^\n]*\nstream\n([a-f0-9]+)>\nendstream/.exec(pdf);
   assert.ok(match, 'PDF has an embedded file');
   return inflateSync(Buffer.from(match[1], 'hex')).toString('utf8');
+}
+
+const CP1252 = new TextDecoder('windows-1252');
+const plain = (literal) => CP1252.decode(Uint8Array.from(literal.match(/\\[0-7]{3}|\\.|[^\\]/g) ?? [],
+  (part) => (/^\\[0-7]/.test(part) ? parseInt(part.slice(1), 8) : part.at(-1).charCodeAt(0))));
+
+/** The texts of each page in drawing order: [{ size, font, x, y, text }], y from the bottom as in the PDF. */
+function pagesOf(pdf) {
+  const object = (id) => new RegExp(`(?:^|\\n)${id} 0 obj\\n([\\s\\S]*?)\\nendobj`).exec(pdf)[1];
+  const kids = /\/Kids \[([^\]]*)\]/.exec(pdf)[1].match(/\d+(?= 0 R)/g);
+  return kids.map((id) => {
+    const page = object(id);
+    const body = object(/\/Contents (\d+)/.exec(page)[1]);
+    const texts = [...body.matchAll(/BT \/F(\d) ([\d.]+) Tf [\d. ]+ rg ([-\d.]+) ([-\d.]+) Td \(((?:\\.|[^\\)])*)\) Tj ET/g)]
+      .map(([, font, size, x, y, text]) => ({ font: ['regular', 'bold', 'mono'][font - 1], size: Number(size), x: Number(x), y: Number(y), text: plain(text) }));
+    const links = (/\/Annots \[([^\]]*)\]/.exec(page)[1].match(/\d+(?= 0 R)/g) ?? []).map(object);
+    return {
+      id, texts, text: texts.map(({ text }) => text).join(' '),
+      urls: links.flatMap((link) => (/\/URI \(((?:\\.|[^\\)])*)\)/.exec(link) ?? []).slice(1).map(plain)),
+      jumps: links.flatMap((link) => (/\/Dest \[(\d+) 0 R/.exec(link) ?? []).slice(1)).map((target) => kids.indexOf(target) + 1),
+    };
+  });
 }
 
 test('the deterministic binder carries an exact, verifiable CSV, log hash, plan, dossier and offline instructions', () => {
@@ -66,18 +91,32 @@ test('the deterministic binder carries an exact, verifiable CSV, log hash, plan,
   assert.match(first.pdf, /^%PDF-1\.7/);
   const offset = Number(/startxref\n(\d+)/.exec(first.pdf)[1]);
   assert.equal(first.pdf.slice(offset, offset + 4), 'xref');
-  assert.match(first.pdf, /\/Count 4\b/);
+  assert.match(first.pdf, /^[\x20-\x7e\n]*$/, 'the download route returns a string body, so the file is ASCII');
   assert.match(first.pdf, /\/F \(actpath-evidence\.csv\)/);
-  assert.match(first.pdf, /EU AI Act audit binder/);
-  assert.match(first.pdf, /How to verify/);
-  assert.match(first.pdf, /forge\/verify\/verify\.html/);
-  assert.match(first.pdf, /3 of 5 visible compliance tasks complete/);
-  assert.match(first.pdf, /Ensure compliance \| Article 16 \| 2027-12-02/);
-  assert.match(first.pdf, /eur-lex\.europa\.eu[^)]*#art_16/);
-  assert.match(first.pdf, /pageId=91/);
-  assert.match(first.pdf, /Signed evidence CSV attached/);
-  assert.ok(first.pdf.includes(saved.entry.hash));
-  assert.ok(first.pdf.includes(first.digest));
+  const [cover, item, page, verify, ...more] = pagesOf(first.pdf);
+  assert.equal(more.length, 0);
+  assert.match(cover.text, /EU AI Act audit binder example\.atlassian\.net {3}\| {3}Report date: 16 Dec 2026/);
+  assert.match(cover.text, /Included systems: 2 {2}\(1 work item in Jira, 1 page in Confluence\)/);
+  assert.match(cover.text, /1 High-risk 1 Transparency duties/);
+  assert.match(cover.text, /Audit \(work item\) – café HR-42 High-risk 6 2 Dec 2027 2/);
+  assert.match(cover.text, /Customer assistant design Confluence page 90 Transparency duties 2 All in force 3/);
+  assert.match(cover.text, /Signed evidence CSV attached .* Page 4 explains/);
+  assert.deepEqual(cover.jumps, [2, 3], 'a row opens the page of its system');
+  assert.ok(cover.text.includes(first.digest));
+  assert.match(item.text, /Jira work item HR-42, checked on 16 Dec 2026/);
+  assert.match(item.text, /Reviewed on 16 Dec 2026 by an independent reviewer/);
+  assert.match(item.text, /3 of 5 visible compliance tasks complete/);
+  assert.match(item.text, /In force since 2 Feb 2025 1 duty Help your staff understand the AI they use Article 4\(1\)/);
+  assert.match(item.text, /From 2 Dec 2027 1 duty Ensure compliance Article 16/);
+  assert.ok(item.text.includes(saved.entry.hash));
+  assert.ok(item.urls.includes('https://example.atlassian.net/browse/HR-42'));
+  assert.ok(item.urls.some((url) => /^https:\/\/eur-lex\.europa\.eu.*#art_16$/.test(url)));
+  assert.match(page.text, /In force since 2 Feb 2025 1 duty In force since 2 Aug 2026 1 duty/);
+  assert.ok(page.urls.some((url) => url.endsWith('pageId=91')), 'the dossier recorded in the log');
+  assert.match(verify.text, /How to verify/);
+  assert.ok(verify.urls.includes(VERIFY_URL));
+  assert.ok(verify.text.includes(first.digest));
+  assert.match(verify.text, /Page 4 of 4$/);
   const evidence = attachedCsv(first.pdf);
   const split = splitTrailer(evidence);
   assert.equal(split.csv, toCsv(rows));
@@ -90,13 +129,66 @@ test('the deterministic binder carries an exact, verifiable CSV, log hash, plan,
 
 test('one system produces one section and the unsigned state is explicit', () => {
   const { pdf } = buildAuditBinder(rows.slice(0, 1), { ...params, key: null, missingSources: ['Confluence'] });
-  assert.match(pdf, /\/Count 3\b/);
-  assert.match(pdf, /Included systems: 1/);
-  assert.match(pdf, /Unsigned evidence CSV attached/);
-  assert.match(pdf, /Sources unavailable: Confluence/);
-  assert.match(pdf, /HR-42/);
-  assert.doesNotMatch(pdf, /Customer assistant design/);
+  const pages = pagesOf(pdf);
+  assert.equal(pages.length, 3);
+  assert.match(pages[0].text, /Included systems: 1 {2}\(1 work item in Jira\)/);
+  assert.match(pages[0].text, /Unsigned evidence CSV attached/);
+  assert.match(pages[0].text, /Sources unavailable: Confluence\./);
+  assert.match(pages[0].text, /None: every result is current/);
+  assert.match(pages[1].text, /HR-42/);
+  assert.doesNotMatch(pages.map(({ text }) => text).join(' '), /Customer assistant design|checks the signature/);
   assert.equal(verifyTrailer(attachedCsv(pdf), publicPem).status, 'unsigned');
+});
+
+test('the front page names what is still open, most serious system first', async () => {
+  const items = [
+    { ...workItem, id: '1', key: 'A-1', summary: 'Reviewed and current' },
+    { ...workItem, id: '2', key: 'A-2', summary: 'Edited later', stale: true, recheck: { status: 'classified', riskLabel: 'MINIMAL' }, review: { state: 'stale', reviewedAt: day, independent: true } },
+    { ...workItem, id: '3', key: 'A-3', summary: 'Never reviewed', riskLabel: 'PROHIBITED', plainLabel: 'Potentially prohibited practice', review: { state: 'unreviewed' } },
+  ];
+  const log = (item) => withDecision(undefined, { action: 'saved', riskLabel: item.riskLabel, textHash: item.textHash }, now).log;
+  const open = await evidenceRows({ jira: { ok: true, issues: items } }, { siteUrl, readLog: async (_kind, id) => (id === '1' ? null : log(items[id - 1])) });
+  const [cover, first, , third] = pagesOf(buildAuditBinder(open, params).pdf);
+  assert.match(cover.text, /2 systems are prohibited or high-risk and have no current human review \(A-3, A-2\)\./);
+  assert.match(cover.text, /1 system was edited after its result was saved \(A-2\)\./);
+  assert.match(cover.text, /1 system has a decision log that does not confirm the saved result \(A-1\)\./);
+  assert.match(first.text, /A-3 {2}\| {2}Possibly prohibited/);
+  assert.match(third.text, /Out of date, last reviewed on 16 Dec 2026/);
+  assert.match(third.text, /An automatic check of the new text gave: Minimal risk\./);
+});
+
+test('a long register, long names and results of earlier versions stay inside the page', async () => {
+  const items = Array.from({ length: 70 }, (_, index) => ({
+    ...workItem, id: String(index), key: `LONG-${index}`, summary: index % 2 ? `${'Supercalifragilistic'.repeat(9)} ${index}` : `採用AI 応募者 ${'ranking of applicants for open roles '.repeat(6)}`,
+    articles: Array.from({ length: 30 }, (_a, at) => `Article ${at + 1}`),
+  }));
+  const many = await evidenceRows({ jira: { ok: true, issues: items } }, { siteUrl, readLog: async () => null });
+  const old = [{ id: 'a', article: 'Article 26(1)', date: '2027-12-02', source: null }];
+  const { pdf } = buildAuditBinder(many, { ...params, plans: new Map(), duties: new Map(items.map(({ key }) => [key, { dated: old, counts: [] }])) });
+  const pages = pagesOf(pdf);
+  assert.ok(pages.length > 74 && pdf.length < 1_500_000, `${pages.length} pages, ${pdf.length} bytes`);
+  for (const [index, { texts }] of pages.entries()) {
+    for (const { text, x, y, size, font } of texts) {
+      assert.ok(x >= 47 && x + widthOf(text, size, font) <= 548 && y >= 29 && y <= 815, `page ${index + 1}: ${text}`);
+    }
+  }
+  assert.match(pages[1].text, /^AI system Risk level Duties Next duties start Page/, 'the table goes on with its headings');
+  assert.deepEqual(pages.flatMap(({ jumps }) => jumps), items.map((_, index) => pages.findIndex(({ text }) => text.includes(`Jira work item LONG-${index},`)) + 1));
+  assert.match(pages.at(-2).text, /From 2 Dec 2027 1 duty Article 26\(1\) Cited legal sources/, 'a duty without a name shows its article once');
+});
+
+test('text for the standard fonts: letters they lack, splits and cuts', () => {
+  assert.equal(widthOf('Łódź', 10), widthOf('Lódz', 10));
+  assert.equal(widthOf('応募者 → 1', 10), widthOf('? -> 1', 10));
+  assert.deepEqual(wrap('one two three', 40, 10), ['one two', 'three']);
+  assert.deepEqual(wrap('', 40, 10), ['']);
+  const parts = wrap('a'.repeat(30), 40, 10);
+  assert.equal(parts.join(''), 'a'.repeat(30));
+  assert.ok(parts.every((part) => widthOf(part, 10) <= 40));
+  const cut = wrap('one two three four five', 40, 10, 'regular', 2);
+  assert.equal(cut.length, 2);
+  assert.match(cut[1], /…$/);
+  assert.ok(widthOf(cut[1], 10) <= 40);
 });
 
 test('the portfolio advances both cursors, and single-item selection never loads the other product', async () => {
@@ -156,13 +248,12 @@ test('the same download route serves a time-limited PDF and refuses missing chun
   assert.equal((await serveAuditBinder(request, { now: now.getTime() + 1, storage: kvs })).statusCode, 404);
 });
 
-test('disabled configuration preserves register output and existing evidence download behavior', async () => {
-  assert.deepEqual(normaliseSettings({ auditBinderEnabled: false }), DEFAULT_SETTINGS);
-  assert.deepEqual(normaliseSettings({ auditBinderEnabled: 'true' }), DEFAULT_SETTINGS);
+test('the register offers the binder until an admin switches it off, and then the server refuses it too', async () => {
+  assert.deepEqual(normaliseSettings({ auditBinderEnabled: 'false' }), DEFAULT_SETTINGS);
   const base = { ...register, ok: true };
   const visible = (node) => typeof node === 'string' ? node : [node.type, ...(node.children ?? []).map(visible)];
   const trees = [];
-  for (const settings of [DEFAULT_SETTINGS, normaliseSettings({ auditBinderEnabled: false }), { auditBinderEnabled: true }]) {
+  for (const settings of [DEFAULT_SETTINGS, normaliseSettings({ auditBinderEnabled: false })]) {
     let tree;
     await act(async () => {
       tree = TestRenderer.create(React.createElement(RegisterView, {
@@ -172,10 +263,11 @@ test('disabled configuration preserves register output and existing evidence dow
     trees.push(JSON.stringify(visible(tree.toJSON())));
     await act(async () => tree.unmount());
   }
-  assert.equal(trees[1], trees[0]);
-  assert.doesNotMatch(trees[0], /audit binder/i);
-  assert.match(trees[2], /Audit binder \(PDF\)/);
+  assert.match(trees[0], /Audit binder \(PDF\)/);
+  assert.doesNotMatch(trees[1], /audit binder/i);
+  stored.set('actpath-settings', { auditBinderEnabled: false });
   const denied = await resolver.exportEvidence({ payload: { format: 'pdf' } });
+  stored.delete('actpath-settings');
   assert.equal(denied.ok, false);
   assert.equal(denied.code, 'forbidden');
   assert.equal((await evidenceDownload({ queryParameters: {} })).statusCode, 400);
