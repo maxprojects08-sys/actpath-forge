@@ -24,25 +24,27 @@ const endColumn = xcss({ width: END_WIDTH, minWidth: END_WIDTH });
 const strut = xcss({ width: '0px', height: '40px' });
 const bar = (backgroundColor) => xcss({ flexGrow: 1, height: '4px', ...(backgroundColor ? { backgroundColor } : {}) });
 
-// A disc has a size of its own; a ring only adds padding around it, so both measure the same whatever the box model.
+// A disc has a size of its own; a ring only adds padding around it, so both measure the same whatever the box model. The
+// padding is always a space token: UI Kit takes a length of our own there only behind a switch of Atlassian's, and would
+// drop the ring without it.
 const disc = (px, backgroundColor) => xcss({ width: `${px}px`, minWidth: `${px}px`, height: `${px}px`, borderRadius: 'radius.full', backgroundColor });
-const ring = (px, backgroundColor) => xcss({ padding: `${px}px`, borderRadius: 'radius.full', backgroundColor });
+const ring = (padding, backgroundColor) => xcss({ padding, borderRadius: 'radius.full', backgroundColor });
 
-/** A disc inside one or more rings, from the inside out: [[12, white], [8, red], [4, pink]]. */
+/** A disc inside one or more rings, from the inside out: [[12, white], ['space.100', red], ['space.050', pink]]. */
 function Rings({ discs }) {
   const [[size, color], ...rings] = discs;
-  return rings.reduce((inner, [width, ringColor]) => <Box xcss={ring(width, ringColor)}>{inner}</Box>, <Box xcss={disc(size, color)} />);
+  return rings.reduce((inner, [padding, ringColor]) => <Box xcss={ring(padding, ringColor)}>{inner}</Box>, <Box xcss={disc(size, color)} />);
 }
 
 /** A stop. Shape tells the state as well as colour: hollow = passed, solid = matched, large ring = decides, dot = never reached. */
 function Stop({ state, colors, track, lit, isSmall }) {
   if (!lit) return <Box xcss={disc(isSmall ? 8 : 12, FAINT)} />;
   const own = lineColor(colors);
-  if (state === 'decides' || state === 'asked') return <Rings discs={isSmall ? [[8, SURFACE], [6, own]] : [[12, SURFACE], [8, own], [4, colors.soft]]} />;
+  if (state === 'decides' || state === 'asked') return <Rings discs={isSmall ? [[8, SURFACE], ['space.075', own]] : [[12, SURFACE], ['space.100', own], ['space.050', colors.soft]]} />;
   if (state === 'also') return <Box xcss={disc(isSmall ? 12 : 18, own)} />;
-  if (state === 'noted') return <Rings discs={isSmall ? [[6, colors.soft], [3, own]] : [[10, colors.soft], [4, own]]} />;
-  if (state === 'skipped') return <Rings discs={[[isSmall ? 2 : 4, SURFACE], [2, track]]} />;
-  return <Rings discs={isSmall ? [[6, SURFACE], [3, track]] : [[10, SURFACE], [3, track]]} />;
+  if (state === 'noted') return <Rings discs={[[isSmall ? 4 : 10, colors.soft], ['space.050', own]]} />;
+  if (state === 'skipped') return <Rings discs={[[isSmall ? 2 : 4, SURFACE], ['space.025', track]]} />;
+  return <Rings discs={[[isSmall ? 4 : 8, SURFACE], ['space.050', track]]} />;
 }
 
 /** The colours of a station: a stop takes the colour it gives to the rest of the route, also where the exception then lifts it. */

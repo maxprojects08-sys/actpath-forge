@@ -58,8 +58,8 @@ const stem = (color) => xcss({ flexGrow: 1, width: '0px', marginTop: 'space.050'
 // A long title takes a second row of its own instead of pushing the button down.
 const versionTitle = xcss({ flexGrow: 1, width: '0px', minWidth: '200px' });
 
-const shownCard = xcss({ opacity: 1 });
-const comingCard = xcss({ opacity: 0 });
+// A token again, for the same reason as the rings of a stop: a number of our own is behind a switch.
+const comingCard = xcss({ opacity: 'opacity.loading' });
 
 /** The tag under a stop, in the verdict's colour when it says something about the verdict. */
 function tagColor(station, colors) {
