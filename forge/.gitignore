@@ -1,3 +1,6 @@
 node_modules/
 .forge/
 preview/out/
+
+# Failed Playwright runs keep their pictures here.
+test-results/
