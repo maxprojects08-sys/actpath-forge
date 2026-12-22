@@ -16,7 +16,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-_LONGEST = 6
+_LONGEST = 8
 _WORD = re.compile(r"\w+")
 # Words around the subject: "Our new AI-powered triage tool", "AI to win elections".
 _AROUND = frozenset(
@@ -39,6 +39,9 @@ _USES: tuple[tuple[str, re.Pattern[str]], ...] = (
                      r"(?:fires?|firing|sacks?|sacking|dismiss(?:es|ing)?) (?:people|employees?|staff|workers?)", r"(?:salary|firing|dismissal|layoff) decisions?")),
     # Annex III 8(b): the outcome of an election, how people vote.
     ("8(b)", _titles(r"(?:elections?|voters?|votes?) (?:manipulation|interference|influence|influencing|persuasion|meddling)", r"(?:manipulat|influenc|persuad|swing|win|rig)\w* (?:elections?|votes?|voters?)")),
+    ("8(b)", _titles(r"tell(?:s|ing)? (?:people|voters?|citizens|users?) (?:how|who|whom|what) (?:they should )?vote")),
+    # Article 5(1)(c): points for how people live.
+    ("ban:social_scoring", _titles(r"(?:giv(?:es|ing) (?:citizens?|people|residents?|everyone|everybody) )?social (?:credit|scor(?:e|es|ing))(?: systems?)?(?: (?:citizens?|people|residents?))?")),
     # Article 5(1)(a): the title itself says that people are manipulated.
     ("ban:manipulation_or_deception", _titles(r"manipulat(?:ive|es?|ing|ion) (?:chat ?bots?|bots?|people|users?|customers?|consumers?|ads?|adverts?|advertising|marketing)")),
     # Article 5(1)(g): beliefs or sexual orientation, read from somebody.
@@ -49,7 +52,7 @@ _USES: tuple[tuple[str, re.Pattern[str]], ...] = (
 )
 # A field, with the uses of Annex III it can mean. They are asked, not assumed.
 _FIELDS: tuple[tuple[tuple[str, ...], re.Pattern[str]], ...] = (
-    (("1(a)", "1(c)", "4(b)"), _titles(r"(?:mass |public |biometric |video |crowd )?surveillance", r"crowd monitoring", r"(?:security|surveillance) cameras?")),
+    (("1(a)", "1(c)", "4(b)"), _titles(r"(?:mass |public |biometric |video |crowd )?surveillance(?: (?:people|citizens?|population))?", r"crowd monitoring", r"(?:security|surveillance) cameras?")),
     (("1(a)",), _titles(r"(?:face|facial|person|people) (?:search|finder|search engine)", r"terrorists? (?:detection|detector|finder|recognition)")),
     (("2",), _titles(r"(?:road )?traffic (?:lights?|control|management|signals?)", r"road traffic", r"(?:power|nuclear) (?:plants?|stations?)", r"smart grid")),
     (("3(a)", "3(b)", "3(d)"), _titles(r"schools?", r"universit(?:y|ies)", r"colleges?", r"kindergartens?", r"education", r"teachers?", r"professors?", r"students?", r"pupils?", r"scholarships?",
@@ -62,7 +65,7 @@ _FIELDS: tuple[tuple[tuple[str, ...], re.Pattern[str]], ...] = (
     (("5(c)",), _titles(r"insurance(?: (?:claims?|prices?|pricing|agents?|brokers?))?", r"insurers?")),
     (("5(d)",), _titles(r"triage", r"hospitals?", r"clinics?", r"emergenc(?:y|ies)(?: (?:room|calls?|services?|response))?", r"patients? (?:priority|prioriti[sz]ation|sorting|ranking)", r"(?:prioriti[sz](?:es?|ing)|sort(?:s|ing)?|rank(?:s|ing)?) patients?",
                        r"(?:decid(?:es?|ing) )?patients? (?:goes|go|comes?) first", r"paramedics?")),
-    (("6(c)", "6(d)", "6(e)"), _titles(r"police(?: (?:officers?|force|department|work|stations?|robots?))?", r"cops?", r"policem[ae]n", r"detectives?", r"law enforcement", r"crime (?:fighting|prevention|detection|solv(?:er|ing))",
+    (("6(c)", "6(d)", "6(e)"), _titles(r"police(?: (?:officers?|force|department|work|stations?|robots?))?", r"cops?", r"policem[ae]n", r"detectives?", r"law enforcement", r"crimes? (?:fighting|prevention|detection|predict(?:ion|or|ing)|solv(?:er|ing))", r"predict(?:s|ing)? crimes?",
                                        r"criminal investigations?")),
     (("7(b)", "7(c)", "7(d)"), _titles(r"borders?(?: (?:guards?|police|control|patrols?|agents?|agency|checks?|security))?", r"customs(?: (?:officers?|control))?", r"immigration(?: (?:officers?|office|control))?",
                                        r"deportations?", r"refugees?", r"asylum", r"migrants?", r"migration (?:office|control|authority)")),
