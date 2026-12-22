@@ -134,6 +134,27 @@ test('Rovo gives an actionable answer if Jira denies access or the classifier fa
   assert.doesNotMatch(unavailable.error, /HTTP|503|at internal/);
 });
 
+test('a label or comment Jira refuses does not make a saved result look unsaved', async () => {
+  jiraRoutes['PUT /rest/api/3/issue/AI-7/properties/actpath-classification'] = () => reply(200, {});
+  const context = { accountId: 'me', extension: { issue: { key: 'AI-7' } } };
+  // A project whose edit screen has no Labels field answers 400, and somebody may edit but not comment.
+  jiraRoutes['PUT /rest/api/3/issue/AI-7'] = () => reply(400, { errors: { labels: "Field 'labels' cannot be set. It is not on the appropriate screen, or unknown." } });
+  jiraRoutes['POST /rest/api/3/issue/AI-7/comment'] = () => reply(201, { id: '10001' });
+  const noLabel = await handlers.resolver.saveIssue({ payload: {}, context });
+  assert.equal(noLabel.ok, true, noLabel.error);
+  assert.equal(noLabel.saved.label, null, 'the panel names only what was written');
+  assert.equal(noLabel.saved.commentId, '10001', 'the comment is still written');
+  jiraRoutes['PUT /rest/api/3/issue/AI-7'] = () => reply(204);
+  jiraRoutes['POST /rest/api/3/issue/AI-7/comment'] = () => reply(403, {});
+  const noComment = await handlers.resolver.saveIssue({ payload: {}, context });
+  assert.equal(noComment.ok, true, noComment.error);
+  assert.deepEqual([noComment.saved.label, noComment.saved.commentId], ['aiact-high-risk', null]);
+  // The result itself is what must not fail silently.
+  jiraRoutes['PUT /rest/api/3/issue/AI-7/properties/actpath-classification'] = () => reply(403, {});
+  const refused = await handlers.resolver.saveIssue({ payload: {}, context });
+  assert.deepEqual([refused.ok, refused.code], [false, 'forbidden']);
+});
+
 test('saveResult accepts the empty body Jira sends when an issue property is created', async () => {
   // Live Jira answers PUT .../properties/... with 201 and no body; parsing it as JSON failed every first save.
   const empty = (status) => ({ ok: true, status, text: async () => '', json: async () => { throw new SyntaxError('Unexpected end of JSON input'); } });

@@ -92,8 +92,12 @@ export async function writeSavedResult(issueKey, value, request = asAppJira) {
   }), `Update the saved result of ${key}`);
 }
 
-/** Store the result on the work item: searchable property, verdict label (old ActPath labels replaced) and a comment. */
-export async function saveResult(issue, result, request, { savedBy = null } = {}) {
+/**
+ * Store the result on the work item: searchable property, verdict label (old ActPath labels replaced) and a comment.
+ * A project can refuse the label (no Labels field on its edit screen) or the comment after the result is saved. That is
+ * an error, unless `partly` allows it: then the answer names only what was written.
+ */
+export async function saveResult(issue, result, request, { savedBy = null, partly = false } = {}) {
   refuseIncidentItem(issue);
   if (result.status !== 'classified') throw new ActPathError('Answer the open question before saving a result.', 400);
   const key = issue.key;
@@ -117,22 +121,23 @@ export async function saveResult(issue, result, request, { savedBy = null } = {}
   // Logged as soon as it is saved: the gate compares the two, so a refused label or comment must not part them.
   const decision = await recordDecision('issue', issue.id, { action: 'saved', riskLabel: value.riskLabel, plainLabel: value.plainLabel, textHash: value.textHash, savedBy });
 
+  // The result is saved from here on, so one refusal does not stop the next write.
+  let refused = null;
+  const alsoWrite = async (what, path, method, body) => {
+    try {
+      const response = await api.asUser().requestJira(path, { method, headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) });
+      return { data: await json(response, what) };
+    } catch (error) {
+      refused ??= error;
+      return null;
+    }
+  };
   const label = labelFor(result.verdict?.label);
   const labelOps = (issue.labels ?? []).filter((l) => l.startsWith('aiact-') && l !== label).map((l) => ({ remove: l }));
   if (label && !(issue.labels ?? []).includes(label)) labelOps.push({ add: label });
-  if (labelOps.length) {
-    await json(await api.asUser().requestJira(route`/rest/api/3/issue/${key}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ update: { labels: labelOps } }),
-    }), `Update the labels of ${key}`);
-  }
-
-  const comment = await json(await api.asUser().requestJira(route`/rest/api/3/issue/${key}/comment`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ body: commentAdf(result, { ownText: issue.text, sentText: request?.description }) }),
-  }), `Comment on ${key}`);
+  const labelled = !labelOps.length || await alsoWrite(`Update the labels of ${key}`, route`/rest/api/3/issue/${key}`, 'PUT', { update: { labels: labelOps } });
+  const comment = (await alsoWrite(`Comment on ${key}`, route`/rest/api/3/issue/${key}/comment`, 'POST',
+    { body: commentAdf(result, { ownText: issue.text, sentText: request?.description }) }))?.data;
   // An action may arrive without an account id. Jira then says who saved it: the author of the comment.
   if (!savedBy && comment?.author?.accountId) {
     value.savedBy = comment.author.accountId;
@@ -140,7 +145,9 @@ export async function saveResult(issue, result, request, { savedBy = null } = {}
     await recordSaver('issue', issue.id, value.savedBy);
   }
 
-  return { issueKey: key, label, property: value, commentId: comment?.id ?? null, decision: decision ? { seq: decision.seq, hash: decision.hash } : null };
+  if (refused && !partly) throw refused;
+  if (refused) console.error('ActPath saved the result, but not everything with it', refused?.message);
+  return { issueKey: key, label: labelled ? label : null, property: value, commentId: comment?.id ?? null, decision: decision ? { seq: decision.seq, hash: decision.hash } : null };
 }
 
 /**

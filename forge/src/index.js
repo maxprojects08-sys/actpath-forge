@@ -143,7 +143,7 @@ export async function saveClassificationToIssue(payload, context) {
     const result = await classifyForPlan(classify, request);
     if (result.status !== 'classified') return { ...forRovo(result, { kind: 'jira', issueKey: issue.key, summary: issue.summary }, request, { text: issue.text }), teamworkGraph };
     // Who asked the agent to save counts as the saver: the human review must come from someone else.
-    const saved = await saveResult(issue, result, request, { savedBy: callerAccountId(context) });
+    const saved = await saveResult(issue, result, request, { savedBy: callerAccountId(context), partly: true });
     const citations = verdictCitations(result);
     return {
       status: 'saved',
@@ -286,7 +286,7 @@ uiResolver.define('saveIssue', async ({ payload, context }) => {
     const { description } = await panelIssueText(issue, context, payload);
     const request = buildRequest({ ...userInputs(payload), description });
     const [result, settings] = await Promise.all([classifyForPlan(classify, request), readSettings(kvs)]);
-    const saved = await saveResult(issue, result, request, { savedBy: context?.accountId ?? null });
+    const saved = await saveResult(issue, result, request, { savedBy: context?.accountId ?? null, partly: true });
     return { ok: true, saved, result, reviewAsked: asksForReview(settings, saved.property) };
   } catch (error) { return panelFailure(error, 'save'); }
 });
@@ -595,7 +595,7 @@ uiResolver.define('createSampleData', async ({ payload, context }) => {
       const request = buildRequest({ description: issue.text });
       const result = await classifyForPlan(classify, request);
       if (result.status !== 'classified') return { verdict: null, question: result.question?.question ?? null };
-      await saveResult(issue, result, request, { savedBy: context?.accountId ?? null });
+      await saveResult(issue, result, request, { savedBy: context?.accountId ?? null, partly: true });
       return { verdict: result.verdict?.label ?? null, plainLabel: result.verdict?.plain_label ?? null };
     };
     return { ok: true, ...await checkSample(payload.projectKey, payload.role, { classifyAndSave }) };
