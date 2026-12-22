@@ -1,7 +1,8 @@
 // The card of one station of "Route through the AI Act": the words of the text on the left, the words of the law on the
 // right, and one plain sentence that joins them.
 import React from 'react';
-import { Box, Heading, Inline, Link, Lozenge, Stack, Strong, Text, xcss } from '@forge/react';
+import { Box, Heading, Inline, Link, Lozenge, Stack, Strong, xcss } from '@forge/react';
+import { BoxedText } from '../components/BoxedText.jsx';
 
 const card = (borderColor) => xcss({
   borderWidth: 'border.width', borderStyle: 'solid', borderColor, borderRadius: 'radius.large', padding: 'space.200', backgroundColor: 'elevation.surface',
@@ -21,8 +22,8 @@ function placeText(word, thing) {
 function Law({ law }) {
   return (
     <Stack space="space.050">
-      <Text size="small" color="color.text.subtle">The law says: <Link href={law.url} openNewTab>{law.label}</Link></Text>
-      <Text>“<Quote parts={law.parts} />”</Text>
+      <BoxedText size="small" color="color.text.subtle">The law says: <Link href={law.url} openNewTab>{law.label}</Link></BoxedText>
+      <BoxedText>“<Quote parts={law.parts} />”</BoxedText>
     </Stack>
   );
 }
@@ -31,8 +32,8 @@ function Law({ law }) {
 function Answers({ answers }) {
   return (
     <Stack space="space.050">
-      <Text size="small" color="color.text.subtle">{answers.length > 1 ? 'Your answers' : 'Your answer'}</Text>
-      {answers.map((answer) => <Text key={answer} size={answers.length > 1 ? 'medium' : 'large'}>{answer}</Text>)}
+      <BoxedText size="small" color="color.text.subtle">{answers.length > 1 ? 'Your answers' : 'Your answer'}</BoxedText>
+      {answers.map((answer) => <BoxedText key={answer} size={answers.length > 1 ? 'medium' : 'large'}>{answer}</BoxedText>)}
     </Stack>
   );
 }
@@ -43,8 +44,8 @@ function Words({ match, answers, thing }) {
   if (!match.words.length) {
     return (
       <Stack space="space.050">
-        <Text size="small" color="color.text.subtle">{match.example ? 'No single phrase. By its meaning, the text is closest to this example:' : 'No single phrase to quote. ActPath read it from the text as a whole.'}</Text>
-        {match.example ? <Text size="large">{match.example}</Text> : null}
+        <BoxedText size="small" color="color.text.subtle">{match.example ? 'No single phrase. By its meaning, the text is closest to this example:' : 'No single phrase to quote. ActPath read it from the text as a whole.'}</BoxedText>
+        {match.example ? <BoxedText size="large">{match.example}</BoxedText> : null}
       </Stack>
     );
   }
@@ -53,10 +54,10 @@ function Words({ match, answers, thing }) {
     <Stack space="space.150">
       <Stack space="space.050">
         <Inline space="space.075" rowSpace="space.050" alignBlock="center" shouldWrap>
-          <Text size="small" color="color.text.subtle">{placeText(match.words[0], thing)}</Text>
+          <BoxedText size="small" color="color.text.subtle">{placeText(match.words[0], thing)}</BoxedText>
           {linked ? <Lozenge appearance="new" maxWidth="100%">{linked}</Lozenge> : null}
         </Inline>
-        {match.said.map((parts, index) => <Text key={index} size="large">“<Quote parts={parts} />”</Text>)}
+        {match.said.map((parts, index) => <BoxedText key={index} size="large">“<Quote parts={parts} />”</BoxedText>)}
       </Stack>
       {answers.length ? <Answers answers={answers} /> : null}
     </Stack>
@@ -67,9 +68,9 @@ function Words({ match, answers, thing }) {
 function Also({ match }) {
   const words = match.words[0];
   return (
-    <Text>
+    <BoxedText>
       Also: {words ? <>“<Quote parts={words.parts} />” → </> : null}<Link href={match.law.url} openNewTab>{match.provision}</Link>{match.law.key ? `, “… ${match.law.key} …”` : ''}
-    </Text>
+    </BoxedText>
   );
 }
 
@@ -78,10 +79,10 @@ function Looked({ title, items }) {
   const half = Math.ceil(items.length / 2);
   return (
     <Stack space="space.050">
-      <Text size="small" color="color.text.subtle">{title}</Text>
+      <BoxedText size="small" color="color.text.subtle">{title}</BoxedText>
       <Inline space="space.200" rowSpace="space.025" shouldWrap>
         {[items.slice(0, half), items.slice(half)].map((column) => (
-          <Box key={column[0]} xcss={side}><Stack space="space.025">{column.map((item) => <Text key={item} size="small">{item}</Text>)}</Stack></Box>
+          <Box key={column[0]} xcss={side}><Stack space="space.025">{column.map((item) => <BoxedText key={item} size="small">{item}</BoxedText>)}</Stack></Box>
         ))}
       </Inline>
     </Stack>
@@ -97,7 +98,7 @@ export function RouteCard({ station, color, thing }) {
       <Stack space="space.200">
         <Stack space="space.050">
           <Heading as="h4" size="xsmall">{asks}</Heading>
-          <Text>{says}</Text>
+          <BoxedText>{says}</BoxedText>
         </Stack>
         {first ? (
           <Inline space="space.200" rowSpace="space.150" shouldWrap>
@@ -110,8 +111,8 @@ export function RouteCard({ station, color, thing }) {
           <Inline space="space.200" rowSpace="space.150" shouldWrap>
             <Box xcss={side}>
               <Stack space="space.050">
-                <Text size="small" color="color.text.subtle">What ActPath read</Text>
-                {facts.map((item) => <Text key={item.fact}><Strong>{`“${item.phrase}”`}</Strong>{` → ${item.fact}`}</Text>)}
+                <BoxedText size="small" color="color.text.subtle">What ActPath read</BoxedText>
+                {facts.map((item) => <BoxedText key={item.fact}><Strong>{`“${item.phrase}”`}</Strong>{` → ${item.fact}`}</BoxedText>)}
               </Stack>
             </Box>
             <Box xcss={side}><Law law={quote} /></Box>
@@ -124,8 +125,8 @@ export function RouteCard({ station, color, thing }) {
         ) : null}
         {list.length ? (
           <Stack space="space.050">
-            {list.map((duty) => <Text key={duty.title}>{duty.title} <Link href={duty.url} openNewTab>{duty.article}</Link></Text>)}
-            {more ? <Text size="small" color="color.text.subtle">{`and ${more} more in the list below`}</Text> : null}
+            {list.map((duty) => <BoxedText key={duty.title}>{duty.title} <Link href={duty.url} openNewTab>{duty.article}</Link></BoxedText>)}
+            {more ? <BoxedText size="small" color="color.text.subtle">{`and ${more} more in the list below`}</BoxedText> : null}
           </Stack>
         ) : null}
       </Stack>

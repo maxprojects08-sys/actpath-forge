@@ -2,6 +2,7 @@
 // items that changed the outcome takes the colour of the verdict; the words on each node say the same without colour.
 import React from 'react';
 import { Box, Button, Icon, Inline, Link, Stack, Strong, Text, xcss } from '@forge/react';
+import { BoxedText } from '../components/BoxedText.jsx';
 import { lawOf, meaningOf, quietLabel, shortName, tagOf, together, typeOf } from './graphStory.js';
 
 const GREY = 'color.border';
@@ -100,11 +101,11 @@ function Cause({ node, tag, colors, isQuoted, isOut, onLeaveOut }) {
           <Name node={node} color={isOut ? undefined : colors.text} />
           <Box xcss={label}><Text size="small" weight="semibold" color={isOut ? 'color.text' : colors.onBold}>{isOut ? 'Left out' : tag}</Text></Box>
         </Inline>
-        {node.quote ? <Text>{'“'}<Marked parts={node.quote} />{'”'}</Text> : null}
+        {node.quote ? <BoxedText>{'“'}<Marked parts={node.quote} />{'”'}</BoxedText> : null}
         {node.words?.length ? <Words words={node.words} isQuoted={isQuoted} /> : null}
         {node.kind === 'rest' ? (
           <Stack space="space.050">
-            <Text size="small">Checked together, not one by one.</Text>
+            <BoxedText size="small">Checked together, not one by one.</BoxedText>
             {listed(node.items).map((item) => <Name key={item.id} node={item} />)}
           </Stack>
         ) : null}
@@ -125,11 +126,11 @@ function Words({ words, isQuoted }) {
       {words.map((word) => {
         const law = lawOf(word.provision);
         return (
-          <Text key={`${word.phrase} ${meaningOf(word)}`} size="small">
+          <BoxedText key={`${word.phrase} ${meaningOf(word)}`} size="small">
             {`“${word.phrase}” → `}
             {law ? <Link href={law.url} openNewTab>{meaningOf(word)}</Link> : meaningOf(word)}
             {law && isQuoted(word.provision) ? `: “${together(law.text)}”` : null}
-          </Text>
+          </BoxedText>
         );
       })}
     </Stack>
@@ -142,14 +143,14 @@ function Name({ node, color = 'color.icon.subtle' }) {
   return (
     <Inline space="space.100">
       <Inline alignBlock="center"><Box xcss={firstLine} /><Icon glyph={GLYPHS[node.kind]} label="" size="small" color={color} /></Inline>
-      <Text>
+      <BoxedText>
         {node.kind === 'rest' ? `${node.items.length} other linked items` : null}
         {node.kind === 'more' ? node.title : null}
         {node.kind === 'workItem' ? <>{typeOf(node)} <Opens url={node.url}>{node.key}</Opens> {title}</> : null}
         {/* The words of a comment that changed the outcome are quoted right below, so its name is enough here. */}
         {node.kind === 'comment' ? node.effect ? <Opens url={node.url}>Comment</Opens> : <>Comment <Opens url={node.url}>{`“${node.title}”`}</Opens></> : null}
         {['goal', 'page', 'pullRequest'].includes(node.kind) ? <>{typeOf(node)} <Opens url={node.url}>{title}</Opens></> : null}
-      </Text>
+      </BoxedText>
     </Inline>
   );
 }

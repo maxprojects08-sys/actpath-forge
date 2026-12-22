@@ -1,6 +1,7 @@
 // One case of "Beat the law": the text, the four answers and, once one is chosen, what the law says.
 import React from 'react';
 import { Bleed, Box, Button, Heading, Icon, Inline, Link, Pressable, Stack, Text, xcss } from '@forge/react';
+import { BoxedText } from '../components/BoxedText.jsx';
 import { DOCUMENTS } from '../../quiz/cases.js';
 import { lawUrl } from '../../quiz/law.js';
 import { AnswerChip, LawQuote, PointChip } from './QuizParts.jsx';
@@ -68,9 +69,9 @@ function Option({ option, chosen, correct, onChoose }) {
         <Stack space="space.050">
           <Inline space="space.100" alignBlock="center">
             {isRight ? <Icon glyph="check-mark" size="small" label="" color={/** @type {any} */ (colors.onBold.replace('color.text', 'color.icon'))} /> : <Box xcss={swatch(chosen ? 'color.background.neutral' : colors.bold)} />}
-            <Text weight="semibold" color={text}>{label}</Text>
+            <BoxedText weight="semibold" color={text}>{label}</BoxedText>
           </Inline>
-          <Text size="small" color={isRight ? colors.onBold : 'color.text.subtle'}>{note}</Text>
+          <BoxedText size="small" color={isRight ? colors.onBold : 'color.text.subtle'}>{note}</BoxedText>
         </Stack>
       </Box>
     </Pressable>
@@ -89,7 +90,7 @@ function Verdict({ item, chosen }) {
           <PointChip right={right} />
           <Heading as="h3" size="small">{`${right ? 'Right.' : 'Not this time.'} ${optionFor(item.answer).says}`}</Heading>
         </Inline>
-        <Text>{item.why}</Text>
+        <BoxedText>{item.why}</BoxedText>
       </Stack>
     </Box>
   );
@@ -113,8 +114,8 @@ function Evidence({ item }) {
         <Box xcss={flipBox}>
           <Stack space="space.100">
             <Stack space="space.025">
-              <Text weight="semibold">Change one detail</Text>
-              <Text>{item.flip.text}</Text>
+              <BoxedText weight="semibold">Change one detail</BoxedText>
+              <BoxedText>{item.flip.text}</BoxedText>
             </Stack>
             <Inline space="space.100" rowSpace="space.050" alignBlock="center" shouldWrap>
               <AnswerChip answer={item.answer} />

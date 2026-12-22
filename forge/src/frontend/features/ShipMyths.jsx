@@ -1,6 +1,7 @@
 // "What does not help": the changes many teams believe in. The engine ran on each of them like on every other version.
 import React, { useState } from 'react';
 import { Box, Button, Heading, Icon, Inline, Link, Stack, Text, xcss } from '@forge/react';
+import { BoxedText } from '../components/BoxedText.jsx';
 import { eurlexUrlFor, plural } from '../components/model.js';
 import { verdictLine } from './lines.js';
 
@@ -25,10 +26,10 @@ export function ShipMyths({ items }) {
                 <Stack space="space.025">
                   <Inline space="space.100" rowSpace="space.025" alignBlock="center" shouldWrap>
                     <Box xcss={change}><Text weight="medium">{item.title}</Text></Box>
-                    <Text size="small" weight="bold" color={line?.colors.text}>{`Still ${line?.short.toLowerCase()}${line?.rank ? `, ${plural(item.result.duty_count, 'duty', 'duties')}` : ''}`}</Text>
+                    <BoxedText size="small" weight="bold" color={line?.colors.text}>{`Still ${line?.short.toLowerCase()}${line?.rank ? `, ${plural(item.result.duty_count, 'duty', 'duties')}` : ''}`}</BoxedText>
                   </Inline>
                   {why ? (
-                    <Text size="small">{`${item.because} `}{item.cites ? <Link href={eurlexUrlFor(item.cites)} openNewTab>{item.cites}</Link> : null}</Text>
+                    <BoxedText size="small">{`${item.because} `}{item.cites ? <Link href={eurlexUrlFor(item.cites)} openNewTab>{item.cites}</Link> : null}</BoxedText>
                   ) : null}
                 </Stack>
               </Box>

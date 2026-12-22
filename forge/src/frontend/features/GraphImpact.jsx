@@ -1,7 +1,8 @@
 // "What the Teamwork Graph changed": the verdict of the work item alone next to the verdict with its linked context.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { invoke as bridgeInvoke } from '@forge/bridge';
-import { Box, Button, Heading, Inline, Spinner, Stack, Text, xcss } from '@forge/react';
+import { Box, Button, Heading, Inline, Spinner, Stack, xcss } from '@forge/react';
+import { BoxedText } from '../components/BoxedText.jsx';
 import { bridgeErrorResponse, requestPayload } from '../components/model.js';
 import { GraphPicture, Marked } from './GraphPicture.jsx';
 import { consequence, headline, outcomeName, reasonOf, shortName, together } from './graphStory.js';
@@ -52,7 +53,7 @@ function Comparison({ result, answers, graphSnapshot, fromJira, invoke }) {
       {impact ? null : (
         <Inline space="space.100" alignBlock="center">
           <Spinner size="small" label="Comparing" />
-          <Text color="color.text.subtle">Checking this work item without its linked work…</Text>
+          <BoxedText color="color.text.subtle">Checking this work item without its linked work…</BoxedText>
         </Inline>
       )}
     </Stack>
@@ -62,10 +63,10 @@ function Comparison({ result, answers, graphSnapshot, fromJira, invoke }) {
 /** One quiet line: the verdict above does not depend on this block. */
 function Failed({ code, onRetry }) {
   // The kept text is gone or the work item was edited: only a new check of the panel can bring it back.
-  if (code === 'context_expired') return <Text color="color.text.subtle">This comparison needs a new check. Choose “Check again” below.</Text>;
+  if (code === 'context_expired') return <BoxedText color="color.text.subtle">This comparison needs a new check. Choose “Check again” below.</BoxedText>;
   return (
     <Inline space="space.100" alignBlock="center" shouldWrap>
-      <Text color="color.text.subtle">The comparison did not finish. The verdict still stands.</Text>
+      <BoxedText color="color.text.subtle">The comparison did not finish. The verdict still stands.</BoxedText>
       <Button spacing="compact" onClick={onRetry}>Try again</Button>
     </Inline>
   );
@@ -74,18 +75,18 @@ function Failed({ code, onRetry }) {
 function Impact({ impact }) {
   // The reader can leave out one linked item that mattered: the verdict without it was measured, so it shows at once.
   const [leftOut, setLeftOut] = useState(/** @type {string | null} */ (null));
-  if (!impact.change) return <Text>{headline(impact)}</Text>;
+  if (!impact.change) return <BoxedText>{headline(impact)}</BoxedText>;
   const out = impact.items.find(({ id }) => id === leftOut);
   const more = consequence(impact);
   return (
     <Stack space="space.200">
-      <Text size="large" weight="medium">{together(headline(impact))}</Text>
+      <BoxedText size="large" weight="medium">{together(headline(impact))}</BoxedText>
       <Sides alone={impact.alone} all={out ? out.without : impact.all} title={out ? `Without ${shortName(out)}` : undefined} />
-      {more ? <Text><Marked parts={more} /></Text> : null}
+      {more ? <BoxedText><Marked parts={more} /></BoxedText> : null}
       <GraphPicture impact={impact} colors={verdictLine(impact.all).colors} leftOut={leftOut} onLeaveOut={setLeftOut} />
-      <Text size="small" color="color.text.subtle">
+      <BoxedText size="small" color="color.text.subtle">
         {together(`How we know: the same check ran ${impact.checks === 2 ? 'twice' : `${impact.checks} times`}, with and without ${impact.linked === 1 ? 'this linked item' : 'these linked items'}.`)}
-      </Text>
+      </BoxedText>
     </Stack>
   );
 }
@@ -112,12 +113,12 @@ function Side({ title, result }) {
   return (
     <Box xcss={card}>
       <Stack space="space.075">
-        <Text size="small" weight="medium">{title}</Text>
-        <Text size="large" weight="bold" color={line ? text : undefined}>{outcomeName(result)}</Text>
-        {line ? <Text>{together(line.ship)}</Text> : null}
-        {line && reasonOf(result) ? <Text>{reasonOf(result)}</Text> : null}
-        {result.question ? <Text>{`It has to ask: ${result.question.question}`}</Text> : null}
-        {result.status === 'no_ai' ? <Text>The check would stop here</Text> : null}
+        <BoxedText size="small" weight="medium">{title}</BoxedText>
+        <BoxedText size="large" weight="bold" color={line ? text : undefined}>{outcomeName(result)}</BoxedText>
+        {line ? <BoxedText>{together(line.ship)}</BoxedText> : null}
+        {line && reasonOf(result) ? <BoxedText>{reasonOf(result)}</BoxedText> : null}
+        {result.question ? <BoxedText>{`It has to ask: ${result.question.question}`}</BoxedText> : null}
+        {result.status === 'no_ai' ? <BoxedText>The check would stop here</BoxedText> : null}
       </Stack>
     </Box>
   );

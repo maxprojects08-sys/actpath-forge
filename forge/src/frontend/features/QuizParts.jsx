@@ -1,6 +1,7 @@
 // Small pieces of "Beat the law" that the question, the answer and the score share.
 import React from 'react';
 import { Box, Heading, Icon, Inline, Link, Stack, Text, xcss } from '@forge/react';
+import { BoxedText } from '../components/BoxedText.jsx';
 import { optionFor, SIDES } from './quizLook.js';
 
 /** Words that stay on one line in a narrow window. @param {string} words */
@@ -39,10 +40,10 @@ export function Scoreboard({ you, law, size = 'small' }) {
     <Box xcss={side(SIDES[who], size, edge)}>
       {size === 'large' ? (
         <Stack space="space.0" alignInline="center">
-          <Text weight="semibold" color="color.text.inverse">{SIDES[who].label}</Text>
+          <BoxedText weight="semibold" color="color.text.inverse">{SIDES[who].label}</BoxedText>
           <Heading as="span" size="xxlarge" color="color.text.inverse">{String(points)}</Heading>
         </Stack>
-      ) : <Text weight="semibold" color="color.text.inverse">{oneLine(`${SIDES[who].label} ${points}`)}</Text>}
+      ) : <BoxedText weight="semibold" color="color.text.inverse">{oneLine(`${SIDES[who].label} ${points}`)}</BoxedText>}
     </Box>
   );
   return (
@@ -102,11 +103,11 @@ export function LawQuote({ title, quote, provision, url, border = 'color.border'
   return (
     <Box xcss={quoteBox(border)}>
       <Stack space="space.050">
-        {title ? <Text weight="semibold">{title}</Text> : null}
-        <Text>{`“${quote.replaceAll(' [...] ', ' … ')}”`}</Text>
-        <Text size="small" color="color.text.subtle">
+        {title ? <BoxedText weight="semibold">{title}</BoxedText> : null}
+        <BoxedText>{`“${quote.replaceAll(' [...] ', ' … ')}”`}</BoxedText>
+        <BoxedText size="small" color="color.text.subtle">
           <Link href={url} openNewTab>{`${provision} on EUR-Lex`}</Link>{note ? `, ${note}` : ''}
-        </Text>
+        </BoxedText>
       </Stack>
     </Box>
   );
