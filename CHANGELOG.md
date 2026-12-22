@@ -22,6 +22,8 @@ What changed for people who use ActPath, newest first. Every change is a merged 
   and the EU database registration drafts are on until an admin switches them off (#180).
 - **How accurate is it?** shows the larger test: 433 of 439 with the facts confirmed, 256 of 439 from the bare text (#192).
 - The X-ray, the quiz, the version finder and the route have a clearer design (#191, #193).
+- **X-ray my backlog** also finds AI named by its product ("Rovo agent that screens job applicants", "Bot that interviews job
+  candidates") and a company's own general-purpose model (#203).
 
 **New elsewhere**
 
