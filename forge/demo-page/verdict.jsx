@@ -22,11 +22,12 @@ export function answerIn({ kind, result }) {
 }
 /** The answer at a glance: the sign, the verdict, the words of the ticket that lead to it, and whether it is live. */
 export function Verdict({ sign, answer, status, before, children }) {
+  const word = answer ? wordFor(answer.label) : 'Checking…';
   return (
     <div className="verdict" data-waiting={answer ? undefined : ''}>
       <Sign key={`${sign.level} ${sign.picture}`} {...sign} className="large" />
       <div>
-        <p className="word">{answer ? wordFor(answer.label) : 'Checking…'}</p>
+        <p className="word" style={{ '--chars': before && answer ? word.length : longestLine(word) }}>{word}</p>
         {answer ? <p className="because"><Because answer={answer} /></p> : null}
         {before && answer ? <p className="moved"><Sign level={before.level} picture={before.picture} /> Before: {wordFor(before.label)}</p> : null}
         <div className="next">{children}{answer && status ? <p className="status">{status}</p> : null}</div>
@@ -35,6 +36,11 @@ export function Verdict({ sign, answer, status, before, children }) {
   );
 }
 export const wordFor = (label) => ({ [ASKS_FIRST]: 'One question first', [NO_AI]: 'No AI in this text' }[label] ?? (label ? riskStyle(label).short : 'No answer'));
+/** The characters in the longer line of a verdict on two lines. On a large screen the word is as large as this line allows. */
+function longestLine(word) {
+  const words = word.replace('…', '...').split(' ');
+  return Math.min(...words.map((_, i) => Math.max(words.slice(0, i).join(' ').length, words.slice(i).join(' ').length)));
+}
 function Because({ answer: { label, triggers, level } }) {
   if (label === ASKS_FIRST) return 'A fact is missing that changes the answer.';
   if (label === NO_AI) return 'The AI Act is about AI systems.';
