@@ -53,7 +53,7 @@ _USES: tuple[tuple[str, re.Pattern[str]], ...] = (
 # A field, with the uses of Annex III it can mean. They are asked, not assumed.
 _FIELDS: tuple[tuple[tuple[str, ...], re.Pattern[str]], ...] = (
     (("1(a)", "1(c)", "4(b)"), _titles(r"(?:mass |public |biometric |video |crowd )?surveillance(?: (?:people|citizens?|population))?", r"crowd monitoring", r"(?:security|surveillance) cameras?")),
-    (("1(a)",), _titles(r"(?:face|facial|person|people) (?:search|finder|search engine)", r"terrorists? (?:detection|detector|finder|recognition)")),
+    (("1(a)",), _titles(r"(?:clearview (?:style |like )?)?(?:face|facial|person|people) (?:search|finder|search engine)(?: like clearview)?", r"(?:like )?clearview(?: style| like| clone)?", r"terrorists? (?:detection|detector|finder|recognition)")),
     (("2",), _titles(r"(?:road )?traffic (?:lights?|control|management|signals?)", r"road traffic", r"(?:power|nuclear) (?:plants?|stations?)", r"smart grid")),
     (("3(a)", "3(b)", "3(d)"), _titles(r"schools?", r"universit(?:y|ies)", r"colleges?", r"kindergartens?", r"education", r"teachers?", r"professors?", r"students?", r"pupils?", r"scholarships?",
                                        r"(?:students?|pupils?|classroom|school) (?:monitoring|surveillance|tracking|scoring|ranking|evaluation|assessment)")),
@@ -74,7 +74,7 @@ _FIELDS: tuple[tuple[tuple[str, ...], re.Pattern[str]], ...] = (
 )
 # A product that may need a notified body (Article 6(1)(b) and Annex I): medical devices, lifts, pressure equipment, machines, vehicles.
 _PRODUCTS = _titles(
-    r"doctors?", r"nurses?", r"dentists?", r"physicians?", r"surgeons?", r"surgery", r"therapists?", r"therapy", r"psychologists?", r"psychiatrists?", r"pharmacists?", r"medicine", r"medical (?:advice|assistant|chat ?bot|devices?)",
+    r"doctors?", r"nurses?", r"dentists?", r"physicians?", r"surgeons?", r"surgery", r"robot(?:ic)? (?:surgeons?|doctors?|nurses?|dentists?)", r"surg(?:ery|ical) robots?", r"therapists?", r"therapy", r"psychologists?", r"psychiatrists?", r"pharmacists?", r"medicine", r"medical (?:advice|assistant|chat ?bot|devices?)",
     r"health ?care", r"blood tests?", r"heart rate monitors?", r"wheelchairs?", r"prosthe(?:sis|tics?)", r"exoskeletons?", r"elevators?", r"lifts?", r"escalators?", r"cable cars?", r"boilers?", r"pressure (?:cookers?|vessels?)",
     r"drones?", r"cranes?", r"lawn ?mowers?", r"chainsaws?", r"(?:industrial |factory |warehouse |kitchen )?robots?", r"trucks?", r"lorr(?:y|ies)", r"bus(?:es)?", r"taxis?", r"trains?", r"(?:air)?planes?", r"aircraft", r"ships?",
     r"(?:bus|train|truck|taxi|car) drivers?", r"auto ?pilot")
