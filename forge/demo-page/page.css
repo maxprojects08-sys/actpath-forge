@@ -269,6 +269,8 @@ details > :not(summary) { padding-bottom: 20px; }
   .box { margin-top: 24px; }
   .under { flex-direction: column; align-items: stretch; gap: 10px; padding: 8px 14px 14px; }
   .under p { padding-inline: 4px; }
+  /* One line on most phones. Where it takes two, the second starts under the words and not under the lock. */
+  .under p:has(.icon) { padding-left: 25px; font-size: 13.5px; text-indent: -21px; }
   .box textarea { min-height: 118px; padding: 16px 18px 6px; }
   .examples { margin-top: 24px; }
   .others { grid-template-columns: minmax(0, 1fr); }

@@ -3,6 +3,8 @@
 .showcase > header { max-width: 660px; }
 .showcase h2 { font-size: clamp(29px, 3.7vw, 44px); font-weight: 700; line-height: 1.1; letter-spacing: -.026em; text-wrap: balance; }
 .showcase header p { margin-top: 14px; color: var(--soft); font-size: clamp(17px, 1.5vw, 19px); line-height: 1.5; text-wrap: pretty; }
+/* With room for it, what a heading says and what it means stand side by side, and the picture comes into view earlier. */
+@media (min-width: 1000px) { .showcase > header { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; column-gap: 64px; max-width: none; } .showcase > header p { margin: 0 0 3px; } }
 .showcase h3 { font-size: 22px; font-weight: 650; line-height: 1.25; letter-spacing: -.018em; }
 .showcase article > p { margin-top: 6px; color: var(--soft); font-size: 16.5px; line-height: 1.5; text-wrap: pretty; }
 .shot { margin: 0; }
