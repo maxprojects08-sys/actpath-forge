@@ -287,6 +287,44 @@ test('the question about who built the AI helps a visitor who only tries an idea
   await expect(page.locator('.ticket')).not.toContainText(OWN.key);
 });
 
+test('a question that explains itself first asks in one sentence', async ({ page }) => {
+  const [first, second] = ['Your text reads as if no AI system is in use here.', 'Is there an AI system that you use or plan to build?'];
+  await service(page, () => ({ ...QUESTION, question: { ...QUESTION.question, id: 'real_system', question: `${first} ${second}` } }));
+  await page.goto('/');
+  await check(page, TEXT);
+  await expect(headline(page)).toHaveText(second);
+  await expect(page.locator('.question .lead')).toHaveText(first);
+});
+
+test('a click in the middle of a change of screen counts, on the new screen and on the card that travels', async ({ page }) => {
+  await service(page, () => verdictOf('HIGH-RISK'));
+  await page.goto('/');
+  await check(page, TEXT);
+  await shows(page, 'result');
+  /** Stops the change halfway and clicks on the place where the part will be. */
+  const clickHalfway = async (go, part) => {
+    await page.evaluate(() => {
+      const start = document.startViewTransition;
+      document.startViewTransition = function begin(update) {
+        const change = start.call(document, update);
+        window.halfway = change.ready.then(() => document.getAnimations().filter(({ effect }) => effect.pseudoElement?.startsWith('::view')).forEach((one) => { one.pause(); one.currentTime = 100; }));
+        document.startViewTransition = start;
+        return change;
+      };
+      window.halfway = null;
+    });
+    await go();
+    await page.waitForFunction(() => window.halfway?.then(() => true));
+    const { x, y, width, height } = await part.boundingBox();
+    await page.mouse.click(x + width / 2, y + height / 2);
+  };
+  await clickHalfway(() => another(page).click(), page.locator('.examples button').nth(1));
+  await expect(box(page)).not.toHaveValue('');
+  await clickHalfway(() => page.goBack(), button(page, 'Edit the text'));
+  await shows(page, 'home');
+  await expect(box(page)).toHaveValue(TEXT);
+});
+
 test('several questions come one after the other, and the answers can be taken back', async ({ page }) => {
   const next = { status: 'needs_input', question: { id: 'human_final_decision', question: 'Does a person make the final decision?', options: [{ value: 'yes', label: 'Yes, always', facts: { human_final_decision: true } }, { value: 'no', label: 'No', facts: { human_final_decision: false } }] } };
   await service(page, (request) => (!request.role ? QUESTION : request.answers ? verdictOf('HIGH-RISK') : next));
