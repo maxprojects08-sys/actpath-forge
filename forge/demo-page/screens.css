@@ -207,18 +207,13 @@
   }
   .cases .choices button:not([data-state]):active { transform: scale(.98); transition-duration: .08s; }
 }
-/* What was on screen leaves to the left and what is next comes from the right. The bar of the page is drawn above both. */
-[data-morph^="quiz-"] .top { view-transition-name: quiz-top; }
+/* What was on screen leaves to the left and what is next comes from the right. steps.css keeps the bar and the rest of the page as they are. */
 [data-morph^="quiz-"] .case[data-answered], [data-morph="quiz-again"] .score { view-transition-name: quiz-leaves; }
 [data-morph^="quiz-"] .case:not([data-answered]), [data-morph="quiz-score"] .score { view-transition-name: quiz-comes; }
 /* From one case to the next, the name of the quiz and its bar stay where they are. The score has none. */
 :is([data-morph="quiz-score"], [data-morph="quiz-again"]) .steps { view-transition-name: quiz-steps; }
-[data-morph^="quiz-"]::view-transition { pointer-events: none; }
-[data-morph^="quiz-"]::view-transition-group(quiz-top) { z-index: 1; }
 [data-morph^="quiz-"]::view-transition-old(quiz-leaves), [data-morph^="quiz-"]::view-transition-old(quiz-steps) { animation: quiz-leaves .12s ease-in both; }
 [data-morph^="quiz-"]::view-transition-new(quiz-comes), [data-morph^="quiz-"]::view-transition-new(quiz-steps) { animation: quiz-comes .22s cubic-bezier(.2, .7, .2, 1) .12s both; }
-/* The rest of the page only fades from one to the other, once the old case has left. */
-[data-morph^="quiz-"]::view-transition-group(root) { animation-duration: .16s; animation-delay: .1s; }
 @keyframes quiz-leaves { to { opacity: 0; transform: translateX(-24px); } }
 @keyframes quiz-comes { from { opacity: 0; transform: translateX(24px); } }
 /* A small phone: the case and its four answers are on the screen together. */
