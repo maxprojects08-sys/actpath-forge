@@ -137,6 +137,18 @@ test('nothing moves for a visitor who asked for no movement', async ({ page }) =
   }
 });
 
+test('the words that a changed fact brought are underlined, until the original ticket is back', async ({ page }) => {
+  await service(page);
+  await page.goto('/#chatbot');
+  await expect(page.locator('.ticket ins')).toHaveCount(0);
+  await page.getByRole('button', { name: example('chatbot').change.ask }).click();
+  expect((await page.locator('.ticket ins').allTextContents()).join('')).toBe('and scores the performance of each employee who asks');
+  await expect.poll(() => moving(page)).toBe(0);
+  await page.getByRole('button', { name: 'Back to the original ticket' }).click();
+  await expect(page.locator('.ticket ins')).toHaveCount(0);
+  await expect.poll(() => moving(page)).toBe(0);
+});
+
 test('the live answer that confirms a recorded one moves nothing', async ({ page }) => {
   const { release, reply } = hold(({ description }) => description.startsWith(example('epic').summary));
   await service(page, reply);

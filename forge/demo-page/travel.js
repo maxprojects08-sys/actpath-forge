@@ -45,11 +45,9 @@ export const signsBefore = (stand, { next, clicked }) => ({
 });
 
 /** Takes the signs from where they were to where they are now. Returns the place that the new large one came from. */
-export function travel(stand, moving, before, { last, next }) {
-  // Everything is measured before anything moves.
+export function travel(stand, moving, before, { area, last, next }) {
   const large = seen(largeIn(stand));
   const home = [inBefore(stand), smallOf(stand, last)].map(seen).find((sign) => sign && sign.look === before.large?.look);
-  const area = stand.getBoundingClientRect();
   if (large?.look === before.large?.look) return null;
   /** Lets a copy of a sign go its way above the page, and hides `meanwhile` the one that it stands for. */
   const go = ({ sign }, from, to, meanwhile, options) => {

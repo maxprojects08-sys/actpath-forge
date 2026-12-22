@@ -103,12 +103,12 @@ export function Page() {
   const checkDraft = (text) => {
     setDraft(null);
     if (shown.text && same(text, shown.text)) return;
-    setBefore(answer);
+    setBefore(answer && { ...answer, text: shown.text });
     check({ ...text, linked: shown.text?.linked }, 'edited');
   };
   const change = () => {
     if (shown.variant !== 'original') { open(ticket); return; }
-    setBefore(answer);
+    setBefore(answer && { ...answer, text: shown.text });
     check(textOf(changed(ticket)), 'changed');
   };
 
@@ -131,7 +131,7 @@ export function Page() {
           {ticket.feature ? null : (
             <>
               <h1>Is the AI in this ticket legal in the EU?</h1>
-              <Ticket key={ticket.id} ticketKey={ticket.key} type={ticket.type} text={shown.text} words={answer?.words} draft={draft} onDraft={setDraft} onCheck={checkDraft} />
+              <Ticket key={ticket.id} ticketKey={ticket.key} type={ticket.type} text={shown.text} was={shown.variant === 'original' ? null : before?.text} words={answer?.words} draft={draft} onDraft={setDraft} onCheck={checkDraft} />
               {draft ? null : (
                 <Verdict sign={sign} answer={answer} status={status} before={shown.variant === 'original' ? null : before}>
                   {ticket.change ? <button type="button" className="button" onClick={change}>{shown.variant === 'original' ? ticket.change.ask : 'Back to the original ticket'}</button> : null}
@@ -140,7 +140,8 @@ export function Page() {
               <Board link={link} labels={labels} within={ticket.of} />
             </>
           )}
-          <Motion scene={`${ticket.id} ${level} ${draft ? '' : `${sign.level} ${sign.picture}`}`} ticket={ticket.id} level={level} clicked={clicked} />
+          <Motion ticket={ticket.id} level={level} sign={`${sign.level} ${sign.picture}`} clicked={clicked}
+            text={draft ? null : JSON.stringify([shown.text, answer?.words.map(({ quote, phrase }) => [quote, phrase])])} />
         </div>
         <div className="side">
           {visited.includes(XRAY) ? <BacklogXray hidden={ticket !== XRAY} invoke={listen} /> : null}

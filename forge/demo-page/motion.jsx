@@ -1,10 +1,12 @@
 import React from 'react';
-import { prepare, spread } from './flood.jsx';
+import { highlight, markedLines, prepare, spread } from './flood.jsx';
 import { calm, endAll } from './moving.js';
 import { signsBefore, travel } from './travel.js';
 
 /** A click longer ago than this did not cause the change: then the colour spreads from the sign. */
 const RECENT_MS = 700;
+/** The highlighter is quick after a click. A visitor who had to wait for the answer may watch it. In pixels per millisecond, and at most so many milliseconds. */
+const [QUICK_PEN, SLOW_PEN] = [{ speed: 1.8, atMost: 280 }, { speed: 0.6, atMost: 650 }];
 
 /**
  * Shows what a change of the page did: the signs go to their new places, and the colour of the verdict spreads. The page
@@ -16,7 +18,7 @@ export class Motion extends React.Component {
 
   componentDidMount() { (window.requestIdleCallback ?? setTimeout)(prepare); }
 
-  shouldComponentUpdate(next) { return next.scene !== this.props.scene; }
+  shouldComponentUpdate(next) { return ['ticket', 'level', 'sign', 'text'].some((part) => next[part] !== this.props[part]); }
 
   getSnapshotBeforeUpdate() {
     if (calm()) return null;
@@ -29,15 +31,18 @@ export class Motion extends React.Component {
   componentDidUpdate(last, _, before) {
     endAll();
     if (!before) return;
-    const { level, ticket } = this.props;
+    const { level, text, ticket } = this.props;
     const moving = this.box.current;
     const stand = moving.parentElement;
     // The page may still scroll to its top before it is drawn.
     queueMicrotask(() => {
-      const from = travel(stand, moving, before, { last: last.ticket, next: ticket });
-      if (level === last.level) return;
+      // Everything is measured before anything is laid over the page, so the browser arranges it only once.
+      const area = stand.getBoundingClientRect();
       const sign = (stand.querySelector('.verdict .large') ?? stand).getBoundingClientRect();
-      spread(stand, moving, { level: last.level, from: before.click ?? from ?? { x: sign.left + sign.width / 2, y: sign.top + sign.height / 2 } });
+      const lines = ticket === last.ticket && text && text !== last.text ? markedLines(stand) : [];
+      const from = travel(stand, moving, before, { area, last: last.ticket, next: ticket });
+      if (level !== last.level) spread(stand, moving, { area, level: last.level, plain: lines.length > 0, from: before.click ?? from ?? { x: sign.left + sign.width / 2, y: sign.top + sign.height / 2 } });
+      if (lines.length) highlight(stand, moving, { area, level, lines, ...(before.click ? QUICK_PEN : SLOW_PEN) });
     });
   }
 

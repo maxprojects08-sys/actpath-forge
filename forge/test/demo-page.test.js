@@ -6,6 +6,7 @@ import test from 'node:test';
 import { displayLabel, GRAPH_CONTEXT_HEADING } from '../src/frontend/components/model.js';
 import { aiSignal } from '../src/xray/terms.js';
 import { BACKLOG } from '../demo-page/backlog.js';
+import { newLetters } from '../demo-page/changes.js';
 import { markedGroups, markedPieces } from '../demo-page/marks.js';
 import { createHash as pageHash } from '../demo-page/stand-ins/node-crypto.js';
 import { token } from '../demo-page/stand-ins/atlaskit-tokens.js';
@@ -38,6 +39,18 @@ test('whatever is marked, the text stays the same', () => {
   for (const ticket of TICKETS) for (const { description } of [ticket, changed(ticket)]) for (const { response } of answers) {
     assert.equal(markedPieces(description, response.verdict?.triggers).map(({ text }) => text).join(''), description);
   }
+});
+
+test('shows which words of a changed ticket are new', () => {
+  const added = (text, was) => markedPieces(text, [], newLetters(text, was)).filter((piece) => piece.added).map((piece) => piece.text);
+  assert.deepEqual(added('It ranks our customers, weekly.', 'It ranks our agents, weekly.'), ['customers']);
+  assert.deepEqual(added('It ranks agents and scores them.', 'It ranks agents.'), ['and scores them']);
+  assert.deepEqual(added('It ranks agents.', 'It ranks agents and scores them.'), []);
+  assert.deepEqual(added('One small new thing', 'One old thing'), ['small new']);
+  assert.deepEqual(added('the red and the green sign', 'the blue and the yellow sign'), ['red and the green'], 'few old words between new ones belong to them');
+  assert.deepEqual(added('Everything', 'Nothing at all'), ['Everything']);
+  assert.deepEqual([added('The first text', null), added('The same text', 'The same text')], [[], []]);
+  for (const ticket of TICKETS) assert.ok(added(changed(ticket).linked?.description ?? changed(ticket).description, (ticket.linked ?? ticket).description).length, ticket.id);
 });
 
 test('the page hashes text as Node does', () => {

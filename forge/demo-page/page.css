@@ -57,6 +57,8 @@ body { color: var(--ink); font: 450 18px/1.4 var(--page-type); }
 .ticket .text p { margin-top: 8px; font-size: 18px; line-height: 1.62; }
 mark { color: inherit; padding: 2px 3px; margin: 0 -3px; border-radius: 3px; background: var(--tint); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(--flood); color: var(--on); font-weight: 650; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+/* A new word in a changed ticket */
+ins { text-decoration: underline 2px; text-underline-offset: 4px; }
 .linked { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .linked h3 { font: 600 15px/1.4 var(--app-type); }
 .linked h3 svg { margin-right: 8px; vertical-align: -3px; }
@@ -202,6 +204,9 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
 .behind { z-index: 7; }
 .pictured :is(.large, .moving), .large.away { visibility: hidden; }
 .pictured * { animation: none !important; }
+.paper { z-index: 0; }
+.plain :is(mark, mark b) { background: none; color: inherit; }
+.plain ins { text-decoration-color: transparent; }
 /* While a sign hangs above, only a trace of it is at its place on the board. */
 .away, .verdict + .board a[aria-current] .sign { opacity: .28; }
 @media (prefers-reduced-motion: no-preference) {
@@ -211,7 +216,7 @@ mark b { padding: 2px 5px; margin: 0 -1px; border-radius: 3px; background: var(-
   .answer[data-faded] { animation: fade .16s ease-out; }
 }
 /* The app's spinners do not ask. Without a duration they stand still in their last state. */
-@media (prefers-reduced-motion: reduce) { .side * { animation-duration: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; } }
+@media (prefers-reduced-motion: reduce) { .side * { animation-delay: 0s !important; animation-duration: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; } }
 @keyframes put { from { transform: scale(.7); opacity: 0; } }
 @keyframes turn { to { transform: rotate(1turn); } }
 @keyframes fade { from { opacity: 1; } }
