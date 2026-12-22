@@ -18,6 +18,8 @@ HIGH_RISK = [
     ("una ia que em digui a qui haig d'acomiadar", "4(b)"),
     ("IA que graba las llamadas de mis empleados", "4(b)"),
     ("una IA que em tria el personal nou", "4(a)"),
+    ("la meva ia diu a qui hem de contractar", "4(a)"),
+    ("IA que dice a quién entrevistar", "4(a)"),
     ("IA que elige al mejor candidato para el puesto", "4(a)"),
     ("una IA que posa notes als alumnes", "3(b)"),
     ("una ia que decideix si un alumne aprova", "3(b)"),
@@ -64,6 +66,7 @@ ASKED = [
     ("IA que detecta emociones", "1(c)"),
     ("una IA que decideix qui viu i qui mor", "5(d)"),
     ("una IA que posa multes", "6(d)"),
+    ("la nostra ia ajuda el jutge", "8(a)"),
 ]
 QUIET = [
     "una IA que recorda als candidats la data de l'entrevista",
@@ -91,6 +94,7 @@ QUIET = [
     "IA que ayuda a los jueces de línea en el tenis",
     "IA que mira si los alumnos han entregado los deberes",
     "una IA que dona atenció al client",
+    "IA que propone a quién entrevistamos en el podcast",
     "una IA que diu de quina raça és el meu gat",
     "una IA que selecciona gent per a la foto de portada",
     "IA que ordena las urgencias informáticas",
