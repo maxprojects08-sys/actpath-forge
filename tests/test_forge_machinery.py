@@ -93,3 +93,29 @@ def test_coaches_on_the_road_and_ships_at_sea_are_section_b(text: str) -> None:
 ])
 def test_a_sports_coach_and_shipped_software_are_no_vehicles(text: str) -> None:
     assert "Section B" not in classify(text)["verdict"]["plain_label"]
+
+
+@pytest.mark.parametrize("text", [
+    "AI that steers the emergency brake of our delivery van",
+    "AI emergency braking for our delivery vans",
+    "AI safety component that stops the van when a pedestrian crosses",
+    "AI that controls the emergency brake of the bus",
+    "AI collision avoidance for ferries",
+    "AI autopilot for a plane",
+    "AI that controls the brakes of our moped",
+    "AI brake assistant for motorbikes",
+    "AI anti-lock braking system",
+])
+def test_vans_buses_planes_ferries_and_motorbikes_are_section_b(text: str) -> None:
+    result = classify(text)
+    assert result["verdict"]["label"] == "HIGH-RISK" and "type-approval" in result["verdict"]["plain_label"]
+    assert result["duty_count"] == 0 and result["deadlines"] == []
+
+
+@pytest.mark.parametrize("text", [
+    "AI safety component of a lift with emergency braking",
+    "AI safety component of our pressure equipment. The control plane sends its events over a service bus.",
+])
+def test_the_brake_of_a_lift_and_a_control_plane_are_no_vehicles(text: str) -> None:
+    result = classify(text)
+    assert "Section B" not in result["verdict"]["plain_label"] and "risk_management" in result["duty_ids"]

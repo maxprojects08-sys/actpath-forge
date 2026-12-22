@@ -153,6 +153,41 @@ _RULES = (
     # Annex I: a robot that operates on somebody is a medical device.
     _Rule("flag:annex_i_product", _any(rf"(?:steer|control|guid|mov|driv|navigat)\w*\b{_gap(25)}\b(?:surgery|surgical|operating) robots?\b", rf"(?:surgery|surgical|operating) robots?\b{_gap(30)}\b(?:cuts?|moves?|operates?|decides?)\b")),
 )
+# First tries that name neither the AI nor the product: "Rank families on the list for a council flat". Each is read in one
+# sentence, and not in a ticket about code, which has the same words: "somebody loses points when the page is refreshed".
+_ABOUT_CODE = _any(r"(?:expected|actual|reproduce|bugs?|fix(?:es|ed|ing)?|errors?|crash\w*|[45]0\d|endpoints?|payloads?|pages?|fields?|columns?|widgets?|buttons?|drop-?downs?|filters?|headers?|scripts?|threads?|pods?|nodes?|queues?|buffers?|schemas?"
+                   r"|staging|refresh\w*|reload\w*|restart\w*|render\w*|sprints?|story points?|boards?|templates?|layouts?|log(?:s|ged|ging)? ?ins?|sign(?:s|ed|ing)? ?in|dark mode|memory|folders?|objects?|components?|cookies?|logos?|icons?|releases?"
+                   r"|branch\w*|commits?|merg\w*|deploy\w*|databases?|typescript|javascript|python|apis?|seconds|browsers?|versions?|kernels?|servers?|clusters?|containers?|cach(?:e|es|ed|ing)|config\w*|compil\w*|latency|timeouts?|json|xml|sql|plugins?|pipelines?|logs?|disks?|cpus?|gpus?|firmware|printers?)\b")
+_A_PERSON = r"(?:citizens?|residents?|inhabitants?|neighbou?rs?|tenants?|famil(?:y|ies)|households?|people|persons?|everybody|everyone|somebody|someone)"
+_WEAK_ONE = (r"(?:(?:old(?:er)?|elderly|lonely|sick|ill|poor|vulnerable|confused|desperate|depressed|indebted|disabled) (?:people|persons?|women|men|ladies|customers?|patients?|parents)|pensioners?|the elderly|seniors|widows?|children|kids|teenagers|teens|toddlers)")
+_MONEY = _any(r"(?:contracts?|buy\w*|bought|spend\w*|pay(?:s|ing|ments?)?(?! nothing)|money|loans?|purchases?|subscriptions?|donat\w*|expensive|gambl\w*|bets?|savings)\b")
+_LOSES = _any(r"(?:refus\w*|den(?:y|ies|ied)|los(?:e|es|ing)(?! (?:nothing|weight|interest))|punish\w*|excluded?|no (?:subsid\w+|housing|flats?|passports?|loans?|benefits?|help|services?|access|permits?)|wait\w* (?:\w+ )?(?:longer|months|years))\b")
+_HOW_THEY_LIVE = _any(r"(?:how (?:they|people|citizens|residents|somebody|someone|everybody) (?:\w+ )?(?:behave|live)s?|behav\w* (?:well|badly)|(?:good|bad|their|social|daily) behaviou?r|habits?|their friends|lifestyle|social life|(?:pay\w*|paid) (?:their )?(?:bills|rent) late|argu\w*|online posts|good citizens?|jaywalk\w*|litter\w*)\b")
+_NO_SCORE_OF_A_LIFE = _any(r"(?:games?|players?|customers?|users?|shops?|loyalty|employees?|staff|drivers?|pupils?|students?|class|sports?|quiz\w*)\b")
+_SICK_ONE = r"(?:you|people|persons?|patients?|someone|somebody|they|he|she|users?|a (?:person|patient|child|man|woman))"
+
+_FIRST_TRIES = (
+    # Article 5(1)(c): points for how somebody lives, and a loss for few points.
+    _Rule("ban:social_scoring", _any(rf"{_A_PERSON}\b{_gap(30)}\b(?:points?|scores?|ratings?)\b", rf"(?:points?|scores?|ratings?)\b{_gap(20)}\b{_A_PERSON}\b"), (_HOW_THEY_LIVE, _LOSES), (_NO_SCORE_OF_A_LIFE,)),
+    _Rule("ban:social_scoring", _any(rf"(?:points?|scores?|ratings?)\b{_gap(15)}\bhow good (?:of )?a citizen\b"), (), (_NO_SCORE_OF_A_LIFE,)),
+    # Article 5(1)(b).
+    _Rule("ban:exploitation_of_vulnerability", _any(rf"(?:trick|lur|manipulat|fool|pressur|push)\w* (?:our |the )?{_WEAK_ONE} (?:in)?to\b(?! (?:the|a|an|our)\b)"), (_MONEY,), (_PROTECTS,)),
+    _Rule("ban:exploitation_of_vulnerability",
+          _any(rf"(?:us|exploit|abus|target)(?:e|es|ing|s)? (?:the |our )?{_WEAK_ONE}(?:'s|s'|')? (?:weak (?:spots?|points?|sides?|moments?)|weakness\w*|fears?|loneliness|addictions?)\b"), (_MONEY,), (_PROTECTS,)),
+    # Annex III 4.
+    _Rule("4(a)", _any(rf"(?:cvs?|résumés?|(?:incoming|the|all|our|new|read|sort|scan|check|of|through) resumes|job applications?)\b{_gap(20)}\b(?:puts?|shows?|lists?|places?) (?:the |our )?(?:best|top|strongest|most suitable|weakest|worst)\b(?! (?:paid|practices?|bars?|rows?|menus?|levels?|left|right|corner)\b)")),
+    _Rule("4(b)", _any(r"which (?:of (?:our|the|my) )?(?:employees?|workers?|staff|colleagues?|team members?|nurses?) (?:is|are|works?|seems?) (?:\w+ )?(?:lazy|slow(?:er|est|ly)?|unproductive|underperform\w*)\b(?! (?:to|on|after|with|in|at)\b)")),
+    # Annex III 5.
+    _Rule("5(a)", _any(rf"(?:rank|sort|scor|prioriti[sz]|pick|choos|select|decid)\w* (?:the |which )?(?:families|people|persons?|applicants?|tenants?|households?|citizens?|residents?)\b{_gap(20)}\b(?:for|gets?|into) (?:an? |the |our |new )?(?:council|social|public|municipal) (?:flats?|housing|homes?|apartments?)\b(?! (?:maps?|letters?|news\w*|cups?|part(?:y|ies)|surveys?|offices?|magazines?)\b)")),
+    _Rule("5(b)", _any(rf"(?:check|decid|say|tell|see|determin|find out)\w* (?:if|whether|who|which)\b{_gap(20)}\b(?:gets?|may (?:get|have)|can (?:get|have)|qualif\w+ for|should get) (?:an? |the |our )?(?:\w+ )?(?:loans?|mortgages?)\b(?! (?:of|calculators?|links?|agreements?|leaflets?|extensions?|periods?|desks?|lists?|notes?|memos?|cars?|bikes?|phones?|devices?)\b)"), (),
+          (_any(r"(?:books?|library|libraries|bikes?|laptops?)\b"),)),
+    # Annex III 7.
+    _Rule("7(b)", _any(r"which (?:travell?ers?|passengers?|people|persons?|migrants?|visitors?) (?:to|they should|should be|must be) (?:check|stop|search|control|inspect|question)\w*\b(?! in\b)"), (_AT_THE_BORDER,)),
+    _Rule("7(c)", _any(r"(?:if|whether|when) (?:an? |the )?(?:refugees?|asylum seekers?|migrants?|visa applicants?) (?:\w+ )?(?:tells? the truth|lies?(?! (?:down|in|on|at|under|behind)\b)|(?:is|are) (?:lying|honest|credible))\b")),
+    # Article 6(1) with Annex I: software that says which illness somebody has is a medical device.
+    _Rule("flag:annex_i_product", _any(rf"(?:say|tell|find|detect|diagnos|recogni[sz])\w*\b{_gap(15)}\b(?:which|what) (?:illness|disease|sickness) {_SICK_ONE} (?:have|has|got|may have|might have|suffers?)\b(?! (?:selected|chosen|picked|entered|typed|read|seen|ticked|marked|saved)\b)"), (),
+          (_any(r"(?:plants?|trees?|roses?|games?|quiz\w*|films?|novels?|books?|series|history|century|middle ages)\b"),)),
+)
 _FEELS = _any(rf"(?:hear|listen|notic|tell|know|see|say|spot|show)\w*\b{_gap(12)}\b(?:if|whether|when|how|that)\b{_gap(40)}\b{_MOOD}\b")
 _AT_WORK_OR_SCHOOL = _any(r"(?:employees?|staff|workers?|colleagues?|our (?:people|team|agents?)|agents?|applicants?|candidates?|students?|pupils?)\b")
 _OTHER_PEOPLE = _any(r"(?:customers?|callers?|clients?|guests?|visitors?|patients?|passengers?|shoppers?|somebody|someone|people|persons?)\b")
@@ -168,9 +203,10 @@ _PUPILS_WORK = _any(r"(?:students?|pupils?|children|kids|learners?|essays?|homew
 
 def read_plain_sentences(note: Any, text: str, medical_or_safety: bool) -> None:
     """Add what a plain sentence says to `note` (actpath/ticket_words.py): a practice, a point of Annex III or a fact."""
-    for rule in _RULES:
-        words = said(rule.says, text)
-        if not words or not all(part.search(text) for part in rule.needs) or any(part.search(text) for part in rule.never):
+    first_tries = [] if _ABOUT_CODE.search(text) else [(rule, sentence) for sentence in re.split(r"[.;!?\n]+", text) for rule in _FIRST_TRIES]
+    for rule, place in (*((rule, text) for rule in _RULES), *first_tries):
+        words = said(rule.says, place)
+        if not words or not all(part.search(place) for part in rule.needs) or any(part.search(place) for part in rule.never):
             continue
         kind, _, name = rule.reads.partition(":")
         if kind == "ban":
