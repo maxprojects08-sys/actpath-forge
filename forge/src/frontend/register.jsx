@@ -7,7 +7,6 @@ import ForgeReconciler, {
 import { invoke } from '@forge/bridge';
 import { AuditBinder } from './components/AuditBinder.jsx';
 import { ConfluenceCoverage } from './components/ConfluenceCoverage.jsx';
-import { JiraCoverage } from './components/JiraCoverage.jsx';
 import { Line } from './components/Line.jsx';
 import { MeasuredBox } from './components/MeasuredBox.jsx';
 import { figureWidth, RegisterFigures } from './components/RegisterFigures.jsx';
@@ -183,11 +182,10 @@ export function RegisterView({ data, loading, openOn = 'all', problem = null, le
   if (noWorkItems) started.current = true;
   const startHere = ready && !isConfluence && started.current;
   const nothingRead = ready && !data.jira?.ok && !data.confluence?.ok;
-  // The search for work nobody checked, one place for both products. "X-ray my backlog" replaces JiraCoverage: only this line changes.
-  const coverage = isConfluence ? <ConfluenceCoverage /> : <JiraCoverage />;
   const tabs = !rows.length ? [] : [
     { title: 'What changes and when', content: <LawTimeline rows={rows} today={TODAY} /> },
-    { title: 'Not checked yet', content: coverage },
+    // In Jira, "X-ray my backlog" at the top of the page finds the work nobody checked.
+    ...(isConfluence ? [{ title: 'Not checked yet', content: <ConfluenceCoverage /> }] : []),
     { title: 'Review rules', content: <RegisterPolicy settings={data.gateSettings} /> },
     { title: 'How accurate is it?', content: <MeasuredBox isOpen /> },
     ...(isConfluence || startHere ? [] : [{ title: 'Sample data', content: <SampleData onCreated={onRetry} /> }]),
@@ -259,7 +257,7 @@ export function RegisterView({ data, loading, openOn = 'all', problem = null, le
         <>
           <EmptyRegister which={empty} isConfluence={isConfluence} />
           <SourceNotes data={data} onRetry={onRetry} />
-          {coverage}
+          {isConfluence ? <ConfluenceCoverage /> : null}
           <MeasuredBox />
         </>
       ) : null}

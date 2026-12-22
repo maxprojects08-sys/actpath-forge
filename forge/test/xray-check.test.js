@@ -1,0 +1,149 @@
+// The law on one work item, against the engine's real answers (fixtures/xray-engine.json, recorded from the local
+// engine): what becomes a finding, what is asked, what is only counted, and the words shown for it.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { buildRequest } from '../src/actpath.js';
+import { quoteAround } from '../src/frontend/features/sentence.js';
+import { checkWorkItem } from '../src/xray/check.js';
+
+const { issues, answers } = JSON.parse(readFileSync(new URL('./fixtures/xray-engine.json', import.meta.url)));
+const item = (key) => { const { summary, body } = issues.find((issue) => issue.key === key); return { summary, body, text: [summary, body].filter(Boolean).join('\n\n') }; };
+/** The recorded engine: an unknown request is a change in what the check sends, so it fails loudly. */
+const engine = () => {
+  const asked = [];
+  const classify = async (request) => {
+    asked.push(request);
+    const answer = answers[JSON.stringify(request)];
+    assert.ok(answer, `not recorded: ${JSON.stringify(request)}`);
+    return answer;
+  };
+  return { asked, helpers: { classify, buildRequest } };
+};
+const words = ({ before, phrase, after }) => `${before}[${phrase}]${after}`;
+
+test('a possibly prohibited practice is found although nobody wrote "AI"', async () => {
+  const { helpers, asked } = engine();
+  const found = await checkWorkItem(item('HR-214'), helpers);
+  assert.equal(found.outcome, 'finding');
+  assert.equal(found.label, 'PROHIBITED');
+  assert.match(found.plainLabel, /Potentially/);
+  assert.equal(found.saysAi, false);
+  assert.equal(found.quote.provision, 'Article 5(1)(f)');
+  assert.equal(words(found.quote), 'We buy a tool that watches employees through their webcam in calls and scores how engaged, [bored] or stressed they look, so managers can see who is motivated.');
+  assert.equal(asked.length, 1);
+});
+
+test('a high-risk finding carries the role the text gives, its duties and the Annex III words', async () => {
+  const found = await checkWorkItem(item('HR-209'), engine().helpers);
+  assert.deepEqual([found.outcome, found.label, found.role, found.dutyCount, found.quote.provision, found.answers], ['finding', 'HIGH-RISK', 'deployer', 8, 'Annex III point 4(a)', undefined]);
+  assert.match(words(found.quote), /ranks \[job applicants\] so recruiters/);
+});
+
+test('when the text does not say who builds the AI, both roles are checked and the serious one is on top', async () => {
+  const { helpers, asked } = engine();
+  const found = await checkWorkItem(item('SALES-28'), helpers);
+  assert.equal(found.outcome, 'finding');
+  assert.equal(found.label, 'TRANSPARENCY');
+  assert.equal(found.role, null);
+  assert.deepEqual(found.answers.map(({ facts, label }) => [facts.role, label]), [['provider', 'TRANSPARENCY'], ['deployer', 'MINIMAL']]);
+  // The phrase also stands in the title; the sentence in the description says what the system does.
+  assert.equal(words(found.quote), 'Create an AI-powered [chatbot] to handle common client inquiries and provide instant responses.');
+  assert.deepEqual(asked.map(({ role }) => role), [undefined, 'provider', 'deployer']);
+});
+
+test('logging in with a face is asked, not called high-risk: Annex III point 1(a) leaves verification out', async () => {
+  const { helpers } = engine();
+  const asked = await checkWorkItem(item('CX-10'), helpers);
+  assert.equal(asked.outcome, 'question');
+  assert.match(asked.question, /only confirm that people are who they claim to be/);
+  assert.deepEqual(asked.answers.map(({ facts }) => facts), [{ annex_iii_points: [] }, { annex_iii_points: ['1(a)'] }]);
+  assert.equal((await checkWorkItem(item('CX-10'), helpers, asked.answers[0].facts)).outcome, 'general');
+  const no = await checkWorkItem(item('CX-10'), helpers, asked.answers[1].facts);
+  assert.deepEqual([no.outcome, no.label, no.quote.provision], ['finding', 'HIGH-RISK', 'Annex III point 1(a)']);
+});
+
+test('work that only mentions AI is counted, not listed, and costs one check', async () => {
+  for (const key of ['SALES-11', 'LEO-47']) {
+    const { helpers, asked } = engine();
+    assert.equal((await checkWorkItem(item(key), helpers)).outcome, 'general', key);
+    assert.equal(asked.length, 1, key);
+  }
+});
+
+test('people making posts and videos about AI are not a system that generates content', async () => {
+  const text = 'Campaign about automation\n\nWe explain our AI work. This includes creating engaging posts, infographics, and videos.';
+  const trigger = { phrase: 'creating engaging posts, infographics, and videos', provision: 'Article 50(2)' };
+  const classify = async ({ role }) => (role
+    ? { status: 'classified', system: { role }, verdict: { label: 'TRANSPARENCY', triggers: [trigger] }, duty_count: 2 }
+    : { status: 'needs_input', system: { role: null, understood: [{ fact: 'generates synthetic content', phrase: trigger.phrase }] },
+      question: { id: 'role', options: [{ label: 'We build it', facts: { role: 'provider' } }] } });
+  const [summary, body] = text.split('\n\n');
+  assert.equal((await checkWorkItem({ summary, body, text }, { classify, buildRequest })).outcome, 'general');
+});
+
+test('no AI, no engine call: a text without AI or one that says so never leaves the site', async () => {
+  const classify = () => assert.fail('the engine was asked');
+  assert.equal((await checkWorkItem({ summary: 'New monitor', body: '', text: 'New monitor' }, { classify, buildRequest })).outcome, 'unrelated');
+  const sorted = 'A tool sorts CVs by date. No AI is used to rank applicants.';
+  assert.equal((await checkWorkItem({ summary: 'CVs', body: sorted, text: `CVs\n\n${sorted}` }, { classify, buildRequest })).outcome, 'no-ai');
+});
+
+test('a prohibited verdict is never dropped because the engine names no words for its article', async () => {
+  const body = 'Download photos from Instagram to build a face recognition database.';
+  const classify = async () => ({ status: 'classified', system: { role: 'provider' }, duty_count: 1,
+    verdict: { label: 'PROHIBITED', plain_label: 'Potentially prohibited practice', triggers: [{ phrase: 'face recognition', provision: 'Annex III point 1(a)' }] } });
+  const found = await checkWorkItem({ summary: 'Faces', body, text: `Faces\n\n${body}` }, { classify, buildRequest });
+  assert.deepEqual([found.outcome, found.label, found.quote.provision, found.quote.phrase], ['finding', 'PROHIBITED', 'Article 5', 'face recognition']);
+});
+
+test('a word that means something else in most backlogs is no finding: release candidates, our team, a cloud migration', async () => {
+  const check = (summary, phrase, provision, label = 'HIGH-RISK') => checkWorkItem({ summary, body: '', text: summary }, { buildRequest,
+    classify: async () => ({ status: 'classified', system: { role: 'provider' }, duty_count: 20, verdict: { label, plain_label: label, triggers: phrase ? [{ phrase, provision }] : [] } }) });
+  for (const [summary, phrase, provision] of [
+    ['AI picks the release candidate with the fewest open bugs', 'candidate', 'Annex III point 4(a)'],
+    ['AI assistant that generates weekly status reports for our team', 'our team', 'Annex III point 4(b)'],
+    ['AI estimates the risk of a cloud migration', 'risk', 'Annex III point 7(b)'],
+  ]) assert.equal((await check(summary, phrase, provision)).outcome, 'general', summary);
+  for (const [summary, phrase, provision] of [
+    ['AI ranks every candidate who applied for the job', 'candidate', 'Annex III point 4(a)'],
+    ['AI rates how our team performs', 'our team', 'Annex III point 4(b)'],
+    ['AI estimates the risk of irregular migration at the border', 'risk', 'Annex III point 7(b)'],
+    ['AI scores who gets a loan', 'loan', 'Annex III point 5(b)'],
+  ]) assert.deepEqual([(await check(summary, phrase, provision)).outcome, (await check(summary, phrase, provision)).quote.phrase], ['finding', phrase], summary);
+  // Neither words nor a provision: nothing to show a colleague. A ban is never dropped.
+  assert.equal((await check('AI adds watermarks to our product images', '', '', 'TRANSPARENCY')).outcome, 'general');
+  const ban = await check('AI reads the room', '', '', 'PROHIBITED');
+  assert.deepEqual([ban.outcome, ban.quote.provision, ban.quote.before], ['finding', 'Article 5', 'AI reads the room']);
+});
+
+test('an open question about a listed use is listed with the likely answers and the sentence behind it', async () => {
+  const body = 'We build a model that predicts which students will fail.';
+  const question = { id: 'annex_iii_area', question: 'Which Annex III activity does the system support?', options: [
+    { value: '3(b)', label: 'Evaluating learning outcomes', facts: { annex_iii_points: ['3(b)'] } }, { value: '6(a)', label: 'Victims', facts: { annex_iii_points: ['6(a)'] } },
+    { value: 'none', label: 'None of these', facts: { annex_iii_points: [] } }] };
+  const uses = [{ point_code: '3(b)', confidence: 0.8 }, { point_code: '6(a)', confidence: 0.1 }];
+  const check = (candidates) => checkWorkItem({ summary: 'Course', body, text: `Course\n\n${body}` },
+    { classify: async () => ({ status: 'needs_input', system: {}, question, candidate_uses: candidates }), buildRequest });
+  const asked = await check(uses);
+  assert.deepEqual([asked.outcome, asked.quote.before, asked.quote.provision], ['question', body, 'Annex III point 3(b)']);
+  assert.deepEqual(asked.answers.map(({ answer }) => answer), ['Evaluating learning outcomes', 'None of these']);
+  assert.equal((await check([uses[1]])).outcome, 'general');
+});
+
+test('a failed check is an error of this work item, never a quiet "nothing found"', async () => {
+  await assert.rejects(checkWorkItem(item('HR-209'), { classify: async () => { throw new Error('service down'); }, buildRequest }), /service down/);
+});
+
+test('quotes are the sentence itself, cut between words, also when the space after a full stop is missing', () => {
+  const text = 'First one. We need help flows.This tool ranks people every day! Last one';
+  assert.equal(words(quoteAround(text, 'ranks')), 'This tool [ranks] people every day!');
+  const long = `${'word '.repeat(60)}ranks applicants ${'more '.repeat(60)}`.trim();
+  const cut = quoteAround(long, 'RANKS', 100);
+  assert.equal(cut.phrase, 'ranks');
+  assert.match(cut.before, /^… word/);
+  assert.match(cut.after, /more …$/);
+  assert.ok(words(cut).length <= 110, String(words(cut).length));
+  assert.equal(quoteAround(text, 'missing'), null);
+  assert.equal(quoteAround(text, ''), null);
+});

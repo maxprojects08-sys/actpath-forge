@@ -78,6 +78,20 @@ More checks, one per bonus prize, including Atlassian MCP: [forge/docs/BONUS-EVI
 3. Run `make test-all` to reproduce the test count. Published results include the tested commit, suite totals, exclusions and the CI run. [Observed test counts](evaluations/TEST_COUNT.md) · [Test total workflow](.github/workflows/test-total.yml)
 4. Follow the walkthrough for each prize feature. [Bonus evidence](forge/docs/BONUS-EVIDENCE.md)
 
+## See it decide: five things to try first
+
+| What you see | Where | What it does |
+| --- | --- | --- |
+| **Route through the AI Act** | Under the verdict of any checked work item or page | The words of the work item travel through the Act's questions, station by station, and stop at the article that decides. Select a station to read your words beside the exact words of the law |
+| **Find a version you can ship** | Under a possibly prohibited or high-risk verdict | Changes the design, runs the whole law again on every new wording and shows the versions with a lighter verdict: what goes, what replaces it, which duties are left. It also tests what people believe in and shows that it does not help, such as keeping a person in the loop |
+| **What the Teamwork Graph changed** | Under the verdict of a work item with linked work | The same work item checked alone and with its linked work, side by side, and the linked item that changed the verdict, found by checking again without it and with only it |
+| **X-ray my backlog** | **Apps > AI Act register** in Jira | Searches every work item you can see for AI systems nobody has checked, also where nobody wrote "AI", and runs the law on each while you watch. Worst first, with the words that decided. Add one or all to the register |
+| **Beat the law** | **Apps > AI Act register** | Five real cases from the European Commission's guidelines in one minute: guess, then read the law's words. Helps train a team for Article 4, AI literacy. It counts rounds, never who played |
+
+No language model writes any of this. Every design change in the library and every quiz case is checked against the engine
+in CI ([`ship-version-library.live.test.js`](forge/test/ship-version-library.live.test.js),
+[`quiz.live.test.js`](forge/test/quiz.live.test.js)).
+
 ## From verdict to evidence: the whole workflow
 
 The quick path shows the verdict. The rest of the app turns that verdict into a process a compliance team can

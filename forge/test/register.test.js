@@ -73,7 +73,7 @@ test('choosing a risk level narrows the table at once, says so in words and can 
   assert.match(text(), /Showing 1 of 3 systems: High-risk\./);
   assert.match(text(), /AI systems checked +3/, 'the figures keep counting the whole register');
   assert.ok(text().includes('aiActRisk = "HIGH-RISK"'), 'the search for the same systems follows the filter');
-  assert.deepEqual(calls.map(({ key }) => key), ['registerList'], 'a register that was read whole is not asked for again');
+  assert.deepEqual(calls.map(({ key }) => key), ['registerList', 'quizStats'], 'a register that was read whole is not asked for again');
   await act(async () => { buttons(r, 'Show all')[0].props.onClick(); });
   assert.equal(tableOf(r)[0].props.rows.length, 3);
 });
@@ -171,7 +171,7 @@ test('a reload that fails keeps the register on screen and says so once', async 
   assert.match(text(), /Confluence pages could not be loaded, so they are missing here\./);
   down = true;
   await act(async () => { await buttons(r, 'Try again')[0].props.onClick(); });
-  assert.deepEqual(calls.map(({ key }) => key), ['registerList', 'registerList']);
+  assert.deepEqual(calls.map(({ key }) => key).filter((key) => key !== 'quizStats'), ['registerList', 'registerList']);
   assert.match(text(), /The register could not be loaded again, so this is how it was before\./);
   assert.deepEqual(tableOf(r)[0].props.rows.map((row) => row.key), ['jira:AI-1', 'jira:AI-2']);
   assert.doesNotMatch(text(), /timed out|took too long/, 'the button says what to do');
@@ -254,7 +254,7 @@ test('the Jira register offers sample data, creates it in the chosen project and
   assert.match(page, /Your sample work items are in AI systems \(AI\) 1 checked, 2 waiting for you/);
   assert.match(page, /Next: Hiring assistant.*Open AI-1/);
   assert.match(page, /AI-3 Customer support chatbot +Needs your answer/);
-  assert.deepEqual(calls.map(([key]) => key), ['registerList', 'sampleProjects', 'createSampleData', 'createSampleData', 'registerList']);
+  assert.deepEqual(calls.map(([key]) => key).filter((key) => key !== 'quizStats'), ['registerList', 'sampleProjects', 'createSampleData', 'createSampleData', 'registerList']);
   assert.deepEqual(calls.filter(([key]) => key === 'createSampleData').map(([, payload]) => payload), [{ projectKey: 'AI' }, { projectKey: 'AI', role: 'epic' }]);
   const removals = () => calls.filter(([key]) => key === 'resetSampleData').length;
   await act(async () => { await button('Remove the samples').props.onClick(); });

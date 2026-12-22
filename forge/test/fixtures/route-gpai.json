@@ -1,0 +1,146 @@
+{
+ "title": "Language model",
+ "description": "We train and release a large language model that other companies build on.",
+ "role": "provider",
+ "answers": {
+  "provides_gpai_model": true
+ },
+ "result": {
+  "status": "classified",
+  "system": {
+   "title": "Language model",
+   "role": "provider",
+   "annex_iii_points": [],
+   "understood": [
+    {
+     "fact": "You build the AI, or have it built, under your name",
+     "phrase": "we train"
+    },
+    {
+     "fact": "uses gpai model",
+     "phrase": "large language model"
+    },
+    {
+     "fact": "provides gpai model",
+     "phrase": "large language model"
+    },
+    {
+     "fact": "Training a general-purpose AI model",
+     "phrase": "language model"
+    },
+    {
+     "fact": "Using ChatGPT-style AI tools",
+     "phrase": "language model"
+    }
+   ]
+  },
+  "question": null,
+  "verdict": {
+   "label": "GPAI",
+   "plain_label": "General-purpose AI model provider — Chapter V",
+   "why": "You indicated that you provide the general-purpose AI model itself, so Chapter V duties may apply.",
+   "legal_basis": [
+    "Article 53",
+    "Article 53(1)(b)",
+    "Article 53(1); Article 111(3)",
+    "Article 55(1), point d",
+    "Article 1(5) and Article 4, Regulation (EU) 2026/1744",
+    "Article 3, point 63",
+    "Article 3(3)",
+    "Article 3(63)"
+   ],
+   "triggers": [
+    {
+     "quote": "release a large language model that other",
+     "phrase": "large language model",
+     "provision": "Article 53 (general-purpose AI model)"
+    }
+   ],
+   "verified": true
+  },
+  "duties": [
+   {
+    "id": "ai_literacy",
+    "title": "Help your staff understand the AI they use",
+    "summary": "Take steps to build AI understanding in staff and anyone using AI for you, suited to their skills and situation.",
+    "article": "Article 4(1)",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4",
+    "applies_from": "2025-02-02",
+    "in_force": true,
+    "verified": true
+   },
+   {
+    "id": "gpai_documentation",
+    "title": "Meet the duties for general-purpose AI models",
+    "summary": "If you supply a general-purpose AI model, meet the model-level duties; models placed before 2 August 2025 must comply by 2 August 2027.",
+    "article": "Article 53(1); Article 111(3)",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_53",
+    "applies_from": "2025-08-02",
+    "in_force": true,
+    "verified": true
+   }
+  ],
+  "duty_count": 2,
+  "duty_ids": [
+   "ai_literacy",
+   "gpai_documentation"
+  ],
+  "next_deadline": null,
+  "deadlines": [
+   {
+    "date": "2025-02-02",
+    "duty_count": 1
+   },
+   {
+    "date": "2025-08-02",
+    "duty_count": 1
+   }
+  ],
+  "omnibus_changes": 0,
+  "candidate_uses": [],
+  "citations": [
+   {
+    "article": "Article 53",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_53"
+   },
+   {
+    "article": "Article 53(1)(b)",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_53"
+   },
+   {
+    "article": "Article 53(1); Article 111(3)",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_53"
+   },
+   {
+    "article": "Article 55(1), point d",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_55"
+   },
+   {
+    "article": "Article 3, point 63",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+   },
+   {
+    "article": "Article 3(3)",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+   },
+   {
+    "article": "Article 3(63)",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_3"
+   },
+   {
+    "article": "Article 4(1)",
+    "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02024R1689-20260727#art_4"
+   }
+  ],
+  "provenance": {
+   "graph_version": "2026-12-10-official-act-text-v24",
+   "store_sha256": "340e8b810bb9ffc495ce03fa4710493a6f94c88d4380e06cf99ec50d9b9f0429",
+   "as_of": "2026-12-21",
+   "cypher_queries": 11,
+   "verified_claims": 3,
+   "total_claims": 3
+  },
+  "disclaimer": "Legal information, not legal advice. Check the cited articles before relying on this result.",
+  "web_app_url": null
+ }
+}

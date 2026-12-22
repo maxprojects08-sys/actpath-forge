@@ -87,6 +87,12 @@ for Claude Code, `.mcp.json` clients and MCP Inspector.
 - **Write.** `graph:connector` `actpath-findings` publishes the finding as an `atlassian:document` linked to the
   work item, so it shows up in Atlassian search and Rovo next to the work. It can be withdrawn again.
 
+- **Proof.** "What the Teamwork Graph changed" shows what the graph is worth on this very work item. The panel checks the
+  work item alone and with its linked work, then again without each linked item and with only that item. The item that
+  changes the verdict is named, with the words in it that did so and the provision they match; the others are listed
+  as "No effect on the verdict". If nothing changed, it says that too. It reuses the context the panel already
+  read, so it makes no new graph query (`src/graphimpact/`, `test/graph-impact*.test.js`).
+
 Details and the live checks: [`TEAMWORK_GRAPH.md`](../TEAMWORK_GRAPH.md).
 
 **Check the read in 60 seconds.**

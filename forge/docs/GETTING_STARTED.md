@@ -21,7 +21,7 @@ Nothing is created before you select the button. If something fails, the page sa
 
 ## 3. Follow the guided tour
 
-Select the **Open** button beside **Next: Hiring assistant**. On the work item, choose the **Apps** icon by the title, then **EU AI Act check**. The buttons there are icons: point at one to see its name. The tour is under the verdict, on the sample work items only.
+Select the **Open** button beside **Next: Hiring assistant**. On the work item, choose the **Apps** icon by the title, then **EU AI Act check**. The buttons there are icons: point at one to see its name. The tour is under the verdict and its buttons, on the sample work items only.
 
 | Step | Where | Do this | You should see |
 | --- | --- | --- | --- |
