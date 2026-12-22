@@ -183,7 +183,7 @@ details > :not(summary) { padding-bottom: 20px; }
 @media (pointer: coarse) {
   .feature { --target: 44px; }
   .feature button { align-items: center; min-height: 44px; }
-  [data-testid="xray-finding"] a:has(strong) { padding-block: 11px; }
+  [data-testid="xray-finding"] a:has(strong) { padding-block: 12px; margin-block: -9px; }
   .page .tickets a { padding-block: 10px; }
 }
 
