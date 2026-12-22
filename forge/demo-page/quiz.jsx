@@ -10,7 +10,7 @@ export function Quiz({ hidden }) {
   return (
     <section className="cases" hidden={hidden}>
       <h1>Can you spot a banned AI?</h1>
-      <p className="lead">Five real situations. What does the EU AI Act say about each one?</p>
+      <p className="lead">Five cases, based on the European Commission’s own examples. What does the EU AI Act say?</p>
       <div className="feature"><BeatTheLaw open counts={false} /></div>
       <details>
         <summary>Show me what is banned</summary>
