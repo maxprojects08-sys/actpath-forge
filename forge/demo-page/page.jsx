@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { viewState } from '../src/frontend/components/model.js';
+import { answeredSummary, viewState } from '../src/frontend/components/model.js';
 import { Facts } from './facts.jsx';
 import { Home } from './home.jsx';
 import { focusHeading, useKeptFocus } from './kept-focus.js';
@@ -12,7 +12,7 @@ import { useTabIcon } from './tab-icon.js';
 import { Ticket } from './ticket.jsx';
 import { changed, OWN, textOf, TICKETS } from './tickets.js';
 import { Top } from './top.jsx';
-import { answerIn, ASKS_FIRST, isVerdict, Question, spoken, Verdict, wordFor } from './verdict.jsx';
+import { answerIn, ASKS_FIRST, isVerdict, NoVerdict, Question, spoken, Verdict, wordFor } from './verdict.jsx';
 import { BacklogXray } from './xray.jsx';
 
 /** The recorded answer to an example, as the app's resolver returns it, or null for any other text. */
@@ -32,6 +32,16 @@ const atStart = () => { const place = inAddress(); return place === ANSWER ? OWN
 /** The colour that each address opens with. early.js needs to know which addresses are not the first screen. */
 export const LEVELS_AT_ONCE = Object.fromEntries(PLACES.filter((place) => place.feature || isTicket(place)).map((place) => [place.id, (isTicket(place) && atOnce(textOf(place))?.level) || 'open']));
 
+let runs = 0;
+/** One check: the text that the panel answers, and what came out of it so far. `before` is the answer to the ticket before "What if …?". */
+const checkOf = (place, text = textOf(place), variant = 'original', before = null) => ({
+  place, text, variant, before, run: ++runs, answer: atOnce(text), given: [],
+  // Said at once, so that no line of the verdict moves again a moment later.
+  status: recordedReply(text) ? `${RECORDED} Checking live…` : null,
+});
+/** What the panel says while it waits for an answer that the page has nothing recorded for. */
+const ASKING = 'Checking…';
+
 /** One screen after the other, as on any website: the box for a ticket, a question if a fact is missing, and the answer. */
 export function Page() {
   const [place, setPlace] = useState(atStart);
@@ -39,68 +49,73 @@ export function Page() {
   const [visited, setVisited] = useState(() => [place].filter(({ feature }) => feature));
   // The visitor's own words are only kept in this tab: what is in the box, and what was checked last.
   const [draft, setDraft] = useState('');
-  const own = useRef(null);
-  // The text the panel answers, or null while there is none.
-  const [shown, setShown] = useState(() => ({ text: isTicket(place) ? textOf(place) : null, variant: 'original', run: 0 }));
-  const [answer, setAnswer] = useState(() => atOnce(shown.text));
-  const [status, setStatus] = useState(RECORDED);
-  const [before, setBefore] = useState(null);
+  const sent = useRef(null);
+  // The last check of a text of one's own and the last one of any other ticket. Both stay as they were left, with their
+  // answered questions, so Back and Forward find them again. An answer that comes late goes to its own check only.
+  const [checks, setChecks] = useState(() => ({ own: null, ticket: isTicket(place) ? checkOf(place) : null }));
+  const press = { own: useRef(null), ticket: useRef(null) };
   const [main, full] = [useRef(null), useRef(null)];
-  // Answers the open question as if its button in the panel had been pressed.
-  const reply = useRef(null);
 
-  const check = useCallback((text, variant) => {
-    setAnswer(atOnce(text));
-    // Said at once, so that no line of the verdict moves again a moment later.
-    setStatus(recordedReply(text) ? `${RECORDED} Checking live…` : null);
-    setShown(({ run }) => ({ text, variant, run: run + 1 }));
-  }, []);
-  const open = useCallback((wanted) => {
-    const next = wanted === ANSWER && !own.current ? OWN : wanted;
-    if (next.feature) setVisited((all) => (all.includes(next) ? all : [...all, next]));
-    setPlace(next); setBefore(null);
-    check(next === ANSWER ? own.current : isTicket(next) ? textOf(next) : null, 'original');
-  }, [check]);
+  const which = place === ANSWER ? 'own' : 'ticket';
+  const shown = place === ANSWER || isTicket(place) ? checks[which] : null;
+  const begin = (kind, check) => setChecks((all) => ({ ...all, [kind]: check }));
+  const learn = (kind, run, news) => setChecks((all) => (all[kind]?.run === run ? { ...all, [kind]: { ...all[kind], ...news } } : all));
 
   const scrolled = useRef(new Map());
-  useEffect(() => {
+  /** Shows a place. `kept`: as it was left, if it still is there. */
+  const open = (next, kept) => {
+    if (next.feature) setVisited((all) => (all.includes(next) ? all : [...all, next]));
+    if (isTicket(next) && !(kept && checks.ticket?.place === next)) begin('ticket', checkOf(next));
+    setPlace(next);
+  };
+  const go = (next) => {
+    scrolled.current.set(place, window.scrollY);
+    window.history.pushState({ known: true }, '', `#${next.id}`);
+    open(next);
+  };
+  const follow = useRef(null);
+  follow.current = ({ oldURL }) => {
     const { history } = window;
+    scrolled.current.set(placeAt(oldURL), window.scrollY);
+    // Back and Forward lead to an address this page has marked before; a link leads to a new one.
+    const known = Boolean(history.state?.known);
+    const wanted = inAddress();
+    const next = wanted === ANSWER && !checks.own ? OWN : wanted;
+    flushSync(() => open(next, known));
+    window.scrollTo(0, known ? scrolled.current.get(next) ?? 0 : 0);
+    history.replaceState({ known: true }, '', next === wanted ? undefined : '#own');
+  };
+  useEffect(() => {
+    const { history, location } = window;
     // The browser would scroll before the page has drawn what belongs there.
     history.scrollRestoration = 'manual';
-    const remember = () => history.replaceState({ ...history.state, known: true }, '');
-    remember();
-    const follow = ({ oldURL }) => {
-      scrolled.current.set(placeAt(oldURL), window.scrollY);
-      const next = inAddress();
-      flushSync(() => open(next));
-      // Back and Forward lead to an address this page has marked before; a link leads to a new one.
-      window.scrollTo(0, history.state?.known ? scrolled.current.get(next) ?? 0 : 0);
-      remember();
-    };
-    window.addEventListener('hashchange', follow);
-    return () => window.removeEventListener('hashchange', follow);
-  }, [open]);
-  const go = (id) => { if (window.location.hash === `#${id}`) open(placeAt(`#${id}`)); else window.location.hash = id; };
+    // After a reload there is no answer to one's own text any more, so the address does not claim one.
+    history.replaceState({ known: true }, '', placeAt(location.href) === ANSWER ? '#own' : undefined);
+    const listen = (event) => follow.current(event);
+    window.addEventListener('hashchange', listen);
+    return () => window.removeEventListener('hashchange', listen);
+  }, []);
 
-  const onAnswer = useCallback((view) => setAnswer(answerIn(view)), []);
   /** A text that is one of the examples opens that example, which also has a second version to try. */
   const checkDraft = (description) => {
+    sent.current = description;
     const example = TICKETS.find((ticket) => !ticket.linked && ticket.description === description);
-    if (example) { go(example.id); return; }
-    own.current = { summary: OWN.summary, description };
-    go(ANSWER.id);
+    if (example) { go(example); return; }
+    begin('own', checkOf(ANSWER, { summary: OWN.summary, description }));
+    go(ANSWER);
   };
-  const edit = () => { setDraft(shown.text.description); go(OWN.id); };
+  const edit = () => { setDraft(shown.text.description); go(OWN); };
   const change = () => {
-    if (shown.variant !== 'original') { open(place); return; }
-    setBefore(answer && { ...answer, text: shown.text });
-    check(textOf(changed(place)), 'changed');
+    const { variant, answer: now, text } = shown;
+    begin('ticket', variant === 'original' ? checkOf(place, textOf(changed(place)), 'changed', now && { ...now, text }) : checkOf(place));
   };
 
+  const { answer = null, status = null, before = null, given = [], variant = 'original' } = shown ?? {};
   // The first screen stays until the answer to a text of one's own is there, which mostly takes a tenth of a second.
   const busy = place === ANSWER && !answer;
   const screen = place.feature ? place.id : place === OWN || busy ? 'home' : answer?.label === ASKS_FIRST ? 'question' : 'result';
-  const picture = { original: place, changed: changed(place) }[shown.variant]?.picture ?? answer?.picture ?? 'ai';
+  const explained = screen === 'result' && isVerdict(answer);
+  const picture = { original: place, changed: changed(place) }[variant]?.picture ?? answer?.picture ?? 'ai';
   const sign = { level: answer?.level ?? 'open', picture };
   const level = screen === 'result' ? sign.level : 'open';
   useLayoutEffect(() => {
@@ -110,43 +125,60 @@ export function Page() {
   }, [level]);
   useTabIcon(screen === 'result' ? level : null);
 
-  // A new screen starts at its top, and the keyboard and a screen reader go on from its headline.
+  // A new screen starts at its top, and the keyboard and a screen reader go on from its headline. Behind the first screen
+  // the box takes the keyboard by itself, but not on a touch screen, where that would open the one on the glass.
   const first = useRef(true);
+  const view = screen === 'home' ? screen : [screen, place.id, variant, screen === 'question' && answer.question].join('\n');
   useLayoutEffect(() => {
     if (first.current) { first.current = false; return; }
     window.scrollTo(0, 0);
-    if (screen !== 'home') focusHeading(main.current);
-  }, [screen, place.id]);
+    if (screen !== 'home' || !window.matchMedia('(hover: hover)').matches) focusHeading(main.current);
+  }, [view]);
 
   // A browser keeps titles in its history, so what a visitor typed stays out of them.
-  const name = place === ANSWER ? 'your own ticket' : (shown.variant === 'changed' ? changed(place) : place).summary;
+  const name = place === ANSWER ? 'your own ticket' : (variant === 'changed' ? changed(place) : place).summary;
   const title = { xray: 'Backlog X-ray', quiz: 'Quiz', home: 'Is your AI legal in the EU?' }[screen] ?? (answer ? `${wordFor(answer.label)}: ${name}` : `Checking ${name}`);
   useEffect(() => { document.title = `${title} | ActPath`; }, [title]);
-  const news = screen === 'home' ? (busy ? WAITING : '') : place.feature ? title : answer ? spoken(answer, name, shown.variant === 'original' ? null : before) : WAITING;
+  // After an answered question, "Try again" or "Check anyway", the last answer stays on screen until the next one is there.
+  const asking = Boolean(answer) && status === ASKING;
+  const news = busy || asking ? WAITING : screen === 'home' ? '' : place.feature ? title : answer ? spoken(answer, name, before) : WAITING;
   useKeptFocus(full);
 
-  const again = () => setDraft('');
+  // The box is empty for another ticket. Only what was not checked yet is still in it.
+  const again = () => setDraft((text) => (text.trim() === sent.current ? '' : text));
   const back = <p className="back"><a href="#own" onClick={again}>Check another ticket</a></p>;
-  const explained = screen === 'result' && isVerdict(answer);
+  const pressed = { answer, status, asking, onReply: (i) => press[which].current?.(i) };
+  /** The app's own panel has the button that takes the answers back. */
+  const takeBack = () => full.current.querySelector(`[data-check="${which}"] [data-testid="actpath-answers"] button`)?.click();
+  const panel = (kind) => {
+    const { run, place: { key }, text } = checks[kind];
+    return (
+      <div key={kind} data-check={kind} hidden={kind !== which || !explained}>
+        <Panel check={run} ticketKey={key} text={text} recorded={text.linked ? null : recordedReply(text)} reply={press[kind]}
+          onAnswer={(next, answers) => learn(kind, run, { answer: answerIn(next), given: answeredSummary(answers) })} onStatus={(said) => learn(kind, run, { status: said })} />
+      </div>
+    );
+  };
   return (
     <div className="page" data-level={level} data-screen={screen}>
       <button type="button" className="button skip" onClick={() => focusHeading(main.current)}>Skip to the content</button>
       <Top at={place} onHome={again} />
       <main ref={main}>
-        {screen === 'home' ? <Home key={place === OWN ? 'box' : 'busy'} draft={busy ? shown.text.description : draft} onDraft={setDraft} onCheck={checkDraft} busy={busy} focus={!first.current} /> : null}
-        {screen === 'question' ? <Question answer={answer} status={status} onReply={(i) => reply.current(i)}>{back}</Question> : null}
-        {screen === 'result' ? <Verdict sign={sign} answer={answer} status={status} before={shown.variant === 'original' ? null : before} onReply={(i) => reply.current(i)}>{back}</Verdict> : null}
+        {screen === 'home' ? <Home draft={busy ? shown.text.description : draft} onDraft={busy ? () => {} : setDraft} onCheck={checkDraft} busy={busy} focus={!first.current} /> : null}
+        {screen === 'question' ? <Question key={view} {...pressed} given={given} onTakeBack={takeBack}>{back}</Question> : null}
+        {screen === 'result' && answer && !explained ? <NoVerdict {...pressed} onEdit={edit}>{back}</NoVerdict> : null}
+        {screen === 'result' && (explained || !answer) ? <Verdict sign={sign} answer={answer} status={status} before={before} onReply={pressed.onReply}>{back}</Verdict> : null}
         {screen === 'question' || screen === 'result' ? (
           <div className="wide">
-            <Ticket ticketKey={place.key} type={place.type} text={shown.text} was={shown.variant === 'original' ? null : before?.text} words={answer?.words} onEdit={edit}>
-              {screen === 'result' && place.change ? <footer><button type="button" className="button second" onClick={change}>{shown.variant === 'original' ? place.change.ask : 'Back to the original ticket'}</button></footer> : null}
+            <Ticket ticketKey={place.key} type={place.type} text={shown.text} was={before?.text} words={answer?.words} onEdit={edit}>
+              {explained && place.change ? <footer><button type="button" className="button second" onClick={change}>{variant === 'original' ? place.change.ask : 'Back to the original ticket'}</button></footer> : null}
             </Ticket>
           </div>
         ) : null}
         <div className="full wide" ref={full} hidden={!explained && !place.feature}>
           {visited.includes(XRAY) ? <BacklogXray hidden={place !== XRAY} /> : null}
           {visited.includes(QUIZ) ? <Quiz hidden={place !== QUIZ} /> : null}
-          {shown.text ? <Panel check={`${place.id}:${shown.run}`} ticketKey={place.key} text={shown.text} recorded={shown.text.linked ? null : recordedReply(shown.text)} reply={reply} onAnswer={onAnswer} onStatus={setStatus} /> : null}
+          {[which, which === 'own' ? 'ticket' : 'own'].filter((kind) => checks[kind]).map(panel)}
           {explained ? <p className="onward"><a className="button" href="#own" onClick={again}>Check another ticket</a></p> : null}
         </div>
         <Announcer text={news} />

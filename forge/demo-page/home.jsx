@@ -42,7 +42,7 @@ export function Home({ draft, onDraft, onCheck, busy, focus }) {
         <p className="lead">Describe it as you would in a Jira ticket. ActPath reads it and shows what the EU AI Act asks of you, with the articles and the dates.</p>
         <form className="box" onSubmit={submit} aria-busy={busy || undefined}>
           <label className="hidden" htmlFor="own-words">What should the AI do?</label>
-          <textarea ref={box} id="own-words" value={draft} onChange={(event) => onDraft(event.target.value)} rows={4} maxLength={9000}
+          <textarea ref={box} id="own-words" value={draft} onChange={(event) => onDraft(event.target.value)} rows={4} maxLength={9000} readOnly={busy}
             onKeyDown={(event) => { if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) submit(event); }}
             aria-invalid={missing || undefined} aria-describedby={missing ? 'nothing-yet' : 'what-happens'}
             placeholder="For example: We want to buy an AI that reads job applications and shows us the best ones first." />

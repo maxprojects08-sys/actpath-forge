@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { displayLabel, leadTrigger, riskStyle, tidyQuote } from '../src/frontend/components/model.js';
 import { decidingWords } from './marks.js';
 import { levelOf, pictureOf, Sign } from './signs.jsx';
@@ -49,16 +49,46 @@ export function Verdict({ sign, answer, status, before, onReply, children }) {
     </section>
   );
 }
-/** A fact is missing. The answers press the buttons of the app's own panel. */
-export function Question({ answer, status, onReply, children }) {
+/** Buttons that stay where they are while the next answer is on its way: the pressed one says so, and no other one counts. */
+function useOnePress(asking, onReply) {
+  const [pressed, setPressed] = useState(null);
+  return (i) => ({
+    'data-pressed': asking && pressed === i ? '' : undefined, 'aria-disabled': asking || undefined,
+    onClick: () => { if (!asking) { setPressed(i); onReply(i); } },
+  });
+}
+/** A fact is missing. The answers press the buttons of the app's own panel, and `given` are the ones to the questions before. */
+export function Question({ answer, status, asking, given, onReply, onTakeBack, children }) {
+  const press = useOnePress(asking, onReply);
   return (
-    <section className="question">
+    <section className="question" aria-busy={asking || undefined}>
       <div className="wide">
         {children}
         <h1>{answer.question}</h1>
         <p className="lead">The law treats these cases differently, so ActPath asks before it answers.</p>
-        <ul className="next">{answer.offers.map((name, i) => <li key={name}><button type="button" onClick={() => onReply(i)}>{name}</button></li>)}</ul>
+        <ul className="next">{answer.offers.map((name, i) => <li key={name}><button type="button" {...press(i)}>{name}</button></li>)}</ul>
+        {given.length ? <p className="given">You said: {given.join(', ')}. <button type="button" className="quiet" onClick={onTakeBack}>Change answers</button></p> : null}
         {status ? <p className="status">{status}</p> : null}
+      </div>
+    </section>
+  );
+}
+/** The app has no verdict: it says why, and what can be done now. */
+export function NoVerdict({ answer, status, asking, onReply, onEdit, children }) {
+  const press = useOnePress(asking, onReply);
+  const offers = answer.offers ?? [];
+  return (
+    <section className="question" aria-busy={asking || undefined}>
+      <div className="wide">
+        {children}
+        <h1 className="word">{wordFor(answer.label)}</h1>
+        <p className="lead because">{because(answer)}</p>
+        {answer.label === NOT_SURE ? <p className="lead">Describe the AI in English: what it does, who uses it and on whom. Then check it again.</p> : null}
+        <p className="ways">
+          {offers.map((name, i) => <button key={name} type="button" className="button" {...press(i)}>{asking ? 'Checking…' : name}</button>)}
+          <button type="button" className={offers.length ? 'button second' : 'button'} onClick={onEdit}>Edit the text</button>
+        </p>
+        {status && !asking ? <p className="status">{status}</p> : null}
       </div>
     </section>
   );
