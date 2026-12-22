@@ -561,7 +561,11 @@ uiResolver.define('confluenceCoverage', async ({ payload }) => {
   try { return { ok: true, ...await confluenceCoverage(payload?.space) }; } catch (error) { return panelFailure(error); }
 });
 
-uiResolver.define('registerList', async ({ payload, context }) => loadRegister(payload, context));
+uiResolver.define('registerList', async ({ payload, context }) => {
+  // Not awaited: the samples and other checks start from here, and a service that slept needs a moment to wake.
+  if (!payload?.riskLabel) warmUp();
+  return loadRegister(payload, context);
+});
 
 // One-click evidence export: the register as a CSV file (what the user can see, with log checks), downloaded
 // directly to the local twin UI, or through the judged app's short-lived web trigger link.

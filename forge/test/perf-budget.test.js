@@ -32,8 +32,9 @@ const newTrace = () => ({ resolvers: [], rest: [], graph: [], backend: [], kvs: 
 let trace;
 // What the register's two searches find, set by its own test.
 let listed = { issues: [], pages: [] };
-// How long the Teamwork Graph and the ActPath service take, in ms.
-let slow = { graph: 30, backend: 50 };
+// How long the Teamwork Graph, the ActPath service and its health check take, in ms.
+const USUAL = { graph: 30, backend: 50, health: 5 };
+let slow = USUAL;
 
 const user = {
   async requestJira(path, init) {
@@ -85,7 +86,7 @@ mock.module('@forge/api', {
       trace.backend.push(path);
       trace.bodyBytes += Buffer.byteLength(init.body ?? '');
       const health = path === '/api/health';
-      await Promise.race([wait(health ? 5 : slow.backend), new Promise((_, reject) => {
+      await Promise.race([wait(health ? slow.health : slow.backend), new Promise((_, reject) => {
         init.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })));
       })]);
       return Response.json(health ? { ok: true } : verdict);
@@ -259,13 +260,25 @@ test('the register reads both products at once, one read per page and none per w
   assert.ok(exported.elapsed <= 20, `took ${exported.elapsed} ms`);
 });
 
+test('opening the register wakes the ActPath service without waiting for it, a filter does not wake it again', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.UTC(2026, 11, 16) });
+  store.clear();
+  slow = { ...USUAL, health: 60_000 };
+  t.after(() => { slow = USUAL; });
+  const context = { ...site, extension: { type: 'jira:globalPage' } };
+  const opened = await click(t, 'registerList', {}, context);
+  assert.deepEqual(opened.backend, ['/api/health']);
+  assert.ok(opened.elapsed <= 10, `took ${opened.elapsed} ms`);
+  assert.deepEqual((await click(t, 'registerList', { riskLabel: 'HIGH-RISK' }, context)).backend, []);
+});
+
 test('the slowest check ends before Forge stops it after 25 seconds, with a message of its own', async (t) => {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.UTC(2026, 11, 16) });
   delete process.env.TWG_QUERY_KEY_LINKED_PAGES;
   store.clear();
   // Neither the Teamwork Graph nor a service that is still starting up answers at all.
-  slow = { graph: 60_000, backend: 60_000 };
-  t.after(() => { slow = { graph: 30, backend: 50 }; });
+  slow = { ...USUAL, graph: 60_000, backend: 60_000 };
+  t.after(() => { slow = USUAL; });
   const run = await click(t, 'classifyIssue', {}, jiraContext, { ok: false, step: 100 });
   assert.deepEqual([run.reply.code, run.reply.retryable], ['api_timeout', true]);
   assert.ok(run.elapsed <= 24_000, `answered after ${run.elapsed} ms`);
