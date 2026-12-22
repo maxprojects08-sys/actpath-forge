@@ -39,8 +39,8 @@ export async function readIssue(issueKey, request = asUserJira, { property = nul
   const key = checkKey(issueKey);
   const response = await request(
     property
-      ? route`/rest/api/3/issue/${key}?fields=summary,description,labels,issuetype,project,reporter,parent&properties=${property}`
-      : route`/rest/api/3/issue/${key}?fields=summary,description,labels,issuetype,project,reporter,parent`,
+      ? route`/rest/api/3/issue/${key}?fields=summary,description,labels,issuetype,project,reporter,parent,subtasks&properties=${property}`
+      : route`/rest/api/3/issue/${key}?fields=summary,description,labels,issuetype,project,reporter,parent,subtasks`,
     { headers: { Accept: 'application/json' } },
   );
   const issue = await json(response, `Work item ${key}`);
@@ -57,6 +57,7 @@ export async function readIssue(issueKey, request = asUserJira, { property = nul
     isSubtask: issue.fields?.issuetype?.subtask === true,
     hierarchyLevel: issue.fields?.issuetype?.hierarchyLevel ?? null,
     parentKey: issue.fields?.parent?.key ?? null,
+    ...(issue.fields?.subtasks ? { subtasks: issue.fields.subtasks.map(({ key: child, fields }) => ({ key: child, summary: fields?.summary ?? '' })) } : {}),
     reporterId: issue.fields?.reporter?.accountId ?? null,
     ...(property && issue.properties ? { stored: issue.properties } : {}),
     ...describeWithLimit(summary, body),

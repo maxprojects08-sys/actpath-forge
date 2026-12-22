@@ -120,16 +120,29 @@ function descriptionAdf(item, result, parentKey) {
 }
 
 /** Sub-tasks of the work item that an earlier plan created, by duty label. */
-async function existingDuties(parentKey, includeStatus = false) {
+async function existingDuties(issue, includeStatus = false) {
   const fields = ['labels', 'summary', 'duedate'];
   if (includeStatus) fields.push('status');
   const response = await api.asUser().requestJira(route`/rest/api/3/search/jql`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ jql: `parent = "${parentKey}" AND labels = "${PLAN_LABEL}"`, maxResults: 100, fields }),
+    body: JSON.stringify({ jql: `parent = "${issue.key}" AND labels = "${PLAN_LABEL}"`, maxResults: 100, fields }),
   });
-  const data = await json(response, `Read the sub-tasks of ${parentKey}`);
-  return data?.issues ?? [];
+  const data = await json(response, `Read the sub-tasks of ${issue.key}`);
+  return upToDate(data?.issues ?? [], issue);
+}
+
+/**
+ * Jira's search is a few seconds behind: a page reloaded right after the plan was made would offer to create the
+ * sub-tasks again. The work item's own list of sub-tasks is always current. `unseen` ones are known by their title only.
+ */
+function upToDate(found, issue) {
+  // An epic does not list its children, and the register's rows come without the list.
+  if (!issue.subtasks || issue.hierarchyLevel > 0) return found;
+  const current = new Set(issue.subtasks.map(({ key }) => key));
+  const known = new Set(found.map(({ key }) => key));
+  const unseen = issue.subtasks.filter(({ key, summary }) => !known.has(key) && /^AI Act: .+\((?:Article|Annex)/.test(summary));
+  return [...found.filter(({ key }) => current.has(key)), ...unseen.map(({ key, summary }) => ({ key, unseen: true, fields: { summary, labels: [PLAN_LABEL] } }))];
 }
 
 /**
@@ -157,14 +170,16 @@ async function dutyType({ projectKey, hierarchyLevel }) {
 export async function readPlanTasks(issue, { includeStatus = false } = {}) {
   refusePlanItem(issue);
   if (issue.isSubtask) throw new ActPathError(`${issue.key} is a sub-task. Run the plan on its parent work item.`, 400, 'is_subtask');
-  return existingDuties(issue.key, includeStatus);
+  return existingDuties(issue, includeStatus);
 }
 
 export async function previewPlan(issue, result, tasks) {
   refusePlanItem(issue);
   if (issue.isSubtask) throw new ActPathError(`${issue.key} is a sub-task. Run the plan on its parent work item.`, 400, 'is_subtask');
   const items = planItems(result);
-  const found = tasks ?? await existingDuties(issue.key);
+  const labels = new Map(items.map((item) => [item.summary, item.label]));
+  const found = (tasks ?? await existingDuties(issue)).map((task) => (task.unseen && labels.has(task.fields.summary)
+    ? { ...task, fields: { ...task.fields, labels: [PLAN_LABEL, labels.get(task.fields.summary)] } } : task));
   const existing = new Map(found.flatMap((task) => (task.fields?.labels ?? []).map((label) => [label, task.key])));
   const withState = items.map((item) => ({ ...item, existingKey: existing.get(item.label) ?? null }));
   return {

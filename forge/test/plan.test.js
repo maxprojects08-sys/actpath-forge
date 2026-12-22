@@ -29,7 +29,7 @@ mock.module('@forge/api', {
   defaultExport: { asUser: () => ({ requestJira }) },
   namedExports: { route: (s, ...v) => s.reduce((o, p, i) => o + p + (i < v.length ? encodeURIComponent(v[i]) : ''), ''), fetch: async () => { throw new Error('no network'); } },
 });
-const { planItems, previewPlan, createPlan, updatePlanDates, PLAN_LABEL } = await import('../src/plan.js');
+const { planItems, previewPlan, createPlan, readPlanTasks, updatePlanDates, PLAN_LABEL } = await import('../src/plan.js');
 
 const duty = (id, article, applies) => ({ id, title: `Do ${id}`, summary: `Summary of ${id}`, article, eurlex_url: `https://eur-lex.europa.eu/x#${id}`, applies_from: applies });
 const RESULT = {
@@ -89,6 +89,26 @@ test('running it again creates nothing', async () => {
   const plan = await createPlan(ISSUE, RESULT);
   assert.deepEqual(plan.created, []);
   assert.ok(calls.every((c) => c.path !== '/rest/api/3/issue/bulk'));
+});
+
+// Jira's search is a few seconds behind its work items, and a page reloaded right after creating the plan asks it at once.
+test('sub-tasks the search does not show yet are not offered or created a second time', async () => {
+  const subtasks = [{ key: 'AI-100', summary: 'AI Act: Do ai_literacy (Article 4(1))' }, { key: 'AI-101', summary: 'AI Act: Do risk_management (Article 9(1))' }, { key: 'AI-102', summary: 'Buy cake' }];
+  existing = [{ key: 'AI-100', fields: { labels: [PLAN_LABEL, 'actpath-duty-ai_literacy'], duedate: '2025-02-02' } }];
+  assert.deepEqual((await readPlanTasks({ ...ISSUE, subtasks })).map(({ key }) => key), ['AI-100', 'AI-101']);
+  const plan = await previewPlan({ ...ISSUE, subtasks }, RESULT);
+  assert.deepEqual(plan.items.map(({ dutyId, existingKey }) => [dutyId, existingKey]), [['ai_literacy', 'AI-100'], ['risk_management', 'AI-101']]);
+  assert.equal(plan.toCreate, 0);
+  assert.deepEqual(plan.drift, { moved: [], missing: [], obsolete: [] }, 'a plan that is complete does not open by itself');
+  assert.deepEqual((await createPlan({ ...ISSUE, subtasks }, RESULT)).created, []);
+  assert.ok(calls.every((c) => c.path !== '/rest/api/3/issue/bulk'));
+});
+
+test('a sub-task that was just deleted is planned again, although the search still shows it', async () => {
+  existing = [{ key: 'AI-50', fields: { labels: [PLAN_LABEL, 'actpath-duty-ai_literacy'] } }];
+  assert.equal((await previewPlan({ ...ISSUE, subtasks: [] }, RESULT)).toCreate, 2);
+  // An epic lists no sub-tasks: its children are only in the search.
+  assert.equal((await previewPlan({ ...ISSUE, hierarchyLevel: 1, subtasks: [] }, RESULT)).toCreate, 1);
 });
 
 test('a project without due dates on its create screen still gets the plan', async () => {
