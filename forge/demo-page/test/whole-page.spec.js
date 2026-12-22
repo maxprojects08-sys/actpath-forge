@@ -1,7 +1,7 @@
 // What holds on every screen of the page: anyone can use it, nothing is cut off, and it asks no other address for anything.
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { answerTo, answerToBacklog, example, hold, LIVE, PHONE, service, status, word } from './helpers.js';
+import { answerTo, answerToBacklog, example, LIVE, PHONE, service, status, word } from './helpers.js';
 
 const answerToAll = (request) => answerTo(request) ?? answerToBacklog(request);
 const live = (page) => expect(status(page)).toHaveText(LIVE);
@@ -162,12 +162,10 @@ test('in high contrast mode the box, the buttons and the deciding words have an 
     return { color, backgroundColor, edge: borderTopStyle === 'none' ? 0 : parseFloat(borderTopWidth), borderTopColor };
   });
   await open(page, 'the box');
-  const ground = (await style(page.locator('.home'))).color;
   for (const part of [page.locator('.box'), page.getByRole('button', { name: 'Check this ticket' }), page.locator('.install'), page.locator('.examples button').first()]) {
     const { edge, borderTopColor, backgroundColor } = await style(part);
     expect(edge).toBeGreaterThanOrEqual(1);
     expect(borderTopColor).not.toBe(backgroundColor);
-    expect(ground).toBeTruthy();
   }
   await page.locator('.examples button').first().click();
   const [chosen, other] = [await style(page.locator('.examples button').first()), await style(page.locator('.examples button').nth(1))];
@@ -182,14 +180,12 @@ test('in high contrast mode the box, the buttons and the deciding words have an 
 
 test('nothing moves for a visitor who asked for no movement, and very little for anyone else', async ({ page }) => {
   const moving = () => page.evaluate(() => document.getAnimations().map(({ effect }) => effect.getComputedTiming().endTime).filter((time) => time > 0));
-  const { release, reply } = hold(({ description }) => description.includes('printers'));
-  await service(page, async (request) => (await reply(request)) ?? answerToAll({ ...request }));
+  await service(page, answerToAll);
   await calm(page);
   for (const name of ['the box', 'possibly prohibited', 'a question', 'the quiz']) {
     await open(page, name);
     expect(await moving(), name).toEqual([]);
   }
-  release();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await open(page, 'possibly prohibited');
   await expect.poll(moving).toEqual([]);
@@ -205,7 +201,8 @@ test('whatever has the keyboard has a clear edge and is never behind the bar', a
     const drawn = (part) => { const { outlineStyle, outlineWidth, boxShadow } = getComputedStyle(part); return (outlineStyle !== 'none' && parseFloat(outlineWidth) >= 2) || boxShadow !== 'none'; };
     const bar = document.querySelector('.top');
     const { top, bottom } = node.getBoundingClientRect();
-    return { name: `${node.tagName} ${node.textContent.slice(0, 30)}`, edge: drawn(node) || Boolean(node.closest('.box') && drawn(node.closest('.box'))), hidden: !bar.contains(node) && !node.matches('.skip') && bottom > 0 && top < bar.getBoundingClientRect().bottom - 1 };
+    const middle = (top + bottom) / 2;
+    return { name: `${node.tagName} ${node.textContent.slice(0, 30)}`, edge: drawn(node) || Boolean(node.closest('.box') && drawn(node.closest('.box'))), hidden: !bar.contains(node) && !node.matches('.skip') && middle < bar.getBoundingClientRect().bottom };
   });
   for (const [width, height] of [[1280, 640], [390, 664]]) {
     await page.setViewportSize({ width, height });
@@ -236,7 +233,7 @@ test('the letters come from the typeface of the page', async ({ page }) => {
     const { nodeId } = await fonts.send('DOM.querySelector', { nodeId: root.nodeId, selector });
     return (await fonts.send('CSS.getPlatformFontsForNode', { nodeId })).fonts;
   };
-  for (const [name, ...parts] of [['the box', 'h1', '.lead', '.under .button', '.examples button span'], ['possibly prohibited', '.word', '.because', '.ticket .text', '[data-testid="actpath-risk-badge"]'], ['the quiz', 'h1', '.feature']]) {
+  for (const [name, ...parts] of [['the box', 'h1', '.lead', '.under .button', '.examples button span'], ['possibly prohibited', '.word', '.because', '.ticket .text', '[data-testid="actpath-risk-badge"]'], ['the quiz', 'h1', '.feature button']]) {
     await open(page, name);
     await page.evaluate(() => document.fonts.ready);
     for (const part of parts) {

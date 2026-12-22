@@ -225,3 +225,24 @@ details > :not(summary) { padding-bottom: 20px; }
 @media (prefers-reduced-motion: reduce) { .page * { animation-delay: 0s !important; animation-duration: 0s !important; animation-iteration-count: 1 !important; transition-delay: 0s !important; transition-duration: 0s !important; } }
 @keyframes turn { to { transform: rotate(1turn); } }
 @keyframes arrive { from { opacity: 0; } }
+
+/* What holds on every screen. On narrow phones the longest verdict needs a little more room. */
+@media (max-width: 399px) {
+  .verdict .large { width: clamp(68px, 21.5vw, 84px); }
+  .word { font-size: clamp(27px, 8.2vw, 32px); }
+}
+/* A finger needs more room than a mouse. */
+@media (pointer: coarse) {
+  .page :is(.menu, .quiet, .brand, .install, .back a, .tickets a), .examples :is(a, button) { min-height: 44px; }
+  .install, .tickets a { display: flex; align-items: center; }
+}
+/* Letters of twice the size: the app's own buttons take a second line. */
+:is(.panel-body, .feature) button { max-width: 100%; }
+:is(.panel-body, .feature) button > span { white-space: normal; }
+/* High contrast: the browser takes the colours away, so edges and its own colours say what is what. */
+@media (forced-colors: active) {
+  :is(.button, .menu, .quiet), .question .next button, .examples button { border: 1px solid ButtonBorder; }
+  .examples [aria-pressed="true"], .top nav a[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; }
+  mark { background: none; color: CanvasText; text-decoration: underline; }
+  mark b { background: Highlight; color: HighlightText; text-decoration: none; }
+}
