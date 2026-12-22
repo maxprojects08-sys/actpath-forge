@@ -23,6 +23,11 @@ function useSettle(section) {
   }, [section]);
 }
 
+/** The pictures wait for the rest of the page, but not for the visitor: a picture of the whole page has them too. */
+function usePicturesNow(section) {
+  useEffect(() => { section.current.querySelectorAll('img').forEach((picture) => { picture.loading = 'eager'; }); }, [section]);
+}
+
 const source = (name) => `/demo/showcase/${name}.webp`;
 
 /** The picture in its full size, over the page. It grows out of the small one and goes back into it. */
@@ -64,7 +69,7 @@ function Shot({ of, small, alt, light, children }) {
       <div className="frame">
         <picture ref={frame}>
           {small ? <source media="(max-width: 699px)" srcSet={source(small[0])} width={small[1]} height={small[2]} /> : null}
-          <img src={source(name)} width={width} height={height} alt={alt} loading="lazy" decoding="async" />
+          <img src={source(name)} width={width} height={height} alt={alt} loading="lazy" decoding="sync" />
           {light}
         </picture>
         <button type="button" ref={button} className="enlarge" aria-haspopup="dialog" aria-label={`Enlarge the picture: ${NAMES[name]}`} onClick={() => setLarge(true)}><span aria-hidden="true">Enlarge</span></button>
@@ -124,6 +129,7 @@ function ShotWithParts({ parts, ...props }) {
 export function Showcase() {
   const section = useRef(null);
   useSettle(section);
+  usePicturesNow(section);
   return (
     <section ref={section} className="showcase" aria-labelledby="showcase">
       <header>

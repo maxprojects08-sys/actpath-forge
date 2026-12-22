@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { CASES } from '../../src/quiz/cases.js';
 import { BACKLOG } from '../backlog.js';
-import { answerToBacklog, NAMES, parts, PHONE, service as serve, word } from './helpers.js';
+import { answerToBacklog, NAMES, parts, PHONE, service as serve, still, word } from './helpers.js';
 
 const service = (page, reply = answerToBacklog) => serve(page, reply);
 /** What the X-ray has to find in the example backlog, worst first. */
@@ -87,6 +87,68 @@ test('a found ticket opens with a click anywhere on its row, and the link and Ba
   expect(page.context().pages()).toHaveLength(1);
 });
 
+test('a find takes a click from its first moment, also while it moves from the list to its place', async ({ page }) => {
+  await service(page);
+  await page.goto('/#xray');
+  await start(page);
+  const under = await page.evaluate(() => new Promise((done) => {
+    const seen = [];
+    (function look() {
+      const row = document.querySelector('.group li');
+      if (row && document.documentElement.dataset.morph !== 'xray') { done(seen); return; }
+      if (row) {
+        const { left, top, height } = row.getBoundingClientRect();
+        seen.push(document.elementFromPoint(left + 20, top + height / 2)?.closest('a')?.hash);
+      }
+      requestAnimationFrame(look);
+    }());
+  }));
+  expect(under.length).toBeGreaterThan(3);
+  expect([...new Set(under)]).toEqual([await page.locator('.group a').first().getAttribute('href')]);
+});
+
+test('a found ticket opens with the answer that the X-ray has, and its row becomes the card of the ticket', async ({ page }) => {
+  const asked = await service(page);
+  await runXray(page);
+  await page.evaluate(() => {
+    window.seen = [];
+    const start = document.startViewTransition;
+    document.startViewTransition = (change) => {
+      const cards = () => [...document.querySelectorAll('.box, .ticket, [data-opened]')].filter((card) => getComputedStyle(card).viewTransitionName === 'words').map((card) => (card.matches('[data-opened]') ? 'row' : card.className));
+      const last = cards();
+      return start.call(document, async () => { await change(); window.seen.push([last, cards(), document.querySelector('h1').textContent.trim()]); });
+    };
+  });
+  const sent = asked.length;
+  await page.getByRole('link', { name: BANNED.summary }).click();
+  await expect(word(page)).toHaveText(NAMES['POSSIBLY PROHIBITED']);
+  await expect(page.locator('.verdict')).toContainText('Answered live in');
+  await page.goBack();
+  await expect(headline(page)).toBeVisible();
+  expect(await page.evaluate(() => window.seen)).toEqual([[['row'], ['ticket'], NAMES['POSSIBLY PROHIBITED']], [['ticket'], ['row'], HEADLINE]]);
+  expect(asked).toHaveLength(sent);
+});
+
+test('on a phone, a screen that comes in from the side does not make the page wider', async ({ browser }) => {
+  const page = await (await browser.newContext({ viewport: PHONE, hasTouch: true, isMobile: true })).newPage();
+  await service(page);
+  await page.goto('/#xray');
+  await start(page);
+  await expect(headline(page)).toBeVisible();
+  await page.evaluate(() => {
+    window.widest = 0;
+    (function look() { window.widest = Math.max(window.widest, window.innerWidth, document.documentElement.scrollWidth); requestAnimationFrame(look); }());
+  });
+  for (const { summary } of [BANNED, found('HIGH-RISK')[0]]) {
+    await page.getByRole('link', { name: summary }).click();
+    await page.waitForTimeout(500);
+    await page.goBack();
+    await expect(headline(page)).toBeVisible();
+  }
+  expect(await page.evaluate(() => window.widest)).toBe(PHONE.width);
+  await page.context().close();
+});
+
 test('a found ticket still opens in a new tab for a visitor who asks for one', async ({ page }) => {
   await service(page);
   await runXray(page);
@@ -100,6 +162,8 @@ test('a ticket of the backlog opens before the X-ray, and Back finds the list as
   await service(page);
   await page.goto('/#xray');
   await xray(page).getByRole('button', { name: `See all ${BACKLOG.length} tickets` }).click();
+  // The list opens downwards.
+  await still(page);
   const last = xray(page).getByRole('link', { name: BACKLOG.at(-1).summary });
   await last.scrollIntoViewIfNeeded();
   const left = await scrollY(page);
@@ -229,7 +293,7 @@ test('the first answer to a case counts, and another click changes nothing', asy
 });
 
 /** How many parts of the quiz are moving, or still will. */
-const movements = (page) => page.evaluate(() => document.getAnimations().filter(({ playState, effect }) => playState === 'running' && effect.target.closest('.cases')).length);
+const movements = (page) => page.evaluate(() => document.getAnimations().filter(({ playState, effect }) => playState === 'running' && effect.target.parentElement?.closest('.cases')).length);
 /** Answers all five cases with "Banned". What is left is the button "See the score". */
 async function answerAll(page) {
   for (let at = 1; at <= 5; at += 1) {

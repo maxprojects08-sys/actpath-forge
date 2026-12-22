@@ -3,12 +3,13 @@ import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { INSTALL } from '../links.js';
 import { IDEAS, OWN, TICKETS } from '../tickets.js';
-import { answerTo, answers, box, check, example, hold, NAMES, parts, PHONE_WITH_BARS, screen, service, word } from './helpers.js';
+import { answerTo, answers, box, check, example, hold, NAMES, parts, PHONE_WITH_BARS, screen, service, still, word } from './helpers.js';
 
 const FIRST = { mood: 'Stress detection', assign: 'Staff monitoring', loan: 'Loan decisions', chatbot: 'Travel chatbot' };
 const button = (page) => page.getByRole('button', { name: 'Check this ticket' });
 const open = async (page, address = '/') => { const asked = await service(page); await page.goto(address); return asked; };
-const inView = (target) => expect(target).toBeInViewport({ ratio: 1 });
+// The browser scrolls by whole pixels, so an edge that ends on half a pixel can stay that much out of sight.
+const inView = (target) => expect(target).toBeInViewport({ ratio: 0.98 });
 const question = answers.find(({ response }) => response.status === 'needs_input').response;
 const chosen = (page) => page.locator('.examples [aria-pressed="true"]');
 const phone = { viewport: PHONE_WITH_BARS, hasTouch: true, isMobile: true };
@@ -21,6 +22,8 @@ test('the whole first screen is in the first view of a small laptop, with the ex
   await inView(button(page));
   const row = [...Object.values(FIRST), 'More examples'].map((name) => page.getByRole('button', { name }));
   for (const item of row) await inView(item);
+  // The row comes in from a little below.
+  await still(page);
   const tops = await Promise.all(row.map(async (item) => Math.round((await item.boundingBox()).y)));
   expect(new Set(tops).size).toBe(1);
   // Another browser may draw the letters wider: the row still holds.
@@ -232,6 +235,16 @@ test('the four answers have the names that the app gives them', async ({ page })
   const list = page.getByRole('region', { name: 'The four risk levels' });
   await expect(list.getByRole('heading', { level: 3 })).toHaveText(Object.values(NAMES));
   await expect(list.getByRole('listitem').first()).toContainText('It may be banned in the EU. Stop until a lawyer has checked it.');
+});
+
+test('a press anywhere on one of the four cards opens an example that gets its answer', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const [i, address] of ['mood', 'epic', 'chatbot', 'summary'].entries()) {
+    await open(page);
+    await page.getByRole('region', { name: 'The four risk levels' }).getByRole('listitem').nth(i).click({ position: { x: 20, y: 20 } });
+    await expect(page).toHaveURL(new RegExp(`#${address}$`));
+    await expect(page.getByTestId('actpath-verdict')).toContainText(Object.values(NAMES)[i]);
+  }
 });
 
 for (const javaScriptEnabled of [true, false]) {

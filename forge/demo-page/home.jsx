@@ -18,9 +18,11 @@ const byId = (id) => TICKETS.find((ticket) => ticket.id === id);
 
 const Picture = ({ name }) => <svg className="picture" viewBox="0 0 64 64" width="18" height="18" aria-hidden="true" fill="currentColor" style={{ '--ground': '#fff' }}>{PICTURES[name]}</svg>;
 
-/** The four answers that ActPath gives, in the words of the app. */
-const ANSWERS = [['prohibited', 'mood', 'Possibly prohibited', 'It may be banned in the EU. Stop until a lawyer has checked it.'], ['high', 'ranking', 'High-risk', 'Allowed, with strict duties.'],
-  ['transparency', 'chatbot', 'Transparency duties', 'Allowed, if people know it is AI.'], ['minimal', 'summary', 'Minimal risk', 'Only the general duties apply.']];
+/** The four answers that ActPath gives, in the words of the app, each with an example that gets it. */
+const ANSWERS = [['prohibited', 'mood', 'Possibly prohibited', 'It may be banned in the EU. Stop until a lawyer has checked it.', 'mood'],
+  ['high', 'ranking', 'High-risk', 'Allowed, with strict duties.', 'epic'],
+  ['transparency', 'chatbot', 'Transparency duties', 'Allowed, if people know it is AI.', 'chatbot'],
+  ['minimal', 'summary', 'Minimal risk', 'Only the general duties apply.', 'summary']];
 
 const TITLE = 'Is your AI legal in the EU?'.split(' ');
 /**
@@ -147,7 +149,12 @@ export function Home({ draft, onDraft, onCheck, busy, note, focus, caret }) {
       </section>
       <section className="answers" aria-labelledby="answers">
         <h2 id="answers">The four risk levels</h2>
-        <ul ref={signs}>{ANSWERS.map(([level, picture, name, meaning]) => <li key={level} data-level={level}><Sign level={level} picture={picture} /><div><h3>{name}</h3><p>{meaning}</p></div></li>)}</ul>
+        <ul ref={signs}>{ANSWERS.map(([level, picture, name, meaning, ticket]) => (
+          <li className="lifts" key={level} data-level={level}>
+            <Sign level={level} picture={picture} />
+            <div><h3>{name}</h3><p>{meaning}</p><a href={`#${ticket}`} aria-label={`See an example: ${name}`}>See an example</a></div>
+          </li>
+        ))}</ul>
       </section>
       <Showcase />
     </>

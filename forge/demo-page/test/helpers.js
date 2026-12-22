@@ -1,6 +1,7 @@
 // What all tests of the page share: the saved answers play the service, and a few ways to do what a visitor does.
 import { readFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
+import { expect } from '@playwright/test';
 import { BACKLOG } from '../backlog.js';
 import { TICKETS } from '../tickets.js';
 
@@ -51,6 +52,8 @@ export const example = (id) => TICKETS.find((ticket) => ticket.id === id);
 /** The box of the first screen and its button, the verdict on the screen of the answer, and how it came about. */
 export const box = (page) => page.locator('#own-words');
 export const check = async (page, text) => { await box(page).fill(text); await page.getByRole('button', { name: 'Check this ticket' }).click(); };
+/** Waits until nothing moves, for whoever measures a place. */
+export const still = (page) => expect.poll(() => page.evaluate(() => document.getAnimations().filter(({ playState }) => playState === 'running').length)).toBe(0);
 export const word = (page) => page.locator('.word');
 export const status = (page) => page.locator('.status');
 /** The page says which screen it shows (home, question, result, xray, quiz) and in which colour. */

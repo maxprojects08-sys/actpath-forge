@@ -13,7 +13,7 @@ function forToday(answer, today = new Date().toISOString().slice(0, 10)) {
 }
 
 /** Whether a request is about this ticket and nothing more: its text, its linked work, and no answered questions. */
-const isAbout = ({ summary, description, linked }) => ({ request: { description: sent, all_duties: _, ...facts } }) => sent.startsWith(`${summary}\n\n${description}`)
+export const isAbout = ({ summary, description, linked }) => ({ request: { description: sent, all_duties: _, ...facts } }) => sent.startsWith(`${summary}\n\n${description}`)
   && (linked ? sent.includes(linked.description) : sent === `${summary}\n\n${description}`) && !Object.keys(facts).length;
 
 export const saved = {
