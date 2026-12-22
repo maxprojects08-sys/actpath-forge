@@ -61,8 +61,8 @@ _NOT_SECTION_B = re.compile("|".join((
     r"\b(?:message|event|data|service|field|memory|serial|system|can) bus(?:es)?\b",
     r"\b(?:lift|elevator|cable) cars?\b",
 )), re.IGNORECASE)
-_SHIP = re.compile(r"(?:([\w-]+) )?\bships?\b(?!['\u2019])(?: ([\w-]+))?", re.IGNORECASE)
-_VESSEL = re.compile(r"(?:([\w-]+) )?\bvessels?\b", re.IGNORECASE)
+_SHIP = re.compile(r"(?:(?<![\w-])([\w-]+) )?\bships?\b(?!['\u2019])(?: ([\w-]+))?", re.IGNORECASE)
+_VESSEL = re.compile(r"(?:(?<![\w-])([\w-]+) )?\bvessels?\b", re.IGNORECASE)
 # "ship" is a product only as a noun: "a ship", "on ships", "ship navigation", not "we ship it" or "the team ships updates".
 _SHIP_NOUN_BEFORE = {*_AT_SEA, "a", "the", "each", "every", "any", "of", "on", "for", "aboard", "board", "between", "in", "our", "large", "small"}
 _SHIP_NOUN_AFTER = {"navigation", "collision", "engine", "engines", "steering", "crew", "crews", "operators", "captains", "traffic", "safety", "and", "or"}

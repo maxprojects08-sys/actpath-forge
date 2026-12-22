@@ -92,9 +92,12 @@ test('the fine on the tile is read from the sentence the Why tab shows, for ever
 });
 
 test('the "because" line quotes the trigger that led to this level, not another one', () => {
-  // spike-5: the first quote is about transparency (Article 50), the verdict rests on Article 5.
+  // spike-5 also has a quote about transparency (Article 50); the verdict rests on Article 5, wherever its quote stands in the list.
   const { verdict } = recorded('spike-5');
-  assert.match(verdict.triggers[0].provision, /^Article 50/);
+  const about50 = ({ provision }) => Number(/^Article 50/.test(provision));
+  const transparencyFirst = { ...verdict, triggers: [...verdict.triggers].sort((a, b) => about50(b) - about50(a)) };
+  assert.match(transparencyFirst.triggers[0].provision, /^Article 50/);
+  assert.match(leadTrigger(transparencyFirst).provision, /^Article 5\(/);
   assert.match(leadTrigger(verdict).provision, /^Article 5\(/);
   assert.match(leadTrigger(fixture('classified-high-risk').verdict).provision, /^Annex III/);
   assert.match(leadTrigger(recorded('toy-notified-body').verdict).provision, /^Article 6\(1\)/);

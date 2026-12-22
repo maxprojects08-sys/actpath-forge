@@ -662,7 +662,7 @@ def relevant_basis(legal_basis: list[str], payload: AuditProfilePayload, label: 
         annex = _ANNEX_III_POINT.match(str(entry))
         if annex and points and annex.group(1) not in points:
             continue
-        if annex and not points and label in {"MINIMAL", "TRANSPARENCY"} and annex.group(1) not in _POINTS_WITH_EXCEPTION:
+        if annex and not points and label in {"MINIMAL", "TRANSPARENCY", "PROHIBITED"} and annex.group(1) not in _POINTS_WITH_EXCEPTION:
             continue
         kept.append(entry)
     return kept

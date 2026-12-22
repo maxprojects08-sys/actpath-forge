@@ -73,7 +73,8 @@ _AFTER = {
     "intimate": re.compile(rf"^(?:(?:[- ]|\s+)[\w-]+)?(?:{_NOUN_AFTER}|(?:[- ]|\s+)filter(?:s|ing)?\b)", re.IGNORECASE),
 }
 _HANDLED = (r"(?:detected|spotted|flagged|blocked|removed|deleted|filtered|reported|hidden|blurred|rejected|refused|stopped|caught|banned|quarantined|taken\s+down|not\s+allowed|forbidden)")
-_PASSIVE = re.compile(rf"^(?:\W+[\w'-]+){{0,6}}?\W+(?:is|are|was|were|be|been|get|gets|being)\s+(?:\w+\s+){{0,2}}?{_HANDLED}\b", re.IGNORECASE)
+# A separator never holds a dash or an apostrophe: a row of dashes would otherwise split in countless ways.
+_PASSIVE = re.compile(rf"^[\w'-]*(?:[^\w'-]+[\w'-]+){{0,6}}?[^\w'-]+(?:is|are|was|were|be|been|get|gets|being)\s+(?:\w+\s+){{0,2}}?{_HANDLED}\b", re.IGNORECASE)
 _THEN_HANDLED = re.compile(r"^(?:[\s,;]+[\w'-]+){0,8}?[\s,;]+(?P<verb>detects?|spots?|flags?|blocks?|removes?|deletes?|filters?|reports?|hides?|blurs?|rejects?|refuses?|stops?|catch(?:es)?|takes?)\s+(?:them|it|those|these)\b",
                            re.IGNORECASE)
 

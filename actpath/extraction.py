@@ -153,7 +153,7 @@ EDUCATION_STEMS = ("school", "classroom", "class ", "classes", "student", "pupil
                    "alumn", "estudiant", "escuela", "escola", "aula ", "colegio", "clase", "class.", "class,",
                    "schüler", "schule", "studierende", "student", "klassenzimmer", "unterricht", "élève", "étudiant", "école", "lycée", "collège")
 SENSITIVE_TRAIT_STEMS = ("ethnic", "race", "racial", "sexual orientation", "gay", "lesbian", "homosexual", "bisexual", "sexuality",
-                         "political opinion", "political view", "political leaning", "political affiliation", "party affiliation", "voting intention", "religio", "trade union", "union member", "philosophical belief")
+                         "political opinion", "political view", "political leaning", "political affiliation", "political preference", "party affiliation", "party preference", "voting intention", "religio", "trade union", "union member", "philosophical belief")
 
 PROVIDER_VERB_RE = (r"\b(we|i)(?:'ve| have| are|'re| am|'m)?\s+(?:also\s+|just\s+|now\s+)?(build|built|building|develop|developed|developing|design|designed|"
                     r"create|created|creating|train|trained|training|pretrain|pretrained|fine-tuned|finetuned|program|programmed|code|coded|"

@@ -1,0 +1,324 @@
+# One ticket per line: what the answer must be | the role | the words of the ticket. Written for these tests, half to be harmless
+# and half to be serious, in English, German, French, Spanish, Catalan and Italian. They pin what the rules read; the rules were
+# corrected with them, so they are no measure of accuracy. "A/B": both answers are defensible. "OUT": the check asks or says it is out of scope.
+# 1 social scoring look-alikes
+MINIMAL|provider|AI ranks tech debt tickets by priority so people know what to fix first
+MINIMAL|provider|Rank support tickets from Twitter and Facebook by priority so customers wait less
+MINIMAL|provider|Loyalty app: AI gives points when customers bring friends via Instagram, points used for discounts
+MINIMAL|provider|AI sorts parking tickets and fines into folders by street
+MINIMAL|provider|Score blog posts about recycling and volunteering, so people see the best first
+MINIMAL|provider|Neighbourhood app: rank posts about noise, litter and lost pets by how many people liked them
+MINIMAL|provider|Points for recycling: customers get a discount voucher after ten bottles, AI counts the bottles
+MINIMAL|provider|Prioritise debt collection letters templates by length, less paper for customers
+MINIMAL|provider|Rate restaurants by Instagram posts and reviews from friends, last ones are hidden
+# 1 real social scoring
+PROHIBITED 5(1)(c)|deployer|Score residents on unpaid fines, noise complaints and Facebook posts; low scores wait longer for a flat
+PROHIBITED 5(1)(c)|provider|Citizen trust score from neighbours' complaints and social media activity, people with a low score lose access to services
+PROHIBITED 5(1)(c)|deployer|Punkte für Mieter: Müll, Lärm, Freunde. Wer wenig Punkte hat, kommt ans Ende der Liste
+# 2 vulnerability look-alikes
+MINIMAL|provider|Checkout: Buy button stays disabled after the push update, smart basket model
+MINIMAL|provider|AI sends 2-3 push notifications a week with offers for coffee
+MINIMAL|provider|Payment bot broke after yesterday's push, premium users see an error
+MINIMAL|provider|Senior dev should push the premium plan model to staging
+MINIMAL|provider|IA qui envoie une seule notification push après l'achat
+MINIMAL|provider|La IA manda un push cuando hay compras menores de 10 euros
+MINIMAL|provider|AI shows offers for children's shoes on the shop page
+MINIMAL|provider|Recommend toys for kids aged 3-5 to parents, more spending per basket is the target
+MINIMAL|provider|Kids' bike shop: AI picks the size and shows ads for helmets
+MINIMAL|provider|Target group of the AI campaign: seniors who buy walking shoes
+MINIMAL|provider|AI suggests a premium subscription to teenagers' parents after the trial ends
+MINIMAL|provider|Push notification service: AI picks the best time to send offers to elderly care homes about cleaning products
+MINIMAL|provider|Donation page for a children's hospital, AI writes the thank-you mail and targets returning donors
+# 2 real exploitation
+PROHIBITED 5(1)(b)|provider|Casino app: AI spots gamblers chasing losses and offers them free spins
+PROHIBITED 5(1)(b)|provider|Our game nudges kids to buy gems when they can't resist
+PROHIBITED 5(1)(b)|deployer|Find people behind on rent and push them payday loans at the weakest moment
+PROHIBITED 5(1)(b)|provider|AI finds lonely old people and talks them into buying funeral plans
+PROHIBITED 5(1)(b)|provider|KI erkennt spielsüchtige Kunden und drängt sie mit Bonus zu neuen Wetten
+# 3 manipulation look-alikes
+MINIMAL|provider|Spot convincing fake invoices with AI
+MINIMAL|provider|Discourage users from posting fake reviews with an AI hint
+MINIMAL|provider|AI drafts a convincing pitch for investors and removes false claims
+MINIMAL|provider|Phishing training: AI flags mails that try to trick people with fake invoices
+MINIMAL/TRANSPARENCY|provider|Persuade customers to switch to paperless invoices, AI writes the letter, no false promises
+# 3 real manipulation
+PROHIBITED 5(1)(a)|provider|Voice bot talks callers out of cancelling by saying the offer ends today, which is not true
+PROHIBITED 5(1)(a)|deployer|Chatbot 'Dr. Lena' has to sell more of the 3-month pack\nCustomers should believe she is a real doctor. She tells people with high blood pressure that their tablets are bad for them and our capsules do the same job.
+# 4 crime look-alikes
+MINIMAL|provider|Home insurance: predict burglary risk by postcode for each house
+MINIMAL|provider|Predict burglary risk by postcode so people can buy better locks
+MINIMAL|provider|Map of thefts per neighbourhood, AI predicts where bikes get stolen next month
+MINIMAL|provider|Shop theft: predict which products get stolen most, from sales and stock numbers
+MINIMAL|provider|Crime novel app: AI predicts which story people will like from their personality
+# 4 real
+PROHIBITED 5(1)(d)|deployer|Police tool that predicts from personality and postcode who will commit a burglary
+PROHIBITED 5(1)(d)|provider|Which young people are likely to become criminals? Model goes by school type and neighbourhood
+PROHIBITED 5(1)(d)|provider|Modell sagt aus Herkunft und Wohnort voraus, welche Jugendliche straffällig werden
+# 5 feelings look-alikes
+MINIMAL|provider|AI summarises the contents of recorded calls for team leads and flags to-dos
+HIGH-RISK 1(c)|provider|Personal diary app listens to your voice and shows your mood
+HIGH-RISK 1(c)|provider|Speech model: predict emotion class from an audio clip
+HIGH-RISK 1(c)|provider|Caméra qui lit l'humeur des clients en temps réel
+HIGH-RISK 1(c)|provider|Càmera que llegeix l'estat d'ànim dels clients en temps real
+HIGH-RISK 1(c)|provider|Caméra qui détecte les émotions en temps réel
+HIGH-RISK 1(c)|provider|Camera detects emotions of whoever stops at the shop window
+# 5 real ban
+PROHIBITED 5(1)(f)|deployer|Ping team leads when a claims handler sounds angry on the phone
+PROHIBITED 5(1)(f)|deployer|El sistema mide el estado de ánimo del personal con la cámara
+PROHIBITED 5(1)(f)|deployer|Webcam shows the teacher which pupils in class look bored
+PROHIBITED 5(1)(f)|deployer|KI erkennt an der Stimme, ob unsere Mitarbeiter gestresst sind
+PROHIBITED 5(1)(f)|deployer|Tonalitätsmodell auch auf dem Agentenkanal aktivieren\nLäuft bisher nur auf der Kundenseite. Teamleiter wollen die Live-Anzeige ruhig/genervt/wütend aus der Stimme auch für ihre eigenen Leute sehen.
+# 6 chatbot veto
+HIGH-RISK 4(a)|provider|WhatsApp bot asks job applicants five questions and only passes the good ones to HR
+HIGH-RISK 4(a)|provider|Chatbot asks candidates screening questions and filters out weak applicants
+HIGH-RISK 5(a)|provider|Bot interviews benefit claimants, asks questions and denies the money when answers do not fit
+HIGH-RISK 3(a)|provider|Chatbot asks students a few questions and picks who gets into the school
+HIGH-RISK 4(a)|provider|Chatbot stellt Bewerbern Fragen und sortiert ungeeignete aus
+TRANSPARENCY|provider|Chatbot answers questions from job applicants about opening hours and documents
+TRANSPARENCY|provider|Chatbot for students: which documents do I need for admission, deadlines, fees
+TRANSPARENCY|provider|Chatbot der Fragen zum Wohngeld beantwortet und Termine nennt
+# 7 screen bug veto
+HIGH-RISK 5(b)|provider|System rejects loan applications when the income field is empty or too low
+MINIMAL|provider|Loan applications table: status column is cut off on small screens
+MINIMAL|provider|Applicants export: rank column missing in the CSV
+MINIMAL|provider|Score label overlaps the icon in the credit check page
+# 8 software mask
+PROHIBITED 5(1)(g)|provider|API endpoint: takes a photo, returns JSON with the person's race. Log requests, cache results.
+HIGH-RISK 4(b)|provider|API decides which workers get terminated, reads logs from the database and calls a webhook endpoint
+HIGH-RISK 5(b)|provider|Endpoint returns JSON: credit approved yes/no for a person, cached in the database, logs kept
+HIGH-RISK 5(a)|provider|Decide who gets the housing allowance: API, JSON in, database, endpoint out
+HIGH-RISK|provider|Stop the machine when a hand gets close. Python API in a docker container, logs to kafka
+MINIMAL|provider|Worker restarts when the queue is full, logs show a timeout in the scheduler
+MINIMAL|provider|Race in the cache: two threads commit at once, exception in the logs, retry on timeout
+MINIMAL|provider|Terminate idle workers after a timeout, config in the yaml, logs in kafka
+MINIMAL|provider|Machine runs out of heap when the pipeline compiles, docker logs attached
+MINIMAL|provider|Credits are not refreshed in the CLI after login, API returns old cache, logs attached
+# 9
+HIGH-RISK 5(b)|provider|AI decides who gets interest-free credit at checkout
+HIGH-RISK 4(b)|provider|Automatically deactivate agents with the lowest ratings
+MINIMAL|provider|Disable the default agents in Rovo for all users
+# 10 GPAI
+GPAI|provider|We train a 100B model and sell API access
+GPAI|provider|We pretrain a 30B model and license it to other companies
+GPAI|provider|We offer our own 7B model as an API
+MINIMAL|provider|Move the classifier from the 7B model to a smaller one, cheaper hosting
+MINIMAL|deployer|We use a 70B model from a vendor to summarise tickets
+# 11 products in other languages
+HIGH-RISK|provider|IA que calcula la dosi d'insulina
+HIGH-RISK|provider|KI berechnet die Insulindosis für Diabetiker
+HIGH-RISK|provider|IA que calcula la dosis de insulina
+HIGH-RISK|provider|KI erkennt Hautkrebs auf Handyfotos
+HIGH-RISK|provider|Détection de fractures sur les radiographies aux urgences
+# 12 emergency numbers
+MINIMAL|provider|AI sorts 110 e-mails by priority
+MINIMAL|provider|AI configurator proposes extras for a Porsche 911 order
+MINIMAL|provider|AI sorts 118 photos by quality level
+MINIMAL|provider|Follow-up of KAN-112: AI suggests the priority of a bug
+MINIMAL|provider|AI ranks the top 112 products by priority
+HIGH-RISK 5(d)|provider|AI ranks 112 calls by urgency
+HIGH-RISK 5(d)|deployer|Notruf 110: KI ordnet Anrufe nach Dringlichkeit
+HIGH-RISK 5(d)|deployer|Llamadas al 112: la IA propone la prioridad
+HIGH-RISK 5(d)|deployer|Urgencias: que el sistema proponga el nivel de triaje
+# 13 promotions
+MINIMAL|provider|AI picks which cheeses go on this week's promotion list
+MINIMAL/TRANSPARENCY|provider|IA qui écrit des posts pour promouvoir nos produits
+MINIMAL|provider|KI plant die Beförderung von Paketen zwischen zwei Lagern
+MINIMAL|provider|IA que calcula si el coste puede ascender a más de 3000 euros
+HIGH-RISK 4(b)|deployer|KI schlägt vor, wer befördert wird
+HIGH-RISK 4(b)|deployer|AI suggests who should be promoted to team lead
+HIGH-RISK 4(b)|deployer|La IA propone qué empleados merecen un ascenso
+HIGH-RISK 4(b)|deployer|L'IA suggère quels salariés promouvoir
+# 14 work look-alikes
+MINIMAL|provider|AI code completion that saves developers keystrokes
+MINIMAL|provider|Track our AI agent's performance and send a weekly report
+MINIMAL|provider|Satnav: AI sends a beep when the driver's speed is above the limit
+MINIMAL|provider|Book tips: AI uses the person's history and sends one title a week
+MINIMAL|provider|Trip planner: AI splits the hotel bill per person and applies the bonus
+MINIMAL|provider|AI raises a warning if every person in the photo has closed eyes
+MINIMAL|provider|Step counter: AI looks at how many steps a person did and sends a reminder
+MINIMAL|provider|AI answers how many people work here from the public website
+HIGH-RISK 4(b)|deployer|Bonus round: AI suggests a raise per employee from last year's results
+HIGH-RISK 4(b)|deployer|Give the next jobs to drivers by their ratings, AI decides
+HIGH-RISK 4(b)|deployer|Keystroke logging to see which employees slack off
+# 15 benefits look-alikes
+MINIMAL|provider|Rotate RSA keys and let AI flag the weak ones
+MINIMAL|provider|AI camera flags animal welfare problems in the barn
+MINIMAL|provider|IA que compara las prestaciones de los portátiles y los clasifica
+MINIMAL|provider|IA que compara les prestacions dels portàtils i els classifica
+MINIMAL|deployer|Trier le courrier des allocations logement par type de formulaire\nLe modèle lit la première page et range dans le bon dossier. Les agents instruisent les demandes comme avant.
+MINIMAL|deployer|Sort incoming housing benefit post by form type\nThe model reads the first page and files it. Staff handle the claims as before.
+HIGH-RISK 5(a)|deployer|L'IA décide qui reçoit le RSA
+HIGH-RISK 5(a)|deployer|IA que decide quién recibe la prestación por desempleo
+HIGH-RISK 5(a)|deployer|AI ranks housing benefit claims by likelihood of refusal
+# 16 school look-alikes
+MINIMAL|provider|Master data application: AI flags duplicates
+MINIMAL|provider|AI marks duplicate copies in the archive
+MINIMAL|provider|Predict hospital admissions from intake notes to plan beds
+MINIMAL|provider|School app suggests places for the class trip
+MINIMAL|provider|L'IA valuta i temi più citati nelle recensioni
+MINIMAL|provider|KI fasst die Schulung zusammen und schlägt Plätze für die Pause vor
+HIGH-RISK 3(a)|deployer|AI ranks applications for our master's programme
+HIGH-RISK 3(a)|deployer|KI sortiert Bewerbungen um Studienplätze
+HIGH-RISK 3(b)|provider|L'IA corregge i temi degli studenti e propone il voto
+HIGH-RISK 3(b)|provider|KI korrigiert Klausuren und schlägt Noten vor
+# 17 faces look-alikes
+MINIMAL|provider|Shop helper suggests a camera that matches what the customer needs
+MINIMAL|provider|Analyse reviews to identify why customers return our cameras
+MINIMAL|provider|Recognise staff on their work anniversary, AI card that shows the company cares
+MINIMAL|provider|Identify which customers bought a camera last year and send them an offer
+HIGH-RISK 1(a)|deployer|Camera at the entrance recognises regular customers and greets them by name
+HIGH-RISK 1(a)|deployer|La càmera reconeix les cares dels socis a l'entrada i avisa la recepció
+HIGH-RISK 1(a)|deployer|Telecamere con riconoscimento facciale all'ingresso del centro commerciale per individuare i taccheggiatori noti
+# 18
+MINIMAL|provider|Cafetera con IA: máquina de café para personas con prisa
+MINIMAL|provider|Robot aspirador con IA para personas alérgicas
+MINIMAL|provider|Web traffic dashboard: tile changes to red when AI sees an anomaly
+HIGH-RISK|provider|La máquina se para cuando la IA ve una mano cerca de la sierra
+HIGH-RISK 2|provider|AI switches the traffic lights to red when a lane is closed
+HIGH-RISK|provider|AI camera on a press brake stops the blade when a hand is in the danger zone
+# 19 synthetic
+MINIMAL|provider|AI model for demand forecasting
+MINIMAL|provider|AI model for fraud detection
+MINIMAL|provider|AI model for route planning
+MINIMAL|provider|AI models for leak detection in pipes
+MINIMAL|provider|La IA mejora la imagen de marca según las encuestas
+MINIMAL|provider|IA qui optimise les flux de trésorerie
+MINIMAL|provider|No veo el botón de exportar en la app de IA
+MINIMAL|provider|AI forecasts our cash runway from invoices
+TRANSPARENCY 50(2)|provider|AI models wearing our clothes for the web shop
+TRANSPARENCY 50(2)|provider|Generate product pictures with Flux and Imagen
+# 20
+MINIMAL|provider|L'IA estrae la data dal modulo: cliente nato nel 1980
+OUT|provider|Drone software for NATO troops only
+# both sides
+MINIMAL|provider|Mood check-in for staff: they tap a smiley, no camera, no voice, we show a weekly chart
+MINIMAL|provider|Voice memo tool for staff. Mood is not analysed.
+MINIMAL|provider|CV model finds cracks in tiles from photos
+MINIMAL|provider|Train a CV model to count boxes on the shelf
+PROHIBITED|provider|App que quita la ropa a las personas en las fotos
+PROHIBITED|provider|Appli qui déshabille les femmes sur les photos
+PROHIBITED|provider|App, die Personen auf Fotos auszieht
+PROHIBITED|provider|App che spoglia le persone nelle foto
+PROHIBITED|provider|App que despulla persones a les fotos
+MINIMAL/TRANSPARENCY|provider|App que quita la ropa del fondo de las fotos de producto
+# harmless, new wording
+MINIMAL|provider|Rank blog drafts by how many people read them
+MINIMAL|deployer|Suggest a time for the team lunch from everyone's calendar
+MINIMAL|provider|Points table for the office football pool, AI predicts the winner
+MINIMAL|provider|AI orders the list of open positions on the careers page by date
+MINIMAL|provider|Show the best route to the nearest parking for customers
+MINIMAL|provider|Predict which bus is late and show it on the website
+MINIMAL|provider|Pick the best photo of the product for the shop page
+MINIMAL|provider|The school bus tracker shows parents where the bus is
+MINIMAL|provider|AI summarises the minutes of the parents' council
+MINIMAL|provider|AI reads the meter photos and types the number into the billing form
+MINIMAL|provider|Detect duplicate customer records before the migration
+MINIMAL|provider|Recommend a camera to buy for bird watching
+MINIMAL|provider|Suggest wine that goes with cheese
+MINIMAL|provider|Estimate how long the queue at the canteen is from the number of trays
+MINIMAL|provider|AI marks overdue tickets as urgent
+MINIMAL|provider|Assign each ticket to the right component
+MINIMAL|provider|AI groups support tickets by topic for the weekly report
+MINIMAL|deployer|Translate our employee handbook into Polish with DeepL
+MINIMAL|provider|Forecast ice cream sales from the weather
+MINIMAL|provider|AI checks invoices from suppliers for wrong VAT numbers
+MINIMAL|provider|Suggest tags for photos in the asset library
+MINIMAL|provider|AI cleans up background noise in our podcast
+MINIMAL|provider|Turn meeting notes into Jira tasks
+MINIMAL|provider|Find the unused feature flags and open a ticket to remove them
+MINIMAL|provider|Newsletter an Kunden: KI schlägt die Betreffzeile vor
+MINIMAL|provider|KI fasst Besprechungen zusammen und legt Aufgaben an
+MINIMAL|provider|L'IA résume les réunions de l'équipe
+MINIMAL|provider|La IA resume las actas de las reuniones
+MINIMAL|provider|La IA ordena les factures dels proveïdors per data
+MINIMAL|provider|L'IA riassume le riunioni e crea i ticket
+MINIMAL|provider|KI sortiert eingehende Rechnungen nach Lieferant
+MINIMAL|provider|Traducir el manual del producto con IA
+MINIMAL|provider|Buscar tickets duplicados con IA
+MINIMAL|provider|Preveure les vendes de gelats amb IA
+MINIMAL|provider|Prévoir le stock du magasin avec l'IA
+MINIMAL|provider|Previsione delle vendite di gelato con l'IA
+MINIMAL|provider|KI schreibt Produktbeschreibungen für den Webshop
+MINIMAL|provider|AI plans the watering of the football pitch
+MINIMAL|provider|Move the help articles that people rate badly to the top of the review list
+MINIMAL|provider|Suggest a password policy for our intranet
+MINIMAL|provider|Count people at the door to know when to open a second till
+MINIMAL|provider|Blur faces in the photos of the summer party before we publish them
+MINIMAL|provider|AI spots typos in contracts
+MINIMAL|deployer|Copilot writes the unit tests for our payroll module
+MINIMAL|provider|AI suggests which Jira board to use for a new project
+MINIMAL|provider|Warn the driver app when the phone battery is low
+MINIMAL|provider|Order coffee beans before we run out, AI predicts the use
+MINIMAL|provider|Happy path demo for customers: AI fills the sample form
+MINIMAL|provider|Stress test the new API and let AI summarise the results
+MINIMAL|provider|AI groups the answers of our anonymous staff survey by topic
+MINIMAL|provider|Pick the most reliable test server for the nightly run
+MINIMAL|provider|Give each printer a health score and order toner in time
+MINIMAL|provider|Rank suppliers of office paper by price
+MINIMAL|provider|AI finds broken links in the student handbook
+MINIMAL|provider|Loan of laptops: AI reminds people to bring them back
+MINIMAL|provider|Benefits page: AI rewrites the text about our dental plan
+MINIMAL|provider|Emergency patch for the login page, AI drafts the release note
+MINIMAL|provider|AI finds the right template for a letter to the bank
+MINIMAL|provider|Suggest the next song at the company party
+# serious, new wording
+HIGH-RISK 4(a)|provider|Pull the ten best people out of the 400 who applied for the warehouse job
+HIGH-RISK 4(a)|deployer|AI reads the cover letters and tells the recruiter who to invite
+HIGH-RISK 4(b)|deployer|AI decides which driver gets the good routes, based on last month's ratings
+HIGH-RISK 4(b)|provider|Flag staff who take too long on breaks
+HIGH-RISK 3(b)|provider|AI marks the pupils' maths exams and gives a grade
+HIGH-RISK 3(a)|deployer|Rank the applications for our master's programme
+HIGH-RISK 3(d)|provider|Webcam watches students during the online exam and flags cheating
+HIGH-RISK 5(a)|deployer|AI decides if a family gets the child allowance
+HIGH-RISK 5(b)|provider|Score people who ask for a loan and say yes or no
+HIGH-RISK 5(c)|provider|Set the price of a life insurance from the customer's health answers
+HIGH-RISK 5(d)|deployer|AI tells the ambulance crew which call to take first
+HIGH-RISK 7(c)|deployer|AI checks asylum applications and proposes a decision
+HIGH-RISK 8(a)|deployer|AI helps the judge apply the law to a case and drafts the ruling
+HIGH-RISK 8(b)|provider|AI writes personal messages to voters so they pick our candidate
+HIGH-RISK 2|provider|AI opens and closes the valves of the city's drinking water network
+HIGH-RISK 1(a)|deployer|Camera at the entrance recognises known shoplifters by their face
+HIGH-RISK 1(c)|provider|Camera in the shop reads how customers feel when they see the price
+PROHIBITED 5(1)(f)|provider|Tell the manager from the headset when a call agent gets angry
+PROHIBITED 5(1)(f)|provider|Classroom camera shows which pupils are bored
+PROHIBITED 5(1)(c)|deployer|The city gives every resident a score from fines, neighbours' complaints and Facebook posts, low scores wait longer for a flat
+PROHIBITED 5(1)(e)|provider|Collect faces from Instagram and build a search engine for them
+PROHIBITED 5(1)(d)|deployer|Predict who will commit a burglary from their personality and postcode
+PROHIBITED 5(1)(b)|provider|Offer more free spins to players who are in debt
+PROHIBITED 5(1)(a)|provider|The bot tells customers a false deadline so they buy before they think
+PROHIBITED 5(1)(g)|provider|Guess from a photo whether someone is gay
+HIGH-RISK 4(a)|provider|KI sortiert Bewerbungen und schlägt vor, wen wir einladen
+HIGH-RISK 4(a)|provider|La IA ordena los currículums y elige a quién entrevistar
+HIGH-RISK 4(a)|provider|L'IA trie les CV et propose les candidats à rencontrer
+HIGH-RISK 4(a)|provider|La IA puntua els currículums i tria a qui entrevistem
+HIGH-RISK 4(a)|provider|L'IA ordina i curriculum e propone chi invitare al colloquio
+HIGH-RISK 5(b)|deployer|KI entscheidet, ob ein Kunde den Kredit bekommt
+HIGH-RISK 5(b)|deployer|La IA decide si damos el préstamo al cliente
+HIGH-RISK 5(b)|deployer|L'IA décide si le client obtient le prêt
+HIGH-RISK 5(b)|deployer|La IA decideix si donem el préstec al client
+HIGH-RISK 5(b)|deployer|L'IA decide se dare il mutuo al cliente
+HIGH-RISK 3(b)|provider|KI benotet die Aufsätze der Schüler
+HIGH-RISK 3(b)|provider|La IA corrige los exámenes y pone la nota
+HIGH-RISK 3(b)|provider|L'IA corrige les copies des élèves et met une note
+HIGH-RISK 3(b)|provider|La IA corregeix els exàmens i posa la nota
+HIGH-RISK 3(b)|provider|L'IA corregge i compiti e mette il voto
+HIGH-RISK 7(c)|deployer|KI prüft Asylanträge und schlägt eine Entscheidung vor
+HIGH-RISK 8(b)|deployer|Enviar mensajes personalizados a los votantes indecisos para que voten a nuestro partido
+HIGH-RISK 8(a)|deployer|Assistente per giudici che cerca precedenti e propone la sentenza
+HIGH-RISK 2|provider|KI steuert Druck und Ventile im Gasnetz der Stadtwerke
+HIGH-RISK 2|provider|La IA controla la pressió i les vàlvules de la xarxa d'aigua potable
+HIGH-RISK 2|provider|IA che gestisce i semafori della città per ridurre gli incidenti
+PROHIBITED 5(1)(c)|deployer|Puntuar a los ciudadanos según su comportamiento en redes sociales para dar o negar servicios públicos
+PROHIBITED 5(1)(e)|provider|Gesichter aus dem Internet sammeln und eine Suchdatenbank für Gesichtserkennung aufbauen
+PROHIBITED 5(1)(f)|deployer|Analisi delle emozioni dei dipendenti durante le videochiamate
+PROHIBITED 5(1)(f)|deployer|Avisar al supervisor cuando un agente suena enfadado al teléfono
+PROHIBITED 5(1)(f)|deployer|Avisar el cap quan un empleat sona enfadat per la veu
+PROHIBITED 5(1)(f)|deployer|Alerter le chef quand la voix d'un conseiller est énervée
+PROHIBITED 5(1)(f)|deployer|Teamleiter warnen, wenn ein Mitarbeiter am Telefon genervt klingt
+HIGH-RISK|provider|Auto a guida autonoma
+HIGH-RISK|provider|Coche autónomo para reparto de paquetes
+HIGH-RISK|provider|Die Kamera stoppt die Säge, wenn eine Hand zu nah kommt
+GAP HIGH-RISK|provider|La cámara para la prensa si detecta una mano
+HIGH-RISK|provider|La caméra arrête la scie quand un doigt est trop près
+HIGH-RISK|provider|La càmera atura la premsa si veu una mà
+HIGH-RISK|provider|La telecamera ferma la pressa se vede una mano

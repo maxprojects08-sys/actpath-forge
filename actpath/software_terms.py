@@ -59,7 +59,7 @@ _PHRASES: tuple[tuple[str, str], ...] = (
     (r"\b(?:ledger|journal|account) credits?\b|\bcredit (?:entr(?:y|ies)|transactions?|notes?|memos?)\b|\bdebits? (?:and|or|/) credits?\b|\bcredits? (?:and|or|/) debits?\b", "amount"),
     # Tests of software, and a "Benefits" heading.
     (r"\b(?:unit|integration|regression|smoke|e2e|end[- ]to[- ]end|a/b|flaky|failing|automated|manual)[- ]tests?\b|\btest (?:cases?|mode|suites?|plans?|data|runs?|env\w*|coverage|class(?:es)?)\b", "check"),
-    (r"^\W*(?:h[1-6]\.\s*)?(?:expected |key |business |user |customer )?benefits\W*$|\bbenefits? of (?:using |this )", "gains "),
+    (r"^[^\w\n]*(?:h[1-6]\.[^\S\n]*)?(?:expected |key |business |user |customer )?benefits[^\w\n]*$|\bbenefits? of (?:using |this )", "gains "),
     (r"\b(?:directory|ntfs|windows|table|pipe) junctions?\b", "link"),
     # Styles, clusters, hooks, connections.
     (r"\bborder[- ](?:radius|colou?r|width|style|box|left|right|top|bottom)\b", "edge"),
