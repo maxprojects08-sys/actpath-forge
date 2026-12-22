@@ -39,58 +39,100 @@ body { color: var(--ink); font: 400 17px/1.55 var(--type); }
 /* The bar at the top */
 .top { position: sticky; z-index: 5; top: 0; border-bottom: 1px solid var(--line); background: #fff; }
 .top .wide { display: flex; align-items: center; gap: 8px; min-height: var(--bar); max-width: calc(1160px + 2 * var(--edge)); }
-.brand { display: flex; align-items: center; gap: 8px; margin-right: auto; color: var(--ink); font-size: 18px; font-weight: 700; letter-spacing: -.015em; text-decoration: none; }
+.brand { display: flex; align-items: center; gap: 8px; margin-right: auto; padding-block: 8px; color: var(--ink); font-size: 19px; font-weight: 700; letter-spacing: -.02em; text-decoration: none; }
 .brand:hover { color: var(--ink); text-decoration: none; }
 .brand svg { color: var(--accent); }
 .brand span { display: none; margin-left: 2px; color: var(--soft); font-size: 15px; font-weight: 400; letter-spacing: 0; }
-.top nav a { display: block; padding: 8px 14px; border-radius: 8px; color: var(--soft); font-size: 15.5px; font-weight: 500; text-decoration: none; }
+.top nav a { display: block; border-radius: 8px; color: var(--soft); font-size: 15px; font-weight: 500; text-decoration: none; }
 .top nav a:hover { background: var(--ground); color: var(--ink); text-decoration: none; }
 .top nav a[aria-current] { color: var(--ink); font-weight: 600; }
-.top .install { padding: 8px 16px; font-size: 15px; }
-.menu { padding: 8px 14px; border: 1px solid #c5ccd8; border-radius: 10px; background: #fff; color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.25; cursor: pointer; }
+.top .install { padding: 9px 18px; font-size: 15px; }
+.menu { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.25; cursor: pointer; }
+.menu:hover, .menu[aria-expanded="true"] { background: #eef0f4; }
+/* Three lines, and a cross while the menu is open */
+.menu::before { content: ""; width: 16px; height: 12px; background: linear-gradient(currentColor 0 0) top / 100% 2px no-repeat, linear-gradient(currentColor 0 0) center / 100% 2px no-repeat, linear-gradient(currentColor 0 0) bottom / 100% 2px no-repeat; }
+.menu[aria-expanded="true"]::before { height: 16px; background: linear-gradient(currentColor 0 0) center / 100% 2px no-repeat, linear-gradient(currentColor 0 0) center / 2px 100% no-repeat; transform: rotate(45deg); }
 @media (max-width: 799px) {
-  .top nav { position: absolute; inset: 100% 0 auto; display: none; padding: 8px calc(var(--edge) - 14px) 14px; border-bottom: 1px solid var(--line); background: #fff; }
+  .top nav { position: absolute; inset: 100% 0 auto; display: none; padding: 8px max(8px, var(--edge) - 12px) 12px; border-block: 1px solid var(--line); background: #fff; }
   .top nav.open { display: block; }
-  .top nav a { padding: 13px 14px; font-size: 17px; }
+  /* The page behind the open menu: a tap on it only closes the menu */
+  .top:has(nav.open)::after { content: ""; position: fixed; z-index: -1; inset: var(--bar) 0 0; background: rgb(26 33 48 / 22%); }
+  .top nav a { padding: 12px; font-size: 17px; line-height: 1.4; }
+  /* Drawn a little lower than a finger needs, so it can be hit above and below */
+  .top .install { position: relative; padding: 9px 16px; }
+  .top .install::after { content: ""; position: absolute; inset: -6px 0; }
 }
 @media (min-width: 800px) {
   :root { --bar: 68px; --edge: 32px; }
   .menu { display: none; }
-  .top nav { display: flex; gap: 2px; margin-right: 14px; }
+  .top nav { display: flex; gap: 4px; margin-right: 16px; }
+  .top nav a { padding: 10px 14px; }
 }
 @media (min-width: 1000px) { .brand span { display: inline; } }
 
 /* The first screen: one question, one box, one button */
-.home { box-sizing: border-box; width: 100%; max-width: calc(800px + 2 * var(--edge)); margin: 0 auto; padding: clamp(36px, 8.5vh, 84px) var(--edge) clamp(40px, 8vh, 76px); text-align: center; }
+.home { box-sizing: border-box; width: 100%; max-width: calc(800px + 2 * var(--edge)); margin: 0 auto; padding: clamp(36px, 8vh, 88px) var(--edge) clamp(44px, 8vh, 80px); text-align: center; }
 .home h1, .feature-title { font-size: clamp(36px, 5.4vw, 60px); font-weight: 700; line-height: 1.05; letter-spacing: -.036em; text-wrap: balance; }
-.lead { max-width: 35em; margin: 18px auto 0; color: var(--soft); font-size: clamp(17px, 1.5vw, 19px); line-height: 1.5; text-wrap: pretty; }
-.box { margin-top: clamp(26px, 4.4vh, 40px); border: 1px solid #c5ccd8; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgb(26 33 48 / 5%), 0 14px 36px -14px rgb(26 33 48 / 16%); text-align: left; }
+.lead { max-width: 40em; margin: 16px auto 0; color: var(--soft); font-size: clamp(17px, 1.5vw, 19px); line-height: 1.5; text-wrap: balance; }
+.box { margin-top: 32px; border: 1px solid #c5ccd8; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgb(26 33 48 / 5%), 0 14px 36px -14px rgb(26 33 48 / 16%); text-align: left; }
+.box, .examples :is(a, button), .top nav a { transition: border-color .15s, box-shadow .15s, background-color .15s, color .15s; }
 .box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 14px 36px -14px rgb(26 33 48 / 16%); }
-.box textarea { display: block; box-sizing: border-box; width: 100%; min-height: 146px; max-height: 46vh; padding: 20px 22px 8px; border: 0; border-radius: 16px 16px 0 0; background: none; color: var(--ink); font-size: 18px; line-height: 1.55; resize: none; field-sizing: content; }
+.box textarea { display: block; box-sizing: border-box; width: 100%; min-height: 132px; max-height: 46vh; padding: 20px 22px 8px; border: 0; border-radius: 16px 16px 0 0; background: none; color: var(--ink); font-size: 17px; line-height: 1.55; resize: none; field-sizing: content; }
 .page .box textarea:focus-visible { outline: none; }
 .box textarea::placeholder { color: #6b7588; }
-.under { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 12px 12px 22px; }
-.under p { color: var(--soft); font-size: 14.5px; line-height: 1.35; }
+.under { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 12px 12px 22px; }
+.under p { color: var(--soft); font-size: 15px; line-height: 1.4; text-wrap: pretty; }
 .under .problem { color: #ae141a; font-weight: 500; }
-.under .button { flex: none; }
+.under .button { flex: none; min-width: 172px; }
 .box[aria-busy] .button { opacity: .7; }
-.examples { margin-top: 26px; }
-.examples h2 { color: var(--soft); font-size: 15px; font-weight: 500; }
-.examples ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
-.examples :is(a, button) { display: flex; align-items: center; gap: 8px; padding: 8px 14px 8px 11px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); font-size: 14.5px; font-weight: 500; line-height: 1.3; text-align: left; text-decoration: none; cursor: pointer; }
-.examples :is(a, button):hover { border-color: #97a1b3; background: var(--ground); color: var(--ink); text-decoration: none; }
-.examples [aria-pressed="true"] { border-color: var(--accent); background: #eef4fd; }
+/* The text of an example is in the box: the button is next */
+.box[data-chosen] .under p { color: var(--ink); font-weight: 500; }
+.box[data-chosen] .button { box-shadow: 0 0 0 4px rgb(24 104 219 / 20%); }
+.examples { margin-top: 28px; }
+.examples h2 { color: var(--soft); font-size: 15px; font-weight: 500; line-height: 1.4; }
+.examples :is(a, button) { display: flex; align-items: center; gap: 8px; box-sizing: border-box; width: 100%; border: 1px solid var(--line); background: #fff; color: var(--ink); font-size: 15px; font-weight: 500; line-height: 1.35; text-align: left; text-decoration: none; cursor: pointer; }
+@media (hover: hover) { .examples :is(a, button):hover { border-color: #97a1b3; background: var(--ground); color: var(--ink); text-decoration: none; } }
 .examples .picture { flex: none; color: var(--soft); }
-.examples .all button { padding-inline: 14px; border-color: transparent; color: var(--accent-dark); }
+.first { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+.first button { gap: 7px; min-height: 38px; padding: 4px 13px 4px 10px; border-radius: 999px; font-size: 14px; }
+.first .all button { justify-content: center; min-width: 9.5em; padding-inline: 8px; }
+.examples .all button, .examples .all button:hover { border-color: transparent; background: none; color: var(--accent-dark); }
+.first .all button:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* The other examples: a plain list under the four */
+.others { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; margin-top: 20px; }
+.others[hidden] { display: none; }
+.others li { border-bottom: 1px solid var(--line); }
+.others li:nth-child(-n + 2) { border-top: 1px solid var(--line); }
+.others :is(a, button) { gap: 12px; min-height: 52px; height: 100%; padding: 8px; border: 0; }
+.examples [aria-pressed="true"]:is(button, :hover) { border-color: var(--accent); background: #eef4fd; }
+@media (forced-colors: active) { .examples [aria-pressed="true"] { outline: 2px solid; outline-offset: -4px; } }
+.others small { display: block; color: var(--soft); font-size: 14px; font-weight: 400; }
+@media (max-width: 799px) {
+  .examples { text-align: left; }
+  .first { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .first button { gap: 8px; height: 100%; min-height: 48px; padding-inline: 12px 8px; border-radius: 12px; font-size: 15px; }
+  .first .all { grid-column: 1 / -1; }
+}
+/* Where letters are drawn wider, the row may be a little wider than the box before it breaks. */
+@media (min-width: 900px) { .first { margin-inline: -24px; } }
+/* So that each name stays on one line */
+@media (max-width: 389px) { .first .picture { display: none; } .first button { padding-inline: 12px; } }
 
-.answers { padding: clamp(36px, 6vh, 60px) var(--edge); border-top: 1px solid var(--line); background: var(--ground); }
+/* The four answers */
+.answers { padding: clamp(44px, 7vh, 64px) var(--edge); border-top: 1px solid var(--line); }
 .answers > * { max-width: 1160px; margin-inline: auto; }
 .answers h2 { font-size: 24px; font-weight: 650; line-height: 1.25; letter-spacing: -.02em; }
-.answers ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 22px 28px; margin-top: 24px; }
+.answers ul { display: grid; gap: 20px 32px; margin-top: 24px; }
 .answers li { display: flex; align-items: center; gap: 16px; }
 .answers .sign { width: 60px; }
-.answers h3 { font-size: 17px; font-weight: 650; line-height: 1.3; }
-.answers li p { margin-top: 2px; color: var(--soft); font-size: 15px; line-height: 1.4; }
+.answers h3 { font-size: 17px; font-weight: 650; line-height: 1.35; }
+.answers li p { margin-top: 2px; color: var(--soft); font-size: 15px; line-height: 1.45; text-wrap: pretty; }
+@media (min-width: 640px) { .answers ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1000px) {
+  .answers ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .answers li { display: block; }
+  .answers h3 { margin-top: 14px; }
+}
 
 /* A question, when a fact is missing */
 .back { grid-column: 1 / -1; font-size: 15px; font-weight: 500; }
@@ -187,13 +229,13 @@ details > :not(summary) { padding-bottom: 20px; }
 .facts { border-top: 1px solid var(--line); background: var(--ground); }
 .facts > .wide { display: grid; gap: 28px 56px; max-width: calc(1160px + 2 * var(--edge)); padding-block: 48px calc(56px + env(safe-area-inset-bottom)); }
 .facts h2 { font-size: 24px; font-weight: 650; line-height: 1.25; letter-spacing: -.02em; }
-.facts p { margin-top: 8px; color: var(--soft); font-size: 16px; }
+.facts p { margin-top: 8px; color: var(--soft); font-size: 15px; text-wrap: pretty; }
 .facts a:not(.button) { color: var(--accent-dark); text-decoration: underline; text-underline-offset: 3px; }
 .facts .doors { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 20px; font-size: 15px; }
 .facts details { border-top: 1px solid var(--line); }
 .facts details:last-child { border-bottom: 1px solid var(--line); }
 .facts details > p { margin-top: 0; padding-bottom: 12px; }
-.facts li { padding-left: 18px; color: var(--soft); font-size: 16px; line-height: 1.5; background: linear-gradient(#97a1b3 0 0) 2px .68em / 6px 2px no-repeat; }
+.facts li { padding-left: 18px; color: var(--soft); font-size: 15px; line-height: 1.55; background: linear-gradient(#97a1b3 0 0) 2px .68em / 6px 2px no-repeat; }
 .facts li + li { margin-top: 6px; }
 .facts .five { display: flex; gap: 12px; }
 .facts .five .sign { width: 40px; }
@@ -201,17 +243,19 @@ details > :not(summary) { padding-bottom: 20px; }
 .no-script { margin: 0; padding: 12px 20px; background: var(--ink); color: #fff; font: 500 16px/1.4 var(--type); text-align: center; }
 
 @media (max-width: 599px) {
-  .home { padding-top: 34px; }
+  .home { padding-top: 32px; }
+  .lead { margin-top: 14px; }
+  .box { margin-top: 24px; }
   .under { flex-direction: column; align-items: stretch; gap: 10px; padding: 8px 14px 14px; }
   .under p { padding-inline: 4px; }
-  .box textarea { padding: 16px 18px 6px; font-size: 17px; }
-  .examples ul { justify-content: flex-start; }
-  .examples { text-align: left; }
+  .box textarea { min-height: 118px; padding: 16px 18px 6px; }
+  .examples { margin-top: 24px; }
+  .others { grid-template-columns: minmax(0, 1fr); }
+  .others li:nth-child(2) { border-top: 0; }
   .verdict { padding: 12px 0 26px; }
   .verdict > .wide { gap: 14px 18px; }
   .ticket { margin-top: 20px; padding: 10px 18px 18px; }
   .button { padding-block: 14px; }
-  .top .install { padding-block: 9px; }
   .ticket footer .button { width: 100%; }
 }
 /* The app is made for 360 px. On the few phones that are narrower it is drawn a little smaller, so that nothing is cut off. */
