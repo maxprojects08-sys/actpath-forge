@@ -150,6 +150,14 @@ test('mayNotDescribeRealUse spots negated, removed, hypothetical and quoted AI',
   ]) assert.equal(mayNotDescribeRealUse(text), false, text);
 });
 
+test('looksEnglish flags a text in another script, whatever English words are around it', () => {
+  assert.equal(looksEnglish('AI tool\n\n応募者の履歴書を読み、採用担当者のために点数を付けて順位を決めます。'), false);
+  assert.equal(looksEnglish('Инструмент ИИ оценивает соискателей и отбирает лучших кандидатов для собеседования.'), false);
+  assert.equal(looksEnglish('أداة ذكاء اصطناعي ترتب المتقدمين للوظائف حسب السيرة الذاتية'), false);
+  assert.equal(looksEnglish('Our AI ranks job applicants for the Tokyo office (東京オフィス) and shows recruiters the best ones.'), true);
+  assert.equal(looksEnglish('決定'), true, 'too short to judge');
+});
+
 test('screeningNotices can carry both notices', () => {
   assert.deepEqual(screeningNotices('We do not use AI to rank candidates.'), ['not_real_use']);
   assert.deepEqual(screeningNotices('Ordinary AI chatbot for customer questions'), []);

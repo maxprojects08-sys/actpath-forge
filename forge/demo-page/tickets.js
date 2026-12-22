@@ -1,16 +1,30 @@
 // The example tickets. Each one also has a version with one thing changed, because that is what the law turns on:
-// the same tool pointed at other people, or with one more feature, can get another answer.
-// record.mjs checks every text against the engine; `expect` says what the answer has to be.
+// the same tool pointed at other people, or with one more feature, can get another answer. The first one is also the
+// ticket of the video. `linked` is a work item that Teamwork Graph would return for the ticket.
+// record.mjs checks every text against the engine; `expect` says what the answer has to be, and `alone` what it would
+// be without the linked work.
 export const TICKETS = [
   {
     id: 'mood',
-    summary: 'Mood alerts on calls',
-    description: 'We want to buy an AI tool that reads the emotions of our support agents from their voice during calls, so team leads can step in when someone gets annoyed.',
+    summary: 'Help team leads look after support agents',
+    description: 'We will use an AI tool that listens to support calls and tells team leads which of our agents sound stressed, so they can step in and help.',
     expect: { label: 'POSSIBLY PROHIBITED', provision: 'Article 5(1)(f)' },
     change: {
       ask: 'What if it listened to the customers instead?',
-      description: 'We want to buy an AI tool that reads the emotions of our customers from their voice during calls, so team leads can step in when someone gets annoyed.',
+      description: 'We will use an AI tool that listens to support calls and tells team leads which of our customers sound stressed, so they can step in and help.',
       expect: { label: 'HIGH-RISK', provision: 'Annex III point 1(c)' },
+    },
+  },
+  {
+    id: 'epic',
+    summary: 'Train the ranking model',
+    description: 'We train the scoring model for the new ranking service and put it behind an API.',
+    linked: { key: 'DEMO-20', type: 'Epic', summary: 'Talent portal', description: 'We build an AI that ranks job applicants for our HR team, so recruiters see the strongest CVs first.' },
+    expect: { label: 'HIGH-RISK', provision: 'Annex III point 4(a)', alone: 'MINIMAL' },
+    change: {
+      ask: 'What if its epic were about help articles?',
+      linked: { key: 'DEMO-21', type: 'Epic', summary: 'Help center search', description: 'We build an AI that ranks help articles, so customers find the right answer first.' },
+      expect: { label: 'MINIMAL', alone: 'MINIMAL' },
     },
   },
   {
@@ -71,8 +85,12 @@ export const TICKETS = [
   },
 ].map((ticket, index) => ({ ...ticket, key: `DEMO-${index + 1}` }));
 
+/** The changed version of an example: what does not change stays as it was. */
+export const changed = ({ change, ...ticket }) => ({ ...ticket, ...change });
+
 /**
  * The ticket behind "Write your own ticket". It has a title from the start, so that a visitor can write "watch exam
- * videos and flag students who cheat" without having to say that this is about an AI, which the panel looks for.
+ * videos and flag students who cheat" without having to say that this is about an AI, which the panel looks for. The
+ * service reads the title too: this one changed none of the answers to 203 test tickets ("New AI feature" changed 19).
  */
-export const OWN = { id: 'own', key: `DEMO-${TICKETS.length + 1}`, summary: 'New AI feature', description: '' };
+export const OWN = { id: 'own', key: `DEMO-${TICKETS.length + 1}`, summary: 'AI tool', description: '' };

@@ -3,17 +3,29 @@ import { readFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { TICKETS } from '../tickets.js';
+import { BACKLOG } from '../backlog.js';
+import { OWN, TICKETS } from '../tickets.js';
 
 const { answers } = JSON.parse(readFileSync(new URL('../saved-answers.json', import.meta.url), 'utf8'));
 const NAMES = { 'POSSIBLY PROHIBITED': 'Possibly prohibited', 'HIGH-RISK': 'High-risk', TRANSPARENCY: 'Transparency duties', MINIMAL: 'Minimal risk' };
 const PHONE = { width: 390, height: 844 };
 
 const answerTo = (request) => answers.find((saved) => isDeepStrictEqual(saved.request, request))?.response;
+/** The answer that a work item of the example backlog has to get (record.mjs checks the real ones), with its first words as the reason. */
+function answerToBacklog({ description: sent }) {
+  const { description, expect: { label = 'MINIMAL', provision, question } } = BACKLOG.find(({ summary }) => sent.startsWith(`${summary}\n\n`));
+  if (question === 'annex_iii_area') {
+    const options = [['4(b)', 'Work-related decisions'], ['none', 'None of these']].map(([value, name]) => ({ value, label: name, facts: { annex_iii_points: value === 'none' ? [] : [value] } }));
+    return { status: 'needs_input', question: { id: question, question: 'What is it used for?', options }, candidate_uses: [{ point_code: '4(b)', confidence: 0.9 }] };
+  }
+  const { response } = answers.find((saved) => saved.response.verdict?.label === label);
+  const phrase = description.split(' ').slice(0, 3).join(' ');
+  return { ...response, verdict: { ...response.verdict, triggers: provision ? [{ phrase, quote: phrase, provision }] : [] } };
+}
 /** Plays the service: `reply` gets the request and returns an answer, or null for "service unavailable". */
 async function service(page, reply = answerTo) {
   const requests = [];
-  await page.route('**/api/forge/classify', async (route) => {
+  await page.context().route('**/api/forge/classify', async (route) => {
     const request = route.request().postDataJSON();
     requests.push(request);
     const answer = await reply(request);
@@ -21,6 +33,7 @@ async function service(page, reply = answerTo) {
   });
   return requests;
 }
+const example = (id) => TICKETS.find((ticket) => ticket.id === id);
 const badge = (page) => page.getByTestId('actpath-risk-badge').first();
 const status = (page) => page.locator('.status');
 
@@ -68,13 +81,51 @@ for (const ticket of TICKETS) {
     } else await expect(page.locator('.ticket mark')).toHaveCount(0);
 
     await page.getByRole('button', { name: ticket.change.ask }).click();
-    await expect(page.locator('.ticket .text')).toContainText(ticket.change.description);
+    await expect(page.locator('.ticket')).toContainText((ticket.change.linked ?? ticket.change).description);
     await expect(badge(page)).toHaveText(NAMES[ticket.change.expect.label]);
     await expect(page.locator('.moved .risk')).toHaveText([NAMES[label], NAMES[ticket.change.expect.label]]);
     await page.getByRole('button', { name: 'Back to the original ticket' }).click();
-    await expect(page.locator('.ticket .text')).toContainText(ticket.description);
+    await expect(page.locator('.ticket')).toContainText((ticket.linked ?? ticket).description);
   });
 }
+
+test('linked work is read like a Teamwork Graph answer, and the panel shows what it changed', async ({ page }) => {
+  const asked = await service(page);
+  await page.goto('/#epic');
+  const { linked } = example('epic');
+  await expect(page.locator('.linked mark b')).toHaveText('job applicants');
+  await expect(page.locator('.ticket .text mark')).toHaveCount(0);
+  const impact = page.getByTestId('actpath-graph-impact');
+  // The app keeps a key on one line with an invisible character after its hyphen.
+  await expect(impact).toContainText(`Its epic ${linked.key.replace('-', '-\u2060')} does.`);
+  await expect(impact).toContainText('Without the Teamwork Graph, this check would have said Minimal risk.');
+  await expect(impact.locator('a[href^="/"]')).toHaveCount(0);
+  expect(asked.map(({ description }) => description.includes(linked.description))).toEqual([true, false]);
+  await page.getByRole('tab', { name: 'Linked work' }).click();
+  await expect(page.getByTestId('actpath-graph-in-check')).toBeVisible();
+  await expect(page.getByTestId('actpath-graph-publish')).toHaveCount(0);
+});
+
+test('an edited ticket keeps its epic', async ({ page }) => {
+  const asked = await service(page, (request) => answerTo(request) ?? answers.find(({ response }) => response.verdict?.label === 'HIGH-RISK').response);
+  await page.goto('/#epic');
+  await expect(status(page)).toHaveText(/^Answered live/);
+  await page.getByRole('button', { name: 'Edit the text' }).click();
+  await page.getByLabel('Description').fill('We test the scoring model before the release.');
+  await page.getByRole('button', { name: 'Check this ticket' }).click();
+  await expect(page.locator('.ticket .text')).toContainText('We test the scoring model before the release.');
+  await expect.poll(() => asked.some(({ description }) => description.includes('We test the scoring model') && description.includes(example('epic').linked.description))).toBe(true);
+});
+
+test('a version that can ship is found, and nothing offers to post it to a work item', async ({ page }) => {
+  await service(page, (request) => answerTo(request) ?? answers.find(({ response }) => response.verdict?.label === 'MINIMAL').response);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Find a version you can ship' }).click();
+  await expect(page.getByText(/^Tried \d+ design changes\. \d+ lead to a version you can ship\.$/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Choose this version' }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /Add this version/ })).toHaveCount(0);
+  await expect(page.getByText('in your name')).toHaveCount(0);
+});
 
 test('a typed ticket is sent as it is, to this address only, and its answer is never a saved one', async ({ page, baseURL }) => {
   const others = [];
@@ -88,7 +139,7 @@ test('a typed ticket is sent as it is, to this address only, and its answer is n
   await page.keyboard.press('Control+Enter');
   await expect(page.getByText('One question before the verdict')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Edit the text' })).toBeFocused();
-  expect(asked).toEqual([{ description: `New AI feature\n\n${text}`, all_duties: true }]);
+  expect(asked).toEqual([{ description: `${OWN.summary}\n\n${text}`, all_duties: true }]);
   expect(others).toEqual([]);
   expect(await page.evaluate(() => [localStorage.length, sessionStorage.length, document.cookie, location.hash])).toEqual([0, 0, '', '#own']);
 });
@@ -98,11 +149,159 @@ test('when the service is down, the examples keep working and say so, and a type
   await page.goto('/#assign');
   await expect(status(page)).toHaveText(/^Answer from \d+ \w+ \d{4}, because the service did not reply$/, { timeout: 15_000 });
   await expect(badge(page)).toHaveText('High-risk');
+  await expect(page.getByRole('button', { name: 'Check again' })).toBeVisible();
   await page.getByRole('link', { name: 'Write your own ticket' }).click();
   await page.getByLabel('Description').fill('An AI that ranks job applicants.');
   await page.getByRole('button', { name: 'Check this ticket' }).click();
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('.panel')).not.toContainText('Forge');
   await expect(badge(page)).toHaveCount(0);
+});
+
+test('when the service is back, an example is asked again', async ({ page }) => {
+  let down = true;
+  const { summary } = example('assign');
+  const asked = await service(page, (request) => (down ? null : answerTo(request)));
+  await page.goto('/#assign');
+  await expect(status(page)).toHaveText(/did not reply/, { timeout: 15_000 });
+  down = false;
+  await page.getByRole('link', { name: TICKETS[0].summary }).click();
+  await expect(status(page)).toHaveText(/^Answered live/);
+  await page.getByRole('link', { name: summary }).click();
+  await expect.poll(() => asked.filter(({ description }) => description.startsWith(summary)).length).toBe(2);
+  await expect(status(page)).toHaveText(/^Answered live/);
+  await expect(page.getByRole('button', { name: 'Check again' })).toHaveCount(0);
+});
+
+test('the frame speaks about the answer on screen, not about a request that ends later', async ({ page }) => {
+  const held = [];
+  await service(page, async (request) => {
+    if (!request.role) await new Promise((resolve) => { held.push(resolve); });
+    return request.role ? answerTo(request) : null;
+  });
+  await page.goto('/#loan');
+  await page.getByRole('button', { name: 'We use an AI built by someone else' }).click();
+  await expect(badge(page)).toHaveText('High-risk');
+  await expect(status(page)).toHaveText(/^Answered live/);
+  for (const release of held) release();
+  await page.waitForTimeout(300);
+  await expect(status(page)).toHaveText(/^Answered live/);
+});
+
+test('while an answer is on its way, the last one is faded and cannot be pressed', async ({ page }) => {
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  await service(page, async (request) => { if (request.description.includes('component')) await held; return answerTo(request); });
+  await page.goto('/#assign');
+  await expect(status(page)).toHaveText(/^Answered live/);
+  await page.getByRole('button', { name: 'What if it looked at the component' }).click();
+  await expect(status(page)).toHaveText('Checking…');
+  await expect(page.locator('.answer[data-faded]')).toHaveAttribute('inert', '');
+  await expect(page.locator('.ticket mark')).toHaveCount(0);
+  await expect(page.getByTestId('actpath-loading')).toBeVisible({ timeout: 5000 });
+  release();
+  await expect(badge(page)).toHaveText('Minimal risk');
+  await expect(page.locator('.moved .risk')).toHaveText(['High-risk', 'Minimal risk']);
+});
+
+test('an address with a broken or unknown ending opens the first ticket', async ({ page }) => {
+  await service(page);
+  for (const ending of ['/#%', '/#no-such-ticket', '/?from=devpost#%E0%A4%A']) {
+    await page.goto('about:blank');
+    await page.goto(ending);
+    await expect(badge(page)).toHaveText(NAMES[TICKETS[0].expect.label]);
+    await expect(status(page)).toHaveText(/^Answered live/);
+  }
+});
+
+test('a visitor’s own ticket is still there after looking at an example, and a new one can be started', async ({ page }) => {
+  await service(page, () => answers.find(({ response }) => response.status === 'needs_input').response);
+  await page.goto('/#own');
+  await page.getByLabel('Description').fill('Half of a');
+  await page.getByRole('link', { name: TICKETS[0].summary }).click();
+  await page.goBack();
+  await expect(page.getByLabel('Description')).toHaveValue('Half of a');
+  await page.getByLabel('Description').fill('An AI that ranks people who apply for a loan.');
+  await page.getByRole('button', { name: 'Check this ticket' }).click();
+  await expect(page.getByText('One question before the verdict')).toBeVisible();
+  await page.getByRole('link', { name: TICKETS[0].summary }).click();
+  await page.goBack();
+  await expect(page.locator('.ticket .text')).toContainText('An AI that ranks people who apply for a loan.');
+  await page.getByRole('link', { name: 'Write your own ticket' }).click();
+  await expect(page.getByLabel('Description')).toHaveValue('');
+  await expect(status(page)).toHaveText('Answer to the last text you checked');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.locator('.ticket .text')).toContainText('An AI that ranks people who apply for a loan.');
+});
+
+test('a ticket with only a title says it once', async ({ page }) => {
+  const asked = await service(page, () => answers.find(({ response }) => response.status === 'needs_input').response);
+  await page.goto('/#own');
+  await page.getByLabel('Title').fill('AI that picks which employees get fired');
+  await page.getByRole('button', { name: 'Check this ticket' }).click();
+  await expect(page.getByText('One question before the verdict')).toBeVisible();
+  await expect(page.locator('.ticket .text')).toHaveText('AI that picks which employees get fired');
+  expect(asked).toHaveLength(1);
+});
+
+/** Starts the X-ray and waits for its last answer. */
+async function runXray(page) {
+  await page.getByRole('button', { name: 'X-ray my backlog' }).click();
+  await expect(page.getByRole('button', { name: 'X-ray again' })).toBeVisible();
+}
+
+test('the X-ray finds what the law is about in the example backlog, and a finding opens its work item', async ({ page }) => {
+  const asked = await service(page, answerToBacklog);
+  await page.goto('/#xray');
+  await runXray(page);
+  const xray = page.getByTestId('xray');
+  const count = (test) => BACKLOG.filter((item) => item.expect && test(item.expect)).length;
+  const found = count(({ outcome }) => ['finding', 'question'].includes(outcome));
+  await expect(xray.getByRole('heading', { name: `${found} AI systems nobody has checked. ${count(({ label }) => label === 'PROHIBITED')} should not ship as described.` })).toBeVisible();
+  await expect(xray.getByText(/^Searched/)).toContainText(new RegExp(`^Searched ${BACKLOG.length} work items in \\d+ seconds? and ran the AI Act on the ${count(() => true)} that could involve AI\\.$`));
+  await expect(xray.getByText(/never say “AI”/)).toContainText(String(count(({ saysAi }) => saysAi === false)));
+  await xray.getByRole('button', { name: `Show all ${found}` }).click();
+  await expect(xray.getByTestId('xray-finding')).toHaveCount(found);
+  // Only work items that could involve AI are sent to the service, and there is no register here to add them to.
+  expect(asked.every(({ description }) => BACKLOG.some(({ summary, expect: known }) => known && description.startsWith(summary)))).toBe(true);
+  await expect(page.getByRole('button', { name: /register/ })).toHaveCount(0);
+
+  const { key, summary, description } = BACKLOG.find((item) => item.expect?.label === 'PROHIBITED');
+  const opened = page.waitForEvent('popup');
+  await xray.getByRole('link', { name: `${key} ${summary}` }).click();
+  const ticket = await opened;
+  await expect(ticket.locator('.ticket')).toContainText(description);
+  await expect(badge(ticket)).toHaveText(NAMES['POSSIBLY PROHIBITED']);
+  await expect(ticket.getByRole('navigation').locator('[aria-current]')).toHaveText(`X-ray a backlog of ${BACKLOG.length} tickets`);
+  await ticket.getByRole('link', { name: /^X-ray a backlog/ }).click();
+  await expect(ticket.getByRole('button', { name: 'X-ray my backlog' })).toBeVisible();
+});
+
+test('when the service is down, the X-ray says so and can be started again', async ({ page }) => {
+  let down = true;
+  await service(page, (request) => (down ? null : answerToBacklog(request)));
+  await page.goto('/#xray');
+  await page.getByRole('button', { name: 'X-ray my backlog' }).click();
+  await expect(page.getByTestId('xray').getByText('ActPath service', { exact: false }).first()).toBeVisible();
+  down = false;
+  await page.getByTestId('xray').getByRole('button', { name: /again/i }).click();
+  await expect(page.getByRole('heading', { name: /AI systems nobody has checked/ })).toBeVisible();
+});
+
+test('the quiz opens on its first case and plays a whole round without asking the service', async ({ page }) => {
+  const asked = await service(page);
+  await page.goto('/#quiz');
+  const quiz = page.getByRole('region', { name: 'Quiz' });
+  for (let at = 1; at <= 5; at += 1) {
+    await expect(quiz.getByText(`Case ${at} of 5`)).toBeVisible();
+    await quiz.getByRole('button', { name: /^Banned/ }).click();
+    await expect(quiz.getByRole('link', { name: /on EUR-Lex$/ })).toBeVisible();
+    await quiz.getByRole('button', { name: at < 5 ? 'Next case' : 'See the score' }).click();
+  }
+  await expect(quiz.getByRole('heading', { name: 'The law wins 3 to 2' })).toBeVisible();
+  expect(asked).toEqual([]);
+  await page.getByRole('link', { name: TICKETS[0].summary }).click();
+  await expect(badge(page)).toHaveText(NAMES[TICKETS[0].expect.label]);
 });
 
 test('a text that is not about an AI gets the panel’s own answer', async ({ page }) => {
@@ -121,11 +320,27 @@ test('an example can be edited, and the edit can be cancelled', async ({ page })
   await page.goto('/#summary');
   await expect(badge(page)).toHaveText('Minimal risk');
   await page.locator('.ticket .text p').first().click();
-  await expect(page.getByLabel('Description')).toHaveValue(TICKETS.find(({ id }) => id === 'summary').description);
+  await expect(page.getByLabel('Description')).toHaveValue(example('summary').description);
   await page.getByLabel('Description').fill('Something else');
   await page.keyboard.press('Escape');
-  await expect(page.locator('.ticket .text')).toContainText(TICKETS.find(({ id }) => id === 'summary').description);
+  await expect(page.locator('.ticket .text')).toContainText(example('summary').description);
   await expect(page.getByRole('button', { name: 'Edit the text' })).toBeFocused();
+});
+
+test('an edited example shows how the verdict moved, and its link brings the original back', async ({ page }) => {
+  const rated = example('summary');
+  await service(page);
+  await page.goto('/#summary');
+  await expect(badge(page)).toHaveText('Minimal risk');
+  await page.getByRole('button', { name: 'Edit the text' }).click();
+  await expect(page.getByRole('button', { name: rated.change.ask })).toHaveCount(0);
+  await page.getByLabel('Description').fill(rated.change.description);
+  await page.getByRole('button', { name: 'Check this ticket' }).click();
+  await expect(page.locator('.moved .risk')).toHaveText(['Minimal risk', 'High-risk']);
+  await page.getByRole('navigation').getByRole('link', { name: rated.summary }).click();
+  await expect(page.locator('.ticket .text')).toContainText(rated.description);
+  await expect(badge(page)).toHaveText('Minimal risk');
+  await expect(page.locator('.moved')).toHaveCount(0);
 });
 
 test('answering a question keeps the keyboard in the panel and announces the verdict', async ({ page }) => {
@@ -141,10 +356,11 @@ for (const [size, viewport] of [['a laptop', { width: 1280, height: 720 }], ['a 
   test(`no accessibility problems, no sideways scrolling and no verdict cut off on ${size}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await service(page);
-    for (const hash of ['#mood', '#loan', '#chatbot', '#own']) {
+    await service(page, (request) => answerTo(request) ?? answerToBacklog(request));
+    for (const hash of ['#mood', '#epic', '#loan', '#chatbot', '#own', '#quiz', '#xray']) {
       await page.goto(`/${hash}`);
-      if (hash !== '#own') await expect(status(page)).toHaveText(/live/);
+      if (hash === '#xray') await runXray(page);
+      else if (!['#own', '#quiz'].includes(hash)) await expect(status(page)).toHaveText(/live/);
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
       expect(violations.map(({ id, nodes }) => ({ hash, id, targets: nodes.map(({ target }) => target.join(' ')) }))).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);

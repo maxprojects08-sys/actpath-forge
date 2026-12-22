@@ -14,14 +14,18 @@ async function ask(invoke, key, payload) {
   } catch { return null; }
 }
 
+const newRound = ({ cases }) => ({ cases, at: 0, given: [], counted: 'saving' });
+
 /**
  * The register passes its `data` to every feature; this one does not need it.
- * @param {{ data?: any, invoke?: (key: string, payload?: any) => Promise<any> }} props
+ * @param {{ data?: any, invoke?: (key: string, payload?: any) => Promise<any>, open?: boolean }} props `open`: with the first
+ *   case on screen from the start, where the player has already asked to play
  */
-export function BeatTheLaw({ invoke = bridgeInvoke }) {
-  const [round, setRound] = useState(/** @type {any} */ (null)); // see QuizCard
+export function BeatTheLaw({ invoke = bridgeInvoke, open = false }) {
+  const [first] = useState(() => (open ? dealRound([], { opening: true }) : null));
+  const [round, setRound] = useState(/** @type {any} */ (first && newRound(first))); // see QuizCard
   const [stats, setStats] = useState(/** @type {any} */ (null));
-  const seen = useRef(/** @type {string[]} */ ([]));
+  const seen = useRef(/** @type {string[]} */ (first?.seen ?? []));
 
   useEffect(() => {
     ask(invoke, 'quizStats').then((answer) => { if (answer) setStats(answer.stats); });
@@ -42,7 +46,7 @@ export function BeatTheLaw({ invoke = bridgeInvoke }) {
     // Nobody has played on this site yet, or its totals are still on their way: start with the round that explains the law best.
     const dealt = dealRound(seen.current, { opening: !stats?.rounds });
     seen.current = dealt.seen;
-    setRound({ cases: dealt.cases, at: 0, given: [], counted: 'saving' });
+    setRound(newRound(dealt));
   };
   // The first answer to a case counts: a second click, however fast, changes nothing.
   const choose = (answer) => setRound((now) => (
