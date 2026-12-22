@@ -25,8 +25,22 @@ What changed for people who use ActPath, newest first. Every change is a merged 
 - **X-ray my backlog** also finds AI named by its product ("Rovo agent that screens job applicants", "Bot that interviews job
   candidates") and a company's own general-purpose model (#203).
 
+**Reading what people write**
+
+- Short everyday sentences, the way a visitor types them, are read in English, Catalan, Spanish, French, Italian and German
+  (#173, #208, #213, #216, #218, #226, #227).
+- An AI for spying on people, hacking, stealing or scamming never ends as a green light. ActPath says that the AI Act does not
+  decide this, and that another law can forbid it (#215, #223).
+- On the web page, a sentence that looks like a serious use and that no rule reads gets the question "Is your AI for one of
+  these?" instead of "Minimal risk". "None of these" gives the answer in one press (#228, #229, #230).
+- Police that look for people on camera: live falls under the ban of Article 5(1)(h), afterwards under Annex III point 1(a)
+  (#222). A social credit score is read as social scoring, not as a bank's credit score (#220).
+- Software tickets, office words and everyday errands raise fewer false alarms (#173, #196, #208, #219, #224, #228).
+
 **New elsewhere**
 
+- The demo page is a normal website: write what your AI does, answer a question if a fact is missing, and read the result with
+  the reason and the article (#217, #221, #225).
 - A [demo page](https://actpath-forge-api.vercel.app/) runs the Jira panel, the quiz and an X-ray of an example backlog with
   nothing to install (#174, #183). Every ticket there wears a sign, and the answer to an example is on screen with the click
   (#194).
