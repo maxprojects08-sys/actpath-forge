@@ -1,6 +1,6 @@
 /* The first screen and the bar at the top: how they come in and answer. Loaded after page.css and motion.css. */
 /* A light ground from edge to edge, so that the white box is the brightest thing on the screen */
-.home { background: var(--ground); box-shadow: 0 0 0 100vmax var(--ground); clip-path: inset(0 -100vmax); }
+.home { border-image: conic-gradient(var(--ground) 0 0) fill 0 / 0 / 0 100vmax; }
 .home h1 span { display: inline-block; }
 
 .box { position: relative; border-color: #bcc5d4; box-shadow: var(--far); transition: border-color var(--fast); }

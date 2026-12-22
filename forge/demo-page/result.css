@@ -145,6 +145,13 @@ main:has(.quoted:is(:hover, :focus-visible)) .ticket mark b { box-shadow: 0 0 0 
   .verdict + .wide .ticket ins { --line: var(--accent); animation: ins-line .28s .16s var(--settle) backwards; }
   .verdict + .wide .ticket b ins { --line: var(--ink); }
 }
+/* Firefox draws the layers of the letters as solid boxes. There the stroke is on the words at once, when its turn comes. */
+@supports (-moz-appearance: none) {
+  @media (prefers-reduced-motion: no-preference) {
+    .verdict + .wide mark b { animation-name: mark-at-once; animation-timing-function: step-start; }
+    .verdict + .wide .ticket mark b[data-shown] { animation-name: mark-at-once, mark-ring; animation-timing-function: step-start, ease-out; }
+  }
+}
 /* High contrast has its own colours for these words, so nothing is drawn over them. */
 @media (forced-colors: active) { .page .ticket :is(mark, b, ins) { animation: none !important; } }
 @keyframes ticket-in { from { opacity: 0; } }
@@ -161,6 +168,7 @@ main:has(.quoted:is(:hover, :focus-visible)) .ticket mark b { box-shadow: 0 0 0 
   from { background-size: 0 100%, 100% 100%, 0 100%; }
   to { background-size: 100% 100%, 0 100%, 100% 100%; }
 }
+@keyframes mark-at-once { from { background-color: transparent; color: var(--ink); } }
 @keyframes mark-ring { from { box-shadow: 0 0 0 0 var(--flood); } 45% { box-shadow: 0 0 0 5px var(--ring); } to { box-shadow: 0 0 0 11px transparent; } }
 @keyframes ins-line {
   from, 99% { padding-bottom: 2px; background: linear-gradient(var(--line) 0 0) 0 100% / 100% 2px no-repeat; text-decoration-line: none; }
