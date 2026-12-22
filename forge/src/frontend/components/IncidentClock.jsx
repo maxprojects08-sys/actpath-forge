@@ -148,7 +148,7 @@ function ProviderClock({ saved, invoke }) {
           {!applies ? <Text weight="medium">Check and save the system again first: the saved result has no dated Article 73 duty.</Text> : null}
           <Box>
             <Label labelFor="actpath-incident-date">When did you become aware?</Label>
-            <DatePicker id="actpath-incident-date" name="actpath-incident-date" value={day} maxDate={today} isDisabled={busy || locked} onChange={setDay} />
+            <DatePicker id="actpath-incident-date" name="actpath-incident-date" placeholder="Pick a day" value={day} maxDate={today} isDisabled={busy || locked} onChange={setDay} />
           </Box>
           <Box>
             <Label labelFor="actpath-incident-type">What happened?</Label>

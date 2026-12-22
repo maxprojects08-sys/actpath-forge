@@ -121,7 +121,7 @@ export function DateWhatIf({ answers, graphSnapshot, current = null, invoke = br
           <Inline space="space.100" rowSpace="space.100" alignBlock="end" shouldWrap>
             <Box xcss={dateField}>
               <Label labelFor="actpath-what-if-date">{picks.length ? 'Or another day' : 'Day'}</Label>
-              <DatePicker id="actpath-what-if-date" name="actpath-what-if-date" value={day} isDisabled={busy} onChange={(value) => setDay(value ?? '')} />
+              <DatePicker id="actpath-what-if-date" name="actpath-what-if-date" placeholder="Pick a day" value={day} isDisabled={busy} onChange={(value) => setDay(value ?? '')} />
             </Box>
             <LoadingButton isLoading={busy} isDisabled={!day} onClick={() => compare(day)}>Compare with today</LoadingButton>
             {open ? <Button appearance="subtle" isDisabled={busy} onClick={close}>Close</Button> : null}

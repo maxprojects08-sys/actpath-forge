@@ -128,6 +128,22 @@ test('where nothing can be quoted, no quote is shown', () => {
   assert.deepEqual(at(routeOf(result), 'use').matches[0].words, []);
 });
 
+test('a use that the person added is called their answer, never a match in the text', () => {
+  const minimal = cases.minimal.result;
+  const chosen = (verdict, points, answers) => routeOf(
+    { ...minimal, verdict: { ...minimal.verdict, triggers: [], ...verdict }, system: { ...minimal.system, annex_iii_points: points.map((code) => ({ point_code: code })) } },
+    { evidence: { text: textOf(cases.minimal) }, answers },
+  );
+  const listed = chosen({ label: 'HIGH-RISK', legal_basis: ['Annex III, point 4(b)'] }, ['4(b)'], { annex_iii_points: ['4(b)'] });
+  assert.equal(at(listed, 'use').says, 'Your answer matches a use on the high-risk list. That decides the verdict.');
+  const banned = chosen({ label: 'PROHIBITED', legal_basis: ['Article 5', 'Article 5(1)(f)'] }, ['1(c)'], { annex_iii_points: ['1(c)'], possible_prohibited_practices: ['emotion_workplace_or_school'] });
+  assert.match(at(banned, 'banned').says, /^Your answer matches a practice that the AI Act bans\./);
+  assert.deepEqual([at(banned, 'banned').answers, banned.words], [['You chose the practice: Article 5(1)(f)'], 'Your answer']);
+  const product = chosen({ label: 'HIGH-RISK', plain_label: 'Potential high-risk product AI — Article 6(1) and Annex I', legal_basis: ['Article 6(1), (1a)-(1c); Annex I'] }, [],
+    { annex_i_product: true, annex_i_failure_endangers_safety: true });
+  assert.equal(at(product, 'product').says, 'On your answer it is a safety part of a product that an outside body has to assess. That makes the AI in it high-risk.');
+});
+
 test('a text matched by its meaning shows the engine’s closest example, and never as a quote', () => {
   const closest = at(route('closest-example'), 'banned').matches;
   assert.deepEqual(closest.map(({ provision, words: found, example }) => [provision, found, example]),

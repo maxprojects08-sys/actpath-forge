@@ -519,6 +519,7 @@ export function optionNote(option) {
 // Answers to the questions that are not about the role or the use, as short statements.
 const ANSWER_TEXT = {
   annex_i_product: { true: 'A notified body assesses the product', false: 'No notified body assesses the product' },
+  annex_i_failure_endangers_safety: { true: 'People depend on it for their safety' },
   ai_system: { yes: 'The system learns or infers', no: 'The system only runs rules people wrote' },
   real_system: { yes: 'The system is used, built or planned', no: 'Nothing is used or planned' },
 };
@@ -532,6 +533,7 @@ export function answeredSummary(answers) {
     else if (key === 'human_final_decision') out.push(value ? 'A person makes the final decision' : 'No person makes the final decision');
     else if (key === 'provides_gpai_model') out.push(value ? 'You provide the general-purpose model' : 'You do not provide the model');
     else if (key === 'scope_exclusion') out.push(value === 'none' ? 'Also used for other purposes' : `Used only for a purpose Article ${value} excludes`);
+    else if (key === 'possible_prohibited_practices') out.push(...value.map((practice) => `Practice: ${PRACTICE_TEXT[practice] ?? practice}`));
     else if (ANSWER_TEXT[key]?.[String(value)]) out.push(ANSWER_TEXT[key][String(value)]);
     else out.push(`${key.replace(/_/g, ' ')}: ${Array.isArray(value) ? value.join(', ') || 'none' : String(value)}`);
   }
