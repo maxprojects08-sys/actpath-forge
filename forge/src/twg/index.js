@@ -4,7 +4,8 @@
 // Two directions:
 //   1. Read: before classifying a work item, ActPath pulls its parent/child/linked work items, recent comments,
 //      goals, linked pull requests and (with a persisted query) linked Confluence pages from Teamwork Graph,
-//      as the current user sees them, and adds them to the description it screens.
+//      as the current user sees them, and adds them to the description it screens. Linked work and comments the
+//      graph does not have yet are read from Jira (jira-fallback.js).
 //   2. Write: a saved classification is published as an `atlassian:document` through the app's graph:connector,
 //      associated with the work item, so the finding is in the graph for search, Rovo and other apps.
 
@@ -18,6 +19,7 @@ import { readIssue } from '../jira.js';
 import { refusePlanItem } from '../plan.js';
 import { describeWithContext, gatherWorkItemContext, summariseUsed, workItemAri } from './context.js';
 import { publishFinding, recordConnectionChange, withdrawFinding } from './findings.js';
+import { jiraFallback } from './jira-fallback.js';
 import { PERSISTED_QUERIES } from './queries.js';
 
 const store = {
@@ -101,13 +103,15 @@ export async function issueTextWithGraph(issue, cloudId, siteUrl, { panelOnly = 
     // a separate, authoritative check of the issue's URL and security level.
     if (!panelOnly || !/^\d+$/.test(issue.id)) identity = await issueIdentity(issue.key, siteUrl);
     const ari = workItemAri(cloudId, identity ? identity.id : issue.id);
-    const context = await gatherWorkItemContext({ request: twgRequest, ari, queryKeys: queryKeys(), skipRefs: [issue.key], firstRefs: [issue.parentKey] });
+    const context = await gatherWorkItemContext({
+      request: twgRequest, ari, queryKeys: queryKeys(), fallback: jiraFallback(issue, siteUrl), skipRefs: [issue.key], firstRefs: [issue.parentKey],
+    });
     const enriched = describeWithContext(issue.text, context);
     description = enriched.description;
     graphContext = {
       summary: summariseUsed(enriched.used, context.sources),
       used: enriched.used,
-      sources: context.sources.map(({ id, label, status, error }) => ({ id, label, status, error })),
+      sources: context.sources.map(({ id, label, status, error, via }) => ({ id, label, status, error, ...(via ? { via } : {}) })),
     };
   } catch (error) {
     console.warn('Teamwork Graph context skipped', error?.message ?? error);
@@ -174,11 +178,16 @@ export async function onConnectionChange(event) {
 export async function panelGraphContext({ context, issueKey }) {
   try {
     const key = issueKey || context?.extension?.issue?.key;
-    const identity = await issueIdentity(key, context?.siteUrl);
+    const [identity, own] = await Promise.all([
+      issueIdentity(key, context?.siteUrl), jiraJson(route`/rest/api/3/issue/${key}?fields=parent`).catch(() => null),
+    ]);
+    const parentKey = own?.fields?.parent?.key ?? null;
     const ari = workItemAri(context?.cloudId, identity.id);
-    const graphContext = await gatherWorkItemContext({ request: twgRequest, ari, queryKeys: queryKeys(), skipRefs: [identity.key] });
+    const graphContext = await gatherWorkItemContext({
+      request: twgRequest, ari, queryKeys: queryKeys(), fallback: jiraFallback({ key: identity.key, parentKey }, context?.siteUrl), skipRefs: [identity.key], firstRefs: [parentKey],
+    });
     const { used } = describeWithContext('', graphContext);
-    return { status: 'ok', summary: summariseUsed(used, graphContext.sources), used, sources: graphContext.sources.map(({ id, label, status }) => ({ id, label, status })) };
+    return { status: 'ok', summary: summariseUsed(used, graphContext.sources), used, sources: graphContext.sources.map(({ id, label, status, via }) => ({ id, label, status, ...(via ? { via } : {}) })) };
   } catch (error) { return failure(error); }
 }
 

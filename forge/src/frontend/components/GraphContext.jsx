@@ -95,7 +95,7 @@ export function GraphContext({ answers, canPublish = true, inCheck = false, init
         <Inline space="space.075" shouldWrap>
           {sources.map((s) => (
             <Lozenge key={s.id} maxWidth="none" appearance={(SOURCE_STATUS[s.status] ?? SOURCE_STATUS.error).appearance}>
-              {`${s.label}: ${(SOURCE_STATUS[s.status] ?? SOURCE_STATUS.error).text}`}
+              {`${s.label}: ${(SOURCE_STATUS[s.status] ?? SOURCE_STATUS.error).text}${s.via === 'jira' ? ', read from Jira' : ''}`}
             </Lozenge>
           ))}
         </Inline>
