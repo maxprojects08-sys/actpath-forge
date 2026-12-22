@@ -11,7 +11,7 @@ when Chromium is installed.
 
 On 22 Dec 2026, the Test total workflow on main at `f7761bd` produced
 `TOTAL: 7015 passed, 0 failed, 44 skipped (pytest 5529, node 1254, live 108, playwright 174)`.
-The total counts 50 shared role checks once and leaves out 122 expected failures.
+The total counts 50 shared role checks once and excludes 122 expected failures.
 [Test total workflow run](https://github.com/maxprojects08-sys/actpath-forge/actions/runs/51084580531)
 
 The previous count was 3,950 on 16 Dec 2026 at `8298922`. [Previous Test total workflow run](https://github.com/maxprojects08-sys/actpath-forge/actions/runs/49823357367)

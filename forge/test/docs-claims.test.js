@@ -84,8 +84,8 @@ test('docs claim: the README cites the measured revision, not a current pass cou
   assert.equal(Number(total), Number(py) - Number(shared) + Number(app) + Number(live) + Number(ui));
   const summary = read(root).split('\n').find((line) => line.startsWith('| **Automated tests**'));
   for (const phrase of [pretty(total) + ' passing', revision, pretty(py) + ' Python passes',
-    shared + ' overlapping role checks', (Number(app) + Number(live)) + ' Forge passes',
-    app + ' app tests', live + ' against the local API', ui + ' Playwright passes',
+    shared + ' overlapping role checks', pretty(Number(app) + Number(live)) + ' Forge passes',
+    pretty(app) + ' app tests', live + ' against the local API', ui + ' Playwright passes',
     expected + ' expected failures', skips === '2' ? 'two skips' : skips + ' skips']) {
     assert.ok(summary.includes(phrase), phrase);
   }
