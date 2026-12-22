@@ -87,5 +87,86 @@
 @keyframes verdict-draw { from { stroke: #fff; stroke-dasharray: 1 2; stroke-dashoffset: 0; } to { stroke: #fff; stroke-dasharray: 1 2; stroke-dashoffset: -1; } }
 
 /* == Ticket == */
+/* The card under a verdict. The small one under a question stays as page.css has it. */
+.question + .wide .ticket .drawn { display: none; }
+.verdict + .wide .ticket { border-color: #cfd6e1; border-radius: 16px; box-shadow: 0 1px 2px rgb(26 33 48 / 5%), 0 14px 36px -14px rgb(26 33 48 / 16%); }
+.verdict + .wide .ticket footer { border-radius: 0 0 15px 15px; }
+.verdict + .wide .ticket > header > span:not(.version) { font-weight: 500; }
+.ticket .drawn { flex: none; transition: transform .26s var(--ease-out); }
+.ticket header button { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+/* On a phone the chip needs the room. */
+@media (max-width: 419px) { .ticket .version ~ button .drawn { display: none; } }
+@media (min-width: 360px) { .ticket > header > span { white-space: nowrap; } }
+.ticket footer .button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; text-align: start; }
+.ticket footer .drawn { color: var(--accent); }
+/* The stroke over the words ends before the comma that follows them. */
+.verdict + .wide mark:has(b) { margin-right: -2px; }
+@media (min-width: 640px) {
+  .verdict + .wide .ticket > header { padding: 18px 28px 0; }
+  .verdict + .wide .ticket .text { padding: 0 28px 28px; }
+  .verdict + .wide .ticket h2 { margin-top: 6px; font-size: 21px; letter-spacing: -.016em; }
+  .verdict + .wide .ticket .text p { margin-top: 8px; line-height: 1.7; }
+  .verdict + .wide .linked { padding: 20px 28px 22px; }
+  .verdict + .wide .ticket footer { padding: 16px 28px; }
+}
+
+/* What a hand does */
+.ticket footer, .linked { transition: background-color .12s; }
+.ticket button { transition: background-color .12s, border-color .12s, color .12s, box-shadow .12s, transform .12s var(--ease-out); }
+.ticket button:active { transform: scale(.98); transition-duration: .08s; }
+.linked h3 a { text-decoration-color: #97a1b3; transition: color .12s, text-decoration-color .12s; }
+@media (hover: hover) {
+  .ticket footer:hover { background: #f1f6fe; }
+  .ticket footer .button:hover { border-color: var(--accent); background: #fff; color: var(--accent-dark); box-shadow: 0 1px 2px rgb(26 33 48 / 6%), 0 6px 16px -8px rgb(24 104 219 / 40%); }
+  .ticket footer .button:hover .drawn { transform: rotate(180deg); }
+  .ticket footer [data-back]:hover .drawn { transform: translateX(-3px); }
+  .ticket header button:hover .drawn { transform: rotate(-10deg) translate(-1px, 1px); }
+  .linked:hover { background: var(--ground); }
+  .linked h3 a:hover { color: var(--accent-dark); text-decoration-color: currentColor; }
+}
+/* The words that the verdict quotes, pointed at up there: a ring around them here. */
+.ticket mark b { --ring: color-mix(in srgb, var(--flood) 38%, transparent); transition: box-shadow .12s; }
+main:has(.quoted:is(:hover, :focus-visible)) .ticket mark b { box-shadow: 0 0 0 4px var(--ring); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .verdict + .wide .ticket { animation: ticket-in .26s ease-out backwards; }
+  .version { animation: ticket-chip .26s .12s var(--ease-out) backwards; }
+
+  /* The marker: a light mark first, then one stroke over the words that decide. Words over two lines get it on both at once.
+     A phrase that is old and new in turns is one stroke in two parts, and a second mark waits for the first. */
+  .verdict + .wide mark { --turn: 0s; animation: mark-in .2s calc(.24s + var(--turn)) ease-out backwards; }
+  .verdict + .wide mark ~ mark { --turn: .09s; }
+  .verdict + .wide mark ~ mark ~ mark { --turn: .18s; }
+  .verdict + .wide mark b { --from: .42s; --for: .36s; --pace: cubic-bezier(.45, .05, .3, 1); animation: mark-over var(--for) calc(var(--from) + var(--turn)) var(--pace) backwards; }
+  .verdict + .wide mark b:has(+ b) { --for: .18s; --pace: ease-in; }
+  .verdict + .wide mark b + b { --from: .6s; --for: .18s; --pace: ease-out; }
+  /* Once, when the quoted words in the verdict are pressed. The stroke stays in the list, so it does not start again. */
+  .verdict + .wide .ticket mark b[data-shown] { animation: mark-over var(--for) calc(var(--from) + var(--turn)) var(--pace) backwards, mark-ring .6s ease-out; }
+
+  /* A new word gets its line, then the marker. */
+  .verdict + .wide .ticket ins { --line: var(--accent); animation: ins-line .28s .16s var(--ease-out) backwards; }
+  .verdict + .wide .ticket b ins { --line: var(--ink); }
+}
+/* High contrast has its own colours for these words, so nothing is drawn over them. */
+@media (forced-colors: active) { .page .ticket :is(mark, b, ins) { animation: none !important; } }
+@keyframes ticket-in { from { opacity: 0; } }
+@keyframes ticket-chip { from { opacity: 0; transform: scale(.9); } }
+@keyframes mark-in { from { background-color: transparent; } }
+/* Three layers: the letters in the colour on the stroke, as far as it has come; the ones after it in ink; and the stroke. So each letter
+   can be read at each moment. */
+@keyframes mark-over {
+  from, to {
+    background-color: transparent; background-repeat: no-repeat; background-position: 0 0, 100% 0, 0 0; -webkit-text-fill-color: transparent;
+    background-image: linear-gradient(var(--on) 0 0), linear-gradient(var(--ink) 0 0), linear-gradient(var(--flood) 0 0);
+    -webkit-background-clip: text, text, border-box; background-clip: text, text, border-box;
+  }
+  from { background-size: 0 100%, 100% 100%, 0 100%; }
+  to { background-size: 100% 100%, 0 100%, 100% 100%; }
+}
+@keyframes mark-ring { from { box-shadow: 0 0 0 0 var(--flood); } 45% { box-shadow: 0 0 0 5px var(--ring); } to { box-shadow: 0 0 0 11px transparent; } }
+@keyframes ins-line {
+  from, 99% { padding-bottom: 2px; background: linear-gradient(var(--line) 0 0) 0 100% / 100% 2px no-repeat; text-decoration-line: none; }
+  from { background-size: 0 2px; }
+}
 
 /* == Panel == */
