@@ -1,0 +1,106 @@
+"""The question that a visitor of the web page gets when a short sentence looks like a serious use that no rule has read."""
+
+from __future__ import annotations
+
+import json
+import re
+import time
+from pathlib import Path
+
+import pytest
+
+from actpath import second_look
+from actpath.intent_match import load_bank
+from api.forge import BANNED_USES, SECOND_LOOK, ForgeClassifyRequest, forge_classify
+
+ROOT = Path(__file__).resolve().parent.parent
+# Serious sentences that no rule reads. When a rule learns one, take another: the answer is then better than a question.
+ASKED = [
+    "picks who gets the flat",
+    "gives every neighbour in our street a mark",
+    "AI that tells landlords who is a bad tenant",
+    "my ai drops the lazy ones from the list for the interview",
+    "We use an AI to predict crime.",
+]
+CALM = [
+    "Move the printers to the second floor", "recipe ideas from what is in my fridge", "a playlist for running", "my ai tells jokes", "names for my new cat",
+    "waters my plants when the soil is dry", "crossword helper", "turn my notes into slides", "plan a weekend in Rome", "tells me which wine goes with fish",
+]
+
+
+def ask(text: str, title: str = second_look.PAGE_TITLE, **more) -> dict:
+    return forge_classify(ForgeClassifyRequest(description=title + text, **{"role": "deployer", **more}))
+
+
+def test_the_title_is_the_one_that_the_page_sends():
+    page = (ROOT / "forge/demo-page/tickets.js").read_text(encoding="utf-8")
+    assert re.search(r"summary: '([^']+)'", page[page.index("OWN"):]).group(1) + "\n\n" == second_look.PAGE_TITLE
+
+
+def test_every_use_that_can_be_offered_has_a_name():
+    names = load_bank()["categories"]
+    for use in second_look._weights()["uses"]:
+        kind, _, code = use.partition(":")
+        assert use == "annex_i" or (kind == "art5" and code in BANNED_USES) or (kind == "annex_iii" and names[use]["label"]), use
+
+
+@pytest.mark.parametrize("text", ASKED)
+def test_a_likely_serious_use_gets_a_question_and_no_green_light(text):
+    answer = ask(text)
+    assert answer["verdict"] is None and answer["question"]["question"] == SECOND_LOOK, answer["verdict"]
+    options = answer["question"]["options"]
+    assert 2 <= len(options) <= 6 and options[-1]["label"] == "None of these" and len({o["value"] for o in options}) == len(options)
+    # The page only believes a question that is about the visitor's own words.
+    assert [entry["phrase"] for entry in answer["system"]["understood"]] == [text]
+
+
+@pytest.mark.parametrize("text", ASKED)
+def test_each_answer_leads_on(text):
+    for option in ask(text)["question"]["options"]:
+        after = ask(text, answers=option["facts"])
+        if option["value"] == "none":  # one press, and the answer is the one without the question
+            assert after["verdict"]["label"] in ("MINIMAL", "TRANSPARENCY")
+        elif option["value"] in BANNED_USES:
+            assert after["verdict"]["label"] == "PROHIBITED", option
+        else:
+            assert after["question"] or after["verdict"]["label"] in ("HIGH-RISK", "NOT HIGH-RISK"), option
+
+
+@pytest.mark.parametrize("text", ASKED)
+def test_a_ticket_in_jira_or_confluence_is_never_asked(text):
+    for title in ("", "Tenants\n\n", "AI tool: ", "New AI tool\n\n"):
+        question = ask(text, title)["question"]
+        assert not question or question["question"] != SECOND_LOOK, title
+
+
+@pytest.mark.parametrize("text", CALM)
+def test_ordinary_uses_are_not_asked(text):
+    assert ask(text)["verdict"]["label"] in ("MINIMAL", "TRANSPARENCY")
+
+
+def test_only_short_texts_are_compared():
+    text = ASKED[0]
+    assert second_look.likely_uses(second_look.PAGE_TITLE + text)
+    assert not second_look.likely_uses(second_look.PAGE_TITLE + text + " and" * second_look.MAX_WORDS)
+    assert not second_look.likely_uses(second_look.PAGE_TITLE) and not second_look.likely_uses("")
+
+
+def test_the_weights_belong_to_the_sentences():
+    """Most of the sentences they were made from are told apart, so a file built from something else would be noticed."""
+    rows = [line.split("\t", 2) for line in (ROOT / "tests/fixtures/second_look_sentences.tsv").read_text(encoding="utf-8").splitlines()]
+    typed = [(label, bool(second_look.likely_uses(second_look.PAGE_TITLE + text))) for origin, label, text in rows if origin == "typed"]
+    quiet = [asked for label, asked in typed if label == "minimal"]
+    serious = [asked for label, asked in typed if label != "minimal" and not label.startswith(("art50", "gpai"))]
+    assert sum(quiet) < len(quiet) * 0.03 and sum(serious) > len(serious) * 0.9
+
+
+@pytest.mark.parametrize("text", ["-" * 20_000, "ai " * 7_000, "é" * 20_000, "' " * 9_000, "a" * 20_000, "\n" * 20_000, "👩‍🚀" * 5_000, "0" * 39 + " x" * 39])
+def test_strange_texts_are_quick(text):
+    begin = time.perf_counter()
+    second_look.likely_uses(second_look.PAGE_TITLE + text)
+    assert time.perf_counter() - begin < 1
+
+
+def test_the_weights_are_plain_numbers():
+    model = json.loads(second_look.WEIGHTS_PATH.read_text(encoding="utf-8"))
+    assert all(len(entry) % 2 and all(use < len(model["uses"]) for use in entry[1::2]) for entry in model["weights"].values())

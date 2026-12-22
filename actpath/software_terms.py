@@ -77,6 +77,15 @@ _PHRASES: tuple[tuple[str, str], ...] = (
     (r"\bstaff (?:canteen|part(?:y|ies)|lunch(?:es)?|parking)\b", "canteen"),
     (r"\b(?:power plants?|power grid|dams?|drivers?|workers?|judges?|police) (?:in|of) (?:our|the|a|an|my) (?:[\w-]+ ){0,2}?(?:video ?|board ?|computer )?games?\b", "game"),
     (r"\b(?:which|what) visas? (?:i|we) (?:need|want|should)\b", "which papers"),
+    # Errands with a word that also names a regulated product or a workplace: a timetable, a bicycle part, an evacuation exercise, a poster.
+    (r"\b(?:bus(?:es)?|trains?|trams?|metro|ferr(?:y|ies)|flights?) (?:times?|timetables?|tickets?|fares?|delays?|passes)\b", "timetable"),
+    (r"\bstops? for (?:(?:our|my|the|a|one|two|three|\d+) )*(?:\w+ )?(?:vans?|trucks?|lorr(?:y|ies))\b", "stops for parcels"),
+    (r"\b(?:brake )?(?:pads?|tyres?|tires?|parts|pumps?|chains?|racks?|covers?|bells?) for (?:my|our) (?:\w+ )?(?:bikes?|bicycles?|cars?|vans?|scooters?)\b", "parts"),
+    (r"\bfire drills? (?:dates?|days?|times?|reminders?|plans?|calendar)\b(?: in the office(?: calendar)?)?", "meeting"),
+    (r"\b(?:now|we are|we're) hiring (?:signs?|posters?|banners?|stickers?|boards?)\b", "poster"),
+    (r"\b(?:sorts?|counts?|finds?|builds?|names?) (?:\w+ ){0,2}?lego (?:bricks?|pieces?|blocks?|sets?|parts?)\b", "tidies plastic"),
+    # Looking for a medicine is research (Article 2(6)); a medical device is used on patients.
+    (r"\b(?:discover|find|design|invent|develop)\w* (?:new|better|possible|promising) (?:\w+ )?(?:drugs?|medicines?|molecules?|antibiotics?|vaccines?|compounds?)\b(?: (?:for|against) \w+)?", "studies molecules"),
     (r"\braces? (?:d['’]une?|du|de (?:mon|ton|son|ma|votre|notre|cet?)) (?:chiens?|chiots?|chats?|cheval|animal|lapin)\b", "breed"),
     (r"\b(?:un|du|petit|court|bref) résumés?\b", "summary"),
     # A loan laptop is lent by the office and a mortgage page has a layout. "The loan form is rejected" may be a decision and stays.

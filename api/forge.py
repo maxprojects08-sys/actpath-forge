@@ -27,6 +27,7 @@ from actpath.profiling import profiling_phrase
 from actpath.intake import apply_intent_matcher, needs_one_more_fact, suggest_analysis_facts
 from actpath.intent_match import load_bank
 from actpath.query_log import KEEP_FAILED_RUNS
+from actpath.second_look import likely_uses, typed_text
 from actpath.short_titles import names_a_product
 from actpath.software_terms import mask_software_terms
 
@@ -195,7 +196,7 @@ NOT_REAL_SIGNAL = re.compile(
     r"|\bwe\s+declined\b|\bdeclined\s+the\s+(?:offer|pitch|proposal)\b"
     r"|\bnothing\s+is\s+(?:being\s+)?(?:built|deployed|planned|developed)\b|\bnot\s+a\s+real\s+(?:project|system|product|tool)\b"
     r"|\bdiscussion\s+only\b|\bhypothetical\b|\bwhat\s+would\s+happen\s+if\b|\bwhat\s+if\s+(?:our|we|a|the)\b|\bcould\s+we\s+(?:ever\s+)?use\b"
-    r"|\bno\s+(?:ai\s+)?projects?\s+(?:are|is)\s+planned\b|\blol\b|\bjok(?:e|ing)\b"
+    r"|\bno\s+(?:ai\s+)?projects?\s+(?:are|is)\s+planned\b|\blol\b|\bjoking\b|(?<!\bfor a )(?<!\bas a )\bjoke\b"
     r"|\b(?:the\s+)?(?:eu\s+)?ai\s+act\s+(?:says|states|prohibits|bans|requires|lists)\b|\bsummari[sz]es\s+the\s+(?:rule|law|regulation|act)\b"
     r"|\ba\s+customer\s+(?:wrote|said|complained)\b|\bvendor\s+pitch\b|\bpitch\s+quoted\b",
     re.IGNORECASE)
@@ -313,6 +314,53 @@ def no_green_light(found: other_laws.Found, system: dict[str, Any]) -> dict[str,
         "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None, "omnibus_changes": 0, "candidate_uses": [],
         "citations": [{"article": article, "eurlex_url": official_article_url(article.split("(")[0])} for article in rule["legal_basis"]],
         "provenance": None, "disclaimer": DISCLAIMER, "web_app_url": WEB_APP_URL,
+    }
+
+
+# How the uses that Article 5 bans are named when a short sentence looks like one (actpath/second_look.py): what somebody does, not the law's words.
+BANNED_USES = {
+    "manipulation_or_deception": "Hidden tricks that make people decide against their own interest (Article 5(1)(a))",
+    "exploitation_of_vulnerability": "Pushing children, old or poor people into harm (Article 5(1)(b))",
+    "social_scoring": "Scoring people for how they behave, with bad consequences for them (Article 5(1)(c))",
+    "predictive_crime_risk": "Foretelling crimes from somebody's profile or character (Article 5(1)(d))",
+    "untargeted_facial_scraping": "Collecting faces from the internet or from cameras for a database (Article 5(1)(e))",
+    "emotion_workplace_or_school": "Reading feelings at work or at school (Article 5(1)(f))",
+    "sensitive_biometric_inference": "Reading race, faith, politics or sexual life from a face or a body (Article 5(1)(g))",
+    "real_time_remote_biometric": "Police finding people live by their face in public places (Article 5(1)(h))",
+    "nonconsensual_intimate_material": "Sexual pictures of somebody who did not agree to them (Article 5(1)(ba))",
+    "child_sexual_abuse_material_generation": "Sexual pictures of children (Article 5(1)(bb))",
+}
+SECOND_LOOK = "Uses like this one can have strict rules. Is your AI for one of these?"
+# A subject that the rules read without the fact that decides: foretelling crimes is banned, high-risk or free, depending on what it is based on.
+SUBJECT_USES = {"Crime prediction": ("art5:predictive_crime_risk", "annex_iii:6(d)", "annex_iii:6(a)")}
+PRODUCT_USE = "A product, or a safety part of it, that a notified body must assess (medical device, machine, vehicle, toy)"
+
+
+def second_look(request: ForgeClassifyRequest, answer: dict[str, Any]) -> dict[str, Any] | None:
+    """A question instead of a green light, when what a visitor typed looks like a serious use. "None of these" brings the green light back."""
+    if request.annex_iii_points is not None or {"annex_iii_points", "annex_i_product", "possible_prohibited_practices"} & set(request.answers):
+        return None
+    typed = typed_text(request.description)
+    subjects = [use for entry in answer["system"]["understood"] for use in SUBJECT_USES.get(entry["fact"], ())] if typed else []
+    options: list[dict[str, Any]] = []
+    names = load_bank()["categories"]
+    for use in subjects or likely_uses(request.description):
+        kind, _, code = use.partition(":")
+        if kind == "annex_iii":
+            options.append({"value": code, "label": str(names[use]["label"]), "facts": {"annex_iii_points": [code]}})
+        elif kind == "art5":
+            options.append({"value": code, "label": BANNED_USES[code], "facts": {"annex_iii_points": [], "possible_prohibited_practices": [code]}})
+        else:
+            options.append({"value": "annex_i", "label": PRODUCT_USE, "facts": {"annex_iii_points": [], "annex_i_product": True}})
+    if not options:
+        return None
+    options.append({"value": "none", "label": "None of these", "facts": {"annex_iii_points": []}})
+    # The page says "No AI system described" when all that was read is its own title, so the visitor's words go along.
+    system = {**answer["system"], "understood": [{"fact": "Looks like a use that can have strict rules", "phrase": typed}]}
+    return {
+        "status": "needs_input", "system": system, "question": {"id": "annex_iii_area", "question": SECOND_LOOK, "options": options},
+        "verdict": None, "duties": [], "duty_count": 0, "duty_ids": [], "next_deadline": None, "deadlines": [], "omnibus_changes": 0,
+        "candidate_uses": [], "citations": [], "provenance": None, "disclaimer": DISCLAIMER, "web_app_url": WEB_APP_URL,
     }
 
 
@@ -986,7 +1034,13 @@ def forge_classify(request: ForgeClassifyRequest) -> dict[str, Any]:
     if (answer.get("verdict") or {}).get("label") in ("PROHIBITED", "HIGH-RISK"):
         return answer
     found = other_laws.found(f"{request.title or ''}\n{request.description}")
-    if found is None or (answer["status"] == "needs_input" and not found.private):
+    if found is None:
+        green = (answer.get("verdict") or {}).get("label") in ("MINIMAL", "TRANSPARENCY")
+        return (green and second_look(request, answer)) or answer
+    if answer["status"] == "needs_input" and not found.private:
+        return answer
+    # A killer robot may be a weapon of an army, which the Act leaves out. That question comes first, and a "yes" ends there.
+    if found.words.startswith("killer ") and ((answer.get("question") or {}).get("id") == "scope_exclusion" or request.answers.get("scope_exclusion", "none") != "none"):
         return answer
     # A killer robot may be a weapon of an army, which the Act leaves out. That question comes first, and a "yes" ends there.
     if found.words.startswith("killer ") and ((answer.get("question") or {}).get("id") == "scope_exclusion" or request.answers.get("scope_exclusion", "none") != "none"):
