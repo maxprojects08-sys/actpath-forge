@@ -1,5 +1,6 @@
 // Date-only helpers shared by the Forge resolver and UI. The legal maximum is parsed from the quoted graph text.
 import { INCIDENT_QUOTES } from './article-73.js';
+import { hasOwnSectorLaw } from './penalties.js';
 
 export const INCIDENT_LABEL = 'actpath-incident';
 export const PRACTICE_LABEL = 'actpath-incident-practice';
@@ -29,7 +30,7 @@ export function dueDate(awareness, typeId) {
   return new Date((day + type.days) * 86_400_000).toISOString().slice(0, 10);
 }
 export function incidentEligibility(saved) {
-  if (saved?.riskLabel !== 'HIGH-RISK') return 'none';
+  if (saved?.riskLabel !== 'HIGH-RISK' || hasOwnSectorLaw(saved.plainLabel)) return 'none';
   const roles = Array.isArray(saved.role) ? saved.role : saved.role === 'both' ? ['provider', 'deployer'] : [saved.role];
   return roles.includes('provider') ? 'provider' : roles.includes('deployer') ? 'deployer' : 'none';
 }

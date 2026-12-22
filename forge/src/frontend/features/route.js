@@ -295,10 +295,10 @@ export function routeOf(result, { evidence, answers } = {}) {
       const matches = [read.match('Article 6(1)', ['annex i product'])];
       if (banned) return isMatched ? { state: 'noted', tag: 'Also matched', says: 'The words match here too, but a ban comes first.', matches } : notReached();
       if (!product) return passed(id, answers?.annex_i_product === false ? 'On your answer no notified body assesses the product, so the route goes on.' : 'ActPath found nothing in the text that points to a regulated product.');
-      // Article 2(2) and Annex I, Section B: cars, aircraft, trains, ships (api/forge.py, SECTION_B_WHY).
+      // Article 2(2) and Annex I, Section B: machines, cars, aircraft, trains, ships (api/forge.py, SECTION_B_WHY).
       if (basis.some((b) => /^Article 2\(2\)/.test(b))) {
         return { state: 'decides', tag: 'Decides', matches: [read.match('Article 6(1)', ['annex i product']), read.match('Article 2(2)')],
-          says: 'The text points to a safety part of a product such as a vehicle, aircraft or train. These products follow the approval rules of their own sector, so the duties of the AI Act are not listed here.' };
+          says: 'The text points to a safety part of a product such as a machine, a vehicle or an aircraft. These products follow the approval rules of their own sector, so the duties of the AI Act are not listed here.' };
       }
       return { state: decides ? 'decides' : 'also', tag: decides ? 'Decides' : 'Also applies', matches,
         says: `${answers?.annex_i_product && !matches[0].words.length ? 'On your answer it is' : 'The text points to'} a safety part of a product that an outside body has to assess. That makes the AI in it high-risk.` };

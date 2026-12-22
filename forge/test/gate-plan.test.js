@@ -115,6 +115,16 @@ test('a reviewed high-risk issue needs a plan by default, including on an older 
   assert.deepEqual(searches, ['first']);
 });
 
+test('a product that follows the law of its own sector has no duties to plan, so its review is enough', async () => {
+  // Cars, machines, trains, ships and aircraft: Article 2(2) and Annex I, Section B. The panel offers no plan without duties.
+  saved.plainLabel = 'High-risk product AI regulated through sector type-approval law (Article 2(2) and Annex I, Section B)';
+  review = reviewed(saved);
+  assert.deepEqual(await validateTransition(event), { result: true });
+  assert.deepEqual(searches, []);
+  review = null;
+  assert.match((await validateTransition(event)).errorMessage, /is HIGH-RISK\. Your site policy requires a human review\./);
+});
+
 test('the 90th day is included and the captured legal date works without a Jira due date', async () => {
   planPages.first = ok({ issues: [duty(8, { due: null }), duty(9, { date: '2027-04-02' })] });
   const decision = await validateTransition(event);

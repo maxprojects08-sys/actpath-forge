@@ -13,10 +13,17 @@ const tiers = new Map([
 ]);
 const euros = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
 
+/**
+ * Whether a high-risk product follows the law of its own sector: machines, vehicles, trains, ships and aircraft (Annex I,
+ * Section B). Article 2(2) leaves only Articles 6(1), 60a and 102 to 112 of the AI Act for them, so its duties and its
+ * fines (Article 99) do not apply. The legal label of the verdict says so, and a saved result keeps that label.
+ */
+export const hasOwnSectorLaw = (plainLabel) => /Annex I, Section B/.test(String(plainLabel ?? ''));
+
 export function penaltyFor(verdict) {
   const label = String(verdict?.label ?? '').toUpperCase();
   const tier = tiers.get(label);
-  if (!tier) return undefined;
+  if (!tier || hasOwnSectorLaw(verdict.plain_label)) return undefined;
   const hedged = label === 'POSSIBLY PROHIBITED' || (tier === prohibited && /potential|possibl|may /i.test(verdict?.plain_label ?? ''));
   const condition = tier === duties ? 'for a breach covered by Article 99(4)' : hedged ? 'if the prohibited practice is confirmed' : 'for a prohibited practice';
   const article = tier === duties ? 'Article 99(4), (6) and (6a)' : 'Article 99(3) and (6)';
