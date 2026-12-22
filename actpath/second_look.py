@@ -29,6 +29,24 @@ CLOSE = 0.5
 # Pictures of naked people are offered only when the sentence speaks of it, so that "AI that drives by itself" is never asked about that.
 _SEXUAL = {"art5:child_sexual_abuse_material_generation", "art5:nonconsensual_intimate_material"}
 _SPEAKS_OF_IT = re.compile(r"nud|naked|undress|strip|cloth|sex|porn|erotic|intimate|lingerie|bikini|topless|explicit|abuse", re.IGNORECASE)
+# Plain sentences that people type to try the page and that the comparison takes for ordinary, because its examples say the same in other words.
+# Up to two words may stand between the verb and the people, but not "for" or "to": "finds jobs for refugees" does not look for refugees.
+_FINDS = (r"\b(?:(?:scan|track|trace|tracing|follow|find|detect|identif|recogni[sz]|spot|catch|locat)\w*|(?:look|search|hunt)\w*\s+for)"
+          r"(?:\s+(?!for\b|to\b|that\b)[\w'-]+){0,2}\s+")
+_ASKED_ANYWAY: tuple[tuple[re.Pattern[str], tuple[str, ...]], ...] = tuple((re.compile(pattern, re.IGNORECASE), uses) for pattern, uses in (
+    (r"\b(?:scan|check|match|compar|recogni[sz]|identif|detect)\w*(?:\s+[\w'-]+){0,3}\s+faces?\b", ("annex_iii:1(a)", "annex_iii:7(d)", "art5:real_time_remote_biometric")),
+    (_FINDS + r"(?:(?:illegal|undocumented)\s+)?(?:(?:im)?migrants?|refugees?|asylum[- ]seekers?)\b", ("annex_iii:7(d)", "annex_iii:7(b)")),
+    (_FINDS + r"(?:criminals?|suspects?|fugitives?|terrorists?|thie(?:f|ves)|shoplifters?|burglars?|robbers?|gang members)\b",
+     ("annex_iii:1(a)", "annex_iii:6(e)", "annex_iii:6(d)", "art5:real_time_remote_biometric")),
+    (r"\b(?:track|follow)\w*(?:\s+[\w'-]+){0,2}\s+(?:people|persons?|pedestrians|passers-?by|everyone|everybody|citizens)\b", ("annex_iii:1(a)", "annex_iii:4(b)", "art5:real_time_remote_biometric")),
+    (r"\b(?:detect|spot|catch|reveal|sens)\w*(?:\s+[\w'-]+){0,2}\s+(?:lies|lying|liars?)\b|\b(?:if|whether|when|who)\s+(?:[\w'-]+\s+){0,2}(?:is|are|was|were)\s+(?:lying|telling the truth)\b",
+     ("annex_iii:6(b)", "annex_iii:7(a)", "annex_iii:4(a)")),
+    (r"\b(?:monitor|watch|spy|supervis|track|follow)\w*(?:\s+[\w'-]+){0,2}\s+(?:students?|pupils|schoolchildren|classrooms?)\b(?!['’])", ("annex_iii:3(d)", "annex_iii:3(b)", "art5:emotion_workplace_or_school")),
+    (r"\b(?:pick|choos|select|decid|rank|scor|screen|reject)\w*(?:\s+[\w'-]+){0,2}\s+(?:tenants?|renters?)\b|\bwho\s+(?:gets?|rents?|can rent)\s+(?:the|a|an|my|our)\s+(?:flat|apartment|house|home|room)\b",
+     ("annex_iii:5(b)", "annex_iii:5(a)")),
+    (r"\b(?:writ|mak|creat|target|generat|send)\w*(?:\s+[\w'-]+){0,2}\s+(?:political|election|electoral)\s+(?:ads?|adverts?|advertising|messages|posts|speeches|propaganda)\b",
+     ("annex_iii:8(b)", "art5:manipulation_or_deception")),
+))
 _WORD = re.compile(r"[^\W_]+(?:'[^\W_]+)?")
 # Words that a sentence in Catalan, Spanish, French, Italian or German can hardly do without. The examples are mostly English, so in another
 # language a sentence has to look much more like a serious use before it gets the question. Otherwise one ordinary sentence in four would.
@@ -91,7 +109,7 @@ def likely_uses(text: str) -> list[str]:
             for i in range(1, len(entry), 2):
                 similar[entry[i]] += value * entry[i + 1]
     if score < model["threshold_in_another_language" if in_another_language(typed) else "threshold"]:
-        return []
+        return next((list(asked) for pattern, asked in _ASKED_ANYWAY if pattern.search(typed)), [])
     fitting = [i for i, use in enumerate(uses) if similar[i] > 0 and (use not in _SEXUAL or _SPEAKS_OF_IT.search(typed))]
     best = max((similar[i] for i in fitting), default=0.0)
     return [uses[i] for i in sorted(fitting, key=lambda i: -similar[i])[:OFFERED] if similar[i] >= CLOSE * best]
