@@ -236,6 +236,16 @@ test('the four answers have the names that the app gives them', async ({ page })
   await expect(list.getByRole('listitem').first()).toContainText('It may be banned in the EU. Stop until a lawyer has checked it.');
 });
 
+test('a press anywhere on one of the four cards opens an example that gets its answer', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const [i, address] of ['mood', 'epic', 'chatbot', 'summary'].entries()) {
+    await open(page);
+    await page.getByRole('region', { name: 'The four risk levels' }).getByRole('listitem').nth(i).click({ position: { x: 20, y: 20 } });
+    await expect(page).toHaveURL(new RegExp(`#${address}$`));
+    await expect(page.getByTestId('actpath-verdict')).toContainText(Object.values(NAMES)[i]);
+  }
+});
+
 for (const javaScriptEnabled of [true, false]) {
   test(`the foot says what this page is, and the rest behind three buttons, ${javaScriptEnabled ? 'with' : 'without'} JavaScript`, async ({ browser }) => {
     const page = await browser.newPage({ javaScriptEnabled });

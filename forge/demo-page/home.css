@@ -62,9 +62,20 @@ main > .home { animation-delay: calc(0s - var(--faded, 0ms)); }
 .answers .sign { width: 68px; overflow: visible; }
 .answers h3 { font-size: 18px; }
 .answers li p { color: #454e60; }
+/* The whole card opens its example */
+.answers li { position: relative; box-shadow: none; }
+.answers li a { display: inline-block; margin-top: 8px; color: var(--ink); font-size: 15px; font-weight: 600; line-height: 24px; text-decoration: underline rgb(26 33 48 / 35%) 1px; text-underline-offset: 4px; transition: text-decoration-color var(--fast); }
+.answers li a::after { content: ""; position: absolute; inset: 0; border-radius: 14px; }
+.answers li a:focus-visible { outline: none; }
+.answers li a:focus-visible::after { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) { .answers li:hover { box-shadow: var(--high); } .answers li:hover a { text-decoration-color: currentColor; } }
 @media (min-width: 1000px) {
   .answers ul { gap: 16px; margin-top: 30px; }
-  .answers li { padding: 26px 24px 28px; }
+  .answers li { padding: 26px 24px; }
+  /* The links stand on one line, whatever the length of the text above them. */
+  .answers li, .answers li > div { display: flex; flex-direction: column; align-items: flex-start; }
+  .answers li > div { flex: 1; }
+  .answers li a { margin-top: auto; padding-top: 12px; }
   .answers .sign { width: 96px; }
   .answers h3 { margin-top: 22px; }
 }
