@@ -208,6 +208,7 @@
   .cases .choices button:not([data-state]):active { transform: scale(.98); transition-duration: .08s; }
 }
 /* What was on screen leaves to the left and what is next comes from the right. steps.css keeps the bar and the rest of the page as they are. */
+[data-morph^="quiz-"] .site-foot { view-transition-name: foot; }
 [data-morph^="quiz-"] .case[data-answered], [data-morph="quiz-again"] .score { view-transition-name: quiz-leaves; }
 [data-morph^="quiz-"] .case:not([data-answered]), [data-morph="quiz-score"] .score { view-transition-name: quiz-comes; }
 /* From one case to the next, the name of the quiz and its bar stay where they are. The score has none. */
