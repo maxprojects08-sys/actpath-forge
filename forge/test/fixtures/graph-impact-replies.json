@@ -602,14 +602,11 @@
   "issueKey": "SUP-41",
   "linked": 3,
   "alone": {
-   "status": "classified",
-   "verdict": {
-    "label": "MINIMAL",
-    "plain_label": "Minimum-risk screening baseline — no higher-risk trigger selected"
-   },
-   "duty_count": 1,
+   "status": "no_ai",
+   "verdict": null,
+   "duty_count": 0,
    "system": {
-    "role": "deployer",
+    "role": null,
     "annex_iii_points": []
    },
    "basis": [],
@@ -652,14 +649,11 @@
      "enough": true
     },
     "without": {
-     "status": "classified",
-     "verdict": {
-      "label": "MINIMAL",
-      "plain_label": "Minimum-risk screening baseline — no higher-risk trigger selected"
-     },
-     "duty_count": 1,
+     "status": "no_ai",
+     "verdict": null,
+     "duty_count": 0,
      "system": {
-      "role": "deployer",
+      "role": null,
       "annex_iii_points": []
      },
      "basis": [],
@@ -1311,7 +1305,7 @@
   "complete": true,
   "items": [
    {
-    "id": "relatedWorkItems-2",
+    "id": "relatedWorkItems-0",
     "title": "Hiring assistant",
     "effect": {
      "level": "verdict",
@@ -1373,7 +1367,7 @@
    "effect": null,
    "items": [
     {
-     "id": "relatedWorkItems-0",
+     "id": "relatedWorkItems-1",
      "title": "Set up the feature store",
      "words": [],
      "quote": null,
@@ -1385,7 +1379,7 @@
      "url": "/browse/PLAT-33498"
     },
     {
-     "id": "relatedWorkItems-1",
+     "id": "relatedWorkItems-2",
      "title": "Rotate the service credentials",
      "words": [],
      "quote": null,
