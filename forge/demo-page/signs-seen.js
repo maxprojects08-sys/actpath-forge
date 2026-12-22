@@ -2,12 +2,12 @@ import { useLayoutEffect, useRef } from 'react';
 
 /** Whether the visitor has seen the signs being drawn. They are drawn once, not at every return to the first screen. */
 let seen = false;
-const DRAWN_AFTER = 1300;
+const DRAWN_AFTER = 900;
 
 /**
- * Lets each sign in a list draw itself when it comes into view (levels.css). The page's HTML already plays that by itself,
- * so a sign that is in view from the start only goes on from where it was when React takes over, and without this script
- * nothing stays hidden. The states: `wait` holds a sign before its first stroke, `draw` lets it go, `done` is the plain sign.
+ * Stamps each sign in a list when it comes into view (home.css). The page's HTML already plays that by itself, so a sign that
+ * is in view from the start only goes on from where it was when React takes over. The states: `wait` is a pale sign before its
+ * moment, `draw` stamps it, `done` is the plain sign. Without this script every sign is there.
  */
 export function useDrawnSigns() {
   const list = useRef(null);
@@ -26,14 +26,14 @@ export function useDrawnSigns() {
     const observer = new IntersectionObserver((entries) => {
       entries.filter(({ isIntersecting }) => isIntersecting).forEach(({ target }, step) => {
         observer.unobserve(target);
-        target.style.setProperty('--step', step);
+        target.style.setProperty('--step-in', step);
         draw(target);
       });
     }, { rootMargin: '0px 0px -10% 0px', threshold: 0.6 });
     for (const item of items) {
       const { top, bottom } = item.getBoundingClientRect();
       if (top < window.innerHeight && bottom > 0) {
-        item.style.setProperty('--since', `${-since}ms`);
+        item.style.setProperty('--since', `${since}ms`);
         draw(item);
       } else {
         item.dataset.drawn = 'wait';

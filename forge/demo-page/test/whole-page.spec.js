@@ -249,9 +249,12 @@ test('the letters come from the typeface of the page', async ({ page }) => {
   for (const name of ['the box', 'a question', 'possibly prohibited', 'the X-ray', 'the quiz']) {
     await open(page, name);
     await page.evaluate(() => document.fonts.ready);
-    const { own, other } = await drawnIn();
-    expect(own, name).toBeGreaterThan(200);
-    expect(other, name).toEqual({});
+    // A live answer that comes in the middle draws a part again, and then the count starts again too.
+    await expect(async () => {
+      const { own, other } = await drawnIn();
+      expect(own, name).toBeGreaterThan(200);
+      expect(other, name).toEqual({});
+    }).toPass({ timeout: 15_000 });
   }
 });
 
