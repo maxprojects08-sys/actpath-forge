@@ -11,7 +11,7 @@ export const [INK, WHITE, RED, YELLOW, BLUE, GREEN] = ['#1b1b1d', '#fff', '#c416
  */
 const SIGNS = {
   prohibited: {
-    under: <><circle cx="50" cy="50" r="49" fill={WHITE} /><circle cx="50" cy="50" r="42" fill="none" stroke={RED} strokeWidth="9.4" /></>,
+    under: <><circle cx="50" cy="50" r="49" fill={WHITE} /><circle cx="50" cy="50" r="41.8" fill="none" stroke={RED} strokeWidth="9.4" /></>,
     place: [20.5, 20.5, 59], ink: INK, ground: WHITE,
     over: <path d="M20.7 20.7 79.3 79.3" stroke={RED} strokeWidth="7.5" />,
     screws: [[50, 8], [50, 92]],
@@ -19,7 +19,7 @@ const SIGNS = {
   high: {
     under: (
       <>
-        <path d="M50 8.5 94.5 86H5.5z" fill={WHITE} stroke={WHITE} strokeWidth="11" strokeLinejoin="round" />
+        <path d="M50 8.5 94.5 86H5.5z" fill={WHITE} stroke={WHITE} strokeWidth="10.5" strokeLinejoin="round" />
         <path d="M50 8.5 94.5 86H5.5z" fill={YELLOW} stroke={INK} strokeWidth="5.5" strokeLinejoin="round" />
       </>
     ),
@@ -30,8 +30,8 @@ const SIGNS = {
     place: [16, 16, 68], ink: WHITE, ground: BLUE, screws: [[50, 9], [50, 91]],
   },
   minimal: {
-    under: <><rect x="3" y="3" width="94" height="94" rx="7" fill={WHITE} /><rect x="5.5" y="5.5" width="89" height="89" rx="4.5" fill={GREEN} /></>,
-    place: [15, 15, 70], ink: WHITE, ground: GREEN, screws: [[11, 11], [89, 11], [11, 89], [89, 89]],
+    under: <><rect x="4.5" y="4.5" width="91" height="91" rx="7" fill={WHITE} /><rect x="7" y="7" width="86" height="86" rx="4.5" fill={GREEN} /></>,
+    place: [16.5, 16.5, 67], ink: WHITE, ground: GREEN, screws: [[12.5, 12.5], [87.5, 12.5], [12.5, 87.5], [87.5, 87.5]],
   },
   open: {
     under: <><circle cx="50" cy="50" r="49" fill={WHITE} /><circle className="undecided" cx="50" cy="50" r="44" fill="none" stroke={INK} strokeWidth="4.5" strokeDasharray="11.43 7" /></>,
@@ -41,10 +41,10 @@ const SIGNS = {
 
 /** The triangle has the least room, so there every picture gets its own place: as large as the sides allow, with the same air to each. */
 const ON_TRIANGLE = {
-  ai: [29, 41.5, 42], mood: [30, 40, 39.5], ranking: [27.5, 33.5, 47], assign: [26.5, 34, 47], shortlist: [33, 39.5, 40.5], loan: [30.5, 46, 39],
-  finger: [29, 39, 42], camera: [16.5, 35.5, 47], school: [29.5, 43, 41.5], benefit: [26.5, 34, 47], insurance: [29.5, 39, 41],
-  emergency: [32.5, 43.5, 37], police: [20.5, 36, 46.5], border: [31, 42.5, 38], court: [30.5, 41.5, 38.5], vote: [28, 36.5, 44], grid: [29, 39, 42],
-  machine: [30.5, 41, 39], score: [22, 27, 56.5],
+  ai: [30.5, 47, 39], mood: [30, 40, 39.5], ranking: [27.5, 33, 47.5], assign: [26.5, 34, 47], shortlist: [33, 39.5, 41], loan: [30.5, 46, 39],
+  finger: [29, 39, 42], camera: [16.5, 35, 47.5], school: [29.5, 43, 41.5], benefit: [26.5, 33, 47.5], insurance: [29.5, 39, 41], emergency: [32.5, 43.5, 37],
+  police: [20.5, 36, 46.5], border: [31, 42.5, 38], court: [30.5, 41.5, 38.5], vote: [28, 36.5, 44], grid: [29.5, 38.5, 41.5], machine: [30.5, 41, 39],
+  score: [22, 27, 56.5],
 };
 
 /** The sign of each verdict label. A model provider's duties are things to do, so they get the blue disc too. */

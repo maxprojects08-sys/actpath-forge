@@ -82,7 +82,7 @@ export const PICTURES = {
     </>
   ),
   // Many lines become one
-  summary: <><path d="M3 5h58M3 14.5h58M3 24h58" {...line(5.5)} strokeLinecap="butt" /><path d="M27.5 31h9v8H45L32 51.5 19 39h8.5z" /><path d="M3 58.5h58" {...line(9)} strokeLinecap="butt" /></>,
+  summary: <><path d="M2 4h60M2 13h60M2 22h60M2 31h33" {...line(5.5)} strokeLinecap="butt" /><path d="M45 28.5h8.5V37H62L49.250 49.5 36.5 37H45z" /><path d="M2 53h60v10.5H2z" /></>,
   search: (
     <>
       <path d="M7 1h26l14 14v36a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V5a4 4 0 0 1 4-4z" /><path d="M11 15h18M11 25h11M11 35h8" {...cut(5)} strokeLinecap="butt" />
@@ -110,7 +110,8 @@ export const PICTURES = {
   benefit: (
     <>
       <circle cx="33" cy="14.5" r="14.5" /><Euro x={35} y={14.5} r={7.5} />
-      <path d="M1 36h10v26H1z" /><path d="M14 39c6-4 11-3 16 1h11a4 4 0 0 1 0 8H29" {...line(5)} /><path d="M14 38v19c7 5 15 6 22 5 9-2 18-8 26-17 2-3-2-7-6-4l-12 9H29l-3-8z" />
+      <path d="M2 36h7a2 2 0 0 1 2 2v23a2 2 0 0 1-2 2H2z" /><path d="M14.5 38.5H25c3 0 5.5 1 7.5 3l2 2H43c4 0 6 3 5 6.2L58.5 41.5c3.5-2.5 6.8 1.5 4.2 4.7C55 55.5 47 61.5 37 62.7c-8 .9-15.5-.5-22.5-4z" />
+      <path d="M31 52.5h12.5" {...cut(3.5)} />
     </>
   ),
   insurance: <><path d="M32 4C14 4 2 17 1 34c5-5.5 12.5-5.5 16 0 4-5.5 11-5.5 15 0 4-5.5 11-5.5 15 0 3.5-5.5 11-5.5 16 0C62 17 50 4 32 4z" /><path d="M32 6V2.5M32 30v24.5a6 6 0 0 0 12 0" {...line()} /></>,
@@ -145,7 +146,7 @@ export const PICTURES = {
       <path d="M4 33h56a3 3 0 0 1 3 3v24a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3V36a3 3 0 0 1 3-3z" /><path d="M13 41.5h38" {...cut(4.5)} strokeLinecap="butt" />
     </>
   ),
-  grid: <path d="M31 2 13 62M33 2l18 60M12 17h40M5 33h54M20.5 38 45 58M43.5 38 19 58M13.5 16v7M50.5 16v7M6.5 32v7M57.5 32v7" {...line(5)} strokeLinecap="butt" />,
+  grid: <path d="M12.5 62.5 31 2h2l18.5 60.5M22 32l28 27M42 32 14 59M10.5 24v-7h43v7M3.5 40v-7h57v7" {...line(5)} strokeLinecap="butt" strokeLinejoin="miter" />,
   machine: (
     <>
       <circle cx="32" cy="32" r="24" />{[0, 45, 90, 135].map((turn) => <rect key={turn} x="25" y="0" width="14" height="64" rx="2.5" transform={`rotate(${turn} 32 32)`} />)}
@@ -172,10 +173,11 @@ export const PICTURES = {
       <path d={LETTERS} transform="translate(33.7 9) scale(.37)" fill={hole} />
     </>
   ),
+  // A portrait that is half somebody else: a deep fake
   mask: (
     <>
-      <path d="M4 8c9 4 19 4 28 0 9 4 19 4 28 0 0 32-9 47-28 53C13 55 4 40 4 8z" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" /><path d="M32 13.5c7.5 2.7 15 3 22.5 1C53 39 46.5 50 32 55.5z" fill={hole} />
-      <path d="M10.5 27c3.5-4 9.5-4 13 0M32 47c-5.5 0-10.5-2-13.5-6" {...cut(4.5)} /><path d="M39 27c3-3.5 7.5-3.5 10.5 0M34.3 46.9c4-.4 7.5-2.4 9.7-5.9" {...line(4.5)} />
+      <rect x="9" y="4" width="46" height="56" rx="4" /><path d="M32 9h18v46H32z" fill={hole} />
+      <path d="M32 15a8.5 8.5 0 0 0 0 17zM32 37h-3a12 12 0 0 0-12 12v6h15z" fill={hole} /><path d="M32 15a8.5 8.5 0 0 1 0 17zM32 37h3a12 12 0 0 1 12 12v8H32z" />
     </>
   ),
   model: (
