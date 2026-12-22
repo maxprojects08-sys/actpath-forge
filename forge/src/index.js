@@ -1,6 +1,6 @@
 // Forge entry points: the UI resolver for the Jira and Confluence panels, and one handler per Rovo/MCP action.
 import * as resolverModule from '@forge/resolver';
-import { ActPathError, ERROR_CODES, userInputs, buildRequest, classify, warmUp } from './actpath.js';
+import { ActPathError, ERROR_CODES, userInputs, buildRequest, classify, warmUp, withTimeLimit } from './actpath.js';
 import { surfaceError } from './frontend/components/model.js';
 import { asUserJira, listClassified, readIssue, readSavedResult, saveResult, writeSavedResult } from './jira.js';
 import { issueTextWithGraph, panelClassifyWithGraph, panelGraphContext, panelPublishFinding, panelWithdrawFinding } from './twg/index.js';
@@ -230,6 +230,9 @@ export async function createCompliancePlan(payload, context) {
 // import the whole exports object, so `new Resolver()` threw "is not a constructor" in production. Unwrap both shapes.
 const Resolver = /** @type {any} */ (resolverModule).default?.default ?? /** @type {any} */ (resolverModule).default;
 const uiResolver = new Resolver();
+// Every resolver, those of the features included, tells its checks when Forge will stop the call.
+const defineResolver = uiResolver.define.bind(uiResolver);
+uiResolver.define = (key, handler) => defineResolver(key, (request) => withTimeLimit(() => handler(request)));
 
 uiResolver.define('warmUp', async () => ({ ok: await warmUp() }));
 uiResolver.define('incidentState', async (req) => { try { return await incidentState(req); } catch (error) { return panelFailure(error); } });

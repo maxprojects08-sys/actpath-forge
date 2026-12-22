@@ -32,6 +32,8 @@ const newTrace = () => ({ resolvers: [], rest: [], graph: [], backend: [], kvs: 
 let trace;
 // What the register's two searches find, set by its own test.
 let listed = { issues: [], pages: [] };
+// How long the Teamwork Graph and the ActPath service take, in ms.
+let slow = { graph: 30, backend: 50 };
 
 const user = {
   async requestJira(path, init) {
@@ -69,7 +71,7 @@ const user = {
     const field = Object.keys(graph).find((key) => query.includes(`${key}(`));
     trace.graph.push(field);
     trace.queryBytes += bytes({ query, variables });
-    await wait(30);
+    await wait(slow.graph);
     return Response.json({ data: { [field]: graph[field] } });
   },
 };
@@ -83,7 +85,9 @@ mock.module('@forge/api', {
       trace.backend.push(path);
       trace.bodyBytes += Buffer.byteLength(init.body ?? '');
       const health = path === '/api/health';
-      await wait(health ? 5 : 50);
+      await Promise.race([wait(health ? 5 : slow.backend), new Promise((_, reject) => {
+        init.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })));
+      })]);
       return Response.json(health ? { ok: true } : verdict);
     },
     webTrigger: { getUrl: async () => 'https://example.test/x' },
@@ -196,14 +200,14 @@ test('a saved result costs no extra read, and not the review, incident or log ca
 });
 
 /** One click: the real resolver, with the simulated clock running until it has answered. */
-async function click(t, key, payload, context) {
+async function click(t, key, payload, context, { ok = true, step = 5 } = {}) {
   trace = newTrace();
   const start = Date.now();
   let done = false;
   const call = resolver[key]({ payload, context }).finally(() => { done = true; });
-  for (let i = 0; !done && i < 200; i++) { await new Promise(setImmediate); if (!done) t.mock.timers.tick(5); }
+  for (let i = 0; !done && i < 400; i++) { await new Promise(setImmediate); if (!done) t.mock.timers.tick(step); }
   const reply = await call;
-  assert.equal(reply.ok, true, `${key}: ${reply.error}`);
+  assert.equal(reply.ok, ok, `${key}: ${reply.error}`);
   t.diagnostic(JSON.stringify({ action: key, rest: trace.rest.length, backend: trace.backend.length, graph: trace.graph.length, kvs: trace.kvs, elapsed: Date.now() - start }));
   return { reply, elapsed: Date.now() - start, ...trace };
 }
@@ -253,6 +257,19 @@ test('the register reads both products at once, one read per page and none per w
   const exported = await click(t, 'exportEvidence', {}, { ...site, extension: { type: 'jira:globalPage' } });
   assert.equal(exported.reply.rows, 15);
   assert.ok(exported.elapsed <= 20, `took ${exported.elapsed} ms`);
+});
+
+test('the slowest check ends before Forge stops it after 25 seconds, with a message of its own', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.UTC(2026, 11, 16) });
+  delete process.env.TWG_QUERY_KEY_LINKED_PAGES;
+  store.clear();
+  // Neither the Teamwork Graph nor a service that is still starting up answers at all.
+  slow = { graph: 60_000, backend: 60_000 };
+  t.after(() => { slow = { graph: 30, backend: 50 }; });
+  const run = await click(t, 'classifyIssue', {}, jiraContext, { ok: false, step: 100 });
+  assert.deepEqual([run.reply.code, run.reply.retryable], ['api_timeout', true]);
+  assert.ok(run.elapsed <= 24_000, `answered after ${run.elapsed} ms`);
+  assert.equal(run.backend.length, 2, 'the time that is left is still used for a second try');
 });
 
 test('publication still checks the issue security level even with an ID from the Jira read', async () => {
