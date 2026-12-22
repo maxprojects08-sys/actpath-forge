@@ -69,7 +69,7 @@ export function CaseTiles({ given, at, total }) {
         if (index < given.length) return <PointTile key={index} right={given[index]} />;
         const now = index === at;
         return (
-          <Box key={index} xcss={tile(now ? 'color.background.discovery' : 'color.background.neutral', 'space.025')}>
+          <Box key={index} xcss={tile(now ? 'elevation.surface' : 'color.background.neutral', 'space.025')}>
             <Text weight={now ? 'bold' : 'regular'} color={now ? 'color.text.discovery' : 'color.text.subtle'}>{String(index + 1)}</Text>
           </Box>
         );
