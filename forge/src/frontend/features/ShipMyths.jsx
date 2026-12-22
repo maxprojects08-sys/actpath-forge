@@ -14,18 +14,22 @@ export function ShipMyths({ items }) {
         {items.map((item) => {
           const line = verdictLine(item.result);
           return (
-            <Stack key={item.id} space="space.025">
-              <Inline space="space.100" rowSpace="space.025" alignBlock="center" spread="space-between" shouldWrap>
-                <Inline space="space.100" alignBlock="center">
-                  <Icon glyph="cross" size="small" label="" color={/** @type {any} */ (line?.colors.text.replace('color.text', 'color.icon'))} />
-                  <Text weight="medium">{item.title}</Text>
-                </Inline>
-                <Text size="small" weight="bold" color={line?.colors.text}>{`Still ${line?.short.toLowerCase()}${line?.rank ? `, ${plural(item.result.duty_count, 'duty', 'duties')}` : ''}`}</Text>
-              </Inline>
-              {why ? (
-                <Text size="small">{`${item.because} `}{item.cites ? <Link href={eurlexUrlFor(item.cites)} openNewTab>{item.cites}</Link> : null}</Text>
-              ) : null}
-            </Stack>
+            <Inline key={item.id} space="space.100" alignBlock="start">
+              <Box xcss={{ paddingBlockStart: 'space.025' }}>
+                <Icon glyph="cross" size="small" label="" color={/** @type {any} */ (line?.colors.text.replace('color.text', 'color.icon'))} />
+              </Box>
+              <Box xcss={{ flexGrow: 1, width: '0px' }}>
+                <Stack space="space.025">
+                  <Inline space="space.100" rowSpace="space.025" alignBlock="center" spread="space-between" shouldWrap>
+                    <Text weight="medium">{item.title}</Text>
+                    <Text size="small" weight="bold" color={line?.colors.text}>{`Still ${line?.short.toLowerCase()}${line?.rank ? `, ${plural(item.result.duty_count, 'duty', 'duties')}` : ''}`}</Text>
+                  </Inline>
+                  {why ? (
+                    <Text size="small">{`${item.because} `}{item.cites ? <Link href={eurlexUrlFor(item.cites)} openNewTab>{item.cites}</Link> : null}</Text>
+                  ) : null}
+                </Stack>
+              </Box>
+            </Inline>
           );
         })}
         <Box><Button spacing="compact" onClick={() => setWhy(!why)}>{why ? 'Hide the reasons' : 'Show why'}</Button></Box>
