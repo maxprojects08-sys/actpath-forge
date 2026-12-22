@@ -170,7 +170,8 @@ async function inBrowser(preference, run) {
   }
 }
 const isLit = ({ colors }) => colors().includes('color.background.warning.bold');
-const cardIsThere = ({ root }) => root().findAll((node) => node.type === 'Box' && node.props.xcss?.opacity === 1).length === 1;
+// While the line is on its way the card only keeps its room, faded; once the line arrives nothing is faded any more.
+const cardIsThere = ({ root }) => root().findAll((node) => node.type === 'Box' && node.props.xcss?.opacity === 'opacity.loading').length === 0;
 
 test('the line draws itself in a second and a half, station by station, and only once per result', async (t) => {
   await inBrowser(quiet, async (tick) => {
