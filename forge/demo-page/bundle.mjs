@@ -21,6 +21,7 @@ const STAND_INS = [
   [/^@forge\/kvs$/, 'stand-ins/forge-kvs.js'],
   [/^@forge\/resolver$/, 'stand-ins/forge-resolver.js'],
   [/^@forge\/teamwork-graph$/, 'stand-ins/teamwork-graph.js'],
+  [/^node:async_hooks$/, 'stand-ins/node-async-hooks.js'],
   [/^node:crypto$/, 'stand-ins/node-crypto.js'],
   [/^node:zlib$/, 'stand-ins/node-zlib.js'],
   [/\/citation-excerpts\.js$/, 'stand-ins/citation-excerpts.js'],

@@ -2,7 +2,7 @@ import React from 'react';
 import { Box, Button, Heading, Icon, Inline, Lozenge, Stack, Text, xcss } from '@forge/react';
 import { FactRow, FactTile } from './FactTile.jsx';
 import { RiskBadge } from './RiskBadge.jsx';
-import { displayLabel, isProhibited, leadTrigger, quotedWords, riskStyle, savedSummary, verdictFacts } from './model.js';
+import { displayLabel, isProhibited, leadTrigger, providersNotice, quotedWords, riskStyle, savedSummary, verdictFacts } from './model.js';
 
 const surface = ({ background, border }) => xcss({
   backgroundColor: background,
@@ -43,6 +43,7 @@ export function VerdictHeader({ result, evidence, saved, review, onReview, thing
   const stop = isProhibited(verdict?.label);
   const trigger = leadTrigger(verdict);
   const { words, linked } = quotedWords(trigger ?? {}, evidence);
+  const why = providersNotice(result, evidence) ?? verdict?.why;
   const facts = verdictFacts(result, today);
   const stored = savedSummary(saved, result, thing);
   const reviewed = stored ? REVIEW[review ?? ''] : null;
@@ -60,7 +61,7 @@ export function VerdictHeader({ result, evidence, saved, review, onReview, thing
             <Text as="span">{stop ? prohibitionNotice(label, style.meaning) : style.meaning}</Text>
             {trigger
               ? <Text as="span" size="small" color="color.text.subtle" testId="actpath-because">{`Because ${linked ? 'linked work' : 'the text'} says “…${words}…” (${trigger.provision.replace(/\s+\([a-z][^)]*\)$/, '')})`}</Text>
-              : verdict?.why ? <Text as="span" size="small" color="color.text.subtle" testId="actpath-because">{verdict.why}</Text> : null}
+              : why ? <Text as="span" size="small" color="color.text.subtle" testId="actpath-because">{why}</Text> : null}
           </Stack>
           {facts.length ? <FactRow>{facts.map(({ id, ...fact }) => <FactTile key={id} testId={`actpath-fact-${id}`} {...fact} />)}</FactRow> : null}
           {stored ? (

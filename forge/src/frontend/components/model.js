@@ -152,6 +152,20 @@ export function quotedWords(trigger, evidence) {
   return { words: tidyQuote(trigger, linked), linked };
 }
 
+// Article 50(1) and 50(2) bind the provider only. A company that buys a chatbot has no such duty itself, so its verdict is
+// "Minimal risk", and it still has to know that people must be told.
+const PROVIDER_NOTICE = {
+  'Article 50(1)': 'People must be told that they are dealing with AI, unless that is obvious',
+  'Article 50(2)': 'What AI makes must carry a mark that software can read',
+};
+
+/** The sentence about a duty to tell people that the text leads to but that is the provider's, or null. */
+export function providersNotice(result, evidence) {
+  if (String(result?.verdict?.label ?? '').toUpperCase() !== 'MINIMAL' || result.system?.role !== 'deployer') return null;
+  const trigger = (result.verdict.triggers ?? []).find((t) => t?.quote && PROVIDER_NOTICE[t.provision]);
+  return trigger ? `${PROVIDER_NOTICE[trigger.provision]} (${trigger.provision}, because of “…${quotedWords(trigger, evidence).words}…”). That is the provider’s duty: ask yours how it is done.` : null;
+}
+
 /** The two figures of a maximum fine, read from its own sentence so that the short and the long version never differ. */
 export function fineFigures(penalty) {
   const text = String(penalty?.text ?? '');
