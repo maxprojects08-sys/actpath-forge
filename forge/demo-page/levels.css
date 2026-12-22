@@ -1,1 +1,45 @@
 /* The four risk levels on the first screen: how their signs come in and answer to the pointer. Loaded after page.css. */
+.answers { padding-block: clamp(52px, 9vh, 88px); }
+.answers h2 { font-size: clamp(24px, 2.4vw, 30px); }
+.answers ul { gap: 24px 32px; margin-top: 28px; }
+.answers li { gap: 20px; }
+.answers .sign { width: 72px; overflow: visible; }
+.answers h3 { font-size: 18px; }
+.answers li p { font-size: 16px; }
+@media (min-width: 1000px) {
+  .answers ul { gap: 40px; margin-top: 36px; }
+  .answers .sign { width: 104px; }
+  .answers h3 { margin-top: 20px; }
+  .answers li p { margin-top: 4px; }
+}
+
+/* Each sign draws itself: its shape, then its picture, and last the red bar. The states of `data-drawn` are in levels.js.
+   Without a state, as in the page's plain HTML, it plays at once. `scale` and `translate` leave the `transform` of the drawing
+   alone, and because they work from the corner, the translation keeps the middle of the 100 by 100 in its place. */
+@media (prefers-reduced-motion: no-preference) {
+  .answers li { --draw: cubic-bezier(.3, .7, .2, 1); --at: calc(var(--since, 0ms) + var(--step, 0) * 70ms); }
+  .answers li:nth-child(2) { --step: 1; }
+  .answers li:nth-child(3) { --step: 2; }
+  .answers li:nth-child(4) { --step: 3; }
+  .answers li:not([data-drawn="done"]) .sign > :not(g) { animation: sign-shape .34s var(--draw) var(--at) backwards; }
+  .answers li:not([data-drawn="done"]) .sign > g { animation: sign-picture .3s var(--draw) calc(var(--at) + .22s) backwards; }
+  .answers li:nth-child(1):not([data-drawn="done"]) .sign > circle:nth-child(2) { transform-origin: 50px 50px; rotate: -90deg; stroke-dasharray: 263; animation: sign-ring .42s cubic-bezier(.5, 0, .3, 1) var(--at) backwards; }
+  .answers li:nth-child(1):not([data-drawn="done"]) .sign > path { stroke-dasharray: 83; animation: sign-bar .2s cubic-bezier(.5, 0, .2, 1) calc(var(--at) + .7s) backwards; }
+  .answers li:nth-child(4):not([data-drawn="done"]) .sign > g > path:nth-child(2) { animation: sign-drop .34s var(--draw) calc(var(--at) + .32s) backwards; }
+  .answers li[data-drawn="wait"] .sign :is(circle, path, rect, g) { animation-play-state: paused !important; }
+
+  /* The pointer brings back one small gesture of the drawn sign */
+  @media (hover: hover) {
+    .answers li:nth-child(1)[data-drawn="done"]:hover .sign > path { stroke-dasharray: 83; animation: sign-bar .3s cubic-bezier(.5, 0, .2, 1); }
+    .answers li:nth-child(2)[data-drawn="done"]:hover .sign { transform-origin: 50% 88%; animation: sign-nudge .42s ease-out; }
+    .answers li:nth-child(3)[data-drawn="done"]:hover .sign > g { animation: sign-pop .32s ease-out; }
+    .answers li:nth-child(4)[data-drawn="done"]:hover .sign > g > path:nth-child(2) { animation: sign-drop .34s var(--draw); }
+  }
+}
+@keyframes sign-shape { from { opacity: 0; scale: .7; translate: 15px 15px; } }
+@keyframes sign-picture { from { opacity: 0; scale: .7; translate: 15px 15px; } }
+@keyframes sign-ring { from { stroke-dashoffset: 263; } }
+@keyframes sign-bar { from { stroke-dashoffset: 83; } }
+@keyframes sign-drop { from { opacity: 0; translate: 0 -16px; } }
+@keyframes sign-pop { 40% { scale: 1.12; translate: -6px -6px; } }
+@keyframes sign-nudge { 25% { rotate: -6deg; } 60% { rotate: 4deg; } }

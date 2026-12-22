@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { PICTURES } from './pictures.jsx';
+import { useDrawnSigns } from './levels.js';
 import { Showcase } from './showcase.jsx';
 import { Sign } from './signs.jsx';
 import { IDEAS, TICKETS } from './tickets.js';
@@ -25,6 +26,7 @@ export function Home({ draft, onDraft, onCheck, busy, note, focus, caret }) {
   const [more, setMore] = useState(false);
   const [tried, setTried] = useState(false);
   const [filled, setFilled] = useState(0);
+  const signs = useDrawnSigns();
   const missing = tried && !draft.trim();
   const chosen = [...TICKETS, ...IDEAS].some(({ description }) => description === draft);
   // On a touch screen the keyboard would cover half of the page, so the box waits for a tap.
@@ -86,7 +88,7 @@ export function Home({ draft, onDraft, onCheck, busy, note, focus, caret }) {
       </section>
       <section className="answers" aria-labelledby="answers">
         <h2 id="answers">The four risk levels</h2>
-        <ul>{ANSWERS.map(([level, picture, name, meaning]) => <li key={level}><Sign level={level} picture={picture} /><div><h3>{name}</h3><p>{meaning}</p></div></li>)}</ul>
+        <ul ref={signs}>{ANSWERS.map(([level, picture, name, meaning]) => <li key={level}><Sign level={level} picture={picture} /><div><h3>{name}</h3><p>{meaning}</p></div></li>)}</ul>
       </section>
       <Showcase />
     </>
