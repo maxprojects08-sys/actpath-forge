@@ -26,6 +26,7 @@ export function Panel({ check, ticketKey, text, editing, saved, onAnswer }) {
       <header>
         <img src="/forge/static/icons/actpath.svg" alt="" width="20" height="20" />
         <h2 ref={heading} tabIndex="-1">EU AI Act check</h2>
+        <p className="note">The app’s own Jira panel</p>
         <p className="status">{text ? (editing ? 'Answer to the last text you checked' : status) : null}</p>
       </header>
       <div className="panel-body">

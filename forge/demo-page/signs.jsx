@@ -1,0 +1,75 @@
+import React from 'react';
+import { PICTURES } from './pictures.jsx';
+
+const [INK, WHITE, RED, YELLOW, BLUE, GREEN] = ['#1b1b1d', '#fff', '#c4161c', '#ffcb1f', '#0057b8', '#1f8048'];
+
+/**
+ * The signs of this page. Shape and colour are those of the EU's safety signs at work (Directive 92/58/EEC, Annex II): a
+ * red ring with a diagonal line forbids, a yellow triangle warns, a blue disc says what you must do, a green square shows
+ * the safe way. `open` is ours: a sign that is not decided yet. `place` is where the picture goes, as [x, y, size] on the
+ * sign's own 100 by 100, and `over` is drawn on top of it.
+ */
+const SIGNS = {
+  prohibited: {
+    under: <><circle cx="50" cy="50" r="49" fill={WHITE} /><circle cx="50" cy="50" r="41.5" fill="none" stroke={RED} strokeWidth="10" /></>,
+    place: [23.5, 23.5, 53], ink: INK, ground: WHITE,
+    over: <path d="M20.7 20.7 79.3 79.3" stroke={RED} strokeWidth="8" />,
+  },
+  high: {
+    under: (
+      <>
+        <path d="M50 8.5 94.5 86H5.5z" fill={WHITE} stroke={WHITE} strokeWidth="11" strokeLinejoin="round" />
+        <path d="M50 8.5 94.5 86H5.5z" fill={YELLOW} stroke={INK} strokeWidth="6" strokeLinejoin="round" />
+      </>
+    ),
+    place: [30.5, 40, 39], ink: INK, ground: YELLOW,
+  },
+  transparency: {
+    under: <><circle cx="50" cy="50" r="49" fill={WHITE} /><circle cx="50" cy="50" r="46.5" fill={BLUE} /></>,
+    place: [17, 17, 66], ink: WHITE, ground: BLUE,
+  },
+  minimal: {
+    under: <><rect x="3" y="3" width="94" height="94" rx="7" fill={WHITE} /><rect x="5.5" y="5.5" width="89" height="89" rx="4.5" fill={GREEN} /></>,
+    place: [15, 15, 70], ink: WHITE, ground: GREEN,
+  },
+  open: {
+    under: <><circle cx="50" cy="50" r="49" fill={WHITE} /><circle className="undecided" cx="50" cy="50" r="44" fill="none" stroke={INK} strokeWidth="4.5" strokeDasharray="11.43 7" /></>,
+    place: [22, 22, 56], ink: INK, ground: WHITE,
+  },
+};
+
+/** The sign of each verdict label. A model provider's duties are things to do, so they get the blue disc too. */
+const LEVELS = {
+  PROHIBITED: 'prohibited', 'POSSIBLY PROHIBITED': 'prohibited', 'HIGH-RISK': 'high', TRANSPARENCY: 'transparency', GPAI: 'transparency',
+  MINIMAL: 'minimal', 'NOT HIGH-RISK': 'minimal',
+};
+export const levelOf = (label) => LEVELS[label] ?? 'open';
+
+/** The picture for what a provision is about: the first line that fits the start of its name. */
+const SUBJECTS = [
+  ['Article 5(1)(a)', 'puppet'], ['Article 5(1)(ba)', 'mask'], ['Article 5(1)(bb)', 'mask'], ['Article 5(1)(b)', 'hook'], ['Article 5(1)(c)', 'score'], ['Article 5(1)(d)', 'police'],
+  ['Article 5(1)(e)', 'faces'], ['Article 5(1)(f)', 'mood'], ['Article 5(1)(g)', 'finger'], ['Article 5(1)(h)', 'camera'],
+  ['Annex III point 1(a)', 'camera'], ['Annex III point 1(b)', 'finger'], ['Annex III point 1(c)', 'mood'], ['Annex III point 1', 'finger'], ['Annex III point 2', 'grid'], ['Annex III point 3', 'school'],
+  ['Annex III point 4(a)', 'ranking'], ['Annex III point 4', 'assign'], ['Annex III point 5(a)', 'benefit'], ['Annex III point 5(b)', 'loan'], ['Annex III point 5(c)', 'insurance'],
+  ['Annex III point 5(d)', 'emergency'], ['Annex III point 6', 'police'], ['Annex III point 7', 'border'], ['Annex III point 8(b)', 'vote'], ['Annex III point 8', 'court'],
+  ['Article 6(1)', 'machine'], ['Article 50(1)', 'chatbot'], ['Article 50(2)', 'picture'], ['Article 50(3)', 'mood'], ['Article 50(4)', 'mask'], ['Article 53', 'model'],
+];
+const subjectOf = (provision) => SUBJECTS.find(([start]) => provision?.startsWith(start))?.[1] ?? 'ai';
+/** The articles that lead to each sign: a verdict can quote words for more than one, and the picture has to be about its own. */
+const DECIDED_BY = { prohibited: /^Article 5\(/, high: /^(?:Annex III|Article 6)/, transparency: /^Article 5[03]/ };
+export function pictureOf(provisions, level) {
+  const own = provisions.find((provision) => DECIDED_BY[level]?.test(provision));
+  return subjectOf(own ?? (level === 'open' ? provisions[0] : null));
+}
+
+/** A sign is a picture of a word that stands next to it, so a screen reader skips it. */
+export function Sign({ level = 'open', picture = 'ai', className = '' }) {
+  const { under, place: [x, y, size], ink, ground, over } = SIGNS[level];
+  return (
+    <svg className={`sign ${className}`.trim()} viewBox="0 0 100 100" aria-hidden="true">
+      {under}
+      <g transform={`translate(${x} ${y}) scale(${size / 64})`} fill="currentColor" style={{ color: ink, '--ground': ground }}>{PICTURES[picture]}</g>
+      {over}
+    </svg>
+  );
+}
