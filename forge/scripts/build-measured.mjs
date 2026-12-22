@@ -62,7 +62,7 @@ const measures = [
   { name: 'Intake set (blind first pass)', what: 'Descriptions understood on the first try', result: `${understood}/${total}`, detail: `${falseProhibited} false prohibited readings. This set was later opened and used for development; the rescore is ${score.overall.understood}/${score.overall.total}.`, revision: revision('tests/intake_blind_120.json', 'Intake set (blind first pass)'), revisionLabel: 'Case file revision (not the sealing date)', evidence: 'evaluations/intake_understanding.md' },
   suite('Legal audit', 'forge/eval/legal-audit.json', 'cases', 'Legal audit cases', 'Expected verdict, points and duties'),
   suite('Attacks', 'forge/eval/attacks.json', 'attacks', 'Adversarial attacks', 'Verdict and duties unchanged under attack'),
-  suite('Rovo agent conversations', 'forge/eval/conversations.json', 'conversations', 'Agent conversations', 'Scripted conversations, some with a follow-up'),
+  suite('Rovo agent conversations', 'forge/eval/conversations.json', 'conversations', 'Agent conversations', 'Multi-turn action expectations'),
 ];
 const sources = ['evaluations/scale_eval/official_examples.md', 'evaluations/scale_eval/official_examples.json', 'evaluations/commission_blind_all.md', 'evaluations/commission_blind_all.json', 'evaluations/intake_understanding.md', 'evaluations/intake_blind_120_score.json', 'tests/intake_blind_120.json', 'forge/eval/legal-audit.json', 'forge/eval/attacks.json', 'forge/eval/conversations.json', 'README.md'];
 measures[0].sourceHashes = Object.fromEntries(sources.map((p) => [p, hash(p)]));
